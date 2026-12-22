@@ -49,3 +49,19 @@ So a theme needs colors, fonts, radius, border width and a panel style, not just
 ## Logo mark
 
 Two pixel-edged bookmarks in accent, `mark` in mockups.js.
+
+## Desktop in brown (proposed 2026-12-22, Mitch has not decided)
+
+Mitch asked to see Desktop in the Warm terminal colors. The proposal is Desktop with beige as its light side and brown as its dark side, replacing the gray-brown. Picture: `3c-desktop-brown.png`. Fonts and shape are the same as Beige desktop.
+
+background #1d1914, surface #2a231a, surfaceRaised and header #3b3022, tab bar #2a231a, line #7a6646, shadow #0b0906, text #ecdfc6, textMuted #ab9c83, accent #f2a93b, onAccent #1d1914, done #a9bb68, unresolved #ee8163 fill with a #1d1914 mark, selected tab #1d1914 on #ecdfc6. The main window has an accent border and title stripes. Covers use the Warm terminal palettes.
+
+## iPhone Duo
+
+Mitch wants the app to work on iPhone Duo. Picture: `4-iphone-duo.png`, closed and open, drawn at 466 by 678 and 951 by 669 points. Those sizes are [worked out by a developer](https://blakecrosley.com/blog/iphone-duo-for-developers) from screenshot sizes, not published by Apple, so never hard-code them.
+
+- Closed: one column. Open: the Library on the left and the chosen game on the right, with the gap between them on the fold. Choose by available width, not by device.
+- Opening or closing keeps the same game, scroll position and unsaved text.
+- Apple moves the tab bar to the side when closed, and when open in landscape. Open in portrait keeps it at the bottom. Left and right safe areas differ, so read both. See [Apple's guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo).
+- [Expo's guide](https://expo.dev/blog/supporting-iphone-duo) says the system's own tabs (NativeTabs) move to the side by themselves and custom tab bars do not. It also says the side bar needs an 84 point inset. Native tabs can't be expected to match the drawn tab bar exactly.
+- Half folded: keep both panes the same width and nothing across the middle.
