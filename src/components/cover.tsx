@@ -1,16 +1,18 @@
 import { View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
+import type { Game } from '@/domain/game';
 import { borderWidth, edges, useTheme } from '@/theme';
 
-import { coverArt, coverFor, coverHeight, coverWidth } from './cover-art';
+import { coverArt, coverFor } from './cover-art';
+import { coverHeight, coverWidth } from './cover-scenes';
 
 /** Stands in for box art. Decorative, so always show the title next to it. */
-export function Cover({ gameId }: { gameId: string }) {
+export function Cover({ game }: { game: Pick<Game, 'id' | 'genre' | 'cover'> }) {
   const theme = useTheme();
   const { covers, colors } = theme;
-  const { scene, colors: colorsFrom, mirrored } = coverFor(gameId);
-  const palette = covers[colorsFrom];
+  const { scene, palette: paletteName, mirrored } = coverFor(game);
+  const palette = covers[paletteName];
   const { base, layers } = coverArt(scene);
   return (
     <View

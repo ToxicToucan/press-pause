@@ -1,0 +1,51 @@
+import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
+
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
+
+import { AppText } from './app-text';
+
+type Props = {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  /** One choice out of several, or a switch of its own. */
+  role: 'radio' | 'checkbox';
+  accessibilityLabel?: string;
+};
+
+/** A small choice. Shown in reverse when it is on, like the current tab. */
+export function Chip({ label, selected, onPress, role, accessibilityLabel = label }: Props) {
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
+      <AppText variant="small" tone={selected ? 'onSelected' : 'onSurfaceRaised'}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+export function Chips(props: ViewProps) {
+  return <View {...props} style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, props.style]} />;
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    chip: {
+      minHeight: 38,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderWidth,
+      borderColor: colors.line,
+      backgroundColor: colors.surfaceRaised,
+    },
+    selected: { backgroundColor: colors.selected },
+    pressed: { opacity: 0.6 },
+  });

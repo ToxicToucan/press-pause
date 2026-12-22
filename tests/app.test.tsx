@@ -28,7 +28,7 @@ it('adds a game by title and still has it after a restart', async () => {
 
   await renderRouter('./src/app', { initialUrl: '/library' });
   expect(await screen.findByText('1 game')).toBeTruthy();
-  expect(screen.getByLabelText('Lantern Hollow')).toBeTruthy();
+  expect(screen.getByLabelText(/^Lantern Hollow/)).toBeTruthy();
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 

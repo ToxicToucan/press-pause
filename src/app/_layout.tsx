@@ -84,7 +84,8 @@ function Navigation() {
             statusBarStyle: theme.statusBar,
           }}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="game/[id]" />
+          <Stack.Screen name="game/[id]/index" />
+          <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="colors" />
           <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
         </Stack>

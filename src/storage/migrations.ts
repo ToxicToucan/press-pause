@@ -63,6 +63,34 @@ export const migrations: readonly string[] = [
     updated_at TEXT NOT NULL
   ) STRICT;
   `,
+
+  // 4: details of an edition, and where a game stands in the backlog. The
+  // choices are checked in src/domain/game.ts, because a CHECK can't be widened
+  // later without rebuilding the table.
+  `
+  ALTER TABLE games ADD COLUMN official_title TEXT;
+  ALTER TABLE games ADD COLUMN genre TEXT;
+  ALTER TABLE games ADD COLUMN cover TEXT;
+  ALTER TABLE editions ADD COLUMN platform TEXT;
+  ALTER TABLE editions ADD COLUMN region TEXT;
+  ALTER TABLE editions ADD COLUMN release_year INTEGER;
+  ALTER TABLE editions ADD COLUMN ownership TEXT;
+
+  CREATE TABLE library_entries (
+    game_id TEXT PRIMARY KEY NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    play_state TEXT NOT NULL DEFAULT 'notStarted',
+    wants_to_play INTEGER NOT NULL DEFAULT 0 CHECK (wants_to_play IN (0, 1)),
+    wants_to_buy INTEGER NOT NULL DEFAULT 0 CHECK (wants_to_buy IN (0, 1)),
+    favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+    archived_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1
+  ) STRICT;
+
+  INSERT INTO library_entries (game_id, created_at, updated_at)
+    SELECT id, created_at, updated_at FROM games;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

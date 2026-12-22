@@ -1,15 +1,40 @@
-import { coverArt, coverScenes, coverFor } from '@/components/cover-art';
+import { coverArt, coverFor, nextCover } from '@/components/cover-art';
+import { scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
 import { resolveTheme, themes, toThemeChoice } from '@/theme';
 import { layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
 
-it('gives a game the same cover every time and rarely repeats one', () => {
-  const ids = Array.from({ length: 60 }, (_, index) => `game-${index}`);
-  const covers = ids.map((id) => JSON.stringify(coverFor(id)));
-  expect(ids.map((id) => JSON.stringify(coverFor(id)))).toEqual(covers);
-  expect(new Set(covers).size).toBeGreaterThan(20);
-  for (const scene of coverScenes) expect(coverArt(scene).layers.length).toBeGreaterThan(1);
+describe('pictures', () => {
+  const owner = (id: string, cover: string | null = null) => ({ id, genre: null, cover });
+
+  it('stay the same for a game and rarely repeat', () => {
+    const pictures = () => Array.from({ length: 60 }, (_, n) => JSON.stringify(coverFor(owner(`game-${n}`))));
+    expect(pictures()).toEqual(pictures());
+    expect(new Set(pictures()).size).toBeGreaterThan(20);
+  });
+
+  it('go through every one before coming back around', () => {
+    const seen = new Set<string>();
+    let cover = nextCover(owner('a'));
+    while (!seen.has(cover)) {
+      const scene = coverFor(owner('a', cover)).scene;
+      seen.add(cover);
+      cover = nextCover(owner('a', cover));
+      expect(coverFor(owner('a', cover)).scene).not.toBe(scene);
+    }
+    expect(seen.size).toBe(Object.keys(scenes).length * 8);
+  });
+
+  it('fall back to an automatic one when a saved one is unknown', () => {
+    expect(coverFor(owner('a', 'castle.gold'))).toEqual(coverFor(owner('a')));
+  });
+
+  it('have more than one shade', () => {
+    for (const scene of Object.keys(scenes) as SceneName[]) {
+      expect(coverArt(scene).layers.length).toBeGreaterThan(1);
+    }
+  });
 });
 
 it('counts calendar days, not hours', () => {

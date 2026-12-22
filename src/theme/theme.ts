@@ -1,4 +1,4 @@
-import type { CoverScene } from '@/components/cover-art';
+import type { CoverPalette } from '@/components/cover-art';
 
 /**
  * A theme changes colors and how edges are drawn. Every theme uses the same
@@ -56,5 +56,5 @@ export type Theme = {
     danger: string;
   };
   /** Four colors per scene: shade, middle, light, silhouette. */
-  covers: Record<CoverScene, readonly [string, string, string, string]>;
+  covers: Record<CoverPalette, readonly [string, string, string, string]>;
 };

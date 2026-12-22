@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
-import { openGame } from '@/components/game-card';
+import { describeGame, openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
@@ -12,13 +12,15 @@ import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
+import { filterGames } from '@/domain/library';
 import { useGames } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 const addGame = () => router.push('/add-game');
 
 export default function HomeScreen() {
-  const games = useGames();
+  const everyGame = useGames();
+  const games = everyGame && filterGames(everyGame, 'all');
   if (!games) return <Screen />;
 
   if (games.length === 0) {
@@ -36,7 +38,10 @@ export default function HomeScreen() {
     );
   }
 
-  const [newest, ...others] = games;
+  // The game being played comes first, and until there is one, the newest.
+  const playing = filterGames(games, 'playing').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const newest = playing[0] ?? games[0];
+  const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
   return (
     <Screen wide>
       <View style={styles.brand}>
@@ -46,14 +51,20 @@ export default function HomeScreen() {
 
       <Panes
         first={
-          <Panel main label="Latest game" note={describeDay(newest.createdAt)}>
+          <Panel
+            main
+            label={playing.length > 0 ? 'Now playing' : 'Latest game'}
+            note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}>
             <View style={styles.latest}>
               <View style={styles.cover}>
-                <Cover gameId={newest.id} />
+                <Cover game={newest} />
               </View>
-              <AppText variant="cardTitle" numberOfLines={6} style={styles.latestTitle}>
-                {newest.title}
-              </AppText>
+              <View style={styles.latestTitle}>
+                <AppText variant="cardTitle" numberOfLines={5}>
+                  {newest.title}
+                </AppText>
+                <AppText variant="small">{describeGame(newest)}</AppText>
+              </View>
             </View>
             <Button
               label="Open"
@@ -64,7 +75,7 @@ export default function HomeScreen() {
         }
         second={
           others.length > 0 && (
-            <Panel label="Added before that" note={String(others.length)}>
+            <Panel label="More games" note={String(others.length)}>
               {others.slice(0, 4).map((game) => (
                 <Pressable
                   key={game.id}
@@ -72,7 +83,7 @@ export default function HomeScreen() {
                   accessibilityLabel={game.title}
                   onPress={() => openGame(game.id)}
                   style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
-                  <Row label={game.title} value={describeDay(game.createdAt)} />
+                  <Row label={game.title} value={describeGame(game)} />
                 </Pressable>
               ))}
             </Panel>
