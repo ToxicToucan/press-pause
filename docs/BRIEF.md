@@ -1,6 +1,6 @@
 # Press Pause - Video Game Journal
 
-**Claude handoff • Version 2.1 • 22 December 2026**  
+**Claude handoff • Version 2.2 • 22 December 2026**  
 **Subtitle** — Game Tracker, Backlog & Notes  
 **Home screen** — Press Pause  
 **Tagline** — Pick up where you left off.
@@ -9,7 +9,7 @@
 
 **Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. There are now **68 tasks**, including **36 through the proposed iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. There are now **69 tasks**, including **34 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -52,7 +52,7 @@ The ordering is a proposed delivery plan. High product value and implementation 
 | 5 | P3 | M4 • Optional connections | Enable providers one at a time after integration checks. No provider blocks the offline app. |
 | 6 | P4 | M5 • Expansion | Validate demand, platform access and economics before each investment. |
 
-**P0** makes a useful private beta. **P0 + P1** is the proposed public launch scope. If a third-party service is unavailable, retain the documented fallback, separate the integration into its own later task, and record the owner's scope decision. Never check off unavailable functionality. The public build requires the narrated personal recap. Test Siri invocation feasibility early, then ship the supported commands in M3. Prototype high-risk interactions early with disposable fixtures when useful.
+**P0** makes a useful private beta. **P0 + P1**, without the three tasks listed under After launch in M2, is the public launch scope. If a third-party service is unavailable, retain the documented fallback, separate the integration into its own later task, and record the owner's scope decision. Never check off unavailable functionality. The public build requires the narrated personal recap. Test Siri invocation feasibility early, then ship the supported commands in M3. Prototype high-risk interactions early with disposable fixtures when useful.
 
 ### One progress record
 
@@ -179,15 +179,15 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 | Phase | Tasks | What to demonstrate |
 |---|---:|---|
 | M0 | 10 | Add, quit, reopen, remember. No network. |
-| M1 | 15 | Complete the Spider Faces workflow and restore a backup. |
-| M2 | 11 | Listen with the phone locked, dictate an update, hear the correction. |
+| M1 | 16 | Complete the Spider Faces workflow and restore a backup. |
+| M2 | 8, plus 3 after launch | Listen with the phone locked, dictate an update, hear the correction. |
 | M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
 | M5 | 8 | Validate demand for more platforms, cloud and paid services. |
 
 ## 5. Ranked implementation checklist
 
-Within a milestone the first row has highest priority. “Needs” names direct prerequisites. M0–M2 are cumulative release gates. Later tasks can ship independently when their prerequisites and relevant release checks pass. Each “Verify” statement is a minimum observable acceptance test in addition to the shared contracts above.
+Within a milestone the first row has highest priority. “Needs” names direct prerequisites. M0–M2 are cumulative release gates, except for the tasks listed under After launch. Later tasks can ship independently when their prerequisites and relevant release checks pass. Each “Verify” statement is a minimum observable acceptance test in addition to the shared contracts above.
 
 ### M0 · P0 · First usable build
 
@@ -252,6 +252,12 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Evidence** — Pending
 
 ### M1 · P0 · Essential feature set
+
+- [ ] **M1-69 · Basic backup and restore**
+  - **Needs** — M0-10
+  - **Build** — Export everything M0 stores to one versioned file the player can save outside the app, then restore it. Validate the file before changing anything. Keep the format readable by the full backup in M1-24.
+  - **Verify** — Export real M0 data, restore into an empty install and compare games, discoveries, objectives, notes and sessions. A damaged or newer-version file leaves the current journal unchanged.
+  - **Evidence** — Pending
 
 - [ ] **M1-11 · Locations and return lists**
   - **Needs** — M0-10
@@ -332,7 +338,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Evidence** — Pending
 
 - [ ] **M1-24 · Portable backup and restore**
-  - **Needs** — M1-23, M1-15, M1-16, M1-20, M1-21
+  - **Needs** — M1-69, M1-23, M1-15, M1-16, M1-20, M1-21
   - **Build** — Export a versioned local archive with attachments, manifest and hashes. Validate before importing, preview conflicts, back up the current state and roll back atomically.
   - **Verify** — Restore into a clean install, verify IDs, counts, image bytes, flags, aliases and links. Corrupt the archive and ensure the existing journal is unchanged.
   - **Evidence** — Pending
@@ -369,6 +375,34 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Deny access, go offline, interrupt dictation and correct a misheard name. Confirm no empty entry or unintended audio retention.
   - **Evidence** — Pending
 
+- [ ] **M2-29 · Richer discoveries and items**
+  - **Needs** — M1-25
+  - **Build** — Add requirement, detailed status, priority, facts, clues, theories, resolution, notable items and personal references. Let users attach an item to an obstacle.
+  - **Verify** — A crescent key and a door can be manually linked. Resolving the puzzle preserves the original theory and does not reveal other items.
+  - **Evidence** — Pending
+
+- [ ] **M2-31 · Onboarding and accessibility pass**
+  - **Needs** — M2-26, M2-29, M2-62, M2-63
+  - **Build** — Test the first-run experience, dark and high-contrast states, VoiceOver order, text scaling, keyboard, touch alternatives, reduced motion and destructive confirmations.
+  - **Verify** — Complete a discovery, counter edit and recovery without relying on color, dragging or speech. Record time and friction for the first-run targets.
+  - **Evidence** — Pending
+
+- [ ] **M2-32 · Privacy, reliability and performance**
+  - **Needs** — M2-31
+  - **Build** — Audit local permissions, backup exclusions, network calls, storage limits, logs and deletion. Paginate galleries. Test synthetic large libraries, migration from beta and interruption during save.
+  - **Verify** — Document representative device measurements, network destinations and failure outcomes. Confirm no keys, private screenshots, transcripts or hidden names appear in diagnostics.
+  - **Evidence** — Pending
+
+- [ ] **M2-33 · iPhone release gate**
+  - **Needs** — M2-32
+  - **Build** — Run the release checklist below. Prepare original screenshots, store text, reviewer steps and a fallback demo that needs no external credentials. Keep actual submission owner-controlled.
+  - **Verify** — Record the naming review, audio cases M–O, a release candidate build, real device results, support and privacy links, known issues, permissions evidence and explicit go/no-go. Submission is a separate decision.
+  - **Evidence** — Pending
+
+#### After launch
+
+The owner moved these three tasks out of the first public release on 22 December 2026. They keep their M2 numbers. They do not block M2-33 and do not count toward the launch total.
+
 - [ ] **M2-27 · Guided voice interview**
   - **Needs** — M2-26
   - **Build** — Add one-button guided prompts for discovery, character objective and End Session. Support skip, same location, correct, back, read back, add another, save and cancel. Let players disable prompts.
@@ -381,34 +415,10 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Test similar regional titles, missing cover, no match, timeout and rate limit. A refresh never replaces custom art. Record authorization and attribution before enabling a real provider.
   - **Evidence** — Pending
 
-- [ ] **M2-29 · Richer discoveries and items**
-  - **Needs** — M1-25
-  - **Build** — Add requirement, detailed status, priority, facts, clues, theories, resolution, notable items and personal references. Let users attach an item to an obstacle.
-  - **Verify** — A crescent key and a door can be manually linked. Resolving the puzzle preserves the original theory and does not reveal other items.
-  - **Evidence** — Pending
-
 - [ ] **M2-30 · Basic custom achievements**
   - **Needs** — M1-15, M1-25
   - **Build** — Allow title, icon, notes, manual earn date, playthrough and linked counter or task. Keep private goals separate from official unlocks.
   - **Verify** — Earn, undo and re-earn a manual achievement. It affects only the chosen playthrough and never reports an external unlock.
-  - **Evidence** — Pending
-
-- [ ] **M2-31 · Onboarding and accessibility pass**
-  - **Needs** — M2-26, M2-27, M2-29, M2-30, M2-62, M2-63
-  - **Build** — Test the first-run experience, dark and high-contrast states, VoiceOver order, text scaling, keyboard, touch alternatives, reduced motion and destructive confirmations.
-  - **Verify** — Complete a discovery, counter edit and recovery without relying on color, dragging or speech. Record time and friction for the first-run targets.
-  - **Evidence** — Pending
-
-- [ ] **M2-32 · Privacy, reliability and performance**
-  - **Needs** — M2-31
-  - **Build** — Audit local permissions, backup exclusions, network calls, storage limits, logs and deletion. Paginate galleries. Test synthetic large libraries, migration from beta and interruption during save.
-  - **Verify** — Document representative device measurements, network destinations and failure outcomes. Confirm no keys, private screenshots, transcripts or hidden names appear in diagnostics.
-  - **Evidence** — Pending
-
-- [ ] **M2-33 · iPhone release gate**
-  - **Needs** — M2-28, M2-32
-  - **Build** — Run the release checklist below. Prepare original screenshots, store text, reviewer steps and a fallback demo that needs no external credentials. Keep actual submission owner-controlled.
-  - **Verify** — Record the naming review, audio cases M–O, a release candidate build, real device results, support and privacy links, known issues, permissions evidence and explicit go/no-go. Submission is a separate decision.
   - **Evidence** — Pending
 
 ### M3 · P2 · Deeper journal
@@ -807,7 +817,7 @@ Block release for data loss, exposed hidden material, broken restore, credential
 | Decision | Initial position | Revisit when |
 |---|---|---|
 | Name and identity | Press Pause - Video Game Journal, chosen by the owner on 22 December 2026. Trademark, store and domain checks are not done. | Before public branding, check stores, domains, audience confusion and trademarks. Keep a rename path. |
-| Launch scope | iPhone first, usable offline without signup. Manual fallback for every core feature. | Private beta usage data and owner feedback. |
+| Launch scope | iPhone first, usable offline without signup. Manual fallback for every core feature. Guided voice interview, catalog lookup and custom achievements follow after launch. | Private beta usage data and owner feedback. |
 | Wiki depth | Direct links at launch, separately approved imports later. | A specific provider permits the intended data use and media display. |
 | AI and billing | No mandatory plan. Prefer local or optional user-funded AI. | User testing, provider eligibility, privacy review and measured demand. |
 | Progress | Manual by default, computed measures separately labeled. | Owner use of the beta establishes whether weighted progress is discoverable. |
@@ -849,4 +859,5 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 |---|---|---|---|
 | 2026-12-22 | Brief v1.0 | Planned scope only. No repository or app testing claimed. | Superseded by v2.0. |
 | 2026-12-22 | Brief v2.0 | Last Save working title, independent voice playback, optional partner assessment and review-first kickoff. | Critique the plan, then begin M0-01. |
-| 2026-12-22 | Brief v2.1 | Renamed to Press Pause with the tagline “Pick up where you left off.” Replaced group usability tests with owner use, at the owner’s request. The assessment asked for in the kickoff was delivered. Task list unchanged. | Decide the smaller launch proposed in docs/PLAN.md, then begin M0-01. |
+| 2026-12-22 | Brief v2.1 | Renamed to Press Pause with the tagline “Pick up where you left off.” Replaced group usability tests with owner use, at the owner’s request. The assessment asked for in the kickoff was delivered. Task list unchanged. | Decide the smaller launch, then begin M0-01. |
+| 2026-12-22 | Brief v2.2 | The owner accepted the smaller launch. Added M1-69. Moved M2-27, M2-28 and M2-30 to after launch and removed them from the needs of M2-31 and M2-33. | Begin M0-01. |

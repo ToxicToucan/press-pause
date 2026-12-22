@@ -15,7 +15,7 @@ Planning. There is no app code yet. The first build is milestone M0.
 | File | What it is |
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | What gets built, in what order, and what is still undecided |
-| [docs/BRIEF.md](docs/BRIEF.md) | The full product brief, with all 68 tasks and their status |
+| [docs/BRIEF.md](docs/BRIEF.md) | The full product brief, with all 69 tasks and their status |
 | [tools/tracker.html](tools/tracker.html) | Progress tracker. Download it and open it in a browser |
 | [CLAUDE.md](CLAUDE.md) | Instructions for Claude sessions working in this repo |
 

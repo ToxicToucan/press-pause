@@ -1,6 +1,6 @@
 # Press Pause plan
 
-22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All 68 tasks are still to do.
+22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All 69 tasks are still to do.
 
 ## The goal
 
@@ -11,8 +11,8 @@ Put a game down for months, open the journal, and know what to do next in your o
 | Milestone | Tasks | Done when |
 |---|---:|---|
 | M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
-| M1, essential features | 15 | Characters, counters, progress, backlog and full backup work together |
-| M2, first public iPhone release | 11 | Listen and voice capture work and the release checks pass |
+| M1, essential features | 16 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
+| M2, first public iPhone release | 8, plus 3 after launch | Listen and voice capture work and the release checks pass |
 | M3, deeper journal | 12 | Boards, maps, replays and Siri ship one at a time |
 | M4, optional connections | 12 | Outside services are added one at a time, each with permission |
 | M5, expansion | 8 | Android, desktop, sync and paid features are each justified first |
@@ -39,24 +39,18 @@ After session 4, use it on whatever you are playing. What annoys you decides wha
 - Without a Mac, a custom build on a real iPhone [needs Apple's paid developer program](https://expo.dev/blog/apple-developer-program-explained-free-vs-paid), $99 a year. TestFlight and the App Store need it as well.
 - **To check:** sign in at [developer.apple.com/account](https://developer.apple.com/account) and see whether it shows an active membership. Developer Mode on the phone, or a third-party signing service, is a different thing. This does not hold up M0.
 
-## Proposed: a smaller first launch
+## The first launch
 
-**Not decided. The brief still has the original scope until Mitch accepts this.**
+Mitch chose a smaller first launch on 22 December 2026. It has 34 tasks.
 
 | Change | Why |
 |---|---|
-| Add a basic backup as the first task after M0 (new task M1-69) | You will have real notes by then. Moving from Expo Go to our own build also starts with empty storage, so the notes need a way across |
-| Move the guided voice interview (M2-27) to after launch | Simple dictation (M2-26) covers the main need with much less work |
-| Move catalog search and cover lookup (M2-28) to after launch | It depends on another company's permission. You can type a title and add your own cover |
-| Move custom achievements (M2-30) to after launch | Objectives and counters already cover most of it |
+| A basic backup is the first task after M0 (M1-69) | You will have real notes by then. Moving from Expo Go to our own build also starts with empty storage, so the notes need a way across |
+| The guided voice interview (M2-27) comes after launch | Simple dictation (M2-26) covers the main need with much less work |
+| Catalog search and cover lookup (M2-28) come after launch | They depend on another company's permission. You can type a title and add your own cover |
+| Custom achievements (M2-30) come after launch | Objectives and counters already cover most of it |
 
-The launch would go from 36 tasks to 34. The complete backup with images (M1-24) stays where it is.
-
-If accepted, these brief edits go in together:
-
-1. Add M1-69 at the top of M1, needing M0-10. It exports and restores everything M0 stores, and a damaged file leaves the current journal untouched.
-2. Remove M2-27 and M2-30 from the needs of M2-31, and M2-28 from the needs of M2-33.
-3. List the three moved tasks after M2-33, marked as after launch. They keep their IDs. The tracker will still count them in its launch total, because it counts everything numbered M2.
+The complete backup with images (M1-24) stays in M1. The three later tasks keep their numbers and sit under "After launch" in the brief.
 
 ## About the name
 
