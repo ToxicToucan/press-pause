@@ -50,6 +50,9 @@ export function layoutFor(
 
 export { maxContentWidth, maxReadingWidth, minTop };
 
+/** Accessibility text sizes. Rows with a picture beside words stack at these. */
+export const useLargeText = () => useWindowDimensions().fontScale >= 1.6;
+
 export function useLayout(): Layout {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();

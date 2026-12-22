@@ -21,6 +21,8 @@ export function AppText({ variant = 'body', tone, bold, style, ...rest }: Props)
   return (
     <Text
       accessibilityRole={headings.includes(variant) ? 'header' : undefined}
+      // Already big, and any bigger breaks words in the middle.
+      maxFontSizeMultiplier={variant === 'screenTitle' ? 1.4 : undefined}
       {...rest}
       style={[type[variant], { color: colors[color] }, bold && { fontFamily: fonts.bold }, style]}
     />

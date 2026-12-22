@@ -228,11 +228,17 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     fill: { flex: 1, backgroundColor: colors.background },
     width: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
-    header: { flexDirection: 'row', alignItems: 'center', paddingBottom: space.md },
+    header: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingBottom: space.md,
+    },
     choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingBottom: space.sm },
     // Headings stay on top while their shelf scrolls away under them.
     cover: { backgroundColor: colors.background },
-    headerText: { flex: 1 },
+    headerText: { flexGrow: 1, flexShrink: 1 },
     rows: { gap: rowGap, paddingTop: glowRoom },
     list: { gap: space.sm, paddingTop: space.sm },
     actions: { flexDirection: 'row', gap: space.sm },

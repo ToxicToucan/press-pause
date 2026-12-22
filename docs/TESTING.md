@@ -115,4 +115,6 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 8. On Home, tap Inbox, write a line, then move it to a game. Tap Search and find a word from it.
 9. On a character's page, add a photo, open it and tap "Use as their portrait".
 10. At the bottom of a game's page, tap "Arrange this page". Hide Characters and move Status to the top. Go back, then show the hidden part.
-11. Save a backup, then restore it. Everything above is still there.
+11. Add a game, type its title and tap "Look it up". Pick one. The cover shows in the list and on the game, and its wiki is under Wiki and guides.
+12. In the phone's settings, make the text very large. Titles stay whole words on Home, Library and Characters.
+13. Save a backup, then restore it. Everything above is still there.

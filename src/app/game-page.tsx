@@ -61,7 +61,12 @@ export default function GamePageScreen() {
                 style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
                 <PagePreview game={games[0] ?? example} picture={picture} selected={selected} />
                 <View style={[styles.name, selected && styles.selected]}>
-                  <AppText variant="small" bold tone={selected ? 'onSelected' : 'text'} style={styles.label}>
+                  <AppText
+                    variant="small"
+                    bold
+                    maxFontSizeMultiplier={1.4}
+                    tone={selected ? 'onSelected' : 'text'}
+                    style={styles.label}>
                     {gamePictures[picture]}
                   </AppText>
                 </View>
