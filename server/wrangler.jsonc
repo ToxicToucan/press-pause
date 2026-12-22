@@ -1,0 +1,14 @@
+{
+  // The name must match the Worker's name in the Cloudflare dashboard, or its builds fail.
+  "name": "press-pause-lookup",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Logs would hold what people search for, so there are none.
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [{ "name": "LOOKUP", "class_name": "LookupObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LookupObject"] }]
+  // IGDB_CLIENT_ID and IGDB_CLIENT_SECRET are set as secrets in the dashboard, never here.
+}
