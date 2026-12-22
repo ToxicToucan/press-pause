@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { toLibrarySort } from '@/domain/library';
+import { toSections } from '@/domain/sections';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
@@ -168,6 +169,11 @@ const savedGamePicture = async (journal: Journal): Promise<GamePicture> => {
 };
 
 export const useGamePicture = () => useJournalQuery(savedGamePicture);
+
+const savedSections = async (journal: Journal) => toSections(await journal.settings.get('gameSections'));
+
+/** The parts of a game's page, for every game that has no arrangement of its own. */
+export const useSections = () => useJournalQuery(savedSections);
 
 const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
 

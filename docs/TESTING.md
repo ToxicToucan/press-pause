@@ -114,4 +114,5 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 7. On a game's page, under Status, put it in Up next and in a new collection. Find both under Show in the Library.
 8. On Home, tap Inbox, write a line, then move it to a game. Tap Search and find a word from it.
 9. On a character's page, add a photo, open it and tap "Use as their portrait".
-10. Save a backup, then restore it. Everything above is still there.
+10. At the bottom of a game's page, tap "Arrange this page". Hide Characters and move Status to the top. Go back, then show the hidden part.
+11. Save a backup, then restore it. Everything above is still there.

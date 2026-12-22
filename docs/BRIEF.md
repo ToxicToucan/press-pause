@@ -337,11 +337,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Try all three with pixel art and with a photo, in a light and a dark theme.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · the owner asked for all three as a setting · all three seen in Chromium at iPhone Duo sizes with pixel art and a photo, not on the iPhone yet
 
-- [ ] **M1-20 · Simple, Advanced and sidebar preferences**
+- [?] **M1-20 · Simple, Advanced and sidebar preferences**
   - **Needs** — M0-05, M1-13, M1-17
   - **Build** — Switch global and per-game visibility. Allow hide, reorder and pin. Keep short entry forms with More options and keyboard-safe saving. Include a theme choice covering the themes in docs/design/themes.json.
   - **Verify** — Hide Characters, complete a linked task from Overview, show Characters again and verify the same status. Nothing is destroyed or duplicated.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/sections.test.ts, tests/journey.test.tsx · each part of the game page can be hidden or moved, for every game or one, with Simple and Everything as shortcuts · hiding Characters, finishing their goal and showing them again changes nothing else · checked in a browser at iPhone Duo sizes · the themes and short entry forms came earlier · pinning is for entries, a part is moved to the top instead · Everything is the default until launch, so the owner sees what is new · the iPhone check is left
 
 - [?] **M1-21 · Personal star ratings and reviews**
   - **Needs** — M1-17
@@ -899,3 +899,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Places, characters and counters, schema 7 | M0-10, M1-11, M1-12 and M1-14 built, with most of M1-13 and parts of M1-16 and M1-21. The owner asked for a Library list without covers and for fewer, larger builds. The drawer in M0-05 became two rows on the game page, because two sections don’t need one. | Try it on the iPhone, then M1-15. |
 | 2026-12-22 | Timer, banner and photo covers, schema 7 | Added M1-71 and M1-72 at the owner’s request, and moved the cover part of M1-18 up. The owner picked the banner over a blended background. Photos live in the journal file itself, so a save or a backup can’t lose them. “Search the web” only opens a Google image search in a browser. The player copies a picture and pastes it, and the app fetches nothing. | Try it on the iPhone. |
 | 2026-12-22 | Shelves, collections, search and photos, schema 8 | Built M1-15, M1-17, M1-19, M1-22, and the rest of M1-16 and M1-21. Added M1-73 and M1-74 after the owner picked them from mockups. Most of M1-18, and the app side of M2-28, which stays hidden until there is a server. A step of a checklist is a to-do of its own. A reminder adds a pinned to-do and never sends a notification. | Try it on the iPhone, then M1-20. |
+| 2026-12-22 | Arranging the game page, schema 8 | Built M1-20. The sidebar became one list of page parts to hide or move, because the game page is one scrolling page. Simple shows the journal, stopping points and status. The default stays Everything for now. | Try it on the iPhone, then M1-23. |

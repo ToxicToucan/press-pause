@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. The next task is M1-20. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. The next task is M1-23. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -53,6 +53,7 @@ M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPho
 - `src/storage/search.ts` lists what can be found and `src/domain/search.ts` matches it. Add new kinds of text there.
 - `photos` rows point at `pictures` and say who or what they are about. A portrait is a picture code on `people`. Pictures nothing uses go when the app starts, so every new place that uses one must be added to `cleanUpPhotos`.
 - Library shelves are one per play state. The glow is `theme.status` in `palettes.ts` and the one exception to no gradients. The game page shows a Banner, Backdrop or Both, set in More.
+- Parts of the game page can be hidden or moved, for all games (`gameSections` in settings) or one (`library_entries.sections`). Both are read by `src/domain/sections.ts`. Add new parts there.
 - Links open in a browser over the app. The app never reads a wiki page.
 - Game lookup is hidden until `extra.lookupUrl` in `app.json` or `EXPO_PUBLIC_LOOKUP_URL` is set. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.
 - `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.

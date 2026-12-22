@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -38,8 +38,10 @@ import {
   useJournal,
   usePeople,
   usePlaces,
+  useSections,
 } from '@/state/journal-provider';
 import { wholeGame } from '@/domain/photo';
+import { sections, toSections, type SectionId } from '@/domain/sections';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
@@ -63,9 +65,11 @@ export default function GameScreen() {
   const clock = useBannerClock();
   const picture = useGamePicture();
   const [pastBanner, setPastBanner] = useState(false);
+  const shared = useSections();
+  const [showHidden, setShowHidden] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (game === undefined || !picture) return <Screen />;
+  if (game === undefined || !picture || !shared) return <Screen />;
   if (game === null) {
     return (
       <Screen>
@@ -110,6 +114,127 @@ export default function GameScreen() {
     ['Added', formatDay(game.createdAt)],
   ].filter((detail): detail is [string, string] => Boolean(detail[1]));
 
+  const arrangement = game.sections === null ? shared : toSections(game.sections);
+  const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
+  const visible = arrangement.filter(({ shown }) => shown || showHidden).map((section) => section.id);
+  // Places and characters share a window when they are next to each other.
+  const [placesAt, peopleAt] = [visible.indexOf('places'), visible.indexOf('people')];
+  const inOneWindow = placesAt >= 0 && peopleAt >= 0 && Math.abs(placesAt - peopleAt) === 1;
+  const second = placesAt < peopleAt ? 'people' : 'places';
+  const groups = inOneWindow ? visible.filter((part) => part !== second) : visible;
+
+  const placesRow = (
+    <LinkRow
+      label="Places"
+      value={places?.length ? String(places.length) : undefined}
+      onPress={() => openPlaces(id)}
+    />
+  );
+  const peopleRow = (
+    <LinkRow
+      label="Characters"
+      value={people?.length ? String(people.length) : undefined}
+      onPress={() => openPeople(id)}
+    />
+  );
+  const world = (
+    <Panel label="Places and characters">
+      <View>
+        {second === 'people' ? placesRow : peopleRow}
+        {second === 'people' ? peopleRow : placesRow}
+      </View>
+    </Panel>
+  );
+  const parts: Record<SectionId, ReactNode> = {
+    journal: <EntryList game={game} />,
+    places: inOneWindow ? world : <Panel label="Places">{placesRow}</Panel>,
+    people: inOneWindow ? world : <Panel label="Characters">{peopleRow}</Panel>,
+    photos: <PhotoList gameId={id} owner={wholeGame} />,
+    links: <GameLinks gameId={id} />,
+    stops: <SessionList gameId={id} />,
+    rating: <Rating game={game} onChange={set} />,
+    status: (
+      <Panel label="Status">
+        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+        <Chips accessibilityRole="radiogroup">
+          {(Object.keys(playStates) as PlayState[]).map((playState) => (
+            <Chip
+              key={playState}
+              role="radio"
+              label={playStates[playState]}
+              selected={game.playState === playState}
+              onPress={() => set({ playState })}
+            />
+          ))}
+        </Chips>
+        <View style={styles.flags}>
+          <AppText variant="small">Lists</AppText>
+          <Chips>
+            <Chip
+              role="checkbox"
+              label="Up next"
+              selected={game.queuePosition !== null}
+              onPress={() => attempt(games.setQueued(id, game.queuePosition === null))}
+            />
+            <Chip
+              role="checkbox"
+              label="Favorite"
+              selected={game.favorite}
+              onPress={() => set({ favorite: !game.favorite })}
+            />
+            <Chip
+              role="checkbox"
+              label="Want to play"
+              selected={game.wantsToPlay}
+              onPress={() => set({ wantsToPlay: !game.wantsToPlay })}
+            />
+            <Chip
+              role="checkbox"
+              label="Want to buy"
+              selected={game.wantsToBuy}
+              onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
+            />
+            <Chip
+              role="checkbox"
+              label="Want to replay"
+              selected={game.wantsReplay}
+              onPress={() => set({ wantsReplay: !game.wantsReplay })}
+            />
+          </Chips>
+        </View>
+        <Choices
+          label="Priority"
+          options={priorities}
+          value={game.priority}
+          onChange={(priority) => set({ priority })}
+        />
+        <View style={styles.flags}>
+          <AppText variant="small">Collections</AppText>
+          <Chips>
+            {collections?.map((collection) => {
+              const isIn = game.collectionIds.includes(collection.id);
+              return (
+                <Chip
+                  key={collection.id}
+                  role="checkbox"
+                  label={collection.name}
+                  selected={isIn}
+                  onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
+                />
+              );
+            })}
+          </Chips>
+          <Button
+            label="New collection"
+            kind="quiet"
+            small
+            onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
+          />
+        </View>
+      </Panel>
+    ),
+  };
+
   return (
     <Screen
       wide
@@ -148,103 +273,22 @@ export default function GameScreen() {
                 <Button label="I'm stopping" kind="quiet" small={twoPane} onPress={() => writeStop(id)} />
               </View>
             </View>
-            <EntryList game={game} />
-            <Panel label="Places and characters">
-              <View>
-                <LinkRow
-                  label="Places"
-                  value={places?.length ? String(places.length) : undefined}
-                  onPress={() => openPlaces(id)}
-                />
-                <LinkRow
-                  label="Characters"
-                  value={people?.length ? String(people.length) : undefined}
-                  onPress={() => openPeople(id)}
-                />
-              </View>
-            </Panel>
-            <PhotoList gameId={id} owner={wholeGame} />
-            <GameLinks gameId={id} />
-            <SessionList gameId={id} />
-            <Rating game={game} onChange={set} />
-            <Panel label="Status">
-              {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
-              <Chips accessibilityRole="radiogroup">
-                {(Object.keys(playStates) as PlayState[]).map((playState) => (
-                  <Chip
-                    key={playState}
-                    role="radio"
-                    label={playStates[playState]}
-                    selected={game.playState === playState}
-                    onPress={() => set({ playState })}
-                  />
-                ))}
-              </Chips>
-              <View style={styles.flags}>
-                <AppText variant="small">Lists</AppText>
-                <Chips>
-                  <Chip
-                    role="checkbox"
-                    label="Up next"
-                    selected={game.queuePosition !== null}
-                    onPress={() => attempt(games.setQueued(id, game.queuePosition === null))}
-                  />
-                  <Chip
-                    role="checkbox"
-                    label="Favorite"
-                    selected={game.favorite}
-                    onPress={() => set({ favorite: !game.favorite })}
-                  />
-                  <Chip
-                    role="checkbox"
-                    label="Want to play"
-                    selected={game.wantsToPlay}
-                    onPress={() => set({ wantsToPlay: !game.wantsToPlay })}
-                  />
-                  <Chip
-                    role="checkbox"
-                    label="Want to buy"
-                    selected={game.wantsToBuy}
-                    onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
-                  />
-                  <Chip
-                    role="checkbox"
-                    label="Want to replay"
-                    selected={game.wantsReplay}
-                    onPress={() => set({ wantsReplay: !game.wantsReplay })}
-                  />
-                </Chips>
-              </View>
-              <Choices
-                label="Priority"
-                options={priorities}
-                value={game.priority}
-                onChange={(priority) => set({ priority })}
+            {groups.map((group) => (
+              <Fragment key={group}>{parts[group]}</Fragment>
+            ))}
+            {hidden.length > 0 && !showHidden && (
+              <Button
+                label={`Show ${hidden.length} hidden`}
+                kind="quiet"
+                accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
+                onPress={() => setShowHidden(true)}
               />
-              <View style={styles.flags}>
-                <AppText variant="small">Collections</AppText>
-                <Chips>
-                  {collections?.map((collection) => {
-                    const isIn = game.collectionIds.includes(collection.id);
-                    return (
-                      <Chip
-                        key={collection.id}
-                        role="checkbox"
-                        label={collection.name}
-                        selected={isIn}
-                        onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
-                      />
-                    );
-                  })}
-                </Chips>
-                <Button
-                  label="New collection"
-                  kind="quiet"
-                  small
-                  onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
-                />
-              </View>
-            </Panel>
+            )}
+            <Button
+              label="Arrange this page"
+              kind="quiet"
+              onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
+            />
           </>
         }
         second={

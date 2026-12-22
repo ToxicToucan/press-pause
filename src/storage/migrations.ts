@@ -376,6 +376,8 @@ export const migrations: readonly string[] = [
   ALTER TABLE library_entries ADD COLUMN hides_progress INTEGER NOT NULL DEFAULT 0 CHECK (hides_progress IN (0, 1));
   -- A day such as 2026-12-24, as the player's calendar had it.
   ALTER TABLE library_entries ADD COLUMN finished_on TEXT;
+  -- Which parts of its page show, and in what order. Null follows the setting for every game.
+  ALTER TABLE library_entries ADD COLUMN sections TEXT;
   ALTER TABLE editions ADD COLUMN format TEXT;
   ALTER TABLE editions ADD COLUMN store TEXT;
   `,
