@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Press Pause, Video Game Journal. Pick up where you left off. A sample note reads: Stopped near the falls. There's a locked door behind the water. Next: try the upper path.">
+  <img src="docs/images/banner.png" alt="Press Pause, Game Journal. Pick up where you left off. A sample note reads: Stopped near the falls. There's a locked door behind the water. Next: try the upper path.">
 </p>
 
-# Press Pause - Video Game Journal
+# Press Pause – Game Journal
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
@@ -95,6 +95,7 @@ React Native and Expo with TypeScript, storing everything on the phone in SQLite
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | Build order, launch scope and known risks |
 | [docs/BRIEF.md](docs/BRIEF.md) | The full product brief and the status of every task |
+| [docs/research](docs/research) | What similar apps do, and the research leads behind it |
 | [tools/tracker.html](tools/tracker.html) | Progress tracker. Download it and open it in a browser |
 | [docs/images](docs/images) | Logo and README images, with their sources |
 | [CLAUDE.md](CLAUDE.md) | Instructions for Claude sessions working in this repo |

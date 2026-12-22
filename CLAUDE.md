@@ -6,6 +6,8 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 - `docs/BRIEF.md` is the product brief and the only record of task status. Read sections 1 to 5 before coding.
 - `docs/PLAN.md` has the build order and the open decisions.
+- `docs/research/COMPETITORS.md` covers similar apps. Read it before building a feature they already have, and add what you learn. Never say an app was tested when only its website was read.
+- `docs/research/SUPPLIED-RESEARCH.md` was written by ChatGPT and has not been reviewed. The brief and plan win where they differ.
 
 ## Current milestone
 
@@ -21,6 +23,8 @@ There is no app yet. M0-01 adds the real commands here.
 - Match the Expo SDK to the version Expo Go supports on the App Store, so M0 runs on the iPhone for free. See `docs/PLAN.md`.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
+- App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
+- Colors and the double-bookmark pause symbol are in the Appearance part of section 3 of the brief. The logo is `docs/images/logo.svg`.
 - No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
 
 ## Rules

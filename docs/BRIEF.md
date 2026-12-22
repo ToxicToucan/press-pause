@@ -1,7 +1,7 @@
-# Press Pause - Video Game Journal
+# Press Pause – Game Journal
 
-**Claude handoff • Version 2.2 • 22 December 2026**  
-**Subtitle** — Game Tracker, Backlog & Notes  
+**Claude handoff • Version 2.3 • 22 December 2026**  
+**Subtitle** — Video Game Tracker & Backlog  
 **Home screen** — Press Pause  
 **Tagline** — Pick up where you left off.
 
@@ -20,7 +20,7 @@ Start with the first unfinished, unblocked essential task. Read sections 1–5 b
 ### Copyable kickoff
 
 ```text
-Read docs/BRIEF.md in full. Act as my product critic first and my lead engineer second. This is Press Pause - Video Game Journal, an iPhone-first personal journal and optional backlog tracker. I develop on Windows and can test on an iPhone. Keep the app independently useful and easy to rename.
+Read docs/BRIEF.md in full. Act as my product critic first and my lead engineer second. This is Press Pause – Game Journal, an iPhone-first personal journal and optional backlog tracker. I develop on Windows and can test on an iPhone. Keep the app independently useful and easy to rename.
 
 First give me your candid assessment before making changes. Identify the strongest reason someone would keep using this, the biggest reason they might quit, what you would cut or reorder, and the three highest-risk assumptions with inexpensive ways to test them. Challenge the roadmap and architecture. In particular, evaluate whether voice playback and Siri justify native Swift or fit a React Native and Expo approach with native modules. Separate facts, recommendations and unresolved questions.
 
@@ -114,7 +114,7 @@ Three people should feel immediately at home.
 
 **Navigation.** Proposed phone tabs are Home, Library, Capture, Discoveries and More. The game header opens a drawer with Overview, Objectives, Discoveries, Journal, Characters, Connections, Items, Locations, Maps, Lore, Achievements, Resources, Reviews and Statistics as they become available. Hide unfinished destinations. On larger screens use a collapsible sidebar. No duplicate databases for different views.
 
-**Appearance.** Start with charcoal surfaces, readable light text, muted violet accents, sage completion marks and strong cover art. Preserve the art aspect ratio. Give missing covers an attractive typographic fallback. Include numerals with progress bars and text labels with status colors. Support larger text and reduced motion. Offer list view for dense libraries. Later consider OLED black, cover-derived accents and themed boards, subject to contrast checks. Keep names, illustrations and sample assets original or authorized.
+**Appearance.** Start with midnight charcoal surfaces (#121016), warm ivory text (#F5EFE6), lavender accents (#B8AFF5), sage completion marks (#91B9A2), soft amber for unresolved discoveries (#D8B477) and strong cover art. The symbol is a pause sign made of two ribbon bookmarks. Match the owner’s concept image once it is in the repo. Preserve the art aspect ratio. Give missing covers an attractive typographic fallback. Include numerals with progress bars and text labels with status colors. Support larger text and reduced motion. Offer list view for dense libraries. Later consider OLED black, cover-derived accents and themed boards, subject to contrast checks. Keep names, illustrations and sample assets original or authorized.
 
 **Onboarding.** Open directly to “Add a game” with optional sample and Skip. Explain Simple and Advanced in a small selector that can be ignored. Never require the user to choose a persona, enter a key, import a library, enable notifications or sign up. Offer contextual tips once, allow permanent dismissal, and request each permission at the action that needs it. An empty game has a single clear next action.
 
@@ -816,7 +816,7 @@ Block release for data loss, exposed hidden material, broken restore, credential
 
 | Decision | Initial position | Revisit when |
 |---|---|---|
-| Name and identity | Press Pause - Video Game Journal, chosen by the owner on 22 December 2026. Trademark, store and domain checks are not done. | Before public branding, check stores, domains, audience confusion and trademarks. Keep a rename path. |
+| Name and identity | Press Pause – Game Journal, with the subtitle Video Game Tracker & Backlog, is the provisional App Store listing chosen by the owner on 22 December 2026. Trademark, store and domain checks are not done. | Before public branding, check stores, domains, audience confusion and trademarks. Keep a rename path. |
 | Launch scope | iPhone first, usable offline without signup. Manual fallback for every core feature. Guided voice interview, catalog lookup and custom achievements follow after launch. | Private beta usage data and owner feedback. |
 | Wiki depth | Direct links at launch, separately approved imports later. | A specific provider permits the intended data use and media display. |
 | AI and billing | No mandatory plan. Prefer local or optional user-funded AI. | User testing, provider eligibility, privacy review and measured demand. |
@@ -861,3 +861,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Brief v2.0 | Last Save working title, independent voice playback, optional partner assessment and review-first kickoff. | Critique the plan, then begin M0-01. |
 | 2026-12-22 | Brief v2.1 | Renamed to Press Pause with the tagline “Pick up where you left off.” Replaced group usability tests with owner use, at the owner’s request. The assessment asked for in the kickoff was delivered. Task list unchanged. | Decide the smaller launch, then begin M0-01. |
 | 2026-12-22 | Brief v2.2 | The owner accepted the smaller launch. Added M1-69. Moved M2-27, M2-28 and M2-30 to after launch and removed them from the needs of M2-31 and M2-33. | Begin M0-01. |
+| 2026-12-22 | Brief v2.3 | The owner set the provisional App Store title and subtitle and the visual direction. Competitor research added in docs/research. Tasks and scope unchanged. | Continue M0. |

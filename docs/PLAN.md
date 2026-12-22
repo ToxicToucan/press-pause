@@ -54,9 +54,9 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## About the name
 
-- **App Store length.** Names can have [at most 30 characters](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/). "Press Pause - Video Game Journal" has 32. "Press Pause: Game Journal" fits at 25, or the listing can be "Press Pause" with "Video Game Journal" as the subtitle. This can wait until release.
+- **App Store listing.** Provisionally "Press Pause – Game Journal" with the subtitle "Video Game Tracker & Backlog". They are 26 and 28 characters, inside [the 30-character limit](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/) for each.
 - **Siri.** "Press pause" is also something people say to control playback, so Siri may confuse the two. This is a guess until it is tested, and it belongs early in the Siri work (M3-43).
-- **Conflicts.** A quick web search found no video game journal with this name. There are unrelated apps with "Pause" in the name and a "Press Pause Productions" trademark record whose status was not checked. A proper check comes before any public branding.
+- **Conflicts.** A quick web search found no video game journal with this name. [Pause Menu](https://apps.apple.com/us/app/pause-menu/id6781281375), a social app for gamers, uses "Press pause. Find your people." as its App Store subtitle. There are unrelated apps with "Pause" in the name and a "Press Pause Productions" trademark record whose status was not checked. A proper check comes before any public branding.
 
 ## Risks to settle along the way
 
@@ -65,7 +65,7 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 | Writing notes mid-game is a chore, so the recap ends up empty | Using M0 on a real game |
 | Speech stops when the phone locks. [One developer reports this](https://developer.apple.com/forums/thread/849627) | A small test at the start of Listen (M2-61), before the rest is built |
 | Expo's Siri library is still alpha | The start of M3-43. Launch does not depend on it |
-| [Checkpointr](https://checkpointr.com/) already saves "where you left off" notes | Linked discoveries, spoiler safety, offline use and the recap have to be clearly better |
+| [Checkpointr](https://checkpointr.com/) and [Checkpoint](https://apps.apple.com/us/app/checkpoint-game-progress-log/id6766421117) already save "where you left off" notes. See [the competitor research](research/COMPETITORS.md) | Linked discoveries, spoiler safety, offline use and the recap have to be clearly better |
 
 ## Next step
 
