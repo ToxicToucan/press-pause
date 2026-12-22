@@ -1,0 +1,126 @@
+name: iPhone build
+
+# macOS runners use up the free monthly allowance quickly, so nothing here runs
+# on an ordinary push. Start it from the Actions tab, or add one of these labels
+# to a pull request: build-ipa, publish-ipa, simulator-check.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Add the IPA to a GitHub release
+        type: boolean
+        default: true
+      simulator:
+        description: Also start the app in the iPhone and iPhone Duo simulators
+        type: boolean
+        default: false
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  NODE_ENV: production
+
+jobs:
+  ipa:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["build-ipa", "publish-ipa"]'), github.event.label.name)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Create the Xcode project
+        run: |
+          export BUILD_NUMBER='${{ github.run_number }}'
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json'));c.expo.ios.buildNumber=process.env.BUILD_NUMBER;fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          CI=1 npx expo prebuild --platform ios
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          cd ios
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            build | xcbeautify --renderer github-actions
+      - name: Package and check the IPA
+        id: package
+        run: |
+          app=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
+          mkdir Payload && cp -R "$app" Payload/
+          inside="Payload/$(basename "$app")"
+          # A standalone app has to carry its own code, or it can't start offline.
+          test -s "$inside/main.jsbundle"
+          read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$inside/Info.plist"; }
+          version=$(read_plist CFBundleShortVersionString)
+          build=$(read_plist CFBundleVersion)
+          ipa="PressPause-$version-$build-unsigned.ipa"
+          zip -qry "$ipa" Payload
+          echo "ipa=$ipa" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          facts="id $(read_plist CFBundleIdentifier), version $version ($build), needs iOS $(read_plist MinimumOSVersion), SDK $(read_plist DTSDKName), $(du -h "$ipa" | cut -f1), sha256 $(shasum -a 256 "$ipa" | cut -d' ' -f1)"
+          echo "::notice title=IPA::$facts"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ipa
+          path: ${{ steps.package.outputs.ipa }}
+          retention-days: 14
+      - name: Publish the release
+        if: inputs.publish || github.event.label.name == 'publish-ipa'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.package.outputs.version }}-build.${{ steps.package.outputs.build }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          gh release create "$TAG" '${{ steps.package.outputs.ipa }}' \
+            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
+            --title 'Test build ${{ steps.package.outputs.version }} (${{ steps.package.outputs.build }})' \
+            --notes 'Unsigned test build. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, and there is no backup yet.'
+
+  simulator:
+    if: inputs.simulator || github.event.label.name == 'simulator-check'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - run: CI=1 npx expo prebuild --platform ios
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          cd ios
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
+      - name: Start it twice on each simulator
+        run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: simulator-screens
+          path: simulator-screens
+          retention-days: 14

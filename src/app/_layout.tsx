@@ -1,5 +1,3 @@
-import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
-import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
 import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
 import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
 import { useFonts } from 'expo-font';
@@ -12,13 +10,14 @@ import {
   type ErrorBoundaryProps,
 } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'react-native';
 
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { NewerJournalError } from '@/domain/errors';
-import { JournalProvider, useSavedLook } from '@/state/journal-provider';
-import { looks, ThemeContext } from '@/theme';
+import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
+import { resolveTheme, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -55,12 +54,13 @@ function renderOpenError(error: Error, retry: () => void) {
   );
 }
 
-/** Everything below here uses the saved look and changes at once when it does. */
+/** Everything below here uses the saved theme and changes at once when it does. */
 function Navigation() {
-  const look = useSavedLook();
-  if (!look) return null;
+  const choice = useSavedTheme();
+  const phoneIsDark = useColorScheme() === 'dark';
+  if (!choice) return null;
 
-  const { theme } = looks[look];
+  const theme = resolveTheme(choice, phoneIsDark);
   const { colors } = theme;
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -81,6 +81,7 @@ function Navigation() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="game/[id]" />
+          <Stack.Screen name="colors" />
           <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
         </Stack>
       </ThemeProvider>
@@ -91,8 +92,6 @@ function Navigation() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     DepartureMono_400Regular,
-    IBMPlexMono_400Regular,
-    IBMPlexMono_600SemiBold,
     IBMPlexSans_400Regular,
     IBMPlexSans_600SemiBold,
   });

@@ -101,14 +101,14 @@ describe('saving games', () => {
   });
 });
 
-it('remembers the chosen look after a restart', async () => {
+it('remembers the chosen theme after a restart', async () => {
   const first = await open();
-  expect(await first.settings.get('look')).toBeNull();
-  await first.settings.set('look', 'desktop-light');
-  await first.settings.set('look', 'desktop-dark');
+  expect(await first.settings.get('theme')).toBeNull();
+  await first.settings.set('theme', 'beige');
+  await first.settings.set('theme', 'brown');
   await first.close();
   const second = await open();
-  expect(await second.settings.get('look')).toBe('desktop-dark');
+  expect(await second.settings.get('theme')).toBe('brown');
   await second.close();
 });
 

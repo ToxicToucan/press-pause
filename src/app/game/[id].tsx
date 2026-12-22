@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { Panel } from '@/components/panel';
@@ -30,14 +31,7 @@ export default function GameScreen() {
 
   return (
     <Screen wide>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={12}
-        onPress={goBack}
-        style={styles.back}>
-        <AppText tone="link">&lt; Back</AppText>
-      </Pressable>
+      <BackLink onPress={goBack} />
       <View>
         <AppText variant="screenTitle">{game.title}</AppText>
         <AppText variant="small">Added {formatDay(game.createdAt)}</AppText>
@@ -61,6 +55,5 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start' },
   cover: { width: '100%', maxWidth: 300 },
 });

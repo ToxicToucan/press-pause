@@ -11,7 +11,7 @@ import {
 
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
-import { toLookId } from '@/theme';
+import { toThemeChoice } from '@/theme';
 
 const JournalContext = createContext<Journal | null>(null);
 
@@ -104,9 +104,9 @@ const listGames = (journal: Journal) => journal.games.list();
 
 export const useGames = () => useJournalQuery(listGames);
 
-const savedLook = async (journal: Journal) => toLookId(await journal.settings.get('look'));
+const savedTheme = async (journal: Journal) => toThemeChoice(await journal.settings.get('theme'));
 
-export const useSavedLook = () => useJournalQuery(savedLook);
+export const useSavedTheme = () => useJournalQuery(savedTheme);
 
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));

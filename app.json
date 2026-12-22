@@ -9,7 +9,11 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#1d1914",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.toxictoucan.gamejournal",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "web": {
       "output": "single",

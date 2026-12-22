@@ -18,6 +18,8 @@ M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone ch
 - `npm ci` installs. `npm run check` runs the type check, linter and tests.
 - `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
+- `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa`, `publish-ipa` or `simulator-check` label, because macOS minutes come out of a small free allowance.
+- Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
 - Add packages with `npx expo install` so they match the SDK. Expo Go only runs native modules it already includes.
 - Expo changes a lot between versions. Check https://docs.expo.dev/versions/v58.0.0/ before using an Expo API.
 
@@ -35,7 +37,7 @@ M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone ch
 - An iPhone opens the project only when Expo Go and the PC are signed in to the same free Expo account.
 - `slug` in `app.json` and `journal.db` decide where notes are stored. Changing either starts an empty journal.
 - Expo Go cannot cold start offline. `docs/TESTING.md` says what can be tested where.
-- Screens take every color, font and shape from `src/theme`. A new look is one more `Theme` object in `looks.ts`. Saved look IDs never change.
+- One layout, Desktop. Themes change colors only and live in `src/theme/palettes.ts`. Fonts and shapes are in `style.ts`. Saved theme IDs never change.
 - Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.

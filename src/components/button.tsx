@@ -1,6 +1,6 @@
 import { StyleSheet, Pressable, type PressableProps } from 'react-native';
 
-import { space, useStyles, type Theme } from '@/theme';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 
@@ -25,14 +25,13 @@ export function Button({ label, kind = 'primary', disabled, ...rest }: Props) {
   );
 }
 
-const makeStyles = ({ colors, radius, controlBorderWidth }: Theme) =>
+const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     button: {
       minHeight: 46,
       paddingHorizontal: space.md,
       paddingVertical: space.sm,
-      borderRadius: radius,
-      borderWidth: controlBorderWidth,
+      borderWidth,
       borderColor: colors.line,
       alignItems: 'center',
       justifyContent: 'center',

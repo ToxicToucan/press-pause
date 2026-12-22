@@ -1,67 +1,30 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { appInfo } from '@/config/app-info';
-import { useGames, useJournal, useSavedLook } from '@/state/journal-provider';
+import { useGames, useSavedTheme } from '@/state/journal-provider';
 import { latestSchemaVersion } from '@/storage/migrations';
-import { lookIds, looks, space, useTheme, type LookId } from '@/theme';
+import { choiceName } from '@/theme';
 
 export default function MoreScreen() {
   const games = useGames();
-  const journal = useJournal();
-  const current = useSavedLook();
-  const { colors, borderWidth } = useTheme();
-  const [failed, setFailed] = useState(false);
-
-  async function choose(look: LookId) {
-    setFailed(false);
-    try {
-      await journal.settings.set('look', look);
-    } catch {
-      setFailed(true);
-    }
-  }
-
+  const choice = useSavedTheme();
   return (
     <Screen>
       <AppText variant="screenTitle">More</AppText>
 
       <Panel label="Look">
-        <View accessibilityRole="radiogroup">
-          {lookIds.map((look) => {
-            const { name, theme } = looks[look];
-            const selected = look === current;
-            return (
-              <Pressable
-                key={look}
-                accessibilityRole="radio"
-                accessibilityLabel={name}
-                accessibilityState={{ checked: selected }}
-                aria-checked={selected}
-                onPress={() => void choose(look)}
-                style={({ pressed }) => [styles.look, pressed && styles.pressed]}>
-                <View style={[styles.swatch, { borderWidth, borderColor: colors.line }]}>
-                  {[theme.colors.background, theme.colors.surfaceRaised, theme.colors.accent].map((color) => (
-                    <View key={color} style={[styles.color, { backgroundColor: color }]} />
-                  ))}
-                </View>
-                <AppText bold={selected} style={styles.lookName}>
-                  {name}
-                </AppText>
-                {selected && <AppText variant="small">In use</AppText>}
-              </Pressable>
-            );
-          })}
-        </View>
-        {failed && (
-          <AppText variant="small" tone="danger">
-            That didn&apos;t save. Try again.
-          </AppText>
-        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Colors, ${choice ? choiceName(choice) : ''}`}
+          onPress={() => router.push('/colors')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Colors" value={`${choice ? choiceName(choice) : ''} >`} />
+        </Pressable>
       </Panel>
 
       <Panel label="Your journal">
@@ -85,11 +48,3 @@ export default function MoreScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  look: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  pressed: { opacity: 0.6 },
-  swatch: { flexDirection: 'row' },
-  color: { width: 16, height: 24 },
-  lookName: { flex: 1 },
-});

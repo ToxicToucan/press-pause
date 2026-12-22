@@ -1,7 +1,7 @@
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { space } from './theme';
+import { space } from './style';
 
 /** Reading gets hard when lines run wider than this. */
 const maxReadingWidth = 640;

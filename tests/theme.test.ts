@@ -1,6 +1,6 @@
 import { coverArt, coverScenes, sceneFor } from '@/components/cover-art';
 import { describeDay } from '@/domain/dates';
-import { defaultLook, toLookId } from '@/theme';
+import { resolveTheme, themes, toThemeChoice } from '@/theme';
 import { layoutFor } from '@/theme/layout';
 
 it('gives a game the same cover every time and uses every scene', () => {
@@ -36,8 +36,44 @@ describe('layout', () => {
   });
 });
 
-it('falls back to the default look when the saved one is gone', () => {
-  expect(toLookId('desktop-dark')).toBe('desktop-dark');
-  expect(toLookId('removed-look')).toBe(defaultLook);
-  expect(toLookId(null)).toBe(defaultLook);
+it('follows the phone until a theme is picked', () => {
+  expect(resolveTheme(toThemeChoice(null), false)).toBe(themes.beige);
+  expect(resolveTheme(toThemeChoice(null), true)).toBe(themes.brown);
+  expect(resolveTheme(toThemeChoice('brown'), false)).toBe(themes.brown);
+  expect(toThemeChoice('removed-theme')).toBe('auto');
+});
+
+describe.each(Object.values(themes))('$name is readable', ({ colors }) => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => {
+      const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (light + 0.05) / (dark + 0.05);
+  };
+
+  it.each([
+    ['text', 'background'],
+    ['text', 'surface'],
+    ['text', 'surfaceRaised'],
+    ['text', 'header'],
+    ['textMuted', 'background'],
+    ['textMuted', 'surface'],
+    ['text', 'tabBar'],
+    ['onAccent', 'accent'],
+    ['link', 'background'],
+    ['danger', 'background'],
+    ['danger', 'surface'],
+    ['onUnresolved', 'unresolved'],
+    ['onSelected', 'selected'],
+    ['mainTitle', 'surface'],
+    ['text', 'box'],
+  ] as const)('%s on %s', (front, back) => {
+    // 4.5 is the WCAG AA minimum for normal text.
+    expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(4.5);
+  });
 });

@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { space, useStyles, type Theme } from '@/theme';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { railWidth, useLayout } from '@/theme/layout';
 
 import { AppText } from './app-text';
@@ -46,7 +46,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: P
             style={[styles.tab, selected && styles.selected]}>
             <AppText
               variant="control"
-              tone={selected ? 'onSelectedTab' : 'textMuted'}
+              tone={selected ? 'onSelected' : 'text'}
               maxFontSizeMultiplier={1.4}
               numberOfLines={1}>
               {title}
@@ -58,7 +58,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: P
   );
 }
 
-const makeStyles = ({ colors, borderWidth, radius }: Theme) =>
+const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     bar: { backgroundColor: colors.tabBar, borderColor: colors.line },
     bottom: {
@@ -69,6 +69,6 @@ const makeStyles = ({ colors, borderWidth, radius }: Theme) =>
       borderTopWidth: borderWidth,
     },
     rail: { gap: space.sm, paddingRight: space.sm, borderRightWidth: borderWidth },
-    tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius },
-    selected: { backgroundColor: colors.selectedTab },
+    tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
+    selected: { backgroundColor: colors.selected },
   });

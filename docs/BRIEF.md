@@ -195,7 +195,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — None
   - **Build** — Inspect existing code, choose compatible tools, add repeatable setup, type checks and a small automated test. Establish local navigation and error handling.
   - **Verify** — A fresh checkout starts using documented commands. Record which platforms actually ran.
-  - **Evidence** — 2026-12-22 · Expo SDK 58, branch claude/project-thread-yr6zqk · type check and lint pass, 23 tests pass, a clean clone installs and starts, the iPhone bundle compiles, and the app ran in Chromium at iPhone size · iPhone and Windows not run yet, next check is opening it in Expo Go
+  - **Evidence** — 2026-12-22 · Expo SDK 58, branch claude/project-thread-yr6zqk · type check and lint pass, 203 tests pass, a clean clone installs and starts, the iPhone bundle compiles, and the app ran in Chromium at iPhone size · iPhone and Windows not run yet, next check is opening it in Expo Go
 
 - [?] **M0-02 · Durable local storage**
   - **Needs** — M0-01
@@ -868,4 +868,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Brief v2.1 | Renamed to Press Pause with the tagline “Pick up where you left off.” Replaced group usability tests with owner use, at the owner’s request. The assessment asked for in the kickoff was delivered. Task list unchanged. | Decide the smaller launch, then begin M0-01. |
 | 2026-12-22 | Brief v2.2 | The owner accepted the smaller launch. Added M1-69. Moved M2-27, M2-28 and M2-30 to after launch and removed them from the needs of M2-31 and M2-33. | Begin M0-01. |
 | 2026-12-22 | Brief v2.3 | The owner set the provisional App Store title and subtitle and the visual direction. Competitor research added in docs/research. Tasks and scope unchanged. | Continue M0. |
-| 2026-12-22 | First app build, schema 3 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. Warm terminal is the default look, and Desktop light and dark can be picked in More. Added M2-70 because the owner wants iPhone Duo support. | Run the iPhone checks in docs/TESTING.md, then M0-03. |
+| 2026-12-22 | First app build, schema 3 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. One Desktop layout with twelve color themes, picked in More. Added M2-70 because the owner wants iPhone Duo support. | Run the iPhone checks in docs/TESTING.md, then M0-03. |

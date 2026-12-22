@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ValidationError } from '@/domain/errors';
 import { useJournal } from '@/state/journal-provider';
-import { space, useStyles, useTheme, type Theme } from '@/theme';
+import { borderWidth, space, type, useStyles, useTheme, type Theme } from '@/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -77,7 +77,7 @@ export default function AddGameScreen() {
   );
 }
 
-const makeStyles = ({ colors, fonts, radius, borderWidth }: Theme) =>
+const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     fill: { flex: 1, backgroundColor: colors.background },
     cancel: { alignSelf: 'flex-start' },
@@ -86,12 +86,12 @@ const makeStyles = ({ colors, fonts, radius, borderWidth }: Theme) =>
       minHeight: 54,
       paddingHorizontal: space.md,
       paddingVertical: 12,
-      borderRadius: radius,
       borderWidth,
-      borderColor: colors.accent,
-      backgroundColor: colors.surface,
+      borderColor: colors.boxLine,
+      backgroundColor: colors.box,
       color: colors.text,
-      fontFamily: fonts.regular,
+      ...type.body,
+      lineHeight: undefined,
       fontSize: 19,
     },
   });

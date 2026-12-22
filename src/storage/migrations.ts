@@ -55,7 +55,7 @@ export const migrations: readonly string[] = [
     SELECT lower(hex(randomblob(16))), id, created_at, updated_at FROM games;
   `,
 
-  // 3: preferences, such as the chosen look
+  // 3: preferences, such as the chosen theme
   `
   CREATE TABLE settings (
     key TEXT PRIMARY KEY NOT NULL,
