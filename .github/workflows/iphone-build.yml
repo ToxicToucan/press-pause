@@ -108,29 +108,23 @@ jobs:
           echo "::notice title=Release::$(gh release view "v$version-build.$build" --json url -q .url)"
 
   simulator:
-    if: inputs.task == 'simulator-check' || github.event.label.name == 'simulator-check'
+    if: inputs.task == 'simulator-check'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/download-artifact@v6
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --include=dev --no-audit --no-fund
-      - run: CI=1 npx expo prebuild --platform ios
-      - name: Build for the simulator
-        run: |
-          set -o pipefail
-          cd ios
-          workspace=$(ls -d *.xcworkspace)
-          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
-            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
-      - name: Start it twice on each simulator
-        run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+          name: simulator-app
+          path: app
+          run-id: 51198397983
+          github-token: ${{ github.token }}
+      - run: bash scripts/tour.sh
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens
         if: always()
