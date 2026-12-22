@@ -114,6 +114,12 @@ export const useEntries = (gameId: string) =>
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
 
+export const usePlaces = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.places.list(gameId), [gameId]));
+
+export const usePeople = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.people.list(gameId), [gameId]));
+
 export const useSessions = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]));
 

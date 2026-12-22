@@ -1,7 +1,7 @@
 import { NewerJournalError, ValidationError } from '@/domain/errors';
 
 import type { Database, Sql, SqlValue } from './database';
-import { latestSchemaVersion } from './migrations';
+import { latestSchemaVersion, placesFromText } from './migrations';
 
 /** Never the app's name, which can still change. */
 const formatName = 'game-journal-backup';
@@ -13,7 +13,11 @@ const tables = [
   'editions',
   'library_entries',
   'playthroughs',
+  'places',
+  'people',
+  'memberships',
   'entries',
+  'entry_people',
   'sessions',
   'settings',
 ] as const;
@@ -103,7 +107,7 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   // To-dos can point at discoveries that come later in the file.
   await sql.exec('PRAGMA defer_foreign_keys = ON');
   // A discovery can't be deleted while a to-do still points at it.
-  await sql.exec('UPDATE entries SET source_id = NULL');
+  await sql.exec('UPDATE entries SET source_id = NULL; UPDATE places SET parent_id = NULL;');
   for (const table of [...tables].reverse()) await sql.exec(`DELETE FROM ${table}`);
   await sql.exec('DELETE FROM drafts');
   for (const table of tables) {
@@ -120,6 +124,8 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
       );
     }
   }
+  // Before format 7 a place was only text.
+  if (backup.schema < 7) await sql.exec(placesFromText);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
 }
 

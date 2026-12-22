@@ -1,0 +1,202 @@
+import { ValidationError } from '@/domain/errors';
+import { parsePersonDetails, type Person, type PersonDetails } from '@/domain/person';
+
+import type { Database, Sql } from './database';
+import { ensurePlaythrough, type RecordTools } from './games';
+import { resolvePlace } from './places';
+
+type PersonRow = {
+  id: string;
+  game_id: string;
+  kind: string;
+  name: string;
+  official_name: string | null;
+  aliases: string;
+  description: string | null;
+  affiliation: string | null;
+  status: string | null;
+  first_met: string | null;
+  last_seen: string | null;
+  place_id: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const readList = (json: string): string[] => {
+  try {
+    const list: unknown = JSON.parse(json);
+    return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Everyone in the current playthrough. */
+async function readPeople(sql: Sql, gameId: string): Promise<Person[]> {
+  const rows = await sql.all<PersonRow>(
+    `SELECT people.* FROM people
+     JOIN games ON games.id = people.game_id AND games.deleted_at IS NULL
+     JOIN playthroughs ON playthroughs.id = people.playthrough_id AND playthroughs.is_current = 1
+     WHERE people.deleted_at IS NULL AND people.game_id = ? ORDER BY people.name COLLATE NOCASE, people.id`,
+    gameId,
+  );
+  const memberships = await sql.all<{ group_id: string; person_id: string; left_at: string | null }>(
+    `SELECT memberships.group_id, memberships.person_id, memberships.left_at FROM memberships
+     JOIN people ON people.id = memberships.group_id AND people.deleted_at IS NULL
+     WHERE people.game_id = ? ORDER BY memberships.joined_at`,
+    gameId,
+  );
+  return rows.map((row) => {
+    const mine = memberships.filter(({ person_id: id }) => id === row.id);
+    const groupIds = mine.filter(({ left_at: left }) => !left).map(({ group_id: id }) => id);
+    const former = mine.filter(({ left_at: left }) => left).map(({ group_id: id }) => id);
+    return {
+      id: row.id,
+      gameId: row.game_id,
+      kind: row.kind === 'group' ? 'group' : 'person',
+      name: row.name,
+      officialName: row.official_name,
+      aliases: readList(row.aliases),
+      description: row.description,
+      affiliation: row.affiliation,
+      status: row.status,
+      firstMet: row.first_met,
+      lastSeen: row.last_seen,
+      placeId: row.place_id,
+      notes: row.notes,
+      groupIds,
+      formerGroupIds: [...new Set(former)].filter((id) => !groupIds.includes(id)),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  });
+}
+
+/** Refuses anyone from another game or playthrough. */
+export async function checkPeople(sql: Sql, gameId: string, ids: string[]): Promise<void> {
+  const known = new Set((await readPeople(sql, gameId)).map(({ id }) => id));
+  if (!ids.every((id) => known.has(id)))
+    throw new ValidationError('Someone picked here is no longer in this game.');
+}
+
+/** `place` is what was typed, when `placeId` isn't set. */
+export type PersonInput = PersonDetails & { place?: string | null };
+
+export function createPersonRepository(db: Database, tools: RecordTools) {
+  const { now, newId } = tools;
+
+  async function saveGroups(sql: Sql, gameId: string, id: string, wanted: string[]) {
+    const groups = new Set(
+      (await readPeople(sql, gameId)).filter(({ kind }) => kind === 'group').map((group) => group.id),
+    );
+    if (!wanted.every((groupId) => groups.has(groupId) && groupId !== id)) {
+      throw new ValidationError('That group is no longer in this game.');
+    }
+    const at = now().toISOString();
+    const current = await sql.all<{ id: string; group_id: string }>(
+      'SELECT id, group_id FROM memberships WHERE person_id = ? AND left_at IS NULL',
+      id,
+    );
+    // Leaving closes the membership instead of erasing that they were ever in it.
+    for (const membership of current) {
+      if (groups.has(membership.group_id) && !wanted.includes(membership.group_id)) {
+        await sql.run('UPDATE memberships SET left_at = ? WHERE id = ?', at, membership.id);
+      }
+    }
+    for (const groupId of wanted) {
+      if (current.some((membership) => membership.group_id === groupId)) continue;
+      await sql.run(
+        'INSERT INTO memberships (id, group_id, person_id, joined_at) VALUES (?, ?, ?, ?)',
+        newId(),
+        groupId,
+        id,
+        at,
+      );
+    }
+  }
+
+  const valuesOf = (details: PersonDetails, placeId: string | null) => [
+    details.kind,
+    details.name,
+    details.officialName,
+    JSON.stringify(details.aliases),
+    details.description,
+    details.affiliation,
+    details.status,
+    details.firstMet,
+    details.lastSeen,
+    placeId,
+    details.notes,
+  ];
+
+  const setDeleted = (id: string, deleted: boolean): Promise<void> =>
+    db.transaction(async (sql) => {
+      const at = now().toISOString();
+      await sql.run(
+        'UPDATE people SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        deleted ? at : null,
+        at,
+        id,
+      );
+    });
+
+  return {
+    list: (gameId: string): Promise<Person[]> => db.read((sql) => readPeople(sql, gameId)),
+
+    add: (gameId: string, input: PersonInput): Promise<string> =>
+      db.transaction(async (sql) => {
+        const details = parsePersonDetails(input);
+        const playthrough = await ensurePlaythrough(sql, gameId, tools);
+        const owner = { gameId, playthroughId: playthrough.id };
+        const placeId = await resolvePlace(sql, tools, owner, {
+          placeId: details.placeId,
+          place: input.place ?? null,
+        });
+        const id = newId();
+        const at = now().toISOString();
+        await sql.run(
+          `INSERT INTO people
+             (kind, name, official_name, aliases, description, affiliation, status, first_met, last_seen,
+              place_id, notes, id, game_id, playthrough_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ...valuesOf(details, placeId),
+          id,
+          gameId,
+          playthrough.id,
+          at,
+          at,
+        );
+        await saveGroups(sql, gameId, id, details.groupIds);
+        return id;
+      }),
+
+    edit: (gameId: string, id: string, input: PersonInput): Promise<void> =>
+      db.transaction(async (sql) => {
+        const details = parsePersonDetails(input);
+        await checkPeople(sql, gameId, [id]);
+        const playthrough = await ensurePlaythrough(sql, gameId, tools);
+        const owner = { gameId, playthroughId: playthrough.id };
+        const placeId = await resolvePlace(sql, tools, owner, {
+          placeId: details.placeId,
+          place: input.place ?? null,
+        });
+        await sql.run(
+          `UPDATE people SET kind = ?, name = ?, official_name = ?, aliases = ?, description = ?,
+             affiliation = ?, status = ?, first_met = ?, last_seen = ?, place_id = ?, notes = ?,
+             updated_at = ?, version = version + 1
+           WHERE id = ?`,
+          ...valuesOf(details, placeId),
+          now().toISOString(),
+          id,
+        );
+        await saveGroups(sql, gameId, id, details.groupIds);
+      }),
+
+    /** Their goals and notes stay in the journal. */
+    remove: (id: string) => setDeleted(id, true),
+    restore: (id: string) => setDeleted(id, false),
+  };
+}
+
+export type PersonRepository = ReturnType<typeof createPersonRepository>;

@@ -1,0 +1,74 @@
+import { ValidationError } from './errors';
+
+/** A missing count means it isn't a counter. A missing target means the total is unknown. */
+export type Counter = {
+  count: number | null;
+  target: number | null;
+  step: number;
+  unit: string | null;
+  /** Finish it when the target is reached, and reopen it when it drops below. */
+  autoFinish: boolean;
+};
+
+export const noCounter: Counter = { count: null, target: null, step: 1, unit: null, autoFinish: false };
+
+const most = 1_000_000_000;
+
+function whole(typed: string, what: string): number {
+  const text = typed.normalize('NFKC').trim();
+  const value = Number(text);
+  if (!/^\d+$/.test(text) || value > most) {
+    throw new ValidationError(`Write the ${what} as a whole number, 0 or more.`);
+  }
+  return value;
+}
+
+export const parseCount = (typed: string) => (typed.trim() ? whole(typed, 'count') : 0);
+
+/** Empty or "?" means nobody knows yet. */
+export function parseTarget(typed: string): number | null {
+  if (!typed.trim() || typed.trim() === '?') return null;
+  const target = whole(typed, 'total');
+  if (target === 0)
+    throw new ValidationError('The total has to be 1 or more. Leave it empty if you don’t know.');
+  return target;
+}
+
+export function parseStep(typed: string): number {
+  const step = typed.trim() ? whole(typed, 'step') : 1;
+  if (step === 0) throw new ValidationError('Each tap has to add 1 or more.');
+  return step;
+}
+
+export function checkCounter(counter: Counter): Counter {
+  const valid = (value: number, least: number) => Number.isInteger(value) && value >= least && value <= most;
+  const { count, target, step } = counter;
+  if (count === null) return noCounter;
+  if (!valid(count, 0) || (target !== null && !valid(target, 1)) || !valid(step, 1)) {
+    throw new ValidationError('That count isn’t a whole number.');
+  }
+  return { ...counter, unit: counter.unit?.trim().slice(0, 40) || null };
+}
+
+/** "17", "17/100" or "22/20 spiders". Going past the target is kept, never hidden. */
+export const describeCount = ({ count, target, unit }: Counter) =>
+  `${count ?? 0}${target === null ? '' : `/${target}`}${unit ? ` ${unit}` : ''}`;
+
+/** From 0 to 1, or null when the total is unknown. */
+export const fraction = ({ count, target }: Counter) =>
+  count === null || target === null ? null : Math.min(count / target, 1);
+
+/**
+ * Whether changing the count finishes or reopens it. Only what was finished
+ * automatically is reopened, so the player's own tick stays.
+ */
+export function afterCount(
+  counter: Counter,
+  state: { done: boolean; finishedItself: boolean },
+): { done: boolean; finishedItself: boolean } {
+  const { count, target, autoFinish } = counter;
+  const reached = autoFinish && count !== null && target !== null && count >= target;
+  if (reached && !state.done) return { done: true, finishedItself: true };
+  if (!reached && state.done && state.finishedItself) return { done: false, finishedItself: false };
+  return state;
+}

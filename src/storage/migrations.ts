@@ -3,6 +3,21 @@ import { NewerJournalError } from '@/domain/errors';
 import type { Database, Sql } from './database';
 
 /**
+ * Turns place text typed before places existed into places. Also run after
+ * restoring a backup that old.
+ */
+export const placesFromText = `
+  INSERT INTO places (id, game_id, playthrough_id, name, created_at, updated_at)
+    SELECT lower(hex(randomblob(16))), game_id, playthrough_id, trim(place), min(created_at), min(created_at)
+    FROM entries WHERE place_id IS NULL AND trim(place) <> ''
+    GROUP BY playthrough_id, lower(trim(place));
+  UPDATE entries SET place_id = (
+    SELECT places.id FROM places
+    WHERE places.playthrough_id = entries.playthrough_id AND lower(places.name) = lower(trim(entries.place))
+  ) WHERE place_id IS NULL AND trim(place) <> '';
+`;
+
+/**
  * Position in this list is the schema version, starting at 1.
  * Never edit or reorder a migration that has been on a phone. Add a new one.
  */
@@ -147,6 +162,77 @@ export const migrations: readonly string[] = [
     body TEXT NOT NULL,
     updated_at TEXT NOT NULL
   ) STRICT;
+  `,
+
+  // 7: places, people and counters. A goal shared by two people is one entry
+  // with two links. entries.place keeps what was first typed, place_id decides.
+  `
+  CREATE TABLE places (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    parent_id TEXT REFERENCES places (id) ON DELETE RESTRICT CHECK (parent_id <> id),
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX places_by_playthrough ON places (playthrough_id);
+  CREATE INDEX places_by_parent ON places (parent_id);
+
+  CREATE TABLE people (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    official_name TEXT,
+    aliases TEXT NOT NULL DEFAULT '[]',
+    description TEXT,
+    affiliation TEXT,
+    status TEXT,
+    first_met TEXT,
+    last_seen TEXT,
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX people_by_playthrough ON people (playthrough_id);
+  CREATE INDEX people_by_place ON people (place_id);
+
+  CREATE TABLE memberships (
+    id TEXT PRIMARY KEY NOT NULL,
+    group_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    person_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT CHECK (person_id <> group_id),
+    joined_at TEXT NOT NULL,
+    left_at TEXT
+  ) STRICT;
+  CREATE UNIQUE INDEX current_memberships ON memberships (group_id, person_id) WHERE left_at IS NULL;
+  CREATE INDEX memberships_by_person ON memberships (person_id);
+
+  CREATE TABLE entry_people (
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    person_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, person_id)
+  ) STRICT;
+  CREATE INDEX entry_people_by_person ON entry_people (person_id);
+
+  ALTER TABLE entries ADD COLUMN place_id TEXT REFERENCES places (id) ON DELETE RESTRICT;
+  ALTER TABLE entries ADD COLUMN count INTEGER CHECK (count >= 0);
+  ALTER TABLE entries ADD COLUMN target INTEGER CHECK (target > 0);
+  ALTER TABLE entries ADD COLUMN step INTEGER NOT NULL DEFAULT 1 CHECK (step > 0);
+  ALTER TABLE entries ADD COLUMN unit TEXT;
+  ALTER TABLE entries ADD COLUMN auto_finish INTEGER NOT NULL DEFAULT 0 CHECK (auto_finish IN (0, 1));
+  ALTER TABLE entries ADD COLUMN finished_itself INTEGER NOT NULL DEFAULT 0 CHECK (finished_itself IN (0, 1));
+  CREATE INDEX entries_by_place ON entries (place_id);
+  ${placesFromText}
   `,
 ];
 

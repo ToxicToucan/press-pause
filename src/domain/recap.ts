@@ -1,4 +1,5 @@
 import { sortEntries, type Entry } from './entry';
+import { pathSeparator, sameName } from './place';
 import type { Session } from './session';
 
 /**
@@ -30,8 +31,15 @@ export type Recap = {
 
 const mostLines = 3;
 
-const samePlace = (a: string | null, b: string | null) =>
-  Boolean(a && b) && a!.normalize('NFKC').trim().toLowerCase() === b!.normalize('NFKC').trim().toLowerCase();
+/** The place itself or anything inside it. A stopping point can name any level of the path. */
+function isThere(path: string | null, stoppedAt: string | null): boolean {
+  if (!path || !stoppedAt) return false;
+  const levels = path.split(pathSeparator);
+  return levels.some(
+    (name, level) =>
+      sameName(name, stoppedAt) || sameName(levels.slice(0, level + 1).join(pathSeparator), stoppedAt),
+  );
+}
 
 export function latestSession(sessions: Session[]): Session | null {
   const newestFirst = [...sessions].sort(
@@ -83,7 +91,7 @@ export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
   fromSession('next', 'Next', session?.nextStep ?? null);
   fromSession('doing', 'You were doing', session?.doing ?? null);
   add('todos', 'Still to do', fromEntries(todos));
-  const here = discoveries.filter(({ place }) => samePlace(place, session?.place ?? null));
+  const here = discoveries.filter(({ place }) => isThere(place, session?.place ?? null));
   add('here', 'Unresolved here', fromEntries(here));
   add(
     'elsewhere',

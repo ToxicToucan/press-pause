@@ -1,3 +1,4 @@
+import { noCounter, type Counter } from './counter';
 import { ValidationError } from './errors';
 
 /** Saved values. Labels can change, these can't. */
@@ -31,29 +32,42 @@ export type DiscoveryType = keyof typeof discoveryTypes;
 export type EntryDetails = {
   text: string;
   details: string | null;
+  /** As typed when writing, and the full path when reading. */
   place: string | null;
+  /** The place that was picked. Null when it was typed instead. */
+  placeId: string | null;
+  personIds: string[];
   discoveryType: DiscoveryType | null;
   needsReturn: boolean;
   pinned: boolean;
+  /** Only to-dos count. */
+  counter: Counter;
 };
 
-export type Entry = EntryDetails & {
-  id: string;
-  gameId: string;
-  kind: EntryKind;
-  /** The wording as first saved. Edits never touch it. */
-  originalText: string;
-  /** The discovery a to-do was made from. */
-  sourceId: string | null;
-  /** When a to-do was finished or a discovery resolved. */
+/** What a change to a count can move, kept together so undo restores all of it. */
+export type Progress = {
+  counter: Counter;
   doneAt: string | null;
-  createdAt: string;
-  updatedAt: string;
+  /** True when reaching the target finished it, rather than the player. */
+  finishedItself: boolean;
 };
+
+export type Entry = EntryDetails &
+  Progress & {
+    id: string;
+    gameId: string;
+    kind: EntryKind;
+    /** The wording as first saved. Edits never touch it. */
+    originalText: string;
+    /** The discovery a to-do was made from. */
+    sourceId: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
 
 const maxTextLength = 10_000;
 const maxDetailsLength = 20_000;
-const maxPlaceLength = 200;
+const maxPlaceLength = 500;
 
 function limited(input: string | null | undefined, name: string, limit: number): string {
   const text = input?.trim() ?? '';
@@ -73,18 +87,24 @@ export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   text: parseEntryText(input.text),
   details: limited(input.details, 'notes', maxDetailsLength) || null,
   place: limited(input.place, 'place', maxPlaceLength) || null,
+  placeId: input.placeId,
+  personIds: input.personIds,
   discoveryType: input.discoveryType,
   needsReturn: input.needsReturn,
   pinned: input.pinned,
+  counter: input.counter,
 });
 
 export const blankEntry: EntryDetails = {
   text: '',
   details: null,
   place: null,
+  placeId: null,
+  personIds: [],
   discoveryType: null,
   needsReturn: false,
   pinned: false,
+  counter: noCounter,
 };
 
 /** Pinned first, then newest. Finished ones are listed apart, last finished first. */
