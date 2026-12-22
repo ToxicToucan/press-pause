@@ -119,7 +119,13 @@ function Star({ filled }: { filled: number }) {
 
 const styles = StyleSheet.create({
   bar: { gap: space.xs },
-  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  stars: { flexDirection: 'row', flexShrink: 1 },
+  line: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space.sm,
+  },
+  stars: { flexDirection: 'row' },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

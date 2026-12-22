@@ -15,11 +15,11 @@ export function PauseMark({ height = 22, color }: { height?: number; color?: str
   );
 }
 
-/** The other half of the pair, for starting the timer. */
+/** The other half of the pair, for starting the timer. It takes the same space as the pause sign. */
 export function StartMark({ height, color }: { height: number; color: string }) {
   return (
-    <Svg width={(height * 10) / 16} height={height} viewBox="0 0 10 16">
-      <Path fill={color} d="M0 0h2v1h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v1h-2z" />
+    <Svg width={(height * 14) / 16} height={height} viewBox="0 0 14 16">
+      <Path fill={color} d="M1 0h2v1h1v1h2v1h1v1h2v1h1v1h2v1h1v2h-1v1h-2v1h-1v1h-2v1h-1v1h-2v1h-1v1H1z" />
     </Svg>
   );
 }

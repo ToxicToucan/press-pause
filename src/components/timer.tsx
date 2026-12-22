@@ -79,7 +79,7 @@ export function Timer({ gameId }: { gameId: string }) {
         label={forgotten ? 'Check' : running ? 'Pause' : 'Start'}
         small
         icon={(color) =>
-          running ? <PauseMark height={18} color={color} /> : <StartMark height={18} color={color} />
+          running ? <PauseMark height={16} color={color} /> : <StartMark height={16} color={color} />
         }
         accessibilityLabel={forgotten ? 'Check the timer' : running ? 'Pause the timer' : 'Start the timer'}
         onPress={forgotten ? () => openTime(gameId) : press}
@@ -100,7 +100,8 @@ export function Timer({ gameId }: { gameId: string }) {
 }
 
 const styles = StyleSheet.create({
-  timer: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // With large text the times go under the button instead of squeezing it.
+  timer: { minHeight: 46, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   times: { minHeight: 44, justifyContent: 'center', flexShrink: 1 },
   clock: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },
