@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { GameCard } from '@/components/game-card';
+import { useVariant } from '@/debug/tour';
 import type { Game } from '@/domain/game';
 import { useGames } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
@@ -25,9 +26,10 @@ export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const styles = useStyles(makeStyles);
   const { columns, rail } = useLayout();
+  const variant = useVariant();
   if (!games) return <View style={styles.fill} />;
 
-  return (
+  const list = (
     <FlatList
       style={styles.fill}
       contentContainerStyle={[
@@ -73,6 +75,13 @@ export default function LibraryScreen() {
         </View>
       }
     />
+  );
+  if (variant !== 'shielded') return list;
+  return (
+    <View style={styles.fill}>
+      <View collapsable={false} />
+      {list}
+    </View>
   );
 }
 
