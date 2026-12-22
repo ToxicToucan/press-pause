@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
@@ -36,6 +37,14 @@ export function EntryList({ game }: { game: Game }) {
   return (
     <Panel main label="Journal" note={entries.length > 0 ? String(entries.length) : undefined}>
       <WriteButtons id={game.id} />
+      {entries.length > 5 && (
+        <Button
+          label="Search this game"
+          kind="quiet"
+          small
+          onPress={() => router.push({ pathname: '/search', params: { game: game.id } })}
+        />
+      )}
       {entries.length === 0 && (
         <AppText tone="textMuted">
           Nothing written yet. Save a door to come back to, something to do next, or whatever you want to

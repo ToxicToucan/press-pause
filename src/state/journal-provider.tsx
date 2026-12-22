@@ -185,6 +185,15 @@ export const useSampleGame = () => useJournalQuery(sampleGame);
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));
 
+const searchRecords = (journal: Journal) => journal.search.records();
+
+/** Everything that can be searched, read again after each save. */
+export const useSearchRecords = () => useJournalQuery(searchRecords);
+
+const listThoughts = (journal: Journal) => journal.inbox.list();
+
+export const useInbox = () => useJournalQuery(listThoughts);
+
 const listCollections = (journal: Journal) => journal.collections.list();
 
 export const useCollections = () => useJournalQuery(listCollections);

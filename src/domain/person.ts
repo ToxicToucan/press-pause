@@ -78,7 +78,8 @@ export function parsePersonDetails(input: PersonDetails): PersonDetails {
   };
 }
 
-const fold = (text: string) =>
+/** Ignores case, accents and letter width. */
+export const fold = (text: string) =>
   text
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')

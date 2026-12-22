@@ -17,7 +17,7 @@ import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
 import { filterGames, upNext } from '@/domain/library';
-import { useGames, usePinned, useRunningGame } from '@/state/journal-provider';
+import { useGames, useInbox, usePinned, useRunningGame } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 const addGame = () => router.push('/add-game');
@@ -26,6 +26,7 @@ export default function HomeScreen() {
   const everyGame = useGames();
   const running = useRunningGame();
   const pinned = usePinned();
+  const thoughts = useInbox();
   const games = everyGame && filterGames(everyGame, 'all');
   if (!games || running === undefined) return <Screen />;
 
@@ -56,7 +57,23 @@ export default function HomeScreen() {
     <Screen wide>
       <View style={styles.brand}>
         <PauseMark />
-        <AppText variant="cardTitle">{appInfo.name}</AppText>
+        <AppText variant="control" style={styles.name}>
+          {appInfo.name}
+        </AppText>
+        <Button
+          label="Inbox"
+          accessibilityLabel={`Inbox${thoughts?.length ? `, ${thoughts.length}` : ''}`}
+          kind="quiet"
+          small
+          onPress={() => router.push('/inbox')}
+        />
+        <Button
+          label="Search"
+          accessibilityLabel="Search your journal"
+          kind="quiet"
+          small
+          onPress={() => router.push('/search')}
+        />
       </View>
 
       <Panes
@@ -145,6 +162,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   welcome: { flex: 1, justifyContent: 'center', gap: space.lg },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  name: { flex: 1 },
   latest: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
   latestTitle: { flex: 1 },

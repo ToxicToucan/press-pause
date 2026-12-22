@@ -379,6 +379,48 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       await followSteps(sql, row?.parent_id ?? null);
     });
 
+  /** The first entry of a game also starts its playthrough. Both save together. */
+  async function insert(sql: Sql, input: NewEntry): Promise<Entry> {
+    const { gameId, kind } = input;
+    const details = parseEntryDetails({ ...blankEntry, ...input });
+    const playthrough = await ensurePlaythrough(sql, gameId, tools);
+    if (input.sourceId && (await mustRead(sql, input.sourceId)).gameId !== gameId) {
+      throw new Error('A to-do can only come from the same game.');
+    }
+    const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
+    const at = now().toISOString();
+    const id = newId();
+    await sql.run(
+      `INSERT INTO entries
+             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type,
+              needs_return, pinned, source_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      gameId,
+      playthrough.id,
+      kind,
+      details.text,
+      details.text,
+      details.details,
+      details.place,
+      placeId,
+      details.discoveryType,
+      Number(details.needsReturn),
+      Number(details.pinned),
+      input.sourceId ?? null,
+      at,
+      at,
+    );
+    await savePeople(sql, gameId, id, details.personIds);
+    if (kind === 'todo') {
+      const blank = { counter: blankEntry.counter, doneAt: null, finishedItself: false, reminders: [] };
+      await saveProgress(sql, id, progressAfter(blank, details.counter));
+      await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, [], details.steps);
+      await saveReminders(sql, id, [], details.reminders, details.counter.count ?? 0);
+    }
+    return mustRead(sql, id);
+  }
+
   return {
     list: (gameId: string): Promise<Entry[]> =>
       db.read(async (sql) => {
@@ -391,49 +433,9 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
 
     find: (id: string): Promise<Entry | null> => db.read((sql) => read(sql, id)),
 
-    /** The first entry of a game also starts its playthrough. Both save together. */
-    add(input: NewEntry): Promise<Entry> {
-      return db.transaction(async (sql) => {
-        const { gameId, kind } = input;
-        const details = parseEntryDetails({ ...blankEntry, ...input });
-        const playthrough = await ensurePlaythrough(sql, gameId, tools);
-        if (input.sourceId && (await mustRead(sql, input.sourceId)).gameId !== gameId) {
-          throw new Error('A to-do can only come from the same game.');
-        }
-        const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
-        const at = now().toISOString();
-        const id = newId();
-        await sql.run(
-          `INSERT INTO entries
-             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type,
-              needs_return, pinned, source_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          id,
-          gameId,
-          playthrough.id,
-          kind,
-          details.text,
-          details.text,
-          details.details,
-          details.place,
-          placeId,
-          details.discoveryType,
-          Number(details.needsReturn),
-          Number(details.pinned),
-          input.sourceId ?? null,
-          at,
-          at,
-        );
-        await savePeople(sql, gameId, id, details.personIds);
-        if (kind === 'todo') {
-          const blank = { counter: blankEntry.counter, doneAt: null, finishedItself: false, reminders: [] };
-          await saveProgress(sql, id, progressAfter(blank, details.counter));
-          await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, [], details.steps);
-          await saveReminders(sql, id, [], details.reminders, details.counter.count ?? 0);
-        }
-        return mustRead(sql, id);
-      });
-    },
+    /** For adding one as part of a larger save. */
+    addIn: insert,
+    add: (input: NewEntry): Promise<Entry> => db.transaction((sql) => insert(sql, input)),
 
     edit(id: string, input: EntryDetails): Promise<Entry> {
       return db.transaction(async (sql) => {

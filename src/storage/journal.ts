@@ -4,11 +4,13 @@ import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
 import { migrate } from './migrations';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
+import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 
@@ -21,6 +23,8 @@ export type Journal = {
   playTime: PlayTimeRepository;
   links: LinkRepository;
   collections: CollectionRepository;
+  inbox: InboxRepository;
+  search: SearchRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
@@ -44,15 +48,18 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     await db.close().catch(() => undefined);
     throw error;
   }
+  const entries = createEntryRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
-    entries: createEntryRepository(db, tools),
+    entries,
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),
     sessions: createSessionRepository(db, tools),
     playTime: createPlayTimeRepository(db, tools),
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),
+    inbox: createInboxRepository(db, tools, entries),
+    search: createSearchRepository(db),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

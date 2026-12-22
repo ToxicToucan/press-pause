@@ -1,0 +1,69 @@
+import { parseEntryText, type EntryKind } from '@/domain/entry';
+
+import type { Database, Sql } from './database';
+import type { EntryRepository } from './entries';
+import type { RecordTools } from './games';
+
+/** Something written down before saying which game it belongs to. */
+export type Thought = { id: string; text: string; createdAt: string };
+
+const waiting = 'deleted_at IS NULL AND entry_id IS NULL';
+
+export function createInboxRepository(db: Database, { now, newId }: RecordTools, entries: EntryRepository) {
+  const change = (sql: Sql, id: string, column: 'deleted_at' | 'entry_id' | 'text', value: string | null) =>
+    sql.run(
+      `UPDATE thoughts SET ${column} = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+      value,
+      now().toISOString(),
+      id,
+    );
+
+  return {
+    /** Newest first. */
+    list: (): Promise<Thought[]> =>
+      db.read((sql) =>
+        sql.all<Thought>(
+          `SELECT id, text, created_at AS createdAt FROM thoughts WHERE ${waiting} ORDER BY created_at DESC, id`,
+        ),
+      ),
+
+    add: (typed: string): Promise<string> =>
+      db.transaction(async (sql) => {
+        const text = parseEntryText(typed);
+        const id = newId();
+        const at = now().toISOString();
+        await sql.run(
+          'INSERT INTO thoughts (id, text, created_at, updated_at) VALUES (?, ?, ?, ?)',
+          id,
+          text,
+          at,
+          at,
+        );
+        return id;
+      }),
+
+    /** Makes an entry of it, word for word. It can only be moved once. Returns the entry's id. */
+    move: (id: string, gameId: string, kind: EntryKind): Promise<string> =>
+      db.transaction(async (sql) => {
+        const thought = await sql.first<{ text: string }>(
+          `SELECT text FROM thoughts WHERE id = ? AND ${waiting}`,
+          id,
+        );
+        if (!thought) throw new Error('This thought is no longer in the inbox.');
+        const entry = await entries.addIn(sql, { gameId, kind, text: thought.text });
+        await change(sql, id, 'entry_id', entry.id);
+        return entry.id;
+      }),
+
+    /** Takes the entry away again and puts the thought back. */
+    undoMove: async (id: string, entryId: string): Promise<void> => {
+      await entries.remove(entryId);
+      await db.transaction((sql) => change(sql, id, 'entry_id', null));
+    },
+
+    remove: (id: string) => db.transaction((sql) => change(sql, id, 'deleted_at', now().toISOString())),
+    restore: (id: string) => db.transaction((sql) => change(sql, id, 'deleted_at', null)),
+  };
+}
+
+export type InboxRepository = ReturnType<typeof createInboxRepository>;

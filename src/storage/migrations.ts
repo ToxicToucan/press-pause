@@ -340,6 +340,17 @@ export const migrations: readonly string[] = [
   ) STRICT;
   CREATE INDEX collection_games_by_game ON collection_games (game_id);
 
+  -- Thoughts written down before saying which game they belong to. Moving one makes an entry of it.
+  CREATE TABLE thoughts (
+    id TEXT PRIMARY KEY NOT NULL,
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+
   -- Lower comes first in Up Next. Null means it isn't in there. Priority is separate.
   ALTER TABLE library_entries ADD COLUMN queue_position INTEGER;
   ALTER TABLE library_entries ADD COLUMN priority TEXT;

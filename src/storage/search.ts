@@ -1,0 +1,98 @@
+import { placePath, type Place } from '@/domain/place';
+import type { SearchRecord } from '@/domain/search';
+
+import type { Database, Sql } from './database';
+
+type Texts = Record<string, string | null>;
+
+/** Only what is showing in the journal: nothing deleted, and nothing from an earlier playthrough. */
+const inPlay = (table: string) => `
+  JOIN games ON games.id = ${table}.game_id AND games.deleted_at IS NULL
+  JOIN playthroughs ON playthroughs.id = ${table}.playthrough_id AND playthroughs.is_current = 1
+  WHERE ${table}.deleted_at IS NULL`;
+
+async function readRecords(sql: Sql): Promise<SearchRecord[]> {
+  const places = await sql.all<Place>(
+    `SELECT places.id, places.game_id AS gameId, places.name, places.parent_id AS parentId, places.notes,
+       places.created_at AS createdAt, places.updated_at AS updatedAt
+     FROM places ${inPlay('places')}`,
+  );
+  const records: SearchRecord[] = places.map((place) => ({
+    kind: 'place',
+    id: place.id,
+    gameId: place.gameId,
+    title: placePath(place.id, places) ?? place.name,
+    texts: [place.notes],
+    at: place.updatedAt,
+  }));
+
+  const add = async (kind: SearchRecord['kind'], query: string) => {
+    for (const row of await sql.all<Texts>(query)) {
+      const { id, game_id: gameId, title, at, place_id: placeId, ...texts } = row;
+      records.push({
+        kind,
+        id: id!,
+        gameId,
+        title: title!,
+        at: at!,
+        texts: [...Object.values(texts), placePath(placeId ?? null, places)],
+      });
+    }
+  };
+
+  await add(
+    'game',
+    `SELECT games.id, games.id AS game_id, games.title, games.updated_at AS at, games.official_title,
+       library_entries.review,
+       (SELECT group_concat(coalesce(platform, '') || ' ' || coalesce(region, '') || ' ' || coalesce(store, ''), ' ')
+        FROM editions WHERE game_id = games.id AND deleted_at IS NULL) AS copies
+     FROM games JOIN library_entries ON library_entries.game_id = games.id
+     WHERE games.deleted_at IS NULL`,
+  );
+  await add(
+    'entry',
+    `SELECT entries.id, entries.game_id, entries.text AS title, entries.updated_at AS at, entries.place_id,
+       entries.original_text, entries.details
+     FROM entries ${inPlay('entries')} AND NOT EXISTS (
+       SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
+     )`,
+  );
+  await add(
+    'person',
+    `SELECT people.id, people.game_id, people.name AS title, people.updated_at AS at, people.place_id,
+       people.official_name, people.aliases, people.description, people.affiliation, people.status,
+       people.first_met, people.last_seen, people.notes
+     FROM people ${inPlay('people')}`,
+  );
+  await add(
+    'session',
+    `SELECT sessions.id, sessions.game_id,
+       coalesce(sessions.place, sessions.next_step, sessions.doing, sessions.accomplished, sessions.notes) AS title,
+       sessions.played_at AS at, sessions.place, sessions.next_step, sessions.doing, sessions.accomplished,
+       sessions.notes
+     FROM sessions ${inPlay('sessions')}`,
+  );
+  await add(
+    'link',
+    `SELECT links.id, links.game_id, coalesce(links.label, links.url) AS title, links.updated_at AS at, links.url
+     FROM links JOIN games ON games.id = links.game_id AND games.deleted_at IS NULL
+     WHERE links.deleted_at IS NULL`,
+  );
+  await add(
+    'collection',
+    'SELECT id, NULL AS game_id, name AS title, updated_at AS at FROM collections WHERE deleted_at IS NULL',
+  );
+  await add(
+    'thought',
+    `SELECT id, NULL AS game_id, text AS title, created_at AS at FROM thoughts
+     WHERE deleted_at IS NULL AND entry_id IS NULL`,
+  );
+  return records;
+}
+
+export const createSearchRepository = (db: Database) => ({
+  /** Everything that can be found. Matching happens in src/domain/search.ts, on the phone. */
+  records: (): Promise<SearchRecord[]> => db.read(readRecords),
+});
+
+export type SearchRepository = ReturnType<typeof createSearchRepository>;
