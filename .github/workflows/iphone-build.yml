@@ -130,7 +130,7 @@ jobs:
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
       - name: Start it twice on each simulator
-        run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+        run: bash scripts/tour.sh ios/build/Build/Products/Release-iphonesimulator/*.app
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens
         if: always()
