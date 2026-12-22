@@ -231,7 +231,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — M0-05
   - **Build** — Write a standalone note or checkbox objective with inline completion, edit, pin and undo. Turn a discovery into a linked task without losing the original.
   - **Verify** — Closing “Find the key” does not silently resolve the door. Reopening works after restart.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/entries.test.ts · notes and to-dos with inline completion, edit, pin and undo · finishing “Find the key” leaves the door open and says so · seen in Chromium, not on an iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/entries.test.ts · notes and to-dos with inline completion, edit, pin and undo · finishing “Find the key” leaves the door open and says so · a note was typed and saved with real taps in the iPhone Duo simulator (run 51172220906) · build 10 sent to the owner, not checked on the phone yet
 
 - [?] **M0-08 · Where I Left Off and End Session**
   - **Needs** — M0-06, M0-07
