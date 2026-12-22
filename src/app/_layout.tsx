@@ -15,7 +15,6 @@ import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { UndoProvider } from '@/components/undo';
-import { Tour, touring } from '@/debug/tour';
 import { NewerJournalError } from '@/domain/errors';
 import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
 import { resolveTheme, ThemeContext } from '@/theme';
@@ -99,7 +98,6 @@ function Navigation() {
             <Stack.Screen name="colors" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>
-          {touring && <Tour />}
         </UndoProvider>
       </ThemeProvider>
     </ThemeContext>

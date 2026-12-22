@@ -122,8 +122,6 @@ jobs:
       - run: npm ci --include=dev --no-audit --no-fund
       - run: CI=1 npx expo prebuild --platform ios
       - name: Build for the simulator
-        env:
-          EXPO_PUBLIC_TOUR: '1'
         run: |
           set -o pipefail
           cd ios
@@ -132,13 +130,13 @@ jobs:
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
       - name: Start it twice on each simulator
-        run: bash scripts/tour.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+        run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens
         if: always()
         run: |
           for file in simulator-screens/*.png; do
-            sips -Z 420 -s format jpeg -s formatOptions 50 "$file" --out small.jpg >/dev/null
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$file" --out small.jpg >/dev/null
             echo "screen-start $(basename "$file" .png)"
             base64 -i small.jpg | fold -w 1000
             echo "screen-end"
