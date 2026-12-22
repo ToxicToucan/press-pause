@@ -9,7 +9,7 @@
 
 **Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70. There are now **70 tasks**, including **35 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71) and a game banner (M1-72). There are now **72 tasks**, including **37 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -179,7 +179,7 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 | Phase | Tasks | What to demonstrate |
 |---|---:|---|
 | M0 | 10 | Add, quit, reopen, remember. No network. |
-| M1 | 16 | Complete the Spider Faces workflow and restore a backup. |
+| M1 | 18 | Complete the Spider Faces workflow and restore a backup. |
 | M2 | 9, plus 3 after launch | Listen with the phone locked, dictate an update, hear the correction. |
 | M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
@@ -213,13 +213,13 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — M0-03
   - **Build** — Expose Started, Haven’t Started, Currently Playing, On Hold, Dropped, Beaten, Want to Buy, Want to Play and Favorites. Show counts and filter by status.
   - **Verify** — A beaten borrowed game remains on Want to Buy. A backlog-only player never has to create a journal.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/library.test.ts · six play states, Favorite, Want to play and Want to buy are separate, so a beaten borrowed game stays on Want to buy · filters show counts · nothing asks for a journal entry · seen in Chromium, not on an iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/library.test.ts · six play states, Favorite, Want to play and Want to buy are separate, so a beaten borrowed game stays on Want to buy · filters show counts · nothing asks for a journal entry · seen in Chromium, not on an iPhone yet · a List button shows the Library without covers, and the choice is kept · hold a game or tap its ... for favorite, archive and delete
 
-- [~] **M0-05 · Simple dashboard and navigation**
+- [?] **M0-05 · Simple dashboard and navigation**
   - **Needs** — M0-03
   - **Build** — Build Home, Library, quick capture, game overview and a collapsible drawer. Route actions to the selected game. Give blank states an action.
   - **Verify** — Switch games and return via Back. No entry leaks to the previous game. Empty sections stay unobtrusive.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · Home, Library, game page and quick writing from Home and the game page · swipe between tabs and back · tests show entries never leak between games · next is the drawer, once there are enough sections to need one
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · Home, Library, game page and quick writing · swipe between tabs and back · Places and Characters open from the game page and stay as small rows, instead of a separate drawer · tests show entries never leak between games · not checked on the iPhone yet
 
 - [?] **M0-06 · Quick discovery capture**
   - **Needs** — M0-05
@@ -245,11 +245,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Run the five-step first-build demo in airplane mode. Completed tasks disappear from open work while historical notes remain.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · src/domain/recap.ts, tests/sessions.test.ts · the first build demo passes as a test: stopping point, open to-do and unresolved discovery show, finished ones leave, reopening brings them back · each line opens its record · seen in Chromium, airplane mode on an iPhone not checked yet
 
-- [ ] **M0-10 · First build regression gate**
+- [?] **M0-10 · First build regression gate**
   - **Needs** — M0-04, M0-09
   - **Build** — Add repeatable integration coverage of the complete journey. Include a tiny optional synthetic fixture, kept separate from real data.
   - **Verify** — Record restart and cross-game isolation results. Remove the sample set without touching a user-created game.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/journey.test.tsx goes through the real screens: add a game, a discovery with a place and a person, a counted goal, a stopping point, restart, recap · a second game stays empty throughout · More has an optional sample game, and removing it leaves the player’s own game and note alone · not checked on the iPhone yet
 
 ### M1 · P0 · Essential feature set
 
@@ -257,31 +257,31 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — M0-10
   - **Build** — Export everything M0 stores to one versioned file the player can save outside the app, then restore it. Validate the file before changing anything. Keep the format readable by the full backup in M1-24.
   - **Verify** — Export real M0 data, restore into an empty install and compare games, discoveries, objectives, notes and sessions. A damaged or newer-version file leaves the current journal unchanged.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/backup.test.ts · games, notes, to-dos, discoveries, stopping points, theme and deleted items restore into an empty journal and match · damaged, foreign and newer files change nothing · a restore can be undone · file saved and restored in Chromium · next is saving and restoring on an iPhone
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/backup.test.ts · games, notes, to-dos, discoveries, stopping points, theme and deleted items restore into an empty journal and match · damaged, foreign and newer files change nothing · a restore can be undone · file saved and restored in Chromium · next is saving and restoring on an iPhone · places, characters, groups, counters and ratings are in the backup too
 
-- [ ] **M1-11 · Locations and return lists**
+- [?] **M1-11 · Locations and return lists**
   - **Needs** — M0-10
   - **Build** — Promote location text to reusable areas with floors, rooms and backlinks. Allow new locations inline. Filter discoveries and people by area, status and unknown location.
   - **Verify** — Two East Halls under different floors stay distinct. Renaming one updates links and preserves notes. Reject circular parents.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts · typing “Castle > East Hall” makes both places · two East Halls on different floors stay apart, a new name shows everywhere, circles are refused · old typed places become real ones on upgrade · a Places page with open counts, things to go back for and discoveries without a place · not checked on the iPhone yet
 
-- [ ] **M1-12 · Characters, aliases and groups**
+- [?] **M1-12 · Characters, aliases and groups**
   - **Needs** — M1-11
   - **Build** — Create people, families, factions or unknown groups under a nickname. Add a primary name, aliases, description, affiliation, status, first and last encounters, memberships and arbitrary notes.
   - **Verify** — Find “Spider Faces” by nickname and official name after relaunch. Adding a member keeps group history intact.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts and tests/journey.test.tsx · people and groups with other names, description, side, status, first met, last seen, place and notes · “Spider Faces” is found by nickname and real name after a restart · people who left a group stay in its history · not checked on the iPhone yet
 
-- [ ] **M1-13 · Shared character objectives**
+- [~] **M1-13 · Shared character objectives**
   - **Needs** — M1-12
   - **Build** — Attach any number of user-written goals to a person or group. Support multiple linked people, places and discoveries. Show the same record in the master list and recap.
   - **Verify** — Mark a goal complete on one character. All views update once. Unlinking a person leaves the underlying goal intact.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · one goal can belong to any number of people and shows once per list, on their page, the game page and the recap · unlinking or deleting a person keeps the goal · left: more than one place or discovery per goal
 
-- [ ] **M1-14 · Editable counters and progress bars**
+- [?] **M1-14 · Editable counters and progress bars**
   - **Needs** — M1-13
   - **Build** — Implement exact entry, plus/minus, changeable target, optional label, unlimited mode, progress text, adjustable step, undo and auto-complete per section 4.
   - **Verify** — Change 17/? to 17/100, then 34/100, 34/50 and back to unknown. Confirm 34 survives. Test invalid, zero and over-target inputs.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/world.test.ts · 17/? to 17/100, 34/100, 34/50 and back to unknown keeps 34 · invalid, zero and past-the-total input · plus and minus, step, what is counted, finishing at the total, and undo · not checked on the iPhone yet
 
 - [ ] **M1-15 · Milestones, checklists and pins**
   - **Needs** — M1-14
@@ -289,11 +289,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Cross 20 from 17 in one edit. Show one “Return to Spider Faces” reminder. Complete two of three children and see 67% with a readable count.
   - **Evidence** — Pending
 
-- [ ] **M1-16 · Manual game percentages**
+- [~] **M1-16 · Manual game percentages**
   - **Needs** — M1-14
   - **Build** — Add independent story and overall values, decimal entry, editable bar, hide-progress preference, 100% filter and library sort. Preserve unknown separately from zero.
   - **Verify** — A 47.3% game restarts at 47.3%. A beaten title can be 68% overall. Hidden values do not leak through accessible labels.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/journey.test.tsx · story and overall percent are separate and take one decimal, so 47.3% is kept · bars and a 100% filter · left: hiding progress and sorting the Library by it
 
 - [ ] **M1-17 · Full backlog and collections**
   - **Needs** — M0-04, M0-10
@@ -307,6 +307,18 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Crop a screenshot into a group portrait. Deny photo access and confirm a text entry still saves. Missing image shows fallback. Deleting a reference preserves shared originals.
   - **Evidence** — Pending
 
+- [?] **M1-71 · Play timer**
+  - **Needs** — M0-08
+  - **Build** — Start and Pause on the game page with this session’s time and the game’s total. It counts with the app closed or the phone locked. Times can be corrected by hand, including hours from before the app. One game runs at a time. A timer left on asks instead of recording the night. Pause offers a stopping note, which can be skipped.
+  - **Verify** — Start, close the app, reopen it later and see the right time. Save a stopping note and see the total count once. Leave a timer on past six hours and get asked.
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/play-time.test.ts · only start and end times are saved, so nothing runs in the background · a restart, breaks, the next day, switching games, deleting, corrections, a clock turned back and a forgotten timer · a stopping note takes over the session’s time, so it never counts twice · seen in Chromium, not on the iPhone yet
+
+- [?] **M1-72 · Game banner**
+  - **Needs** — M1-18
+  - **Build** — A wide picture across the top of the game page that fades into it, under the clock when the phone is open upright. It matches the cover, or uses its own photo. The player moves and zooms a photo to choose what shows, and the photo itself is never cut.
+  - **Verify** — Set a banner photo, move it, and see the same part closed, open and sideways. Change the cover and see the banner follow. Undo both.
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/play-time.test.ts · one crop fills every banner shape without showing past the edge, the banner follows the cover until it has its own photo, and photos are in the backup · choosing, dragging and zooming seen in Chromium at iPhone Duo sizes, not on the iPhone yet
+
 - [ ] **M1-19 · Search and quick inbox**
   - **Needs** — M1-11, M1-12, M1-17
   - **Build** — Search locally by nickname, text, title, alternate title, tags and location. Support an unfiled capture inbox and explicit move into a game. Keep source text.
@@ -319,11 +331,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Hide Characters, complete a linked task from Overview, show Characters again and verify the same status. Nothing is destroyed or duplicated.
   - **Evidence** — Pending
 
-- [ ] **M1-21 · Personal star ratings and reviews**
+- [~] **M1-21 · Personal star ratings and reviews**
   - **Needs** — M1-17
   - **Build** — Allow unrated, half stars through five, clear rating, review text, dates and replay interest. Keep the overall score independent of future subratings.
   - **Verify** — Save 4.5 stars, edit the review, clear the stars, filter unrated games and verify the prose survives.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/journey.test.tsx · half stars to five, clear, and a review that survives clearing · left: dates, replay interest and an unrated filter
 
 - [ ] **M1-22 · Direct wiki and guide links**
   - **Needs** — M1-12, M1-18
@@ -872,3 +884,5 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Where Was I?, schema 6 | M0-08 and M0-09 built. The recap only repeats the player’s own words and links each line. Half-written text is saved as it is typed. | M0-10, then M1-69. |
 | 2026-12-22 | Brief v2.4 | The owner replaced the lavender look with one retro Desktop layout with color themes, and asked for popular editor themes and old computer looks. Sixteen themes are specified in docs/design. The theme choice is in M1-20. Task list unchanged. | Apply the themes in the app. |
 | 2026-12-22 | Notes and backlog, schema 5 | M0-03, M0-04, M0-06 and M0-07 built. Notes, to-dos and discoveries share one entries table, each entry belongs to one game’s playthrough and keeps its first wording. Delete hides a record and can be undone. The owner asked for delete, swiping and notes before the rest. | Try it on the iPhone. |
+| 2026-12-22 | Places, characters and counters, schema 7 | M0-10, M1-11, M1-12 and M1-14 built, with most of M1-13 and parts of M1-16 and M1-21. The owner asked for a Library list without covers and for fewer, larger builds. The drawer in M0-05 became two rows on the game page, because two sections don’t need one. | Try it on the iPhone, then M1-15. |
+| 2026-12-22 | Timer, banner and photo covers, schema 7 | Added M1-71 and M1-72 at the owner’s request, and moved the cover part of M1-18 up. The owner picked the banner over a blended background. Photos live in the journal file itself, so a save or a backup can’t lose them. | Try it on the iPhone. |

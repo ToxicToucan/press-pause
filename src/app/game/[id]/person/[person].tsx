@@ -7,6 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
+import { Fact } from '@/components/fact';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
@@ -104,10 +105,7 @@ export default function PersonScreen() {
               <Panel label="About">
                 {person.description && <AppText>{person.description}</AppText>}
                 {facts.map(([label, value]) => (
-                  <View key={label}>
-                    <AppText variant="small">{label}</AppText>
-                    <AppText>{value}</AppText>
-                  </View>
+                  <Fact key={label} label={label} value={value} />
                 ))}
                 {placeId && place && (
                   <LinkRow label={place} about="Where to find them" onPress={() => openPlace(id, placeId)} />

@@ -2,6 +2,7 @@ import { parseSessionDetails, type Session, type SessionDetails } from '@/domain
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { claimSitting } from './play-time';
 
 type SessionRow = {
   id: string;
@@ -79,7 +80,8 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
     /** For a page that is about to save. Saving the same id twice keeps one session. */
     newId,
 
-    add(input: SessionDetails & { id: string; gameId: string }): Promise<Session> {
+    /** `timed` when it ends what the timer is counting, so that time moves to the stopping point. */
+    add(input: SessionDetails & { id: string; gameId: string; timed?: boolean }): Promise<Session> {
       return db.transaction(async (sql) => {
         const details = parseSessionDetails(input);
         const playthrough = await ensurePlaythrough(sql, input.gameId, tools);
@@ -102,6 +104,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
+        if (input.timed) await claimSitting(sql, { ...input, minutes: details.minutes }, now());
         return mustRead(sql, input.id);
       });
     },

@@ -11,6 +11,7 @@ import {
   type Playthrough,
   type PlayState,
 } from '@/domain/game';
+import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 
 import type { Database, Sql } from './database';
 
@@ -25,6 +26,7 @@ type GameRow = {
   official_title: string | null;
   genre: string | null;
   cover: string | null;
+  banner: string | null;
   platform: string | null;
   region: string | null;
   release_year: number | null;
@@ -51,6 +53,7 @@ const toGame = (row: GameRow): Game => ({
   officialTitle: row.official_title,
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
   cover: row.cover,
+  banner: row.banner,
   platform: row.platform,
   region: row.region,
   releaseYear: row.release_year,
@@ -74,7 +77,7 @@ const firstEdition = `(
 )`;
 
 const selectGames = `
-  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.created_at,
+  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.banner, games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
@@ -125,6 +128,16 @@ export async function ensurePlaythrough(
   return playthrough;
 }
 
+/** Drops photos no game uses any more, deleted games included. Run it before anything can be undone. */
+export const cleanUpPhotos = (db: Database): Promise<void> =>
+  db.quietTransaction((sql) =>
+    sql.run(
+      `DELETE FROM pictures WHERE NOT EXISTS (
+         SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
+       )`,
+    ),
+  );
+
 export function createGameRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
   const read = async (sql: Sql, id: string): Promise<Game | null> => {
@@ -137,6 +150,21 @@ export function createGameRepository(db: Database, tools: RecordTools) {
     if (!game) throw new Error('This game is no longer in the library.');
     return game;
   };
+
+  async function setPictures(sql: Sql, id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>) {
+    const game = await mustRead(sql, id);
+    const { cover, banner } = { ...game, ...change };
+    // A banner cut from the old cover follows the new one.
+    const old = photoIdOf(game.cover);
+    const follows = change.banner === undefined && old !== photoIdOf(cover) && old === photoIdOf(banner);
+    await sql.run(
+      'UPDATE games SET cover = ?, banner = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      cover,
+      follows ? null : banner,
+      now().toISOString(),
+      id,
+    );
+  }
 
   return {
     /** Newest first, archived games included. The id breaks ties so the order never shuffles. */
@@ -214,15 +242,28 @@ export function createGameRepository(db: Database, tools: RecordTools) {
       });
     },
 
-    setCover: (id: string, cover: string): Promise<void> =>
-      db.transaction((sql) =>
-        sql.run(
-          'UPDATE games SET cover = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-          cover,
+    /** Codes from src/domain/picture.ts, or null for what the app picks. Changes only what is given. */
+    setPictures: (id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>): Promise<void> =>
+      db.transaction((sql) => setPictures(sql, id, change)),
+
+    /** Saves a photo and puts it on the game. The one before stays until the app starts again, for Undo. */
+    setPhoto: (id: string, use: 'cover' | 'banner', photo: Photo): Promise<void> =>
+      db.transaction(async (sql) => {
+        const pictureId = newId();
+        await sql.run(
+          'INSERT INTO pictures (id, data, width, height, created_at) VALUES (?, ?, ?, ?, ?)',
+          pictureId,
+          photo.data,
+          photo.width,
+          photo.height,
           now().toISOString(),
-          id,
-        ),
-      ),
+        );
+        await setPictures(sql, id, { [use]: photoCode(pictureId) });
+      }),
+
+    /** Null when it is missing. */
+    findPhoto: (pictureId: string): Promise<Photo | null> =>
+      db.read((sql) => sql.first<Photo>('SELECT data, width, height FROM pictures WHERE id = ?', pictureId)),
 
     /** Changes only what is given. Marking a game beaten never touches Want to buy. */
     setStatus: (id: string, change: Partial<GameStatus> & { archived?: boolean }): Promise<Game> =>
@@ -256,6 +297,12 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         const at = now().toISOString();
         await sql.run(
           'UPDATE games SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          at,
+          at,
+          id,
+        );
+        await sql.run(
+          'UPDATE plays SET ended_at = ?, updated_at = ?, version = version + 1 WHERE game_id = ? AND ended_at IS NULL',
           at,
           at,
           id,

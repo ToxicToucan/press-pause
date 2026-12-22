@@ -9,6 +9,7 @@ const formatVersion = 1;
 
 /** Parents before children, so links are valid as rows go in. Drafts stay on the phone. */
 const tables = [
+  'pictures',
   'games',
   'editions',
   'library_entries',
@@ -19,6 +20,7 @@ const tables = [
   'entries',
   'entry_people',
   'sessions',
+  'plays',
   'settings',
 ] as const;
 type Table = (typeof tables)[number];

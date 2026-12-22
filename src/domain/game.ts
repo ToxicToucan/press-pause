@@ -67,6 +67,8 @@ export type Game = GameDetails &
     id: string;
     /** The picture the player picked. Without one, the app chooses. */
     cover: string | null;
+    /** A photo of its own for the banner. Without one, the banner follows the cover. */
+    banner: string | null;
     /** UTC instants, ISO 8601. */
     archivedAt: string | null;
     createdAt: string;

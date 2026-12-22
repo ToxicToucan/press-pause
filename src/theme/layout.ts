@@ -48,7 +48,7 @@ export function layoutFor(
   };
 }
 
-export { maxContentWidth, maxReadingWidth };
+export { maxContentWidth, maxReadingWidth, minTop };
 
 export function useLayout(): Layout {
   const window = useWindowDimensions();

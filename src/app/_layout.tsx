@@ -94,6 +94,10 @@ function Navigation() {
             <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/recap" />
             <Stack.Screen name="game/[id]/rating" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/picture" options={{ presentation: 'modal' }} />
+            {/* Dragging the picture down must not close the page. */}
+            <Stack.Screen name="game/[id]/crop" options={{ presentation: 'modal', gestureEnabled: false }} />
+            <Stack.Screen name="game/[id]/time" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/places" />
             <Stack.Screen name="game/[id]/place/[place]" />
             <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />

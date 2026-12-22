@@ -1,26 +1,25 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Cover } from '@/components/cover';
-import { nextCover } from '@/components/cover-art';
 import { EntryList } from '@/components/entry-list';
+import { Fact } from '@/components/fact';
+import { GameBanner, useBannerClock } from '@/components/game-banner';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Rating } from '@/components/rating';
-import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { openRecap, SessionList, writeStop } from '@/components/session-list';
 import { useUndo } from '@/components/undo';
 import { openPeople, openPlaces } from '@/components/world-links';
 import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
 import { useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
-import { space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
@@ -34,6 +33,9 @@ export default function GameScreen() {
   const places = usePlaces(id);
   const people = usePeople(id);
   const offerUndo = useUndo();
+  const { statusBar } = useTheme();
+  const clock = useBannerClock();
+  const [pastBanner, setPastBanner] = useState(false);
   const [failed, setFailed] = useState(false);
 
   if (game === undefined) return <Screen />;
@@ -57,6 +59,7 @@ export default function GameScreen() {
 
   const set = (change: Parameters<typeof games.setStatus>[1]) => attempt(games.setStatus(id, change));
 
+  const changePicture = () => router.push({ pathname: '/game/[id]/picture', params: { id } });
   const { title } = game;
   const remove = () =>
     attempt(
@@ -77,8 +80,12 @@ export default function GameScreen() {
   ].filter((detail): detail is [string, string] => Boolean(detail[1]));
 
   return (
-    <Screen wide>
-      <BackLink onPress={goBack} />
+    <Screen
+      wide
+      banner={<GameBanner game={game} onBack={goBack} />}
+      onScroll={({ nativeEvent }) => setPastBanner(nativeEvent.contentOffset.y > 90)}>
+      {/* The picture is dark behind the clock, whatever the theme. */}
+      <Stack.Screen options={{ statusBarStyle: clock && !pastBanner ? 'light' : statusBar }} />
       <View>
         <AppText variant="screenTitle">{game.title}</AppText>
         {game.archivedAt && <AppText variant="small">Archived. Hidden from Home and Library.</AppText>}
@@ -154,20 +161,20 @@ export default function GameScreen() {
           <>
             <Panel label="Details">
               <View style={styles.details}>
-                <View style={styles.cover}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Change the picture"
+                  onPress={changePicture}
+                  style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
                   <Cover game={game} />
-                </View>
+                </Pressable>
                 <View style={styles.facts}>
                   {details.map(([label, value]) => (
-                    <Row key={label} label={label} value={value} />
+                    <Fact key={label} label={label} value={value} />
                   ))}
                 </View>
               </View>
-              <Button
-                label="Another picture"
-                kind="quiet"
-                onPress={() => attempt(games.setCover(id, nextCover(game)))}
-              />
+              <Button label="Change picture" kind="quiet" onPress={changePicture} />
               <Button
                 label="Edit"
                 kind="quiet"

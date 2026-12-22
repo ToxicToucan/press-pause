@@ -238,6 +238,41 @@ export const migrations: readonly string[] = [
   ALTER TABLE library_entries ADD COLUMN overall INTEGER CHECK (overall BETWEEN 0 AND 1000);
   ALTER TABLE library_entries ADD COLUMN stars INTEGER CHECK (stars BETWEEN 1 AND 10);
   ALTER TABLE library_entries ADD COLUMN review TEXT;
+  -- What the player adds to the timed total, such as hours from before the app.
+  ALTER TABLE library_entries ADD COLUMN extra_minutes INTEGER NOT NULL DEFAULT 0;
+
+  -- The player's own photos, as JPEG in base64. Kept in here so that a save is
+  -- complete or not there at all, and so that every backup has them.
+  CREATE TABLE pictures (
+    id TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    width INTEGER NOT NULL CHECK (width > 0),
+    height INTEGER NOT NULL CHECK (height > 0),
+    created_at TEXT NOT NULL
+  ) STRICT;
+
+  -- Written like games.cover. Empty means the banner follows the cover.
+  ALTER TABLE games ADD COLUMN banner TEXT;
+
+  -- A stretch between Start and Pause. Once a stopping point claims it, the
+  -- minutes on that stopping point count instead.
+  CREATE TABLE plays (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    session_id TEXT REFERENCES sessions (id) ON DELETE RESTRICT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    confirmed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX plays_by_game ON plays (game_id, started_at);
+  CREATE INDEX plays_by_session ON plays (session_id);
+  CREATE UNIQUE INDEX one_running_play ON plays ((1)) WHERE ended_at IS NULL AND deleted_at IS NULL;
   ${placesFromText}
   `,
 ];

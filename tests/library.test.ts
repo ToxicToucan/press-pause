@@ -23,7 +23,7 @@ it('keeps details, status and picture after a restart', async () => {
     genre: 'horror',
   });
   await first.games.setStatus(id, { playState: 'playing', favorite: true });
-  await first.games.setCover(id, 'peaks.light.m');
+  await first.games.setPictures(id, { cover: 'peaks.light.m' });
   const saved = await first.games.find(id);
   await first.close();
 

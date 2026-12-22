@@ -1,5 +1,5 @@
-import { coverArt, coverFor, nextCover } from '@/components/cover-art';
-import { scenes, type SceneName } from '@/components/cover-scenes';
+import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/cover-art';
+import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
 import { resolveTheme, themes, toThemeChoice } from '@/theme';
 import { layoutFor, type Layout } from '@/theme/layout';
@@ -14,16 +14,12 @@ describe('pictures', () => {
     expect(new Set(pictures()).size).toBeGreaterThan(20);
   });
 
-  it('go through every one before coming back around', () => {
-    const seen = new Set<string>();
-    let cover = nextCover(owner('a'));
-    while (!seen.has(cover)) {
-      const scene = coverFor(owner('a', cover)).scene;
-      seen.add(cover);
-      cover = nextCover(owner('a', cover));
-      expect(coverFor(owner('a', cover)).scene).not.toBe(scene);
-    }
-    expect(seen.size).toBe(Object.keys(scenes).length * 8);
+  it('offer every scene once, the ones for the genre first', () => {
+    const offered = builtInCovers('horror').map((cover) => coverFor(owner('a', cover)).scene);
+    expect([...offered].sort()).toEqual(Object.keys(scenes).sort());
+    expect(genreScenes.horror).toContain(offered[0]);
+    const { scene } = coverFor(owner('a'));
+    expect(coverFor(owner('a', defaultCover(owner('a', 'photo:p')))).scene).toBe(scene);
   });
 
   it('fall back to an automatic one when a saved one is unknown', () => {

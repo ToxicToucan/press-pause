@@ -1,9 +1,14 @@
 import type { Genre } from '@/domain/game';
 
-import { coverHeight, coverWidth, genreScenes, scenes, type SceneName, type Shade } from './cover-scenes';
-
-const W = coverWidth;
-const H = coverHeight;
+import {
+  coverHeight,
+  coverWidth,
+  genreScenes,
+  scenes,
+  type Scene,
+  type SceneName,
+  type Shade,
+} from './cover-scenes';
 
 // The classic 4 by 4 Bayer matrix.
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -21,14 +26,14 @@ export type CoverArt = {
   layers: { shade: number; path: string }[];
 };
 
-function draw(scene: SceneName): CoverArt {
+function draw(scene: Scene, W: number, H: number): CoverArt {
   const rows: number[][] = [];
   const totals = [0, 0, 0, 0];
   for (let y = 0; y < H; y++) {
     const row: number[] = [];
     for (let x = 0; x < W; x++) {
       let shade: Shade = 0;
-      scenes[scene](x, y, {
+      scene(x, y, {
         put: (value) => {
           shade = value;
         },
@@ -63,7 +68,7 @@ const finished = new Map<SceneName, CoverArt>();
 export function coverArt(scene: SceneName): CoverArt {
   let art = finished.get(scene);
   if (!art) {
-    art = draw(scene);
+    art = draw(scenes[scene], coverWidth, coverHeight);
     finished.set(scene, art);
   }
   return art;
@@ -109,9 +114,13 @@ export function coverFor({ id, genre, cover }: CoverOwner): CoverPick {
   return picks[(hash >>> 8) % picks.length];
 }
 
-export function nextCover(owner: CoverOwner): string {
-  const picks = picksFor(owner.genre);
-  const now = toCode(coverFor(owner));
-  const position = picks.findIndex((pick) => toCode(pick) === now);
-  return toCode(picks[(position + 1) % picks.length]);
+/** Every scene once, the ones for this genre first. */
+export function builtInCovers(genre: Genre | null): string[] {
+  const all = [...picksFor(genre), ...picksFor(null)];
+  return all
+    .filter(({ scene }, index) => all.findIndex((other) => other.scene === scene) === index)
+    .map(toCode);
 }
+
+/** What the app would pick for the game, ready to save. */
+export const defaultCover = (owner: CoverOwner) => toCode(coverFor({ ...owner, cover: null }));

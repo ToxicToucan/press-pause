@@ -7,6 +7,7 @@ import {
   type Session,
   type SessionDetails,
   type SessionText,
+  toTimeFields,
 } from '@/domain/session';
 import { space } from '@/theme';
 
@@ -23,6 +24,8 @@ export type SessionDraft = Omit<SessionDetails, 'minutes'> & {
   id: string;
   hours: string;
   minutes: string;
+  /** The timer filled in the time, and it still holds. */
+  fromTimer?: boolean;
 };
 
 export function toDraft(session: Session): SessionDraft {
@@ -30,8 +33,7 @@ export function toDraft(session: Session): SessionDraft {
   return {
     ...details,
     id,
-    hours: minutes && minutes >= 60 ? String(Math.floor(minutes / 60)) : '',
-    minutes: minutes && minutes % 60 ? String(minutes % 60) : '',
+    ...toTimeFields(minutes),
   };
 }
 
@@ -65,7 +67,7 @@ export function SessionForm({
   ...props
 }: Props) {
   const [draft, setDraft] = useState(props.draft);
-  const [showMore, setShowMore] = useState(!isNew);
+  const [showMore, setShowMore] = useState(!isNew || Boolean(props.draft.fromTimer));
   const { saving, problem, run, clearProblem } = useSave();
 
   function change(part: Partial<SessionDraft>) {
@@ -77,7 +79,7 @@ export function SessionForm({
 
   const save = () =>
     run(async () => {
-      const { id, hours, minutes, ...details } = draft;
+      const { id, hours, minutes, fromTimer: _, ...details } = draft;
       await onSave(id, { ...details, minutes: parsePlayTime(hours, minutes) });
     });
 
@@ -133,6 +135,9 @@ export function SessionForm({
               ))}
             </Chips>
           </View>
+          {draft.fromTimer && (
+            <AppText variant="small">The timer filled this in. Change it if it’s off.</AppText>
+          )}
           <View style={styles.time}>
             <View style={styles.half}>
               <Field
@@ -140,7 +145,7 @@ export function SessionForm({
                 keyboardType="number-pad"
                 maxLength={2}
                 value={draft.hours}
-                onChangeText={(hours) => change({ hours })}
+                onChangeText={(hours) => change({ hours, fromTimer: false })}
               />
             </View>
             <View style={styles.half}>
@@ -149,7 +154,7 @@ export function SessionForm({
                 keyboardType="number-pad"
                 maxLength={3}
                 value={draft.minutes}
-                onChangeText={(minutes) => change({ minutes })}
+                onChangeText={(minutes) => change({ minutes, fromTimer: false })}
               />
             </View>
           </View>

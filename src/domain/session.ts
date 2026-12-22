@@ -49,18 +49,24 @@ export function parseSessionDetails(input: SessionDetails): SessionDetails {
 }
 
 /** Hours and minutes as typed. Empty means the player didn't say. */
-export function parsePlayTime(hours: string, minutes: string): number | null {
+export function parsePlayTime(hours: string, minutes: string, mostHours = 24): number | null {
   if (!hours.trim() && !minutes.trim()) return null;
   const [h, m] = [hours, minutes].map((text) => (text.trim() ? Number(text.trim()) : 0));
   const total = h * 60 + m;
-  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0 || total > 24 * 60) {
-    throw new ValidationError('Write the time in whole hours and minutes, up to 24 hours.');
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0 || total > mostHours * 60) {
+    throw new ValidationError(`Write the time in whole hours and minutes, up to ${mostHours} hours.`);
   }
   return total || null;
 }
 
+/** The other way round, for filling in the fields. */
+export const toTimeFields = (total: number | null) => ({
+  hours: total && total >= 60 ? String(Math.floor(total / 60)) : '',
+  minutes: total && total % 60 ? String(total % 60) : '',
+});
+
 export function describePlayTime(total: number): string {
   const hours = Math.floor(total / 60);
   const minutes = total % 60;
-  return [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
+  return [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ') || '0 min';
 }

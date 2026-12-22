@@ -39,7 +39,7 @@ const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const mix =
   (amount: number | ((x: number, y: number) => number), a: Shade, b: Shade) =>
   (x: number, y: number): Shade =>
-    (typeof amount === 'number' ? amount : amount(x, y)) * 16 > bayer[(y % 4) * 4 + (x % 4)] + 0.5 ? b : a;
+    (typeof amount === 'number' ? amount : amount(x, y)) * 16 > bayer[(y & 3) * 4 + (x & 3)] + 0.5 ? b : a;
 
 /** Fades from one amount at the top to another at the bottom. */
 const fade = (top: number, bottom: number, a: Shade = 0, b: Shade = 1) =>
@@ -53,6 +53,9 @@ const wave =
   (base: number, phase: number, frequency: number, height = 3): Along =>
   (x) =>
     base + sin(x * frequency + phase) * height + sin(x * frequency * 2.3 + phase * 2) * height * 0.6;
+
+/** Like %, but also repeats evenly left of zero. */
+const mod = (value: number, size: number) => ((value % size) + size) % size;
 
 /** The same scattered numbers every time, from 0 to 1. */
 const scatter = (n: number) => {
@@ -68,15 +71,28 @@ const around = (cx: number, cy: number, radius: number, squash: number): Box => 
 ];
 
 class Picture {
-  readonly cells: Shade[][] = Array.from({ length: H }, () => new Array<Shade>(W).fill(0));
+  readonly cells: Shade[][];
+  /** Banners are painted wider than covers, from `left` up to `right`. A cover runs from 0 to 56. */
+  constructor(
+    readonly left = 0,
+    readonly right = W,
+  ) {
+    this.cells = Array.from({ length: H }, () => new Array<Shade>(right - left).fill(0));
+  }
+  get wide() {
+    return this.right - this.left > W;
+  }
+  set(x: number, y: number, shade: Shade) {
+    if (x >= this.left && x < this.right && y >= 0 && y < H) this.cells[y][x - this.left] = shade;
+  }
 
   /** Paints every cell that is inside. The box only saves time, by skipping cells that can't be. */
-  area(inside: Inside, paint: Paint, [left, top, right, bottom]: Box = [0, 0, W, H]) {
-    const endX = min(W, ceil(right) + 1);
+  area(inside: Inside, paint: Paint, [left, top, right, bottom]: Box = [this.left, 0, this.right, H]) {
+    const endX = min(this.right, ceil(right) + 1);
     const endY = min(H, ceil(bottom) + 1);
     for (let y = max(0, floor(top)); y < endY; y++) {
-      for (let x = max(0, floor(left)); x < endX; x++) {
-        if (inside(x, y)) this.cells[y][x] = typeof paint === 'number' ? paint : paint(x, y);
+      for (let x = max(this.left, floor(left)); x < endX; x++) {
+        if (inside(x, y)) this.set(x, y, typeof paint === 'number' ? paint : paint(x, y));
       }
     }
     return this;
@@ -108,6 +124,14 @@ class Picture {
       paint,
       around(cx, cy, outer, squash),
     );
+  }
+  /** Everything left and right of the cover. */
+  sides(paint: Paint) {
+    return this.area((x) => x < 0 || x >= W, paint);
+  }
+  /** From one side to the other. */
+  band(top: number, height: number, paint: Paint) {
+    return this.rect(this.left, top, this.right - this.left, height, paint);
   }
   below(line: Along, paint: Paint) {
     return this.area((x, y) => y > line(x), paint);
@@ -148,14 +172,15 @@ class Picture {
       for (let i = 0; i < row.length; i++) {
         const x = left + (flip ? row.length - 1 - i : i);
         const y = top + dy;
-        if (row[i] !== '.' && x >= 0 && x < W && y >= 0 && y < H) this.cells[y][x] = Number(row[i]) as Shade;
+        if (row[i] !== '.') this.set(x, y, Number(row[i]) as Shade);
       }
     });
     return this;
   }
   stars(count: number, seed: number, bottom: number, shade: Shade = 2) {
-    for (let i = 0; i < count; i++) {
-      this.cells[floor(scatter(seed + i) * bottom)][floor(scatter(seed + i + 500) * W)] = shade;
+    const width = this.right - this.left;
+    for (let i = 0; i < (count * width) / W; i++) {
+      this.set(this.left + floor(scatter(seed + i + 500) * width), floor(scatter(seed + i) * bottom), shade);
     }
     return this;
   }
@@ -171,6 +196,29 @@ const pine = (p: Picture, x: number, top: number, height: number, paint: Paint =
   p.rect(x - 0.5, top + height, 2, 4, paint);
 };
 
+/** Pines along both sides of a wide picture. */
+const pines = (p: Picture, seed: number, ground: number, tallest: number) => {
+  for (let x = p.left; x < p.right; x += 9) {
+    const height = tallest * (0.6 + scatter(seed + x) * 0.4);
+    if (x < -5 || x > W + 4) pine(p, x + round(scatter(seed - x) * 5), ground - height, height);
+  }
+};
+
+/** A row of dark buildings along both sides, with a few lit windows. */
+const skyline = (p: Picture, seed: number, ground: number, tallest: number) => {
+  for (let x = -8 * ceil(-p.left / 8); x < p.right; x += 8) {
+    if (x >= 0 && x < W) continue;
+    const top = round(ground - tallest * (0.45 + scatter(seed + x) * 0.55));
+    p.rect(x, top, 8, ground - top, 3);
+    p.area((cx, cy) => cx % 2 === 0 && cy % 3 === 0 && scatter(cx * 3 + cy * 7) > 0.55, 2, [
+      x + 1,
+      top + 2,
+      x + 5,
+      ground - 3,
+    ]);
+  }
+};
+
 const bareTree = (p: Picture, x: number, ground: number, height: number, lean: number) => {
   const top = ground - height;
   p.line(x, ground, x + lean, top + height * 0.35, 3, 3);
@@ -184,10 +232,8 @@ const bareTree = (p: Picture, x: number, ground: number, height: number, lean: n
 const adventure = {
   sail(p) {
     p.all(fade(0, 1.15)).disc(38, 37, 12, 2);
-    p.rect(
-      0,
+    p.band(
       50,
-      W,
       25,
       mix((_, y) => 0.9 - (y - 50) / 26, 0, 1),
     );
@@ -240,10 +286,42 @@ const adventure = {
     ).rect(12, 51, 30, 1, 1);
     p.area((x, y) => y > 57 && y < 60 && sin(x * 0.9 + y * 2) > 0 && x > 6 && x < 50, 2);
     p.below(wave(69, 1, 0.3, 1.5), 3);
+    if (p.wide) {
+      for (const [x, size] of [
+        [-52, 1],
+        [-88, 0.7],
+        [98, 0.8],
+        [140, 1],
+      ] as const) {
+        p.shape(
+          [
+            [x, 50 - 13 * size],
+            [x, 49],
+            [x - 8 * size, 49],
+          ],
+          2,
+        ).shape(
+          [
+            [x + 1, 50 - 11 * size],
+            [x + 7 * size, 49],
+            [x + 1, 49],
+          ],
+          2,
+        );
+        p.rect(x - 9 * size, 49, 18 * size, 2, 3);
+      }
+    }
   },
   bridge(p) {
     p.all(fade(0.1, 1.1)).disc(28, 20, 8, 2);
     p.below((x) => 32 + abs(x - 28) * -0.3 + sin(x * 0.8) * 2, mix(0.45, 0, 1));
+    if (p.wide) {
+      p.sides(fade(0.1, 1.1));
+      p.area(
+        (x, y) => (x < 0 || x >= W) && y > 26 - abs(mod(x + 9, 44) - 22) * 0.5 + sin(x * 0.8) * 1.5,
+        mix(0.45, 0, 1),
+      );
+    }
     p.area(
       (x, y) => y > 30 && abs(x - 28) < 13 + sin(y * 0.4) * 1.5,
       mix((_, y) => 1.1 - (y - 30) / 45, 0, 1),
@@ -264,9 +342,15 @@ const adventure = {
     p.stamp(27, 38, ['.33.', '.33.', '3333', '3333', '.33.', '.33.', '.33.', '.3.3', '.3.3', '.3.3']);
     pine(p, 6, 23, 14);
     pine(p, 50, 20, 17);
+    if (p.wide) {
+      pines(p, 3, 44, 20);
+    }
   },
   ruins(p) {
     p.all(glow(28, 40, 46, 1.3));
+    if (p.wide) {
+      p.all((x, y) => glow(28, 40, 95, 1.15)(x, y));
+    }
     for (let i = 0; i < 6; i++) {
       p.rect(24 - i * 4, 23 + i * 7, 9 + i * 8, 7, mix(0.32 + i * 0.03, 1, 0)).rect(
         24 - i * 4,
@@ -298,6 +382,23 @@ const adventure = {
       for (let i = 0; i < 5; i++) p.line(x, y, x + side * (8 + i * 1.6), y - 7 + i * 6, 3, 2);
     }
     p.rect(0, 0, 3, H, 3).rect(53, 0, 3, H, 3);
+    if (p.wide) {
+      for (let x = p.left; x < p.right; x += 17) {
+        if (x > -12 && x < W + 2) continue;
+        const top = 8 + scatter(x) * 16;
+        p.rect(x, top, 3, H, 3);
+        for (let i = 0; i < 5; i++) {
+          p.line(x + 1, top + 2, x + 11 + i, top - 6 + i * 6, 3, 2).line(
+            x + 1,
+            top + 2,
+            x - 9 - i,
+            top - 6 + i * 6,
+            3,
+            2,
+          );
+        }
+      }
+    }
   },
 } satisfies Record<string, Painting>;
 
@@ -333,6 +434,9 @@ const rpg = {
     );
     p.below((x) => 64 + ((x - 28) / 14) ** 2 * 1.5, 3);
     p.area((x, y) => y > 65 && abs(x - 28 - sin(y * 0.5) * 3) < 2 + (y - 65) * 0.4, mix(0.6, 0, 1));
+    if (p.wide) {
+      pines(p, 8, 70, 20);
+    }
   },
   dragon(p) {
     p.all(fade(0.15, 1.2)).disc(28, 25, 19, 2);
@@ -398,12 +502,15 @@ const rpg = {
         3,
       );
     p.rect(29, 15, 2, 1, 2);
-    p.below((x) => 60 - abs(((x + 6) % 22) - 11) * 0.9 + sin(x * 1.3), mix(0.4, 0, 1));
-    p.below((x) => 69 - abs(((x + 14) % 26) - 13) * 0.6 + sin(x * 1.7), 3);
+    p.below((x) => 60 - abs(mod(x + 6, 22) - 11) * 0.9 + sin(x * 1.3), mix(0.4, 0, 1));
+    p.below((x) => 69 - abs(mod(x + 14, 26) - 13) * 0.6 + sin(x * 1.7), 3);
     p.stamp(38, 58, ['..3..', '.333.', '33333', '32323', '33333', '33333']);
   },
   sword(p) {
     p.all(glow(28, 30, 46, 0.6));
+    if (p.wide) {
+      p.all(glow(28, 34, 110, 0.7));
+    }
     p.area((x, y) => y < 60 && abs(x - 28) < 7 + (60 - y) * 0.2, glow(28, 34, 60, 1.2));
     p.rect(25, 21, 7, 35, 3).rect(26, 21, 5, 35, 2).rect(28, 21, 1, 35, 1).rect(30, 21, 1, 35, 1);
     p.rect(18, 18, 21, 3, 3)
@@ -438,6 +545,9 @@ const rpg = {
     for (const x of [3, 9, 14, 43, 48, 53]) p.line(x, 68, x + (x % 2 ? 2 : -2), 61, 3);
     pine(p, 3, 26, 34);
     pine(p, 53, 30, 32);
+    if (p.wide) {
+      pines(p, 21, 70, 44);
+    }
   },
 } satisfies Record<string, Painting>;
 
@@ -490,6 +600,23 @@ const platformer = {
       [34, 11],
     ])
       p.stamp(x - 2, y - 2, ['..2..', '.222.', '22222', '.222.', '..2..']);
+    if (p.wide) {
+      island(p, -38, 40, 24);
+      island(p, -70, 22, 16);
+      island(p, -104, 50, 26);
+      island(p, 68, 48, 20);
+      island(p, 96, 26, 26);
+      island(p, 134, 50, 18);
+      for (const [x, y] of [
+        [-26, 30],
+        [-62, 12],
+        [77, 38],
+        [109, 14],
+        [142, 40],
+      ]) {
+        p.stamp(x - 2, y - 2, ['..2..', '.222.', '22222', '.222.', '..2..']);
+      }
+    }
   },
   gears(p) {
     p.all(fade(0.3, 0));
@@ -510,15 +637,31 @@ const platformer = {
     gear(42, 15, 12, 8, 0.2);
     gear(10, 41, 12, 8, 0);
     gear(40, 54, 11, 8, 0.4);
+    if (p.wide) {
+      gear(-24, 18, 14, 9, 0.1);
+      gear(-52, 48, 15, 10, 0.3);
+      gear(-88, 20, 13, 8, 0);
+      gear(-106, 56, 12, 8, 0.2);
+      gear(78, 38, 15, 10, 0);
+      gear(108, 14, 12, 8, 0.3);
+      gear(118, 52, 14, 9, 0.1);
+      gear(152, 30, 15, 10, 0.2);
+      p.rect(-74, 33, 40, 3, 2).rect(-74, 36, 40, 2, 3).rect(92, 31, 44, 3, 2).rect(92, 34, 44, 2, 3);
+    }
     p.rect(0, 22, 24, 3, 2).rect(0, 25, 24, 2, 3).rect(28, 35, 28, 3, 2).rect(28, 38, 28, 2, 3);
-    p.rect(0, 64, W, 3, 2).rect(0, 67, W, 8, 3);
+    p.band(64, 3, 2).band(67, 8, 3);
     p.stamp(10, 13, runner);
     p.line(44, 26, 44, 35, 3, 2).stamp(41, 22, ['.333.', '32223', '32223', '32223', '.333.']);
   },
   ladders(p) {
     p.all(glow(41, 14, 60, 1));
+    if (p.wide) {
+      p.all((x, y) => mix(0.62 + sin(x * 0.05) * 0.25 - y / 200, 0, 1)(x, y));
+    }
     p.area(
-      (x, y) => y < 6 + abs(sin(x * 0.5)) * 6 || x < 3 + sin(y * 0.4) * 1.5 || x > 52 + sin(y * 0.5) * 1.5,
+      (x, y) =>
+        y < 6 + abs(sin(x * 0.5)) * 6 ||
+        (!p.wide && (x < 3 + sin(y * 0.4) * 1.5 || x > 52 + sin(y * 0.5) * 1.5)),
       3,
     );
     for (const [x, y, width] of [
@@ -529,6 +672,30 @@ const platformer = {
     ]) {
       p.rect(x, y, width, 2, 2).rect(x, y + 2, width, 4, 3);
       p.area((cx, cy) => cx >= x && cx < x + width && cy >= y + 6 && cy < y + 6 + scatter(cx) * 4, 3);
+    }
+    if (p.wide) {
+      for (const [x, y, width] of [
+        [-46, 38, 40],
+        [-60, 62, 60],
+        [-110, 26, 46],
+        [-114, 50, 40],
+        [60, 46, 40],
+        [54, 62, 70],
+        [88, 22, 40],
+        [120, 42, 50],
+      ]) {
+        p.rect(x, y, width, 2, 2).rect(x, y + 2, width, 4, 3);
+        p.area((cx, cy) => cy < y + 6 + scatter(cx) * 4, 3, [x, y + 6, x + width - 1, y + 9]);
+      }
+      for (const [x, y, height] of [
+        [-24, 38, 24],
+        [-80, 26, 24],
+        [76, 46, 16],
+        [94, 22, 24],
+      ]) {
+        p.rect(x, y - 2, 1, height + 2, 2).rect(x + 5, y - 2, 1, height + 2, 2);
+        p.area((_, cy) => cy % 3 === 0, 2, [x + 1, y - 1, x + 3, y + height - 2]);
+      }
     }
     for (const [x, y, height] of [
       [30, 46, 16],
@@ -553,6 +720,25 @@ const platformer = {
       (x, y) => hypot(x - 12, (y - 74) * 0.8) < 21,
       (_, y) => (floor(y / 4) % 2 ? 1 : 0),
     );
+    if (p.wide) {
+      for (const [x, top, r, tall] of [
+        [-34, 40, 26, 1],
+        [-74, 48, 24, 0],
+        [-108, 38, 22, 1],
+        [92, 46, 24, 0],
+        [128, 38, 26, 1],
+        [164, 48, 20, 0],
+      ]) {
+        p.area(
+          (cx, cy) => hypot(cx - x, (cy - top - r) * 0.85) < r,
+          (cx, cy) => (floor((tall ? cx : cy) / 4) % 2 ? 1 : 0),
+        );
+      }
+      cloud(p, -40, 16, 4, 1);
+      cloud(p, -92, 22, 3, 1);
+      cloud(p, 86, 18, 4, 1);
+      cloud(p, 136, 12, 3, 1);
+    }
     p.below(wave(62, 1, 0.12, 1.5), 3).area(
       (x, y) => y > wave(62, 1, 0.12, 1.5)(x) && y < wave(65, 1, 0.12, 1.5)(x),
       2,
@@ -617,10 +803,21 @@ const action = {
     jet(28, 17, 1.25);
     jet(12, 38, 0.8);
     jet(44, 38, 0.8);
+    if (p.wide) {
+      jet(-30, 30, 0.6);
+      jet(-62, 44, 0.45);
+      jet(88, 26, 0.6);
+      jet(124, 40, 0.45);
+    }
   },
   mech(p) {
     p.all(fade(0.45, 1.25)).disc(28, 24, 20, 2);
     for (let i = 0; i < 9; i++) p.rect(i * 7 - 2, 46 + scatter(i + 4) * 12, 6, 30, mix(0.3, 3, 0));
+    if (p.wide) {
+      for (let x = p.left; x < p.right; x += 7) {
+        if (x < -8 || x > W) p.rect(x, 34 + scatter(x) * 22, 6, 40, mix(0.3, 3, 0));
+      }
+    }
     p.rect(23, 8, 11, 9, 3).rect(24, 11, 9, 2, 2).line(33, 9, 37, 3, 3);
     p.shape(
       [
@@ -648,10 +845,20 @@ const action = {
       .rect(31, 66, 13, 4, 3);
     p.area((x, y) => y > 37 && y < 66 && x > 26 && x < 31, 1);
     p.below(wave(69, 0, 0.5, 1), 3);
+    if (p.wide) {
+      p.disc(-46, 24, 4, 3).disc(-46, 24, 2.6, 2).disc(98, 18, 4, 3).disc(98, 18, 2.6, 2);
+      p.line(-60, 24, -32, 24, 3, 1.6).line(84, 18, 112, 18, 3, 1.6);
+    }
   },
   duel(p) {
     p.all(fade(0.1, 0.9)).disc(28, 38, 20, 2);
-    p.rect(0, 59, W, 16, 3).area((x, y) => y > 60 && (y === 63 || y === 68), 1);
+    if (p.wide) {
+      p.area(
+        (x, y) => (x < 0 || x >= W) && y > 48 - abs(mod(x + 20, 70) - 35) * 0.55 + sin(x),
+        mix(0.35, 0, 1),
+      );
+    }
+    p.band(59, 16, 3).area((x, y) => y > 60 && (y === 63 || y === 68), 1);
     p.area((x, y) => y > 60 && abs(((x - 28) * 14) / (y - 46)) % 9 < 0.7, 1);
     p.rect(2, 10, 52, 3, 3).rect(5, 17, 46, 2, 3).rect(5, 10, 3, 50, 3).rect(48, 10, 3, 50, 3);
     p.shape(
@@ -677,6 +884,14 @@ const action = {
         .line(at(6), 52, at(6), 59, 3, 2.6)
         .line(at(14), 47, at(18), 58, 3, 3);
       p.line(at(14), 33, at(18), 36, 3);
+    }
+    if (p.wide) {
+      for (const x of [-22, -58, -94, 78, 114, 150]) {
+        p.rect(x, 34, 2, 26, 3)
+          .rect(x - 4, 32, 10, 2, 3)
+          .rect(x - 3, 36, 8, 9, 3)
+          .rect(x - 2, 37, 6, 7, 2);
+      }
     }
   },
   blaze(p) {
@@ -711,10 +926,13 @@ const action = {
       '.........3...3....',
       '.......333333333..',
     ]);
+    if (p.wide) {
+      skyline(p, 60, 70, 40);
+    }
   },
   ringside(p) {
     p.all(fade(0.05, 0.5));
-    for (const x of [10, 28, 46]) {
+    for (const x of p.wide ? [-98, -62, -26, 10, 28, 46, 82, 118, 154] : [10, 28, 46]) {
       p.shape(
         [
           [x - 2, 7],
@@ -737,8 +955,8 @@ const action = {
       ],
       2,
     )
-      .rect(0, 66, W, 9, 3)
-      .area((x, y) => y > 67 && x % 8 < 1, 1);
+      .band(66, 9, 3)
+      .area((x, y) => y > 67 && mod(x, 8) < 1, 1);
     for (const y of [36, 42, 48])
       p.line(8, y, 47, y, 1)
         .line(8, y, 1, y + 13, 1)
@@ -754,6 +972,13 @@ const action = {
         .disc(at(3), 37 + side * 2, 2.6, 3)
         .line(at(4), 41, at(3), 38, 3, 2);
       p.rect(at(9) - 1, 47, 3, 1, 2);
+    }
+    if (p.wide) {
+      for (let x = p.left; x < p.right; x += 7) {
+        if (x > -8 && x < W + 2) continue;
+        const y = 50 + scatter(x) * 5;
+        p.disc(x, y, 3.2, mix(0.3, 3, 0)).rect(x - 4, y + 3, 9, 20, mix(0.3, 3, 0));
+      }
     }
   },
   clash(p) {
@@ -852,12 +1077,23 @@ const action = {
     p.area((x, y) => hypot(x - 43, y - 17) < 7 + cos(atan2(y - 17, x - 43) * 7) * 3, 3)
       .area((x, y) => hypot(x - 43, y - 17) < 6 + cos(atan2(y - 17, x - 43) * 7) * 2.6, 2)
       .disc(43, 17, 2.5, 1);
+    if (p.wide) {
+      for (const [x, y] of [
+        [-24, 24],
+        [-50, 10],
+        [-84, 30],
+        [82, 16],
+        [104, 38],
+        [136, 12],
+      ])
+        foe(x, y);
+    }
   },
 } satisfies Record<string, Painting>;
 
 const horror = {
   manor(p) {
-    p.all(glow(39, 20, 58, 1.1)).disc(39, 20, 11, 2);
+    p.all(glow(39, 20, p.wide ? 130 : 58, 1.1)).disc(39, 20, 11, 2);
     p.rect(14, 38, 30, 28, 3).shape(
       [
         [10, 39],
@@ -906,6 +1142,26 @@ const horror = {
     ])
       p.stamp(x, y, ['3...3', '33.33', '.333.', '..3..']);
     p.area((x, y) => y > 60 && x % 4 === 0 && (x < 20 || x > 38), 3);
+    if (p.wide) {
+      for (const [x, height, lean] of [
+        [-22, 46, -2],
+        [-48, 34, 2],
+        [-80, 50, 2.4],
+        [-106, 36, -2],
+        [74, 40, -2],
+        [98, 52, 2.2],
+        [130, 36, -2.4],
+        [158, 48, 2],
+      ]) {
+        bareTree(p, x, 69, height, lean);
+      }
+      for (const [x, y] of [
+        [-34, 14],
+        [84, 18],
+        [92, 11],
+      ])
+        p.stamp(x, y, ['3...3', '33.33', '.333.', '..3..']);
+    }
   },
   hallway(p) {
     p.all(3);
@@ -949,6 +1205,20 @@ const horror = {
         ],
         3,
       );
+    }
+    if (p.wide) {
+      p.sides(mix(0.45, 0, 1));
+      p.area((x, y) => (x < 0 || x >= W) && (y < 8 || y > 60), 3).area(
+        (x, y) => (x < 0 || x >= W) && y > 60 && y < 62,
+        1,
+      );
+      for (const x of [-36, -76, -112, 66, 104, 142]) {
+        p.rect(x, 20, 24, 41, 3)
+          .rect(x + 2, 22, 20, 39, mix(0.18, 0, 1))
+          .rect(x + 5, 26, 14, 12, 3)
+          .rect(x + 5, 42, 14, 14, 3)
+          .disc(x + 19.5, 41, 1.4, 2);
+      }
     }
     p.rect(22, 24, 13, 19, 3).rect(23, 25, 11, 18, 2);
     p.stamp(26, 29, [
@@ -1007,9 +1277,27 @@ const horror = {
     ]);
     bareTree(p, 50, 62, 48, -2.2);
     p.area((x, y) => y > 54 && y < 57 && sin(x * 0.25 + y * 1.5) > 0.2, 1);
+    if (p.wide) {
+      for (const [x, y, size] of [
+        [-20, 52, 9],
+        [-44, 48, 7],
+        [-66, 54, 10],
+        [-96, 49, 8],
+        [66, 53, 9],
+        [90, 48, 7],
+        [112, 54, 10],
+        [142, 50, 8],
+      ]) {
+        stone(x, y, size, 14, 3);
+      }
+      p.rect(-34, 36, 3, 24, 3).rect(-38, 41, 11, 3, 3).rect(126, 38, 3, 24, 3).rect(122, 43, 11, 3, 3);
+      bareTree(p, -82, 66, 48, 2.4);
+      bareTree(p, 102, 66, 50, -2);
+      p.below(wave(67, 1, 0.2, 1), 3);
+    }
   },
   eyes(p) {
-    p.all(glow(28, 36, 40, 0.95));
+    p.all(glow(28, 36, p.wide ? 105 : 40, 0.95));
     for (const [x, width, bend] of [
       [4, 7, 1],
       [15, 4, -1],
@@ -1024,6 +1312,14 @@ const horror = {
       p.line(x, 22, x + bend * 10, 9, 3, 2).line(x, 34, x - bend * 9, 22, 3);
     }
     p.area((x, y) => y < 9 + sin(x * 0.8) * 3 + sin(x * 0.3) * 3, 3).below(wave(64, 1, 0.3, 1.5), 3);
+    if (p.wide) {
+      for (let x = p.left; x < p.right; x += 13) {
+        if (x > -8 && x < W + 4) continue;
+        const width = 3 + scatter(x) * 5;
+        p.area((cx, cy) => abs(cx - x - sin(cy * 0.09 + x) * 2) < width / 2 + max(0, cy - 56) * 0.25, 3);
+        p.line(x, 26, x + 9, 13, 3, 2).line(x, 36, x - 8, 25, 3);
+      }
+    }
     const pair = (x: number, y: number, size: number) => {
       for (const side of [-1, 1]) {
         p.area(
@@ -1057,6 +1353,17 @@ const horror = {
     pair(46, 50, 1.8);
     pair(47, 26, 1.6);
     p.area((x, y) => y > 48 && y < 52 && abs(x - 28) < 8 && (x + y) % 3 === 0, 2);
+    if (p.wide) {
+      for (const [x, y] of [
+        [-26, 40],
+        [-58, 28],
+        [-86, 50],
+        [80, 34],
+        [112, 48],
+        [140, 26],
+      ])
+        pair(x, y, 1.7);
+    }
   },
 } satisfies Record<string, Painting>;
 
@@ -1131,12 +1438,36 @@ const mystery = {
       '..333.333..',
     ]);
     p.area((x, y) => y > 63 && abs(x - 25 + (y - 63) * 1.2) < 3, 3);
+    if (p.wide) {
+      p.sides((x, y) => (floor(x / 26) % 2 ? mix(0.22, 3, 0)(x, y) : 3));
+      p.area(
+        (x, y) =>
+          (x < -6 || x > W + 5) &&
+          y > 6 &&
+          y < 52 &&
+          mod(x, 9) > 3 &&
+          mod(x, 9) < 8 &&
+          y % 13 > 4 &&
+          scatter(floor(x / 9) * 5 + floor(y / 13)) > 0.45,
+        (x, y) => (scatter(floor(x / 9) * 3 + floor(y / 13) * 11) > 0.6 ? 2 : 0),
+      );
+      p.area(
+        (x, y) => (x < 0 || x >= W) && y > 62,
+        mix((x, y) => 0.5 - abs(x - 28) / 300 - (y - 62) / 60, 3, 1),
+      );
+      for (const x of [-38, -92, 98, 150]) {
+        p.rect(x, 22, 2, 44, 3)
+          .rect(x - 3, 21, 8, 2, 3)
+          .rect(x - 2, 23, 6, 4, 2)
+          .disc(x + 1, 67, 11, mix(0.55, 1, 2), 3.4);
+      }
+    }
   },
   train(p) {
     p.all(fade(0, 1)).disc(14, 15, 7, 2).stars(16, 80, 30);
-    p.below((x) => 40 - abs(((x + 4) % 30) - 15) * 0.8 + sin(x), mix(0.35, 0, 1));
+    p.below((x) => 40 - abs(mod(x + 4, 30) - 15) * 0.8 + sin(x), mix(0.35, 0, 1));
     p.below(wave(46, 1, 0.2, 1.5), 3);
-    p.rect(0, 53, W, 2, 1);
+    p.band(53, 2, 1);
     p.shape(
       [
         [0, 34],
@@ -1166,10 +1497,8 @@ const mystery = {
       ],
       2,
     ).rect(0, 47, 50, 1, 1);
-    p.area((x, y) => y > 54 && x % 12 < 3, 3).rect(
-      0,
+    p.area((x, y) => y > 54 && x % 12 < 3, 3).band(
       55,
-      W,
       20,
       mix((_, y) => 0.6 - (y - 55) / 34, 0, 1),
     );
@@ -1180,9 +1509,23 @@ const mystery = {
       );
     }
     p.below(wave(72, 0, 0.4, 1), 3);
+    if (p.wide) {
+      p.rect(p.left, 34, -p.left, 18, 3).rect(p.left, 33, -p.left, 1, 1).rect(p.left, 47, -p.left, 1, 1);
+      for (let x = -9; x > p.left - 9; x -= 9) if (mod(x, 63) > 9) p.rect(x + 2, 38, 6, 6, 2);
+      for (let x = -14; x > p.left; x -= 63) p.rect(x, 34, 1, 18, 1);
+      for (let x = 6 - 20 * 7; x < p.right; x += 20) {
+        p.rect(x, 55, 5, 20, 3).area((cx, cy) => cy > 54 && abs(cx - x - 2) < 10 - (cy - 55) * 1.4, 3, [
+          x - 9,
+          55,
+          x + 12,
+          61,
+        ]);
+      }
+      p.below(wave(72, 0, 0.4, 1), 3);
+    }
   },
   keyhole(p) {
-    p.all(mix((x) => (x % 14 < 1 ? 0 : 0.28), 3, 0));
+    p.all(mix((x) => (mod(x, 14) < 1 ? 0 : 0.28), 3, 0));
     p.rect(8, 9, 40, 58, 1).rect(10, 11, 36, 54, mix(0.4, 0, 1));
     for (const [x, y] of [
       [13, 14],
@@ -1221,12 +1564,24 @@ const mystery = {
       '..3.3..',
       '.33.33.',
     ]);
+    if (p.wide) {
+      for (const x of [-44, -96, 66, 118]) {
+        p.rect(x, 7, 38, 62, 3).rect(x + 2, 9, 34, 58, 0);
+        for (let row = 0; row < 4; row++) {
+          for (let i = 0; i < 11; i++) {
+            const tall = 7 + floor(scatter(x + row * 13 + i) * 5);
+            p.rect(x + 3 + i * 3, 22 + row * 14 - tall, 2, tall, scatter(x * 3 + row + i * 7) > 0.8 ? 2 : 1);
+          }
+          p.rect(x + 2, 22 + row * 14, 34, 2, 3);
+        }
+      }
+    }
   },
 } satisfies Record<string, Painting>;
 
 const scifi = {
   rings(p) {
-    p.all(glow(28, 31, 40, 0.35)).stars(34, 7, 62);
+    p.all(glow(28, 31, p.wide ? 100 : 40, 0.35)).stars(34, 7, 62);
     const tilt = (x: number, y: number) =>
       hypot((x - 28) * 0.92 + (y - 31) * 0.4, ((y - 31) * 0.92 - (x - 28) * 0.4) * 3.6);
     const rings: Paint = (x, y) => (floor(tilt(x, y)) % 5 === 0 ? 3 : 2);
@@ -1243,8 +1598,14 @@ const scifi = {
     );
     p.area((x, y) => tilt(x, y) < 30 && tilt(x, y) > 20 && (y - 31) * 0.92 - (x - 28) * 0.4 > 0, rings);
     p.disc(47, 61, 4, 1).disc(49, 60, 3.5, 0);
-    p.below((x) => 68 + ((x - 20) / 18) ** 2 * 1.4 + sin(x * 0.9), 3);
+    p.below((x) => (p.wide ? wave(68, 1, 0.09, 1.5)(x) : 68 + ((x - 20) / 18) ** 2 * 1.4 + sin(x * 0.9)), 3);
     p.stamp(12, 60, ['..3......', '..3...33.', '.333..33.', '3333333..', '333333333']);
+    if (p.wide) {
+      p.disc(-52, 22, 7, 1)
+        .disc(-55, 19, 7, 0)
+        .disc(108, 44, 5, mix(0.6, 1, 2))
+        .disc(136, 16, 3, 1);
+    }
   },
   launch(p) {
     p.all(fade(0, 0.95)).stars(18, 21, 40).disc(46, 12, 5, 1);
@@ -1296,6 +1657,23 @@ const scifi = {
         r,
         mix((_, cy) => 1 - (cy - y + r) / (r * 1.9), 1, 2),
       );
+    if (p.wide) {
+      for (let x = p.left; x < p.right; x += 9) {
+        const r = 7 - min(4, abs(x - 28) / 26);
+        if (x < 0 || x > W)
+          p.disc(
+            x,
+            68,
+            r,
+            mix((_, cy) => 1 - (cy - 68 + r) / (r * 1.9), 1, 2),
+          );
+      }
+      for (const x of [-46, 92])
+        p.rect(x, 36, 3, 32, 3)
+          .line(x + 1, 36, x + 1, 26, 3)
+          .rect(x - 5, 58, 13, 12, 3)
+          .disc(x + 1, 42, 5, 3, 2);
+    }
     p.below(() => 70, 3);
   },
   domes(p) {
@@ -1305,7 +1683,7 @@ const scifi = {
       .disc(19, 21, 2.4, 1)
       .disc(38, 29, 4, 1)
       .stars(12, 60, 28);
-    p.below((x) => 48 - abs(((x + 9) % 24) - 12) * 0.7, mix(0.3, 0, 1));
+    p.below((x) => 48 - abs(mod(x + 9, 24) - 12) * 0.7, mix(0.3, 0, 1));
     const dome = (cx: number, base: number, r: number) => {
       p.area((x, y) => y <= base && hypot(x - cx, y - base) < r + 1, 3);
       p.area(
@@ -1325,6 +1703,15 @@ const scifi = {
     p.rect(20, 56, 8, 5, 3).rect(48, 40, 1, 18, 3).disc(48, 39, 3, 3, 1.6);
     p.below(wave(60, 1, 0.3, 1), 3);
     p.disc(14, 69, 5, mix(0.35, 3, 1), 2.5).disc(42, 68, 6, mix(0.35, 3, 1), 2.8);
+    if (p.wide) {
+      dome(-28, 62, 13);
+      dome(-62, 60, 8);
+      dome(-94, 63, 11);
+      dome(78, 62, 9);
+      dome(108, 60, 14);
+      dome(146, 62, 9);
+      p.below(wave(62, 1, 0.3, 1), 3);
+    }
   },
   spacewalk(p) {
     p.all(fade(0.45, 0)).stars(44, 90, 75);
@@ -1380,7 +1767,7 @@ const racing = {
   sundown(p) {
     p.all(fade(0.1, 1.2)).disc(28, 34, 16, 2);
     p.area((x, y) => hypot(x - 28, y - 34) < 16 && y > 30 && (y - 30) % 4 === 0, 1);
-    p.below((x) => 42 - abs(((x + 11) % 22) - 11) * 0.7, 3).rect(0, 45, W, 30, mix(0.35, 0, 1));
+    p.below((x) => 42 - abs(mod(x + 11, 22) - 11) * 0.7, 3).band(45, 30, mix(0.35, 0, 1));
     p.shape(
       [
         [26, 45],
@@ -1399,6 +1786,16 @@ const racing = {
     for (const [x, y] of [
       [7, 46],
       [49, 46],
+      ...(p.wide
+        ? [
+            [-26, 48],
+            [-58, 47],
+            [-90, 50],
+            [84, 48],
+            [118, 47],
+            [150, 50],
+          ]
+        : []),
     ]) {
       p.line(x, y, x + (x < 28 ? 1 : -1), 24, 3, 1.6);
       for (const a of [0.2, 0.9, 2.2, 2.9, -0.5, -2.6])
@@ -1428,7 +1825,7 @@ const racing = {
         2,
       );
     });
-    p.rect(0, 47, W, 28, 3).area((x, y) => y > 47 && abs(x - 28) < 4 + (y - 47) * 0.9, mix(0.22, 3, 0));
+    p.band(47, 28, 3).area((x, y) => y > 47 && abs(x - 28) < 4 + (y - 47) * 0.9, mix(0.22, 3, 0));
     p.area((x, y) => y > 47 && abs(abs(x - 28) - 4 - (y - 47) * 0.9) < 0.8, 2);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
@@ -1440,6 +1837,9 @@ const racing = {
       }
     }
     p.area((x, y) => y > 49 && y < 58 && abs(x - 28) < 0.8 && y % 4 < 2, 2).stamp(20, 58, car);
+    if (p.wide) {
+      skyline(p, 31, 47, 34);
+    }
   },
   hairpin(p) {
     p.all(fade(0, 0.75)).disc(42, 11, 5, 2);
@@ -1495,6 +1895,10 @@ const racing = {
     pine(p, 51, 42, 14);
     pine(p, 5, 58, 14);
     pine(p, 28, 64, 12);
+    if (p.wide) {
+      pines(p, 40, 62, 18);
+      pines(p, 77, 76, 20);
+    }
   },
   gridstart(p) {
     p.all(fade(0.15, 0.85));
@@ -1553,6 +1957,36 @@ const racing = {
       '...21111111111112...',
       '...22222222222222...',
     ]);
+    if (p.wide) {
+      const track = (x: number, y: number) => y > 42 && abs(x - 28) < 10 + (y - 42) * 0.67;
+      p.area(
+        (x, y) => (x < 0 || x >= W) && !track(x, y),
+        (x, y) =>
+          y < 16
+            ? fade(0.15, 0.85)(x, y)
+            : y < 44
+              ? scatter(x * 5 + y * 11) > 0.72
+                ? 2
+                : (y + 60) % 7 === 0
+                  ? 1
+                  : 3
+              : y < 49
+                ? floor(x / 6) % 2
+                  ? 2
+                  : 3
+                : mix(0.45, 0, 1)(x, y),
+      );
+      for (let x = p.left; x < p.right; x += 24)
+        if (x < -8 || x > W + 4)
+          p.rect(x, 5, 1, 12, 3).shape(
+            [
+              [x + 1, 5],
+              [x + 9, 7],
+              [x + 1, 10],
+            ],
+            2,
+          );
+    }
   },
 } satisfies Record<string, Painting>;
 
@@ -1580,7 +2014,7 @@ const sports = {
       (x, y) => y > 37 - ((x - 28) / 28) ** 2 * -4 && y < 51,
       mix((x, y) => 0.3 + scatter(x * 5 + y * 9) * 0.3, 3, 1),
     );
-    p.rect(0, 50, W, 1, 2).rect(0, 51, W, 24, (x, y) => (floor(((x - 28) * 12) / (y - 34) + 40) % 2 ? 1 : 0));
+    p.band(50, 1, 2).band(51, 24, (x, y) => (floor(((x - 28) * 12) / (y - 34) + 40) % 2 ? 1 : 0));
     p.rect(17, 42, 1, 13, 2)
       .rect(38, 42, 1, 13, 2)
       .rect(17, 42, 22, 1, 2)
@@ -1591,6 +2025,12 @@ const sports = {
       .stamp(26, 65, ['..3..', '.333.', '.333.', '3...3'])
       .rect(24, 66, 1, 2, 3)
       .rect(32, 66, 1, 2, 3);
+    if (p.wide) {
+      for (const x of [-46, -92, 100, 146]) {
+        p.rect(x, 14, 2, 30, 3).rect(x - 5, 5, 11, 9, 3);
+        p.area((cx, cy) => mod(cx - x + 9, 3) !== 0 && cy % 3 !== 0, 2, [x - 4, 6, x + 3, 11]);
+      }
+    }
   },
   hoop(p) {
     p.all(fade(0.05, 1.1));
@@ -1643,6 +2083,9 @@ const sports = {
       2,
     );
     p.below(() => 68, 3).area((x, y) => y === 71 && x % 9 < 6, 1);
+    if (p.wide) {
+      skyline(p, 12, 68, 28);
+    }
   },
   halfpipe(p) {
     p.all(fade(0.15, 1.1)).disc(36, 25, 13, 2);
@@ -1657,12 +2100,25 @@ const sports = {
       .line(26, 29, 32, 32, 3, 3)
       .line(32, 32, 30, 36, 3, 2.4);
     p.line(16, 41, 35, 36, 3, 2).disc(20, 42, 1.6, 3).disc(33, 39, 1.6, 3);
+    if (p.wide) {
+      p.area((x, y) => (x < 0 || x >= W) && y < 43, fade(0.15, 1.1)).area(
+        (x, y) => (x < 0 || x >= W) && y > 42 && y < 45,
+        2,
+      );
+      p.area((x, y) => (x < 0 || x >= W) && (y === 33 || (mod(x, 13) === 0 && y > 33)) && y < 43, 3);
+      for (const x of [-30, -70, 82, 124])
+        p.disc(x, 24, 2.6, 3)
+          .rect(x - 2, 27, 5, 10, 3)
+          .rect(x - 2, 36, 2, 7, 3)
+          .rect(x + 1, 36, 2, 7, 3)
+          .line(x + 2, 28, x + 6, 21, 3, 1.6);
+    }
   },
   slope(p) {
     p.all(fade(0.1, 0.8)).disc(12, 14, 6, 2);
-    p.below((x) => 24 - x * 0.25 + abs(((x + 5) % 20) - 10) * 0.8, mix(0.5, 0, 1));
+    p.below((x) => 24 - x * 0.25 + abs(mod(x + 5, 20) - 10) * 0.8, mix(0.5, 0, 1));
     p.area(
-      (x, y) => y > 24 - x * 0.25 + abs(((x + 5) % 20) - 10) * 0.8 && y < 27 - x * 0.25 + sin(x * 1.4) * 2,
+      (x, y) => y > 24 - x * 0.25 + abs(mod(x + 5, 20) - 10) * 0.8 && y < 27 - x * 0.25 + sin(x * 1.4) * 2,
       2,
     );
     p.below(
@@ -1735,6 +2191,42 @@ const puzzle = {
         ).rect(cx, cy, 1, 1, on ? 2 : 0);
       else p.area((px, py) => abs(px - cx) < 5 && abs(py - cy) < 4 && (py - y) % 3 === 1, ink);
     }
+    if (p.wide) {
+      p.sides(3);
+      for (let i = 0; i < 100; i++) {
+        const column = floor(i / 4) - 10;
+        const x = 8 + column * 14;
+        if (column >= 0 && column < 3) continue;
+        const y = 8 + (i % 4) * 15;
+        const kind = floor(scatter(i + 7) * 4);
+        const on = scatter(i + 90) > 0.8;
+        const ink: Shade = on ? 3 : 1;
+        p.rect(x, y, 12, 13, on ? 2 : 3).rect(x + 1, y + 1, 10, 11, on ? 2 : 0);
+        const cx = x + 5.5;
+        const cy = y + 6;
+        if (kind === 0) p.ring(cx, cy, 4.3, 2.6, ink);
+        else if (kind === 1)
+          p.shape(
+            [
+              [cx - 4, cy + 4],
+              [cx + 0.5, cy - 4],
+              [cx + 5, cy + 4],
+            ],
+            ink,
+          );
+        else if (kind === 2)
+          p.shape(
+            [
+              [cx - 4, cy + 0.5],
+              [cx + 0.5, cy - 4],
+              [cx + 5, cy + 0.5],
+              [cx + 0.5, cy + 5],
+            ],
+            ink,
+          );
+        else p.area((px, py) => abs(px - cx) < 5 && abs(py - cy) < 4 && (py - y) % 3 === 1, ink);
+      }
+    }
   },
   maze(p) {
     p.all(3);
@@ -1782,6 +2274,23 @@ const puzzle = {
       p.rect(x, y, width, height, 2);
     p.stamp(46, 65, ['.222.', '2...2', '.222.', '..2..', '..22.']);
     p.stamp(25, 35, ['.22.', '.22.', '2222', '.22.', '.22.']);
+    if (p.wide) {
+      for (let column = floor(p.left / 5) - 1; column < p.right / 5; column++) {
+        if (column >= 0 && column < 11) continue;
+        for (let row = 0; row < 15; row++) {
+          const left = column * 5 + 1;
+          const edge = row === 0 || row === 14;
+          const post = row % 2 === 0 && column % 2 === 0;
+          const side = scatter(floor(column / 2) * 31 + floor(row / 2) * 17) > 0.5;
+          const wall = edge || post || (row % 2 === 0 ? side : column % 2 === 0 && !side);
+          if (wall)
+            p.rect(left, row * 5, 5, 4, 1)
+              .rect(left, row * 5, 5, 1, 2)
+              .rect(left, row * 5 + 4, 5, 1, 3);
+          else p.rect(left, row * 5, 5, 5, mix(0.2, 3, 0));
+        }
+      }
+    }
   },
   stairs(p) {
     p.all(fade(0.7, 0.1));
@@ -1824,25 +2333,46 @@ const puzzle = {
     p.rect(39, 4, 8, 13, 3).disc(43, 5, 4, 3).rect(41, 6, 5, 11, 2).disc(43, 6, 2.4, 2);
     p.stamp(15, 29, ['.33.', '.33.', '3333', '3333', '.33.', '.33.', '.3.3']);
     p.disc(10, 13, 6, 1).disc(10, 13, 4.5, 2);
+    if (p.wide) {
+      for (const [x, y, size, steps] of [
+        [-30, 34, 7, 5],
+        [-88, 22, 8, 6],
+        [104, 26, 7, 5],
+        [150, 20, 8, 6],
+      ]) {
+        for (let i = 0; i < steps; i++) cube(x - i * 6, y + i * 7, size, 60);
+      }
+    }
   },
   jigsaw(p) {
     p.all(fade(0.05, 0.9));
     p.disc(38, 17, 8, 2)
-      .below((x) => 40 - abs(((x + 7) % 28) - 14) * 1.1, mix(0.45, 0, 1))
+      .below((x) => 40 - abs(mod(x + 7, 28) - 14) * 1.1, mix(0.45, 0, 1))
       .below(wave(54, 1, 0.15, 2), mix(0.15, 0, 1));
     const edge = (along: number, across: number, flip: number) => {
       const t = ((along % 19) + 19) % 19;
       return abs(across + flip * 2.4) < 9 && hypot(t - 9, across - flip * 3) < 3.4;
     };
-    const piece = (x: number, y: number) => {
+    const findPiece = (x: number, y: number) => {
       let column = floor(x / 19);
       let row = floor(y / 19);
-      for (let i = 1; i < 3; i++)
-        if (edge(y, x - i * 19, (i + floor(y / 19)) % 2 ? 1 : -1))
-          column = (i + floor(y / 19)) % 2 ? i - 1 : i;
+      // Only the two nearest edges can reach this cell.
+      for (const i of [floor(x / 19), floor(x / 19) + 1]) {
+        if (!p.wide && (i < 1 || i > 2)) continue;
+        if (edge(y, x - i * 19, mod(i + floor(y / 19), 2) ? 1 : -1))
+          column = mod(i + floor(y / 19), 2) ? i - 1 : i;
+      }
       for (let i = 1; i < 4; i++)
-        if (edge(x, y - i * 19, (i + floor(x / 19)) % 2 ? 1 : -1)) row = (i + floor(x / 19)) % 2 ? i - 1 : i;
+        if (edge(x, y - i * 19, mod(i + floor(x / 19), 2) ? 1 : -1))
+          row = mod(i + floor(x / 19), 2) ? i - 1 : i;
       return column * 10 + row;
+    };
+    const found = new Map<number, number>();
+    const piece = (x: number, y: number) => {
+      const key = x * 100 + y;
+      const known = found.get(key) ?? findPiece(x, y);
+      found.set(key, known);
+      return known;
     };
     p.area((x, y) => piece(x, y) === 21 || piece(x, y) === 2, mix(0.12, 3, 0));
     p.area((x, y) => piece(x, y) !== piece(x + 1, y) || piece(x, y) !== piece(x, y + 1), 3);
@@ -1852,7 +2382,7 @@ const puzzle = {
         piece(x, y) !== 21 &&
         piece(x, y) !== 2 &&
         y > 0 &&
-        x > 0,
+        (p.wide || x > 0),
       2,
     );
   },
@@ -1862,7 +2392,7 @@ const strategy = {
   hexes(p) {
     p.all(0);
     for (let row = -1; row < 8; row++) {
-      for (let column = -1; column < 5; column++) {
+      for (let column = p.wide ? -12 : -1; column < (p.wide ? 16 : 5); column++) {
         const cx = column * 15 + (row % 2 ? 7.5 : 0) + 6;
         const cy = row * 11 + 6;
         const hex = (r: number): Point[] =>
@@ -1909,9 +2439,22 @@ const strategy = {
         .rect(x + 2, y - 2, 10, 8, 3)
         .rect(x + 2, y - 1, 9, 6, 2);
     }
+    if (p.wide) {
+      for (const [x, y] of [
+        [-24, 32],
+        [-70, 21],
+        [80, 43],
+        [125, 32],
+      ]) {
+        p.disc(x + 1, y + 13, 4, 3, 2)
+          .rect(x, y - 2, 2, 15, 3)
+          .rect(x + 2, y - 2, 10, 8, 3)
+          .rect(x + 2, y - 1, 9, 6, 2);
+      }
+    }
   },
   chess(p) {
-    p.all(glow(28, 26, 48, 1.15));
+    p.all(glow(28, 26, p.wide ? 120 : 48, 1.15));
     p.area(
       (x, y) => y > 50,
       (x, y) => ((floor(((x - 28) * 16) / (y - 36) / 7 + 50) + floor(120 / (y - 40))) % 2 ? 1 : 0),
@@ -1979,6 +2522,41 @@ const strategy = {
     )
       .rect(37, 41, 1, 1, 3)
       .line(43, 42, 45, 60, 1);
+    if (p.wide) {
+      for (const [x, y, light] of [
+        [-22, 66, 0],
+        [-52, 60, 1],
+        [-84, 66, 0],
+        [72, 62, 1],
+        [100, 66, 0],
+        [134, 61, 1],
+      ]) {
+        const fill: Shade = light ? 2 : 3;
+        p.disc(x, y, 8, 3, 2.8)
+          .disc(x, y - 1, 7, fill, 2.8)
+          .shape(
+            [
+              [x - 6, y - 2],
+              [x - 2.5, y - 17],
+              [x + 3.5, y - 17],
+              [x + 7, y - 2],
+            ],
+            3,
+          );
+        p.shape(
+          [
+            [x - 4.5, y - 2],
+            [x - 1.5, y - 17],
+            [x + 2.5, y - 17],
+            [x + 5.5, y - 2],
+          ],
+          fill,
+        )
+          .disc(x, y - 21, 5.4, 3)
+          .disc(x, y - 21, 4.4, fill)
+          .rect(x - 4, y - 17, 9, 1, 3);
+      }
+    }
   },
   army(p) {
     p.all(fade(0, 0.85)).disc(28, 30, 9, 2);
@@ -1986,6 +2564,16 @@ const strategy = {
     for (const [x, y] of [
       [7, 13],
       [41, 9],
+      ...(p.wide
+        ? [
+            [-34, 11],
+            [-74, 15],
+            [-108, 10],
+            [78, 14],
+            [114, 9],
+            [150, 13],
+          ]
+        : []),
     ]) {
       p.rect(x + 3, y - 3, 2, 62, 3)
         .rect(x - 3, y, 14, 2, 3)
@@ -2013,7 +2601,7 @@ const strategy = {
         .disc(x + 4, y + 9, 2, 2);
     }
     const rank = (y: number, gap: number, size: number, start: number) => {
-      for (let x = start; x < W + 6; x += gap) {
+      for (let x = start - gap * ceil((start - p.left) / gap); x < p.right + 6; x += gap) {
         p.line(x + size + 1, y - size * 5, x + size + 1, y + 8, 3).rect(x + size, y - size * 5, 3, 2, 2);
         p.disc(x, y, size + 1, 1)
           .disc(x, y, size, 3)
@@ -2036,6 +2624,11 @@ const strategy = {
       (x, y) => x > 3 && x < 52 && y > 3 && y < 71 && (x % 12 === 4 || y % 12 === 4) && (x + y) % 2 === 0,
       1,
     );
+    if (p.wide) {
+      p.all(mix(0.08, 2, 1));
+      p.area((x, y) => y < 2 + sin(x * 0.6) || y > 72 + sin(x * 0.8), 3);
+      p.area((x, y) => y > 3 && y < 71 && (mod(x, 12) === 4 || y % 12 === 4) && (x + y) % 2 === 0, 1);
+    }
     const land = (cx: number, cy: number, r: number, turn: number) => {
       const reach = (x: number, y: number) => {
         const angle = atan2(y - cy, x - cx);
@@ -2100,6 +2693,46 @@ const strategy = {
       )
       .rect(43, 14, 1, 2, 2);
     p.stamp(28, 59, ['...3...', '..33...', '.333.3.', '3333.33', '...3...', '3333333', '.33333.']);
+    if (p.wide) {
+      land(-30, 30, 14, 1.2);
+      land(-72, 50, 12, 3);
+      land(-98, 20, 13, 5);
+      land(80, 24, 13, 0.3);
+      land(112, 50, 15, 2.6);
+      land(150, 22, 12, 4.4);
+      for (let i = 0; i < 9; i++)
+        p.rect(58 + i * 5, 40 + round(sin(i * 0.8) * 4), 2, 2, 3).rect(
+          -54 + i * 5,
+          58 - round(sin(i * 0.7) * 4),
+          2,
+          2,
+          3,
+        );
+      p.shape(
+        [
+          [-34, 32],
+          [-29, 23],
+          [-24, 32],
+        ],
+        3,
+      )
+        .shape(
+          [
+            [108, 52],
+            [113, 43],
+            [118, 52],
+          ],
+          3,
+        )
+        .shape(
+          [
+            [116, 54],
+            [120, 47],
+            [124, 54],
+          ],
+          3,
+        );
+    }
   },
 } satisfies Record<string, Painting>;
 
@@ -2108,6 +2741,19 @@ const cozy = {
     p.all(fade(0.1, 1)).disc(12, 17, 7, 2);
     cloud(p, 34, 12, 3, 1);
     p.below(wave(38, 1, 0.13, 3), mix(0.4, 0, 1));
+    if (p.wide) {
+      for (const [x, r] of [
+        [-20, 6],
+        [-44, 8],
+        [-60, 6],
+        [-98, 8],
+        [70, 7],
+        [88, 5],
+        [120, 8],
+        [148, 6],
+      ])
+        p.rect(x, 40, 2, 14, 3).disc(x + 0.5, 38, r, 3);
+    }
     p.rect(27, 33, 22, 20, 3)
       .shape(
         [
@@ -2133,7 +2779,7 @@ const cozy = {
       .rect(12, 32, 1, 20, 1)
       .rect(11, 38, 7, 1, 1)
       .rect(11, 45, 7, 1, 1);
-    p.rect(0, 53, W, 22, (x, y) => (floor(((x - 28) * 9) / (y - 40) + 60) % 3 === 0 ? 3 : 1));
+    p.band(53, 22, (x, y) => (floor(((x - 28) * 9) / (y - 40) + 60) % 3 === 0 ? 3 : 1));
     p.area(
       (x, y) => y > 55 && floor(((x - 28) * 9) / (y - 40) + 60) % 3 === 1 && floor(140 / (y - 44)) % 2 === 0,
       2,
@@ -2141,6 +2787,12 @@ const cozy = {
     p.rect(0, 50, 25, 1, 2)
       .area((x, y) => x < 25 && x % 5 === 1 && y > 46 && y < 54, 2)
       .rect(0, 47, 25, 1, 2);
+    if (p.wide) {
+      p.sides((x, y) => p.cells[y][x - p.left])
+        .rect(p.left, 50, -p.left, 1, 2)
+        .rect(p.left, 47, -p.left, 1, 2)
+        .area((x, y) => x < 0 && mod(x, 5) === 1 && y > 46 && y < 54, 2);
+    }
   },
   campfire(p) {
     p.all(fade(0, 0.55)).stars(26, 33, 32);
@@ -2207,11 +2859,14 @@ const cozy = {
       [43, 43],
     ])
       p.rect(x, y, 1, 1, 2);
+    if (p.wide) {
+      pines(p, 15, 63, 42);
+    }
   },
   windowsill(p) {
     p.all(mix((_, y) => (y > 55 ? 0.1 : 0.3), 0, 1));
     p.rect(8, 7, 40, 44, 3).rect(10, 9, 36, 40, fade(0.4, 1.3)).disc(36, 21, 6, 2);
-    p.area((x, y) => x > 9 && x < 46 && y < 49 && y > 41 - abs(((x + 3) % 18) - 9) * 0.6, mix(0.5, 0, 1));
+    p.area((x, y) => x > 9 && x < 46 && y < 49 && y > 41 - abs(mod(x + 3, 18) - 9) * 0.6, mix(0.5, 0, 1));
     p.rect(27, 9, 2, 40, 3).rect(10, 28, 36, 2, 3);
     p.shape(
       [
@@ -2276,7 +2931,26 @@ const cozy = {
       .rect(36, 62, 9, 9, 2)
       .ring(46, 66, 3.4, 2, 2)
       .area((x, y) => y > 56 && y < 61 && abs(x - 40 - sin(y * 1.3) * 1.2) < 0.8, 1)
-      .rect(0, 71, W, 4, 3);
+      .band(71, 4, 3);
+    if (p.wide) {
+      p.band(71, 4, 3);
+      for (const x of [-46, 70]) {
+        p.rect(x, 12, 30, 24, 3)
+          .rect(x + 2, 14, 26, 20, fade(0.3, 1.2))
+          .disc(x + 19, 21, 4, 2)
+          .area((cx, cy) => cy > 30 - abs(mod(cx - x, 14) - 7) * 0.9, 3, [x + 2, 14, x + 27, 32]);
+      }
+      for (const x of [-104, 114]) {
+        for (const y of [20, 40, 60]) {
+          p.rect(x, y, 46, 2, 2).rect(x, y + 2, 46, 2, 3);
+          for (let i = 0; i < 13; i++) {
+            const tall = 8 + floor(scatter(x + y + i) * 6);
+            if (scatter(i * 3 + y) > 0.2)
+              p.rect(x + 2 + i * 3, y - tall, 2, tall, scatter(i + y * 2) > 0.7 ? 2 : i % 2 ? 1 : 3);
+          }
+        }
+      }
+    }
   },
   town(p) {
     p.all(fade(0.25, 0.9)).disc(43, 14, 6, 2);
@@ -2324,6 +2998,17 @@ const cozy = {
       p.rect(x, y, 2, 8, 3)
         .disc(x + 0.5, y, r, 3)
         .disc(x - 1, y - 1, r * 0.4, 1);
+    if (p.wide) {
+      house(-24, 46, 15, 12);
+      house(-50, 42, 17, 16);
+      house(-74, 47, 12, 11);
+      house(-102, 43, 18, 15);
+      house(66, 46, 13, 12);
+      house(90, 41, 18, 17);
+      house(118, 47, 12, 11);
+      house(140, 43, 18, 15);
+      for (const x of [-32, -58, -84, 60, 84, 112, 134]) p.rect(x, 52, 2, 8, 3).disc(x + 0.5, 50, 5, 3);
+    }
   },
 } satisfies Record<string, Painting>;
 
@@ -2452,6 +3137,92 @@ const cellByCell = (paint: Painting): Scene => {
 };
 
 type Name = keyof typeof first | keyof typeof paintings;
+
+/** What the first four scenes have beside them in a banner. The others draw their own. */
+const firstSides: Partial<Record<string, Painting>> = {
+  door(p) {
+    for (const x of [-26, -66, -104, 82, 122, 160]) {
+      p.area((cx, cy) => hypot(cx - x, cy - 34) < 26, glow(x, 34, 26, 0.95, 3, 1));
+      p.rect(x - 1, 34, 3, 12, 3)
+        .disc(x, 31, 3.4, 2, 0.8)
+        .rect(x, 26, 1, 3, 2);
+      p.rect(x + 14, 0, 7, H, 3)
+        .rect(x + 12, 10, 11, 4, 3)
+        .rect(x + 12, 64, 11, 11, 3);
+    }
+    p.area((x, y) => (x < 0 || x >= W) && y > 66, 3);
+  },
+  light(p) {
+    p.area(
+      (x, y) => x > 60 && (y - 20) / (x - 19) > -0.05 && (y - 20) / (x - 19) < 0.32 && y < 49,
+      mix((x, y) => max((y / H) * 0.95, 1.1 - (x - 60) / 70), 0, 1),
+    );
+    for (const [x, size] of [
+      [-46, 1],
+      [-84, 0.7],
+    ] as const) {
+      p.shape(
+        [
+          [x, 50 - 12 * size],
+          [x, 49],
+          [x - 7 * size, 49],
+        ],
+        2,
+      ).rect(x - 8 * size, 49, 15 * size, 2, 3);
+    }
+  },
+  peaks(p) {
+    for (const [cx, top, steep] of [
+      [-52, 36, 0.8],
+      [-96, 28, 1],
+      [98, 34, 0.85],
+      [146, 26, 0.95],
+    ]) {
+      const slope: Along = (x) => top + abs(x - cx) * steep + sin(x * 1.3) * 1.5;
+      p.area(
+        (x, y) => y > slope(x) && y < 66,
+        mix((x, y) => (x < cx ? 0.3 : 0) + max(0, y - 48) / 22, 0, 1),
+      );
+      p.area((x, y) => y > slope(x) && y < slope(x) + 6 + sin(x * 1.9) * 3 && y < top + 13, 2);
+    }
+    p.below((x) => 63 + sin(x * 0.16 + 1) * 3 + sin(x * 0.16 * 2.3 + 2) * 2, 3);
+  },
+  trees(p) {
+    for (const [x, y, r] of [
+      [-24, 34, 11],
+      [-52, 26, 16],
+      [-84, 36, 11],
+      [-108, 26, 15],
+      [76, 38, 10],
+      [102, 26, 16],
+      [136, 36, 12],
+      [160, 24, 15],
+    ]) {
+      p.area((cx, cy) => hypot(cx - x, (cy - y) * 1.1) < r + sin(atan2(cy - y, cx - x) * 7) * r * 0.14, 3);
+      p.rect(x - r * 0.14, y, r * 0.28 + 1, 62 - y, 3);
+      p.area((cx, cy) => hypot(cx - x, cy - y) < r - 1 && mod(cx * 7 + cy * 13, 47) === 0, 2);
+    }
+  },
+};
+
+/** Paints a scene wider than a cover, for the banner. Returns rows of shades, from `left` up to `right`. */
+export function paintWide(name: Name, left: number, right: number): Shade[][] {
+  const picture = new Picture(left, right);
+  if (name in paintings) paintings[name as keyof typeof paintings](picture);
+  else {
+    const scene = first[name as keyof typeof first];
+    for (let y = 0; y < H; y++) {
+      for (let x = left; x < right; x++) {
+        scene(x, y, {
+          put: (shade) => picture.set(x, y, shade),
+          dither: (amount, a, b) => picture.set(x, y, mix(amount, a, b)(x, y)),
+        });
+      }
+    }
+  }
+  firstSides[name]?.(picture);
+  return picture.cells;
+}
 
 /** Names are saved with a game once its picture is picked, so never rename one. */
 export const scenes = {

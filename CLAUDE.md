@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. Basic backup (M1-69) is built too. The next task is M0-10. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0, basic backup (M1-69), places, characters, counters, the timer and the banner (M1-11, M1-12, M1-14, M1-71, M1-72) are built and wait for Mitch's iPhone check in `docs/TESTING.md`. M1-13, M1-16, M1-18 and M1-21 are partly built. The next task is M1-15. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -42,6 +42,11 @@ M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for
 - On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` because those can be swiped, and `tab-bar.tsx` places itself outside the pager.
 - Set the status bar with the Stack option `statusBarStyle`. The `StatusBar` component is ignored on iPhone.
 - Notes, to-dos and discoveries are all rows in `entries`. `original_text` never changes. Finishing one never finishes a linked one.
+- Places are a tree in `places`. Typed text such as "Castle > East Hall" finds or makes them. People and groups are both rows in `people`, and leaving a group closes the membership instead of deleting it.
+- Percentages are stored in tenths and stars in halves, both on `library_entries`. Empty means unknown, never 0.
+- `tests/journey.test.tsx` runs the whole journey through the real screens. Extend it when a feature joins that journey.
+- The timer saves start and end times in `plays` and never runs in the background. A stopping point that claims a session holds its minutes from then on. See `src/domain/play-time.ts`.
+- Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/picture.ts`.
 - `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Never remove rows.
@@ -57,7 +62,7 @@ M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for
 - Do not spend money, register names, contact providers, publish, or send journal data anywhere without Mitch's explicit approval.
 - Mark a task `[x]` only with evidence on its Evidence line. Say which checks ran on a real iPhone.
 - `tools/tracker.html` parses the brief. Keep the `### M0 · P0 · Name` headings, the `- [ ] **M0-01 · Title**` lines, and the Needs, Build, Verify and Evidence lines in that exact form and order. A task may only need tasks listed above it.
-- Never renumber or reuse a task ID. New tasks get the next free number, starting at 70.
+- Never renumber or reuse a task ID. New tasks get the next free number, starting at 73.
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
 - The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
 - README images: `banner.png` and `roadmap.png` come from `docs/images/source/*.html` in Chrome at 2x scale. `concepts.png`, `themes.png` and `iphone-duo.png` come from `docs/design/mockups.js`. `app.png` shows real screens from the web preview at 390 by 844 with made-up games. Update it when the screens change, and label concepts as concepts.

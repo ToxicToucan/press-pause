@@ -3,21 +3,29 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Screen } from '@/components/screen';
 import { SessionForm, toDraft, type SessionDraft } from '@/components/session-form';
 import { useUndo } from '@/components/undo';
+import { describeDay } from '@/domain/dates';
+import { toTimeFields } from '@/domain/session';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useSession } from '@/state/journal-provider';
+import { useGame, useJournal, useSession, useSittingMinutes } from '@/state/journal-provider';
+
+const isToday = (instant: string) => describeDay(instant) === 'Today';
 
 export default function StopScreen() {
   const { id, session: sessionId } = useLocalSearchParams<{ id: string; session?: string }>();
   const { sessions } = useJournal();
   const game = useGame(id);
   const session = useSession(sessionId ?? '');
+  const sitting = useSittingMinutes(id);
   const draft = useDraft<SessionDraft>(['stop', id, sessionId].filter(Boolean).join('/'));
   const offerUndo = useUndo();
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
-  if (!game || session === undefined || draft.saved === undefined) return <Screen />;
+  if (!game || session === undefined || draft.saved === undefined || sitting === undefined) return <Screen />;
 
+  // The timer keeps going while this page is open or half written.
+  const timed = { ...toTimeFields(sitting), fromTimer: sitting !== null };
+  const kept = draft.saved?.fromTimer ? { ...draft.saved, ...timed } : draft.saved;
   const empty = (): SessionDraft => ({
     id: sessions.newId(),
     place: null,
@@ -26,15 +34,14 @@ export default function StopScreen() {
     accomplished: null,
     notes: null,
     playedAt: new Date().toISOString(),
-    hours: '',
-    minutes: '',
+    ...timed,
   });
   return (
     <SessionForm
       gameId={id}
       gameTitle={game.title}
       isNew={!session}
-      draft={draft.saved ?? (session ? toDraft(session) : empty())}
+      draft={kept ?? (session ? toDraft(session) : empty())}
       onDraft={draft.keep}
       onCancel={() => {
         void draft.clear();
@@ -43,7 +50,7 @@ export default function StopScreen() {
       onSave={async (newId, details) => {
         await (session
           ? sessions.edit(session.id, details)
-          : sessions.add({ ...details, id: newId, gameId: id }));
+          : sessions.add({ ...details, id: newId, gameId: id, timed: isToday(details.playedAt) }));
         await draft.clear();
         close();
       }}

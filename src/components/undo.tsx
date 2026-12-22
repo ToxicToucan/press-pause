@@ -8,11 +8,11 @@ import { maxReadingWidth, useLayout } from '@/theme/layout';
 import { AppText, InsideWindow } from './app-text';
 
 type Undo = () => Promise<unknown>;
-type Offer = { message: string; undo: Undo };
+type Offer = { message: string; undo: Undo; label: string };
 
-const UndoContext = createContext<(message: string, undo: Undo) => void>(() => undefined);
+const UndoContext = createContext<(message: string, undo: Undo, label?: string) => void>(() => undefined);
 
-/** Call it after a change is saved. The offer outlives the screen that made it. */
+/** Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo. */
 export const useUndo = () => use(UndoContext);
 
 const shownFor = 10_000;
@@ -24,9 +24,9 @@ export function UndoProvider({ children }: PropsWithChildren) {
   const { rail } = useLayout();
   const [offer, setOffer] = useState<Offer | null>(null);
 
-  const show = useCallback((message: string, undo: Undo) => {
-    setOffer({ message, undo });
-    AccessibilityInfo.announceForAccessibility(`${message}. Undo is available.`);
+  const show = useCallback((message: string, undo: Undo, label = 'Undo') => {
+    setOffer({ message, undo, label });
+    AccessibilityInfo.announceForAccessibility(`${message}. ${label} is available.`);
   }, []);
 
   useEffect(() => {
@@ -35,12 +35,12 @@ export function UndoProvider({ children }: PropsWithChildren) {
     return () => clearTimeout(timer);
   }, [offer]);
 
-  async function undo({ undo: run }: Offer) {
+  async function undo({ undo: run, label }: Offer) {
     setOffer(null);
     try {
       await run();
     } catch {
-      setOffer({ message: "That didn't undo", undo: run });
+      setOffer({ message: "That didn't work", undo: run, label });
     }
   }
 
@@ -68,7 +68,7 @@ export function UndoProvider({ children }: PropsWithChildren) {
                 onPress={() => undo(offer)}
                 style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
                 <AppText variant="control" tone="onSelected" style={styles.underline}>
-                  Undo
+                  {offer.label}
                 </AppText>
               </Pressable>
             </View>

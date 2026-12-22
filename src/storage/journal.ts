@@ -2,10 +2,11 @@ import { createBackupRepository, type BackupRepository } from './backup';
 import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
-import { createGameRepository, type GameRepository, type RecordTools } from './games';
+import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
 import { migrate } from './migrations';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPlaceRepository, type PlaceRepository } from './places';
+import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 
@@ -15,6 +16,7 @@ export type Journal = {
   places: PlaceRepository;
   people: PersonRepository;
   sessions: SessionRepository;
+  playTime: PlayTimeRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
@@ -33,6 +35,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
       PRAGMA foreign_keys = ON;
     `);
     await migrate(db);
+    await cleanUpPhotos(db);
   } catch (error) {
     await db.close().catch(() => undefined);
     throw error;
@@ -43,6 +46,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),
     sessions: createSessionRepository(db, tools),
+    playTime: createPlayTimeRepository(db, tools),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

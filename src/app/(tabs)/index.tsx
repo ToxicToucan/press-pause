@@ -12,18 +12,20 @@ import { PauseMark } from '@/components/pause-mark';
 import { openRecap } from '@/components/session-list';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
 import { filterGames } from '@/domain/library';
-import { useGames } from '@/state/journal-provider';
+import { useGames, useRunningGame } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 const addGame = () => router.push('/add-game');
 
 export default function HomeScreen() {
   const everyGame = useGames();
+  const running = useRunningGame();
   const games = everyGame && filterGames(everyGame, 'all');
-  if (!games) return <Screen />;
+  if (!games || running === undefined) return <Screen />;
 
   if (games.length === 0) {
     return (
@@ -40,8 +42,11 @@ export default function HomeScreen() {
     );
   }
 
-  // The game being played comes first, and until there is one, the newest.
-  const playing = filterGames(games, 'playing').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // The game with the timer on comes first, then the ones being played, then the newest.
+  const isOn = ({ id }: { id: string }) => Number(id === running?.gameId);
+  const playing = filterGames(games, 'playing').sort(
+    (a, b) => isOn(b) - isOn(a) || b.updatedAt.localeCompare(a.updatedAt),
+  );
   const newest = playing[0] ?? games[0];
   const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
   return (
@@ -72,6 +77,7 @@ export default function HomeScreen() {
                 <AppText variant="small">{describeGame(newest)}</AppText>
               </View>
             </Pressable>
+            <Timer gameId={newest.id} />
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button

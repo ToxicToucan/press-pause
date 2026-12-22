@@ -126,6 +126,18 @@ export const useSessions = (gameId: string) =>
 export const useSession = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.sessions.find(id), [id]));
 
+export const usePlayTime = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.playTime.find(gameId), [gameId]));
+
+/** Read again after every save only, so a form keeps the time it opened with. */
+export const useSittingMinutes = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.playTime.sittingMinutes(gameId), [gameId]));
+
+const runningGame = (journal: Journal) => journal.playTime.running();
+
+/** The one game whose timer is on. */
+export const useRunningGame = () => useJournalQuery(runningGame);
+
 const savedTheme = async (journal: Journal) => toThemeChoice(await journal.settings.get('theme'));
 
 export const useSavedTheme = () => useJournalQuery(savedTheme);
