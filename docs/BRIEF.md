@@ -385,7 +385,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — M0-01
   - **Build** — Choose layouts from the space available, never the device model. Read left and right safe areas separately. Keep the open game, scroll position and unsaved text when the phone folds or unfolds. Show Library and the chosen game side by side when open. Build with the iOS 27.1 SDK or later, compare native tabs with the drawn tab bar, and keep the fold clear when half open.
   - **Verify** — Fold and unfold while typing, in both orientations and in Split View. Nothing is lost, hidden behind the status column or split by the fold. Record results from the iPhone Duo simulator or a real one.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · layout tests pass and the app adapted in Chromium at 466 by 678, 669 by 951 and 951 by 669 points, keeping typed text on unfold. Those sizes are from developers, not Apple · next is Library beside a game, then a Duo simulator, which needs our own build
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · layout tests pass and the app adapted in Chromium at 466 by 678, 669 by 951 and 951 by 669 points, keeping typed text on unfold · in the iPhone Duo simulator (Actions run 51159230715), closed, the app started twice and Home kept clear of the clock strip on the right. The simulator’s screens are 1398 by 2034 and 2007 by 2853 pixels, which match the sizes above · not run open or on a real Duo · next is the tabs in the right strip when closed, and Library beside a game when open
 
 - [ ] **M2-31 · Onboarding and accessibility pass**
   - **Needs** — M2-26, M2-29, M2-62, M2-63, M2-70
