@@ -195,43 +195,43 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — None
   - **Build** — Inspect existing code, choose compatible tools, add repeatable setup, type checks and a small automated test. Establish local navigation and error handling.
   - **Verify** — A fresh checkout starts using documented commands. Record which platforms actually ran.
-  - **Evidence** — 2026-12-22 · Expo SDK 58, branch claude/project-thread-yr6zqk · type check and lint pass, 263 tests pass, a clean clone installs and starts, the iPhone bundle compiles, and the app ran in Chromium at iPhone size · iPhone and Windows not run yet, next check is opening it in Expo Go
+  - **Evidence** — 2026-12-22 · Expo SDK 58, PR 1 · type check, lint and tests pass, a clean clone installs and starts · the sideloaded builds 2 and 6 run on the owner’s iPhone Duo, seen in their screenshots · the Windows launcher and Expo Go on the phone have not been run
 
 - [?] **M0-02 · Durable local storage**
   - **Needs** — M0-01
   - **Build** — Introduce stable IDs, schema migrations, transactions, foreign keys and separate game, edition and playthrough ownership. Create a run lazily on first journal action.
   - **Verify** — Persist two games, restart offline, migrate a seeded earlier database twice safely and exercise a failed write without losing prior data.
-  - **Evidence** — 2026-12-22 · schema 3, tests/storage.test.ts · two games survive a restart, a version 1 journal upgrades and reopens safely, a failed write rolls back, and a playthrough starts only on first journal use · next check is steps 2 to 5 in docs/TESTING.md on the iPhone. Offline cold start needs our own build
+  - **Evidence** — 2026-12-22 · tests/storage.test.ts · games survive a restart, a version 1 journal upgrades and reopens safely, a failed write rolls back, and a playthrough starts only on first journal use · on the owner’s iPhone Duo, four games survived installing build 6 over build 2 · airplane mode on the phone not checked yet, steps are in docs/TESTING.md
 
-- [ ] **M0-03 · Manual game library**
+- [?] **M0-03 · Manual game library**
   - **Needs** — M0-02
   - **Build** — Add, edit, archive and reopen a game with only a title. Optional platform, release year, region, display title and local cover fallback. Warn on likely duplicates.
   - **Verify** — Two titles with the same name and different editions remain selectable. No remote service is contacted.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 4, tests/library.test.ts · add, edit, archive and reopen, optional details, genre pictures, a duplicate warning that still lets you save, and two games with the same title stay separate · also delete with undo and a Deleted games page · no network call in the app test · seen in Chromium, not on an iPhone yet
 
-- [ ] **M0-04 · Backlog essentials**
+- [?] **M0-04 · Backlog essentials**
   - **Needs** — M0-03
   - **Build** — Expose Started, Haven’t Started, Currently Playing, On Hold, Dropped, Beaten, Want to Buy, Want to Play and Favorites. Show counts and filter by status.
   - **Verify** — A beaten borrowed game remains on Want to Buy. A backlog-only player never has to create a journal.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/library.test.ts · six play states, Favorite, Want to play and Want to buy are separate, so a beaten borrowed game stays on Want to buy · filters show counts · nothing asks for a journal entry · seen in Chromium, not on an iPhone yet
 
-- [ ] **M0-05 · Simple dashboard and navigation**
+- [~] **M0-05 · Simple dashboard and navigation**
   - **Needs** — M0-03
   - **Build** — Build Home, Library, quick capture, game overview and a collapsible drawer. Route actions to the selected game. Give blank states an action.
   - **Verify** — Switch games and return via Back. No entry leaks to the previous game. Empty sections stay unobtrusive.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · Home, Library, game page and quick writing from Home and the game page · swipe between tabs and back · tests show entries never leak between games · next is the drawer, once there are enough sections to need one
 
-- [ ] **M0-06 · Quick discovery capture**
+- [?] **M0-06 · Quick discovery capture**
   - **Needs** — M0-05
   - **Build** — Save a single line from the game. Add optional location text, notes, type and return flag. Include edit, resolve, reopen and undo.
   - **Verify** — Save “Weird door near waterfall” in two taps plus typing. Resolve, undo, force close and verify the original wording survives.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 5, tests/entries.test.ts and tests/app.test.tsx · “Weird door near waterfall” saves in two taps plus typing, with optional place, notes, type and return flag · resolve, undo, edit and delete work, and the first wording survives a restart · seen in Chromium, not on an iPhone yet
 
-- [ ] **M0-07 · Objectives and notes**
+- [?] **M0-07 · Objectives and notes**
   - **Needs** — M0-05
   - **Build** — Write a standalone note or checkbox objective with inline completion, edit, pin and undo. Turn a discovery into a linked task without losing the original.
   - **Verify** — Closing “Find the key” does not silently resolve the door. Reopening works after restart.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/entries.test.ts · notes and to-dos with inline completion, edit, pin and undo · finishing “Find the key” leaves the door open and says so · seen in Chromium, not on an iPhone yet
 
 - [ ] **M0-08 · Where I Left Off and End Session**
   - **Needs** — M0-06, M0-07
@@ -385,7 +385,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — M0-01
   - **Build** — Choose layouts from the space available, never the device model. Read left and right safe areas separately. Keep the open game, scroll position and unsaved text when the phone folds or unfolds. Show Library and the chosen game side by side when open. Build with the iOS 27.1 SDK or later, compare native tabs with the drawn tab bar, and keep the fold clear when half open.
   - **Verify** — Fold and unfold while typing, in both orientations and in Split View. Nothing is lost, hidden behind the status column or split by the fold. Record results from the iPhone Duo simulator or a real one.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · layout tests pass and the app adapted in Chromium at 466 by 678, 669 by 951 and 951 by 669 points, keeping typed text on unfold · in the iPhone Duo simulator (Actions run 51159230715), closed, the app started twice and Home kept clear of the clock strip on the right. The simulator’s screens are 1398 by 2034 and 2007 by 2853 pixels, which match the sizes above · not run open or on a real Duo · next is the tabs in the right strip when closed, and Library beside a game when open
+  - **Evidence** — 2026-12-22 · layout tests pass · on the owner’s iPhone Duo, build 6 shows the tabs in the clock strip when closed and open sideways, seen in their screenshots · covers are sized to fit one page · next is Library beside the chosen game when open, and fold and unfold while typing on the phone
 
 - [ ] **M2-31 · Onboarding and accessibility pass**
   - **Needs** — M2-26, M2-29, M2-62, M2-63, M2-70
@@ -870,3 +870,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Brief v2.3 | The owner set the provisional App Store title and subtitle and the visual direction. Competitor research added in docs/research. Tasks and scope unchanged. | Continue M0. |
 | 2026-12-22 | First app build, schema 3 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. One Desktop layout with sixteen themes, picked in More. Added M2-70 because the owner wants iPhone Duo support. | Run the iPhone checks in docs/TESTING.md, then M0-03. |
 | 2026-12-22 | Brief v2.4 | The owner replaced the lavender look with one retro Desktop layout with color themes, and asked for popular editor themes and old computer looks. Sixteen themes are specified in docs/design. The theme choice is in M1-20. Task list unchanged. | Apply the themes in the app. |
+| 2026-12-22 | Notes and backlog, schema 5 | M0-03, M0-04, M0-06 and M0-07 built. Notes, to-dos and discoveries share one entries table, each entry belongs to one game’s playthrough and keeps its first wording. Delete hides a record and can be undone. The owner asked for delete, swiping and notes before the rest. | M0-08 and M0-09, then M1-69. |

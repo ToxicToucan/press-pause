@@ -48,3 +48,15 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 5. Turn the connection back on, close and reopen. All three games are there.
 6. In More, open Colors and try a few themes. Close and reopen, and the one you picked is still in use.
 7. Turn the phone sideways while adding a game. The text you typed stays.
+
+### M0-03 to M0-07
+
+1. Install the new build over the old one. Your games are all still there.
+2. Swipe sideways between Home, Library and More. Open a game and swipe right to go back.
+3. Open a game, tap + Discovery, type a line, tap Save. It shows on the game page.
+4. Tap its box to resolve it, then Undo.
+5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
+6. Write a long note. The keyboard never covers the line you are typing.
+7. Delete a game, then Undo. Delete it again and bring it back from More, Deleted games.
+8. Swipe the app away and open it. Everything is as you left it.
+9. Fold or unfold the phone while typing a note. The text stays.

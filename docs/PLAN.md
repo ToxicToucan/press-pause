@@ -1,6 +1,6 @@
 # Press Pause plan
 
-22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. M0-01 and M0-02 are built and waiting for the iPhone check. iPhone Duo support (M2-70) is started. The other 67 tasks are still to do.
+22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. M0-01 to M0-04, M0-06 and M0-07 are built and waiting for the iPhone check. Navigation (M0-05) and iPhone Duo support (M2-70) are started.
 
 ## The goal
 
@@ -70,4 +70,4 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## Next step
 
-Open the first build on the iPhone and run the checks in [TESTING.md](TESTING.md). Then session 2, starting with M0-03.
+Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then Where I Left Off (M0-08), Where Was I? (M0-09) and basic backup (M1-69).
