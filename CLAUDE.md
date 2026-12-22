@@ -37,7 +37,7 @@ M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone ch
 - An iPhone opens the project only when Expo Go and the PC are signed in to the same free Expo account.
 - `slug` in `app.json` and `journal.db` decide where notes are stored. Changing either starts an empty journal.
 - Expo Go cannot cold start offline. `docs/TESTING.md` says what can be tested where.
-- One layout, Desktop. Themes change colors only and live in `src/theme/palettes.ts`. Fonts and shapes are in `style.ts`. Saved theme IDs never change.
+- One layout, Desktop. Themes change colors and how edges are drawn, and live in `src/theme/palettes.ts`. Fonts and shapes are in `style.ts`. Saved theme IDs never change.
 - Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.

@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { StyleSheet, KeyboardAvoidingView, Platform, Pressable, TextInput } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { ValidationError } from '@/domain/errors';
 import { useJournal } from '@/state/journal-provider';
-import { borderWidth, space, type, useStyles, useTheme, type Theme } from '@/theme';
+import { borderWidth, edges, space, type, useStyles, useTheme, type Theme } from '@/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -47,7 +48,7 @@ export default function AddGameScreen() {
           <AppText tone="link">Cancel</AppText>
         </Pressable>
         <AppText variant="screenTitle">Add a game</AppText>
-        <View style={styles.field}>
+        <Panel main label="Title">
           <TextInput
             accessibilityLabel="Game title"
             autoFocus
@@ -70,26 +71,25 @@ export default function AddGameScreen() {
           <AppText variant="small" tone={problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
             {problem ?? 'Call it whatever you like. Nothing else is needed.'}
           </AppText>
-        </View>
-        <Button label={saving ? 'Saving' : 'Save'} disabled={saving || !title.trim()} onPress={save} />
+          <Button label={saving ? 'Saving' : 'Save'} disabled={saving || !title.trim()} onPress={save} />
+        </Panel>
       </Screen>
     </KeyboardAvoidingView>
   );
 }
 
-const makeStyles = ({ colors }: Theme) =>
+const makeStyles = (theme: Theme) =>
   StyleSheet.create({
-    fill: { flex: 1, backgroundColor: colors.background },
+    fill: { flex: 1, backgroundColor: theme.colors.background },
     cancel: { alignSelf: 'flex-start' },
-    field: { gap: space.sm },
     input: {
       minHeight: 54,
       paddingHorizontal: space.md,
       paddingVertical: 12,
       borderWidth,
-      borderColor: colors.boxLine,
-      backgroundColor: colors.box,
-      color: colors.text,
+      ...edges(theme, 'sunken', theme.colors.boxLine),
+      backgroundColor: theme.colors.box,
+      color: theme.colors.text,
       ...type.body,
       lineHeight: undefined,
       fontSize: 19,

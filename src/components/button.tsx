@@ -1,6 +1,6 @@
 import { StyleSheet, Pressable, type PressableProps } from 'react-native';
 
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { borderWidth, edges, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 
@@ -18,26 +18,29 @@ export function Button({ label, kind = 'primary', disabled, ...rest }: Props) {
       disabled={disabled}
       {...rest}
       style={({ pressed }) => [styles.button, styles[kind], (pressed || disabled) && styles.dimmed]}>
-      <AppText variant="control" tone={kind === 'primary' ? 'onAccent' : 'text'} style={styles.label}>
+      <AppText
+        variant="control"
+        tone={kind === 'primary' ? 'onAccent' : 'onSurfaceRaised'}
+        style={styles.label}>
         {label}
       </AppText>
     </Pressable>
   );
 }
 
-const makeStyles = ({ colors }: Theme) =>
+const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     button: {
       minHeight: 46,
       paddingHorizontal: space.md,
       paddingVertical: space.sm,
       borderWidth,
-      borderColor: colors.line,
+      ...edges(theme, 'raised', theme.colors.line),
       alignItems: 'center',
       justifyContent: 'center',
     },
-    primary: { backgroundColor: colors.accent },
-    quiet: { backgroundColor: colors.surfaceRaised },
+    primary: { backgroundColor: theme.colors.accent },
+    quiet: { backgroundColor: theme.colors.surfaceRaised },
     dimmed: { opacity: 0.55 },
     label: { textAlign: 'center' },
   });

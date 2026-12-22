@@ -77,7 +77,7 @@ function Navigation() {
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style={theme.dark ? 'light' : 'dark'} />
+        <StatusBar style={theme.statusBar} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="game/[id]" />

@@ -1,13 +1,19 @@
 import type { CoverScene } from '@/components/cover-art';
 
 /**
- * A theme changes colors and nothing else. Every theme uses the same Desktop
- * layout, fonts and shapes, which live in style.ts.
+ * A theme changes colors and how edges are drawn. Every theme uses the same
+ * Desktop layout, fonts and sizes, which live in style.ts.
  */
 export type Theme = {
   name: string;
-  /** Sets the status bar and keyboard. */
+  /** Sets the keyboard and system controls. */
   dark: boolean;
+  /** Color of the phone's own clock and battery. */
+  statusBar: 'light' | 'dark';
+  /** The main window's title bar. */
+  titleBar: 'striped' | 'solid';
+  /** Raised edges in place of a line border and shadow. */
+  bevel: { light: string; dark: string } | null;
   colors: {
     background: string;
     /** Inside a window. */
@@ -23,8 +29,14 @@ export type Theme = {
     mainLine: string;
     mainStripe: string;
     mainTitle: string;
+    /** Text inside a window. */
     text: string;
     textMuted: string;
+    onBackground: string;
+    onBackgroundMuted: string;
+    onHeader: string;
+    onTabBar: string;
+    onSurfaceRaised: string;
     accent: string;
     onAccent: string;
     /** The bookmark logo. */
@@ -38,8 +50,9 @@ export type Theme = {
     /** Checkboxes and text fields. */
     box: string;
     boxLine: string;
-    /** Tappable text without a button around it. */
+    /** Tappable text on the background, without a button around it. */
     link: string;
+    /** Error text. Only readable inside a window. */
     danger: string;
   };
   /** Four colors per scene: shade, middle, light, silhouette. */

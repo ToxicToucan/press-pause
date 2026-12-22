@@ -87,6 +87,14 @@ This is the short version. [The plan](docs/PLAN.md) explains the order, and [the
 
 ## Run it on your iPhone
 
+There are two ways, and each keeps its own separate journal.
+
+### Install the app itself
+
+This one needs no PC once it is installed. Download the newest `.ipa` from [Releases](https://github.com/ToxicToucan/press-pause/releases) while signed in to GitHub, then open it in your sideloading tool, which signs it for your phone. Install new builds over the old one, because deleting the app deletes the journal.
+
+### Run it from your PC with Expo Go
+
 It is free. You need a Windows PC and an iPhone on the same Wi-Fi.
 
 **Once**

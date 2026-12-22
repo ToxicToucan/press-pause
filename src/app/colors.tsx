@@ -31,8 +31,8 @@ export default function ColorsScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Colors</AppText>
-      {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panel label="Pick one">
+        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         <View accessibilityRole="radiogroup">
           {choices.map((choice) => {
             const name = choiceName(choice);
@@ -65,8 +65,8 @@ export default function ColorsScreen() {
       <Panel label="Credits">
         <AppText variant="small">
           One Dark Pro, Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and
-          Solarized Light are based on the open-source editor themes with those names. Their makers are not
-          connected with this app.
+          Solarized Light are based on the open-source editor themes with those names. The old computer looks
+          are original approximations. None of the makers are connected with this app.
         </AppText>
         <AppText variant="small">
           Fonts: Departure Mono by Helena Zhang and IBM Plex Sans by IBM, under the SIL Open Font License.

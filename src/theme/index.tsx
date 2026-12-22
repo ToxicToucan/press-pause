@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 import type { Theme } from './theme';
 import { defaultChoice, resolveTheme } from './themes';
 
+export { edges } from './edges';
 export * from './style';
 export {
   choiceName,

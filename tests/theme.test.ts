@@ -43,7 +43,7 @@ it('follows the phone until a theme is picked', () => {
   expect(toThemeChoice('removed-theme')).toBe('auto');
 });
 
-describe.each(Object.values(themes))('$name is readable', ({ colors }) => {
+describe.each(Object.values(themes))('$name is readable', ({ colors, titleBar }) => {
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => {
       const value = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -56,22 +56,26 @@ describe.each(Object.values(themes))('$name is readable', ({ colors }) => {
     return (light + 0.05) / (dark + 0.05);
   };
 
+  it('main title on its bar', () => {
+    const bar = titleBar === 'solid' ? colors.mainStripe : colors.surface;
+    expect(contrast(colors.mainTitle, bar)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each([
-    ['text', 'background'],
     ['text', 'surface'],
-    ['text', 'surfaceRaised'],
-    ['text', 'header'],
-    ['textMuted', 'background'],
     ['textMuted', 'surface'],
-    ['text', 'tabBar'],
-    ['onAccent', 'accent'],
+    ['text', 'box'],
+    ['textMuted', 'box'],
+    ['onBackground', 'background'],
+    ['onBackgroundMuted', 'background'],
     ['link', 'background'],
-    ['danger', 'background'],
+    ['onHeader', 'header'],
+    ['onTabBar', 'tabBar'],
+    ['onSurfaceRaised', 'surfaceRaised'],
+    ['onAccent', 'accent'],
     ['danger', 'surface'],
     ['onUnresolved', 'unresolved'],
     ['onSelected', 'selected'],
-    ['mainTitle', 'surface'],
-    ['text', 'box'],
   ] as const)('%s on %s', (front, back) => {
     // 4.5 is the WCAG AA minimum for normal text.
     expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(4.5);

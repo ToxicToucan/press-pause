@@ -46,7 +46,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: P
             style={[styles.tab, selected && styles.selected]}>
             <AppText
               variant="control"
-              tone={selected ? 'onSelected' : 'text'}
+              tone={selected ? 'onSelected' : 'onTabBar'}
               maxFontSizeMultiplier={1.4}
               numberOfLines={1}>
               {title}
@@ -58,9 +58,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: P
   );
 }
 
-const makeStyles = ({ colors }: Theme) =>
+const makeStyles = ({ colors, bevel }: Theme) =>
   StyleSheet.create({
-    bar: { backgroundColor: colors.tabBar, borderColor: colors.line },
+    bar: { backgroundColor: colors.tabBar, borderColor: bevel?.light ?? colors.line },
     bottom: {
       flexDirection: 'row',
       justifyContent: 'space-around',
