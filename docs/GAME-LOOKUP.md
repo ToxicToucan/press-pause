@@ -79,7 +79,8 @@ Do this after the server's pull request is merged. Never paste the secret into a
 2. Go to **Workers & Pages**, then **Create application**, then **GitHub**. When GitHub asks, give Cloudflare access to `press-pause` only.
 3. Choose `press-pause` and use these settings:
    - Name: `press-pause-lookup`, exactly
-   - Root directory: `server` (it may be under advanced settings)
+   - Root directory: `server`, with no slash. It is called **Path** under **Advanced settings**
+   - API token: **Create new token**, with any name. This is Cloudflare's own, not the Twitch key
    - Deploy command: leave it as `npx wrangler deploy`
    - Builds for other branches: off
 4. Press **Save and Deploy**. If it asks for a `workers.dev` name, pick any.
