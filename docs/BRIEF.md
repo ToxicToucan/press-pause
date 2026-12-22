@@ -253,11 +253,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
 
 ### M1 · P0 · Essential feature set
 
-- [ ] **M1-69 · Basic backup and restore**
+- [~] **M1-69 · Basic backup and restore**
   - **Needs** — M0-10
   - **Build** — Export everything M0 stores to one versioned file the player can save outside the app, then restore it. Validate the file before changing anything. Keep the format readable by the full backup in M1-24.
   - **Verify** — Export real M0 data, restore into an empty install and compare games, discoveries, objectives, notes and sessions. A damaged or newer-version file leaves the current journal unchanged.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/backup.test.ts · games, notes, to-dos, discoveries, stopping points, theme and deleted items restore into an empty journal and match · damaged, foreign and newer files change nothing · a restore can be undone · file saved and restored in Chromium · next is saving and restoring on an iPhone
 
 - [ ] **M1-11 · Locations and return lists**
   - **Needs** — M0-10

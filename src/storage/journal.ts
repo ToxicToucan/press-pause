@@ -1,3 +1,4 @@
+import { createBackupRepository, type BackupRepository } from './backup';
 import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
@@ -12,6 +13,7 @@ export type Journal = {
   sessions: SessionRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
+  backup: BackupRepository;
   onChange: Database['onChange'];
   close: () => Promise<void>;
 };
@@ -37,6 +39,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     sessions: createSessionRepository(db, tools),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
+    backup: createBackupRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
     close: () => db.close(),
   };

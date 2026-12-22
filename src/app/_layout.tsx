@@ -94,6 +94,7 @@ function Navigation() {
             <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/recap" />
             <Stack.Screen name="deleted" />
+            <Stack.Screen name="backup" />
             <Stack.Screen name="colors" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>

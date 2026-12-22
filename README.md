@@ -6,7 +6,7 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: the first build is being tested.** You can add games, sort your backlog write notes, to-dos and discoveries, and open **Where Was I?** to see where you stopped, all kept on the phone. Backup comes next. See [how to run it](#run-it-on-your-iphone).
+> **Status: the first build is being tested.** You can add games, sort your backlog write notes, to-dos and discoveries, and open **Where Was I?** to see where you stopped, all kept on the phone. You can save everything to a backup file and restore it. See [how to run it](#run-it-on-your-iphone).
 
 [The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Run it](#run-it-on-your-iphone) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
 

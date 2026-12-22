@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. The next task is M0-10, then M1-69. Mitch wants an IPA to try at each step.
+M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. Basic backup (M1-69) is built too. The next task is M0-10. Mitch wants an IPA to try at each step.
 
 ## Run and test
 
@@ -45,6 +45,7 @@ M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for
 - `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Never remove rows.
+- A backup is one JSON file of table rows, in `src/storage/backup.ts`. Add every new table to its list. Drafts stay out.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.

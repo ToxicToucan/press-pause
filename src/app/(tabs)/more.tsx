@@ -43,8 +43,15 @@ export default function MoreScreen() {
             <Row label="Deleted games" value={`${deleted.length} >`} />
           </Pressable>
         )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Backup and restore"
+          onPress={() => router.push('/backup')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Backup and restore" value=">" />
+        </Pressable>
         <AppText variant="small">
-          There&apos;s no backup yet. Deleting the app that holds your journal deletes the journal too.
+          Deleting the app deletes your journal too, so save a backup file now and then.
         </AppText>
       </Panel>
 
