@@ -1,0 +1,564 @@
+import { afterCount, checkCounter, crossed, type Reminder, type ReminderDetails } from '@/domain/counter';
+import {
+  blankEntry,
+  checklistOf,
+  discoveryTypes,
+  parseEntryDetails,
+  type DiscoveryType,
+  type Entry,
+  type EntryDetails,
+  type EntryKind,
+  type Progress,
+} from '@/domain/entry';
+import { ValidationError } from '@/domain/errors';
+import { placePath } from '@/domain/place';
+
+import type { Database, Sql } from './database';
+import { ensurePlaythrough, type RecordTools } from './games';
+import { checkPeople } from './people';
+import { readPlaces, resolvePlace } from './places';
+
+type EntryRow = {
+  id: string;
+  game_id: string;
+  playthrough_id: string;
+  kind: string;
+  text: string;
+  original_text: string;
+  details: string | null;
+  place_id: string | null;
+  discovery_type: string | null;
+  needs_return: number;
+  pinned: number;
+  source_id: string | null;
+  parent_id: string | null;
+  optional: number;
+  count: number | null;
+  target: number | null;
+  step: number;
+  unit: string | null;
+  auto_finish: number;
+  finished_itself: number;
+  done_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type ReminderRow = {
+  id: string;
+  entry_id: string;
+  at_count: number;
+  text: string | null;
+  reached_at: string | null;
+  todo_id: string | null;
+};
+
+const toReminder = (row: ReminderRow): Reminder => ({
+  id: row.id,
+  at: row.at_count,
+  text: row.text,
+  reachedAt: row.reached_at,
+});
+
+const toEntry = (row: EntryRow): Entry => ({
+  id: row.id,
+  gameId: row.game_id,
+  kind: row.kind === 'todo' || row.kind === 'discovery' ? row.kind : 'note',
+  text: row.text,
+  originalText: row.original_text,
+  details: row.details,
+  placeId: row.place_id,
+  place: null,
+  personIds: [],
+  discoveryType:
+    row.discovery_type && row.discovery_type in discoveryTypes ? (row.discovery_type as DiscoveryType) : null,
+  needsReturn: row.needs_return === 1,
+  pinned: row.pinned === 1,
+  counter: {
+    count: row.count,
+    target: row.target,
+    step: row.step,
+    unit: row.unit,
+    autoFinish: row.auto_finish === 1,
+  },
+  finishedItself: row.finished_itself === 1,
+  reminders: [],
+  steps: [],
+  parentId: row.parent_id,
+  optional: row.optional === 1,
+  sourceId: row.source_id,
+  doneAt: row.done_at,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+export type NewEntry = Partial<EntryDetails> & {
+  gameId: string;
+  kind: EntryKind;
+  text: string;
+  sourceId?: string;
+};
+
+/** Only the current playthrough, so a replay never shows what an earlier one found. */
+const selectEntries = `
+  SELECT entries.* FROM entries
+  JOIN games ON games.id = entries.game_id AND games.deleted_at IS NULL
+  JOIN playthroughs ON playthroughs.id = entries.playthrough_id AND playthroughs.is_current = 1
+  WHERE entries.deleted_at IS NULL AND NOT EXISTS (
+    SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
+  )`;
+
+/** Adds the names of places and the people, leaving out any that were deleted. */
+async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<Entry[]> {
+  const places = await readPlaces(sql, gameId);
+  const links = await sql.all<{ entry_id: string; person_id: string }>(
+    `SELECT entry_people.* FROM entry_people
+     JOIN people ON people.id = entry_people.person_id AND people.deleted_at IS NULL
+     WHERE people.game_id = ? ORDER BY people.name COLLATE NOCASE, people.id`,
+    gameId,
+  );
+  const steps = await sql.all<EntryRow>(
+    `SELECT * FROM entries WHERE game_id = ? AND parent_id IS NOT NULL AND deleted_at IS NULL
+     ORDER BY position, created_at, id`,
+    gameId,
+  );
+  const reminders = await sql.all<ReminderRow>(
+    `SELECT reminders.* FROM reminders JOIN entries ON entries.id = reminders.entry_id
+     WHERE entries.game_id = ? AND reminders.deleted_at IS NULL ORDER BY at_count, reminders.id`,
+    gameId,
+  );
+  return rows.map((row) => {
+    const place = placePath(row.place_id, places);
+    return {
+      ...toEntry(row),
+      place,
+      placeId: place && row.place_id,
+      steps: steps
+        .filter(({ parent_id: parent }) => parent === row.id)
+        .map((step) => ({
+          id: step.id,
+          text: step.text,
+          optional: step.optional === 1,
+          doneAt: step.done_at,
+        })),
+      reminders: reminders.filter(({ entry_id: entry }) => entry === row.id).map(toReminder),
+      personIds: links.filter((link) => link.entry_id === row.id).map((link) => link.person_id),
+    };
+  });
+}
+
+export function createEntryRepository(db: Database, tools: RecordTools) {
+  const { now, newId } = tools;
+
+  const read = async (sql: Sql, id: string): Promise<Entry | null> => {
+    const row = await sql.first<EntryRow>(`${selectEntries} AND entries.id = ?`, id);
+    return row && (await withLinks(sql, row.game_id, [row]))[0];
+  };
+
+  const mustRead = async (sql: Sql, id: string): Promise<Entry> => {
+    const entry = await read(sql, id);
+    if (!entry) throw new Error('This entry is no longer in the journal.');
+    return entry;
+  };
+
+  async function savePeople(sql: Sql, gameId: string, id: string, personIds: string[]) {
+    await checkPeople(sql, gameId, personIds);
+    // Someone who was deleted keeps the link, so restoring them brings it back.
+    await sql.run(
+      `DELETE FROM entry_people WHERE entry_id = ?
+       AND person_id IN (SELECT id FROM people WHERE deleted_at IS NULL)`,
+      id,
+    );
+    for (const personId of new Set(personIds)) {
+      await sql.run('INSERT INTO entry_people (entry_id, person_id) VALUES (?, ?)', id, personId);
+    }
+  }
+
+  const saveProgress = (sql: Sql, id: string, { counter, doneAt, finishedItself }: Progress) =>
+    sql.run(
+      `UPDATE entries SET count = ?, target = ?, step = ?, unit = ?, auto_finish = ?, done_at = ?,
+         finished_itself = ?, updated_at = ?, version = version + 1
+       WHERE id = ?`,
+      counter.count,
+      counter.target,
+      counter.step,
+      counter.unit,
+      Number(counter.autoFinish),
+      doneAt,
+      Number(finishedItself),
+      now().toISOString(),
+      id,
+    );
+
+  type Owner = { id: string; gameId: string; playthroughId: string };
+
+  /** Writes one to-do that the app adds by itself: a step, or what a reminder calls for. */
+  async function insertTodo(
+    sql: Sql,
+    { gameId, playthroughId }: Omit<Owner, 'id'>,
+    todo: {
+      text: string;
+      placeId?: string | null;
+      pinned?: boolean;
+      sourceId?: string;
+      parentId?: string;
+      position?: number;
+      optional?: boolean;
+    },
+  ): Promise<string> {
+    const id = newId();
+    const at = now().toISOString();
+    await sql.run(
+      `INSERT INTO entries (id, game_id, playthrough_id, kind, text, original_text, place_id, pinned,
+         source_id, parent_id, position, optional, created_at, updated_at)
+       VALUES (?, ?, ?, 'todo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      gameId,
+      playthroughId,
+      todo.text,
+      todo.text,
+      todo.placeId ?? null,
+      Number(todo.pinned ?? false),
+      todo.sourceId ?? null,
+      todo.parentId ?? null,
+      todo.position ?? 0,
+      Number(todo.optional ?? false),
+      at,
+      at,
+    );
+    return id;
+  }
+
+  /** Makes the steps match the list. One that was taken out is deleted like any other to-do. */
+  async function saveSteps(sql: Sql, owner: Owner, before: Entry['steps'], after: EntryDetails['steps']) {
+    const at = now().toISOString();
+    const kept = new Set(after.map(({ id }) => id));
+    for (const { id } of before.filter((step) => !kept.has(step.id))) {
+      await sql.run(
+        'UPDATE entries SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        at,
+        at,
+        id,
+      );
+    }
+    for (const [position, { id, text, optional }] of after.entries()) {
+      if (id && before.some((step) => step.id === id)) {
+        await sql.run(
+          `UPDATE entries SET text = ?1, position = ?2, optional = ?3, updated_at = ?4, version = version + 1
+           WHERE id = ?5 AND (text <> ?1 OR position <> ?2 OR optional <> ?3)`,
+          text,
+          position,
+          Number(optional),
+          at,
+          id,
+        );
+      } else {
+        await insertTodo(sql, owner, { text, position, optional, parentId: owner.id });
+      }
+    }
+  }
+
+  async function saveReminders(
+    sql: Sql,
+    entryId: string,
+    before: Reminder[],
+    after: ReminderDetails[],
+    /** One that is already behind the count has nothing left to say. */
+    count: number,
+  ) {
+    const at = now().toISOString();
+    for (const old of before) {
+      const next = after.find(({ id }) => id === old.id);
+      if (!next) {
+        await sql.run('UPDATE reminders SET deleted_at = ?, updated_at = ? WHERE id = ?', at, at, old.id);
+      } else if (next.at !== old.at || next.text !== old.text || next.again) {
+        // Moving it sets it again. Its earlier to-do stays.
+        const reachedAt = next.again
+          ? null
+          : next.at === old.at
+            ? old.reachedAt
+            : next.at <= count
+              ? at
+              : null;
+        await sql.run(
+          `UPDATE reminders SET at_count = ?, text = ?, reached_at = ?, todo_id = CASE WHEN ? IS NULL THEN NULL
+             ELSE todo_id END, updated_at = ?, version = version + 1 WHERE id = ?`,
+          next.at,
+          next.text,
+          reachedAt,
+          reachedAt,
+          at,
+          old.id,
+        );
+      }
+    }
+    for (const { at: atCount, text } of after.filter(({ id }) => !before.some((old) => old.id === id))) {
+      await sql.run(
+        `INSERT INTO reminders (id, entry_id, at_count, text, reached_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        newId(),
+        entryId,
+        atCount,
+        text,
+        atCount <= count ? at : null,
+        at,
+        at,
+      );
+    }
+  }
+
+  /** Marks what the count went past, and adds the to-dos that were waiting for it. */
+  async function reach(sql: Sql, id: string, before: number | null) {
+    const entry = await mustRead(sql, id);
+    const { gameId, counter, placeId, personIds } = entry;
+    if (before === null || counter.count === null) return;
+    const playthroughId = (await ensurePlaythrough(sql, gameId, tools)).id;
+    const at = now().toISOString();
+    for (const reminder of crossed(entry.reminders, before, counter.count)) {
+      let todoId: string | null = null;
+      if (reminder.text) {
+        const owner = { gameId, playthroughId };
+        todoId = await insertTodo(sql, owner, { text: reminder.text, placeId, pinned: true, sourceId: id });
+        await savePeople(sql, gameId, todoId, personIds);
+      }
+      await sql.run(
+        'UPDATE reminders SET reached_at = ?, todo_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        at,
+        todoId,
+        at,
+        reminder.id,
+      );
+    }
+  }
+
+  /** Finishes a checklist with its last step, or reopens it, when the player asked for that. */
+  async function followSteps(sql: Sql, id: string | null) {
+    const list = id && (await read(sql, id));
+    if (!list) return;
+    const { counter, steps, doneAt, finishedItself, reminders } = list;
+    const progress = checklistOf(steps);
+    if (counter.count !== null || !progress) return;
+    const state = afterCount(
+      { ...counter, count: progress.done, target: progress.total },
+      { done: Boolean(doneAt), finishedItself },
+    );
+    if (state.done === Boolean(doneAt)) return;
+    await saveProgress(sql, list.id, {
+      counter,
+      doneAt: state.done ? now().toISOString() : null,
+      finishedItself: state.finishedItself,
+      reminders,
+    });
+  }
+
+  /** Finishes or reopens it when the new count calls for that. */
+  function progressAfter(entry: Progress, counter: Entry['counter']): Progress {
+    const next = { ...checkCounter(counter), autoFinish: counter.autoFinish };
+    const state = afterCount(next, { done: Boolean(entry.doneAt), finishedItself: entry.finishedItself });
+    return {
+      counter: next,
+      doneAt: state.done ? (entry.doneAt ?? now().toISOString()) : null,
+      finishedItself: state.finishedItself,
+      reminders: entry.reminders,
+    };
+  }
+
+  const setDeleted = (id: string, deleted: boolean): Promise<void> =>
+    db.transaction(async (sql) => {
+      const at = now().toISOString();
+      const row = await sql.first<{ parent_id: string | null }>(
+        'SELECT parent_id FROM entries WHERE id = ?',
+        id,
+      );
+      await sql.run(
+        'UPDATE entries SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        deleted ? at : null,
+        at,
+        id,
+      );
+      await followSteps(sql, row?.parent_id ?? null);
+    });
+
+  /** The first entry of a game also starts its playthrough. Both save together. */
+  async function insert(sql: Sql, input: NewEntry): Promise<Entry> {
+    const { gameId, kind } = input;
+    const details = parseEntryDetails({ ...blankEntry, ...input });
+    const playthrough = await ensurePlaythrough(sql, gameId, tools);
+    if (input.sourceId && (await mustRead(sql, input.sourceId)).gameId !== gameId) {
+      throw new Error('A to-do can only come from the same game.');
+    }
+    const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
+    const at = now().toISOString();
+    const id = newId();
+    await sql.run(
+      `INSERT INTO entries
+             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type,
+              needs_return, pinned, source_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      gameId,
+      playthrough.id,
+      kind,
+      details.text,
+      details.text,
+      details.details,
+      details.place,
+      placeId,
+      details.discoveryType,
+      Number(details.needsReturn),
+      Number(details.pinned),
+      input.sourceId ?? null,
+      at,
+      at,
+    );
+    await savePeople(sql, gameId, id, details.personIds);
+    if (kind === 'todo') {
+      const blank = { counter: blankEntry.counter, doneAt: null, finishedItself: false, reminders: [] };
+      await saveProgress(sql, id, progressAfter(blank, details.counter));
+      await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, [], details.steps);
+      await saveReminders(sql, id, [], details.reminders, details.counter.count ?? 0);
+    }
+    return mustRead(sql, id);
+  }
+
+  return {
+    list: (gameId: string): Promise<Entry[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<EntryRow>(
+          `${selectEntries} AND entries.game_id = ? ORDER BY entries.created_at DESC, entries.id`,
+          gameId,
+        );
+        return withLinks(sql, gameId, rows);
+      }),
+
+    find: (id: string): Promise<Entry | null> => db.read((sql) => read(sql, id)),
+
+    /** For adding one as part of a larger save. */
+    addIn: insert,
+    add: (input: NewEntry): Promise<Entry> => db.transaction((sql) => insert(sql, input)),
+
+    edit(id: string, input: EntryDetails): Promise<Entry> {
+      return db.transaction(async (sql) => {
+        const next = parseEntryDetails(input);
+        const entry = await mustRead(sql, id);
+        const { gameId } = entry;
+        // One level only, so a checklist can never end up inside itself.
+        if (entry.parentId && next.steps.length > 0) {
+          throw new ValidationError('A step can’t have steps of its own.');
+        }
+        const playthrough = await ensurePlaythrough(sql, gameId, tools);
+        const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, next);
+        await sql.run(
+          `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
+             needs_return = ?, pinned = ?, updated_at = ?, version = version + 1
+           WHERE id = ?`,
+          next.text,
+          next.details,
+          next.place,
+          placeId,
+          next.discoveryType,
+          Number(next.needsReturn),
+          Number(next.pinned),
+          now().toISOString(),
+          id,
+        );
+        await savePeople(sql, gameId, id, next.personIds);
+        if (entry.kind === 'todo') {
+          await saveProgress(sql, id, progressAfter(entry, next.counter));
+          await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, entry.steps, next.steps);
+          // Set against the old count first, so a new reminder and the count that reaches it can come together.
+          await saveReminders(
+            sql,
+            id,
+            entry.reminders,
+            next.reminders,
+            entry.counter.count ?? next.counter.count ?? 0,
+          );
+          await reach(sql, id, entry.counter.count);
+          await followSteps(sql, id);
+        }
+        return mustRead(sql, id);
+      });
+    },
+
+    setDone: (id: string, done: boolean): Promise<Entry> =>
+      db.transaction(async (sql) => {
+        const { counter, reminders, parentId } = await mustRead(sql, id);
+        // The player decided this one, so a later count won't undo it.
+        await saveProgress(sql, id, {
+          counter,
+          doneAt: done ? now().toISOString() : null,
+          finishedItself: false,
+          reminders,
+        });
+        await followSteps(sql, parentId);
+        return mustRead(sql, id);
+      }),
+
+    /** Adds to the count, never below 0. Fast taps all count, because each one reads the latest. */
+    addToCount: (id: string, amount: number): Promise<{ before: Progress; after: Entry }> =>
+      db.transaction(async (sql) => {
+        const before = await mustRead(sql, id);
+        const { count } = before.counter;
+        if (count === null) throw new ValidationError('This isn’t a counter.');
+        const counter = { ...before.counter, count: Math.max(0, count + amount) };
+        await saveProgress(sql, id, progressAfter(before, counter));
+        await reach(sql, id, count);
+        await followSteps(sql, before.parentId);
+        return { before, after: await mustRead(sql, id) };
+      }),
+
+    /** Puts count, target, completion and reminders back together, for undo. */
+    putBack: (id: string, before: Progress): Promise<void> =>
+      db.transaction(async (sql) => {
+        await saveProgress(sql, id, before);
+        const at = now().toISOString();
+        for (const { id: reminderId } of before.reminders.filter(({ reachedAt }) => !reachedAt)) {
+          await sql.run(
+            `UPDATE entries SET deleted_at = ?, updated_at = ?, version = version + 1
+             WHERE id = (SELECT todo_id FROM reminders WHERE id = ?)`,
+            at,
+            at,
+            reminderId,
+          );
+          await sql.run(
+            'UPDATE reminders SET reached_at = NULL, todo_id = NULL, updated_at = ? WHERE id = ?',
+            at,
+            reminderId,
+          );
+        }
+        const row = await sql.first<{ parent_id: string | null }>(
+          'SELECT parent_id FROM entries WHERE id = ?',
+          id,
+        );
+        await followSteps(sql, row?.parent_id ?? null);
+      }),
+
+    /** Pinned and still open, from every game that isn't archived. Newest first. */
+    listPinned: (): Promise<Entry[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<EntryRow>(
+          `${selectEntries} AND entries.pinned = 1 AND entries.done_at IS NULL AND NOT EXISTS (
+             SELECT 1 FROM library_entries WHERE game_id = entries.game_id AND archived_at IS NOT NULL
+           ) ORDER BY entries.updated_at DESC, entries.id`,
+        );
+        const entries: Entry[] = [];
+        for (const gameId of new Set(rows.map((row) => row.game_id))) {
+          entries.push(
+            ...(await withLinks(
+              sql,
+              gameId,
+              rows.filter((row) => row.game_id === gameId),
+            )),
+          );
+        }
+        const order = rows.map(({ id }) => id);
+        return entries.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      }),
+
+    remove: (id: string) => setDeleted(id, true),
+    restore: (id: string) => setDeleted(id, false),
+  };
+}
+
+export type EntryRepository = ReturnType<typeof createEntryRepository>;

@@ -1,0 +1,172 @@
+import { router } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import {
+  addressOf,
+  describeStart,
+  linkKinds,
+  nameOfLink,
+  searchFor,
+  siteOf,
+  type Link,
+  type LinkOwner,
+} from '@/domain/link';
+import type { Game } from '@/domain/game';
+import { useLinks } from '@/state/journal-provider';
+import { space } from '@/theme';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Panel } from './panel';
+
+/** Only the ids that matter, for the address of the link page. */
+export type LinkParams = { id: string; link?: string; person?: string; place?: string; entry?: string };
+
+const writeLink = (params: LinkParams) => router.push({ pathname: '/game/[id]/link', params });
+
+/** Opens web pages over the app, so closing one comes back to the same spot. */
+function useBrowser() {
+  const [failed, setFailed] = useState(false);
+  const open = (address: string) => {
+    setFailed(false);
+    openBrowserAsync(address).catch(() => setFailed(true));
+  };
+  return {
+    open,
+    problem: failed && (
+      <AppText variant="small" tone="danger" accessibilityLiveRegion="polite">
+        That page didn&apos;t open. Try again.
+      </AppText>
+    ),
+  };
+}
+
+function LinkLine({ link, onOpen }: { link: Link; onOpen: () => void }) {
+  const name = nameOfLink(link);
+  const about = [
+    link.isMain ? 'Main wiki' : linkKinds[link.kind],
+    link.label && siteOf(link.url),
+    link.language,
+    link.start && `from ${describeStart(link.start)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <View style={styles.line}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${name}, ${about}`}
+        accessibilityHint="Opens the page in a browser"
+        onPress={onOpen}
+        style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
+        <AppText bold={link.isMain} numberOfLines={2}>
+          {name}
+        </AppText>
+        <AppText variant="small" numberOfLines={2}>
+          {about}
+        </AppText>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${name}`}
+        onPress={() => writeLink({ id: link.gameId, link: link.id })}
+        style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+        <AppText variant="control">...</AppText>
+      </Pressable>
+    </View>
+  );
+}
+
+/** The wikis, guides and videos about the whole game. */
+export function GameLinks({ gameId }: { gameId: string }) {
+  const every = useLinks(gameId);
+  const browser = useBrowser();
+  if (!every) return null;
+  const links = every.filter(({ personId, placeId, entryId }) => !personId && !placeId && !entryId);
+  return (
+    <Panel label="Wiki and guides" note={links.length > 0 ? String(links.length) : undefined}>
+      {browser.problem}
+      {links.length > 0 && (
+        <View>
+          {links.map((link) => (
+            <LinkLine key={link.id} link={link} onOpen={() => browser.open(addressOf(link))} />
+          ))}
+        </View>
+      )}
+      <Button
+        label={links.some(({ isMain }) => isMain) ? '+ Link' : 'Find wiki'}
+        kind="quiet"
+        onPress={() => writeLink({ id: gameId })}
+      />
+    </Panel>
+  );
+}
+
+type AboutProps = {
+  game: Pick<Game, 'id' | 'title'>;
+  owner: LinkOwner;
+  /** What to look up, such as a character's real name. Without one there is no search. */
+  name?: string;
+};
+
+/** Looks one name up in the player's wiki, and keeps the pages they liked. */
+export function LinksAbout({ game, owner, name }: AboutProps) {
+  const links = useLinks(game.id);
+  const browser = useBrowser();
+  if (!links) return null;
+  const { personId, placeId, entryId } = owner;
+  const about = links.filter(
+    (link) => link.personId === personId && link.placeId === placeId && link.entryId === entryId,
+  );
+  const wiki = links.find(({ isMain }) => isMain);
+  return (
+    <Panel label={name ? 'Look it up' : 'Links'}>
+      {browser.problem}
+      {about.length > 0 && (
+        <View>
+          {about.map((link) => (
+            <LinkLine key={link.id} link={link} onOpen={() => browser.open(addressOf(link))} />
+          ))}
+        </View>
+      )}
+      {name && (
+        <>
+          <Button
+            label={wiki ? 'Search the wiki' : 'Search the web'}
+            kind="quiet"
+            accessibilityLabel={`Search ${wiki ? nameOfLink(wiki) : 'the web'} for ${name}`}
+            onPress={() => browser.open(searchFor(name, game.title, wiki?.url ?? null))}
+          />
+          <AppText variant="small">A search shows what the page says, spoilers included.</AppText>
+        </>
+      )}
+      <Button
+        label="+ Link"
+        kind="quiet"
+        onPress={() =>
+          writeLink({
+            id: game.id,
+            person: personId ?? undefined,
+            place: placeId ?? undefined,
+            entry: entryId ?? undefined,
+          })
+        }
+      />
+    </Panel>
+  );
+}
+
+const styles = StyleSheet.create({
+  line: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
+  words: { flex: 1, minHeight: 48, justifyContent: 'center' },
+  more: {
+    width: 48,
+    minHeight: 48,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingRight: space.xs,
+  },
+  pressed: { opacity: 0.6 },
+});

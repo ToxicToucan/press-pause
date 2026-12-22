@@ -9,12 +9,12 @@ import {
   ThemeProvider,
   type ErrorBoundaryProps,
 } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 
 import { ErrorScreen } from '@/components/error-screen';
+import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
 import { resolveTheme, ThemeContext } from '@/theme';
@@ -77,13 +77,48 @@ function Navigation() {
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style={theme.statusBar} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="game/[id]" />
-          <Stack.Screen name="colors" />
-          <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
-        </Stack>
+        <UndoProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+              // Swipe back from anywhere, not only from the edge.
+              fullScreenGestureEnabled: true,
+              // The navigator owns this on iPhone, so a StatusBar component is ignored.
+              statusBarStyle: theme.statusBar,
+            }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="game/[id]/index" />
+            <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/recap" />
+            <Stack.Screen name="game/[id]/rating" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/picture" options={{ presentation: 'modal' }} />
+            {/* Dragging the picture down must not close the page. */}
+            <Stack.Screen name="game/[id]/crop" options={{ presentation: 'modal', gestureEnabled: false }} />
+            <Stack.Screen name="game/[id]/time" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/places" />
+            <Stack.Screen name="game/[id]/place/[place]" />
+            <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/people" />
+            <Stack.Screen name="game/[id]/person/[person]" />
+            <Stack.Screen name="game/[id]/person-form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/link" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="search" />
+            <Stack.Screen name="inbox" />
+            <Stack.Screen name="collections" />
+            <Stack.Screen name="collection" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="up-next" />
+            <Stack.Screen name="deleted" />
+            <Stack.Screen name="backup" />
+            <Stack.Screen name="colors" />
+            <Stack.Screen name="game-page" />
+            <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
+          </Stack>
+        </UndoProvider>
       </ThemeProvider>
     </ThemeContext>
   );

@@ -53,7 +53,14 @@ export class Database {
    * `work` would wait for itself forever.
    */
   async transaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
-    const result = await this.enqueue(async () => {
+    const result = await this.quietTransaction(work);
+    this.listeners.forEach((listener) => listener());
+    return result;
+  }
+
+  /** A transaction that tells no one, for data no screen lists. */
+  quietTransaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
+    return this.enqueue(async () => {
       await this.driver.exec('BEGIN IMMEDIATE');
       try {
         const value = await work(this.sql);
@@ -66,8 +73,6 @@ export class Database {
         throw error;
       }
     });
-    this.listeners.forEach((listener) => listener());
-    return result;
   }
 
   /** Called after each successful transaction. Returns an unsubscribe function. */

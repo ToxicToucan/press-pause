@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { placePath, placeTree } from '@/domain/place';
+import { usePlaces } from '@/state/journal-provider';
+import { space } from '@/theme';
+
+import { AppText } from './app-text';
+import { Chip, Chips } from './chip';
+import { Field } from './field';
+
+export type PlaceValue = { place: string | null; placeId: string | null };
+
+type Props = PlaceValue & {
+  gameId: string;
+  label?: string;
+  placeholder?: string;
+  onChange: (value: PlaceValue) => void;
+};
+
+const mostShown = 6;
+
+/** Type a place, new or not, or tap one that is already there. */
+export function PlaceField({
+  gameId,
+  place,
+  placeId,
+  label = 'Place',
+  placeholder = 'Castle > East Hall',
+  onChange,
+}: Props) {
+  const places = usePlaces(gameId) ?? [];
+  const [typing, setTyping] = useState(false);
+  const typed = (typing && !placeId ? (place ?? '') : '').trim().toLowerCase();
+  const matches = placeTree(places)
+    .map((item) => ({ id: item.place.id, path: placePath(item.place.id, places) ?? '' }))
+    .filter(({ path }) => path.toLowerCase().includes(typed));
+  const picked = matches.filter(({ id }) => id === placeId);
+  const shown = [...picked, ...matches.filter(({ id }) => id !== placeId)].slice(0, mostShown);
+  return (
+    <View style={{ gap: space.sm }}>
+      <Field
+        label={label}
+        placeholder={placeholder}
+        autoCapitalize="sentences"
+        value={place ?? ''}
+        onChangeText={(text) => {
+          setTyping(true);
+          onChange({ place: text, placeId: null });
+        }}
+      />
+      {shown.length > 0 && (
+        <Chips>
+          {shown.map(({ id, path }) => (
+            <Chip
+              key={id}
+              role="checkbox"
+              label={path}
+              selected={id === placeId}
+              onPress={() =>
+                onChange(id === placeId ? { place: null, placeId: null } : { place: path, placeId: id })
+              }
+            />
+          ))}
+        </Chips>
+      )}
+      {matches.length > shown.length && (
+        <AppText variant="small">{`${matches.length - shown.length} more. Type to find them.`}</AppText>
+      )}
+    </View>
+  );
+}

@@ -104,7 +104,7 @@ jobs:
           # commit that changes workflow files, so the notes name the commit instead.
           gh release create "v$version-build.$build" "ipa/$file" --prerelease \
             --title "Test build $version ($build)" \
-            --notes "Unsigned test build from commit $commit. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, and there is no backup yet."
+            --notes "Unsigned test build from commit $commit. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, so save a backup file from More first."
           echo "::notice title=Release::$(gh release view "v$version-build.$build" --json url -q .url)"
 
   simulator:
@@ -130,7 +130,7 @@ jobs:
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
       - name: Start it twice on each simulator
-        run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+        run: bash scripts/tour.sh ios/build/Build/Products/Release-iphonesimulator/*.app
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens
         if: always()

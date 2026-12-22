@@ -1,5 +1,7 @@
+import { useVerticalBarEdgeIOS } from 'expo-status-bar';
+import { createContext, use } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { space } from './style';
 
@@ -7,10 +9,15 @@ import { space } from './style';
 const maxReadingWidth = 640;
 const maxContentWidth = 1100;
 const railWidth = 132;
+const minTop = 20;
 
 export type Layout = {
-  /** Tabs run down the left side instead of along the bottom. */
-  rail: boolean;
+  /**
+   * Tabs run down this side instead of along the bottom.
+   */
+  rail: 'left' | 'right' | null;
+  /** The tabs share the strip that holds the clock on iPhone Duo, below it. */
+  inClockStrip: boolean;
   /** Room for two panels side by side. */
   twoPane: boolean;
   /** Covers per row. */
@@ -26,20 +33,46 @@ export type Layout = {
 export function layoutFor(
   window: { width: number; height: number },
   insets: { left: number; right: number } = { left: 0, right: 0 },
+  clockStrip: 'left' | 'right' | null = null,
 ): Layout {
-  const rail = window.width >= 600 && window.width > window.height;
-  const available = window.width - insets.left - insets.right - (rail ? railWidth : 0);
+  const wide = window.width >= 600 && window.width > window.height;
+  const rail = clockStrip ?? (wide ? 'left' : null);
+  const available = window.width - insets.left - insets.right - (rail && !clockStrip ? railWidth : 0);
   const contentWidth = Math.min(available, maxContentWidth) - space.lg * 2;
   return {
     rail,
+    inClockStrip: clockStrip !== null,
     twoPane: contentWidth >= 560,
     columns: Math.max(2, Math.floor(contentWidth / 180)),
     contentWidth,
   };
 }
 
-export { maxContentWidth, maxReadingWidth, railWidth };
+export { maxContentWidth, maxReadingWidth, minTop };
 
 export function useLayout(): Layout {
-  return layoutFor(useWindowDimensions(), useSafeAreaInsets());
+  const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const edge = useVerticalBarEdgeIOS();
+  return layoutFor(window, insets, edge && (edge === 'leading' ? 'left' : 'right'));
+}
+
+/** How much of the window tabs down the side take, 0 when they run along the bottom. */
+export function useRailWidth(): number {
+  const { rail, inClockStrip } = useLayout();
+  const insets = useSafeAreaInsets();
+  return rail ? insets[rail] + (inClockStrip ? 0 : railWidth) : 0;
+}
+
+/** Set around the tabs, whose bar already covers one edge of the screen. */
+export const TabbedScreen = createContext(false);
+
+/** What a screen still has to keep clear of itself. */
+export function useScreenInsets(): EdgeInsets {
+  const insets = useSafeAreaInsets();
+  const { rail } = useLayout();
+  const covered = use(TabbedScreen) ? { [rail ?? 'bottom']: 0 } : {};
+  // iPhone Duo reports nothing at the top when the clock moves to the side, but
+  // its rounded corners still make a title up there look cut off.
+  return { ...insets, top: Math.max(insets.top, minTop), ...covered };
 }

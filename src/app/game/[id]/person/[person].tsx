@@ -1,0 +1,172 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { Entries } from '@/components/entries';
+import { WriteButtons } from '@/components/entry-list';
+import { Fact } from '@/components/fact';
+import { LinkRow } from '@/components/link-row';
+import { LinksAbout } from '@/components/links';
+import { Panel } from '@/components/panel';
+import { Panes } from '@/components/panes';
+import { PhotoList, Thumbnail } from '@/components/photo-list';
+import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
+import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
+import { namesOf, personKinds, type Person } from '@/domain/person';
+import { placePath } from '@/domain/place';
+import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { space } from '@/theme';
+
+export default function PersonScreen() {
+  const { id, person: personId } = useLocalSearchParams<{ id: string; person: string }>();
+  const journal = useJournal();
+  const game = useGame(id);
+  const people = usePeople(id);
+  const places = usePlaces(id);
+  const entries = useEntries(id);
+  const offerUndo = useUndo();
+  const [failed, setFailed] = useState(false);
+  if (!game || !people || !places || !entries) return <Screen />;
+
+  const back = <BackLink onPress={() => backTo(() => openPeople(id))} />;
+  const person = people.find((item) => item.id === personId);
+  if (!person) {
+    return (
+      <Screen>
+        {back}
+        <AppText variant="screenTitle">They aren&apos;t in your journal</AppText>
+      </Screen>
+    );
+  }
+
+  const about = entries.filter(({ personIds }) => personIds.includes(person.id));
+  const { placeId } = person;
+  const place = placePath(placeId, places);
+  const facts = [
+    ['Side', person.affiliation],
+    ['Status', person.status],
+    ['First met', person.firstMet],
+    ['Last seen', person.lastSeen],
+  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
+  const hasDetails = Boolean(facts.length > 0 || place || person.description || person.notes);
+
+  async function remove() {
+    setFailed(false);
+    try {
+      await journal.people.remove(personId);
+      offerUndo(`Deleted ${person?.name}`, () => journal.people.restore(personId));
+      backTo(() => openPeople(id));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  const list = (label: string, shown: Person[]) =>
+    shown.length > 0 && (
+      <Panel label={label}>
+        {shown.map((item) => (
+          <LinkRow
+            key={item.id}
+            label={item.name}
+            about={item.status}
+            picture={item.portrait && <Thumbnail code={item.portrait} size={44} />}
+            onPress={() => openPerson(id, item.id)}
+          />
+        ))}
+      </Panel>
+    );
+
+  return (
+    <Screen wide>
+      {back}
+      <View style={styles.top}>
+        {person.portrait && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Move and zoom the portrait"
+            onPress={() =>
+              router.push({ pathname: '/game/[id]/crop', params: { id, use: 'portrait', person: personId } })
+            }>
+            <Thumbnail code={person.portrait} size={96} />
+          </Pressable>
+        )}
+        <View style={styles.name}>
+          <AppText variant="screenTitle">{person.name}</AppText>
+          <AppText variant="small">
+            {[person.kind === 'group' && personKinds.group, ...namesOf(person).slice(1)]
+              .filter(Boolean)
+              .join(' · ') || personKinds.person}
+          </AppText>
+        </View>
+      </View>
+      {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      <Panes
+        first={
+          <Panel main label="Goals and notes" note={about.length > 0 ? String(about.length) : undefined}>
+            <WriteButtons id={id} person={person.id} />
+            {about.length === 0 && (
+              <AppText tone="textMuted">
+                Write what they want, what you owe them, or what they said. A to-do can count things.
+              </AppText>
+            )}
+            <Entries entries={about} all={entries} people={people} />
+          </Panel>
+        }
+        second={
+          <>
+            {hasDetails && (
+              <Panel label="About">
+                {person.description && <AppText>{person.description}</AppText>}
+                {facts.map(([label, value]) => (
+                  <Fact key={label} label={label} value={value} />
+                ))}
+                {placeId && place && (
+                  <LinkRow label={place} about="Where to find them" onPress={() => openPlace(id, placeId)} />
+                )}
+                {person.notes && <AppText>{person.notes}</AppText>}
+              </Panel>
+            )}
+            {list(
+              'Members',
+              people.filter(({ groupIds }) => groupIds.includes(person.id)),
+            )}
+            {list(
+              'Used to be in this group',
+              people.filter(({ formerGroupIds }) => formerGroupIds.includes(person.id)),
+            )}
+            {list(
+              'Groups',
+              people.filter((item) => person.groupIds.includes(item.id)),
+            )}
+            {list(
+              'Used to be in',
+              people.filter((item) => person.formerGroupIds.includes(item.id)),
+            )}
+            <PhotoList gameId={id} owner={{ personId: person.id, placeId: null, entryId: null }} />
+            <LinksAbout
+              game={game}
+              owner={{ personId: person.id, placeId: null, entryId: null }}
+              name={person.officialName ?? person.name}
+            />
+            <Button label="Edit" kind="quiet" onPress={() => writePerson(id, person.id)} />
+            <Button
+              label={person.kind === 'group' ? 'Delete group' : 'Delete character'}
+              kind="quiet"
+              accessibilityHint="Goals and notes about them stay in the journal."
+              onPress={remove}
+            />
+          </>
+        }
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  name: { flex: 1 },
+});

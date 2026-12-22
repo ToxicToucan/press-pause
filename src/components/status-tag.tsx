@@ -1,0 +1,44 @@
+import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import type { PlayState } from '@/domain/game';
+import { borderWidth, useTheme } from '@/theme';
+
+/** Drawn on 11 by 11 squares. */
+const icons: Record<PlayState, string> = {
+  playing: 'M1 1H3v1H5v1H7v1H9v1H10v1H9v1H7v1H5v1H3v1H1z',
+  onHold: 'M2 1h3v9H2zM6 1h3v9H6z',
+  started: 'M4 1h3v1h2v2h1v3H9v2H7v1H4V9H2V7H1V4h1V2h2zM4 3v1H3v3h1v1h2V3z',
+  beaten: 'M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V6H1V4h2v1h1v1h1v0h1V5h1V4h1V3h1z',
+  dropped:
+    'M1 1h2v1h1v1h1v1h1V3h1V2h1V1h2v2H9v1H8v1H7v1h1v1h1v1h1v2H8V9H7V8H6V7H5v1H4v1H3v1H1V8h1V7h1V6h1V5H3V4H2V3H1z',
+  notStarted: 'M4 1h3v1h2v2h1v3H9v2H7v1H4V9H2V7H1V4h1V2h2zM4 3v1H3v3h1v1h3V7h1V4H7V3z',
+};
+
+export const statusTagSize = 28;
+
+/** The icon for a play state. Its name is always written nearby, so it stays silent. */
+export function StatusTag({ state, size = statusTagSize }: { state: PlayState; size?: number }) {
+  const { colors, status } = useTheme();
+  const { fill, ink } =
+    state === 'notStarted' ? { fill: colors.surface, ink: colors.textMuted } : status[state];
+  // Whole points per square keep the edges sharp.
+  const icon = Math.max(1, Math.floor((size - borderWidth * 2) / 11)) * 11;
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth,
+        borderColor: colors.line,
+        backgroundColor: fill,
+      }}>
+      <Svg width={icon} height={icon} viewBox="0 0 11 11">
+        <Path d={icons[state]} fill={ink} fillRule="evenodd" />
+      </Svg>
+    </View>
+  );
+}

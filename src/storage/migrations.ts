@@ -3,6 +3,21 @@ import { NewerJournalError } from '@/domain/errors';
 import type { Database, Sql } from './database';
 
 /**
+ * Turns place text typed before places existed into places. Also run after
+ * restoring a backup that old.
+ */
+export const placesFromText = `
+  INSERT INTO places (id, game_id, playthrough_id, name, created_at, updated_at)
+    SELECT lower(hex(randomblob(16))), game_id, playthrough_id, trim(place), min(created_at), min(created_at)
+    FROM entries WHERE place_id IS NULL AND trim(place) <> ''
+    GROUP BY playthrough_id, lower(trim(place));
+  UPDATE entries SET place_id = (
+    SELECT places.id FROM places
+    WHERE places.playthrough_id = entries.playthrough_id AND lower(places.name) = lower(trim(entries.place))
+  ) WHERE place_id IS NULL AND trim(place) <> '';
+`;
+
+/**
  * Position in this list is the schema version, starting at 1.
  * Never edit or reorder a migration that has been on a phone. Add a new one.
  */
@@ -62,6 +77,307 @@ export const migrations: readonly string[] = [
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL
   ) STRICT;
+  `,
+
+  // 4: details of an edition, and where a game stands in the backlog. The
+  // choices are checked in src/domain/game.ts, because a CHECK can't be widened
+  // later without rebuilding the table.
+  `
+  ALTER TABLE games ADD COLUMN official_title TEXT;
+  ALTER TABLE games ADD COLUMN genre TEXT;
+  ALTER TABLE games ADD COLUMN cover TEXT;
+  ALTER TABLE editions ADD COLUMN platform TEXT;
+  ALTER TABLE editions ADD COLUMN region TEXT;
+  ALTER TABLE editions ADD COLUMN release_year INTEGER;
+  ALTER TABLE editions ADD COLUMN ownership TEXT;
+
+  CREATE TABLE library_entries (
+    game_id TEXT PRIMARY KEY NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    play_state TEXT NOT NULL DEFAULT 'notStarted',
+    wants_to_play INTEGER NOT NULL DEFAULT 0 CHECK (wants_to_play IN (0, 1)),
+    wants_to_buy INTEGER NOT NULL DEFAULT 0 CHECK (wants_to_buy IN (0, 1)),
+    favorite INTEGER NOT NULL DEFAULT 0 CHECK (favorite IN (0, 1)),
+    archived_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1
+  ) STRICT;
+
+  INSERT INTO library_entries (game_id, created_at, updated_at)
+    SELECT id, created_at, updated_at FROM games;
+  `,
+
+  // 5: notes, to-dos and discoveries. The two-column foreign key stops an entry
+  // from pointing at another game's playthrough. original_text never changes.
+  `
+  CREATE UNIQUE INDEX playthroughs_with_game ON playthroughs (id, game_id);
+
+  CREATE TABLE entries (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    original_text TEXT NOT NULL,
+    details TEXT,
+    place TEXT,
+    discovery_type TEXT,
+    needs_return INTEGER NOT NULL DEFAULT 0 CHECK (needs_return IN (0, 1)),
+    pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+    source_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    done_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX entries_by_playthrough ON entries (playthrough_id, created_at DESC);
+  CREATE INDEX entries_by_source ON entries (source_id);
+  `,
+
+  // 6: stopping points, and drafts of anything half written.
+  `
+  CREATE TABLE sessions (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    place TEXT,
+    doing TEXT,
+    next_step TEXT,
+    accomplished TEXT,
+    notes TEXT,
+    played_at TEXT NOT NULL,
+    minutes INTEGER CHECK (minutes > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX sessions_by_playthrough ON sessions (playthrough_id, played_at DESC);
+
+  CREATE TABLE drafts (
+    key TEXT PRIMARY KEY NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  ) STRICT;
+  `,
+
+  // 7: places, people and counters. A goal shared by two people is one entry
+  // with two links. entries.place keeps what was first typed, place_id decides.
+  `
+  CREATE TABLE places (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    parent_id TEXT REFERENCES places (id) ON DELETE RESTRICT CHECK (parent_id <> id),
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX places_by_playthrough ON places (playthrough_id);
+  CREATE INDEX places_by_parent ON places (parent_id);
+
+  CREATE TABLE people (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    official_name TEXT,
+    aliases TEXT NOT NULL DEFAULT '[]',
+    description TEXT,
+    affiliation TEXT,
+    status TEXT,
+    first_met TEXT,
+    last_seen TEXT,
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX people_by_playthrough ON people (playthrough_id);
+  CREATE INDEX people_by_place ON people (place_id);
+
+  CREATE TABLE memberships (
+    id TEXT PRIMARY KEY NOT NULL,
+    group_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    person_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT CHECK (person_id <> group_id),
+    joined_at TEXT NOT NULL,
+    left_at TEXT
+  ) STRICT;
+  CREATE UNIQUE INDEX current_memberships ON memberships (group_id, person_id) WHERE left_at IS NULL;
+  CREATE INDEX memberships_by_person ON memberships (person_id);
+
+  CREATE TABLE entry_people (
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    person_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, person_id)
+  ) STRICT;
+  CREATE INDEX entry_people_by_person ON entry_people (person_id);
+
+  ALTER TABLE entries ADD COLUMN place_id TEXT REFERENCES places (id) ON DELETE RESTRICT;
+  ALTER TABLE entries ADD COLUMN count INTEGER CHECK (count >= 0);
+  ALTER TABLE entries ADD COLUMN target INTEGER CHECK (target > 0);
+  ALTER TABLE entries ADD COLUMN step INTEGER NOT NULL DEFAULT 1 CHECK (step > 0);
+  ALTER TABLE entries ADD COLUMN unit TEXT;
+  ALTER TABLE entries ADD COLUMN auto_finish INTEGER NOT NULL DEFAULT 0 CHECK (auto_finish IN (0, 1));
+  ALTER TABLE entries ADD COLUMN finished_itself INTEGER NOT NULL DEFAULT 0 CHECK (finished_itself IN (0, 1));
+  CREATE INDEX entries_by_place ON entries (place_id);
+
+  -- Percentages in tenths, so 47.3% is 473. Stars in halves, so 4.5 is 9.
+  ALTER TABLE library_entries ADD COLUMN story INTEGER CHECK (story BETWEEN 0 AND 1000);
+  ALTER TABLE library_entries ADD COLUMN overall INTEGER CHECK (overall BETWEEN 0 AND 1000);
+  ALTER TABLE library_entries ADD COLUMN stars INTEGER CHECK (stars BETWEEN 1 AND 10);
+  ALTER TABLE library_entries ADD COLUMN review TEXT;
+  -- What the player adds to the timed total, such as hours from before the app.
+  ALTER TABLE library_entries ADD COLUMN extra_minutes INTEGER NOT NULL DEFAULT 0;
+
+  -- The player's own photos, as JPEG in base64. Kept in here so that a save is
+  -- complete or not there at all, and so that every backup has them.
+  CREATE TABLE pictures (
+    id TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    width INTEGER NOT NULL CHECK (width > 0),
+    height INTEGER NOT NULL CHECK (height > 0),
+    created_at TEXT NOT NULL
+  ) STRICT;
+
+  -- Written like games.cover. Empty means the banner follows the cover.
+  ALTER TABLE games ADD COLUMN banner TEXT;
+
+  -- A stretch between Start and Pause. Once a stopping point claims it, the
+  -- minutes on that stopping point count instead.
+  CREATE TABLE plays (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    session_id TEXT REFERENCES sessions (id) ON DELETE RESTRICT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    confirmed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX plays_by_game ON plays (game_id, started_at);
+  CREATE INDEX plays_by_session ON plays (session_id);
+  CREATE UNIQUE INDEX one_running_play ON plays ((1)) WHERE ended_at IS NULL AND deleted_at IS NULL;
+  ${placesFromText}
+  `,
+
+  `
+  -- Which game this is in the lookup, such as igdb:1234.
+  ALTER TABLE games ADD COLUMN lookup_id TEXT;
+
+  -- Wikis, guides and videos the player saved. Only the address is kept, never the page.
+  CREATE TABLE links (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- What it is about. All empty means the whole game.
+    person_id TEXT REFERENCES people (id) ON DELETE RESTRICT,
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    kind TEXT NOT NULL CHECK (kind IN ('wiki', 'guide', 'video')),
+    url TEXT NOT NULL,
+    label TEXT,
+    language TEXT,
+    -- Where a video starts, in seconds.
+    start INTEGER CHECK (start > 0),
+    -- The wiki that names are looked up in.
+    is_main INTEGER NOT NULL DEFAULT 0 CHECK (is_main IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX links_by_game ON links (game_id, created_at);
+
+  -- A checklist is a to-do whose steps are to-dos of their own, one level deep.
+  ALTER TABLE entries ADD COLUMN parent_id TEXT REFERENCES entries (id) ON DELETE RESTRICT;
+  ALTER TABLE entries ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+  -- An optional step is listed but doesn't count toward the checklist.
+  ALTER TABLE entries ADD COLUMN optional INTEGER NOT NULL DEFAULT 0 CHECK (optional IN (0, 1));
+  CREATE INDEX entries_by_parent ON entries (parent_id);
+
+  -- Speaks up once when a count gets this far, and can add a to-do for what comes next.
+  CREATE TABLE reminders (
+    id TEXT PRIMARY KEY NOT NULL,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    at_count INTEGER NOT NULL CHECK (at_count > 0),
+    text TEXT,
+    reached_at TEXT,
+    todo_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX reminders_by_entry ON reminders (entry_id);
+
+  CREATE TABLE collections (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE TABLE collection_games (
+    collection_id TEXT NOT NULL REFERENCES collections (id) ON DELETE RESTRICT,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    PRIMARY KEY (collection_id, game_id)
+  ) STRICT;
+  CREATE INDEX collection_games_by_game ON collection_games (game_id);
+
+  -- Thoughts written down before saying which game they belong to. Moving one makes an entry of it.
+  CREATE TABLE thoughts (
+    id TEXT PRIMARY KEY NOT NULL,
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+
+  -- A photo about a game, or about one person, place or entry in it. Several can share a picture.
+  CREATE TABLE photos (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    person_id TEXT REFERENCES people (id) ON DELETE RESTRICT,
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    -- Not a foreign key, because cleaning up drops the picture and keeps the row.
+    picture_id TEXT NOT NULL,
+    description TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX photos_by_game ON photos (game_id, created_at);
+  ALTER TABLE people ADD COLUMN portrait TEXT;
+
+  -- Lower comes first in Up Next. Null means it isn't in there. Priority is separate.
+  ALTER TABLE library_entries ADD COLUMN queue_position INTEGER;
+  ALTER TABLE library_entries ADD COLUMN priority TEXT;
+  ALTER TABLE library_entries ADD COLUMN wants_replay INTEGER NOT NULL DEFAULT 0 CHECK (wants_replay IN (0, 1));
+  ALTER TABLE library_entries ADD COLUMN hides_progress INTEGER NOT NULL DEFAULT 0 CHECK (hides_progress IN (0, 1));
+  -- A day such as 2026-12-24, as the player's calendar had it.
+  ALTER TABLE library_entries ADD COLUMN finished_on TEXT;
+  ALTER TABLE editions ADD COLUMN format TEXT;
+  ALTER TABLE editions ADD COLUMN store TEXT;
   `,
 ];
 

@@ -30,7 +30,7 @@ The last two hide the old journal rather than erase it. Treat M0 notes as test n
 
 The IPA on the [Releases page](https://github.com/ToxicToucan/press-pause/releases) is the app on its own. It needs no PC and no Expo Go, and it is unsigned, so a sideloading tool has to sign it with your Apple ID or certificate when it installs.
 
-- Install a new build over the old one. Deleting the app deletes the journal, and there is no backup yet.
+- Install a new build over the old one. Deleting the app deletes the journal, so save a backup file first.
 - Keep using the same tool and the same Apple ID or certificate. A different one can count as a different app, with an empty journal.
 - Its journal is separate from the one in Expo Go.
 - With a free Apple ID, Apple makes apps stop opening after 7 days until the tool refreshes them. The journal stays.
@@ -48,3 +48,57 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 5. Turn the connection back on, close and reopen. All three games are there.
 6. In More, open Colors and try a few themes. Close and reopen, and the one you picked is still in use.
 7. Turn the phone sideways while adding a game. The text you typed stays.
+
+### M0-03 to M0-07
+
+1. Install the new build over the old one. Your games are all still there.
+2. Swipe sideways between Home, Library and More. Open a game and swipe right to go back.
+3. Open a game, tap + Discovery, type a line, tap Save. It shows on the game page.
+4. Tap its box to resolve it, then Undo.
+5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
+6. Write a long note. The keyboard never covers the line you are typing.
+7. Delete a game, then Undo. Delete it again and bring it back from More, Deleted games.
+8. Swipe the app away and open it. Everything is as you left it.
+9. Fold or unfold the phone while typing a note. The text stays.
+
+### M0-08 and M0-09
+
+1. Open a game, tap "I'm stopping", write where you are and save.
+2. Start another one, type a few words, then swipe the app away without saving. Open the page again. The words are still there.
+3. Tap "Where was I?" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
+4. Tap a line. It opens where you wrote it.
+5. Finish the to-do. It leaves the recap.
+6. Turn on airplane mode, turn off Wi-Fi, swipe the app away and open it. Everything above still works.
+
+### M1-69
+
+1. In More, open Backup and restore, tap Save backup file and put it in Files.
+2. Add a game, then restore that file. The page lists what is in it first. The added game is gone.
+3. Tap Undo. The added game is back.
+4. Pick some other file, such as a photo. The app says it isn't a backup and nothing changes.
+
+### M0-05, M0-10, M1-11 to M1-14
+
+1. Install over the old build. Your games and notes are still there, and any place you had typed is now under Places.
+2. In Library, tap List. Hold a game, or tap its ... button, and delete it. Tap Undo.
+3. In More, tap "Add a sample game" and look around in it.
+4. Open Places. Tap East Hall and resolve something there. It's resolved on the game page too.
+5. Open Characters and find Spider Faces by typing "mirelle". Tap + to count a spider.
+6. Edit that to-do and set "Out of" to 20. A bar appears. Count to 20. It finishes itself, and Undo brings it back.
+7. In your own game, save a discovery with a place such as "Castle > East Hall" and someone new.
+8. Tap a star twice for a half. Set a percentage under Change.
+9. Save a backup, then remove the sample game from More. Your own games are untouched.
+10. Swipe the app away and open it. Everything is as you left it.
+
+### M1-18, M1-71 and M1-72
+
+1. Open a game. The banner matches its cover. Open the phone upright: the banner runs under the clock and you can still read the time.
+2. Tap Start, lock the phone for a few minutes, come back. The time is right. Swipe the app away and open it: still right.
+3. Tap Pause, then "Add a note". The time is filled in under "More about this session". Save. The total stays the same.
+4. Tap the time and put your real hours in Total.
+5. Start another game. The first one pauses.
+6. Tap the cover in Details, then "Photos". Drag and pinch it, then Save. Undo brings the old picture back.
+7. Do the same with "Camera". Say no to the camera once: the app says where to turn it on.
+8. Tap "Search web". Hold a picture, tap Copy, tap Done, then "Paste".
+9. Under Banner, tap "Move and zoom", then try Narrow, Wide and Widest.
+10. Save a backup, restore it. Your photos are still there.

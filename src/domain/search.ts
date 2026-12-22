@@ -1,0 +1,63 @@
+import { fold } from './person';
+
+export type RecordKind =
+  | 'game'
+  | 'entry'
+  | 'person'
+  | 'place'
+  | 'session'
+  | 'link'
+  | 'collection'
+  | 'thought';
+
+/** One thing in the journal, with every text that finds it. */
+export type SearchRecord = {
+  kind: RecordKind;
+  id: string;
+  /** Null for what belongs to no single game. */
+  gameId: string | null;
+  title: string;
+  texts: (string | null)[];
+  at: string;
+};
+
+export type SearchHit = SearchRecord & {
+  /** The text that matched, when the title doesn't show why. */
+  because: string | null;
+};
+
+/** Best first: a title that starts with the words, then any title, then everything else. */
+export function search(records: SearchRecord[], typed: string): SearchHit[] {
+  const words = fold(typed).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const hits: { hit: SearchHit; rank: number }[] = [];
+  for (const record of records) {
+    const title = fold(record.title);
+    const texts = record.texts.filter((text): text is string => Boolean(text));
+    const all = [title, ...texts.map(fold)].join('\n');
+    if (!words.every((word) => all.includes(word))) continue;
+    const inTitle = words.every((word) => title.includes(word));
+    const found = inTitle ? undefined : texts.find((text) => words.some((word) => fold(text).includes(word)));
+    hits.push({
+      hit: { ...record, because: found ? around(found, words) : null },
+      rank: title.startsWith(words[0]) && inTitle ? 0 : inTitle ? 1 : 2,
+    });
+  }
+  return hits.sort((a, b) => a.rank - b.rank || b.hit.at.localeCompare(a.hit.at)).map(({ hit }) => hit);
+}
+
+const shown = 90;
+
+/** The part of a long text where the word is. */
+function around(text: string, words: string[]): string {
+  const letters = Array.from(text.replace(/\s+/g, ' '));
+  if (letters.length <= shown) return letters.join('');
+  const folded = letters.map((letter) => fold(letter) || ' ').join('');
+  const at = Math.max(
+    0,
+    Math.min(...words.map((word) => folded.indexOf(word)).filter((index) => index >= 0)),
+  );
+  const start = Number.isFinite(at) ? Math.max(0, at - 30) : 0;
+  const end = start + shown;
+  return `${start > 0 ? '…' : ''}${letters.slice(start, end).join('').trim()}${end < letters.length ? '…' : ''}`;
+}

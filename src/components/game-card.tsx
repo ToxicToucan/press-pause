@@ -1,30 +1,149 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
-import type { Game } from '@/domain/game';
-import { space } from '@/theme';
+import { describeStars, playStates, type Game } from '@/domain/game';
+import { useCoverGlow } from '@/state/journal-provider';
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
+import { StatusTag } from './status-tag';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
 
-export function GameCard({ game }: { game: Game }) {
+/** Tells two games with the same title apart, and says where each one stands. */
+export function describeGame(game: Game): string {
+  const facts = [
+    game.platform,
+    game.region,
+    game.releaseYear,
+    game.playState !== 'notStarted' && playStates[game.playState],
+  ].filter(Boolean);
+  return facts.length > 0 ? facts.join(' · ') : `Added ${describeDay(game.createdAt).toLowerCase()}`;
+}
+
+const menuActions = [{ name: 'menu', label: 'More actions' }];
+
+/** The cover in the light of its play state. Haven't started stays dark. */
+function GlowingCover({ game, tag }: { game: Game; tag: boolean }) {
+  const { dark, status, colors } = useTheme();
+  const glows = useCoverGlow();
+  const { playState } = game;
+  const fill = glows && playState !== 'notStarted' ? status[playState].fill : null;
+  return (
+    <View
+      style={{
+        backgroundColor: colors.background,
+        boxShadow: fill ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}` : undefined,
+      }}>
+      <Cover game={game} />
+      {tag && (
+        <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
+          <StatusTag state={playState} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+type Props = {
+  game: Game;
+  compact: boolean;
+  titleLines: number;
+  /** Another game has the same title, so the platform goes first. */
+  shared: boolean;
+  /** Its shelf already says how far along it is. */
+  onShelf?: boolean;
+  onMenu: () => void;
+};
+
+export function GameCard({ game, compact, titleLines, shared, onShelf, onMenu }: Props) {
+  const about = onShelf
+    ? [game.platform, game.releaseYear].filter(Boolean).join(' · ')
+    : [playStates[game.playState], game.platform].filter(Boolean).join(' · ');
+  const title = compact && shared && game.platform ? `${game.platform} · ${game.title}` : game.title;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={game.title}
+      accessibilityLabel={`${game.title}, ${describeGame(game)}`}
       accessibilityHint="Opens this game"
+      accessibilityActions={menuActions}
+      onAccessibilityAction={onMenu}
       onPress={() => openGame(game.id)}
+      onLongPress={onMenu}
       style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
-      <Cover gameId={game.id} />
+      <GlowingCover game={game} tag={!onShelf} />
       <View>
-        <AppText bold numberOfLines={3}>
-          {game.title}
+        <AppText variant={compact ? 'small' : 'body'} tone="text" bold numberOfLines={titleLines}>
+          {title}
         </AppText>
-        <AppText variant="small">Added {describeDay(game.createdAt).toLowerCase()}</AppText>
+        {about !== '' && (
+          <AppText variant="small" numberOfLines={1}>
+            {about}
+          </AppText>
+        )}
       </View>
     </Pressable>
   );
 }
+
+/** One line of the list view, for finding a game by name. */
+export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
+  const styles = useStyles(makeStyles);
+  const about = [
+    game.favorite && 'Favorite',
+    describeGame(game),
+    game.overall !== null && !game.hidesProgress && `${game.overall}%`,
+    game.stars !== null && describeStars(game.stars),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <InsideWindow value={true}>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${game.title}, ${about}`}
+          accessibilityHint="Opens this game"
+          onPress={() => openGame(game.id)}
+          onLongPress={onMenu}
+          style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
+          <AppText bold numberOfLines={2}>
+            {game.title}
+          </AppText>
+          <AppText variant="small" numberOfLines={1}>
+            {about}
+          </AppText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`More actions for ${game.title}`}
+          onPress={onMenu}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <AppText variant="control">...</AppText>
+        </Pressable>
+      </View>
+    </InsideWindow>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    row: {
+      flex: 1,
+      flexDirection: 'row',
+      borderWidth,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    open: {
+      flex: 1,
+      minHeight: 56,
+      justifyContent: 'center',
+      paddingVertical: space.sm,
+      paddingLeft: space.md,
+    },
+    more: { width: 52, alignItems: 'center', justifyContent: 'center' },
+    pressed: { opacity: 0.6 },
+  });

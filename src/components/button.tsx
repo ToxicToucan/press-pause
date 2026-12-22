@@ -1,27 +1,37 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Pressable, type PressableProps } from 'react-native';
 
-import { borderWidth, edges, space, useStyles, type Theme } from '@/theme';
+import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   kind?: 'primary' | 'quiet';
+  /** For a few buttons side by side. */
+  small?: boolean;
+  /** Drawn before the label, in the same color. */
+  icon?: (color: string) => ReactNode;
 };
 
-export function Button({ label, kind = 'primary', disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, icon, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const tone = kind === 'primary' ? 'onAccent' : 'onSurfaceRaised';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       {...rest}
-      style={({ pressed }) => [styles.button, styles[kind], (pressed || disabled) && styles.dimmed]}>
-      <AppText
-        variant="control"
-        tone={kind === 'primary' ? 'onAccent' : 'onSurfaceRaised'}
-        style={styles.label}>
+      style={({ pressed }) => [
+        styles.button,
+        styles[kind],
+        small && styles.small,
+        (pressed || disabled) && styles.dimmed,
+      ]}>
+      {icon?.(colors[tone])}
+      <AppText variant="control" tone={tone} style={[styles.label, small && styles.smallLabel]}>
         {label}
       </AppText>
     </Pressable>
@@ -36,11 +46,15 @@ const makeStyles = (theme: Theme) =>
       paddingVertical: space.sm,
       borderWidth,
       ...edges(theme, 'raised', theme.colors.line),
+      flexDirection: 'row',
+      gap: space.sm,
       alignItems: 'center',
       justifyContent: 'center',
     },
     primary: { backgroundColor: theme.colors.accent },
     quiet: { backgroundColor: theme.colors.surfaceRaised },
     dimmed: { opacity: 0.55 },
-    label: { textAlign: 'center' },
+    small: { paddingHorizontal: space.sm },
+    smallLabel: { fontSize: 15 },
+    label: { textAlign: 'center', flexShrink: 1 },
   });

@@ -1,18 +1,62 @@
 import { router } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
-import { useGames, useSavedTheme } from '@/state/journal-provider';
+import {
+  gamePictures,
+  useCoverGlow,
+  useDeletedGames,
+  useGamePicture,
+  useGames,
+  useJournal,
+  usePhotoRoom,
+  useSampleGame,
+  useSavedTheme,
+} from '@/state/journal-provider';
+import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
+import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
 
 export default function MoreScreen() {
   const games = useGames();
+  const deleted = useDeletedGames();
+  const room = usePhotoRoom();
   const choice = useSavedTheme();
+  const picture = useGamePicture();
+  const glow = useCoverGlow();
+  const sample = useSampleGame();
+  const journal = useJournal();
+  const offerUndo = useUndo();
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function changeSample() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (sample) {
+        await journal.games.remove(sample.id);
+        offerUndo('Removed the sample game', () => journal.games.restore(sample.id));
+      } else {
+        openGame(await addSampleGame(journal));
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Screen>
       <AppText variant="screenTitle">More</AppText>
@@ -25,18 +69,91 @@ export default function MoreScreen() {
           style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
           <Row label="Colors" value={`${choice ? choiceName(choice) : ''} >`} />
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Game page, ${picture ? gamePictures[picture] : ''}`}
+          onPress={() => router.push('/game-page')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Game page" value={`${picture ? gamePictures[picture] : ''} >`} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Glow behind covers"
+          accessibilityState={{ checked: glow }}
+          aria-checked={glow}
+          onPress={() => void journal.settings.set('coverGlow', glow ? 'off' : 'on')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Glow behind covers" value={glow === undefined ? '' : glow ? 'On' : 'Off'} />
+        </Pressable>
       </Panel>
 
       <Panel label="Your journal">
         <Row label="Games saved" value={games ? String(games.length) : ''} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Collections"
+          onPress={() => router.push('/collections')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Collections" value=">" />
+        </Pressable>
+        {room && room.count > 0 && (
+          <Row label="Photos" value={`${room.count}, ${(room.bytes / 1_000_000).toFixed(1)} MB`} />
+        )}
         <Row label="Kept" value="On this phone only" />
+        {deleted && deleted.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Deleted games, ${deleted.length}`}
+            onPress={() => router.push('/deleted')}
+            style={({ pressed }) => [
+              { minHeight: 44, justifyContent: 'center' },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Row label="Deleted games" value={`${deleted.length} >`} />
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Backup and restore"
+          onPress={() => router.push('/backup')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Backup and restore" value=">" />
+        </Pressable>
         <AppText variant="small">
-          There&apos;s no backup yet. Deleting the app that holds your journal deletes the journal too.
+          Deleting the app deletes your journal too, so save a backup file now and then.
         </AppText>
       </Panel>
 
+      {sample !== undefined && (
+        <Panel label="Try it out">
+          <AppText variant="small">
+            {sample
+              ? 'Your own games stay as they are when you remove it.'
+              : 'A made-up game with notes, places and characters in it, to look around in.'}
+          </AppText>
+          {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+          <Button
+            label={sample ? 'Remove the sample game' : 'Add a sample game'}
+            kind="quiet"
+            disabled={busy}
+            onPress={changeSample}
+          />
+        </Panel>
+      )}
+
       <Panel label="About">
         <Row label={appInfo.name} value={appInfo.version} />
+        {hasLookup && (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void openBrowserAsync('https://www.igdb.com').catch(() => undefined)}
+            style={({ pressed }) => [
+              { minHeight: 44, justifyContent: 'center' },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Row label="Game data from" value="IGDB.com >" />
+          </Pressable>
+        )}
         <Row label="Journal format" value={String(latestSchemaVersion)} />
         {appInfo.isExpoGo && (
           <AppText variant="small">

@@ -1,0 +1,109 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { Button } from '@/components/button';
+import { Choices } from '@/components/choices';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { backTo, openPlaces } from '@/components/world-links';
+import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/place';
+import { useDraft } from '@/state/drafts';
+import { useGame, useJournal, usePlaces } from '@/state/journal-provider';
+
+export default function PlaceFormScreen() {
+  const params = useLocalSearchParams<{ id: string; place?: string; parent?: string }>();
+  const { id, place: placeId, parent } = params;
+  const { places: journal } = useJournal();
+  const game = useGame(id);
+  const places = usePlaces(id);
+  const draft = useDraft<PlaceDetails>(['place', id, placeId, parent].filter(Boolean).join('/'));
+  const close = () => backTo(() => openPlaces(id));
+  if (!game || !places || draft.saved === undefined) return <Screen />;
+
+  const place = places.find((item) => item.id === placeId);
+  const start: PlaceDetails = place
+    ? { name: place.name, parentId: place.parentId, notes: place.notes }
+    : { name: '', parentId: parent ?? null, notes: null };
+  // A place can't go inside itself or anything it holds.
+  const parents = placeTree(places)
+    .filter((item) => !place || !isInside(item.place.id, place.id, places))
+    .map((item) => [item.place.id, placePath(item.place.id, places) ?? ''] as const);
+  return (
+    <PlaceForm
+      heading={game.title}
+      isNew={!place}
+      start={{ ...start, ...draft.saved }}
+      parents={Object.fromEntries(parents)}
+      onDraft={draft.keep}
+      onCancel={() => {
+        void draft.clear();
+        close();
+      }}
+      onSave={async (details) => {
+        await (place ? journal.edit(id, place.id, details) : journal.add(id, details));
+        await draft.clear();
+        close();
+      }}
+    />
+  );
+}
+
+type Props = {
+  heading: string;
+  isNew: boolean;
+  start: PlaceDetails;
+  parents: Record<string, string>;
+  onDraft: (details: PlaceDetails) => void;
+  onCancel: () => void;
+  onSave: (details: PlaceDetails) => Promise<void>;
+};
+
+function PlaceForm({ heading, isNew, start, parents, onDraft, onCancel, onSave }: Props) {
+  const [details, setDetails] = useState(start);
+  const { saving, problem, run, clearProblem } = useSave();
+  function change(part: Partial<PlaceDetails>) {
+    const next = { ...details, ...part };
+    setDetails(next);
+    clearProblem();
+    onDraft(next);
+  }
+  return (
+    <FormScreen title={heading} onCancel={onCancel}>
+      <Panel main label={isNew ? 'New place' : 'Place'}>
+        <Field
+          label="Name"
+          placeholder="East Hall"
+          autoFocus={isNew}
+          autoCapitalize="words"
+          value={details.name}
+          onChangeText={(name) => change({ name })}
+        />
+        {Object.keys(parents).length > 0 && (
+          <Choices
+            label="Inside"
+            none="Nothing"
+            options={parents}
+            value={details.parentId}
+            onChange={(parentId) => change({ parentId })}
+          />
+        )}
+        <Field
+          label="Notes"
+          autoCorrect
+          autoCapitalize="sentences"
+          lines={4}
+          value={details.notes ?? ''}
+          onChangeText={(notes) => change({ notes })}
+        />
+        <Problem text={problem} />
+        <Button
+          label="Save"
+          disabled={saving || !details.name.trim()}
+          onPress={() => run(() => onSave(details))}
+        />
+      </Panel>
+    </FormScreen>
+  );
+}

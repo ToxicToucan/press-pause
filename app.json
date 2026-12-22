@@ -23,6 +23,14 @@
       "expo-router",
       "expo-sqlite",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lets you pick a photo as a game's cover.",
+          "cameraPermission": "Lets you take a photo to use as a game's cover.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#1d1914",
@@ -36,7 +44,8 @@
       "reactCompiler": true
     },
     "extra": {
-      "tagline": "Pick up where you left off."
+      "tagline": "Pick up where you left off.",
+      "lookupUrl": ""
     }
   }
 }

@@ -1,0 +1,119 @@
+import { describeCount, nextReminder } from './counter';
+import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
+import { pathSeparator, sameName } from './place';
+import type { Session } from './session';
+
+/**
+ * Where Was I? is only ever the player's own words, picked by the rules below.
+ * Nothing is guessed, and every line says which record it came from.
+ */
+export type RecapLine = {
+  /** Stays the same for the same record, so it can be read aloud and linked later. */
+  id: string;
+  text: string;
+  /** How far a counted to-do is, such as "17/20 spiders". */
+  count?: string;
+  source: { kind: 'session' | 'entry'; id: string };
+  /** When the player wrote it. */
+  at: string;
+};
+
+export type RecapSection = {
+  id: 'stopped' | 'next' | 'doing' | 'todos' | 'here' | 'elsewhere' | 'accomplished' | 'notes';
+  label: string;
+  lines: RecapLine[];
+  /** How many more there are than the lines shown. */
+  more: number;
+};
+
+export type Recap = {
+  /** The stopping point it starts from. Null until the player writes one. */
+  session: Session | null;
+  sections: RecapSection[];
+};
+
+const mostLines = 3;
+
+/** The place itself or anything inside it. A stopping point can name any level of the path. */
+function isThere(path: string | null, stoppedAt: string | null): boolean {
+  if (!path || !stoppedAt) return false;
+  const levels = path.split(pathSeparator);
+  return levels.some(
+    (name, level) =>
+      sameName(name, stoppedAt) || sameName(levels.slice(0, level + 1).join(pathSeparator), stoppedAt),
+  );
+}
+
+export function latestSession(sessions: Session[]): Session | null {
+  const newestFirst = [...sessions].sort(
+    (a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt),
+  );
+  return newestFirst[0] ?? null;
+}
+
+function howFar({ counter, steps, reminders }: Entry): string | undefined {
+  if (counter.count !== null) {
+    const next = nextReminder(reminders, counter.count);
+    return `${describeCount(counter)}${next ? `, ${next.at - counter.count} more until your reminder` : ''}`;
+  }
+  const checklist = checklistOf(steps);
+  return checklist ? describeChecklist(checklist) : undefined;
+}
+
+export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
+  const session = latestSession(sessions);
+  const { todos, discoveries, notes } = sortEntries(entries);
+  const sections: RecapSection[] = [];
+
+  const add = (id: RecapSection['id'], label: string, lines: RecapLine[]) => {
+    if (lines.length === 0) return;
+    sections.push({
+      id,
+      label,
+      lines: lines.slice(0, mostLines),
+      more: Math.max(0, lines.length - mostLines),
+    });
+  };
+  const fromSession = (id: RecapSection['id'], label: string, text: string | null) =>
+    add(
+      id,
+      label,
+      session && text
+        ? [
+            {
+              id: `${session.id}/${id}`,
+              text,
+              source: { kind: 'session', id: session.id },
+              at: session.playedAt,
+            },
+          ]
+        : [],
+    );
+  const fromEntries = (list: Entry[]) =>
+    list.map(
+      (entry): RecapLine => ({
+        id: entry.id,
+        text: entry.text,
+        ...(howFar(entry) && { count: howFar(entry) }),
+        source: { kind: 'entry', id: entry.id },
+        at: entry.createdAt,
+      }),
+    );
+
+  fromSession('stopped', 'Where you stopped', session?.place ?? null);
+  fromSession('next', 'Next', session?.nextStep ?? null);
+  fromSession('doing', 'You were doing', session?.doing ?? null);
+  add('todos', 'Still to do', fromEntries(todos));
+  const here = discoveries.filter(({ place }) => isThere(place, session?.place ?? null));
+  add('here', 'Unresolved here', fromEntries(here));
+  add(
+    'elsewhere',
+    here.length > 0 ? 'Unresolved elsewhere' : 'Unresolved',
+    fromEntries(discoveries.filter((entry) => !here.includes(entry))),
+  );
+  fromSession('accomplished', 'You got done', session?.accomplished ?? null);
+  fromSession('notes', 'You also wrote', session?.notes ?? null);
+  // Without a stopping point, the newest notes are the best reminder there is.
+  if (!session) add('notes', 'Your latest notes', fromEntries(notes));
+  return { session, sections };
+}

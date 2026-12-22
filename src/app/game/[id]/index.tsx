@@ -1,0 +1,321 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { Chip, Chips } from '@/components/chip';
+import { Choices } from '@/components/choices';
+import { Cover } from '@/components/cover';
+import { EntryList } from '@/components/entry-list';
+import { Fact } from '@/components/fact';
+import { GameBackdrop } from '@/components/game-backdrop';
+import { BackPlate, GameBanner, TimerPlate, useBannerClock } from '@/components/game-banner';
+import { LinkRow } from '@/components/link-row';
+import { GameLinks } from '@/components/links';
+import { Panel } from '@/components/panel';
+import { Panes } from '@/components/panes';
+import { PhotoList } from '@/components/photo-list';
+import { Rating } from '@/components/rating';
+import { Screen } from '@/components/screen';
+import { openRecap, SessionList, writeStop } from '@/components/session-list';
+import { useUndo } from '@/components/undo';
+import { openPeople, openPlaces } from '@/components/world-links';
+import {
+  describeCopy,
+  formats,
+  genres,
+  ownerships,
+  playStates,
+  priorities,
+  type PlayState,
+} from '@/domain/game';
+import {
+  useCollections,
+  useCopies,
+  useGame,
+  useGamePicture,
+  useJournal,
+  usePeople,
+  usePlaces,
+} from '@/state/journal-provider';
+import { wholeGame } from '@/domain/photo';
+import { space, useTheme } from '@/theme';
+import { useLayout } from '@/theme/layout';
+
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+
+const formatDay = (instant: string) =>
+  new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+export default function GameScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const journal = useJournal();
+  const { games } = journal;
+  const collections = useCollections();
+  const copies = useCopies(id);
+  const game = useGame(id);
+  const places = usePlaces(id);
+  const people = usePeople(id);
+  const offerUndo = useUndo();
+  const { twoPane } = useLayout();
+  const { statusBar } = useTheme();
+  const clock = useBannerClock();
+  const picture = useGamePicture();
+  const [pastBanner, setPastBanner] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (game === undefined || !picture) return <Screen />;
+  if (game === null) {
+    return (
+      <Screen>
+        <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
+        <Button label="Go to Library" onPress={() => router.replace('/library')} />
+      </Screen>
+    );
+  }
+
+  async function attempt(save: Promise<unknown>) {
+    setFailed(false);
+    try {
+      await save;
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  const set = (change: Parameters<typeof games.setStatus>[1]) => attempt(games.setStatus(id, change));
+
+  const changePicture = () => router.push({ pathname: '/game/[id]/picture', params: { id } });
+  const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
+  const { title } = game;
+  const remove = () =>
+    attempt(
+      games.remove(id).then(() => {
+        offerUndo(`Deleted ${title}`, () => games.restore(id));
+        goBack();
+      }),
+    );
+
+  const hasBanner = picture !== 'backdrop';
+  const details = [
+    ['Platform', game.platform],
+    ['Genre', game.genre && genres[game.genre]],
+    ['Released', game.releaseYear && String(game.releaseYear)],
+    ['Region', game.region],
+    ['Official title', game.officialTitle],
+    ['Your copy', game.ownership && ownerships[game.ownership]],
+    ['Kind of copy', game.format && formats[game.format]],
+    ['Where it is', game.store],
+    ['Added', formatDay(game.createdAt)],
+  ].filter((detail): detail is [string, string] => Boolean(detail[1]));
+
+  return (
+    <Screen
+      wide
+      banner={hasBanner && <GameBanner game={game} onBack={goBack} />}
+      backdrop={!hasBanner && <GameBackdrop game={game} />}
+      under={picture === 'both' && <GameBackdrop game={game} underBanner />}
+      onScroll={({ nativeEvent }) => setPastBanner(nativeEvent.contentOffset.y > 90)}>
+      {/* The picture is dark behind the clock, whatever the theme. */}
+      <Stack.Screen options={{ statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar }} />
+      {!hasBanner && (
+        <View style={styles.top}>
+          <BackPlate onPress={goBack} />
+          {!twoPane && <TimerPlate gameId={id} />}
+        </View>
+      )}
+      <View style={styles.top}>
+        <View style={styles.title}>
+          <AppText variant="screenTitle">{game.title}</AppText>
+          {game.archivedAt && (
+            // Muted text would be hard to read on the backdrop.
+            <AppText variant="small" tone="onBackground">
+              Archived. Hidden from Home and Library.
+            </AppText>
+          )}
+        </View>
+        {!hasBanner && twoPane && <TimerPlate gameId={id} />}
+      </View>
+      <Panes
+        first={
+          <>
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button label="Where was I?" small={twoPane} onPress={() => openRecap(id)} />
+              </View>
+              <View style={styles.action}>
+                <Button label="I'm stopping" kind="quiet" small={twoPane} onPress={() => writeStop(id)} />
+              </View>
+            </View>
+            <EntryList game={game} />
+            <Panel label="Places and characters">
+              <View>
+                <LinkRow
+                  label="Places"
+                  value={places?.length ? String(places.length) : undefined}
+                  onPress={() => openPlaces(id)}
+                />
+                <LinkRow
+                  label="Characters"
+                  value={people?.length ? String(people.length) : undefined}
+                  onPress={() => openPeople(id)}
+                />
+              </View>
+            </Panel>
+            <PhotoList gameId={id} owner={wholeGame} />
+            <GameLinks gameId={id} />
+            <SessionList gameId={id} />
+            <Rating game={game} onChange={set} />
+            <Panel label="Status">
+              {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+              <Chips accessibilityRole="radiogroup">
+                {(Object.keys(playStates) as PlayState[]).map((playState) => (
+                  <Chip
+                    key={playState}
+                    role="radio"
+                    label={playStates[playState]}
+                    selected={game.playState === playState}
+                    onPress={() => set({ playState })}
+                  />
+                ))}
+              </Chips>
+              <View style={styles.flags}>
+                <AppText variant="small">Lists</AppText>
+                <Chips>
+                  <Chip
+                    role="checkbox"
+                    label="Up next"
+                    selected={game.queuePosition !== null}
+                    onPress={() => attempt(games.setQueued(id, game.queuePosition === null))}
+                  />
+                  <Chip
+                    role="checkbox"
+                    label="Favorite"
+                    selected={game.favorite}
+                    onPress={() => set({ favorite: !game.favorite })}
+                  />
+                  <Chip
+                    role="checkbox"
+                    label="Want to play"
+                    selected={game.wantsToPlay}
+                    onPress={() => set({ wantsToPlay: !game.wantsToPlay })}
+                  />
+                  <Chip
+                    role="checkbox"
+                    label="Want to buy"
+                    selected={game.wantsToBuy}
+                    onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
+                  />
+                  <Chip
+                    role="checkbox"
+                    label="Want to replay"
+                    selected={game.wantsReplay}
+                    onPress={() => set({ wantsReplay: !game.wantsReplay })}
+                  />
+                </Chips>
+              </View>
+              <Choices
+                label="Priority"
+                options={priorities}
+                value={game.priority}
+                onChange={(priority) => set({ priority })}
+              />
+              <View style={styles.flags}>
+                <AppText variant="small">Collections</AppText>
+                <Chips>
+                  {collections?.map((collection) => {
+                    const isIn = game.collectionIds.includes(collection.id);
+                    return (
+                      <Chip
+                        key={collection.id}
+                        role="checkbox"
+                        label={collection.name}
+                        selected={isIn}
+                        onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
+                      />
+                    );
+                  })}
+                </Chips>
+                <Button
+                  label="New collection"
+                  kind="quiet"
+                  small
+                  onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
+                />
+              </View>
+            </Panel>
+          </>
+        }
+        second={
+          <>
+            <Panel label="Details">
+              <View style={styles.details}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Change the picture"
+                  onPress={changePicture}
+                  style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
+                  <Cover game={game} />
+                </Pressable>
+                <View style={styles.facts}>
+                  {details.map(([label, value]) => (
+                    <Fact key={label} label={label} value={value} />
+                  ))}
+                </View>
+              </View>
+              {copies && copies.length > 1 && (
+                <View>
+                  <AppText variant="small">Other copies</AppText>
+                  {copies.slice(1).map((copy) => (
+                    <LinkRow
+                      key={copy.id}
+                      label={describeCopy(copy) || 'Nothing written yet'}
+                      onPress={() => openCopy(copy.id)}
+                    />
+                  ))}
+                </View>
+              )}
+              <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
+              <Button label="Change picture" kind="quiet" onPress={changePicture} />
+              <Button
+                label="Edit"
+                kind="quiet"
+                accessibilityLabel={`Edit ${game.title}`}
+                onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+              />
+            </Panel>
+            <Button
+              label={game.archivedAt ? 'Bring back from archive' : 'Archive'}
+              kind="quiet"
+              onPress={() => set({ archived: !game.archivedAt })}
+            />
+            <Button
+              label="Delete game"
+              kind="quiet"
+              accessibilityHint="Moves the game and its notes to Deleted games. You can undo it."
+              onPress={remove}
+            />
+          </>
+        }
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
+  flags: { gap: space.sm },
+  details: { flexDirection: 'row', gap: space.md },
+  cover: { width: 112 },
+  facts: { flex: 1, gap: space.sm },
+});

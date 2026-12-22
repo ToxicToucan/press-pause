@@ -1,0 +1,77 @@
+import { useRef, useState, type PropsWithChildren } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { ValidationError } from '@/domain/errors';
+import { space, useTheme } from '@/theme';
+
+import { AppText } from './app-text';
+import { Screen } from './screen';
+
+/** A page for writing: Cancel at the top, and room for the keyboard. */
+export function FormScreen({
+  title,
+  onCancel,
+  children,
+}: PropsWithChildren<{ title: string; onCancel: () => void }>) {
+  const { colors } = useTheme();
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen>
+        <View style={styles.top}>
+          <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
+            <AppText tone="link">Cancel</AppText>
+          </Pressable>
+          <AppText variant="small" numberOfLines={1} style={styles.title}>
+            {title}
+          </AppText>
+        </View>
+        {children}
+      </Screen>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** Runs one save at a time and puts what went wrong into words. */
+export function useSave() {
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // State updates too late to stop a fast double tap, so a ref guards the save.
+  const busy = useRef(false);
+
+  async function run(action: () => Promise<void>) {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setProblem(null);
+    try {
+      await action();
+    } catch (error) {
+      setProblem(
+        error instanceof ValidationError
+          ? error.message
+          : "That didn't save. What you typed is still here, so you can try again.",
+      );
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
+  return { saving, problem, run, clearProblem: () => setProblem(null) };
+}
+
+export function Problem({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <AppText variant="small" tone="danger" accessibilityLiveRegion="polite">
+      {text}
+    </AppText>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  title: { flex: 1, textAlign: 'right' },
+});

@@ -1,11 +1,35 @@
+import { createBackupRepository, type BackupRepository } from './backup';
+import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
-import { createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createDraftRepository, type DraftRepository } from './drafts';
+import { createEntryRepository, type EntryRepository } from './entries';
+import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createInboxRepository, type InboxRepository } from './inbox';
+import { createLinkRepository, type LinkRepository } from './links';
 import { migrate } from './migrations';
+import { createPersonRepository, type PersonRepository } from './people';
+import { createPhotoRepository, type PhotoRepository } from './photos';
+import { createPlaceRepository, type PlaceRepository } from './places';
+import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
+import { createSearchRepository, type SearchRepository } from './search';
+import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 
 export type Journal = {
   games: GameRepository;
+  entries: EntryRepository;
+  places: PlaceRepository;
+  people: PersonRepository;
+  sessions: SessionRepository;
+  playTime: PlayTimeRepository;
+  links: LinkRepository;
+  collections: CollectionRepository;
+  inbox: InboxRepository;
+  photos: PhotoRepository;
+  search: SearchRepository;
+  drafts: DraftRepository;
   settings: SettingsRepository;
+  backup: BackupRepository;
   onChange: Database['onChange'];
   close: () => Promise<void>;
 };
@@ -21,13 +45,27 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
       PRAGMA foreign_keys = ON;
     `);
     await migrate(db);
+    await cleanUpPhotos(db);
   } catch (error) {
     await db.close().catch(() => undefined);
     throw error;
   }
+  const entries = createEntryRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
+    entries,
+    places: createPlaceRepository(db, tools),
+    people: createPersonRepository(db, tools),
+    sessions: createSessionRepository(db, tools),
+    playTime: createPlayTimeRepository(db, tools),
+    links: createLinkRepository(db, tools),
+    collections: createCollectionRepository(db, tools),
+    inbox: createInboxRepository(db, tools, entries),
+    photos: createPhotoRepository(db, tools),
+    search: createSearchRepository(db),
+    drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
+    backup: createBackupRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
     close: () => db.close(),
   };

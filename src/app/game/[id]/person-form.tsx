@@ -1,0 +1,172 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { Button } from '@/components/button';
+import { Chip, Chips } from '@/components/chip';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { Panel } from '@/components/panel';
+import { PlaceField } from '@/components/place-field';
+import { Screen } from '@/components/screen';
+import { backTo, openPeople } from '@/components/world-links';
+import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/person';
+import { placePath } from '@/domain/place';
+import { useDraft } from '@/state/drafts';
+import { useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+
+/** Other names are one line each while typing. */
+type PersonDraft = Omit<PersonDetails, 'aliases'> & { aliases: string; place: string | null };
+
+export default function PersonFormScreen() {
+  const { id, person: personId } = useLocalSearchParams<{ id: string; person?: string }>();
+  const { people: journal } = useJournal();
+  const game = useGame(id);
+  const people = usePeople(id);
+  const places = usePlaces(id);
+  const draft = useDraft<PersonDraft>(['person', id, personId].filter(Boolean).join('/'));
+  const close = () => backTo(() => openPeople(id));
+  if (!game || !people || !places || draft.saved === undefined) return <Screen />;
+
+  const person = people.find((item) => item.id === personId);
+  const { aliases, ...details } = person ?? blankPerson;
+  const start = { ...details, aliases: aliases.join('\n'), place: placePath(details.placeId, places) };
+  return (
+    <PersonForm
+      gameId={id}
+      heading={game.title}
+      isNew={!person}
+      start={{ ...start, ...draft.saved }}
+      groups={people.filter(({ kind, id: groupId }) => kind === 'group' && groupId !== personId)}
+      onDraft={draft.keep}
+      onCancel={() => {
+        void draft.clear();
+        close();
+      }}
+      onSave={async (written) => {
+        const input = { ...written, aliases: written.aliases.split('\n') };
+        await (person ? journal.edit(id, person.id, input) : journal.add(id, input));
+        await draft.clear();
+        close();
+      }}
+    />
+  );
+}
+
+type Props = {
+  gameId: string;
+  heading: string;
+  isNew: boolean;
+  start: PersonDraft;
+  groups: Person[];
+  onDraft: (draft: PersonDraft) => void;
+  onCancel: () => void;
+  onSave: (draft: PersonDraft) => Promise<void>;
+};
+
+type TextPart = 'officialName' | 'description' | 'affiliation' | 'status' | 'firstMet' | 'lastSeen' | 'notes';
+
+function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, onSave }: Props) {
+  const [draft, setDraft] = useState(start);
+  const [showMore, setShowMore] = useState(!isNew);
+  const { saving, problem, run, clearProblem } = useSave();
+  function change(part: Partial<PersonDraft>) {
+    const next = { ...draft, ...part };
+    setDraft(next);
+    clearProblem();
+    onDraft(next);
+  }
+
+  const text = (name: TextPart, label: string, placeholder: string, lines?: number) => (
+    <Field
+      label={label}
+      placeholder={placeholder}
+      autoCorrect
+      autoCapitalize="sentences"
+      lines={lines}
+      value={draft[name] ?? ''}
+      onChangeText={(value) => change({ [name]: value })}
+    />
+  );
+
+  return (
+    <FormScreen title={heading} onCancel={onCancel}>
+      <Panel main label={isNew ? 'New character' : personKinds[draft.kind]}>
+        <Chips accessibilityRole="radiogroup">
+          {(Object.keys(personKinds) as PersonKind[]).map((kind) => (
+            <Chip
+              key={kind}
+              role="radio"
+              label={personKinds[kind]}
+              selected={draft.kind === kind}
+              onPress={() => change({ kind })}
+            />
+          ))}
+        </Chips>
+        <Field
+          label="What you call them"
+          placeholder="Spider Faces"
+          autoFocus={isNew}
+          autoCapitalize="words"
+          value={draft.name}
+          onChangeText={(name) => change({ name })}
+        />
+        <Problem text={problem} />
+        <Button
+          label="Save"
+          disabled={saving || !draft.name.trim()}
+          onPress={() => run(() => onSave(draft))}
+        />
+      </Panel>
+
+      {showMore ? (
+        <Panel label="Details">
+          {text('officialName', 'Real name, once you know it', '')}
+          <Field
+            label="Other names, one per line"
+            autoCapitalize="words"
+            lines={2}
+            value={draft.aliases}
+            onChangeText={(aliases) => change({ aliases })}
+          />
+          <PlaceField
+            gameId={gameId}
+            label="Where to find them"
+            place={draft.place}
+            placeId={draft.placeId}
+            onChange={(value) => change(value)}
+          />
+          {text('status', 'Status', 'Friendly, missing, wants revenge')}
+          {text('affiliation', 'Side', 'Royal guard')}
+          {draft.kind === 'person' && groups.length > 0 && (
+            <Chips>
+              {groups.map((group) => {
+                const isIn = draft.groupIds.includes(group.id);
+                return (
+                  <Chip
+                    key={group.id}
+                    role="checkbox"
+                    label={`In ${group.name}`}
+                    selected={isIn}
+                    onPress={() =>
+                      change({
+                        groupIds: isIn
+                          ? draft.groupIds.filter((other) => other !== group.id)
+                          : [...draft.groupIds, group.id],
+                      })
+                    }
+                  />
+                );
+              })}
+            </Chips>
+          )}
+          {text('description', 'What they look like, or how to spot them', '', 3)}
+          {text('firstMet', 'First met', 'By the well, at night')}
+          {text('lastSeen', 'Last seen', '')}
+          {text('notes', 'Notes', '', 4)}
+        </Panel>
+      ) : (
+        <Button label="Add names, place and more" kind="quiet" onPress={() => setShowMore(true)} />
+      )}
+    </FormScreen>
+  );
+}

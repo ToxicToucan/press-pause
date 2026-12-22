@@ -1,16 +1,21 @@
 import { View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { G, Path, Rect } from 'react-native-svg';
 
+import type { Game } from '@/domain/game';
+import { usePhoto } from '@/state/photos';
 import { borderWidth, edges, useTheme } from '@/theme';
 
-import { coverArt, coverHeight, coverWidth, sceneFor } from './cover-art';
+import { CroppedPhoto } from './cropped-photo';
+import { coverArt, coverFor } from './cover-art';
+import { coverHeight, coverWidth } from './cover-scenes';
 
-/** Stands in for box art. Decorative, so always show the title next to it. */
-export function Cover({ gameId }: { gameId: string }) {
+/** The player's photo, or pixel art standing in for box art. Decorative, so always show the title next to it. */
+export function Cover({ game }: { game: Pick<Game, 'id' | 'genre' | 'cover'> }) {
   const theme = useTheme();
+  const photo = usePhoto(game.cover);
   const { covers, colors } = theme;
-  const scene = sceneFor(gameId);
-  const palette = covers[scene];
+  const { scene, palette: paletteName, mirrored } = coverFor(game);
+  const palette = covers[paletteName];
   const { base, layers } = coverArt(scene);
   return (
     <View
@@ -22,16 +27,22 @@ export function Cover({ gameId }: { gameId: string }) {
         ...edges(theme, 'sunken', colors.line),
         overflow: 'hidden',
       }}>
-      <Svg
-        width="100%"
-        height="100%"
-        preserveAspectRatio="xMidYMid slice"
-        viewBox={`0 0 ${coverWidth} ${coverHeight}`}>
-        <Rect width={coverWidth} height={coverHeight} fill={palette[base]} />
-        {layers.map(({ shade, path }) => (
-          <Path key={shade} d={path} fill={palette[shade]} />
-        ))}
-      </Svg>
+      {photo ? (
+        <CroppedPhoto photo={photo} />
+      ) : photo === undefined ? null : (
+        <Svg
+          width="100%"
+          height="100%"
+          preserveAspectRatio="xMidYMid slice"
+          viewBox={`0 0 ${coverWidth} ${coverHeight}`}>
+          <Rect width={coverWidth} height={coverHeight} fill={palette[base]} />
+          <G transform={mirrored ? `translate(${coverWidth} 0) scale(-1 1)` : undefined}>
+            {layers.map(({ shade, path }) => (
+              <Path key={shade} d={path} fill={palette[shade]} />
+            ))}
+          </G>
+        </Svg>
+      )}
     </View>
   );
 }

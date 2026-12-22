@@ -43,6 +43,13 @@ export const themes = {
       onTabBar: '#26221c',
       onSurfaceRaised: '#26221c',
     },
+    status: {
+      playing: { fill: '#3f8a4f', ink: '#141210' },
+      onHold: { fill: '#e3a51c', ink: '#141210' },
+      started: { fill: '#3f7d99', ink: '#ffffff' },
+      beaten: { fill: '#8a5a94', ink: '#ffffff' },
+      dropped: { fill: '#b23a24', ink: '#ffffff' },
+    },
     covers: {
       door: ['#5a2b1e', '#c9683c', '#f6d27a', '#26221c'],
       light: ['#2f5a5c', '#8fb3a2', '#f6e7b4', '#26221c'],
@@ -86,6 +93,13 @@ export const themes = {
       onHeader: '#ecdfc6',
       onTabBar: '#ecdfc6',
       onSurfaceRaised: '#ecdfc6',
+    },
+    status: {
+      playing: { fill: '#a9bb68', ink: '#141210' },
+      onHold: { fill: '#f5cf5a', ink: '#141210' },
+      started: { fill: '#7fb0b5', ink: '#141210' },
+      beaten: { fill: '#c794b8', ink: '#141210' },
+      dropped: { fill: '#e0654a', ink: '#141210' },
     },
     covers: {
       door: ['#2a1c14', '#8a4a22', '#f2a93b', '#15100c'],
@@ -131,6 +145,13 @@ export const themes = {
       onTabBar: '#d7dae0',
       onSurfaceRaised: '#d7dae0',
     },
+    status: {
+      playing: { fill: '#98c379', ink: '#141210' },
+      onHold: { fill: '#e5c07b', ink: '#141210' },
+      started: { fill: '#61afef', ink: '#141210' },
+      beaten: { fill: '#c678dd', ink: '#141210' },
+      dropped: { fill: '#e06c75', ink: '#141210' },
+    },
     covers: {
       door: ['#21252b', '#7a5a3e', '#e5c07b', '#181a1f'],
       light: ['#1f2c38', '#3f7a9c', '#e5c07b', '#171c23'],
@@ -174,6 +195,13 @@ export const themes = {
       onHeader: '#f8f8f2',
       onTabBar: '#f8f8f2',
       onSurfaceRaised: '#f8f8f2',
+    },
+    status: {
+      playing: { fill: '#50fa7b', ink: '#141210' },
+      onHold: { fill: '#f1fa8c', ink: '#141210' },
+      started: { fill: '#8be9fd', ink: '#141210' },
+      beaten: { fill: '#bd93f9', ink: '#141210' },
+      dropped: { fill: '#ff5555', ink: '#141210' },
     },
     covers: {
       door: ['#3d3551', '#8f71bd', '#ffb86c', '#191a21'],
@@ -219,6 +247,13 @@ export const themes = {
       onTabBar: '#f4eeff',
       onSurfaceRaised: '#f4eeff',
     },
+    status: {
+      playing: { fill: '#72f1b8', ink: '#141210' },
+      onHold: { fill: '#fede5d', ink: '#141210' },
+      started: { fill: '#36c9f6', ink: '#141210' },
+      beaten: { fill: '#ff7edb', ink: '#141210' },
+      dropped: { fill: '#fe4450', ink: '#141210' },
+    },
     covers: {
       door: ['#4d2b4b', '#bf60a7', '#fede5d', '#1b1423'],
       light: ['#214651', '#2eb9bb', '#fede5d', '#1b1423'],
@@ -262,6 +297,13 @@ export const themes = {
       onHeader: '#cdd6f4',
       onTabBar: '#cdd6f4',
       onSurfaceRaised: '#cdd6f4',
+    },
+    status: {
+      playing: { fill: '#a6e3a1', ink: '#11111b' },
+      onHold: { fill: '#f9e2af', ink: '#11111b' },
+      started: { fill: '#89b4fa', ink: '#11111b' },
+      beaten: { fill: '#cba6f7', ink: '#11111b' },
+      dropped: { fill: '#f38ba8', ink: '#11111b' },
     },
     covers: {
       door: ['#453534', '#b98669', '#f9e2af', '#12121c'],
@@ -307,6 +349,13 @@ export const themes = {
       onTabBar: '#c0caf5',
       onSurfaceRaised: '#c0caf5',
     },
+    status: {
+      playing: { fill: '#9ece6a', ink: '#141210' },
+      onHold: { fill: '#e0af68', ink: '#141210' },
+      started: { fill: '#7aa2f7', ink: '#141210' },
+      beaten: { fill: '#bb9af7', ink: '#141210' },
+      dropped: { fill: '#f7768e', ink: '#141210' },
+    },
     covers: {
       door: ['#453028', '#bc774e', '#e0af68', '#111117'],
       light: ['#283148', '#5d79b8', '#e0af68', '#111117'],
@@ -350,6 +399,13 @@ export const themes = {
       onHeader: '#ebdbb2',
       onTabBar: '#ebdbb2',
       onSurfaceRaised: '#ebdbb2',
+    },
+    status: {
+      playing: { fill: '#b8bb26', ink: '#141210' },
+      onHold: { fill: '#fabd2f', ink: '#141210' },
+      started: { fill: '#83a598', ink: '#141210' },
+      beaten: { fill: '#d3869b', ink: '#141210' },
+      dropped: { fill: '#fb4934', ink: '#141210' },
     },
     covers: {
       door: ['#492f19', '#bd6319', '#fabd2f', '#161819'],
@@ -395,6 +451,13 @@ export const themes = {
       onTabBar: '#eceff4',
       onSurfaceRaised: '#eceff4',
     },
+    status: {
+      playing: { fill: '#a3be8c', ink: '#141210' },
+      onHold: { fill: '#ebcb8b', ink: '#141210' },
+      started: { fill: '#81a1c1', ink: '#141210' },
+      beaten: { fill: '#b48ead', ink: '#141210' },
+      dropped: { fill: '#cf737c', ink: '#141210' },
+    },
     covers: {
       door: ['#473a3b', '#9f6b5d', '#ebcb8b', '#20242c'],
       light: ['#35404d', '#667e97', '#ebcb8b', '#20242c'],
@@ -438,6 +501,13 @@ export const themes = {
       onHeader: '#f8f8f2',
       onTabBar: '#f8f8f2',
       onSurfaceRaised: '#f8f8f2',
+    },
+    status: {
+      playing: { fill: '#a6e22e', ink: '#141210' },
+      onHold: { fill: '#e6db74', ink: '#141210' },
+      started: { fill: '#66d9ef', ink: '#141210' },
+      beaten: { fill: '#ae81ff', ink: '#141210' },
+      dropped: { fill: '#f92672', ink: '#141210' },
     },
     covers: {
       door: ['#4a3317', '#bd731c', '#e6db74', '#171715'],
@@ -483,6 +553,13 @@ export const themes = {
       onTabBar: '#e0def4',
       onSurfaceRaised: '#e0def4',
     },
+    status: {
+      playing: { fill: '#8fc1a0', ink: '#141210' },
+      onHold: { fill: '#f6c177', ink: '#141210' },
+      started: { fill: '#9ccfd8', ink: '#141210' },
+      beaten: { fill: '#c4a7e7', ink: '#141210' },
+      dropped: { fill: '#eb6f92', ink: '#141210' },
+    },
     covers: {
       door: ['#462a3b', '#b05673', '#f6c177', '#171623'],
       light: ['#343f4b', '#779ba5', '#f6c177', '#171623'],
@@ -526,6 +603,13 @@ export const themes = {
       onHeader: '#073642',
       onTabBar: '#073642',
       onSurfaceRaised: '#073642',
+    },
+    status: {
+      playing: { fill: '#859900', ink: '#141210' },
+      onHold: { fill: '#c99a00', ink: '#141210' },
+      started: { fill: '#268bd2', ink: '#141210' },
+      beaten: { fill: '#6c71c4', ink: '#ffffff' },
+      dropped: { fill: '#dc322f', ink: '#ffffff' },
     },
     covers: {
       door: ['#43443e', '#9a4824', '#eec552', '#1d4249'],
@@ -571,6 +655,13 @@ export const themes = {
       onTabBar: '#000000',
       onSurfaceRaised: '#000000',
     },
+    status: {
+      playing: { fill: '#00ff00', ink: '#000000' },
+      onHold: { fill: '#ffff00', ink: '#000000' },
+      started: { fill: '#00ffff', ink: '#000000' },
+      beaten: { fill: '#ff80ff', ink: '#000000' },
+      dropped: { fill: '#ff5050', ink: '#000000' },
+    },
     covers: {
       door: ['#400000', '#c05000', '#ffff00', '#000000'],
       light: ['#000080', '#008080', '#ffff80', '#000000'],
@@ -614,6 +705,13 @@ export const themes = {
       onHeader: '#000000',
       onTabBar: '#000000',
       onSurfaceRaised: '#000000',
+    },
+    status: {
+      playing: { fill: '#000000', ink: '#ffffff' },
+      onHold: { fill: '#000000', ink: '#ffffff' },
+      started: { fill: '#000000', ink: '#ffffff' },
+      beaten: { fill: '#000000', ink: '#ffffff' },
+      dropped: { fill: '#000000', ink: '#ffffff' },
     },
     covers: {
       door: ['#000000', '#ffffff', '#ffffff', '#000000'],
@@ -659,6 +757,13 @@ export const themes = {
       onTabBar: '#ffffff',
       onSurfaceRaised: '#ffffff',
     },
+    status: {
+      playing: { fill: '#00e070', ink: '#000022' },
+      onHold: { fill: '#ffdd33', ink: '#000022' },
+      started: { fill: '#66ccff', ink: '#000022' },
+      beaten: { fill: '#ff99dd', ink: '#000022' },
+      dropped: { fill: '#ff6655', ink: '#000022' },
+    },
     covers: {
       door: ['#00264d', '#0055aa', '#ff8800', '#000022'],
       light: ['#00264d', '#3f86cc', '#ffffff', '#000022'],
@@ -702,6 +807,13 @@ export const themes = {
       onHeader: '#9af5ad',
       onTabBar: '#9af5ad',
       onSurfaceRaised: '#9af5ad',
+    },
+    status: {
+      playing: { fill: '#5dff84', ink: '#08110a' },
+      onHold: { fill: '#3fc163', ink: '#08110a' },
+      started: { fill: '#2f9a4c', ink: '#08110a' },
+      beaten: { fill: '#b8ffca', ink: '#08110a' },
+      dropped: { fill: '#2a7a40', ink: '#ffffff' },
     },
     covers: {
       door: ['#0a2a12', '#2f9a4a', '#a6ffba', '#050b06'],

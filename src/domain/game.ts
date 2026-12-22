@@ -1,12 +1,107 @@
 import { ValidationError } from './errors';
 
-export type Game = {
-  id: string;
-  title: string;
-  /** UTC instant, ISO 8601. */
-  createdAt: string;
-  updatedAt: string;
+/** Saved values. Labels can change, these can't. */
+export const playStates = {
+  notStarted: "Haven't started",
+  started: 'Started',
+  playing: 'Playing',
+  onHold: 'On hold',
+  beaten: 'Beaten',
+  dropped: 'Dropped',
+} as const;
+export type PlayState = keyof typeof playStates;
+
+export const genres = {
+  action: 'Action',
+  adventure: 'Adventure',
+  fighting: 'Fighting',
+  horror: 'Horror',
+  mystery: 'Mystery',
+  platformer: 'Platformer',
+  puzzle: 'Puzzle',
+  racing: 'Racing',
+  rpg: 'RPG',
+  scifi: 'Sci-fi',
+  shooter: 'Shooter',
+  simulation: 'Simulation',
+  sports: 'Sports',
+  strategy: 'Strategy',
+} as const;
+export type Genre = keyof typeof genres;
+
+export const ownerships = {
+  owned: 'Own it',
+  borrowed: 'Borrowed',
+  subscription: 'Subscription',
+  formerlyOwned: 'Used to own it',
+} as const;
+export type Ownership = keyof typeof ownerships;
+
+export const formats = { physical: 'Physical', digital: 'Digital' } as const;
+export type Format = keyof typeof formats;
+
+export const priorities = { high: 'High', medium: 'Medium', low: 'Low' } as const;
+export type Priority = keyof typeof priorities;
+
+/** One way the player has a game. A game shows its first copy, and can have more. */
+export type CopyDetails = {
+  platform: string | null;
+  region: string | null;
+  releaseYear: number | null;
+  ownership: Ownership | null;
+  format: Format | null;
+  /** Where it is, such as a store, a service or a shelf. */
+  store: string | null;
 };
+export type Copy = CopyDetails & { id: string };
+
+/** What a player can write about a game. Only the title is needed. */
+export type GameDetails = CopyDetails & {
+  title: string;
+  officialTitle: string | null;
+  genre: Genre | null;
+};
+
+/** Where a game stands. Every one of these is independent of the others. */
+export type GameStatus = {
+  playState: PlayState;
+  wantsToPlay: boolean;
+  wantsToBuy: boolean;
+  favorite: boolean;
+  /** Percentages from 0 to 100 with one decimal. Null means the player hasn't said. */
+  story: number | null;
+  overall: number | null;
+  /** 0.5 to 5 in halves. */
+  stars: number | null;
+  review: string | null;
+  priority: Priority | null;
+  wantsReplay: boolean;
+  /** Keeps percentages out of sight everywhere except the page that edits them. */
+  hidesProgress: boolean;
+  /** A day such as 2026-12-24. */
+  finishedOn: string | null;
+};
+
+export type Game = GameDetails &
+  GameStatus & {
+    id: string;
+    /** The picture the player picked. Without one, the app chooses. */
+    cover: string | null;
+    /** A photo of its own for the banner. Without one, the banner follows the cover. */
+    banner: string | null;
+    /** Its place in Up Next, lowest first. Null when it isn't in there. */
+    queuePosition: number | null;
+    collectionIds: string[];
+    /** Which game this is in the lookup, such as igdb:1234. */
+    lookupId: string | null;
+    /** Everything timed or written down. A timer that is still on counts once it is paused. */
+    playMinutes: number;
+    lastPlayedAt: string | null;
+    /** UTC instants, ISO 8601. */
+    archivedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
 
 export type Playthrough = {
   id: string;
@@ -16,14 +111,84 @@ export type Playthrough = {
 };
 
 export const maxTitleLength = 200;
+export const maxDetailLength = 60;
+const maxReviewLength = 20_000;
+
+/** Counts characters the way a person would, so emoji are not counted twice. */
+const lengthOf = (text: string) => Array.from(text).length;
 
 /** Trims the ends and otherwise keeps the title exactly as the player typed it. */
 export function parseGameTitle(input: string): string {
   const title = input.trim();
   if (!title) throw new ValidationError('Type a title first.');
-  // Count characters the way a person would, so emoji are not counted twice.
-  if (Array.from(title).length > maxTitleLength) {
+  if (lengthOf(title) > maxTitleLength) {
     throw new ValidationError(`Keep the title under ${maxTitleLength} characters.`);
   }
   return title;
+}
+
+function parseOptional(input: string | null | undefined, name: string, limit: number): string | null {
+  const text = input?.trim() ?? '';
+  if (lengthOf(text) > limit) throw new ValidationError(`Keep the ${name} under ${limit} characters.`);
+  return text || null;
+}
+
+export function parseReleaseYear(input: string): number | null {
+  const text = input.trim();
+  if (!text) return null;
+  const year = Number(text);
+  if (!/^\d{4}$/.test(text) || year < 1950 || year > 2100) {
+    throw new ValidationError('Type the release year as four digits, such as 2004.');
+  }
+  return year;
+}
+
+/** Accepts "47.3", "47,3" and "47.3%". Empty means unknown, which is not the same as 0. */
+export function parsePercent(typed: string): number | null {
+  const text = typed.normalize('NFKC').trim().replace(/\s*%$/, '').replace(',', '.');
+  if (!text) return null;
+  const value = Number(text);
+  if (!/^\d{1,3}(\.\d)?$/.test(text) || value > 100) {
+    throw new ValidationError('Write a number from 0 to 100, such as 47 or 47.3.');
+  }
+  return value;
+}
+
+export const parseReview = (typed: string) => parseOptional(typed, 'review', maxReviewLength);
+
+export const describeStars = (stars: number) => `${stars} ${stars === 1 ? 'star' : 'stars'}`;
+
+/** Takes a day such as 2026-12-24. Empty means the player hasn't said. */
+export function parseDay(typed: string): string | null {
+  const text = typed.normalize('NFKC').trim();
+  if (!text) return null;
+  const [, year, month, day] = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text) ?? [];
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (Number(year) < 1950 || date.getUTCDate() !== Number(day)) {
+    throw new ValidationError('Write the day as year-month-day, such as 2026-12-24.');
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+export const parseCopy = (input: Partial<CopyDetails>): CopyDetails => ({
+  platform: parseOptional(input.platform, 'platform', maxDetailLength),
+  region: parseOptional(input.region, 'region', maxDetailLength),
+  releaseYear: input.releaseYear ?? null,
+  ownership: input.ownership ?? null,
+  format: input.format ?? null,
+  store: parseOptional(input.store, 'store', maxDetailLength),
+});
+
+export const describeCopy = ({ platform, region, releaseYear, ownership, format, store }: CopyDetails) =>
+  [platform, format && formats[format], store, ownership && ownerships[ownership], region, releaseYear]
+    .filter(Boolean)
+    .join(' · ');
+
+export function parseGameDetails(input: Partial<GameDetails> & { title: string }): GameDetails {
+  return {
+    title: parseGameTitle(input.title),
+    officialTitle: parseOptional(input.officialTitle, 'official title', maxTitleLength),
+    ...parseCopy(input),
+    genre: input.genre ?? null,
+  };
 }

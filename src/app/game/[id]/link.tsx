@@ -1,0 +1,193 @@
+import { getStringAsync } from 'expo-clipboard';
+import { router, useLocalSearchParams } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
+import { Choices } from '@/components/choices';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import type { LinkParams } from '@/components/links';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
+import { backTo } from '@/components/world-links';
+import { describeStart, linkKinds, parseLink, parseUrl, webSearch, type LinkKind } from '@/domain/link';
+import { useDraft } from '@/state/drafts';
+import { useGame, useJournal, useLinks } from '@/state/journal-provider';
+
+type Draft = {
+  kind: LinkKind;
+  url: string;
+  label: string;
+  language: string;
+  start: string;
+  isMain: boolean;
+};
+
+export default function LinkScreen() {
+  const { id, link: linkId, person, place, entry } = useLocalSearchParams<LinkParams>();
+  const journal = useJournal();
+  const game = useGame(id);
+  const links = useLinks(id);
+  const offerUndo = useUndo();
+  const draft = useDraft<Draft>(['link', id, linkId, person, place, entry].filter(Boolean).join('/'));
+  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  if (!game || !links || draft.saved === undefined) return <Screen />;
+
+  const link = links.find((item) => item.id === linkId);
+  const isAbout = Boolean(person || place || entry);
+  const start: Draft = {
+    kind: link?.kind ?? 'wiki',
+    url: link?.url ?? '',
+    label: link?.label ?? '',
+    language: link?.language ?? '',
+    start: link?.start ? describeStart(link.start) : '',
+    isMain: link ? link.isMain : !isAbout && !links.some(({ isMain }) => isMain),
+  };
+  return (
+    <LinkForm
+      key={linkId}
+      title={game.title}
+      start={draft.saved ?? start}
+      search={isAbout || link ? null : `${game.title} wiki`}
+      canBeMain={!isAbout && !link?.personId && !link?.placeId && !link?.entryId}
+      onDraft={draft.keep}
+      onCancel={() => {
+        void draft.clear();
+        close();
+      }}
+      onSave={async (written) => {
+        const details = parseLink(written);
+        const isMain = written.isMain && details.kind === 'wiki';
+        if (link) await journal.links.edit(id, link.id, details, isMain);
+        else {
+          const owner = { personId: person ?? null, placeId: place ?? null, entryId: entry ?? null };
+          await journal.links.add(id, details, owner, isMain);
+        }
+        await draft.clear();
+        close();
+      }}
+      onDelete={
+        link &&
+        (async () => {
+          await journal.links.remove(link.id);
+          await draft.clear();
+          offerUndo('Deleted the link', () => journal.links.restore(link.id));
+          close();
+        })
+      }
+    />
+  );
+}
+
+type Props = {
+  title: string;
+  start: Draft;
+  /** What to search the web for, when there is no page yet. */
+  search: string | null;
+  canBeMain: boolean;
+  onDraft: (draft: Draft) => void;
+  onCancel: () => void;
+  onSave: (draft: Draft) => Promise<void>;
+  onDelete?: () => Promise<void>;
+};
+
+function LinkForm({ title, start, search, canBeMain, onDraft, onCancel, onSave, onDelete }: Props) {
+  const [draft, setDraft] = useState(start);
+  const { saving, problem, run, clearProblem } = useSave();
+  function change(part: Partial<Draft>) {
+    const next = { ...draft, ...part };
+    setDraft(next);
+    clearProblem();
+    onDraft(next);
+  }
+  return (
+    <FormScreen title={title} onCancel={onCancel}>
+      <Panel main label={onDelete ? 'Link' : canBeMain && draft.isMain ? 'Find wiki' : 'New link'}>
+        {search && (
+          <>
+            <Button
+              label="Search the web"
+              onPress={() => run(async () => void (await openBrowserAsync(webSearch(search))))}
+            />
+            <AppText variant="small">
+              Open the wiki you like, tap Share, then Copy. Come back and paste the link here.
+            </AppText>
+          </>
+        )}
+        <Field
+          label="Link"
+          placeholder="https://"
+          keyboardType="url"
+          textContentType="URL"
+          autoCapitalize="none"
+          value={draft.url}
+          onChangeText={(url) => change({ url })}
+        />
+        <Button
+          label="Paste link"
+          kind="quiet"
+          disabled={saving}
+          onPress={() =>
+            run(async () => {
+              change({ url: parseUrl(await getStringAsync()) });
+            })
+          }
+        />
+        <Problem text={problem} />
+        <Button
+          label="Save"
+          disabled={saving || !draft.url.trim()}
+          onPress={() => run(() => onSave(draft))}
+        />
+      </Panel>
+      <Panel label="Details">
+        <Choices
+          label="What it is"
+          options={linkKinds}
+          value={draft.kind}
+          onChange={(kind) => change({ kind: kind ?? 'wiki' })}
+        />
+        <Field
+          label="Name, if the site's own name isn't enough"
+          autoCapitalize="sentences"
+          value={draft.label}
+          onChangeText={(label) => change({ label })}
+        />
+        <Field
+          label="Language"
+          placeholder="English, Japanese"
+          autoCapitalize="words"
+          value={draft.language}
+          onChangeText={(language) => change({ language })}
+        />
+        {draft.kind === 'video' && (
+          <Field
+            label="Start at"
+            placeholder="12:34"
+            keyboardType="numbers-and-punctuation"
+            value={draft.start}
+            onChangeText={(startAt) => change({ start: startAt })}
+          />
+        )}
+        {draft.kind === 'wiki' && canBeMain && (
+          <>
+            <Chip
+              role="checkbox"
+              label="Main wiki"
+              selected={draft.isMain}
+              onPress={() => change({ isMain: !draft.isMain })}
+            />
+            <AppText variant="small">Characters and places get looked up in the main wiki.</AppText>
+          </>
+        )}
+      </Panel>
+      {onDelete && (
+        <Button label="Delete link" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />
+      )}
+    </FormScreen>
+  );
+}

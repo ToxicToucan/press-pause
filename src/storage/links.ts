@@ -1,0 +1,129 @@
+import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/link';
+
+import type { Database, Sql } from './database';
+import type { RecordTools } from './games';
+
+type LinkRow = {
+  id: string;
+  game_id: string;
+  person_id: string | null;
+  place_id: string | null;
+  entry_id: string | null;
+  kind: string;
+  url: string;
+  label: string | null;
+  language: string | null;
+  start: number | null;
+  is_main: number;
+};
+
+const toLink = (row: LinkRow): Link => ({
+  id: row.id,
+  gameId: row.game_id,
+  personId: row.person_id,
+  placeId: row.place_id,
+  entryId: row.entry_id,
+  kind: row.kind as LinkKind,
+  url: row.url,
+  label: row.label,
+  language: row.language,
+  start: row.start,
+  isMain: row.is_main === 1,
+});
+
+export function createLinkRepository(db: Database, { now, newId }: RecordTools) {
+  /** One main wiki per game, so the one before steps down. */
+  async function setMain(sql: Sql, gameId: string, id: string, isMain: boolean) {
+    const at = now().toISOString();
+    await sql.run(
+      `UPDATE links SET is_main = 0, updated_at = ?, version = version + 1
+       WHERE game_id = ? AND is_main = 1 AND (? = 1 OR id = ?)`,
+      at,
+      gameId,
+      Number(isMain),
+      id,
+    );
+    if (isMain) await sql.run('UPDATE links SET is_main = 1, updated_at = ? WHERE id = ?', at, id);
+  }
+
+  return {
+    /** The main wiki first, then in the order they were added. */
+    list: (gameId: string): Promise<Link[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<LinkRow>(
+          `SELECT * FROM links WHERE game_id = ? AND deleted_at IS NULL
+           ORDER BY is_main DESC, created_at, id`,
+          gameId,
+        );
+        return rows.map(toLink);
+      }),
+
+    add: (gameId: string, details: LinkDetails, owner: LinkOwner, isMain: boolean): Promise<string> =>
+      db.transaction(async (sql) => {
+        const id = newId();
+        const at = now().toISOString();
+        await sql.run(
+          `INSERT INTO links (id, game_id, person_id, place_id, entry_id, kind, url, label, language, start,
+             created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          id,
+          gameId,
+          owner.personId,
+          owner.placeId,
+          owner.entryId,
+          details.kind,
+          details.url,
+          details.label,
+          details.language,
+          details.start,
+          at,
+          at,
+        );
+        if (isMain) await setMain(sql, gameId, id, true);
+        return id;
+      }),
+
+    edit: (gameId: string, id: string, details: LinkDetails, isMain: boolean): Promise<void> =>
+      db.transaction(async (sql) => {
+        await sql.run(
+          `UPDATE links SET kind = ?, url = ?, label = ?, language = ?, start = ?, updated_at = ?,
+             version = version + 1 WHERE id = ?`,
+          details.kind,
+          details.url,
+          details.label,
+          details.language,
+          details.start,
+          now().toISOString(),
+          id,
+        );
+        await setMain(sql, gameId, id, isMain);
+      }),
+
+    remove: (id: string): Promise<void> =>
+      db.transaction((sql) => {
+        const at = now().toISOString();
+        return sql.run(
+          'UPDATE links SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          at,
+          at,
+          id,
+        );
+      }),
+
+    /** Undoes `remove`. It is only the main wiki again if no other took its place. */
+    restore: (id: string): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          `UPDATE links SET deleted_at = NULL, updated_at = ?1, version = version + 1,
+             is_main = is_main AND NOT EXISTS (
+               SELECT 1 FROM links AS other WHERE other.game_id = links.game_id AND other.is_main = 1
+                 AND other.deleted_at IS NULL AND other.id <> links.id
+             )
+           WHERE id = ?2`,
+          now().toISOString(),
+          id,
+        ),
+      ),
+  };
+}
+
+export type LinkRepository = ReturnType<typeof createLinkRepository>;

@@ -1,0 +1,183 @@
+import { ValidationError } from '@/domain/errors';
+import {
+  findPlaces,
+  isInside,
+  parsePlaceName,
+  parsePlacePath,
+  placeChain,
+  placePath,
+  sameName,
+  type Place,
+  type PlaceDetails,
+} from '@/domain/place';
+
+import type { Database, Sql } from './database';
+import { ensurePlaythrough, type RecordTools } from './games';
+
+type PlaceRow = {
+  id: string;
+  game_id: string;
+  name: string;
+  parent_id: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+const toPlace = (row: PlaceRow): Place => ({
+  id: row.id,
+  gameId: row.game_id,
+  name: row.name,
+  parentId: row.parent_id,
+  notes: row.notes,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+/** The places of the current playthrough. */
+export async function readPlaces(sql: Sql, gameId: string): Promise<Place[]> {
+  const rows = await sql.all<PlaceRow>(
+    `SELECT places.* FROM places
+     JOIN games ON games.id = places.game_id AND games.deleted_at IS NULL
+     JOIN playthroughs ON playthroughs.id = places.playthrough_id AND playthroughs.is_current = 1
+     WHERE places.deleted_at IS NULL AND places.game_id = ? ORDER BY places.created_at, places.id`,
+    gameId,
+  );
+  return rows.map(toPlace);
+}
+
+async function insertPlace(
+  sql: Sql,
+  { now, newId }: RecordTools,
+  owner: { gameId: string; playthroughId: string },
+  { name, parentId, notes }: PlaceDetails,
+): Promise<string> {
+  const id = newId();
+  const at = now().toISOString();
+  await sql.run(
+    `INSERT INTO places (id, game_id, playthrough_id, name, parent_id, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    owner.gameId,
+    owner.playthroughId,
+    name,
+    parentId,
+    notes,
+    at,
+    at,
+  );
+  return id;
+}
+
+/**
+ * The place a form means: the one picked from the list, or the one typed, which
+ * is made if it is new.
+ */
+export async function resolvePlace(
+  sql: Sql,
+  tools: RecordTools,
+  owner: { gameId: string; playthroughId: string },
+  picked: { placeId: string | null; place: string | null },
+): Promise<string | null> {
+  const places = await readPlaces(sql, owner.gameId);
+  if (picked.placeId) {
+    if (!places.some(({ id }) => id === picked.placeId)) {
+      throw new ValidationError('That place is no longer here. Pick another one.');
+    }
+    return picked.placeId;
+  }
+  const names = parsePlacePath(picked.place ?? '');
+  if (names.length === 0) return null;
+
+  // Start from the most of the path that already exists.
+  for (let known = names.length; known >= 0; known--) {
+    let parentId: string | null = null;
+    if (known > 0) {
+      const found = findPlaces(names.slice(0, known), places);
+      const exact = found.filter(({ id }) => placeChain(id, places).length === known);
+      const [match] = exact.length === 1 ? exact : found;
+      if (!match) continue;
+      if (found.length > 1 && exact.length !== 1) {
+        throw new ValidationError(
+          `There's more than one ${match.name}: ${found.map(({ id }) => placePath(id, places)).join(', ')}. Pick one from the list.`,
+        );
+      }
+      parentId = match.id;
+    }
+    for (const name of names.slice(known)) {
+      parentId = await insertPlace(sql, tools, owner, { name, parentId, notes: null });
+    }
+    return parentId;
+  }
+  return null;
+}
+
+export function createPlaceRepository(db: Database, tools: RecordTools) {
+  const { now } = tools;
+
+  async function check(
+    sql: Sql,
+    gameId: string,
+    input: PlaceDetails,
+    self: string | null,
+  ): Promise<PlaceDetails> {
+    const details = { ...input, name: parsePlaceName(input.name), notes: input.notes?.trim() || null };
+    const places = await readPlaces(sql, gameId);
+    const { parentId } = details;
+    if (parentId && !places.some(({ id }) => id === parentId)) {
+      throw new ValidationError('The place it is in is no longer here.');
+    }
+    if (self && parentId && isInside(parentId, self, places)) {
+      throw new ValidationError('A place can’t be inside itself.');
+    }
+    const twin = places.find(
+      (place) => place.id !== self && place.parentId === parentId && sameName(place.name, details.name),
+    );
+    if (twin) throw new ValidationError(`There's already a ${twin.name} here.`);
+    return details;
+  }
+
+  const setDeleted = (id: string, deleted: boolean): Promise<void> =>
+    db.transaction(async (sql) => {
+      const at = now().toISOString();
+      await sql.run(
+        'UPDATE places SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        deleted ? at : null,
+        at,
+        id,
+      );
+    });
+
+  return {
+    list: (gameId: string): Promise<Place[]> => db.read((sql) => readPlaces(sql, gameId)),
+
+    add: (gameId: string, input: PlaceDetails): Promise<string> =>
+      db.transaction(async (sql) => {
+        const playthrough = await ensurePlaythrough(sql, gameId, tools);
+        const details = await check(sql, gameId, input, null);
+        return insertPlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
+      }),
+
+    /** Everything linked to it follows, because links use the id. */
+    edit: (gameId: string, id: string, input: PlaceDetails): Promise<void> =>
+      db.transaction(async (sql) => {
+        const details = await check(sql, gameId, input, id);
+        await sql.run(
+          `UPDATE places SET name = ?, parent_id = ?, notes = ?, updated_at = ?, version = version + 1
+           WHERE id = ? AND game_id = ?`,
+          details.name,
+          details.parentId,
+          details.notes,
+          now().toISOString(),
+          id,
+          gameId,
+        );
+      }),
+
+    /** What was written there stays, without a place, until it is restored. */
+    remove: (id: string) => setDeleted(id, true),
+    restore: (id: string) => setDeleted(id, false),
+  };
+}
+
+export type PlaceRepository = ReturnType<typeof createPlaceRepository>;
