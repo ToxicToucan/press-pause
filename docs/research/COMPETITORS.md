@@ -49,6 +49,36 @@ A living document. Add to it before building any feature that another app alread
 | NextSave | Routes toward 100% that other people can copy and change | M5-57 |
 | Pause Menu | Social features, which are a low priority for us | None planned |
 
+## How others find covers and wikis
+
+Checked on 22 December 2026 from websites, documentation and a few test searches. Nobody installed or used these apps. No code was copied. Bears on M1-22, M2-28, M4-44 and M4-45.
+
+| Who | Where covers and game info come from |
+|---|---|
+| [Checkpoint](https://apps.apple.com/us/app/checkpoint-game-progress-log/id6766421117), $1.99 | IGDB, named in its version 1.9 notes |
+| [Checkpointr](https://checkpointr.com/help) | IGDB for game data. Covers not stated |
+| [LastSave](https://lastsave.app/) | IGDB for details and covers |
+| [Playlogged](https://apps.apple.com/us/app/playlogged/id6760157713), free | IGDB |
+| [GameTrack](https://apps.apple.com/app/id1136800740), subscription | Version notes mention IGDB and SteamGridDB |
+| [Questbook](https://apps.apple.com/us/app/questbook-game-guides/id6824543551) | No lookup. The player saves wiki pages, and the app returns to the same spot |
+| [Gamepanion](https://docs.gamepanion.app/adr/0002-on-demand-lookups-not-crawling/) | An early decision, since replaced, fetched one wiki page on request and kept facts plus a link |
+| QuestBuddy, Save Slot, NextSave, Pause Menu | The pages we read do not say where covers come from |
+
+**Wikis by name has been done.** [Link Utilities](https://knarzwerk.de/en/playnite-extensions/link-utilities/) for Playnite tries the exact game name on about 40 sites and saves the pages that exist. Its author turns off automatic Wikipedia links because of [false matches](https://knarzwerk.de/en/playnite-extensions/link-utilities/supported-websites-for-add-search-function/). [Indie Wiki Buddy](https://getindie.wiki/) publishes a list of 879 mappings from big wiki hosts to independent wikis. We could not confirm the license of that list.
+
+### What a paid app can use
+
+| Source | Finding |
+|---|---|
+| IGDB | Free commercial partnership needed. Its [API schema](https://api.igdb.com/v4/igdbapi.proto) also has Wikia (Fandom), Wikipedia and official site link types, so one lookup may return both cover and wiki. How many games have a wiki link is untested |
+| Steam store | No key needed, but the [Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/) allows personal, non-commercial use. In 10 test searches it missed Symphony of the Night, Ocarina of Time, Mother 3 and Bloodborne |
+| SteamGridDB | Another project [quotes its terms](https://github.com/botchris/game-vault/pull/23) as personal, non-commercial and no automated use. We did not read the terms ourselves |
+| Fandom | [Text is usually reusable with credit](https://support.fandom.com/hc/en-us/articles/360035075654-I-want-to-reuse-text-or-images-from-a-Fandom-wiki). Fandom cannot license the images. Its Terms of Use would not load, so its rules on automated access are unread |
+| wiki.gg | [Use the API, not scraping](https://support.wiki.gg/wiki/Automation_policy). The Terraria wiki's license is non-commercial, so check each wiki |
+| Wikidata and Wikipedia | Untested. Our cloud machine was rate limited |
+
+Opening a wiki in the browser copies nothing, so it avoids the text and image license questions.
+
 ## Naming watch
 
 Pause Menu is a gaming app that uses **"Press pause. Find your people."** as its App Store subtitle. It is close enough to matter in the naming review (M2-33). LastSave is no longer a naming problem now that the app is called Press Pause.
