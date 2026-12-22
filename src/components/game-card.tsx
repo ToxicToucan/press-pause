@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
-import { playStates, type Game } from '@/domain/game';
+import { describeStars, playStates, type Game } from '@/domain/game';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
@@ -62,12 +62,20 @@ export function GameCard({ game, compact, titleLines, shared, onMenu }: Props) {
 /** One line of the list view, for finding a game by name. */
 export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
   const styles = useStyles(makeStyles);
+  const about = [
+    game.favorite && 'Favorite',
+    describeGame(game),
+    game.overall !== null && `${game.overall}%`,
+    game.stars !== null && describeStars(game.stars),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <InsideWindow value={true}>
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${game.title}, ${describeGame(game)}${game.favorite ? ', favorite' : ''}`}
+          accessibilityLabel={`${game.title}, ${about}`}
           accessibilityHint="Opens this game"
           onPress={() => openGame(game.id)}
           onLongPress={onMenu}
@@ -76,7 +84,7 @@ export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
             {game.title}
           </AppText>
           <AppText variant="small" numberOfLines={1}>
-            {[game.favorite && 'Favorite', describeGame(game)].filter(Boolean).join(' · ')}
+            {about}
           </AppText>
         </Pressable>
         <Pressable

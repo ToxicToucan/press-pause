@@ -138,5 +138,13 @@ const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
 
 export const useLibraryView = () => useJournalQuery(savedLibraryView);
 
+const sampleGame = async (journal: Journal) => {
+  const id = await journal.settings.get('sampleGame');
+  return id ? journal.games.find(id) : null;
+};
+
+/** The made-up game from the More page, while it is in the library. */
+export const useSampleGame = () => useJournalQuery(sampleGame);
+
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));

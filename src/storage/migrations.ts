@@ -232,6 +232,12 @@ export const migrations: readonly string[] = [
   ALTER TABLE entries ADD COLUMN auto_finish INTEGER NOT NULL DEFAULT 0 CHECK (auto_finish IN (0, 1));
   ALTER TABLE entries ADD COLUMN finished_itself INTEGER NOT NULL DEFAULT 0 CHECK (finished_itself IN (0, 1));
   CREATE INDEX entries_by_place ON entries (place_id);
+
+  -- Percentages in tenths, so 47.3% is 473. Stars in halves, so 4.5 is 9.
+  ALTER TABLE library_entries ADD COLUMN story INTEGER CHECK (story BETWEEN 0 AND 1000);
+  ALTER TABLE library_entries ADD COLUMN overall INTEGER CHECK (overall BETWEEN 0 AND 1000);
+  ALTER TABLE library_entries ADD COLUMN stars INTEGER CHECK (stars BETWEEN 1 AND 10);
+  ALTER TABLE library_entries ADD COLUMN review TEXT;
   ${placesFromText}
   `,
 ];

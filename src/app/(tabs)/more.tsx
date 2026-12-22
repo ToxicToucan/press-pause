@@ -1,19 +1,53 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
-import { useDeletedGames, useGames, useSavedTheme } from '@/state/journal-provider';
+import {
+  useDeletedGames,
+  useGames,
+  useJournal,
+  useSampleGame,
+  useSavedTheme,
+} from '@/state/journal-provider';
 import { latestSchemaVersion } from '@/storage/migrations';
+import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
 
 export default function MoreScreen() {
   const games = useGames();
   const deleted = useDeletedGames();
   const choice = useSavedTheme();
+  const sample = useSampleGame();
+  const journal = useJournal();
+  const offerUndo = useUndo();
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function changeSample() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (sample) {
+        await journal.games.remove(sample.id);
+        offerUndo('Removed the sample game', () => journal.games.restore(sample.id));
+      } else {
+        openGame(await addSampleGame(journal));
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Screen>
       <AppText variant="screenTitle">More</AppText>
@@ -54,6 +88,23 @@ export default function MoreScreen() {
           Deleting the app deletes your journal too, so save a backup file now and then.
         </AppText>
       </Panel>
+
+      {sample !== undefined && (
+        <Panel label="Try it out">
+          <AppText variant="small">
+            {sample
+              ? 'Your own games stay as they are when you remove it.'
+              : 'A made-up game with notes, places and characters in it, to look around in.'}
+          </AppText>
+          {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+          <Button
+            label={sample ? 'Remove the sample game' : 'Add a sample game'}
+            kind="quiet"
+            disabled={busy}
+            onPress={changeSample}
+          />
+        </Panel>
+      )}
 
       <Panel label="About">
         <Row label={appInfo.name} value={appInfo.version} />

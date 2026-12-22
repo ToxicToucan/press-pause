@@ -1,3 +1,4 @@
+import { describeCount } from './counter';
 import { sortEntries, type Entry } from './entry';
 import { pathSeparator, sameName } from './place';
 import type { Session } from './session';
@@ -10,6 +11,8 @@ export type RecapLine = {
   /** Stays the same for the same record, so it can be read aloud and linked later. */
   id: string;
   text: string;
+  /** How far a counted to-do is, such as "17/20 spiders". */
+  count?: string;
   source: { kind: 'session' | 'entry'; id: string };
   /** When the player wrote it. */
   at: string;
@@ -82,6 +85,7 @@ export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
       (entry): RecapLine => ({
         id: entry.id,
         text: entry.text,
+        ...(entry.counter.count !== null && { count: describeCount(entry.counter) }),
         source: { kind: 'entry', id: entry.id },
         at: entry.createdAt,
       }),

@@ -33,10 +33,17 @@ type GameRow = {
   wants_to_play: number;
   wants_to_buy: number;
   favorite: number;
+  story: number | null;
+  overall: number | null;
+  stars: number | null;
+  review: string | null;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
 };
+
+const divide = (value: number | null, by: number) => (value === null ? null : value / by);
+const multiply = (value: number | null, by: number) => (value === null ? null : Math.round(value * by));
 
 const toGame = (row: GameRow): Game => ({
   id: row.id,
@@ -52,6 +59,10 @@ const toGame = (row: GameRow): Game => ({
   wantsToPlay: row.wants_to_play === 1,
   wantsToBuy: row.wants_to_buy === 1,
   favorite: row.favorite === 1,
+  story: divide(row.story, 10),
+  overall: divide(row.overall, 10),
+  stars: divide(row.stars, 2),
+  review: row.review,
   archivedAt: row.archived_at,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
@@ -66,7 +77,8 @@ const selectGames = `
   SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
-    entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at
+    entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
+    entries.story, entries.overall, entries.stars, entries.review
   FROM games
   JOIN library_entries AS entries ON entries.game_id = games.id
   LEFT JOIN editions ON editions.id = ${firstEdition}
@@ -221,12 +233,16 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
         await sql.run(
           `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
-             archived_at = ?, updated_at = ?, version = version + 1
+             story = ?, overall = ?, stars = ?, review = ?, archived_at = ?, updated_at = ?, version = version + 1
            WHERE game_id = ?`,
           next.playState,
           Number(next.wantsToPlay),
           Number(next.wantsToBuy),
           Number(next.favorite),
+          multiply(next.story, 10),
+          multiply(next.overall, 10),
+          multiply(next.stars, 2),
+          next.review,
           archivedAt,
           at,
           id,

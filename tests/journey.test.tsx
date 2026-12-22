@@ -1,0 +1,154 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { openJournal } from '@/storage/journal';
+import { addSampleGame } from '@/storage/sample';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+const mockOpen = jest.fn();
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+
+beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+
+const open = () => openJournal(openNodeDriver(path()), fakeTools());
+const press = async (name: string | RegExp) =>
+  fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
+const type = async (label: string, text: string) =>
+  fireEvent.changeText((await screen.findAllByLabelText(label)).at(-1)!, text);
+
+it('goes through a whole evening of playing and is all there after a restart', async () => {
+  const seeded = await open();
+  await seeded.games.add({ title: 'Tidewatch' });
+  await seeded.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: '/add-game' });
+  await type('Game title', 'Lantern Hollow');
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).toMatch(/^\/game\//));
+  const game = app.getPathname();
+  const back = () => waitFor(() => expect(app.getPathname()).toBe(game));
+
+  // A discovery, somewhere new and about someone new.
+  await press('+ Discovery');
+  await type('Discovery text', 'Weird door near waterfall');
+  await press('Add place, people and more');
+  await type('Place', 'Castle > East Hall');
+  await type("Who it's about", 'Spider Faces');
+  await press('Add “Spider Faces”');
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Spider Faces' })).toBeTruthy());
+  await press('Save');
+  await back();
+
+  // A goal for them that counts, and finishes at the total.
+  await press('+ To-do');
+  await type('To-do text', 'Bring gold spiders');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Count it' }));
+  await type('So far', '9');
+  await type('Out of', '10');
+  await press('Save');
+  await back();
+  await press('Add 1 to Bring gold spiders');
+  expect(await screen.findByText('Finished “Bring gold spiders”')).toBeTruthy();
+  await press('Undo');
+  expect(await screen.findByText('9/10')).toBeTruthy();
+
+  // Stopping for tonight.
+  await press("I'm stopping");
+  await type("What's next?", 'Ask the ferryman');
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).not.toMatch(/stop$/));
+  await act(async () => app.unmount());
+
+  await renderRouter('./src/app', { initialUrl: `${game}/recap` });
+  expect((await screen.findAllByText(/Ask the ferryman/)).length).toBeGreaterThan(0);
+  expect(screen.getByText('9/10 · Today')).toBeTruthy();
+  await screen.unmount();
+
+  const journal = await open();
+  const id = game.split('/')[2];
+  const other = (await journal.games.list()).find(({ title }) => title === 'Tidewatch')!;
+  expect((await journal.entries.list(id)).map(({ text }) => text).sort()).toEqual([
+    'Bring gold spiders',
+    'Weird door near waterfall',
+  ]);
+  expect((await journal.people.list(id)).map(({ name }) => name)).toEqual(['Spider Faces']);
+  for (const list of [journal.entries, journal.places, journal.people, journal.sessions]) {
+    expect(await list.list(other.id)).toEqual([]);
+  }
+  await journal.close();
+});
+
+it('finds someone by their real name, and keeps goals when they are deleted', async () => {
+  const journal = await open();
+  const id = await addSampleGame(journal);
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/people` });
+  await type('Find by any name', 'mirelle');
+  expect(screen.queryByRole('button', { name: /^Night Watch/ })).toBeNull();
+  await press(/^Spider Faces/);
+  expect(await screen.findByText('Bring gold spiders to Spider Faces')).toBeTruthy();
+  expect(screen.getByText('17 gold spiders')).toBeTruthy();
+  await press('Delete character');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/people`));
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect((await after.people.list(id)).map(({ name }) => name)).toEqual(['Night Watch']);
+  expect((await after.entries.list(id)).some(({ text }) => text.startsWith('Bring gold'))).toBe(true);
+  await after.close();
+});
+
+it('removes the sample game and nothing else', async () => {
+  const journal = await open();
+  const mine = await journal.games.add({ title: 'Tidewatch' });
+  await journal.entries.add({ gameId: mine.id, kind: 'note', text: 'Mine' });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: '/more' });
+  await press('Add a sample game');
+  await waitFor(() => expect(app.getPathname()).toMatch(/^\/game\//));
+  await act(async () => app.unmount());
+
+  await renderRouter('./src/app', { initialUrl: '/more' });
+  await press('Remove the sample game');
+  expect(await screen.findByRole('button', { name: 'Add a sample game' })).toBeTruthy();
+  await screen.unmount();
+
+  const after = await open();
+  expect((await after.games.list()).map(({ title }) => title)).toEqual(['Tidewatch']);
+  expect((await after.entries.list(mine.id)).map(({ text }) => text)).toEqual(['Mine']);
+  await after.close();
+});
+
+it('rates in half stars and keeps story and overall percent apart', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('5 stars');
+  expect((await screen.findAllByText('5 stars')).length).toBe(1);
+  await press('5 stars');
+  expect(await screen.findByText('4.5 stars')).toBeTruthy();
+  await press('Change progress and review');
+  await type('Story, percent', '147');
+  await press('Save');
+  expect(await screen.findByText(/from 0 to 100/)).toBeTruthy();
+  await type('Story, percent', '100');
+  await type('Overall, percent', '47,3');
+  await type('Review', 'Odd and lovely');
+  await press('Save');
+  expect(await screen.findByText('47.3%')).toBeTruthy();
+  await press('5 stars');
+  expect(await screen.findByText('Not rated')).toBeTruthy();
+  expect(screen.getByText('Odd and lovely')).toBeTruthy();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.games.find(id)).toMatchObject({ story: 100, overall: 47.3, stars: null });
+  await after.close();
+});

@@ -1,5 +1,6 @@
 import { parseBackup, summarize } from '@/storage/backup';
 import { openJournal } from '@/storage/journal';
+import { addSampleGame } from '@/storage/sample';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
@@ -31,6 +32,8 @@ async function filled() {
     playedAt: '2026-01-01T20:00:00.000Z',
     minutes: 30,
   });
+  await addSampleGame(journal);
+  await journal.games.setStatus(game.id, { overall: 47.3, stars: 4.5, review: 'Odd' });
   await journal.settings.set('theme', 'beige');
   await journal.games.remove(gone.id);
   return { journal, gameId: game.id };
@@ -40,6 +43,11 @@ const everything = async (journal: Awaited<ReturnType<typeof openJournal>>, game
   games: await journal.games.list(),
   deleted: await journal.games.listDeleted(),
   entries: await journal.entries.list(gameId),
+  sample: await Promise.all(
+    [journal.entries, journal.places, journal.people, journal.sessions].map(async (table) =>
+      table.list((await journal.settings.get('sampleGame')) ?? ''),
+    ),
+  ),
   sessions: await journal.sessions.list(gameId),
   theme: await journal.settings.get('theme'),
 });
@@ -50,7 +58,7 @@ it('restores everything into an empty journal', async () => {
   const empty = await openJournal(openNodeDriver(otherPath()), fakeTools('b'));
   await empty.backup.restore(text);
   expect(await everything(empty, gameId)).toEqual(await everything(journal, gameId));
-  expect(summarize(parseBackup(text))).toMatchObject({ games: 1, entries: 2, sessions: 1 });
+  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 7, sessions: 2 });
   await journal.close();
   await empty.close();
 });
@@ -61,7 +69,10 @@ it('replaces what was there, and hands it back so that can be undone', async () 
   await journal.games.add({ title: 'Added later' });
   const later = await everything(journal, gameId);
   const before = await journal.backup.restore(text);
-  expect((await journal.games.list()).map(({ title }) => title)).toEqual(['ゼルダ’s “Lantern”']);
+  expect((await journal.games.list()).map(({ title }) => title)).toEqual([
+    'Lantern Hollow (sample)',
+    'ゼルダ’s “Lantern”',
+  ]);
   await journal.backup.restore(before);
   expect(await everything(journal, gameId)).toEqual(later);
   await journal.close();

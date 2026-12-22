@@ -12,6 +12,7 @@ import { EntryList } from '@/components/entry-list';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
+import { Rating } from '@/components/rating';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { openRecap, SessionList, writeStop } from '@/components/session-list';
@@ -95,18 +96,21 @@ export default function GameScreen() {
             </View>
             <EntryList game={game} />
             <Panel label="Places and characters">
-              <LinkRow
-                label="Places"
-                value={places?.length ? String(places.length) : undefined}
-                onPress={() => openPlaces(id)}
-              />
-              <LinkRow
-                label="Characters"
-                value={people?.length ? String(people.length) : undefined}
-                onPress={() => openPeople(id)}
-              />
+              <View>
+                <LinkRow
+                  label="Places"
+                  value={places?.length ? String(places.length) : undefined}
+                  onPress={() => openPlaces(id)}
+                />
+                <LinkRow
+                  label="Characters"
+                  value={people?.length ? String(people.length) : undefined}
+                  onPress={() => openPeople(id)}
+                />
+              </View>
             </Panel>
             <SessionList gameId={id} />
+            <Rating game={game} onChange={set} />
             <Panel label="Status">
               {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
               <Chips accessibilityRole="radiogroup">

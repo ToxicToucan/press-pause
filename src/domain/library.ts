@@ -16,6 +16,7 @@ export const libraryFilters = {
   },
   beaten: { label: playStates.beaten, matches: (game) => active(game) && game.playState === 'beaten' },
   dropped: { label: playStates.dropped, matches: (game) => active(game) && game.playState === 'dropped' },
+  complete: { label: '100%', matches: (game) => active(game) && game.overall === 100 },
   favorites: { label: 'Favorites', matches: (game) => active(game) && game.favorite },
   wantToPlay: { label: 'Want to play', matches: (game) => active(game) && game.wantsToPlay },
   wantToBuy: { label: 'Want to buy', matches: (game) => active(game) && game.wantsToBuy },

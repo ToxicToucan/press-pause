@@ -93,7 +93,10 @@ export function EntryForm(props: Props) {
   const { gameId, gameTitle, entry, source, onDraft, onCancel, onSave, onDelete, onMakeTodo } = props;
   const input = useRef<TextInputInstance>(null);
   const [draft, setDraft] = useState(props.draft);
-  const [showMore, setShowMore] = useState(Boolean(entry));
+  // Open when something is filled in already, so nothing is linked unseen.
+  const [showMore, setShowMore] = useState(
+    Boolean(entry || props.draft.place || props.draft.personIds.length > 0),
+  );
   const [savedOne, setSavedOne] = useState(false);
   const { saving, problem, run, clearProblem } = useSave();
 

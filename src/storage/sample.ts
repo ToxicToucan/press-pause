@@ -1,0 +1,78 @@
+import { blankEntry } from '@/domain/entry';
+import { blankPerson } from '@/domain/person';
+
+import type { Journal } from './journal';
+
+/**
+ * A made-up game to look around in. Written through the same calls as the
+ * player's own notes, and remembered by id so removing it touches nothing else.
+ */
+export async function addSampleGame({
+  games,
+  entries,
+  people,
+  sessions,
+  settings,
+}: Journal): Promise<string> {
+  const { id: gameId } = await games.add({ title: 'Lantern Hollow (sample)', genre: 'mystery' });
+  await settings.set('sampleGame', gameId);
+  await games.setStatus(gameId, { playState: 'playing', favorite: true, story: 40, overall: 27.5 });
+
+  const watch = await people.add(gameId, { ...blankPerson, kind: 'group', name: 'Night Watch' });
+  const spiderFaces = await people.add(gameId, {
+    ...blankPerson,
+    name: 'Spider Faces',
+    officialName: 'Mirelle Voss',
+    description: 'Tall, always near webs',
+    status: 'Wants revenge',
+    firstMet: 'By the well, at night',
+    place: 'Mill > Cellar',
+    groupIds: [watch],
+  });
+
+  const add = (details: Partial<typeof blankEntry> & { kind: 'note' | 'todo' | 'discovery'; text: string }) =>
+    entries.add({ ...blankEntry, ...details, gameId });
+  const door = await add({
+    kind: 'discovery',
+    text: 'Door behind the waterfall with no handle',
+    discoveryType: 'lockedDoor',
+    place: 'Castle > East Hall',
+    needsReturn: true,
+  });
+  await add({
+    kind: 'discovery',
+    text: 'Same moon symbol as the one in the mill',
+    discoveryType: 'symbol',
+    place: 'Castle > East Hall',
+  });
+  await add({
+    kind: 'note',
+    text: 'The ferryman only talks after the second bell',
+    place: 'Docks',
+  });
+  await entries.add({
+    ...blankEntry,
+    gameId,
+    kind: 'todo',
+    text: 'Find what opens the waterfall door',
+    sourceId: door.id,
+  });
+  await add({
+    kind: 'todo',
+    text: 'Bring gold spiders to Spider Faces',
+    personIds: [spiderFaces],
+    counter: { count: 17, target: null, step: 1, unit: 'gold spiders', autoFinish: true },
+  });
+  await sessions.add({
+    place: 'Castle > East Hall',
+    doing: 'Looking for a way behind the waterfall',
+    nextStep: 'Ask the ferryman about the moon symbol',
+    accomplished: 'Got into the castle',
+    notes: null,
+    playedAt: new Date().toISOString(),
+    minutes: 45,
+    gameId,
+    id: sessions.newId(),
+  });
+  return gameId;
+}

@@ -54,6 +54,12 @@ export type GameStatus = {
   wantsToPlay: boolean;
   wantsToBuy: boolean;
   favorite: boolean;
+  /** Percentages from 0 to 100 with one decimal. Null means the player hasn't said. */
+  story: number | null;
+  overall: number | null;
+  /** 0.5 to 5 in halves. */
+  stars: number | null;
+  review: string | null;
 };
 
 export type Game = GameDetails &
@@ -76,6 +82,7 @@ export type Playthrough = {
 
 export const maxTitleLength = 200;
 export const maxDetailLength = 60;
+const maxReviewLength = 20_000;
 
 /** Counts characters the way a person would, so emoji are not counted twice. */
 const lengthOf = (text: string) => Array.from(text).length;
@@ -105,6 +112,21 @@ export function parseReleaseYear(input: string): number | null {
   }
   return year;
 }
+
+/** Accepts "47.3", "47,3" and "47.3%". Empty means unknown, which is not the same as 0. */
+export function parsePercent(typed: string): number | null {
+  const text = typed.normalize('NFKC').trim().replace(/\s*%$/, '').replace(',', '.');
+  if (!text) return null;
+  const value = Number(text);
+  if (!/^\d{1,3}(\.\d)?$/.test(text) || value > 100) {
+    throw new ValidationError('Write a number from 0 to 100, such as 47 or 47.3.');
+  }
+  return value;
+}
+
+export const parseReview = (typed: string) => parseOptional(typed, 'review', maxReviewLength);
+
+export const describeStars = (stars: number) => `${stars} ${stars === 1 ? 'star' : 'stars'}`;
 
 export function parseGameDetails(input: Partial<GameDetails> & { title: string }): GameDetails {
   return {

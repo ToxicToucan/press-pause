@@ -56,16 +56,19 @@ export default function RecapScreen() {
               </AppText>
               {section.lines.map((line) => {
                 const day = line.source.kind === 'entry' ? describeDay(line.at) : null;
+                const about = [line.count, day].filter(Boolean).join(' · ');
                 return (
                   <Pressable
                     key={line.id}
                     accessibilityRole="button"
-                    accessibilityLabel={day ? `${line.text}. Written ${day}` : line.text}
+                    accessibilityLabel={[line.text, line.count, day && `Written ${day}`]
+                      .filter(Boolean)
+                      .join('. ')}
                     accessibilityHint="Opens where you wrote it"
                     onPress={() => open(line)}
                     style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
                     <AppText>{line.text}</AppText>
-                    {day && <AppText variant="small">{day}</AppText>}
+                    {about !== '' && <AppText variant="small">{about}</AppText>}
                   </Pressable>
                 );
               })}
