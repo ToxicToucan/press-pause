@@ -6,12 +6,13 @@ import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { appInfo } from '@/config/app-info';
-import { useGames, useSavedTheme } from '@/state/journal-provider';
+import { useDeletedGames, useGames, useSavedTheme } from '@/state/journal-provider';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { choiceName } from '@/theme';
 
 export default function MoreScreen() {
   const games = useGames();
+  const deleted = useDeletedGames();
   const choice = useSavedTheme();
   return (
     <Screen>
@@ -30,6 +31,18 @@ export default function MoreScreen() {
       <Panel label="Your journal">
         <Row label="Games saved" value={games ? String(games.length) : ''} />
         <Row label="Kept" value="On this phone only" />
+        {deleted && deleted.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Deleted games, ${deleted.length}`}
+            onPress={() => router.push('/deleted')}
+            style={({ pressed }) => [
+              { minHeight: 44, justifyContent: 'center' },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Row label="Deleted games" value={`${deleted.length} >`} />
+          </Pressable>
+        )}
         <AppText variant="small">
           There&apos;s no backup yet. Deleting the app that holds your journal deletes the journal too.
         </AppText>

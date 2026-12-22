@@ -8,10 +8,12 @@ import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Cover } from '@/components/cover';
 import { nextCover } from '@/components/cover-art';
+import { EntryList } from '@/components/entry-list';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
 import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
 import { useGame, useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -25,6 +27,7 @@ export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { games } = useJournal();
   const game = useGame(id);
+  const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
 
   if (game === undefined) return <Screen />;
@@ -48,6 +51,15 @@ export default function GameScreen() {
 
   const set = (change: Parameters<typeof games.setStatus>[1]) => attempt(games.setStatus(id, change));
 
+  const { title } = game;
+  const remove = () =>
+    attempt(
+      games.remove(id).then(() => {
+        offerUndo(`Deleted ${title}`, () => games.restore(id));
+        goBack();
+      }),
+    );
+
   const details = [
     ['Platform', game.platform],
     ['Genre', game.genre && genres[game.genre]],
@@ -68,7 +80,8 @@ export default function GameScreen() {
       <Panes
         first={
           <>
-            <Panel main label="Status">
+            <EntryList game={game} />
+            <Panel label="Status">
               {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
               <Chips accessibilityRole="radiogroup">
                 {(Object.keys(playStates) as PlayState[]).map((playState) => (
@@ -105,11 +118,6 @@ export default function GameScreen() {
                 </Chips>
               </View>
             </Panel>
-            <Panel label="Journal">
-              <AppText tone="textMuted">
-                Notes, objectives and discoveries for this game are coming in the next builds.
-              </AppText>
-            </Panel>
           </>
         }
         second={
@@ -141,6 +149,12 @@ export default function GameScreen() {
               label={game.archivedAt ? 'Bring back from archive' : 'Archive'}
               kind="quiet"
               onPress={() => set({ archived: !game.archivedAt })}
+            />
+            <Button
+              label="Delete game"
+              kind="quiet"
+              accessibilityHint="Moves the game and its notes to Deleted games. You can undo it."
+              onPress={remove}
             />
           </>
         }

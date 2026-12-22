@@ -1,0 +1,99 @@
+import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { maxReadingWidth, useLayout } from '@/theme/layout';
+
+import { AppText, InsideWindow } from './app-text';
+
+type Undo = () => Promise<unknown>;
+type Offer = { message: string; undo: Undo };
+
+const UndoContext = createContext<(message: string, undo: Undo) => void>(() => undefined);
+
+/** Call it after a change is saved. The offer outlives the screen that made it. */
+export const useUndo = () => use(UndoContext);
+
+const shownFor = 10_000;
+const tabBarHeight = 64;
+
+export function UndoProvider({ children }: PropsWithChildren) {
+  const styles = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const { rail } = useLayout();
+  const [offer, setOffer] = useState<Offer | null>(null);
+
+  const show = useCallback((message: string, undo: Undo) => {
+    setOffer({ message, undo });
+    AccessibilityInfo.announceForAccessibility(`${message}. Undo is available.`);
+  }, []);
+
+  useEffect(() => {
+    if (!offer) return;
+    const timer = setTimeout(() => setOffer(null), shownFor);
+    return () => clearTimeout(timer);
+  }, [offer]);
+
+  async function undo({ undo: run }: Offer) {
+    setOffer(null);
+    try {
+      await run();
+    } catch {
+      setOffer({ message: "That didn't undo", undo: run });
+    }
+  }
+
+  return (
+    <UndoContext value={show}>
+      {children}
+      {offer && (
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.place,
+            {
+              bottom: insets.bottom + space.sm + (rail ? 0 : tabBarHeight),
+              paddingLeft: insets.left + space.md,
+              paddingRight: insets.right + space.md,
+            },
+          ]}>
+          <InsideWindow value={true}>
+            <View style={styles.bar}>
+              <AppText tone="onSelected" numberOfLines={2} style={styles.message}>
+                {offer.message}
+              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => undo(offer)}
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+                <AppText variant="control" tone="onSelected" style={styles.underline}>
+                  Undo
+                </AppText>
+              </Pressable>
+            </View>
+          </InsideWindow>
+        </View>
+      )}
+    </UndoContext>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    place: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+    bar: {
+      width: '100%',
+      maxWidth: maxReadingWidth,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: space.md,
+      borderWidth,
+      borderColor: colors.line,
+      backgroundColor: colors.selected,
+    },
+    message: { flex: 1, paddingVertical: space.sm },
+    button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md },
+    underline: { textDecorationLine: 'underline' },
+    pressed: { opacity: 0.6 },
+  });

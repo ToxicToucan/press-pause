@@ -14,6 +14,7 @@ import { useColorScheme } from 'react-native';
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 
 import { ErrorScreen } from '@/components/error-screen';
+import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
 import { resolveTheme, ThemeContext } from '@/theme';
@@ -76,19 +77,25 @@ function Navigation() {
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigationTheme}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-            // The navigator owns this on iPhone, so a StatusBar component is ignored.
-            statusBarStyle: theme.statusBar,
-          }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="game/[id]/index" />
-          <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="colors" />
-          <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
-        </Stack>
+        <UndoProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+              // Swipe back from anywhere, not only from the edge.
+              fullScreenGestureEnabled: true,
+              // The navigator owns this on iPhone, so a StatusBar component is ignored.
+              statusBarStyle: theme.statusBar,
+            }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="game/[id]/index" />
+            <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="deleted" />
+            <Stack.Screen name="colors" />
+            <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
+          </Stack>
+        </UndoProvider>
       </ThemeProvider>
     </ThemeContext>
   );

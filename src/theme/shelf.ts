@@ -19,6 +19,12 @@ export type Shelf = {
   titleLines: number;
 };
 
+/** Space between covers. Grows a little when that lines the last one up with the page edge. */
+export function gapFor({ columns, coverWidth }: Shelf, width: number): number {
+  const spare = (width - coverWidth * columns) / (columns - 1);
+  return spare <= coverGap * 4 ? Math.max(coverGap, Math.floor(spare)) : coverGap;
+}
+
 /**
  * Finds the largest covers that put every game on one page. When there are too
  * many for that, covers stop at a readable size, whole rows fill the page and

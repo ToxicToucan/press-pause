@@ -17,7 +17,7 @@ import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { Chip, Chips } from './chip';
+import { Choices } from './choices';
 import { Field } from './field';
 import { describeGame, openGame } from './game-card';
 import { Panel } from './panel';
@@ -150,7 +150,13 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
               value={officialTitle}
               onChangeText={change(setOfficialTitle)}
             />
-            <Choices label="Genre" options={genres} value={genre} onChange={setGenre} />
+            <Choices
+              label="Genre, which also picks the picture"
+              none="Any"
+              options={genres}
+              value={genre}
+              onChange={setGenre}
+            />
             <Choices label="Your copy" options={ownerships} value={ownership} onChange={setOwnership} />
           </Panel>
         ) : (
@@ -158,32 +164,6 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
         )}
       </Screen>
     </KeyboardAvoidingView>
-  );
-}
-
-/** Pick one, or tap it again to clear it. */
-function Choices<Id extends string>(props: {
-  label: string;
-  options: Record<Id, string>;
-  value: Id | null;
-  onChange: (value: Id | null) => void;
-}) {
-  const { label, options, value, onChange } = props;
-  return (
-    <View style={{ gap: space.xs }}>
-      <AppText variant="small">{label}</AppText>
-      <Chips>
-        {(Object.keys(options) as Id[]).map((id) => (
-          <Chip
-            key={id}
-            role="checkbox"
-            label={options[id]}
-            selected={value === id}
-            onPress={() => onChange(value === id ? null : id)}
-          />
-        ))}
-      </Chips>
-    </View>
   );
 }
 

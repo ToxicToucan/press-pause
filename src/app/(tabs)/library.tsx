@@ -10,7 +10,7 @@ import type { Game } from '@/domain/game';
 import { filterGames, usefulFilters, type LibraryFilter } from '@/domain/library';
 import { useGames } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
-import { coverGap, rowGap, shelfFor } from '@/theme/shelf';
+import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
 const addGame = () => router.push('/add-game');
@@ -88,7 +88,7 @@ export default function LibraryScreen() {
         data={toRows(shown, shelf.columns)}
         keyExtractor={(row) => row[0].id}
         renderItem={({ item: row }) => (
-          <View style={styles.row}>
+          <View style={[styles.row, { gap: gapFor(shelf, contentWidth) }]}>
             {row.map((game) => (
               <View key={game.id} style={{ width: shelf.coverWidth }}>
                 <GameCard
@@ -128,5 +128,5 @@ const makeStyles = ({ colors }: Theme) =>
     headerText: { flex: 1 },
     rows: { gap: rowGap },
     empty: { gap: space.lg },
-    row: { flexDirection: 'row', gap: coverGap },
+    row: { flexDirection: 'row' },
   });

@@ -7,9 +7,11 @@ import { AppText } from './app-text';
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   kind?: 'primary' | 'quiet';
+  /** For a few buttons side by side. */
+  small?: boolean;
 };
 
-export function Button({ label, kind = 'primary', disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   return (
     <Pressable
@@ -17,11 +19,16 @@ export function Button({ label, kind = 'primary', disabled, ...rest }: Props) {
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       {...rest}
-      style={({ pressed }) => [styles.button, styles[kind], (pressed || disabled) && styles.dimmed]}>
+      style={({ pressed }) => [
+        styles.button,
+        styles[kind],
+        small && styles.small,
+        (pressed || disabled) && styles.dimmed,
+      ]}>
       <AppText
         variant="control"
         tone={kind === 'primary' ? 'onAccent' : 'onSurfaceRaised'}
-        style={styles.label}>
+        style={[styles.label, small && styles.smallLabel]}>
         {label}
       </AppText>
     </Pressable>
@@ -42,5 +49,7 @@ const makeStyles = (theme: Theme) =>
     primary: { backgroundColor: theme.colors.accent },
     quiet: { backgroundColor: theme.colors.surfaceRaised },
     dimmed: { opacity: 0.55 },
+    small: { paddingHorizontal: space.sm },
+    smallLabel: { fontSize: 15 },
     label: { textAlign: 'center' },
   });

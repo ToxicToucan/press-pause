@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
+import { writeEntry } from '@/components/entry-list';
 import { describeGame, openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
@@ -66,11 +67,23 @@ export default function HomeScreen() {
                 <AppText variant="small">{describeGame(newest)}</AppText>
               </View>
             </View>
-            <Button
-              label="Open"
-              accessibilityLabel={`Open ${newest.title}`}
-              onPress={() => openGame(newest.id)}
-            />
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button
+                  label="Open"
+                  accessibilityLabel={`Open ${newest.title}`}
+                  onPress={() => openGame(newest.id)}
+                />
+              </View>
+              <View style={styles.action}>
+                <Button
+                  label="+ Note"
+                  kind="quiet"
+                  accessibilityLabel={`Write a note for ${newest.title}`}
+                  onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
+                />
+              </View>
+            </View>
           </Panel>
         }
         second={
@@ -102,6 +115,8 @@ const styles = StyleSheet.create({
   latest: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
   latestTitle: { flex: 1 },
+  actions: { flexDirection: 'row', gap: space.sm },
+  action: { flex: 1 },
   other: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

@@ -104,6 +104,16 @@ const listGames = (journal: Journal) => journal.games.list();
 
 export const useGames = () => useJournalQuery(listGames);
 
+const listDeletedGames = (journal: Journal) => journal.games.listDeleted();
+
+export const useDeletedGames = () => useJournalQuery(listDeletedGames);
+
+export const useEntries = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]));
+
+export const useEntry = (id: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
+
 const savedTheme = async (journal: Journal) => toThemeChoice(await journal.settings.get('theme'));
 
 export const useSavedTheme = () => useJournalQuery(savedTheme);

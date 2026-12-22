@@ -1,24 +1,33 @@
-import { Tabs } from 'expo-router/js-tabs';
+import { TopTabs } from 'expo-router/js-top-tabs';
+import { View } from 'react-native';
 
 import { TabBar } from '@/components/tab-bar';
 import { useTheme } from '@/theme';
-import { TabbedScreen, useLayout } from '@/theme/layout';
+import { TabbedScreen, useLayout, useRailWidth } from '@/theme/layout';
 
+/** Top tabs, because they are the kind that can be swiped. Our own bar goes where it fits. */
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { rail } = useLayout();
+  const railWidth = useRailWidth();
+  // Each page gets the full width of the navigator, so a bar beside the pages has
+  // to sit outside it. TabBar places itself in this margin.
+  const beside = rail && {
+    overflow: 'visible' as const,
+    [rail === 'left' ? 'marginLeft' : 'marginRight']: railWidth,
+  };
   return (
-    <Tabs
-      screenLayout={({ children }) => <TabbedScreen value={true}>{children}</TabbedScreen>}
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        tabBarPosition: rail ?? 'bottom',
-        sceneStyle: { backgroundColor: colors.background },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="library" options={{ title: 'Library' }} />
-      <Tabs.Screen name="more" options={{ title: 'More' }} />
-    </Tabs>
+    <View style={{ flex: 1, overflow: 'hidden', backgroundColor: colors.background }}>
+      <TopTabs
+        style={[{ backgroundColor: colors.background }, beside]}
+        tabBarPosition="bottom"
+        tabBar={(props) => <TabBar {...props} />}
+        screenLayout={({ children }) => <TabbedScreen value={true}>{children}</TabbedScreen>}
+        screenOptions={{ sceneStyle: { backgroundColor: colors.background } }}>
+        <TopTabs.Screen name="index" options={{ title: 'Home' }} />
+        <TopTabs.Screen name="library" options={{ title: 'Library' }} />
+        <TopTabs.Screen name="more" options={{ title: 'More' }} />
+      </TopTabs>
+    </View>
   );
 }

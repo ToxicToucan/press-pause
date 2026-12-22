@@ -91,6 +91,35 @@ export const migrations: readonly string[] = [
   INSERT INTO library_entries (game_id, created_at, updated_at)
     SELECT id, created_at, updated_at FROM games;
   `,
+
+  // 5: notes, to-dos and discoveries. The two-column foreign key stops an entry
+  // from pointing at another game's playthrough. original_text never changes.
+  `
+  CREATE UNIQUE INDEX playthroughs_with_game ON playthroughs (id, game_id);
+
+  CREATE TABLE entries (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    original_text TEXT NOT NULL,
+    details TEXT,
+    place TEXT,
+    discovery_type TEXT,
+    needs_return INTEGER NOT NULL DEFAULT 0 CHECK (needs_return IN (0, 1)),
+    pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+    source_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    done_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX entries_by_playthrough ON entries (playthrough_id, created_at DESC);
+  CREATE INDEX entries_by_source ON entries (source_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

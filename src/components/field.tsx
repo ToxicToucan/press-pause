@@ -1,12 +1,18 @@
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import type { ComponentProps } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { borderWidth, edges, space, type, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 
-type Props = Omit<TextInputProps, 'style'> & { label: string; hideLabel?: boolean; large?: boolean };
+type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
+  label: string;
+  hideLabel?: boolean;
+  large?: boolean;
+  lines?: number;
+};
 
-export function Field({ label, hideLabel, large, ...rest }: Props) {
+export function Field({ label, hideLabel, large, lines, ...rest }: Props) {
   const { colors, dark } = useTheme();
   const styles = useStyles(makeStyles);
   return (
@@ -18,8 +24,13 @@ export function Field({ label, hideLabel, large, ...rest }: Props) {
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.accent}
         keyboardAppearance={dark ? 'dark' : 'light'}
+        multiline={Boolean(lines)}
         {...rest}
-        style={[styles.input, large && styles.large]}
+        style={[
+          styles.input,
+          large && styles.large,
+          lines ? { minHeight: lines * 22 + space.md, textAlignVertical: 'top' } : null,
+        ]}
       />
     </View>
   );

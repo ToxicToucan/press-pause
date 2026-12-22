@@ -48,13 +48,20 @@ export function layoutFor(
   };
 }
 
-export { maxContentWidth, maxReadingWidth, railWidth };
+export { maxContentWidth, maxReadingWidth };
 
 export function useLayout(): Layout {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const edge = useVerticalBarEdgeIOS();
   return layoutFor(window, insets, edge && (edge === 'leading' ? 'left' : 'right'));
+}
+
+/** How much of the window tabs down the side take, 0 when they run along the bottom. */
+export function useRailWidth(): number {
+  const { rail, inClockStrip } = useLayout();
+  const insets = useSafeAreaInsets();
+  return rail ? insets[rail] + (inClockStrip ? 0 : railWidth) : 0;
 }
 
 /** Set around the tabs, whose bar already covers one edge of the screen. */

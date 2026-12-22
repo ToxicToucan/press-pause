@@ -81,7 +81,40 @@ async function currentPlaythrough(sql: Sql, gameId: string): Promise<Playthrough
   return row && { id: row.id, gameId: row.game_id, editionId: row.edition_id, startedAt: row.started_at };
 }
 
-export function createGameRepository(db: Database, { now, newId }: RecordTools) {
+/** The playthrough new entries belong to, started here if this is the first one. */
+export async function ensurePlaythrough(
+  sql: Sql,
+  gameId: string,
+  { now, newId }: RecordTools,
+): Promise<Playthrough> {
+  const existing = await currentPlaythrough(sql, gameId);
+  if (existing) return existing;
+
+  const edition = await sql.first<{ id: string }>(
+    `SELECT editions.id FROM editions JOIN games ON games.id = editions.game_id
+     WHERE games.id = ? AND games.deleted_at IS NULL AND editions.deleted_at IS NULL
+     ORDER BY editions.created_at, editions.id LIMIT 1`,
+    gameId,
+  );
+  if (!edition) throw new Error('This game is no longer in the library.');
+
+  const at = now().toISOString();
+  const playthrough = { id: newId(), gameId, editionId: edition.id, startedAt: at };
+  await sql.run(
+    `INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    playthrough.id,
+    gameId,
+    edition.id,
+    at,
+    at,
+    at,
+  );
+  return playthrough;
+}
+
+export function createGameRepository(db: Database, tools: RecordTools) {
+  const { now, newId } = tools;
   const read = async (sql: Sql, id: string): Promise<Game | null> => {
     const row = await sql.first<GameRow>(`${selectGames} AND games.id = ?`, id);
     return row && toGame(row);
@@ -201,35 +234,41 @@ export function createGameRepository(db: Database, { now, newId }: RecordTools) 
         return mustRead(sql, id);
       }),
 
+    /** Hides the game and everything written about it. `restore` brings it all back. */
+    remove: (id: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        const at = now().toISOString();
+        await sql.run(
+          'UPDATE games SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          at,
+          at,
+          id,
+        );
+      }),
+
+    restore: (id: string): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE games SET deleted_at = NULL, updated_at = ?, version = version + 1 WHERE id = ?',
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** Most recently deleted first. */
+    listDeleted: (): Promise<DeletedGame[]> =>
+      db.read((sql) =>
+        sql.all<DeletedGame>(
+          `SELECT id, title, deleted_at AS deletedAt FROM games
+           WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id`,
+        ),
+      ),
+
     /** Call this from the first journal action. Later calls return the same playthrough. */
     ensurePlaythrough: (gameId: string): Promise<Playthrough> =>
-      db.transaction(async (sql) => {
-        const existing = await currentPlaythrough(sql, gameId);
-        if (existing) return existing;
-
-        const edition = await sql.first<{ id: string }>(
-          `SELECT editions.id FROM editions JOIN games ON games.id = editions.game_id
-           WHERE games.id = ? AND games.deleted_at IS NULL AND editions.deleted_at IS NULL
-           ORDER BY editions.created_at, editions.id LIMIT 1`,
-          gameId,
-        );
-        if (!edition) throw new Error('This game is no longer in the library.');
-
-        const at = now().toISOString();
-        const playthrough = { id: newId(), gameId, editionId: edition.id, startedAt: at };
-        await sql.run(
-          `INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-          playthrough.id,
-          gameId,
-          edition.id,
-          at,
-          at,
-          at,
-        );
-        return playthrough;
-      }),
+      db.transaction((sql) => ensurePlaythrough(sql, gameId, tools)),
   };
 }
 
+export type DeletedGame = { id: string; title: string; deletedAt: string };
 export type GameRepository = ReturnType<typeof createGameRepository>;
