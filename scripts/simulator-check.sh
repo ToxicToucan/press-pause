@@ -8,6 +8,20 @@ app=$1
 bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 mkdir -p simulator-screens
 
+# iPhone Duo has two screens, and simctl wants to be told which one to capture.
+capture() {
+  local udid=$1 file=$2 output display
+  if output=$(xcrun simctl io "$udid" screenshot "$file.png" 2>&1); then return; fi
+  local displays
+  displays=$(grep -oE -- '--display=[0-9]+' <<<"$output" | sort -u) || {
+    echo "$output"
+    return 1
+  }
+  for display in $displays; do
+    xcrun simctl io "$udid" screenshot "$display" "$file-screen${display#--display=}.png"
+  done
+}
+
 check() {
   local name=$1 udid
   udid=$(xcrun simctl list devices available -j |
@@ -22,11 +36,11 @@ check() {
     local pid
     pid=$(xcrun simctl launch "$udid" "$bundle_id" | awk '{print $NF}')
     sleep 12
-    xcrun simctl io "$udid" screenshot "simulator-screens/${name// /-}-$run.png"
     if ! kill -0 "$pid" 2>/dev/null; then
       echo "::error title=Simulator::The app closed by itself on $name, $run start"
       exit 1
     fi
+    capture "$udid" "simulator-screens/${name// /-}-$run"
     xcrun simctl terminate "$udid" "$bundle_id"
   done
   echo "::notice title=Simulator::$name opened the app twice and it stayed open"

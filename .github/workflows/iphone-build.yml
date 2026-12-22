@@ -118,6 +118,16 @@ jobs:
             -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
       - name: Start it twice on each simulator
         run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+      # So the screens can be checked from the log, without downloading the artifact.
+      - name: Print small copies of the screens
+        if: always()
+        run: |
+          for file in simulator-screens/*.png; do
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$file" --out small.jpg >/dev/null
+            echo "screen-start $(basename "$file" .png)"
+            base64 -i small.jpg | fold -w 1000
+            echo "screen-end"
+          done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
