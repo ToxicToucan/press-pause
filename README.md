@@ -97,6 +97,7 @@ React Native and Expo with TypeScript, storing everything on the phone in SQLite
 | [docs/BRIEF.md](docs/BRIEF.md) | The full product brief and the status of every task |
 | [docs/research](docs/research) | What similar apps do, and the research leads behind it |
 | [tools/tracker.html](tools/tracker.html) | Progress tracker. Download it and open it in a browser |
+| [docs/design](docs/design) | Theme colors, layout rules and mockups |
 | [docs/images](docs/images) | Logo and README images, with their sources |
 | [CLAUDE.md](CLAUDE.md) | Instructions for Claude sessions working in this repo |
 

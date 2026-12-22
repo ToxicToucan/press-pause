@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=block");
-:root{--bg:#1d1914;--card:#1d1914;--line:#5b4e3d;--ink:#ecdfc6;--dim:#ab9c83;--accent:#f2a93b;--deep:#322a20;--sage:#a9bb68;--open:#ee8163}
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=block");
+@font-face{font-family:Departure;src:url(departure-mono.woff2)}
+:root{--bg:#1d1914;--card:#2a231a;--line:#7a6646;--ink:#ecdfc6;--dim:#ab9c83;--accent:#f2a93b;--deep:#3b3022;--sage:#a9bb68;--open:#ee8163}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Mono",monospace;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3,figcaption,.tag,.top,.btn,.count b,.s b,.s em,.note b{font-family:Departure,monospace;font-weight:400!important}

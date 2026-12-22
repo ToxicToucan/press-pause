@@ -1,64 +1,82 @@
-# Press Pause themes
+# Press Pause look and themes
 
-Mitch, 2026-12-22: likes all three, "maybe warm terminal as default". So all are selectable themes and Warm terminal is the default.
-Pictures: the numbered PNGs here. Exact CSS and the cover drawing: `mockups.js` (sizes are iPhone points at 390 wide).
-Screens and features in the pictures that the app lacks (counter, to-dos, filters) are concepts. Build them when their tasks come up.
+Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors and nothing else.
 
-## Tokens (keep these names the same in every theme)
+- Twelve themes: Beige, Brown and One Dark Pro, plus Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light. Beige and Solarized Light are light, the rest are dark.
+- `themes.json` has every color for all twelve and is the source to copy from.
+- Working default, not yet confirmed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
+- Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
 
-| Token | Warm terminal (default) | One Dark Pro | Beige desktop | Beige desktop, dark |
-|---|---|---|---|---|
-| background | #1d1914 | #282c34 | #cbc3ae | #33302b |
-| surface | #1d1914 | #21252b | #f3eee1 | #45413a |
-| surfaceRaised (quiet buttons) | #322a20 | #3a404b | #f3eee1 | #5d574d |
-| header (window title, tab bar) | #1d1914 | #21252b | #e0d9c7 | #544f46, tab bar #45413a |
-| line | #5b4e3d | none | #26221c | #12100d |
-| text | #ecdfc6 | #c8cdd6, headings #eceff4 | #26221c | #eee6d3 |
-| textMuted | #ab9c83 | #969eac | #4f493d | #b8ae98 |
-| accent | #f2a93b | #e5c07b | #b23a24 | #bd4229, mark #e0664a |
-| onAccent | #1d1914 | #21252b | #fff9ec | #fff9ec |
-| done | #a9bb68 | #98c379 | #2f6b43 | #9cc88a |
-| unresolved | #ee8163 | #e5c07b | #efb93f fill, #26221c mark | #efb93f fill, #26221c mark |
-| selected tab | #1d1914 on #ecdfc6 | #e5c07b, 2pt underline | #f3eee1 on #26221c | #26221c on #eee6d3 |
+Pictures: `themes.png` compares the first three and `popular-themes.png` the other nine. `beige.png`, `brown.png`, `one-dark-pro.png`, `dracula.png` and `iphone-duo.png` show more screens. `mockups.js` draws them and holds the exact sizes, in iPhone points. To-dos, the counter and filters are concepts for later tasks.
 
-One Dark Pro extras: heading #e8818a, open item #c678dd, person #61afef, number #d8a06c, current line #323842.
+## Colors
 
-## Type (all SIL OFL, so they can be bundled)
+| Color | Beige | Brown | One Dark Pro |
+|---|---|---|---|
+| background | #cbc3ae | #1d1914 | #282c34 |
+| surface | #f3eee1 | #2a231a | #2f343e |
+| header | #e0d9c7 | #3b3022 | #3b414d |
+| tabBar | #e0d9c7 | #2a231a | #21252b |
+| surfaceRaised | #f3eee1 | #3b3022 | #3b414d |
+| line | #26221c | #7a6646 | #5c6475 |
+| shadow | #26221c | #0b0906 | #181a1f |
+| mainLine | #26221c | #f2a93b | #61afef |
+| mainStripe | #26221c | #f2a93b | #61afef |
+| mainTitle | #26221c | #f2a93b | #61afef |
+| text | #26221c | #ecdfc6 | #d7dae0 |
+| textMuted | #4f493d | #ab9c83 | #a7aebb |
+| accent | #b23a24 | #f2a93b | #61afef |
+| onAccent | #fff9ec | #1d1914 | #181a1f |
+| mark | #b23a24 | #f2a93b | #61afef |
+| done | #2f6b43 | #a9bb68 | #98c379 |
+| unresolved | #efb93f | #ee8163 | #e5c07b |
+| onUnresolved | #26221c | #1d1914 | #21252b |
+| selected | #26221c | #ecdfc6 | #d7dae0 |
+| onSelected | #f3eee1 | #1d1914 | #21252b |
+| box | #fffaf0 | #1d1914 | #21252b |
+| boxLine | #26221c | #ab9c83 | #a7aebb |
+| link | #26221c | #f2a93b | #61afef |
+| danger | #8c2413 | #ff927c | #f0929a |
 
-- Warm terminal: IBM Plex Mono 400 and 600.
-- One Dark Pro: JetBrains Mono 400 and 700.
-- Beige desktop: Departure Mono 400 for titles, buttons and tabs. Its pixels are sharpest at multiples of 11pt. IBM Plex Sans 400 and 600 for notes.
-- None of these has Japanese. Let iOS fall back to its system Japanese font, and check mixed titles on the phone.
-- Sizes: body 15/22, small 13, section label 14, card title 19, screen title 27. Keep text scaling with the iPhone setting.
+- `header` is a window title bar. `surfaceRaised` is a quiet button. `main...` colors are for the one main window on a screen. `mark` is the logo.
+- `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
+- One Dark Pro leads with its blue so it doesn't look like Brown.
+
+## Popular editor themes
+
+Colors come from each project's own files, except that some window shades are ours and faint text was lightened (or darkened on the light theme) until it reads at 4.5 to 1. So they are close matches, not exact copies.
+
+- Read on 22 December 2026, the license files for One Dark Pro, Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Nord, Rosé Pine and Solarized are MIT. Gruvbox's readme says MIT/X11. Monokai's colors come from Microsoft's VS Code copy, which is MIT.
+- MIT needs the copyright notice and license text included if we copy their files. Add a credits screen naming each project before release.
+- MIT does not cover names. Some of these projects also sell paid versions (Dracula Pro, Monokai Pro). Check the theme names before the App Store release, or use our own names. This has not had a legal check.
+
+## Type
+
+- Departure Mono for titles, window titles, buttons, tabs and counters. Its pixels are sharpest at multiples of 11 points.
+- IBM Plex Sans 400 and 600 for notes, lists and everything longer than a few words.
+- Both use the SIL Open Font License. Neither has Japanese, so let iOS use its system font for that.
+- Body 15 on 22, small 13, window title 16.5, screen title 33. Keep text scaling with the iPhone setting.
 
 ## Shape
 
-- Warm terminal: radius 0, no shadows or gradients. Panels have a 1pt line border with the label sitting in the top border (label background = screen background, 10pt in, 6pt side padding), and an optional muted count at the right. The main panel uses accent for border and label. Panel padding 18 top, 14 sides and bottom, 18 between panels, 20 screen margin.
-- Warm terminal buttons: 46pt high, radius 0, accent fill. Quiet buttons use surfaceRaised. Tab bar is text only with the selected tab inverted.
-- One Dark Pro: radius 4 to 6, line numbers on the game page, tabs along the top.
-- Beige desktop, light and dark: 2pt borders, radius 0, solid 3pt offset shadow, striped title bar on the main window only.
-
-So a theme needs colors, fonts, radius, border width and a panel style, not just colors.
+- Windows: 2 point border, square corners, solid 3 point shadow down and right with no blur. The main window has a striped title bar.
+- Buttons 46 high, 44 at the smallest. Screen margin 20, 18 between windows, 12 inside them.
+- The selected tab is a filled block. No gradients and no rounded corners.
 
 ## Covers without box art
 
-- Dithered pixel scenes at 56 by 75 cells, 4x4 Bayer matrix, four colors per scene and theme (table `P` in mockups.js). Scenes: door, light, peaks, trees. Pick by game ID as now.
-- The title goes under the cover, never on it. In react-native-svg, merge same-color runs into one Path per color.
-- Real cover art is shown as is, without dithering.
+Dithered pixel scenes, 56 by 75 cells, 4x4 Bayer pattern. The title goes under the cover. Real cover art is shown as it is. The four colors are dark sky, light sky, glow and foreground.
 
-## Logo mark
-
-Two pixel-edged bookmarks in accent, `mark` in mockups.js.
-
-## Desktop in brown (proposed 2026-12-22, Mitch has not decided)
-
-Mitch asked to see Desktop in the Warm terminal colors. The proposal is Desktop with beige as its light side and brown as its dark side, replacing the gray-brown. Picture: `3c-desktop-brown.png`. Fonts and shape are the same as Beige desktop.
-
-background #1d1914, surface #2a231a, surfaceRaised and header #3b3022, tab bar #2a231a, line #7a6646, shadow #0b0906, text #ecdfc6, textMuted #ab9c83, accent #f2a93b, onAccent #1d1914, done #a9bb68, unresolved #ee8163 fill with a #1d1914 mark, selected tab #1d1914 on #ecdfc6. The main window has an accent border and title stripes. Covers use the Warm terminal palettes.
+| Scene | Beige | Brown | One Dark Pro |
+|---|---|---|---|
+| door | #5a2b1e #c9683c #f6d27a #26221c | #2a1c14 #8a4a22 #f2a93b #15100c | #21252b #7a5a3e #e5c07b #181a1f |
+| light | #2f5a5c #8fb3a2 #f6e7b4 #26221c | #1d2622 #5e7a63 #f3dfa8 #131a17 | #1f2c38 #3f7a9c #e5c07b #171c23 |
+| peaks | #a9543c #eab777 #fbf0d2 #26221c | #3a1f1c #b5573c #f3cf8e #1c100e | #30283a #a35661 #eab8a0 #1b1a22 |
+| trees | #5d6b3a #c3bd6a #fbf0c4 #26221c | #2b2917 #8b8a3c #f0d98a #17160c | #22302b #5f8a54 #dcd9a0 #171e1b |
 
 ## iPhone Duo
 
-Mitch wants the app to work on iPhone Duo. Picture: `4-iphone-duo.png`, closed and open, drawn at 466 by 678 and 951 by 669 points. Those sizes are [worked out by a developer](https://blakecrosley.com/blog/iphone-duo-for-developers) from screenshot sizes, not published by Apple, so never hard-code them.
+Mitch wants the app to work on iPhone Duo. Picture: `iphone-duo.png`, closed and open, drawn at 466 by 678 and 951 by 669 points. Those sizes are [worked out by a developer](https://blakecrosley.com/blog/iphone-duo-for-developers) from screenshot sizes, not published by Apple, so never hard-code them.
 
 - Closed: one column. Open: the Library on the left and the chosen game on the right, with the gap between them on the fold. Choose by available width, not by device.
 - Opening or closing keeps the same game, scroll position and unsaved text.
