@@ -1,0 +1,90 @@
+export type SqlValue = string | number | null;
+
+/** The few SQLite calls we need. The phone and the tests each provide one. */
+export interface SqlDriver {
+  exec(sql: string): Promise<void>;
+  run(sql: string, params: SqlValue[]): Promise<void>;
+  all<Row>(sql: string, params: SqlValue[]): Promise<Row[]>;
+  close(): Promise<void>;
+}
+
+export interface Sql {
+  exec(sql: string): Promise<void>;
+  run(sql: string, ...params: SqlValue[]): Promise<void>;
+  all<Row>(sql: string, ...params: SqlValue[]): Promise<Row[]>;
+  first<Row>(sql: string, ...params: SqlValue[]): Promise<Row | null>;
+}
+
+function sqlFor(driver: SqlDriver): Sql {
+  return {
+    exec: (sql) => driver.exec(sql),
+    run: (sql, ...params) => driver.run(sql, params),
+    all: <Row>(sql: string, ...params: SqlValue[]) => driver.all<Row>(sql, params),
+    first: async <Row>(sql: string, ...params: SqlValue[]) => (await driver.all<Row>(sql, params))[0] ?? null,
+  };
+}
+
+/**
+ * One connection with a queue in front of it. Expo's own async transaction lets
+ * unrelated queries slip inside it, so a rollback could take someone else's
+ * write with it. Here nothing else runs until a transaction finishes.
+ */
+export class Database {
+  private readonly sql: Sql;
+  private queue: Promise<unknown> = Promise.resolve();
+  private readonly listeners = new Set<() => void>();
+
+  constructor(private readonly driver: SqlDriver) {
+    this.sql = sqlFor(driver);
+  }
+
+  read<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
+    return this.enqueue(() => work(this.sql));
+  }
+
+  /** For PRAGMAs, which SQLite ignores or refuses inside a transaction. */
+  configure(sql: string): Promise<void> {
+    return this.enqueue(() => this.sql.exec(sql));
+  }
+
+  /**
+   * Every write goes through here. All of `work` is saved, or none of it.
+   * Use only the `sql` passed in: calling the database again from inside
+   * `work` would wait for itself forever.
+   */
+  async transaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
+    const result = await this.enqueue(async () => {
+      await this.driver.exec('BEGIN IMMEDIATE');
+      try {
+        const value = await work(this.sql);
+        await this.driver.exec('COMMIT');
+        return value;
+      } catch (error) {
+        // SQLite may already have rolled back, for example on a full disk.
+        // The first error is the one worth reporting.
+        await this.driver.exec('ROLLBACK').catch(() => undefined);
+        throw error;
+      }
+    });
+    this.listeners.forEach((listener) => listener());
+    return result;
+  }
+
+  /** Called after each successful transaction. Returns an unsubscribe function. */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  close(): Promise<void> {
+    return this.enqueue(() => this.driver.close());
+  }
+
+  private enqueue<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+}

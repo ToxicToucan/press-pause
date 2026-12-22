@@ -1,0 +1,28 @@
+import { createContext, use } from 'react';
+import { Text, type TextProps } from 'react-native';
+
+import { fonts, type, useTheme, type Theme } from '@/theme';
+
+type Props = TextProps & { variant?: keyof typeof type; tone?: keyof Theme['colors']; bold?: boolean };
+
+/** Windows set this, because text on the desktop itself can need another color. */
+export const InsideWindow = createContext(false);
+
+const onBackground = { text: 'onBackground', textMuted: 'onBackgroundMuted' } as const;
+
+const headings: readonly string[] = ['screenTitle', 'cardTitle', 'label'];
+
+/** Text follows the phone's text size. Characters the font lacks, such as Japanese, use the system font. */
+export function AppText({ variant = 'body', tone, bold, style, ...rest }: Props) {
+  const { colors } = useTheme();
+  const inside = use(InsideWindow);
+  const wanted = tone ?? (variant === 'small' ? 'textMuted' : 'text');
+  const color = !inside && (wanted === 'text' || wanted === 'textMuted') ? onBackground[wanted] : wanted;
+  return (
+    <Text
+      accessibilityRole={headings.includes(variant) ? 'header' : undefined}
+      {...rest}
+      style={[type[variant], { color: colors[color] }, bold && { fontFamily: fonts.bold }, style]}
+    />
+  );
+}

@@ -11,16 +11,34 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M0, first usable build. Nothing is started. The next task is M0-01.
+M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. The next task is M0-03.
 
 ## Run and test
 
-There is no app yet. M0-01 adds the real commands here.
+- `npm ci` installs. `npm run check` runs the type check, linter and tests.
+- `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
+- `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
+- `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, because macOS minutes come out of a small free allowance. `publish-ipa` then puts the newest build on the Releases page and needs no Mac.
+- Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
+- Add packages with `npx expo install` so they match the SDK. Expo Go only runs native modules it already includes.
+- Expo changes a lot between versions. Check https://docs.expo.dev/versions/v58.0.0/ before using an Expo API.
+
+## Code map
+
+- `src/app` screens and routes, `src/components` shared controls, `src/theme` looks and spacing.
+- `src/domain` rules with no React or database in them.
+- `src/storage` SQLite. Every write goes through `Database.transaction`. Add a new migration at the end of the list and never edit one that has shipped.
+- `src/state` connects screens to the journal and refreshes them after each save.
 
 ## Decisions so far
 
 - React Native, Expo, strict TypeScript and SQLite.
 - Match the Expo SDK to the version Expo Go supports on the App Store, so M0 runs on the iPhone for free. See `docs/PLAN.md`.
+- An iPhone opens the project only when Expo Go and the PC are signed in to the same free Expo account.
+- `slug` in `app.json` and `journal.db` decide where notes are stored. Changing either starts an empty journal.
+- Expo Go cannot cold start offline. `docs/TESTING.md` says what can be tested where.
+- Theme colors in the app are in `src/theme/palettes.ts`, fonts and shapes in `style.ts`. Saved theme IDs never change.
+- Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
