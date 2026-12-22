@@ -1,0 +1,78 @@
+# Press Pause plan
+
+22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All 68 tasks are still to do.
+
+## The goal
+
+Put a game down for months, open the journal, and know what to do next in your own words. **Where Was I?** is the screen that has to work. Everything else either feeds it or waits.
+
+## Milestones
+
+| Milestone | Tasks | Done when |
+|---|---:|---|
+| M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
+| M1, essential features | 15 | Characters, counters, progress, backlog and full backup work together |
+| M2, first public iPhone release | 11 | Listen and voice capture work and the release checks pass |
+| M3, deeper journal | 12 | Boards, maps, replays and Siri ship one at a time |
+| M4, optional connections | 12 | Outside services are added one at a time, each with permission |
+| M5, expansion | 8 | Android, desktop, sync and paid features are each justified first |
+
+## First build: M0
+
+Four working sessions, each ending in something you can open on your phone.
+
+| Session | Tasks | What you can do afterwards |
+|---|---|---|
+| 1 | M0-01, M0-02 | Open the app on your iPhone. Data survives a restart |
+| 2 | M0-03, M0-04, M0-05 | Add games, set their status, and move around the app |
+| 3 | M0-06, M0-07 | Save a discovery in two taps plus typing, and add objectives and notes |
+| 4 | M0-08, M0-09, M0-10 | Write where you left off and open Where Was I? |
+
+After session 4, use it on whatever you are playing. What annoys you decides what gets fixed before M1.
+
+## Getting it onto your iPhone
+
+**M0 is planned to be free.** Expo Go is a free App Store app that runs the project straight from your Windows PC, with no Apple account needed.
+
+- Expo Go on the App Store currently supports SDK 58, and Expo says it [moves to SDK 59 in early January](https://expo.dev/changelog/sdk-59-beta). Start on the version Expo Go supports that day, and expect one small upgrade if M0 crosses that date.
+- Expo Go cannot include our own native code. Siri needs a custom build, and lock-screen listening probably does too.
+- Without a Mac, a custom build on a real iPhone [needs Apple's paid developer program](https://expo.dev/blog/apple-developer-program-explained-free-vs-paid), $99 a year. TestFlight and the App Store need it as well.
+- **To check:** sign in at [developer.apple.com/account](https://developer.apple.com/account) and see whether it shows an active membership. Developer Mode on the phone, or a third-party signing service, is a different thing. This does not hold up M0.
+
+## Proposed: a smaller first launch
+
+**Not decided. The brief still has the original scope until Mitch accepts this.**
+
+| Change | Why |
+|---|---|
+| Add a basic backup as the first task after M0 (new task M1-69) | You will have real notes by then. Moving from Expo Go to our own build also starts with empty storage, so the notes need a way across |
+| Move the guided voice interview (M2-27) to after launch | Simple dictation (M2-26) covers the main need with much less work |
+| Move catalog search and cover lookup (M2-28) to after launch | It depends on another company's permission. You can type a title and add your own cover |
+| Move custom achievements (M2-30) to after launch | Objectives and counters already cover most of it |
+
+The launch would go from 36 tasks to 34. The complete backup with images (M1-24) stays where it is.
+
+If accepted, these brief edits go in together:
+
+1. Add M1-69 at the top of M1, needing M0-10. It exports and restores everything M0 stores, and a damaged file leaves the current journal untouched.
+2. Remove M2-27 and M2-30 from the needs of M2-31, and M2-28 from the needs of M2-33.
+3. List the three moved tasks after M2-33, marked as after launch. They keep their IDs. The tracker will still count them in its launch total, because it counts everything numbered M2.
+
+## About the name
+
+- **App Store length.** Names can have [at most 30 characters](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/). "Press Pause - Video Game Journal" has 32. "Press Pause: Game Journal" fits at 25, or the listing can be "Press Pause" with "Video Game Journal" as the subtitle. This can wait until release.
+- **Siri.** "Press pause" is also something people say to control playback, so Siri may confuse the two. This is a guess until it is tested, and it belongs early in the Siri work (M3-43).
+- **Conflicts.** A quick web search found no video game journal with this name. There are unrelated apps with "Pause" in the name and a "Press Pause Productions" trademark record whose status was not checked. A proper check comes before any public branding.
+
+## Risks to settle along the way
+
+| Risk | When it gets settled |
+|---|---|
+| Writing notes mid-game is a chore, so the recap ends up empty | Using M0 on a real game |
+| Speech stops when the phone locks. [One developer reports this](https://developer.apple.com/forums/thread/849627) | A small test at the start of Listen (M2-61), before the rest is built |
+| Expo's Siri library is still alpha | The start of M3-43. Launch does not depend on it |
+| [Checkpointr](https://checkpointr.com/) already saves "where you left off" notes | Linked discoveries, spoiler safety, offline use and the recap have to be clearly better |
+
+## Next step
+
+M0-01: create the app, open it on the iPhone, and write the real run and test commands into the README and CLAUDE.md.

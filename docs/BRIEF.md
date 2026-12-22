@@ -1,0 +1,852 @@
+# Press Pause - Video Game Journal
+
+**Claude handoff • Version 2.1 • 22 December 2026**  
+**Subtitle** — Game Tracker, Backlog & Notes  
+**Home screen** — Press Pause  
+**Tagline** — Pick up where you left off.
+
+**Start here.** Give Claude this file and the kickoff below. This is the full product brief, the development checklist and the handoff between sessions. Use the latest exported copy. The standalone prompt in the package is identical to the kickoff. Review first, then start development when a workspace is available.
+
+**Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
+
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. There are now **68 tasks**, including **36 through the proposed iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+
+> Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
+
+## 1. Instructions for Claude
+
+Start with the first unfinished, unblocked essential task. Read sections 1–5 before coding, then the relevant milestone and its test cases. Read the entire brief before making architectural decisions. Keep the owner's existing work and repository instructions intact. A small working build with evidence is the goal of the first session.
+
+### Copyable kickoff
+
+```text
+Read docs/BRIEF.md in full. Act as my product critic first and my lead engineer second. This is Press Pause - Video Game Journal, an iPhone-first personal journal and optional backlog tracker. I develop on Windows and can test on an iPhone. Keep the app independently useful and easy to rename.
+
+First give me your candid assessment before making changes. Identify the strongest reason someone would keep using this, the biggest reason they might quit, what you would cut or reorder, and the three highest-risk assumptions with inexpensive ways to test them. Challenge the roadmap and architecture. In particular, evaluate whether voice playback and Siri justify native Swift or fit a React Native and Expo approach with native modules. Separate facts, recommendations and unresolved questions.
+
+If you have repository access, inspect its instructions, working tree and existing progress before editing. After presenting the assessment, proceed with the smallest working M0 slice in the same session unless I explicitly requested review only or a material decision blocks that slice. Start with the first unblocked unfinished task. Demonstrate adding a game offline, recording a discovery and stopping point, reopening and seeing a useful Where Was I? recap. Keep the text recap usable before adding any narration. Do not build the full roadmap at once.
+
+Preserve my existing work. Keep the latest brief in version control. Create or update a concise CLAUDE.md without overwriting existing instructions. Point it at the brief, real run and test commands, architecture decisions and current milestone. Update the brief by stable task ID and evidence line. Report changed paths, tests actually run, checks still pending and the next concrete task. Never mark unverified work complete.
+
+If you only have chat access, provide the critique and a copyable first-session prompt for Claude Code. Do not claim to have edited files or tested an app. Do not spend money, register a name, contact providers, publish or transmit personal journal data without my explicit authorization.
+```
+
+### First build demonstration
+
+1. Start offline on a fresh install. Add a custom copy of Ocarina of Time. Leave the artwork blank.
+2. Save “Locked door behind the waterfall” from the game screen without choosing a type, location or official name. Add “Try the upper path” as an objective.
+3. Write “Stopped near the falls” in **Where I Left Off**. Close and relaunch the app.
+4. Tap **Where Was I?** and see the saved note, unfinished objective and unresolved discovery. Follow the link back, mark it resolved, undo, then confirm the change persists.
+5. Open a different game. Nothing from the first journal appears there. Demonstrate that a person can also add titles to the backlog and never open a journal.
+
+### Ranking and release contract
+
+The ordering is a proposed delivery plan. High product value and implementation order can differ. Character objectives, Discoveries and resuming play are essential. The board and maps are flagship follow-ups. Commercial and permission-dependent work stays separate from basic usefulness.
+
+| Order | Priority | Milestone | Exit condition |
+|---|---|---|---|
+| 1 | P0 | M0 • First usable build | Demonstrate the five steps above with persistent local data. |
+| 2 | P0 | M1 • Essential feature set | Complete the character, progress, backlog and recovery tests. |
+| 3 | P1 | M2 • First public iPhone release | Ship local Listen, voice capture and the release checks. Siri and external services can follow. |
+| 4 | P2 | M3 • Deeper journal | Ship independently useful tools in rank order. Validate the board before polishing themes. |
+| 5 | P3 | M4 • Optional connections | Enable providers one at a time after integration checks. No provider blocks the offline app. |
+| 6 | P4 | M5 • Expansion | Validate demand, platform access and economics before each investment. |
+
+**P0** makes a useful private beta. **P0 + P1** is the proposed public launch scope. If a third-party service is unavailable, retain the documented fallback, separate the integration into its own later task, and record the owner's scope decision. Never check off unavailable functionality. The public build requires the narrated personal recap. Test Siri invocation feasibility early, then ship the supported commands in M3. Prototype high-risk interactions early with disposable fixtures when useful.
+
+### One progress record
+
+The task list below is the source of truth. The companion offline tracker can load this Markdown, edit task states and notes, then download an updated Markdown file. Keep the latest version in the repo and load it before each tracker session. The embedded starter copy never polls your repo. Compare changes before replacing work from another session.
+
+| Mark | Meaning | Required evidence |
+|---|---|---|
+| [ ] | Ready or planned | Dependencies appear on each task. |
+| [~] | In progress | Branch or changed files and next action. |
+| [?] | Ready for review | Tests run and specific remaining check. |
+| [!] | Blocked | What failed, who or what can unblock it, independent work to pursue. |
+| [x] | Verified | Test or reproduction result plus a file, commit or build reference. |
+
+When migrating an older brief, match by ID. Carry evidence forward only after reviewing changed requirements. M0-09, M2-31, M2-33 and M3-43 now have additional checks. Reopen those if prior evidence is insufficient. Do not import an old roadmap over the new one.
+
+Keep the ID, title and one indented **Evidence** line per task intact. Use a single line for the latest evidence. Keep longer test logs in the repo. Count only verified tasks, report each milestone separately, and report any blocked launch task by ID. Task counts measure scope coverage, not hours or readiness by themselves. Reopen a task if a regression breaks its acceptance test. For added scope append a stable new ID, never recycle one. Review changed dependencies before marking a milestone shipped.
+
+**Suggested evidence format** — date · environment/build · test and observed outcome · next check or blocker. Example only — “2026-12-22 · simulator build 12 · 3 counter tests pass · physical VoiceOver test pending” belongs in review.
+
+## 2. Product and audience
+
+Three people should feel immediately at home.
+
+- A backlog collector adds games, prioritizes purchases, sees completion percentages and picks a game for tonight.
+- A returning player records the next action quickly and wants a reliable refresher after a long break.
+- An investigator connects people, locations, items, theories and screenshots while preserving their own interpretation. The same person may use all three styles across different titles.
+
+**Product rules**
+
+1. A nickname is valid data. An entry can begin as “weird door” or “Spider Faces.” Never require canonical naming, an account, a network lookup, an AI key or a completed form to save a thought.
+2. Save first. Optional details, transcription cleanup and suggested links can follow. Keep original words, player corrections and the distinction between observed facts and guesses.
+3. Every structured feature has a lightweight path. Default to Simple. Advanced reveals sections of the same data. A player can ignore the journal entirely.
+4. Track the same fact once. A character task visible in four places still has one ID and one count. Source links open the exact record. Navigation back preserves scroll, search, filters and unsaved work.
+5. A player's knowledge is scoped to a playthrough. A replay should not reveal old solutions, hidden portraits or achievement descriptions by default.
+6. Respect ownership of notes. Work offline, export and restore without a subscription. On cancellation retain access to local records. Keep network use optional and visible.
+7. The app records progress. It does not change game saves, unlock official achievements, read emulator memory or infer completion from time played.
+
+### Proposed design targets to test
+
+- When the owner uses the first build, aim to add the first game within 30 seconds. Time from first launch with the game title ready.
+- From a game, aim for two taps plus typing to save a discovery. Allow direct **+ Discovery** and **Save**. Keep the keyboard open for “Save and add another.”
+- A pinned count changes in one tap. A recap takes one tap from the dashboard. All gesture actions have visible alternatives.
+- After a real break from a game, the owner should be able to identify the last location, the next action and one unresolved lead using only the recap. Record what the recap misses before adding more controls.
+
+## 3. Screen and interaction plan
+
+| Surface | Default content | Optional depth |
+|---|---|---|
+| Home | Continue playing, Where Was I?, Listen, pinned counters, Up Next | Library-first or journal-first layout, recent activity, widgets |
+| Library | Covers or list, search, status filters, game progress | Custom collections, smart filters, purchase details, multiple copies |
+| Game overview | Title, platform, cover, play status, personal rating, completion | Run switcher, milestone pins, collapsed side sections |
+| Current journal | Where I Left Off, objectives, discoveries, notes, End Session | Full session timeline, related entries, screenshots, voice interview |
+| Voice Mode | Listen, pause, resume, transcript, voice preview | Recap type, speed, chapters, pronunciation, shortcut and explicit external handoff |
+| Quick Capture | Text, microphone when available, current game, save | Entry type, location, tags, dictation, attach, save another |
+| Discoveries | Open first, filter by location, resolve, reopen | Requirements, evidence, theories, map pins, related people |
+| Person or group | Display name, portrait, objectives, notes | Encounters, aliases, relationships, external sources, memberships |
+| Resources | Preferred wiki, bookmarks, videos | Source settings by region, language, guide timestamps |
+| Settings | View, export, restore, permissions, privacy | Provider controls, cloud, theme, shortcuts, per-game defaults |
+
+**Navigation.** Proposed phone tabs are Home, Library, Capture, Discoveries and More. The game header opens a drawer with Overview, Objectives, Discoveries, Journal, Characters, Connections, Items, Locations, Maps, Lore, Achievements, Resources, Reviews and Statistics as they become available. Hide unfinished destinations. On larger screens use a collapsible sidebar. No duplicate databases for different views.
+
+**Appearance.** Start with charcoal surfaces, readable light text, muted violet accents, sage completion marks and strong cover art. Preserve the art aspect ratio. Give missing covers an attractive typographic fallback. Include numerals with progress bars and text labels with status colors. Support larger text and reduced motion. Offer list view for dense libraries. Later consider OLED black, cover-derived accents and themed boards, subject to contrast checks. Keep names, illustrations and sample assets original or authorized.
+
+**Onboarding.** Open directly to “Add a game” with optional sample and Skip. Explain Simple and Advanced in a small selector that can be ignored. Never require the user to choose a persona, enter a key, import a library, enable notifications or sign up. Offer contextual tips once, allow permanent dismissal, and request each permission at the action that needs it. An empty game has a single clear next action.
+
+## 4. Behavioral contracts
+
+### Library, ownership and play status
+
+Store a game identity separately from editions, access, intent, progress and collection membership. One player might have beaten a borrowed copy and still want to buy a physical edition. Another may own a remake and an original with the same title. Avoid collapsing distinct games solely by name.
+
+| Dimension | Suggested values and rules |
+|---|---|
+| Play state | Haven’t Started, Started, Currently Playing, On Hold, Beaten, Dropped, Replaying. Started can mean previously tried. Currently Playing is an active rotation. |
+| Intent | Independent Want to Play and Want to Buy flags. Do not clear one automatically when toggling the other. |
+| Ownership and access | Unknown, owned, borrowed, subscription, formerly owned. Track platform, edition, store, region, language and physical/digital separately. Emulation is a play method. |
+| Collections | Favorites and Archive are independent flags. Custom categories are many-to-many. Hide or rename built-in display labels while retaining stable internal values. |
+| Completion | Beaten is an explicit story milestone. 100% Completed uses a confirmed overall value or explicit completion, never the count of known tasks alone. Keep prior completion history during replays. |
+| Queue | Up Next supports drag ordering and accessible move buttons. Priority and queue position are different. |
+
+Do not silently change ownership when adding a journal. Offer a reversible status change after first session. Use distinct game counts for library totals and label any per-edition counts. Overlapping filters need not add to the total. Default sorting is stable across relaunches. Search original names, user names, aliases, platform and tags, including Japanese text, apostrophes and diacritics.
+
+### Discoveries, locations and people
+
+A discovery is something noticed. An objective is something to do. “Door under the waterfall” can link to “Find a key.” Resolving either asks whether to update the other. Never silently complete unrelated objectives. Show unresolved discoveries associated with the current area, including those with no requirement yet. Allow manual location selection without GPS.
+
+- Types include obstacle, locked door, key item, puzzle, symbol, unexplored path, treasure, merchant, character, boss, enemy, document, mechanic, mystery, secret and custom.
+- Statuses include Unresolved, Investigating, Missing requirement, Ready to revisit, Resolved, Set aside, Inaccessible and Ignored. The first release can show Open and Resolved plus an optional return flag. Permit direct transitions and reopening. Preserve history.
+- Model regions, floors and rooms as optional parent links. Prevent cycles. Distinguish identically named rooms by parent path. Moving a room preserves all references. Merge duplicate locations with a preview.
+- A person can begin as an unknown knight with a photo. Adding the official name leaves the nickname searchable and optionally primary. A suggested merge shows affected notes, portraits, tasks, locations and edges before approval. Keep conflicting facts as alternatives. Support groups with their own objectives and portraits.
+- A character record can have unlimited handwritten objectives. “Visit again,” “Collect ten,” “Deliver a bottle,” “Investigate the story” and “Ask after getting the key” all use the same underlying task model.
+
+### Counters and overall completion
+
+- Use explicit kinds for checkbox, unlimited integer counter, bounded counter and checklist. A missing target is unknown. Never use zero to represent unknown. Allow zero current, forbid negative counts and nonpositive targets. Reject invalid text with an inline explanation. Use integer counts and decimal percentages.
+- Tap the value to type an exact amount, tap the target to edit or remove it, and use plus/minus for the configured positive step. Do not rely on dragging a slider. A downward step stops at zero. Undo restores count, target, completion and the corresponding milestone state together.
+- If the user lowers a target below the current count, explain the mismatch and offer to keep the actual count or cancel. Show 22/20 when retained, fill at most 100%, preserve 22. Never discard progress silently.
+- Auto-complete is optional. When enabled, reaching or exceeding the target completes the task. Dropping below it reopens that auto-completed task. For manually managed tasks, ask before overriding a deliberate completion. A reminder at 20 fires on 17 → 21 exactly once. A correction and re-crossing does not repeat it unless reset. If multiple thresholds are crossed, group the reminders.
+- Checklist completion uses selected completed direct children divided by selected direct children. No children means unknown. Prevent cycles. Avoid counting the same child again as a separate top-level contribution.
+- **Manual overall** allows 0.0–100.0 inclusive. Support exact input and optional slider. Preserve the previous manual value when switching to a computed method. Store story, overall, achievements and known objectives independently.
+- **Known progress** averages the normalized fractions of selected distinct top-level tracked goals. Checkbox is 0 or 1, bounded progress is min(current/target, 1). Unbounded counters have no fraction. List exclusions. Show “No measurable goals” for an empty denominator. Never infer story or overall completion from discovered goals.
+- **Weighted mode** divides the sum of category fraction × weight by the sum of selected weights. Require nonnegative weights totaling 100 before committing. If a positive-weight category has no measurable data, keep the estimate unavailable until the player explicitly adjusts weights or supplies data. Count each goal once using a chosen primary category. Show coverage and a preview. Round for display only. Do not badge a rounded 99.96% as complete.
+- Example — 75% story at 60% weight plus 25% collectibles at 40% gives 55% overall. Adding a link to the same collectible objective on a second character leaves 55% intact. Imported achievement progress stays distinct unless explicitly selected.
+- Unknown totals, hidden totals and genuinely empty progress are different. Omit sensitive denominators, ratios, bar lengths and screen reader hints when the player elects to hide them.
+
+### Session memory and spoiler boundaries
+
+**Where I Left Off** is editable player input. **Where Was I?** is a read-only view of that input and linked records. **End Session** archives a dated snapshot. Avoid creating an extra session for every keystroke. Keep partial drafts across interruptions. When no session exists, show the most recent saved notes and invite the player to write their first stopping point.
+
+The default recap uses the active run's latest visible stopping point, location, explicit next action, pinned incomplete tasks, and recent open discoveries in that location. Give each sentence a visible source and stable section ID for later narration. Show up to three of each with “See all.” Fall back to recent open leads elsewhere, clearly labeled. Link every line. Never invent dates, locations or next actions. If notes conflict, show dates and let the player decide. Mark player theories and machine guesses separately.
+
+**Visibility policy.** Treat every imported field, image and relationship as a separate disclosure. Hidden material stays outside all ordinary queries and model inputs. Never preload a full biography into a visible component and hide it with styling. A spoiler can be a name, a portrait, a source URL, a trophy badge, a map, a count or the existence of a relationship.
+
+| Mode | What may be shown |
+|---|---|
+| Strict, default | Current-run player notes and explicitly accepted visible fields. Use deterministic retrieval for strict recaps and hints. |
+| Assisted | Propose matches or hints from selected authorized sources after opt-in. Label inference and provide supporting records. Machine filtering can fail. |
+| Unrestricted | Player can request full sources and solutions. External browsing leaves journal protections. Retain per-field locks until explicitly changed. |
+
+Reveal once, remember for this run, and hide again should be separate choices. Use neutral placeholders. Protect thumbnails, titles, notifications, autocomplete, widgets, accessibility labels, analytics, clipboard previews, exports, recaps, read-aloud, future run history and AI context. Hide a guide's revealing title behind an editable neutral label. Full private backups may contain hidden content with a clear warning. Shared exports default to visible content only.
+
+### At a glance
+
+| Phase | Tasks | What to demonstrate |
+|---|---:|---|
+| M0 | 10 | Add, quit, reopen, remember. No network. |
+| M1 | 15 | Complete the Spider Faces workflow and restore a backup. |
+| M2 | 11 | Listen with the phone locked, dictate an update, hear the correction. |
+| M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
+| M4 | 12 | Connect authorized services one at a time without exposing private notes. |
+| M5 | 8 | Validate demand for more platforms, cloud and paid services. |
+
+## 5. Ranked implementation checklist
+
+Within a milestone the first row has highest priority. “Needs” names direct prerequisites. M0–M2 are cumulative release gates. Later tasks can ship independently when their prerequisites and relevant release checks pass. Each “Verify” statement is a minimum observable acceptance test in addition to the shared contracts above.
+
+### M0 · P0 · First usable build
+
+- [ ] **M0-01 · Repository and runnable shell**
+  - **Needs** — None
+  - **Build** — Inspect existing code, choose compatible tools, add repeatable setup, type checks and a small automated test. Establish local navigation and error handling.
+  - **Verify** — A fresh checkout starts using documented commands. Record which platforms actually ran.
+  - **Evidence** — Pending
+
+- [ ] **M0-02 · Durable local storage**
+  - **Needs** — M0-01
+  - **Build** — Introduce stable IDs, schema migrations, transactions, foreign keys and separate game, edition and playthrough ownership. Create a run lazily on first journal action.
+  - **Verify** — Persist two games, restart offline, migrate a seeded earlier database twice safely and exercise a failed write without losing prior data.
+  - **Evidence** — Pending
+
+- [ ] **M0-03 · Manual game library**
+  - **Needs** — M0-02
+  - **Build** — Add, edit, archive and reopen a game with only a title. Optional platform, release year, region, display title and local cover fallback. Warn on likely duplicates.
+  - **Verify** — Two titles with the same name and different editions remain selectable. No remote service is contacted.
+  - **Evidence** — Pending
+
+- [ ] **M0-04 · Backlog essentials**
+  - **Needs** — M0-03
+  - **Build** — Expose Started, Haven’t Started, Currently Playing, On Hold, Dropped, Beaten, Want to Buy, Want to Play and Favorites. Show counts and filter by status.
+  - **Verify** — A beaten borrowed game remains on Want to Buy. A backlog-only player never has to create a journal.
+  - **Evidence** — Pending
+
+- [ ] **M0-05 · Simple dashboard and navigation**
+  - **Needs** — M0-03
+  - **Build** — Build Home, Library, quick capture, game overview and a collapsible drawer. Route actions to the selected game. Give blank states an action.
+  - **Verify** — Switch games and return via Back. No entry leaks to the previous game. Empty sections stay unobtrusive.
+  - **Evidence** — Pending
+
+- [ ] **M0-06 · Quick discovery capture**
+  - **Needs** — M0-05
+  - **Build** — Save a single line from the game. Add optional location text, notes, type and return flag. Include edit, resolve, reopen and undo.
+  - **Verify** — Save “Weird door near waterfall” in two taps plus typing. Resolve, undo, force close and verify the original wording survives.
+  - **Evidence** — Pending
+
+- [ ] **M0-07 · Objectives and notes**
+  - **Needs** — M0-05
+  - **Build** — Write a standalone note or checkbox objective with inline completion, edit, pin and undo. Turn a discovery into a linked task without losing the original.
+  - **Verify** — Closing “Find the key” does not silently resolve the door. Reopening works after restart.
+  - **Evidence** — Pending
+
+- [ ] **M0-08 · Where I Left Off and End Session**
+  - **Needs** — M0-06, M0-07
+  - **Build** — Save location, actions, accomplishments, next step and freeform text. Handle drafts, date, optional duration and history. Suppress duplicate submissions.
+  - **Verify** — Two sessions remain distinct. Interrupt a third and recover the draft. Double tapping Save produces one snapshot.
+  - **Evidence** — Pending
+
+- [ ] **M0-09 · Where Was I? local recap**
+  - **Needs** — M0-08
+  - **Build** — Use the deterministic rules in section 4. Produce ordered, cited statements from visible records that can later be narrated. Link to current records and show their dates. Offer a first-session fallback.
+  - **Verify** — Run the five-step first-build demo in airplane mode. Completed tasks disappear from open work while historical notes remain.
+  - **Evidence** — Pending
+
+- [ ] **M0-10 · First build regression gate**
+  - **Needs** — M0-04, M0-09
+  - **Build** — Add repeatable integration coverage of the complete journey. Include a tiny optional synthetic fixture, kept separate from real data.
+  - **Verify** — Record restart and cross-game isolation results. Remove the sample set without touching a user-created game.
+  - **Evidence** — Pending
+
+### M1 · P0 · Essential feature set
+
+- [ ] **M1-11 · Locations and return lists**
+  - **Needs** — M0-10
+  - **Build** — Promote location text to reusable areas with floors, rooms and backlinks. Allow new locations inline. Filter discoveries and people by area, status and unknown location.
+  - **Verify** — Two East Halls under different floors stay distinct. Renaming one updates links and preserves notes. Reject circular parents.
+  - **Evidence** — Pending
+
+- [ ] **M1-12 · Characters, aliases and groups**
+  - **Needs** — M1-11
+  - **Build** — Create people, families, factions or unknown groups under a nickname. Add a primary name, aliases, description, affiliation, status, first and last encounters, memberships and arbitrary notes.
+  - **Verify** — Find “Spider Faces” by nickname and official name after relaunch. Adding a member keeps group history intact.
+  - **Evidence** — Pending
+
+- [ ] **M1-13 · Shared character objectives**
+  - **Needs** — M1-12
+  - **Build** — Attach any number of user-written goals to a person or group. Support multiple linked people, places and discoveries. Show the same record in the master list and recap.
+  - **Verify** — Mark a goal complete on one character. All views update once. Unlinking a person leaves the underlying goal intact.
+  - **Evidence** — Pending
+
+- [ ] **M1-14 · Editable counters and progress bars**
+  - **Needs** — M1-13
+  - **Build** — Implement exact entry, plus/minus, changeable target, optional label, unlimited mode, progress text, adjustable step, undo and auto-complete per section 4.
+  - **Verify** — Change 17/? to 17/100, then 34/100, 34/50 and back to unknown. Confirm 34 survives. Test invalid, zero and over-target inputs.
+  - **Evidence** — Pending
+
+- [ ] **M1-15 · Milestones, checklists and pins**
+  - **Needs** — M1-14
+  - **Build** — Add user-set thresholds, optional follow-up objectives, checklist rollup and inline updates from the dashboard. Keep reminders local in the journal by default.
+  - **Verify** — Cross 20 from 17 in one edit. Show one “Return to Spider Faces” reminder. Complete two of three children and see 67% with a readable count.
+  - **Evidence** — Pending
+
+- [ ] **M1-16 · Manual game percentages**
+  - **Needs** — M1-14
+  - **Build** — Add independent story and overall values, decimal entry, editable bar, hide-progress preference, 100% filter and library sort. Preserve unknown separately from zero.
+  - **Verify** — A 47.3% game restarts at 47.3%. A beaten title can be 68% overall. Hidden values do not leak through accessible labels.
+  - **Evidence** — Pending
+
+- [ ] **M1-17 · Full backlog and collections**
+  - **Needs** — M0-04, M0-10
+  - **Build** — Add customizable categories, reorderable Up Next, priority, multi-platform copies, physical/digital format, access details, purchase intent, replay and archive filters. Allow batch categorization with undo.
+  - **Verify** — Add one game to three collections, remove a category and confirm the game still exists. Reorder with buttons and persist.
+  - **Evidence** — Pending
+
+- [ ] **M1-18 · Local art and attachments**
+  - **Needs** — M1-12
+  - **Build** — Select, crop, replace and remove custom covers, portraits and screenshots. Use local attachment IDs, thumbnails and explicit storage cleanup. Include image descriptions.
+  - **Verify** — Crop a screenshot into a group portrait. Deny photo access and confirm a text entry still saves. Missing image shows fallback. Deleting a reference preserves shared originals.
+  - **Evidence** — Pending
+
+- [ ] **M1-19 · Search and quick inbox**
+  - **Needs** — M1-11, M1-12, M1-17
+  - **Build** — Search locally by nickname, text, title, alternate title, tags and location. Support an unfiled capture inbox and explicit move into a game. Keep source text.
+  - **Verify** — Search accented and Japanese fixtures. Assign an inbox thought once. A note from another run is absent in game-scoped search.
+  - **Evidence** — Pending
+
+- [ ] **M1-20 · Simple, Advanced and sidebar preferences**
+  - **Needs** — M0-05, M1-13, M1-17
+  - **Build** — Switch global and per-game visibility. Allow hide, reorder and pin. Keep short entry forms with More options and keyboard-safe saving.
+  - **Verify** — Hide Characters, complete a linked task from Overview, show Characters again and verify the same status. Nothing is destroyed or duplicated.
+  - **Evidence** — Pending
+
+- [ ] **M1-21 · Personal star ratings and reviews**
+  - **Needs** — M1-17
+  - **Build** — Allow unrated, half stars through five, clear rating, review text, dates and replay interest. Keep the overall score independent of future subratings.
+  - **Verify** — Save 4.5 stars, edit the review, clear the stars, filter unrated games and verify the prose survives.
+  - **Evidence** — Pending
+
+- [ ] **M1-22 · Direct wiki and guide links**
+  - **Needs** — M1-12, M1-18
+  - **Build** — Set per-game preferred and alternative resources, language, direct URLs and timestamped video references. Attach to a game, character, discovery, place or task. Open in the system browser.
+  - **Verify** — Save a Fandom link with a neutral label. Confirm the right page opens and Back retains the entry. Reject unsafe URL schemes, handle offline and never fetch previews silently.
+  - **Evidence** — Pending
+
+- [ ] **M1-23 · Visibility and recovery boundaries**
+  - **Needs** — M1-18, M1-19, M1-22
+  - **Build** — Implement field-level visibility, sensitive attachment handling, undo or trash, safe link removal and explicit permanent deletion. Separate private backup and visible export policies.
+  - **Verify** — Search a unique hidden test string across all shipped views. It never appears before reveal. Restore deleted parent and links or show documented recovery limits.
+  - **Evidence** — Pending
+
+- [ ] **M1-24 · Portable backup and restore**
+  - **Needs** — M1-23, M1-15, M1-16, M1-20, M1-21
+  - **Build** — Export a versioned local archive with attachments, manifest and hashes. Validate before importing, preview conflicts, back up the current state and roll back atomically.
+  - **Verify** — Restore into a clean install, verify IDs, counts, image bytes, flags, aliases and links. Corrupt the archive and ensure the existing journal is unchanged.
+  - **Evidence** — Pending
+
+- [ ] **M1-25 · Private beta gate**
+  - **Needs** — M1-24
+  - **Build** — Run scenarios A–F below including airplane mode, editing errors and backup recovery. Resolve data loss and cross-run leaks before distributing a build.
+  - **Verify** — Record device, build, fixture, observed results and open defects. Unrun device checks remain in review.
+  - **Evidence** — Pending
+
+### M2 · P1 · First public iPhone release
+
+- [ ] **M2-61 · Listen to Where Was I? offline**
+  - **Needs** — M1-25
+  - **Build** — Add Listen to the dashboard and recap. Use the same visible statements as the text recap. Offer quick, standard, objectives-only and discoveries-only playback with local speech and a transcript. No key, partnership or microphone required.
+  - **Verify** — Run case M. On a supported phone with an installed voice, hear the 17-token fixture in airplane mode. Confirm zero network requests, links to sources and no hidden terms. Missing voice falls back to text.
+  - **Evidence** — Pending
+
+- [ ] **M2-62 · Background listening and privacy**
+  - **Needs** — M2-61
+  - **Build** — Provide pause, resume, stop, section navigation, lock screen and supported headphone controls. Use generic lock metadata. Handle calls, route changes, stale queues and headphone removal.
+  - **Verify** — Run case N on a real phone. No automatic speaker spill, doubled speech, leaked titles or resumed stale notes. Document supported controls and device versions.
+  - **Evidence** — Pending
+
+- [ ] **M2-63 · Narrator selection and pronunciation**
+  - **Needs** — M2-61
+  - **Build** — List installed voices, preview a short sample, choose rate and locale and set optional pronunciations for aliases. Keep narration and Siri distinct. Remember preferences on device.
+  - **Verify** — Run case O. A pronunciation override changes the audio only. Missing voice or unsupported locale offers an explained fallback. Test text size, VoiceOver and no mic permission.
+  - **Evidence** — Pending
+
+- [ ] **M2-26 · Voice-first quick capture**
+  - **Needs** — M1-25
+  - **Build** — Use device dictation or available speech recognition. Keep transcript editable before save. Allow stop, cancel, retry and typing. Use an obvious mic button plus optional hold shortcut.
+  - **Verify** — Deny access, go offline, interrupt dictation and correct a misheard name. Confirm no empty entry or unintended audio retention.
+  - **Evidence** — Pending
+
+- [ ] **M2-27 · Guided voice interview**
+  - **Needs** — M2-26
+  - **Build** — Add one-button guided prompts for discovery, character objective and End Session. Support skip, same location, correct, back, read back, add another, save and cancel. Let players disable prompts.
+  - **Verify** — Use the voice script in section 7 and confirm several proposed records in one transaction. If parsing is uncertain, retain the raw text for review.
+  - **Evidence** — Pending
+
+- [ ] **M2-28 · Catalog search and cover lookup**
+  - **Needs** — M1-25
+  - **Build** — Offer a provider adapter for authorized metadata, search by platform, region, title and year, manual override and custom games. Preserve fan translations, mods and ROM hacks.
+  - **Verify** — Test similar regional titles, missing cover, no match, timeout and rate limit. A refresh never replaces custom art. Record authorization and attribution before enabling a real provider.
+  - **Evidence** — Pending
+
+- [ ] **M2-29 · Richer discoveries and items**
+  - **Needs** — M1-25
+  - **Build** — Add requirement, detailed status, priority, facts, clues, theories, resolution, notable items and personal references. Let users attach an item to an obstacle.
+  - **Verify** — A crescent key and a door can be manually linked. Resolving the puzzle preserves the original theory and does not reveal other items.
+  - **Evidence** — Pending
+
+- [ ] **M2-30 · Basic custom achievements**
+  - **Needs** — M1-15, M1-25
+  - **Build** — Allow title, icon, notes, manual earn date, playthrough and linked counter or task. Keep private goals separate from official unlocks.
+  - **Verify** — Earn, undo and re-earn a manual achievement. It affects only the chosen playthrough and never reports an external unlock.
+  - **Evidence** — Pending
+
+- [ ] **M2-31 · Onboarding and accessibility pass**
+  - **Needs** — M2-26, M2-27, M2-29, M2-30, M2-62, M2-63
+  - **Build** — Test the first-run experience, dark and high-contrast states, VoiceOver order, text scaling, keyboard, touch alternatives, reduced motion and destructive confirmations.
+  - **Verify** — Complete a discovery, counter edit and recovery without relying on color, dragging or speech. Record time and friction for the first-run targets.
+  - **Evidence** — Pending
+
+- [ ] **M2-32 · Privacy, reliability and performance**
+  - **Needs** — M2-31
+  - **Build** — Audit local permissions, backup exclusions, network calls, storage limits, logs and deletion. Paginate galleries. Test synthetic large libraries, migration from beta and interruption during save.
+  - **Verify** — Document representative device measurements, network destinations and failure outcomes. Confirm no keys, private screenshots, transcripts or hidden names appear in diagnostics.
+  - **Evidence** — Pending
+
+- [ ] **M2-33 · iPhone release gate**
+  - **Needs** — M2-28, M2-32
+  - **Build** — Run the release checklist below. Prepare original screenshots, store text, reviewer steps and a fallback demo that needs no external credentials. Keep actual submission owner-controlled.
+  - **Verify** — Record the naming review, audio cases M–O, a release candidate build, real device results, support and privacy links, known issues, permissions evidence and explicit go/no-go. Submission is a separate decision.
+  - **Evidence** — Pending
+
+### M3 · P2 · Deeper journal
+
+- [ ] **M3-34 · Multiple playthroughs**
+  - **Needs** — M1-25
+  - **Build** — Add first run, replay, NG+, mod and challenge labels. Allow opt-in reuse of safe setup, never another run’s solutions by default.
+  - **Verify** — Start a blind replay with no prior hints, portrait spoilers or counters. Switching back restores the original run.
+  - **Evidence** — Pending
+
+- [ ] **M3-35 · Drag-string relationship board**
+  - **Needs** — M1-12, M1-23, M3-34
+  - **Build** — Add a character-first canvas with movable portraits, labeled editable strings, direction, style, evidence and persistent positions. Include an accessible list editor.
+  - **Verify** — Run the board scenario. Verify pan, zoom, move, link, edit, delete, undo, relaunch and keyboard alternatives.
+  - **Evidence** — Pending
+
+- [ ] **M3-36 · Uploaded maps with pins**
+  - **Needs** — M1-11, M1-18, M3-34
+  - **Build** — Import a photo, screenshot or authorized map. Add normalized pins linked to records. Jump in both directions, zoom and switch floors.
+  - **Verify** — A pin stays on the same doorway after rotation, zoom and reopen. A linked discovery can be resolved from either view.
+  - **Evidence** — Pending
+
+- [ ] **M3-37 · Draw maps and connect floors**
+  - **Needs** — M3-36
+  - **Build** — Add blank grid, freehand, walls, symbols, text, layers, undo, scale, stairs, portals, stylus input and manual fog of war.
+  - **Verify** — Draw two floors, connect stairs, follow the link back, reveal an area and export a visible-only map without exposing covered areas.
+  - **Evidence** — Pending
+
+- [ ] **M3-38 · Automatic and weighted completion**
+  - **Needs** — M1-15, M1-16, M3-34
+  - **Build** — Implement computed progress, inclusion switches, coverage warnings, weighting, separate achievement progress, manual override and dated history.
+  - **Verify** — Run the 55% example, empty category, hidden goal and duplicate link tests. Remove a target and confirm the estimate visibly updates.
+  - **Evidence** — Pending
+
+- [ ] **M3-39 · Custom layouts and smart collections**
+  - **Needs** — M1-17, M1-20, M3-38
+  - **Build** — Save home layouts, genre presets and rule-based filters. Include local What Should I Play Next? using filters, random selection and a reason.
+  - **Verify** — Select unstarted owned horror games and exclude archived titles. Empty sets explain what to change. Saved rules refresh after an edit.
+  - **Evidence** — Pending
+
+- [ ] **M3-40 · Review history and statistics**
+  - **Needs** — M1-21, M3-34, M3-38
+  - **Build** — Add first impressions, mid-game thoughts, completion and retrospective reviews, custom subratings, charts, year review and shareable visible summaries.
+  - **Verify** — A replay review leaves the original rating intact. Distinguish missing duration from zero. Hidden entries never appear in a shared card.
+  - **Evidence** — Pending
+
+- [ ] **M3-41 · Advanced board and investigation tools**
+  - **Needs** — M3-35, M2-29
+  - **Build** — Support items, factions, theories, images, documents and arbitrary notes. Add time slider, grouping, filters, multiple boards, auto-layout preview, themes and export.
+  - **Verify** — Rewind an alliance to its earlier state without changing the current board. Export only visible relations and endpoints.
+  - **Evidence** — Pending
+
+- [ ] **M3-42 · Reference capture and portable reports**
+  - **Needs** — M1-22, M1-23, M3-34
+  - **Build** — Add share-sheet intake, optional in-app browser, attach-to-current-entry actions, Markdown, JSON, PDF and image exports with preview and source credit.
+  - **Verify** — Attach a URL from another app without losing a draft. Check exported records for broken links, attribution and spoiler leaks.
+  - **Evidence** — Pending
+
+- [ ] **M3-64 · Long-form audio and transport**
+  - **Needs** — M3-34, M2-62, M2-63
+  - **Build** — Add character, personal story and retrospective modes, chapters, section jump, saved resume point and accurate 15-second skip in both directions when supported. Keep timed playback distinct from sentence navigation.
+  - **Verify** — Resume after a cold launch. Verify seek position against timed audio. Changing visibility invalidates stale audio. Confirm the retrospective never crosses into a blind replay.
+  - **Evidence** — Pending
+
+- [ ] **M3-43 · Apple shortcuts and hands-free controls**
+  - **Needs** — M2-26, M2-27, M2-62
+  - **Build** — Expose capture, end session and recap through optional App Intents, Shortcuts, Siri, widgets and Action Button where supported. Retain in-app equivalents.
+  - **Verify** — Test device lock, unspecified active game and denied permissions. A locked screen never reads a private recap without user intent and authorization.
+  - **Evidence** — Pending
+
+- [ ] **M3-65 · Siri and device validation**
+  - **Needs** — M3-43
+  - **Build** — Test Play Recap, Read Objectives, Read Discoveries, Capture Discovery and End Session through supported App Intents. Document exact verified phrases, shortcuts and limitations.
+  - **Verify** — Run case P on a physical phone. Ambiguous names trigger selection. Locked requests require appropriate authorization. Unsupported commands have an in-app alternative.
+  - **Evidence** — Pending
+
+### M4 · P3 · Optional connections
+
+- [ ] **M4-44 · Wiki directory and search templates**
+  - **Needs** — M1-22, M2-33
+  - **Build** — Build a curated game, edition and language directory with validated links for Fandom, independent wikis, wiki.gg, Japanese sources, GameFAQs, Steam guides and videos. Allow custom sources.
+  - **Verify** — The Japanese and US editions use correct search terms, user preferences survive updates, and malformed templates are rejected.
+  - **Evidence** — Pending
+
+- [ ] **M4-66 · LASTSAVE.gg link pilot**
+  - **Needs** — M1-22, M2-33
+  - **Build** — Assess optional external game links and provider rules. Test edition matching, supported titles and user-selected checkpoints with neutral labels. Never imply a partnership or transmit private notes.
+  - **Verify** — Run case Q. The Silent Hill 2 remake is never selected for the original. Verify cancellation, unsupported title, offline fallback and no unrequested preview.
+  - **Evidence** — Pending
+
+- [ ] **M4-45 · Authorized wiki autofill and portraits**
+  - **Needs** — M2-29, M3-34, M4-44
+  - **Build** — Pilot one permission-cleared source. Match name plus edition, present candidates with minimal safe context, allow field selection and preserve source and license per field. Handle artwork separately.
+  - **Verify** — Import an item name without acquiring its hidden lore. Reject a false identity, preserve a custom portrait, and undo an approved merge. No permission means links only.
+  - **Evidence** — Pending
+
+- [ ] **M4-46 · RetroAchievements read-only progress**
+  - **Needs** — M2-30, M2-33, M3-34
+  - **Build** — Verify access, secure credentials, reconcile platform and game IDs, cache results, separate Hardcore and Softcore and hide secrets. Allow turning a visible achievement into a local objective.
+  - **Verify** — Test wrong edition, revoked access, duplicates and rate limits. Local completions never modify official progress. Preserve the last synced timestamp.
+  - **Evidence** — Pending
+
+- [ ] **M4-47 · Playnite library import**
+  - **Needs** — M1-17, M1-24, M2-33
+  - **Build** — Start with previewable local export/import using a read-only extension. Map platform, IDs, categories, dates, playtime, ratings and optional permitted covers. Resolve editions individually.
+  - **Verify** — Import identical data twice with no duplicate games. Retain user overrides. Do not transmit installation paths, credentials or executable arguments.
+  - **Evidence** — Pending
+
+- [ ] **M4-48 · Playnite session companion**
+  - **Needs** — M4-47, M0-08
+  - **Build** — Use start and stop events for an opt-in journal prompt, elapsed time and next-launch recap. Store an offline queue and stable event IDs. Allow Skip and Remind later.
+  - **Verify** — Re-send a stop event after a crash. One session exists. A missing stop event prompts for correction rather than inventing an overnight session.
+  - **Evidence** — Pending
+
+- [ ] **M4-49 · On-device assistance and provider settings**
+  - **Needs** — M1-23, M2-27, M2-33
+  - **Build** — Benchmark available local models. Add explicit optional provider selection, secure key handling, revocation, minimum context preview, cost controls and off switch. Test one approved user-funded route before adding more.
+  - **Verify** — Run with no provider, invalid key, timeout, unsupported device and revoked permission. No journal record depends on successful inference.
+  - **Evidence** — Pending
+
+- [ ] **M4-50 · Assisted voice parsing and connections**
+  - **Needs** — M2-29, M4-49
+  - **Build** — Propose structured fields from transcripts and suggest relevant past entries. Require user approval and show original words with linked evidence. Keep hypotheses tentative.
+  - **Verify** — A key and door with matching marks yield a possible link. Rejecting it creates no fact. Unknown NPC spelling remains editable.
+  - **Evidence** — Pending
+
+- [ ] **M4-51 · Narrative recap and journal questions**
+  - **Needs** — M3-34, M4-49
+  - **Build** — Offer quick, full, story, exploration, objective and character modes, read aloud, and cited answers to questions about personal notes. Require dates and source IDs.
+  - **Verify** — An unsupported question yields “I couldn’t find that in your notes.” All cited links open the correct run. Verify a hidden canary never enters the request.
+  - **Evidence** — Pending
+
+- [ ] **M4-52 · Progressive hint ladder**
+  - **Needs** — M4-45, M4-51
+  - **Build** — Separate journal retrieval from opt-in guide assistance. Advance one requested level at a time. Treat guide content as untrusted. Keep the journal-only path independent of online access.
+  - **Verify** — Test all levels on a synthetic puzzle. No answer without adequate evidence. Direct solution requires deliberate confirmation. Test hostile guide instructions and spoiler leakage.
+  - **Evidence** — Pending
+
+- [ ] **M4-67 · Licensed story recap integration**
+  - **Needs** — M4-66, M3-64
+  - **Build** — Only with a documented agreement and supported interface, offer a player-confirmed story checkpoint and labeled external recap. Evaluate Complete Refresher only if rights permit combining segments. Support removal and revocation.
+  - **Verify** — Record permission per capability and test case R. Without permission keep this task pending or blocked. A mock or outbound link does not verify it.
+  - **Evidence** — Pending
+
+- [ ] **M4-68 · Conversational journal mode**
+  - **Needs** — M4-50, M4-51, M3-64
+  - **Build** — Opt-in questions and follow-ups over approved notes. Resolve references in the current exchange. Preview voice writes and require confirmation, correction or cancel. Leave Siri optional.
+  - **Verify** — Run case S. A repeated request does not double a counter. Reject unsupported answers and ambiguous names. Stop listening on cancel and discard stale context on run change.
+  - **Evidence** — Pending
+
+### M5 · P4 · Expansion
+
+- [ ] **M5-53 · Android client and release validation**
+  - **Needs** — M2-33
+  - **Build** — Reuse portable code. Test Android navigation, permissions, voice, file access, signing, device storage and current store testing requirements.
+  - **Verify** — Restore an iPhone fixture on Android and back. Record platform-specific exceptions and physical device results before publishing.
+  - **Evidence** — Pending
+
+- [ ] **M5-54 · Windows, macOS and optional Linux clients**
+  - **Needs** — M1-24, M2-33
+  - **Build** — Evaluate a shared desktop UI, keyboard shortcuts, quick capture, pasted screenshots, optional overlay, offline transfers and Playnite integration. Explore Steam Deck ergonomics separately.
+  - **Verify** — Open a portable backup, edit offline, export and restore on mobile. A global shortcut never steals keys when disabled. Avoid process injection.
+  - **Evidence** — Pending
+
+- [ ] **M5-55 · Optional cloud sync and backup**
+  - **Needs** — M1-24, M3-34, M2-33
+  - **Build** — Validate demand and budget first. Sync records and attachments with resumable uploads, deletion history, conflicts, quotas, version history and export on cancellation.
+  - **Verify** — Two offline edits on separate devices survive reconnect. Recover a deleted image, revoke a device and cancel service without losing the local journal.
+  - **Evidence** — Pending
+
+- [ ] **M5-56 · Other platform achievements and libraries**
+  - **Needs** — M4-46
+  - **Build** — Independently assess Steam, Xbox and PlayStation access. Respect each provider's permitted capabilities, caching and secret data policies.
+  - **Verify** — Document eligibility and failure modes per provider. A denied provider has no broken controls or fabricated progress.
+  - **Evidence** — Pending
+
+- [ ] **M5-57 · Shareable templates and packs**
+  - **Needs** — M2-30, M3-38, M3-39, M3-42
+  - **Build** — Version personal templates for game setup, blank journals, checklists, custom achievements and completion weights. Begin with file exchange. Consider hosting only after moderation and rights review.
+  - **Verify** — Preview a pack with hidden milestones. No existing notes are overwritten, no untrusted scripts run and no future spoilers appear.
+  - **Evidence** — Pending
+
+- [ ] **M5-58 · Wishlist prices and reminders**
+  - **Needs** — M1-17, M2-33
+  - **Build** — Add desired price, currency, country, store, physical preference and release reminders. Add live history, links or sale alerts only with authorized feeds.
+  - **Verify** — Do not mix regions, currencies or physical and digital offers. Display source and time, handle stale data and provide opt-out.
+  - **Evidence** — Pending
+
+- [ ] **M5-59 · Paid features and managed inference**
+  - **Needs** — M2-33, M4-49
+  - **Build** — Evaluate a permanent unlock, optional managed AI and cloud service separately. Model costs from pilot data. Provide restore, entitlement checks, quotas and cancellation flows before charging.
+  - **Verify** — Test offline access, invalid purchase, cancellation, refund and exhausted budget. Existing notes, local backups and manual workflows stay available.
+  - **Evidence** — Pending
+
+- [ ] **M5-60 · Shared journals and annual highlights**
+  - **Needs** — M3-40, M5-55, M5-57
+  - **Build** — Explore opt-in co-op journals, granular visibility, invites, revocation and player-selected recap cards. Keep all ordinary journals private.
+  - **Verify** — A collaborator cannot see concealed material, private notes or subsequent edits after revocation. Warn that previously copied exports cannot be recalled.
+  - **Evidence** — Pending
+
+## 6. Detailed feature notes for later milestones
+
+### Relationship board
+
+Start with a portrait tray and an empty canvas. Tap to add or drag a character onto it. Drag from a visible handle on one card to a second card. A small editor asks for a label, direction, certainty and optional evidence. Save one edge. A drag from the card body moves it. A drag on empty space pans. Provide tap-first, tap-second and list-based alternatives. Esc or Cancel abandons the preview. Give zoom, fit, reset view, undo and redo distinct controls.
+
+Store the relationship independently from its layout. A board has positions for selected nodes and a viewport. Multiple edges can describe the same two people at different dates or in different ways. Warn about accidental duplicates, self-links and missing endpoints. Removing a card from a board should leave the character in the journal. Deleting the underlying relationship asks what will change. A group is a valid endpoint.
+
+Offer labeled presets for family, ally, enemy, romantic link, affiliation, loyalty, former connection, suspicion and custom. Suggested styles are solid for confirmed, dashed for suspected, dotted for a theory and a broken line for former. Direction conveys who serves whom. Color is adjustable. Show observations and dates when a string is tapped. Use valid-from and valid-until session references for a historical slider. Never let future names leak into past views. Later styles include modern dark, corkboard and string, paper archive and minimal monochrome.
+
+### Maps, lore and inventory
+
+- Separate underlying map asset, vector strokes, grid settings, overlays, fog mask, points of interest and portal edges. Store normalized coordinates in the unrotated source image. Save viewport separately. Vector boards can use world coordinates. Replacing a background previews displaced pins before confirmation.
+- Drawing tools include pencil, eraser, lines, walls, rooms, stairs, doors, water, elevation, arrows, text, shapes, snap, hide layer, undo and redo. Offer stylus support where available. Use simplified symbols with text alternatives.
+- Tap a point to link or create an objective, character, collectible, hazard, entrance, last position or discovery. Update marker appearance from its linked record. Avoid orphaned links. Optionally cover an imported map before first display and manually reveal areas. Do not promise that the system file picker conceals previews.
+- Inventory focuses on meaningful keys, quest items, weapons, armor, documents, ingredients and collectibles. Fields include player name, acquisition session, place, description, quantity, purpose, state, image, associated people and possible uses. Link observations to quotations, documents, personal hypotheses and later resolutions without rewriting earlier beliefs.
+
+### Voice and recap behavior
+
+1. Quick dictation captures a single thought. Guided entry asks only the enabled questions. Let the player answer naturally or tap an answer. A physical shortcut is optional. Keep a visible cancel control and a manual fallback.
+2. Suggested interview — “What did you find?” → “Where?” → “What might you need?” → “Add an objective?” → review. End Session can ask where, accomplishments, encounters, remaining plans and optional story impressions.
+3. Detect commands only during explicit command steps so a quotation containing “cancel” does not erase a draft. Show active listening clearly. Pause on calls, respect device privacy settings and let the player decide whether to retain recordings. No background listening.
+4. Preview proposed records as editable rows with the original transcript. A single save commits selected rows or none. Retry with an idempotency key. Leave uncertain names untouched. A recap may surface unfinished items without inferring the player is physically at that location now.
+5. For headphones or read-aloud, never speak hidden material. Check availability of the speech locale, offline engine and permission at runtime. Explain processing before using a remote transcription service.
+
+### Voice Mode • product specification
+
+**The return-to-play loop** — The player launches a game, listens while it loads, and hears one useful next action. When done, the player dictates what changed. The next recap reflects the correction without rerecording any audio. The two halves work separately. Someone who refuses microphone access can still listen.
+
+**Example from player-entered notes**
+
+> You stopped in Kakariko Village. You recorded 17 gold spiders. Three more until your reminder to visit Spider Faces. You also marked a door behind the waterfall to check later.
+
+The app can say this because all four details exist in the active run. It must leave out the eventual token total, rewards and canonical character name if the player has not learned them. If the player did not set a reminder at 20, do not invent one. If the count has changed since the last session, distinguish the recorded amount from the current one. Use “you recorded” rather than claiming to read the live game.
+
+#### Surface and modes
+
+Put **Listen** beside **Where Was I?** on the game dashboard and in the recap. A single tap on Listen starts the preferred local mode for the selected run. A neighboring menu changes scope, narrator, speed and privacy. Avoid automatic playback on launch or when switching games. Use the full visible transcript as a reading alternative. Tap or focus a sentence to reach its source after playback. A lightweight mini-player persists while navigating that run.
+
+| Mode | Content and target | Delivery |
+|---|---|---|
+| Quick refresher | 15–30 seconds. Last place, explicit next step, nearest reminder. | M2 |
+| Where Was I? | About a minute. Last session, changed goals, open leads and next action. | M2 |
+| Objectives or discoveries | Select one list. Read pinned or nearby entries first, then offer more. | M2 |
+| Character refresher | Who the player met, last visible encounter, unfinished requests, nicknames. | M3 |
+| My story so far | Two to five minutes of dated personal story observations. Separate theory from fact. | M3 |
+| Full retrospective | Timeline across the active run, with selectable sessions and chapters. | M3 |
+| External Story So Far | User-selected story checkpoint on an approved external service, if available. | M4 pilot |
+| Complete refresher | My Journal followed by an explicitly labeled partner story segment. | M4 only with rights |
+
+Durations guide editing. Do not pad a sparse journal. Read natural phrases, omit empty headings and avoid reading URLs, internal IDs or markdown aloud. Present longer content in chapters. Speak “three out of seven” and the player's chosen nickname. Preserve Japanese names and the player’s original spelling in storage. Pronunciation overrides affect speech only. Let a player preview a sample using an invented name before choosing a voice.
+
+#### Architecture and privacy
+
+- Construct a **visible recap** in the domain layer at M0. Include run ID, source record IDs, section, ordered statements, dates, uncertainty, visibility revision and language. Render text and speech from these records. No second route to the raw database for speech. Later generated narration must trace each statement to permitted evidence.
+- Build local narration first. Select among voices actually available on the device. Prefer the chosen locale, support configurable rate, and explain any fallback. If an installed voice cannot work offline, keep the transcript available. Do not automatically upload text for a better voice. Do not assume a Siri narrator is exposed to third-party speech synthesis.
+- Keep four responsibilities separate. Siri or a shortcut can request an action. The recap decides what is safe to say. The narrator turns it into sound. A player handles controls and interruptions. A guided voice interview is separate from listening and always indicates when the microphone is active.
+- Track idle, preparing, playing, paused, interrupted, finished and unavailable states. Repeated Play must not stack narrators. Preserve the active section and offset. If a saved edit, hide action, account change, run switch or deletion invalidates the queue, stop first, purge affected cached audio and rebuild from visible text. Never resume stale hidden sentences.
+- Support screen lock and background playback after explicit Play. Test Now Playing and Bluetooth controls on a real phone. Keep titles and artwork generic on lock screen by default. Pause on headphones disconnect, call, route change to speaker or conflicting microphone use. Do not resume onto a different output without confirmation. No lock-screen capture or private readout until allowed by the user and system.
+- Use sentence boundaries for basic resume. Precise ±15 second seeking needs timed audio or a reliable position map. Prototype this before promising it for a streaming synthesizer. If unavailable, label sentence navigation honestly. Skip empty chapters. Report any limitations by voice provider.
+- M4 optional providers can include user-funded speech, a desktop local TTS endpoint, or licensed narration. Require provider disclosure, scope preview, consent, cost limit and revocation. No credentials inside share links. Cache only where rights allow. Offline downloads require a separate right, a retention policy and a delete action. Never package partner audio into a shared backup by default.
+
+#### Siri, shortcuts and interactive mode
+
+Proposed phrases are test cases. Validate exact invocations, app-name requirements and supported parameters on the target OS. Start with **Play Recap**, **Read Objectives**, **Read Discoveries**, **Capture Discovery** and **End Session**. Support a visible shortcut for each. If a title is ambiguous, ask which game and playthrough before any disclosure or write. If no current game exists, offer a picker. A denied or unsupported shortcut returns a simple route to the foreground app.
+
+| Player request | Expected response |
+|---|---|
+| “Play my recap in Press Pause.” | Use an explicitly selected current game or ask. Start private playback only when authorized. |
+| “Just my discoveries.” | In the later conversational mode, keep the selected run and play only visible unresolved discoveries. |
+| “Update Spider Faces to 24.” | Preview 17 → 24 as an absolute edit. Ask which counter if ambiguous. Only commit after confirmation. |
+| “Add five more.” | Show the relative change and resulting value. A retry cannot apply the same increment twice. |
+| “Who sold fire arrows?” | Give a dated, linked personal note or say that there is no supporting entry. |
+| “Add an objective to visit him.” | Resolve the reference in the active exchange, confirm the person and preview the new goal. Discard context on run change. |
+
+The later conversational mode is opt-in, foreground and interruptible. Provide explicit start, stop, correction, timeout and cancel controls. Never infer permission to listen from permission to play audio. Siri and an in-app dialogue are separate experiences. Every action has a nonvoice equivalent. If a design depends on functionality not yet verified, isolate the risk in a prototype and keep a reliable manual path.
+
+#### LASTSAVE.gg • optional external service
+
+**Press Pause** and [LASTSAVE.gg](https://lastsave.gg/) are separate products. The site describes [its recap process](https://lastsave.gg/how-its-made) and [its focus on story checkpoints](https://lastsave.gg/about). It is not the source of the player's private journal. No affiliation, API access, commercial rights, branding permission or availability is assumed. Avoid using the service’s name in a way that suggests an endorsement. Do not contact the operator on the owner's behalf without approval.
+
+1. **Links first.** Use the existing Resources flow. A user can bookmark a public game page. For a curated link pilot, validate the service's terms, release, region and destination. A candidate fixture is the [Silent Hill 2 remake page](https://lastsave.gg/silenthill2). Never route the original edition there automatically. Show the domain, external warning and destination before opening. No scraped summaries, unapproved URL parameters or hidden previews.
+2. **Authorized checkpoint handoff.** Ask about permission for deep links, edition IDs, chapter selection, attribution, rate limits, commercial terms, availability, privacy and withdrawal. Keep a written record. A selected story checkpoint is distinct from elapsed time, achievement percentage, total completion or location. The player confirms the last completed story beat. For branching games, ask which path. Prefer an earlier point or cancel if uncertain.
+3. **Authorized playback.** Verify each of display, audio streaming, caching, offline downloads, remixing, charging and branding separately. A link agreement alone grants none of the others. Verify whether an API exists before designing against it. Send only an approved game ID and player-confirmed checkpoint if supported and explicitly consented to. Do not send notes, identity, screenshots, tokens, save files or platform accounts as a default.
+4. **Failure and separation.** Unsupported title, unknown checkpoint, no rights, removed coverage, broken URL, revoked consent, offline state or outage leaves My Journal intact. Do not offer a blank provider card. Do not convert partner facts into player memories. Label provenance in audio and screen text. External spoiler controls cannot be guaranteed. Never advertise a partnership before it exists.
+
+
+### AI and hints
+
+Run the local search and visibility filter first. Forbid hidden fields in prompts, tool results, diagnostics and unrelated model context. Pass only approved excerpts with stable record IDs. Do not send an entire journal for a single name correction. Treat pasted sources as data. Provider output is an untrusted proposal. Validate allowed fields, record IDs, current game, current run, and citations against what was supplied. A model cannot save entries, open arbitrary links, spend additional credits or change scope autonomously.
+
+| Level | User request | Synthetic example |
+|---|---|---|
+| 0 | Refresh my memory | Show existing observations about the statue. |
+| 1 | Very vague | Consider what has changed nearby. |
+| 2 | Gentle nudge | Something near the statue is no longer working. |
+| 3 | Direction | Revisit the fountain. |
+| 4 | Strong hint | The bowl and water supply may be connected. |
+| 5 | Direct answer | Restore the flow and fill the bowl. |
+| 6 | Walkthrough | Offer verified steps or an explicitly selected guide and timestamp. |
+
+This fictional example assumes sufficient source evidence. If the journal only mentions a statue, stop there. Do not imply a solution from model memory. In strict mode prefer deterministic matching of player-written clues. Guide mode needs an approved source and explicit opt-in. Use separate calls or staged, vetted hints so a low-level hint does not preload the solution into the UI. Allow reset, stop, report a spoiler and turn off suggestions. No generated response is guaranteed spoiler-free.
+
+### Integrations and commercial decisions
+
+**Launch preference** — avoid a mandatory subscription. Basic tracking, discovery capture, local progress, manual backup and access to existing records remain available. Test on-device assistance and user-funded API access before managed billing. A user's ordinary chat subscription should never be assumed to pay for third-party API calls. Review provider-specific authorization and store restrictions before enabling key entry. Offer manual prompt export with a redacted preview as a fallback.
+
+**Priority of reference methods** — direct link → user bookmark → approved structured lookup → optional assisted extraction. Saving a wiki link gives no permission to scrape, republish text, train models or redistribute artwork. Hide URL and title previews when sensitive. Store the wiki, page, revision if known, license, attribution, retrieval time, language, source type, permitted storage and visibility per imported field. Handle translations and conflicting sources separately. The player is the authority on what they have seen. Avoid matching a Japanese sequel to its differently numbered US release.
+
+**Business experiments, not approved prices.** Earlier ideas included free basics, a permanent advanced unlock around USD 12.99–14.99, and optional hosted services around USD 2.99–3.99 monthly or USD 24.99–29.99 annually. Validate willingness to pay, store rules, taxes, refunds and recurring costs before deciding. Never put a paywall between a player and records they already created. Advanced view is a layout preference independent of entitlements.
+
+**Model a monthly pilot** with 100 transcript cleanups, 50 field proposals, 20 recaps, 30 hints and 50 connection checks. The illustrative workload is 540,000 input and 69,000 output tokens before tools. Multiply current per-million input and output rates by 0.540 and 0.069 respectively, then add search calls, search-result tokens, speech minutes, images, reasoning, retries, storage, bandwidth and support. Measure median and high-usage costs separately. Rate-limit requests, allow user budgets, and require confirmation for expensive operations. No hard-coded provider prices or unlimited-use promise.
+
+**Friendly defaults for later layouts** — Minimal, RPG, Soulslike, Survival Horror, Dungeon Crawler, Open World, Visual Novel, Metroidvania, Completionist, Lore Research and Custom. They adjust pinned tools and prompts. They never prepopulate future plot points.
+
+**Ideas to revisit after validation** — custom bronze through platinum awards, recurring reminders, alternate portrait galleries, optional checklist packs for fan translations, shared reference directories, links to personal PDF manuals, activity graphs, most-played developer and genre summaries, a game recommendation picker with optional session-length filters, desktop global quick capture and a local model endpoint. Track any accepted addition with its own new task and tests.
+
+## 7. End-to-end acceptance scenarios
+
+Examples are synthetic journal fixtures. They are not verified walkthroughs, canonical item locations, achievement requirements or official game data.
+
+| Case | Setup and action | Pass criteria |
+|---|---|---|
+| A • Collector | Fresh install offline. Add owned unstarted, borrowed beaten, and wanted games. Group two titles, rename a category, archive one. | Counts use distinct IDs. Want to Buy survives Beaten. No session, permission or account is required. |
+| B • Spider Faces | Create “Spider Faces” in Kakariko Village. Write “Kill gold spiders,” enter 17 with no maximum, set a reminder at 20. Add an alias and portrait. Set goal to 100, then enter 21. | Original name remains searchable. One threshold reminder appears. Dashboard and group show 21/100. Follow-up “Return at 20” can be checked independently. Undo and restart preserve consistent state. |
+| C • Forgotten route | Record a locked door, a theory, a fictional key and a next action. End two sessions 47 days apart using a test clock. Resolve one lead. | Recap shows the newest stopping point, correct elapsed time and only open leads. Facts and theories differ visibly. History keeps the earlier note. |
+| D • Progress | Set story to 100%, overall to 47.3%, rate 4.5, mark Beaten. Change a task linked to two people. | The library retains distinct measures after relaunch. A linked goal counts once. No silent 100% badge. |
+| E • Recovery | Create two editions, nested locations, aliases, a hidden URL, an image and an orphaned draft. Export, restore cleanly, then attempt corrupt restore. | Compare IDs, counts, bytes, relationships and visibility. Failure leaves the existing database and files intact. |
+| F • Simple to Advanced | Hide an active section, edit a linked goal elsewhere, switch to Advanced and back. Test with airplane mode and a denied permission. | Data remains accessible, navigation stays consistent, player can type and save. |
+| G • Voice | Say “Add Spider Faces in Kakariko. Kill gold spiders. I have seventeen. Remind me at twenty.” Then correct 17 to 18 and repeat Save. | Guided prompts or a proposal create one group, one goal at 18, one threshold and the original transcript. No guessed total. An interrupted capture recovers. |
+| H • Board | Connect A to B with a suspected family link, attach a clue, move both cards, change direction, zoom, reopen and delete only the edge. | Correct endpoints and evidence survive reopening. Removing the edge leaves people and clue intact. Undo restores the edge. Test without dragging too. |
+| I • Map | Pin a door to a screenshot, link an upstairs map, rotate and follow both ways. Cover a secret room. | Door remains aligned, resolving updates the pin, masked content is absent from shared images and previews. |
+| J • Spoilers | Insert a unique hidden phrase in a portrait title, biography, URL, trophy, attachment and future session. Search, export, speak and inspect model requests using a test provider. | Zero occurrences in visible paths. Reveal one field for one run. Other fields and a fresh replay stay hidden. |
+| K • Providers | Simulate ambiguous title, unavailable service, malicious text, expired credentials, partial response, repeated event and network loss. | Manual workflow stays usable, no unapproved writes, duplicate sessions, sensitive logs or provider calls after revocation. |
+| L • Sync | Edit a counter and note on two disconnected devices. Delete an attachment on one and edit its caption on the other. | Detect concurrent changes, preserve alternatives, offer a resolution preview and prevent silent double-counting or deletion. |
+| M • Narrated return | Use case B at 17 before the threshold, with hidden reward and target. Deny microphone and disconnect the network. | Local playback says three remaining until the reminder, never the hidden target. Transcript and narration agree. Empty journal and missing voice are graceful. |
+| N • Interruption | On device, play while locked, pause from headphones, answer a call, disconnect headphones and change the active run. | No duplicate stream, stale audio, sensitive metadata or automatic output to the speaker. Test pause, resume and stop separately. |
+| O • Narrator | Preview voices, change speaking rate, add a Japanese alias with a phonetic override, remove or simulate loss of the chosen voice. | Alias spelling and searches are unchanged. Explain the replacement choice. No silent remote fallback. |
+| P • Siri | Two editions, no active run, private playback disabled on lock. Request a recap and attempt a voice edit. | Ask for the correct edition. No unexpected disclosure. Edits show the target and require confirmation. Log supported invocation and OS version. |
+| Q • External links | Original and remake share a title. Try offline, an invalid URL, cancel, then a confirmed valid public link. | Route only to the selected edition. Never attach player text or secrets to a URL. Local recap stays available. |
+| R • Licensed narrative | Fake denial, expired rights, ambiguous branching checkpoint and interrupted licensed audio before any approved production test. | Player chooses a safe earlier beat or cancels. No automatic partner playback or copied narration. On denial only the permitted local options remain. |
+| S • Conversation | With two people sharing a nickname, ask who sold arrows, request a goal for “him,” correct a count, repeat confirm and switch games. | Ask when ambiguous. Source the answer. Commit once. Cancel writes nothing. No follow-up resolves against the previous game. |
+
+## 8. Engineering design for Claude
+
+These are implementation defaults for an empty repository. Respect working architecture. Choose current compatible packages after inspecting installed tools, confirm native dependencies through a small prototype and pin a lockfile. Do not spend M0 designing every future provider.
+
+- **First target** — iPhone, with a Windows-friendly development workflow. Proposed React Native, Expo, strict TypeScript and SQLite. Use local files for media. Verify native speech, share extension, app intents, development build, signing and cloud build requirements separately. Browser previews alone do not prove device behavior. Android follows validation. A future desktop shell could use Tauri or another proven option. Share domain rules and interchange formats before attempting full UI reuse.
+- **Boundaries** — UI calls domain operations, which validate input and run transactions through repositories. Keep persistence, file access, network providers, speech and AI behind separate interfaces. Provide a deterministic fake clock and test providers. Do not create a login server for M0.
+- **Suggested structure** — app routes and screens, domain rules, storage and migrations, reusable controls, features by user workflow, integrations by provider, synthetic fixtures, unit/integration/device tests and docs. Use the repository’s established equivalents.
+- **Delivery** — implement the smallest full user journey from input through storage to restored screen. Commit related migrations, rollback behavior, tests and decision notes together. Avoid unrequested wholesale rewrites. Keep secrets and actual user exports out of source control. Use local fixture data and isolated temporary directories for tests.
+
+### Conceptual records
+
+Use stable opaque IDs. Mutable records have created and updated timestamps, a version and optional deleted-at marker. Use UTC instants and retain the local day or zone for session dates. Keep date-only values date-only. Prefer declared foreign keys, scoped uniqueness and transaction-backed constraints. Introduce tables only when their feature lands.
+
+| Record group | Fields and invariants |
+|---|---|
+| Game / Edition / Access | Personal title, original title, aliases, region, year, language, platform, store, format, cover override and source IDs. External IDs are scoped to provider and edition. |
+| LibraryEntry / Collection / Membership | Independent status, intent flags, ownership, priority, favorite, archive, queue rank and saved filters. Unique game and collection membership. |
+| Playthrough / Session / Draft | Game, edition, label, start, end, elapsed time and source, last location, stopping point, next action and snapshot. A draft may be unfiled. |
+| JournalNode | A common stable identity for an entry within one run, with kind, displayed title, original text and visibility. Typed details reference this ID. This enables generic links without dangling arbitrary table names. |
+| Character / Group / Alias / Encounter | Primary display choice, aliases with language and visibility, membership links, portraits, place, time, role, observations, dialogue and source. |
+| Location / Discovery / Item | Parent area, typed discovery state, requirements, acquisition, resolution and player-authored interpretation. Use links for cross-references. |
+| Objective / CounterEvent / Milestone | Type, current, target, step, unit, parent, completion source, auto mode, pin, inclusion flag, thresholds, delivered state, undo and operation IDs. |
+| Link / Relationship / Evidence | Endpoint IDs, kind, label, direction, confidence, valid time range and source records. Index both directions. Disallow cross-run references unless a separate explicit sharing feature is designed. |
+| Attachment / Source / FieldVisibility | Local relative path, type, size, hash, crop, alternate text, origin, license, consent, visibility and override. Store secrets elsewhere. |
+| Board / Placement / Map / Pin | Run, viewport, layer, asset ID, coordinates, label, geometry and linked target. Layout changes never rewrite facts. |
+| Review / Progress / Achievement | Review stage, optional half-star units, dimensions, progress basis, weights, history, manual versus provider provenance and timestamps. |
+| Narration preferences / Playback position | Device voice ID, locale, rate, pronunciation map, selected mode, run, visible revision, section and offset. Treat synthesized media as discardable cache. |
+| Settings / ProviderMapping / SyncEvent | Preferences, permission state, external mapping, last pull, event ID, retry state, revision and deletion history. Keep device credentials outside exports. |
+
+### Data protection and failure handling
+
+- Write multi-record edits in a single transaction. Serialize counter mutations. Check scope at the repository boundary. Index run, location, open state, timestamps, alias search and link endpoints. Test large libraries with generated data before optimizing. Store full-size media out of list queries.
+- Deleting a collection removes membership only. Unlinking a task, removing a board card or clearing a portrait is distinct from deleting a record. Preview affected children, links and assets for irreversible actions. Default to recoverable archive. Restore paths must respect hidden fields.
+- Portable backup proposal — a ZIP containing manifest.json, versioned JSON data and media by stable ID, with byte counts and checksums. Never execute archive contents. Check size, file type, traversal, duplicate paths, unknown schema, foreign keys and free space. Stage database and media together. Verify before replacing anything. Keep a previous working copy until success. Reject newer unsupported versions without partial changes. Offer a private backup warning and a separate redacted export.
+- Keep user-funded credentials in platform secure storage subject to provider restrictions. Never embed a developer secret in a distributed client. If a provider needs a confidential server credential, use a minimal protected service or leave it disabled. Ask before sharing any notes with a third party. No raw user text in crash reports. Exclude keys, tokens and raw audio by default from exports. Explain the effect on restore.
+- For future sync use stable operation IDs, local outbox, revision checks, deletion markers and conflict copies. Distinguish relative increments from exact count corrections. Replaying one event twice must be harmless. Do not auto-sum two absolute values. Never overwrite conflicting notes silently. Document retention, encryption, account deletion and quota behavior before launch.
+
+### Quality and release checklist
+
+| Gate | Required evidence |
+|---|---|
+| Every change | Changed paths, type check, lint, relevant unit tests and expected failure cases. Give exact commands from the actual repo. |
+| Persistence | Fresh install, upgrade fixture, interrupted save, cold launch, low storage and export/restore. Exercise timezone changes and long Unicode names. |
+| Interaction | Small and large screens, dark appearance, keyboard, large text, screen reader, right-to-left text where supported, long Japanese names, alternate gestures and disabled permissions. |
+| Network | Airplane mode, slow network, timeout, duplicate response, stale cache, 429, revocation and local fallback. Inspect outbound data using synthetic fixtures. |
+| Privacy | Test hidden canaries, logs, notifications, screenshots, permission text, delete and export. Keep private journals and real keys out of test artifacts. |
+| Release | Physical device results, beta feedback, bug triage, clean migration, reviewed dependencies, licensed assets, age rating, privacy disclosure, support contact, screenshots, reviewer notes, current store rules and rollback plan. |
+
+Block release for data loss, exposed hidden material, broken restore, credential exposure, cross-game contamination or core workflow crashes. Document lesser defects with reproduction, severity and milestone. Never claim a physical device test based on a simulator run.
+
+## 9. Decisions, verification and session handoff
+
+| Decision | Initial position | Revisit when |
+|---|---|---|
+| Name and identity | Press Pause - Video Game Journal, chosen by the owner on 22 December 2026. Trademark, store and domain checks are not done. | Before public branding, check stores, domains, audience confusion and trademarks. Keep a rename path. |
+| Launch scope | iPhone first, usable offline without signup. Manual fallback for every core feature. | Private beta usage data and owner feedback. |
+| Wiki depth | Direct links at launch, separately approved imports later. | A specific provider permits the intended data use and media display. |
+| AI and billing | No mandatory plan. Prefer local or optional user-funded AI. | User testing, provider eligibility, privacy review and measured demand. |
+| Progress | Manual by default, computed measures separately labeled. | Owner use of the beta establishes whether weighted progress is discoverable. |
+| Device reach | Keep storage portable. No required sync. | Desktop and Android demand, native capability testing and maintenance budget. |
+
+### Provider verification starting points
+
+These links are research starting points for the implementer. Verify terms, attribution, platform availability, pricing, permission to cache or display content and store compliance when building. No partnership or integration has been secured.
+
+- [Expo iOS submission](https://docs.expo.dev/submit/ios/) and [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) for release, payment, privacy and third-party material.
+- [Speech synthesis](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer/), [playback sessions](https://developer.apple.com/documentation/avfaudio/avaudiosession/category-swift.struct/playback), [remote controls](https://developer.apple.com/documentation/mediaplayer/mpremotecommandcenter) and [audio intents](https://developer.apple.com/documentation/appintents/audioplaybackintent) for the iPhone playback prototype.
+- [Apple App Shortcuts](https://developer.apple.com/documentation/appintents/app-shortcuts), [share extensions](https://developer.apple.com/library/archive/documentation/General/Conceptual/ExtensibilityPG/Share.html) and [Foundation Models](https://developer.apple.com/foundation-models-framework/) for native prototypes.
+- [IGDB documentation](https://api-docs.igdb.com/) and [commercial partnerships](https://www.igdb.com/partners) for games, covers and character portraits. [SteamDB FAQ](https://steamdb.info/faq/) for access restrictions. Do not build a scraper.
+- [Fandom reuse guidance](https://support.fandom.com/hc/en-us/articles/360035075654-I-want-to-reuse-text-or-images-from-a-Fandom-wiki) and [wiki.gg automation policy](https://support.wiki.gg/wiki/Automation_policy). Check individual community rules and media rights separately.
+- [RetroAchievements API](https://api-docs.retroachievements.org/) and [Playnite SDK](https://api.playnite.link/docs/tutorials/extensions/library.html) for read-only prototypes.
+- [OpenRouter authentication](https://openrouter.ai/docs/api-reference/authentication), [Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing), [OpenAI pricing](https://developers.openai.com/api/docs/pricing) and [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) for future evaluation.
+- [Google Play testing](https://support.google.com/googleplay/android-developer/answer/14151465) for later Android publication planning.
+
+### Handoff template for every Claude session
+
+```text
+Date / branch / build
+Milestone and task IDs touched
+Player-visible change
+Files and schema versions changed
+Checks run with commands, environment and results
+Checks not run and reason
+New defects or risks with reproduction
+Decisions changed and why
+Verified count by milestone and blocked launch tasks
+Next unblocked ID and first concrete action
+```
+
+### Decision and build log
+
+Append dated rows below. Leave the checklist as the single authoritative task state. Do not treat this planning entry as an implemented feature.
+
+| Date | Build or decision | Outcome | Follow-up |
+|---|---|---|---|
+| 2026-12-22 | Brief v1.0 | Planned scope only. No repository or app testing claimed. | Superseded by v2.0. |
+| 2026-12-22 | Brief v2.0 | Last Save working title, independent voice playback, optional partner assessment and review-first kickoff. | Critique the plan, then begin M0-01. |
+| 2026-12-22 | Brief v2.1 | Renamed to Press Pause with the tagline “Pick up where you left off.” Replaced group usability tests with owner use, at the owner’s request. The assessment asked for in the kickoff was delivered. Task list unchanged. | Decide the smaller launch proposed in docs/PLAN.md, then begin M0-01. |

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Expo and native builds
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+/ios
+/android
+*.ipa
+*.apk
+*.aab
+
+# Signing files and secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Real journals never go in the repo. Test fixtures are synthetic.
+/exports/
+/backups/
+*.db
+*.sqlite
+*.sqlite3
+
+# Tools and OS
+*.log
+*.tsbuildinfo
+coverage/
+.DS_Store
+Thumbs.db

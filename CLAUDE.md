@@ -1,0 +1,31 @@
+# Press Pause
+
+iPhone-first video game journal and backlog tracker. The owner is Mitch, who develops on Windows and tests on an iPhone.
+
+## Read first
+
+- `docs/BRIEF.md` is the product brief and the only record of task status. Read sections 1 to 5 before coding.
+- `docs/PLAN.md` has the build order and the open decisions.
+
+## Current milestone
+
+M0, first usable build. Nothing is started. The next task is M0-01.
+
+## Run and test
+
+There is no app yet. M0-01 adds the real commands here.
+
+## Decisions so far
+
+- React Native, Expo, strict TypeScript and SQLite.
+- Match the Expo SDK to the version Expo Go supports on the App Store, so M0 runs on the iPhone for free. See `docs/PLAN.md`.
+- Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
+- No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
+
+## Rules
+
+- Do not spend money, register names, contact providers, publish, or send journal data anywhere without Mitch's explicit approval.
+- Mark a task `[x]` only with evidence on its Evidence line. Say which checks ran on a real iPhone.
+- `tools/tracker.html` parses the brief. Keep the `### M0 · P0 · Name` headings, the `- [ ] **M0-01 · Title**` lines, and the Needs, Build, Verify and Evidence lines in that exact form and order. A task may only need tasks listed above it.
+- Never renumber or reuse a task ID. New tasks get the next free number, starting at 69.
+- Test fixtures are synthetic. Never commit a real journal, backup or key.
