@@ -13,10 +13,10 @@ Press Pause is a personal game journal and backlog tracker for iPhone. Put a gam
 ## The app so far
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Home shows the latest game, Lantern Hollow, with pixel art and an Open button. Library shows four made-up games with pixel art covers. Colors lists the themes to pick from.">
+  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows four made-up games with pixel art covers. A game page lists a to-do, a discovery and a note. Where was I? shows where the player stopped and what comes next.">
 </p>
 
-These are real screens from the first build, captured in a browser at iPhone size. The games are made up. Games without box art get a pixel art scene.
+These are real screens, captured in a browser at iPhone size. The games are made up. Games without box art get a pixel art scene.
 
 ## Where it is going
 
@@ -136,7 +136,7 @@ It is free. You need a Windows PC and an iPhone on the same Wi-Fi.
 1. Double-click `start-windows.cmd` in this folder. The first run takes a few minutes and asks you to sign in to the same Expo account. If Windows asks about network access, allow private networks.
 2. Point the iPhone camera at the QR code and tap the link.
 
-Keep the PC window open while you use the app. There is no backup yet, and deleting Expo Go deletes the journal. [Testing](docs/TESTING.md) explains what works without a connection.
+Keep the PC window open while you use the app. Deleting Expo Go deletes the journal, so save a backup file from More first. [Testing](docs/TESTING.md) explains what works without a connection.
 
 **If the phone can't connect,** check that both are on the same Wi-Fi and that any VPN is off.
 
