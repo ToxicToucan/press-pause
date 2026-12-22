@@ -188,13 +188,14 @@ export async function ensurePlaythrough(
   return playthrough;
 }
 
-/** Drops photos no game uses any more, deleted games included. Run it before anything can be undone. */
+/** Drops photos nothing uses any more. Deleted games and people still count, because they can come back. Run it before anything can be undone. */
 export const cleanUpPhotos = (db: Database): Promise<void> =>
   db.quietTransaction((sql) =>
     sql.run(
       `DELETE FROM pictures WHERE NOT EXISTS (
          SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
-       )`,
+       ) AND NOT EXISTS (SELECT 1 FROM people WHERE instr(people.portrait, pictures.id) > 0)
+       AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id AND photos.deleted_at IS NULL)`,
     ),
   );
 

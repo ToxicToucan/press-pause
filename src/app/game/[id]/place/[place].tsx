@@ -11,6 +11,7 @@ import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
+import { PhotoList } from '@/components/photo-list';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/world-links';
@@ -103,6 +104,7 @@ export default function PlaceScreen() {
               kind="quiet"
               onPress={() => writePlace(id, { parent: place.id })}
             />
+            <PhotoList gameId={id} owner={{ personId: null, placeId: place.id, entryId: null }} />
             <LinksAbout
               game={game}
               owner={{ personId: null, placeId: place.id, entryId: null }}

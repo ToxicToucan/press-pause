@@ -19,6 +19,7 @@ type PersonRow = {
   last_seen: string | null;
   place_id: string | null;
   notes: string | null;
+  portrait: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -54,6 +55,7 @@ async function readPeople(sql: Sql, gameId: string): Promise<Person[]> {
     return {
       id: row.id,
       gameId: row.game_id,
+      portrait: row.portrait,
       kind: row.kind === 'group' ? 'group' : 'person',
       name: row.name,
       officialName: row.official_name,
@@ -192,6 +194,17 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
         );
         await saveGroups(sql, gameId, id, details.groupIds);
       }),
+
+    /** A picture code, or null for none. */
+    setPortrait: (id: string, code: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE people SET portrait = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          code,
+          now().toISOString(),
+          id,
+        ),
+      ),
 
     /** Their goals and notes stay in the journal. */
     remove: (id: string) => setDeleted(id, true),

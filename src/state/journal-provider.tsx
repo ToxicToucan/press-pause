@@ -190,6 +190,13 @@ const searchRecords = (journal: Journal) => journal.search.records();
 /** Everything that can be searched, read again after each save. */
 export const useSearchRecords = () => useJournalQuery(searchRecords);
 
+export const usePhotos = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.photos.list(gameId), [gameId]));
+
+const photoRoom = (journal: Journal) => journal.photos.room();
+
+export const usePhotoRoom = () => useJournalQuery(photoRoom);
+
 const listThoughts = (journal: Journal) => journal.inbox.list();
 
 export const useInbox = () => useJournalQuery(listThoughts);

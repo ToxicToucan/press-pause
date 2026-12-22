@@ -26,6 +26,8 @@ export type PersonDetails = {
 export type Person = PersonDetails & {
   id: string;
   gameId: string;
+  /** A picture code, such as photo:<id>@x,y,zoom. */
+  portrait: string | null;
   /** Groups they were in before. */
   formerGroupIds: string[];
   createdAt: string;

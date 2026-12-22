@@ -18,6 +18,7 @@ import {
   useGamePicture,
   useGames,
   useJournal,
+  usePhotoRoom,
   useSampleGame,
   useSavedTheme,
 } from '@/state/journal-provider';
@@ -29,6 +30,7 @@ import { choiceName } from '@/theme';
 export default function MoreScreen() {
   const games = useGames();
   const deleted = useDeletedGames();
+  const room = usePhotoRoom();
   const choice = useSavedTheme();
   const picture = useGamePicture();
   const glow = useCoverGlow();
@@ -94,6 +96,9 @@ export default function MoreScreen() {
           style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
           <Row label="Collections" value=">" />
         </Pressable>
+        {room && room.count > 0 && (
+          <Row label="Photos" value={`${room.count}, ${(room.bytes / 1_000_000).toFixed(1)} MB`} />
+        )}
         <Row label="Kept" value="On this phone only" />
         {deleted && deleted.length > 0 && (
           <Pressable

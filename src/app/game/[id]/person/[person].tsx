@@ -1,6 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
@@ -12,12 +12,14 @@ import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
+import { PhotoList, Thumbnail } from '@/components/photo-list';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
 import { namesOf, personKinds, type Person } from '@/domain/person';
 import { placePath } from '@/domain/place';
 import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { space } from '@/theme';
 
 export default function PersonScreen() {
   const { id, person: personId } = useLocalSearchParams<{ id: string; person: string }>();
@@ -71,6 +73,7 @@ export default function PersonScreen() {
             key={item.id}
             label={item.name}
             about={item.status}
+            picture={item.portrait && <Thumbnail code={item.portrait} size={44} />}
             onPress={() => openPerson(id, item.id)}
           />
         ))}
@@ -80,13 +83,25 @@ export default function PersonScreen() {
   return (
     <Screen wide>
       {back}
-      <View>
-        <AppText variant="screenTitle">{person.name}</AppText>
-        <AppText variant="small">
-          {[person.kind === 'group' && personKinds.group, ...namesOf(person).slice(1)]
-            .filter(Boolean)
-            .join(' · ') || personKinds.person}
-        </AppText>
+      <View style={styles.top}>
+        {person.portrait && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Move and zoom the portrait"
+            onPress={() =>
+              router.push({ pathname: '/game/[id]/crop', params: { id, use: 'portrait', person: personId } })
+            }>
+            <Thumbnail code={person.portrait} size={96} />
+          </Pressable>
+        )}
+        <View style={styles.name}>
+          <AppText variant="screenTitle">{person.name}</AppText>
+          <AppText variant="small">
+            {[person.kind === 'group' && personKinds.group, ...namesOf(person).slice(1)]
+              .filter(Boolean)
+              .join(' · ') || personKinds.person}
+          </AppText>
+        </View>
       </View>
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
@@ -131,6 +146,7 @@ export default function PersonScreen() {
               'Used to be in',
               people.filter((item) => person.formerGroupIds.includes(item.id)),
             )}
+            <PhotoList gameId={id} owner={{ personId: person.id, placeId: null, entryId: null }} />
             <LinksAbout
               game={game}
               owner={{ personId: person.id, placeId: null, entryId: null }}
@@ -149,3 +165,8 @@ export default function PersonScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  name: { flex: 1 },
+});

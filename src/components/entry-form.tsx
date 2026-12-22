@@ -29,6 +29,7 @@ import { FormScreen, Problem, useSave } from './form-screen';
 import { LinksAbout } from './links';
 import { Panel } from './panel';
 import { PeopleField } from './people-field';
+import { PhotoList } from './photo-list';
 import { PlaceField } from './place-field';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */
@@ -284,6 +285,7 @@ export function EntryForm(props: Props) {
         <Button label="Add place, people and more" kind="quiet" onPress={() => setShowMore(true)} />
       )}
 
+      {entry && <PhotoList gameId={gameId} owner={{ personId: null, placeId: null, entryId: entry.id }} />}
       {entry && (
         <LinksAbout
           game={{ id: gameId, title: gameTitle }}

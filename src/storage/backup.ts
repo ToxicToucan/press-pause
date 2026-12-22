@@ -23,6 +23,7 @@ const tables = [
   'entry_people',
   'reminders',
   'thoughts',
+  'photos',
   'sessions',
   'plays',
   'links',

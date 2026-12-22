@@ -351,6 +351,24 @@ export const migrations: readonly string[] = [
     deleted_at TEXT
   ) STRICT;
 
+  -- A photo about a game, or about one person, place or entry in it. Several can share a picture.
+  CREATE TABLE photos (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    person_id TEXT REFERENCES people (id) ON DELETE RESTRICT,
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    -- Not a foreign key, because cleaning up drops the picture and keeps the row.
+    picture_id TEXT NOT NULL,
+    description TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX photos_by_game ON photos (game_id, created_at);
+  ALTER TABLE people ADD COLUMN portrait TEXT;
+
   -- Lower comes first in Up Next. Null means it isn't in there. Priority is separate.
   ALTER TABLE library_entries ADD COLUMN queue_position INTEGER;
   ALTER TABLE library_entries ADD COLUMN priority TEXT;

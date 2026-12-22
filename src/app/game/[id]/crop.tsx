@@ -13,7 +13,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
 import { moveCrop, mostZoom, photoCode, photoIdOf, type Crop } from '@/domain/picture';
-import { useGame, useJournal } from '@/state/journal-provider';
+import { useGame, useJournal, usePeople } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { space } from '@/theme';
 import { useLayout } from '@/theme/layout';
@@ -28,19 +28,26 @@ type Shape = keyof typeof bannerShapes;
 
 /** Choose which part of a photo the cover or the banner shows. The photo stays whole. */
 export default function CropScreen() {
-  const { id, use } = useLocalSearchParams<{ id: string; use: 'cover' | 'banner' }>();
-  const { games } = useJournal();
+  const {
+    id,
+    use,
+    person: personId,
+  } = useLocalSearchParams<{ id: string; use: 'cover' | 'banner' | 'portrait'; person?: string }>();
+  const { games, people: journal } = useJournal();
+  const people = usePeople(id);
   const game = useGame(id);
   const { twoPane } = useLayout();
   const [shape, setShape] = useState<Shape>(twoPane ? 'open' : 'narrow');
   const isBanner = use === 'banner';
-  const code = game ? (isBanner ? (game.banner ?? game.cover) : game.cover) : null;
+  const portrait = people?.find((person) => person.id === personId)?.portrait ?? null;
+  const code =
+    use === 'portrait' ? portrait : isBanner ? (game?.banner ?? game?.cover ?? null) : (game?.cover ?? null);
   const saved = usePhoto(code);
   const [changed, setChanged] = useState<Crop | null>(null);
   const { saving, problem, run } = useSave();
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
   const photoId = photoIdOf(code);
-  if (!game || saved === undefined) return <Screen />;
+  if (!game || !people || saved === undefined) return <Screen />;
   if (!saved || !photoId) {
     // Undo can take the photo away while this page is open.
     return (
@@ -51,13 +58,17 @@ export default function CropScreen() {
   }
 
   const photo = { ...saved, crop: changed ?? saved.crop };
-  const size = isBanner ? bannerShapes[shape] : { width: coverWidth, height: coverHeight };
+  const size = isBanner
+    ? bannerShapes[shape]
+    : use === 'portrait'
+      ? { width: 1, height: 1 }
+      : { width: coverWidth, height: coverHeight };
   const move = (by: Partial<{ x: number; y: number; scale: number }>) =>
     setChanged(moveCrop(photo, size, photo.crop, { x: 0, y: 0, scale: 1, ...by }));
   const { zoom } = photo.crop;
   return (
     <FormScreen title={game.title} onCancel={close}>
-      <Panel main label={isBanner ? 'Banner' : 'Cover'}>
+      <Panel main label={{ banner: 'Banner', cover: 'Cover', portrait: 'Portrait' }[use]}>
         <View style={isBanner ? undefined : styles.cover}>
           <CropBox photo={photo} aspectRatio={size.width / size.height} onChange={setChanged} onMove={move}>
             {isBanner && (
@@ -111,7 +122,10 @@ export default function CropScreen() {
           disabled={saving}
           onPress={() =>
             run(async () => {
-              await games.setPictures(id, { [use]: photoCode(photoId, photo.crop) });
+              const next = photoCode(photoId, photo.crop);
+              await (use === 'portrait' && personId
+                ? journal.setPortrait(personId, next)
+                : games.setPictures(id, { [use]: next }));
               close();
             })
           }

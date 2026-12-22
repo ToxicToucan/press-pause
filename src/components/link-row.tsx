@@ -1,13 +1,22 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
 
-type Props = { label: string; about?: string | null; value?: string; depth?: number; onPress: () => void };
+type Props = {
+  label: string;
+  about?: string | null;
+  value?: string;
+  depth?: number;
+  /** Drawn before the words. */
+  picture?: ReactNode;
+  onPress: () => void;
+};
 
 /** One line that opens another page. */
-export function LinkRow({ label, about, value, depth = 0, onPress }: Props) {
+export function LinkRow({ label, about, value, depth = 0, picture, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -18,6 +27,7 @@ export function LinkRow({ label, about, value, depth = 0, onPress }: Props) {
         { paddingLeft: Math.min(depth, 5) * space.lg },
         pressed && styles.pressed,
       ]}>
+      {picture}
       <View style={styles.words}>
         <AppText numberOfLines={2}>{label}</AppText>
         {about ? (

@@ -15,6 +15,7 @@ import { LinkRow } from '@/components/link-row';
 import { GameLinks } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
+import { PhotoList } from '@/components/photo-list';
 import { Rating } from '@/components/rating';
 import { Screen } from '@/components/screen';
 import { openRecap, SessionList, writeStop } from '@/components/session-list';
@@ -38,6 +39,7 @@ import {
   usePeople,
   usePlaces,
 } from '@/state/journal-provider';
+import { wholeGame } from '@/domain/photo';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
@@ -161,6 +163,7 @@ export default function GameScreen() {
                 />
               </View>
             </Panel>
+            <PhotoList gameId={id} owner={wholeGame} />
             <GameLinks gameId={id} />
             <SessionList gameId={id} />
             <Rating game={game} onChange={set} />

@@ -8,6 +8,7 @@ import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
 import { migrate } from './migrations';
 import { createPersonRepository, type PersonRepository } from './people';
+import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createSearchRepository, type SearchRepository } from './search';
@@ -24,6 +25,7 @@ export type Journal = {
   links: LinkRepository;
   collections: CollectionRepository;
   inbox: InboxRepository;
+  photos: PhotoRepository;
   search: SearchRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
@@ -59,6 +61,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),
     inbox: createInboxRepository(db, tools, entries),
+    photos: createPhotoRepository(db, tools),
     search: createSearchRepository(db),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),

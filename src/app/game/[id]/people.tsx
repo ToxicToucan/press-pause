@@ -9,6 +9,7 @@ import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
+import { Thumbnail } from '@/components/photo-list';
 import { Screen } from '@/components/screen';
 import { backTo, openPerson, writePerson } from '@/components/world-links';
 import { namesOf, searchPeople } from '@/domain/person';
@@ -83,6 +84,7 @@ export default function PeopleScreen() {
               .filter(Boolean)
               .join(' · ')}
             value={goalsFor(person.id)}
+            picture={person.portrait && <Thumbnail code={person.portrait} size={44} />}
             onPress={() => openPerson(id, person.id)}
           />
         ))}
