@@ -30,3 +30,5 @@ There is no app yet. M0-01 adds the real commands here.
 - `tools/tracker.html` parses the brief. Keep the `### M0 · P0 · Name` headings, the `- [ ] **M0-01 · Title**` lines, and the Needs, Build, Verify and Evidence lines in that exact form and order. A task may only need tasks listed above it.
 - Never renumber or reuse a task ID. New tasks get the next free number, starting at 70.
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
+- The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
+- README images are rendered from `docs/images/source/*.html` in Chrome at 2x scale. The app screens are concepts. Replace them with real screenshots once M0 runs, using made-up notes.

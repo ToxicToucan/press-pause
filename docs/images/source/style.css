@@ -1,0 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500");
+:root{--bg:#17171b;--card:#222127;--line:#36343e;--ink:#ece9f1;--dim:#a29eac;--violet:#b3a0e6;--deep:#3a3250;--sage:#9cc3a5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.words{font-family:Newsreader,serif;font-weight:400}

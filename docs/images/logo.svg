@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Press Pause logo: a pause symbol whose right bar is a bookmark">
+  <rect width="120" height="120" rx="27" fill="#26222f"/>
+  <rect x="31" y="27" width="23" height="66" rx="4" fill="#ece9f1"/>
+  <path d="M70 27h15a4 4 0 0 1 4 4v62L77.500 82 66 93V31a4 4 0 0 1 4-4z" fill="#b3a0e6"/>
+</svg>

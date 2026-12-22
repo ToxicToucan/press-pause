@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+body{width:1280px;height:326px;position:relative}
+svg.t{position:absolute;left:0;top:-104px}
+.s{position:absolute;width:182px}
+.s b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.3px}
+.s em{font-style:normal;color:var(--violet);font-weight:650;font-size:17px}
+.s p{color:var(--dim);font-size:17px;line-height:1.35;margin-top:8px}
+</style>
+<svg class="t" width="1280" height="470" fill="none"><path d="M76 232C150 232 200 172 282 172S400 232 488 232" stroke="#b3a0e6" stroke-width="5"/><path d="M488 232C576 232 610 172 694 172S812 232 900 232S1020 172 1106 172 1200 200 1280 206" stroke="#5b5669" stroke-width="5" stroke-dasharray="2 13" stroke-linecap="round"/>
+<g id="p"></g></svg><div id="x"></div>
+<script>
+const d=[['M0','First build','Add a game, save a note, get your recap'],['M1','Essentials','Backup, characters, counters, backlog'],['M2','iPhone launch','Listen to your recap, speak your notes'],['M3','Deeper journal','Boards, maps, replays, Siri'],['M4','Connections','Optional wikis, imports and hints'],['M5','More platforms','Android, desktop, optional sync']];
+const xs=[76,282,488,694,900,1106],ys=[232,172,232,172,232,172];
+p.innerHTML=d.map((_,i)=>i==0?`<circle cx="${xs[i]}" cy="${ys[i]}" r="25" fill="#b3a0e6"/><path d="M${xs[i]-9} ${ys[i]-10}h6v20h-6zM${xs[i]+3} ${ys[i]-10}h6v20l-3-3-3 3z" fill="#17171b"/>`:i==2?`<circle cx="${xs[i]}" cy="${ys[i]}" r="20" fill="#17171b" stroke="#9cc3a5" stroke-width="6"/>`:`<circle cx="${xs[i]}" cy="${ys[i]}" r="13" fill="#17171b" stroke="${i<3?'#b3a0e6':'#7b758b'}" stroke-width="5"/>`).join('');
+x.innerHTML=d.map((m,i)=>`<div class="s" style="left:${xs[i]-22}px;top:182px"><em>${m[0]}${i==0?', up next':i==2?', public release':''}</em><b>${m[1]}</b><p>${m[2]}</p></div>`).join('');
+</script>
