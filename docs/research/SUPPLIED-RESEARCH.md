@@ -1,3 +1,5 @@
+> **Replaced by [SOURCES.md](SOURCES.md), which is the current list. Kept for its extra detail.** Its section 12 colors are out of date: the current look is in [THEMES.md](../design/THEMES.md).
+>
 > **Supplied by Mitch on 22 December 2026. Written by ChatGPT, and Mitch has not reviewed it.**
 > Treat it as research leads and design direction, not as verified facts. Where it differs from [the brief](../BRIEF.md) or [the plan](../PLAN.md), those win. Copied from Mitch's message, with only the blank lines tidied. What we find when we check goes in [COMPETITORS.md](COMPETITORS.md).
 

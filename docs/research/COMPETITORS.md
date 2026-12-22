@@ -1,6 +1,6 @@
 # Competitor research
 
-A living document. Add to it before building any feature that another app already has. The leads and test scenarios come from [SUPPLIED-RESEARCH.md](SUPPLIED-RESEARCH.md).
+A living document. Add to it before building any feature that another app already has. The apps to study and the tests to run are in [SOURCES.md](SOURCES.md).
 
 **How far this goes so far:** on 22 December 2026 Claude read each app's website or App Store page. Nobody has installed or used any of these apps. Everything below is what the maker says, except lines marked "Our read".
 
@@ -59,12 +59,14 @@ Copy this when someone has actually used an app. Say who used it, which version,
 
 ```text
 App, version, device, date, who
-Scenario tried (A to F in SUPPLIED-RESEARCH.md)
-Taps, time and required fields
+Evidence: listing, documentation, screenshot, video or hands-on
+Test tried (A to E in SOURCES.md) and the task ID it informs
+Taps, time, required fields, mistakes and backtracking
+Any privacy failure or data loss
 1. What it does well
 2. What is more complicated than it needs to be
 3. Patterns to consider
 4. Approaches to avoid
 5. How ours could be better
-6. What still needs checking
+6. What still needs checking, including tests that could not be run
 ```

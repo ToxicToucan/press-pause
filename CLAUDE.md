@@ -7,7 +7,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 - `docs/BRIEF.md` is the product brief and the only record of task status. Read sections 1 to 5 before coding.
 - `docs/PLAN.md` has the build order and the open decisions.
 - `docs/research/COMPETITORS.md` covers similar apps. Read it before building a feature they already have, and add what you learn. Never say an app was tested when only its website was read.
-- `docs/research/SUPPLIED-RESEARCH.md` was written by ChatGPT and has not been reviewed. The brief and plan win where they differ.
+- `docs/research/SOURCES.md` is the current list of references, grouped by topic with task IDs. Check it when starting a task. `SUPPLIED-RESEARCH.md` is the older, longer ChatGPT version. The brief and plan win where they differ.
 
 ## Current milestone
 
