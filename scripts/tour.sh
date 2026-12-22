@@ -33,21 +33,37 @@ back() { do_ui swipe --duration 0.3 4 400 330 400; }
 shot() { xcrun simctl io "$udid" screenshot --display=1 "simulator-screens/$1.png" >/dev/null 2>&1; }
 sips -Z 1600 assets/images/icon.png --out /tmp/photo.png >/dev/null; xcrun simctl addmedia "$udid" /tmp/photo.png || true
 do_ui describe-all >/dev/null
-tap 'More'; tap 'Add a sample game'; shot 11
-tap 'Start the timer'; sleep 5; shot 12; tap 'Pause the timer'; shot 13
-tap 'Where was I?'; shot 14; tap 'Back'
-tap '+ To-do'; do_ui text 'Light the lanterns'; tap 'Continue'; tap 'Count it'; tap 'Out of'; do_ui text '12'
-do_ui swipe --duration 0.4 180 200 180 600; shot 15; tap 'Save'; shot 16
-up 60; up 60; shot 17
-tap 'Characters'; shot 18; tap 'Spider Faces'; shot 19; tap 'Back'; tap 'Back'
-tap 'Places, '; shot 20; tap 'Back'
-up 60; shot 21
-tap '4 stars'; tap '4 stars'; shot 22
-up 60; up 60; up 60; shot 23
-tap 'Change picture'; shot 24
-tap 'Choose a photo for the cover'; sleep 4; shot 25
-do_ui tap 60 330; sleep 5; shot 26
-tap 'Zoom in'; do_ui swipe --duration 0.5 150 180 230 230; shot 27
-tap 'Save'; shot 28
-do_ui swipe --duration 0.2 180 200 180 640; do_ui swipe --duration 0.2 180 200 180 640; do_ui swipe --duration 0.2 180 200 180 640; shot 29
-tap 'Back'; tap 'Backup and restore'; tap 'Save backup file'; sleep 3; shot 30
+# Scrolls until the label is on the screen, then taps it.
+find_tap() {
+  for _ in 1 2 3 4 5 6 7 8; do
+    y=$(python3 -m idb.cli.main ui describe-all --udid "$udid" 2>/dev/null | python3 -c '
+import json,sys
+t=sys.stdin.read(); d=json.loads(t[t.index("["):]); w=sys.argv[1]
+m=[e for e in d if w in (e.get("AXLabel") or "")]
+print(int(m[-1]["frame"]["y"]+m[-1]["frame"]["height"]/2) if m else 9999)' "$1" || echo 9999)
+    if [ "$y" -gt 60 ] && [ "$y" -lt 630 ]; then tap "$1"; return 0; fi
+    do_ui swipe --duration 0.5 390 520 390 260
+  done
+  echo "never saw $1"
+}
+labels() { python3 -m idb.cli.main ui describe-all --udid "$udid" 2>/dev/null | python3 -c 'import json,sys;t=sys.stdin.read();print([(e.get("AXLabel"),int(e["frame"]["x"]),int(e["frame"]["y"])) for e in json.loads(t[t.index("["):])][:40])' || true; }
+tap 'More'; tap 'Add a sample game'; tap 'Start the timer'; sleep 3
+xcrun simctl terminate "$udid" com.toxictoucan.gamejournal; sleep 5
+xcrun simctl launch "$udid" com.toxictoucan.gamejournal; sleep 8; shot 11
+tap 'Lantern Hollow'; shot 12
+xcrun simctl ui "$udid" content_size accessibility-large; sleep 3; shot 25; xcrun simctl ui "$udid" content_size large; sleep 2
+find_tap 'Change the picture'; shot 13
+tap 'Photos for the cover'; sleep 5; shot 14; labels
+do_ui tap 80 330; sleep 5; shot 15; labels
+tap 'Zoom in'; do_ui swipe --duration 0.5 150 180 200 220; shot 16
+tap 'Save'; sleep 2; shot 17
+do_ui swipe --duration 0.2 390 200 390 640; do_ui swipe --duration 0.2 390 200 390 640; do_ui swipe --duration 0.2 390 200 390 640; shot 18
+find_tap 'Change the picture'
+tap 'Search web for a cover'; sleep 8; shot 19; labels
+tap 'Done'; tap 'Close'; sleep 2; shot 20
+osascript -e 'set the clipboard to (read (POSIX file "/tmp/photo.png") as «class PNGf»)' || true
+xcrun simctl pbsync host "$udid" || true
+tap 'Paste for the banner'; sleep 3; shot 21; labels
+tap 'Allow Paste'; sleep 4; shot 22
+tap 'Save'; sleep 2; shot 23
+tap 'Camera for the cover'; sleep 3; shot 24
