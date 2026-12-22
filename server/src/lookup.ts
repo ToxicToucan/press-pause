@@ -84,7 +84,8 @@ export class Lookup {
   async search(typed: string): Promise<SearchAnswer> {
     const text = cleanSearch(typed);
     if (!/[\p{L}\p{N}]/u.test(text) || text.length > maxTyped) throw new LookupError('bad_search');
-    const key = `search:${text.toLowerCase()}`;
+    // Raise the number when the ranking or the details change, so saved answers don't hide it for a day.
+    const key = `search2:${text.toLowerCase()}`;
     const saved = this.store.get(key, this.now());
     if (saved) return JSON.parse(saved);
 

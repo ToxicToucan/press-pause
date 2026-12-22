@@ -6,6 +6,8 @@ export type IgdbMatch = {
   name?: string;
   game_type?: number;
   total_rating_count?: number;
+  alternative_names?: { name?: string }[];
+  game_localizations?: { name?: string }[];
 };
 export type IgdbGame = {
   id: number;
@@ -44,7 +46,8 @@ export const searchQuery = (text: string) =>
 
 /** IGDB's search misses most titles in other languages. This looks at those titles directly. */
 export const otherTitlesQuery = (text: string) =>
-  `${matchFields} where version_parent = null & ` +
+  'fields name,game_type,total_rating_count,alternative_names.name,game_localizations.name; ' +
+  'where version_parent = null & ' +
   `(alternative_names.name ~ *"${text}"* | game_localizations.name ~ *"${text}"*); limit 100;`;
 
 export const detailsQuery = (ids: number[]) =>
@@ -63,21 +66,26 @@ const simplify = (text: string) =>
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim();
 
-/** The ids to show, best first: the exact title, then titles that start with it, then the best known. */
+const modType = 5;
+
+/** The ids to show: the exact title first, then titles that contain it, best known first. */
 export function rankMatches(typed: string, matches: IgdbMatch[]): number[] {
   const wanted = simplify(typed);
-  const closeness = (name: string) => {
-    const title = simplify(name);
-    if (title === wanted) return 0;
-    if (title.startsWith(`${wanted} `)) return 1;
-    return ` ${title} `.includes(` ${wanted} `) ? 2 : 3;
+  const closeness = (match: IgdbMatch) => {
+    const titles = [match, ...(match.alternative_names ?? []), ...(match.game_localizations ?? [])].map(({ name }) =>
+      simplify(name ?? ''),
+    );
+    if (titles.includes(wanted)) return 0;
+    // Mods often start with the name of the game they change, and people usually want that game.
+    if (match.game_type === modType) return 2;
+    return titles.some((title) => ` ${title} `.includes(` ${wanted} `)) ? 1 : 2;
   };
   const unique = new Map(matches.map((match) => [match.id, match]));
   return [...unique.values()]
     .filter((match) => match.name && !hiddenTypes.has(match.game_type ?? 0))
     .map((match) => ({
       id: match.id,
-      closeness: closeness(match.name!),
+      closeness: closeness(match),
       known: match.total_rating_count ?? 0,
     }))
     .sort((a, b) => a.closeness - b.closeness || b.known - a.known)
@@ -86,30 +94,29 @@ export function rankMatches(typed: string, matches: IgdbMatch[]): number[] {
 }
 
 /** IGDB gives a game several genres and we keep one, so the most telling comes first. */
-const genreOrder: [Genre, { genres?: number[]; themes?: number[] }][] = [
-  ['rpg', { genres: [12] }],
-  ['fighting', { genres: [4] }],
-  ['racing', { genres: [10] }],
-  ['sports', { genres: [14] }],
-  ['platformer', { genres: [8] }],
-  ['horror', { themes: [19] }],
-  ['strategy', { genres: [11, 15, 16, 24, 36] }],
-  ['shooter', { genres: [5] }],
-  ['puzzle', { genres: [9] }],
-  ['simulation', { genres: [13] }],
-  ['action', { genres: [25] }],
-  ['mystery', { themes: [43] }],
-  ['adventure', { genres: [2, 31, 34] }],
-  ['action', { genres: [33], themes: [1] }],
-  ['scifi', { themes: [18] }],
-];
-
 export function pickGenre(genres: number[] = [], themes: number[] = []): Genre | null {
-  const found = genreOrder.find(
-    ([, ids]) =>
-      ids.genres?.some((id) => genres.includes(id)) || ids.themes?.some((id) => themes.includes(id)),
-  );
-  return found?.[0] ?? null;
+  const has = (...ids: number[]) => ids.some((id) => genres.includes(id));
+  const about = (id: number) => themes.includes(id);
+  const [action, scifi, horror, survival, mystery] = [1, 18, 19, 21, 43];
+  const [shooter, puzzle, adventure] = [5, 9, 31];
+
+  if (has(12)) return 'rpg';
+  if (has(4)) return 'fighting';
+  if (has(10)) return 'racing';
+  if (has(14)) return 'sports';
+  if (has(8)) return 'platformer';
+  // Doom has monsters and Resident Evil has guns. Survival is what tells them apart.
+  if (about(horror) && (about(survival) || !has(shooter))) return 'horror';
+  if (has(11, 15, 16, 24, 36)) return 'strategy';
+  if (has(shooter)) return 'shooter';
+  // Zelda counts as a puzzle game too, but Professor Layton has no action.
+  if (has(puzzle) && !(has(adventure) && about(action))) return 'puzzle';
+  if (has(13)) return 'simulation';
+  if (has(25)) return 'action';
+  if (about(mystery)) return 'mystery';
+  if (has(2, adventure, 34)) return 'adventure';
+  if (has(33) || about(action)) return 'action';
+  return about(scifi) ? 'scifi' : null;
 }
 
 const coverAddress = (imageId: string, size: string) =>
