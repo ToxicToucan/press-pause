@@ -55,6 +55,18 @@ it('goes through a whole evening of playing and is all there after a restart', a
   await press('Undo');
   expect(await screen.findByText('9/10')).toBeTruthy();
 
+  // A checklist whose steps are ticked in place.
+  await press('+ To-do');
+  await type('To-do text', 'Open the tower');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Make it a checklist' }));
+  await type('Step 1', 'Red gem');
+  await press('Add a step');
+  await type('Step 2', 'Blue gem');
+  await press('Save');
+  await back();
+  await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Finished: Red gem' })).at(-1)!);
+  expect(await screen.findByText('1 of 2, 50%')).toBeTruthy();
+
   // Stopping for tonight.
   await press("I'm stopping");
   await type("What's next?", 'Ask the ferryman');
@@ -71,7 +83,10 @@ it('goes through a whole evening of playing and is all there after a restart', a
   const id = game.split('/')[2];
   const other = (await journal.games.list()).find(({ title }) => title === 'Tidewatch')!;
   expect((await journal.entries.list(id)).map(({ text }) => text).sort()).toEqual([
+    'Blue gem',
     'Bring gold spiders',
+    'Open the tower',
+    'Red gem',
     'Weird door near waterfall',
   ]);
   expect((await journal.people.list(id)).map(({ name }) => name)).toEqual(['Spider Faces']);
@@ -151,4 +166,29 @@ it('rates in half stars and keeps story and overall percent apart', async () => 
   const after = await open();
   expect(await after.games.find(id)).toMatchObject({ story: 100, overall: 47.3, stars: null });
   await after.close();
+});
+
+it('counts from Home, speaks up once at the reminder and takes it all back with undo', async () => {
+  const seeded = await open();
+  const { id: gameId } = await seeded.games.add({ title: 'Lantern Hollow' });
+  await seeded.entries.add({
+    gameId,
+    kind: 'todo',
+    text: 'Gold spiders',
+    pinned: true,
+    counter: { count: 19, target: null, step: 1, unit: null, autoFinish: true },
+    reminders: [{ id: null, at: 20, text: 'Return to Spider Faces' }],
+  });
+  await seeded.close();
+
+  await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('Reminder at 20: Return to Spider Faces')).toBeTruthy();
+  await press('Add 1 to Gold spiders');
+  expect(await screen.findByText(/^You reached 20\. Added/)).toBeTruthy();
+  expect(await screen.findByRole('checkbox', { name: 'Finished: Return to Spider Faces' })).toBeTruthy();
+  await press('Undo');
+  await waitFor(() =>
+    expect(screen.queryByRole('checkbox', { name: 'Finished: Return to Spider Faces' })).toBeNull(),
+  );
+  expect(await screen.findByText('19')).toBeTruthy();
 });

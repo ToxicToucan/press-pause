@@ -54,6 +54,35 @@ export function checkCounter(counter: Counter): Counter {
 export const describeCount = ({ count, target, unit }: Counter) =>
   `${count ?? 0}${target === null ? '' : `/${target}`}${unit ? ` ${unit}` : ''}`;
 
+/** Speaks up once when the count gets to `at`. `text` is a to-do to add then, if there is one. */
+export type ReminderDetails = {
+  id: string | null;
+  at: number;
+  text: string | null;
+  /** Sets one that already spoke up again. */
+  again?: boolean;
+};
+export type Reminder = ReminderDetails & { id: string; reachedAt: string | null };
+
+export type TypedReminder = { id: string | null; at: string; text: string; again?: boolean };
+
+export function parseReminder({ id, at, text, again }: TypedReminder): ReminderDetails {
+  const count = whole(at, 'reminder');
+  if (count === 0) throw new ValidationError('A reminder has to be at 1 or more.');
+  return { id, at: count, text: text.trim().slice(0, 500) || null, again };
+}
+
+/** The ones this change went past. Going down and up again never repeats one. */
+export const crossed = <T extends { at: number; reachedAt: string | null }>(
+  reminders: T[],
+  before: number,
+  after: number,
+) => reminders.filter(({ at, reachedAt }) => !reachedAt && before < at && after >= at);
+
+/** The next one coming up. */
+export const nextReminder = (reminders: Reminder[], count: number) =>
+  reminders.filter(({ at, reachedAt }) => !reachedAt && at > count).sort((a, b) => a.at - b.at)[0] ?? null;
+
 /** From 0 to 1, or null when the total is unknown. */
 export const fraction = ({ count, target }: Counter) =>
   count === null || target === null ? null : Math.min(count / target, 1);

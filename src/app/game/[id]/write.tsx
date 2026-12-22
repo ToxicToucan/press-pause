@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { EntryForm, newDraft, toDraft, type EntryDraft } from '@/components/entry-form';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
-import type { WriteParams } from '@/components/entries';
+import { describeReached, type WriteParams } from '@/components/entries';
 import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
 import { useEntry, useGame, useJournal, usePlaces } from '@/state/journal-provider';
@@ -45,8 +45,10 @@ export default function WriteScreen() {
         entry={entry}
         draft={{ ...toDraft(entry), ...draft.saved }}
         onSave={async (_, details) => {
-          await entries.edit(entry.id, details);
+          const after = await entries.edit(entry.id, details);
           await draft.clear();
+          const reached = describeReached(entry, after);
+          if (reached) offerUndo(reached, () => entries.putBack(entry.id, entry));
           close();
         }}
         onDelete={async () => {

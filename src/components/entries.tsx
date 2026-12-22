@@ -2,15 +2,26 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeCount, fraction } from '@/domain/counter';
+import { describeCount, fraction, nextReminder } from '@/domain/counter';
 import { describeDay } from '@/domain/dates';
-import { discoveryTypes, openRelatives, sortEntries, type Entry, type EntryKind } from '@/domain/entry';
+import {
+  checklistOf,
+  describeChecklist,
+  discoveryTypes,
+  openRelatives,
+  sortEntries,
+  type Entry,
+  type EntryKind,
+  type Step,
+} from '@/domain/entry';
+import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
 import { useJournal } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
 
@@ -34,22 +45,22 @@ const shorten = (text: string) => {
   return letters.length > 40 ? `${letters.slice(0, 40).join('').trim()}…` : letters.join('');
 };
 
-type EntriesProps = {
-  /** The ones to show. */
-  entries: Entry[];
-  /** Every entry of the game, to name what these are linked to. */
-  all: Entry[];
-  people: Person[];
-};
+/** What went past its reminder in this change, in one sentence. */
+export function describeReached(before: Pick<Entry, 'reminders'>, after: Entry): string | null {
+  const reached = after.reminders.filter(
+    ({ id, reachedAt }) => reachedAt && before.reminders.some((old) => old.id === id && !old.reachedAt),
+  );
+  if (reached.length === 0) return null;
+  const todos = reached.flatMap(({ text }) => (text ? [`“${shorten(text)}”`] : []));
+  const at = reached.map((reminder) => reminder.at).join(' and ');
+  return `You reached ${at}${todos.length > 0 ? `. Added ${todos.join(' and ')} to your to-dos` : ''}`;
+}
 
-/** Entries by kind, with everything that can be done to them in place. */
-export function Entries({ entries, all, people }: EntriesProps) {
-  const styles = useStyles(makeStyles);
+/** Everything that can be done to an entry without opening it. */
+function useEntryActions(all: Entry[]) {
   const { entries: journal } = useJournal();
   const offerUndo = useUndo();
-  const [showFinished, setShowFinished] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { todos, discoveries, notes, finished } = sortEntries(entries);
 
   async function attempt(action: () => Promise<void>) {
     setFailed(false);
@@ -76,12 +87,40 @@ export function Entries({ entries, all, people }: EntriesProps) {
   const count = (entry: Entry, amount: number) =>
     attempt(async () => {
       const { before, after } = await journal.addToCount(entry.id, amount);
-      // The opposite button undoes a plain count, so only finishing gets a message.
-      if (Boolean(before.doneAt) === Boolean(after.doneAt)) return;
-      offerUndo(`${after.doneAt ? 'Finished' : 'Reopened'} “${shorten(entry.text)}”`, () =>
-        journal.putBack(entry.id, before),
-      );
+      const moved = Boolean(before.doneAt) !== Boolean(after.doneAt);
+      const messages = [
+        moved && `${after.doneAt ? 'Finished' : 'Reopened'} “${shorten(entry.text)}”`,
+        describeReached(before, after),
+      ].filter(Boolean);
+      // The opposite button undoes a plain count, so only these get a message.
+      if (messages.length > 0) offerUndo(messages.join('. '), () => journal.putBack(entry.id, before));
     });
+
+  const toggleStep = ({ id, text, doneAt }: Step) =>
+    attempt(async () => {
+      await journal.setDone(id, !doneAt);
+      offerUndo(`${doneAt ? 'Reopened' : 'Finished'} “${shorten(text)}”`, async () => {
+        await journal.setDone(id, Boolean(doneAt));
+      });
+    });
+
+  return { failed, toggle, toggleStep, count };
+}
+
+type EntriesProps = {
+  /** The ones to show. */
+  entries: Entry[];
+  /** Every entry of the game, to name what these are linked to. */
+  all: Entry[];
+  people: Person[];
+};
+
+/** Entries by kind, with everything that can be done to them in place. */
+export function Entries({ entries, all, people }: EntriesProps) {
+  const styles = useStyles(makeStyles);
+  const [showFinished, setShowFinished] = useState(false);
+  const { failed, toggle, toggleStep, count } = useEntryActions(all);
+  const { todos, discoveries, notes, finished } = sortEntries(entries);
 
   const section = (label: string, list: Entry[]) =>
     list.length > 0 && (
@@ -93,6 +132,7 @@ export function Entries({ entries, all, people }: EntriesProps) {
         people={people}
         onToggle={toggle}
         onCount={count}
+        onStep={toggleStep}
       />
     );
 
@@ -122,9 +162,10 @@ type SectionProps = EntriesProps & {
   label: string;
   onToggle: (entry: Entry) => void;
   onCount: (entry: Entry, amount: number) => void;
+  onStep: (step: Step) => void;
 };
 
-function Section({ label, entries, all, people, onToggle, onCount }: SectionProps) {
+function Section({ label, entries, all, people, onToggle, onCount, onStep }: SectionProps) {
   const styles = useStyles(makeStyles);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? entries : entries.slice(0, shownAtFirst);
@@ -142,6 +183,7 @@ function Section({ label, entries, all, people, onToggle, onCount }: SectionProp
           names={people.filter(({ id }) => entry.personIds.includes(id)).map(({ name }) => name)}
           onToggle={() => onToggle(entry)}
           onCount={(amount) => onCount(entry, amount)}
+          onStep={onStep}
         />
       ))}
       {shown.length < entries.length && (
@@ -157,16 +199,20 @@ type RowProps = {
   entry: Entry;
   first: boolean;
   source?: Entry;
+  /** Said first when entries of several games are shown together. */
+  gameTitle?: string;
   names: string[];
   onToggle: () => void;
   onCount: (amount: number) => void;
+  onStep: (step: Step) => void;
 };
 
-function EntryRow({ entry, first, source, names, onToggle, onCount }: RowProps) {
+function EntryRow({ entry, first, source, gameTitle, names, onToggle, onCount, onStep }: RowProps) {
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
   const about = [
-    entry.pinned && 'Pinned',
+    gameTitle,
+    entry.pinned && !gameTitle && 'Pinned',
     entry.needsReturn && 'Go back',
     entry.discoveryType && discoveryTypes[entry.discoveryType],
     ...names,
@@ -176,19 +222,16 @@ function EntryRow({ entry, first, source, names, onToggle, onCount }: RowProps) 
   ]
     .filter(Boolean)
     .join(' · ');
+  const checklist = checklistOf(entry.steps);
   const open = () => writeEntry({ id: entry.gameId, entry: entry.id });
   return (
     <View style={[styles.row, first && styles.first]}>
       {entry.kind !== 'note' && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: done }}
-          aria-checked={done}
-          accessibilityLabel={`${entry.kind === 'discovery' ? 'Resolved' : 'Finished'}: ${entry.text}`}
+        <Check
+          done={done}
+          label={`${entry.kind === 'discovery' ? 'Resolved' : 'Finished'}: ${entry.text}`}
           onPress={onToggle}
-          style={styles.checkArea}>
-          <View style={styles.check}>{done && <View style={styles.checked} />}</View>
-        </Pressable>
+        />
       )}
       <View style={styles.entry}>
         <Pressable
@@ -208,8 +251,81 @@ function EntryRow({ entry, first, source, names, onToggle, onCount }: RowProps) 
           <AppText variant="small">{about}</AppText>
         </Pressable>
         {entry.counter.count !== null && <CountRow entry={entry} onOpen={open} onCount={onCount} />}
+        {entry.steps.length > 0 && (
+          <View style={styles.steps}>
+            {checklist && (
+              <>
+                <AppText variant="small">{describeChecklist(checklist)}</AppText>
+                <ProgressBar fraction={checklist.fraction} />
+              </>
+            )}
+            {entry.steps.map((step) => (
+              <View key={step.id} style={styles.step}>
+                <Check
+                  done={Boolean(step.doneAt)}
+                  label={`Finished: ${step.text}`}
+                  onPress={() => onStep(step)}
+                />
+                <AppText
+                  tone={step.doneAt ? 'textMuted' : 'text'}
+                  style={[styles.stepText, Boolean(step.doneAt) && styles.done]}>
+                  {`${step.text}${step.optional ? ' (optional)' : ''}`}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
     </View>
+  );
+}
+
+function Check({ done, label, onPress }: { done: boolean; label: string; onPress: () => void }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done }}
+      aria-checked={done}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.checkArea}>
+      <View style={styles.check}>{done && <View style={styles.checked} />}</View>
+    </Pressable>
+  );
+}
+
+const pinnedAtFirst = 4;
+
+/** Pinned entries of every game, for Home. */
+export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
+  const styles = useStyles(makeStyles);
+  const [showAll, setShowAll] = useState(false);
+  const { failed, toggle, toggleStep, count } = useEntryActions(entries);
+  const shown = showAll ? entries : entries.slice(0, pinnedAtFirst);
+  return (
+    <Panel label="Pinned" note={String(entries.length)}>
+      {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      <View>
+        {shown.map((entry, index) => (
+          <EntryRow
+            key={entry.id}
+            entry={entry}
+            first={index === 0}
+            gameTitle={games.find(({ id }) => id === entry.gameId)?.title}
+            names={[]}
+            onToggle={() => toggle(entry)}
+            onCount={(amount) => count(entry, amount)}
+            onStep={toggleStep}
+          />
+        ))}
+        {shown.length < entries.length && (
+          <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} style={styles.fold}>
+            <AppText tone="link">{`Show all ${entries.length}`}</AppText>
+          </Pressable>
+        )}
+      </View>
+    </Panel>
   );
 }
 
@@ -226,6 +342,7 @@ function CountRow({
   const { counter } = entry;
   const part = fraction(counter);
   const { step } = counter;
+  const next = nextReminder(entry.reminders, counter.count ?? 0);
   return (
     <View style={styles.counter}>
       <View style={styles.countLine}>
@@ -254,6 +371,9 @@ function CountRow({
         />
       </View>
       {part !== null && <ProgressBar fraction={part} />}
+      {next && (
+        <AppText variant="small">{`Reminder at ${next.at}${next.text ? `: ${next.text}` : ''}`}</AppText>
+      )}
     </View>
   );
 }
@@ -276,6 +396,9 @@ const makeStyles = ({ colors }: Theme) =>
     entry: { flex: 1 },
     words: { minHeight: 48, justifyContent: 'center', paddingVertical: space.sm },
     done: { textDecorationLine: 'line-through' },
+    steps: { gap: space.sm, paddingBottom: space.md },
+    step: { flexDirection: 'row' },
+    stepText: { flex: 1, paddingVertical: 12 },
     counter: { gap: space.sm, paddingBottom: space.md },
     countLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     count: { flex: 1, minHeight: 46, justifyContent: 'center' },

@@ -20,6 +20,19 @@ async function filled() {
     place: 'Falls',
   });
   const key = await journal.entries.add({ gameId: game.id, kind: 'todo', text: 'Key', sourceId: door.id });
+  await journal.entries.add({
+    gameId: game.id,
+    kind: 'todo',
+    text: 'Coins',
+    counter: { count: 1, target: null, step: 1, unit: null, autoFinish: true },
+    reminders: [{ id: null, at: 5, text: 'Visit the shop' }],
+  });
+  await journal.entries.add({
+    gameId: game.id,
+    kind: 'todo',
+    text: 'Pack',
+    steps: [{ id: null, text: 'Rope', optional: false }],
+  });
   await journal.entries.setDone(key.id, true);
   await journal.sessions.add({
     id: 's',
@@ -58,7 +71,7 @@ it('restores everything into an empty journal', async () => {
   const empty = await openJournal(openNodeDriver(otherPath()), fakeTools('b'));
   await empty.backup.restore(text);
   expect(await everything(empty, gameId)).toEqual(await everything(journal, gameId));
-  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 7, sessions: 2 });
+  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 14, sessions: 2 });
   await journal.close();
   await empty.close();
 });

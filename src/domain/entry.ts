@@ -1,4 +1,4 @@
-import { noCounter, type Counter } from './counter';
+import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from './errors';
 
 /** Saved values. Labels can change, these can't. */
@@ -42,18 +42,29 @@ export type EntryDetails = {
   pinned: boolean;
   /** Only to-dos count. */
   counter: Counter;
+  reminders: ReminderDetails[];
+  /** The to-dos that make this one a checklist, in order. */
+  steps: StepDetails[];
 };
+
+export type StepDetails = { id: string | null; text: string; optional: boolean };
+export type Step = StepDetails & { id: string; doneAt: string | null };
 
 /** What a change to a count can move, kept together so undo restores all of it. */
 export type Progress = {
   counter: Counter;
   doneAt: string | null;
-  /** True when reaching the target finished it, rather than the player. */
+  /** True when reaching the target or the last step finished it, rather than the player. */
   finishedItself: boolean;
+  reminders: Reminder[];
 };
 
-export type Entry = EntryDetails &
+export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
   Progress & {
+    steps: Step[];
+    /** The checklist this is a step of. */
+    parentId: string | null;
+    optional: boolean;
     id: string;
     gameId: string;
     kind: EntryKind;
@@ -93,6 +104,10 @@ export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   needsReturn: input.needsReturn,
   pinned: input.pinned,
   counter: input.counter,
+  reminders: input.reminders,
+  steps: input.steps
+    .map((step) => ({ ...step, text: limited(step.text, 'step', maxPlaceLength) }))
+    .filter(({ text }) => text),
 });
 
 export const blankEntry: EntryDetails = {
@@ -105,10 +120,29 @@ export const blankEntry: EntryDetails = {
   needsReturn: false,
   pinned: false,
   counter: noCounter,
+  reminders: [],
+  steps: [],
 };
 
+/** Steps show inside their checklist, unless it isn't among these. */
+const topLevel = (entries: Entry[]) =>
+  entries.filter(({ parentId }) => !parentId || !entries.some(({ id }) => id === parentId));
+
+/** Finished steps out of the ones that count. Null when there are none, which isn't the same as 0. */
+export function checklistOf(steps: Pick<Step, 'optional' | 'doneAt'>[]) {
+  const counted = steps.filter(({ optional }) => !optional);
+  if (counted.length === 0) return null;
+  const done = counted.filter(({ doneAt }) => doneAt).length;
+  return { done, total: counted.length, fraction: done / counted.length };
+}
+
+/** "2 of 3, 67%" */
+export const describeChecklist = ({ done, total, fraction }: NonNullable<ReturnType<typeof checklistOf>>) =>
+  `${done} of ${total}, ${Math.round(fraction * 100)}%`;
+
 /** Pinned first, then newest. Finished ones are listed apart, last finished first. */
-export function sortEntries(entries: Entry[]) {
+export function sortEntries(every: Entry[]) {
+  const entries = topLevel(every);
   const open = entries
     .filter(({ doneAt }) => !doneAt)
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));

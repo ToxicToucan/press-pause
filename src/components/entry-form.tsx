@@ -1,7 +1,15 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { noCounter, parseCount, parseStep, parseTarget, type Counter } from '@/domain/counter';
+import {
+  noCounter,
+  parseCount,
+  parseReminder,
+  parseStep,
+  parseTarget,
+  type Counter,
+  type TypedReminder,
+} from '@/domain/counter';
 import {
   blankEntry,
   discoveryTypes,
@@ -24,7 +32,7 @@ import { PeopleField } from './people-field';
 import { PlaceField } from './place-field';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */
-export type EntryDraft = Omit<EntryDetails, 'counter'> & {
+export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
   kind: EntryKind;
   counts: boolean;
   count: string;
@@ -32,6 +40,9 @@ export type EntryDraft = Omit<EntryDetails, 'counter'> & {
   step: string;
   unit: string;
   autoFinish: boolean;
+  reminders: TypedReminder[];
+  /** A to-do counts, has steps, or does neither. */
+  hasSteps: boolean;
 };
 
 const numberText = (value: number | null) => (value === null ? '' : String(value));
@@ -46,25 +57,48 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
 });
 
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
-  const { counter, ...details } = { ...blankEntry, ...start };
-  return { ...details, kind, ...counterText(counter), autoFinish: true };
+  const { counter, reminders: _, ...details } = { ...blankEntry, ...start };
+  return { ...details, kind, reminders: [], hasSteps: false, ...counterText(counter), autoFinish: true };
 }
 
 export function toDraft(entry: Entry): EntryDraft {
   const { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned, kind, counter } =
     entry;
   const parts = { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned, kind };
-  return { ...parts, ...counterText(counter), autoFinish: counter.count === null || counter.autoFinish };
+  const hasSteps = entry.steps.length > 0;
+  return {
+    ...parts,
+    steps: entry.steps.map(({ id, text: step, optional }) => ({ id, text: step, optional })),
+    hasSteps,
+    reminders: entry.reminders.map(({ id, at, text: then }) => ({ id, at: String(at), text: then ?? '' })),
+    ...counterText(counter),
+    autoFinish: (counter.count === null && !hasSteps) || counter.autoFinish,
+  };
 }
 
 function readCounter(draft: EntryDraft): Counter {
-  if (draft.kind !== 'todo' || !draft.counts) return noCounter;
+  if (draft.kind !== 'todo') return noCounter;
+  // A checklist has no count, only whether its last step finishes it.
+  if (!draft.counts) return { ...noCounter, autoFinish: draft.hasSteps && draft.autoFinish };
   return {
     count: parseCount(draft.count),
     target: parseTarget(draft.target),
     step: parseStep(draft.step),
     unit: draft.unit,
     autoFinish: draft.autoFinish,
+  };
+}
+
+/** The parts only a to-do has, ready to save. */
+function readGoal(draft: EntryDraft): Pick<EntryDetails, 'counter' | 'reminders' | 'steps'> {
+  const isTodo = draft.kind === 'todo';
+  return {
+    counter: readCounter(draft),
+    reminders:
+      isTodo && draft.counts
+        ? draft.reminders.filter(({ at, text }) => at.trim() || text.trim()).map(parseReminder)
+        : [],
+    steps: isTodo && draft.hasSteps ? draft.steps : [],
   };
 }
 
@@ -111,9 +145,9 @@ export function EntryForm(props: Props) {
 
   const save = (another: boolean) =>
     run(async () => {
-      const { kind, counts, count, target, step, unit, autoFinish, ...details } = draft;
-      const counter = readCounter({ ...details, kind, counts, count, target, step, unit, autoFinish });
-      await onSave(kind, { ...details, counter }, another);
+      const { kind, text, details, place, placeId, personIds, discoveryType, needsReturn, pinned } = draft;
+      const parts = { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned };
+      await onSave(kind, { ...parts, ...readGoal(draft) }, another);
       if (!another) return;
       // The next find is usually in the same place.
       setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId }));
@@ -158,11 +192,26 @@ export function EntryForm(props: Props) {
               role="checkbox"
               label="Count it"
               selected={draft.counts}
-              onPress={() => change({ counts: !draft.counts })}
+              onPress={() => change({ counts: !draft.counts, hasSteps: false })}
             />
+            {!entry?.parentId && (
+              <Chip
+                role="checkbox"
+                label="Make it a checklist"
+                selected={draft.hasSteps}
+                onPress={() =>
+                  change({
+                    hasSteps: !draft.hasSteps,
+                    counts: false,
+                    steps: draft.steps.length > 0 ? draft.steps : [blankStep],
+                  })
+                }
+              />
+            )}
           </Chips>
         )}
-        {kind === 'todo' && draft.counts && <CounterFields draft={draft} change={change} />}
+        {kind === 'todo' && draft.counts && <CounterFields draft={draft} change={change} entry={entry} />}
+        {kind === 'todo' && draft.hasSteps && <StepFields draft={draft} change={change} />}
         <Problem text={problem} />
         {savedOne && (
           <AppText variant="small" accessibilityLiveRegion="polite">
@@ -247,9 +296,124 @@ export function EntryForm(props: Props) {
   );
 }
 
-type CounterProps = { draft: EntryDraft; change: (part: Partial<EntryDraft>) => void };
+type GoalProps = { draft: EntryDraft; entry?: Entry; change: (part: Partial<EntryDraft>) => void };
 
-function CounterFields({ draft, change }: CounterProps) {
+const blankStep = { id: null, text: '', optional: false };
+
+/** The list with one item changed, or taken out. */
+const replaceAt = <T,>(list: T[], index: number, item: T | null) =>
+  list.flatMap((old, i) => (i !== index ? [old] : item ? [item] : []));
+
+function StepFields({ draft, change }: GoalProps) {
+  const { steps } = draft;
+  const add = () => change({ steps: [...steps, blankStep] });
+  return (
+    <>
+      {steps.map((step, index) => (
+        // Rows keep their place while typing, so their number is their key.
+        <View key={index} style={styles.line}>
+          <View style={styles.number}>
+            <Field
+              label={`Step ${index + 1}`}
+              hideLabel
+              placeholder={`Step ${index + 1}`}
+              autoCorrect
+              autoCapitalize="sentences"
+              autoFocus={index > 0 && index === steps.length - 1 && !step.text}
+              submitBehavior="submit"
+              returnKeyType="next"
+              onSubmitEditing={() => index === steps.length - 1 && step.text.trim() && add()}
+              value={step.text}
+              onChangeText={(text) => change({ steps: replaceAt(steps, index, { ...step, text }) })}
+            />
+          </View>
+          <Chip
+            role="checkbox"
+            label="Optional"
+            selected={step.optional}
+            onPress={() => change({ steps: replaceAt(steps, index, { ...step, optional: !step.optional }) })}
+          />
+          <Button
+            label="×"
+            kind="quiet"
+            accessibilityLabel={`Remove step ${index + 1}`}
+            onPress={() => change({ steps: replaceAt(steps, index, null) })}
+          />
+        </View>
+      ))}
+      <Button label="Add a step" kind="quiet" onPress={add} />
+      <Chips>
+        <Chip
+          role="checkbox"
+          label="Finish it with the last step"
+          selected={draft.autoFinish}
+          onPress={() => change({ autoFinish: !draft.autoFinish })}
+        />
+      </Chips>
+    </>
+  );
+}
+
+function ReminderFields({ draft, change, entry }: GoalProps) {
+  const { reminders } = draft;
+  const wasReached = (id: string | null) => entry?.reminders.find((old) => old.id === id)?.reachedAt;
+  return (
+    <>
+      {reminders.map((reminder, index) => (
+        <View key={index}>
+          <View style={styles.line}>
+            <View style={styles.at}>
+              <Field
+                label="Remind me at"
+                placeholder="20"
+                keyboardType="number-pad"
+                value={reminder.at}
+                onChangeText={(at) => change({ reminders: replaceAt(reminders, index, { ...reminder, at }) })}
+              />
+            </View>
+            <View style={styles.number}>
+              <Field
+                label="Then add this to-do"
+                placeholder="Optional"
+                autoCorrect
+                autoCapitalize="sentences"
+                value={reminder.text}
+                onChangeText={(text) =>
+                  change({ reminders: replaceAt(reminders, index, { ...reminder, text }) })
+                }
+              />
+            </View>
+            <Button
+              label="×"
+              kind="quiet"
+              accessibilityLabel={`Remove reminder ${index + 1}`}
+              onPress={() => change({ reminders: replaceAt(reminders, index, null) })}
+            />
+          </View>
+          {wasReached(reminder.id) && (
+            <Chips>
+              <Chip
+                role="checkbox"
+                label="Reached. Remind me again"
+                selected={Boolean(reminder.again)}
+                onPress={() =>
+                  change({ reminders: replaceAt(reminders, index, { ...reminder, again: !reminder.again }) })
+                }
+              />
+            </Chips>
+          )}
+        </View>
+      ))}
+      <Button
+        label={reminders.length > 0 ? 'Add another reminder' : 'Add a reminder'}
+        kind="quiet"
+        onPress={() => change({ reminders: [...reminders, { id: null, at: '', text: '' }] })}
+      />
+    </>
+  );
+}
+
+function CounterFields({ draft, change, entry }: GoalProps) {
   const [count, target] = [draft.count, draft.target].map((text) => Number(text.trim() || 0));
   const isPast = target > 0 && count > target;
   return (
@@ -302,6 +466,7 @@ function CounterFields({ draft, change }: CounterProps) {
           onPress={() => change({ autoFinish: !draft.autoFinish })}
         />
       </Chips>
+      <ReminderFields draft={draft} change={change} entry={entry} />
     </>
   );
 }
@@ -309,4 +474,6 @@ function CounterFields({ draft, change }: CounterProps) {
 const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   number: { flex: 1 },
+  line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
+  at: { width: 104 },
 });

@@ -1,5 +1,5 @@
-import { describeCount } from './counter';
-import { sortEntries, type Entry } from './entry';
+import { describeCount, nextReminder } from './counter';
+import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
 import { pathSeparator, sameName } from './place';
 import type { Session } from './session';
 
@@ -51,6 +51,15 @@ export function latestSession(sessions: Session[]): Session | null {
   return newestFirst[0] ?? null;
 }
 
+function howFar({ counter, steps, reminders }: Entry): string | undefined {
+  if (counter.count !== null) {
+    const next = nextReminder(reminders, counter.count);
+    return `${describeCount(counter)}${next ? `, ${next.at - counter.count} more until your reminder` : ''}`;
+  }
+  const checklist = checklistOf(steps);
+  return checklist ? describeChecklist(checklist) : undefined;
+}
+
 export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
   const session = latestSession(sessions);
   const { todos, discoveries, notes } = sortEntries(entries);
@@ -85,7 +94,7 @@ export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
       (entry): RecapLine => ({
         id: entry.id,
         text: entry.text,
-        ...(entry.counter.count !== null && { count: describeCount(entry.counter) }),
+        ...(howFar(entry) && { count: howFar(entry) }),
         source: { kind: 'entry', id: entry.id },
         at: entry.createdAt,
       }),

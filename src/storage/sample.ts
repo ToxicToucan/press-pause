@@ -62,6 +62,14 @@ export async function addSampleGame({
     text: 'Bring gold spiders to Spider Faces',
     personIds: [spiderFaces],
     counter: { count: 17, target: null, step: 1, unit: 'gold spiders', autoFinish: true },
+    reminders: [{ id: null, at: 20, text: 'Return to Spider Faces' }],
+    pinned: true,
+  });
+  await add({
+    kind: 'todo',
+    text: 'Light the three lanterns',
+    counter: { ...blankEntry.counter, autoFinish: true },
+    steps: ['Mill', 'Docks', 'East Hall'].map((text) => ({ id: null, text, optional: false })),
   });
   await sessions.add({
     place: 'Castle > East Hall',

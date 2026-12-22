@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
-import { writeEntry } from '@/components/entries';
+import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
@@ -16,7 +16,7 @@ import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
 import { filterGames } from '@/domain/library';
-import { useGames, useRunningGame } from '@/state/journal-provider';
+import { useGames, usePinned, useRunningGame } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 const addGame = () => router.push('/add-game');
@@ -24,6 +24,7 @@ const addGame = () => router.push('/add-game');
 export default function HomeScreen() {
   const everyGame = useGames();
   const running = useRunningGame();
+  const pinned = usePinned();
   const games = everyGame && filterGames(everyGame, 'all');
   if (!games || running === undefined) return <Screen />;
 
@@ -98,19 +99,24 @@ export default function HomeScreen() {
           </Panel>
         }
         second={
-          others.length > 0 && (
-            <Panel label="More games" note={String(others.length)}>
-              {others.slice(0, 4).map((game) => (
-                <Pressable
-                  key={game.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={game.title}
-                  onPress={() => openGame(game.id)}
-                  style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
-                  <Row label={game.title} value={describeGame(game)} />
-                </Pressable>
-              ))}
-            </Panel>
+          (others.length > 0 || Boolean(pinned?.length)) && (
+            <>
+              {pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />}
+              {others.length > 0 && (
+                <Panel label="More games" note={String(others.length)}>
+                  {others.slice(0, 4).map((game) => (
+                    <Pressable
+                      key={game.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={game.title}
+                      onPress={() => openGame(game.id)}
+                      style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
+                      <Row label={game.title} value={describeGame(game)} />
+                    </Pressable>
+                  ))}
+                </Panel>
+              )}
+            </>
           )
         }
       />

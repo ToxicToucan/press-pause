@@ -19,6 +19,7 @@ const tables = [
   'memberships',
   'entries',
   'entry_people',
+  'reminders',
   'sessions',
   'plays',
   'links',

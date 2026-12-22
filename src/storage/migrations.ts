@@ -302,6 +302,28 @@ export const migrations: readonly string[] = [
     deleted_at TEXT
   ) STRICT;
   CREATE INDEX links_by_game ON links (game_id, created_at);
+
+  -- A checklist is a to-do whose steps are to-dos of their own, one level deep.
+  ALTER TABLE entries ADD COLUMN parent_id TEXT REFERENCES entries (id) ON DELETE RESTRICT;
+  ALTER TABLE entries ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+  -- An optional step is listed but doesn't count toward the checklist.
+  ALTER TABLE entries ADD COLUMN optional INTEGER NOT NULL DEFAULT 0 CHECK (optional IN (0, 1));
+  CREATE INDEX entries_by_parent ON entries (parent_id);
+
+  -- Speaks up once when a count gets this far, and can add a to-do for what comes next.
+  CREATE TABLE reminders (
+    id TEXT PRIMARY KEY NOT NULL,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    at_count INTEGER NOT NULL CHECK (at_count > 0),
+    text TEXT,
+    reached_at TEXT,
+    todo_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX reminders_by_entry ON reminders (entry_id);
   `,
 ];
 

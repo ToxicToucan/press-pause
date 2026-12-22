@@ -112,6 +112,9 @@ export const useDeletedGames = () => useJournalQuery(listDeletedGames);
 export const useEntries = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]));
 
+export const usePinned = () =>
+  useJournalQuery(useCallback((journal: Journal) => journal.entries.listPinned(), []));
+
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
 
