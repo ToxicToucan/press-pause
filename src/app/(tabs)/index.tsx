@@ -9,6 +9,7 @@ import { describeGame, openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
+import { openRecap } from '@/components/session-list';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { appInfo } from '@/config/app-info';
@@ -56,7 +57,11 @@ export default function HomeScreen() {
             main
             label={playing.length > 0 ? 'Now playing' : 'Latest game'}
             note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}>
-            <View style={styles.latest}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${newest.title}`}
+              onPress={() => openGame(newest.id)}
+              style={({ pressed }) => [styles.latest, pressed && styles.pressed]}>
               <View style={styles.cover}>
                 <Cover game={newest} />
               </View>
@@ -66,13 +71,13 @@ export default function HomeScreen() {
                 </AppText>
                 <AppText variant="small">{describeGame(newest)}</AppText>
               </View>
-            </View>
+            </Pressable>
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
-                  label="Open"
-                  accessibilityLabel={`Open ${newest.title}`}
-                  onPress={() => openGame(newest.id)}
+                  label="Where was I?"
+                  accessibilityLabel={`Where was I in ${newest.title}?`}
+                  onPress={() => openRecap(newest.id)}
                 />
               </View>
               <View style={styles.action}>
@@ -115,8 +120,8 @@ const styles = StyleSheet.create({
   latest: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
   latestTitle: { flex: 1 },
-  actions: { flexDirection: 'row', gap: space.sm },
-  action: { flex: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
   other: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

@@ -13,6 +13,7 @@ import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { openRecap, SessionList, writeStop } from '@/components/session-list';
 import { useUndo } from '@/components/undo';
 import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
 import { useGame, useJournal } from '@/state/journal-provider';
@@ -80,7 +81,16 @@ export default function GameScreen() {
       <Panes
         first={
           <>
+            <View style={styles.actions}>
+              <View style={styles.action}>
+                <Button label="Where was I?" onPress={() => openRecap(id)} />
+              </View>
+              <View style={styles.action}>
+                <Button label="I'm stopping" kind="quiet" onPress={() => writeStop(id)} />
+              </View>
+            </View>
             <EntryList game={game} />
+            <SessionList gameId={id} />
             <Panel label="Status">
               {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
               <Chips accessibilityRole="radiogroup">
@@ -164,6 +174,8 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },

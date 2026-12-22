@@ -1,0 +1,66 @@
+import { ValidationError } from './errors';
+
+/** What the player writes when they stop. Any one of the texts is enough. */
+export type SessionDetails = {
+  place: string | null;
+  /** What they were in the middle of. */
+  doing: string | null;
+  nextStep: string | null;
+  accomplished: string | null;
+  notes: string | null;
+  /** When they played, which can be before they wrote it down. */
+  playedAt: string;
+  minutes: number | null;
+};
+
+export type Session = SessionDetails & {
+  id: string;
+  gameId: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const sessionTexts = ['place', 'doing', 'nextStep', 'accomplished', 'notes'] as const;
+export type SessionText = (typeof sessionTexts)[number];
+
+const maxLength: Record<SessionText, number> = {
+  place: 200,
+  doing: 2_000,
+  nextStep: 2_000,
+  accomplished: 5_000,
+  notes: 20_000,
+};
+
+export const isBlankSession = (details: Pick<SessionDetails, SessionText>) =>
+  sessionTexts.every((name) => !details[name]?.trim());
+
+export function parseSessionDetails(input: SessionDetails): SessionDetails {
+  if (isBlankSession(input)) throw new ValidationError('Fill in at least one of these first.');
+  const parsed = { ...input };
+  for (const name of sessionTexts) {
+    const text = input[name]?.trim() || null;
+    if (text && Array.from(text).length > maxLength[name]) {
+      throw new ValidationError(`Keep each part under ${maxLength[name].toLocaleString('en')} characters.`);
+    }
+    parsed[name] = text;
+  }
+  if (Number.isNaN(Date.parse(input.playedAt))) throw new ValidationError('Pick the day you played.');
+  return parsed;
+}
+
+/** Hours and minutes as typed. Empty means the player didn't say. */
+export function parsePlayTime(hours: string, minutes: string): number | null {
+  if (!hours.trim() && !minutes.trim()) return null;
+  const [h, m] = [hours, minutes].map((text) => (text.trim() ? Number(text.trim()) : 0));
+  const total = h * 60 + m;
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0 || total > 24 * 60) {
+    throw new ValidationError('Write the time in whole hours and minutes, up to 24 hours.');
+  }
+  return total || null;
+}
+
+export function describePlayTime(total: number): string {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(' ');
+}

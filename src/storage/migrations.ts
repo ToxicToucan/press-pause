@@ -120,6 +120,34 @@ export const migrations: readonly string[] = [
   CREATE INDEX entries_by_playthrough ON entries (playthrough_id, created_at DESC);
   CREATE INDEX entries_by_source ON entries (source_id);
   `,
+
+  // 6: stopping points, and drafts of anything half written.
+  `
+  CREATE TABLE sessions (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    place TEXT,
+    doing TEXT,
+    next_step TEXT,
+    accomplished TEXT,
+    notes TEXT,
+    played_at TEXT NOT NULL,
+    minutes INTEGER CHECK (minutes > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX sessions_by_playthrough ON sessions (playthrough_id, played_at DESC);
+
+  CREATE TABLE drafts (
+    key TEXT PRIMARY KEY NOT NULL,
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

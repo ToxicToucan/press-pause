@@ -233,17 +233,17 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Closing “Find the key” does not silently resolve the door. Reopening works after restart.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/entries.test.ts · notes and to-dos with inline completion, edit, pin and undo · finishing “Find the key” leaves the door open and says so · seen in Chromium, not on an iPhone yet
 
-- [ ] **M0-08 · Where I Left Off and End Session**
+- [?] **M0-08 · Where I Left Off and End Session**
   - **Needs** — M0-06, M0-07
   - **Build** — Save location, actions, accomplishments, next step and freeform text. Handle drafts, date, optional duration and history. Suppress duplicate submissions.
   - **Verify** — Two sessions remain distinct. Interrupt a third and recover the draft. Double tapping Save produces one snapshot.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 6, tests/sessions.test.ts · place, next step, what you were doing, what you got done, notes, day and play time · two sessions stay distinct, a double tap saves one, and a draft survives closing the app, checked by reloading in Chromium · not on an iPhone yet
 
-- [ ] **M0-09 · Where Was I? local recap**
+- [?] **M0-09 · Where Was I? local recap**
   - **Needs** — M0-08
   - **Build** — Use the deterministic rules in section 4. Produce ordered, cited statements from visible records that can later be narrated. Link to current records and show their dates. Offer a first-session fallback.
   - **Verify** — Run the five-step first-build demo in airplane mode. Completed tasks disappear from open work while historical notes remain.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · src/domain/recap.ts, tests/sessions.test.ts · the first build demo passes as a test: stopping point, open to-do and unresolved discovery show, finished ones leave, reopening brings them back · each line opens its record · seen in Chromium, airplane mode on an iPhone not checked yet
 
 - [ ] **M0-10 · First build regression gate**
   - **Needs** — M0-04, M0-09
@@ -869,5 +869,6 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Brief v2.2 | The owner accepted the smaller launch. Added M1-69. Moved M2-27, M2-28 and M2-30 to after launch and removed them from the needs of M2-31 and M2-33. | Begin M0-01. |
 | 2026-12-22 | Brief v2.3 | The owner set the provisional App Store title and subtitle and the visual direction. Competitor research added in docs/research. Tasks and scope unchanged. | Continue M0. |
 | 2026-12-22 | First app build, schema 3 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. One Desktop layout with sixteen themes, picked in More. Added M2-70 because the owner wants iPhone Duo support. | Run the iPhone checks in docs/TESTING.md, then M0-03. |
+| 2026-12-22 | Where Was I?, schema 6 | M0-08 and M0-09 built. The recap only repeats the player’s own words and links each line. Half-written text is saved as it is typed. | M0-10, then M1-69. |
 | 2026-12-22 | Brief v2.4 | The owner replaced the lavender look with one retro Desktop layout with color themes, and asked for popular editor themes and old computer looks. Sixteen themes are specified in docs/design. The theme choice is in M1-20. Task list unchanged. | Apply the themes in the app. |
-| 2026-12-22 | Notes and backlog, schema 5 | M0-03, M0-04, M0-06 and M0-07 built. Notes, to-dos and discoveries share one entries table, each entry belongs to one game’s playthrough and keeps its first wording. Delete hides a record and can be undone. The owner asked for delete, swiping and notes before the rest. | M0-08 and M0-09, then M1-69. |
+| 2026-12-22 | Notes and backlog, schema 5 | M0-03, M0-04, M0-06 and M0-07 built. Notes, to-dos and discoveries share one entries table, each entry belongs to one game’s playthrough and keeps its first wording. Delete hides a record and can be undone. The owner asked for delete, swiping and notes before the rest. | Try it on the iPhone. |

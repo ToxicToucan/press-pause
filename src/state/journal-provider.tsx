@@ -114,6 +114,12 @@ export const useEntries = (gameId: string) =>
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
 
+export const useSessions = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]));
+
+export const useSession = (id: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.sessions.find(id), [id]));
+
 const savedTheme = async (journal: Journal) => toThemeChoice(await journal.settings.get('theme'));
 
 export const useSavedTheme = () => useJournalQuery(savedTheme);

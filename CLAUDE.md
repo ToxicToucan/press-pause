@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M0, first usable build. M0-01 to M0-04, M0-06 and M0-07 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. The next task is M0-08, then M0-09 and M1-69. Mitch wants an IPA to try at each step.
+M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. The next task is M0-10, then M1-69. Mitch wants an IPA to try at each step.
 
 ## Run and test
 
@@ -42,6 +42,8 @@ M0, first usable build. M0-01 to M0-04, M0-06 and M0-07 are built and wait for M
 - On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` because those can be swiped, and `tab-bar.tsx` places itself outside the pager.
 - Set the status bar with the Stack option `statusBarStyle`. The `StatusBar` component is ignored on iPhone.
 - Notes, to-dos and discoveries are all rows in `entries`. `original_text` never changes. Finishing one never finishes a linked one.
+- `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.
+- Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Never remove rows.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.

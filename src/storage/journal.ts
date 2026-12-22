@@ -1,12 +1,16 @@
 import { Database, type SqlDriver } from './database';
+import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { createGameRepository, type GameRepository, type RecordTools } from './games';
 import { migrate } from './migrations';
+import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 
 export type Journal = {
   games: GameRepository;
   entries: EntryRepository;
+  sessions: SessionRepository;
+  drafts: DraftRepository;
   settings: SettingsRepository;
   onChange: Database['onChange'];
   close: () => Promise<void>;
@@ -30,6 +34,8 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
   return {
     games: createGameRepository(db, tools),
     entries: createEntryRepository(db, tools),
+    sessions: createSessionRepository(db, tools),
+    drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
     close: () => db.close(),

@@ -96,7 +96,6 @@ export function EntryForm(props: Props) {
       // The next find is usually in the same place.
       const next = { ...blankEntry, kind: draft.kind, place: draft.place };
       setDraft(next);
-      onDraft?.(next);
       setMessage({ text: 'Saved. Write the next one.', problem: false });
       input.current?.focus();
     });

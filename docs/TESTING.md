@@ -60,3 +60,12 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 7. Delete a game, then Undo. Delete it again and bring it back from More, Deleted games.
 8. Swipe the app away and open it. Everything is as you left it.
 9. Fold or unfold the phone while typing a note. The text stays.
+
+### M0-08 and M0-09
+
+1. Open a game, tap "I'm stopping", write where you are and save.
+2. Start another one, type a few words, then swipe the app away without saving. Open the page again. The words are still there.
+3. Tap "Where was I?" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
+4. Tap a line. It opens where you wrote it.
+5. Finish the to-do. It leaves the recap.
+6. Turn on airplane mode, turn off Wi-Fi, swipe the app away and open it. Everything above still works.
