@@ -30,8 +30,10 @@ The last two hide the old journal rather than erase it. Treat M0 notes as test n
 
 ### M0-01 and M0-02
 
-1. Open the app from the QR code. The pause mark and "Pick up where you left off." appear.
+1. Open the app from the QR code. The amber pause mark and "Pick up where you left off." appear.
 2. Add two games.
 3. Swipe the app away, open it again from Expo Go. Both games are still there.
 4. With the app open, turn on airplane mode and turn off Wi-Fi. Add a third game. It saves.
 5. Turn the connection back on, close and reopen. All three games are there.
+6. In More, try each look. Close and reopen, and the one you picked is still in use.
+7. Turn the phone sideways while adding a game. The text you typed stays.

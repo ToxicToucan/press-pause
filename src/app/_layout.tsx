@@ -1,27 +1,29 @@
-import { DarkTheme, SplashScreen, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
+import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
+import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
+import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { useFonts } from 'expo-font';
+import {
+  DarkTheme,
+  DefaultTheme,
+  SplashScreen,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+
+import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { NewerJournalError } from '@/domain/errors';
-import { JournalProvider } from '@/state/journal-provider';
-import { colors } from '@/theme';
+import { JournalProvider, useSavedLook } from '@/state/journal-provider';
+import { looks, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 const hideSplash = () => {
   void SplashScreen.hideAsync();
-};
-
-const navigationTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: colors.background,
-    card: colors.background,
-    border: colors.line,
-    text: colors.text,
-    primary: colors.accent,
-  },
 };
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -53,17 +55,53 @@ function renderOpenError(error: Error, retry: () => void) {
   );
 }
 
-export default function RootLayout() {
+/** Everything below here uses the saved look and changes at once when it does. */
+function Navigation() {
+  const look = useSavedLook();
+  if (!look) return null;
+
+  const { theme } = looks[look];
+  const { colors } = theme;
+  const base = theme.dark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.background,
+      border: colors.line,
+      text: colors.text,
+      primary: colors.accent,
+    },
+  };
   return (
-    <ThemeProvider value={navigationTheme}>
-      <StatusBar style="light" />
-      <JournalProvider renderError={renderOpenError} onSettled={hideSplash}>
+    <ThemeContext value={theme}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style={theme.dark ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="game/[id]" />
           <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
         </Stack>
-      </JournalProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </ThemeContext>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    DepartureMono_400Regular,
+    IBMPlexMono_400Regular,
+    IBMPlexMono_600SemiBold,
+    IBMPlexSans_400Regular,
+    IBMPlexSans_600SemiBold,
+  });
+  // The splash screen covers this. If a font fails, the system font takes over.
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <JournalProvider renderError={renderOpenError} onSettled={hideSplash}>
+      <Navigation />
+    </JournalProvider>
   );
 }

@@ -9,7 +9,7 @@
 
 **Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. There are now **69 tasks**, including **34 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70. There are now **70 tasks**, including **35 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -180,7 +180,7 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 |---|---:|---|
 | M0 | 10 | Add, quit, reopen, remember. No network. |
 | M1 | 16 | Complete the Spider Faces workflow and restore a backup. |
-| M2 | 8, plus 3 after launch | Listen with the phone locked, dictate an update, hear the correction. |
+| M2 | 9, plus 3 after launch | Listen with the phone locked, dictate an update, hear the correction. |
 | M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
 | M5 | 8 | Validate demand for more platforms, cloud and paid services. |
@@ -195,13 +195,13 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — None
   - **Build** — Inspect existing code, choose compatible tools, add repeatable setup, type checks and a small automated test. Establish local navigation and error handling.
   - **Verify** — A fresh checkout starts using documented commands. Record which platforms actually ran.
-  - **Evidence** — 2026-12-22 · Expo SDK 58, branch claude/project-thread-yr6zqk · type check and lint pass, 13 tests pass, a clean clone installs and starts, the iPhone bundle compiles, and the app ran in Chromium at iPhone size · iPhone and Windows not run yet, next check is opening it in Expo Go
+  - **Evidence** — 2026-12-22 · Expo SDK 58, branch claude/project-thread-yr6zqk · type check and lint pass, 23 tests pass, a clean clone installs and starts, the iPhone bundle compiles, and the app ran in Chromium at iPhone size · iPhone and Windows not run yet, next check is opening it in Expo Go
 
 - [?] **M0-02 · Durable local storage**
   - **Needs** — M0-01
   - **Build** — Introduce stable IDs, schema migrations, transactions, foreign keys and separate game, edition and playthrough ownership. Create a run lazily on first journal action.
   - **Verify** — Persist two games, restart offline, migrate a seeded earlier database twice safely and exercise a failed write without losing prior data.
-  - **Evidence** — 2026-12-22 · schema 2, tests/storage.test.ts · two games survive a restart, a version 1 journal upgrades and reopens safely, a failed write rolls back, and a playthrough starts only on first journal use · next check is steps 2 to 5 in docs/TESTING.md on the iPhone. Offline cold start needs our own build
+  - **Evidence** — 2026-12-22 · schema 3, tests/storage.test.ts · two games survive a restart, a version 1 journal upgrades and reopens safely, a failed write rolls back, and a playthrough starts only on first journal use · next check is steps 2 to 5 in docs/TESTING.md on the iPhone. Offline cold start needs our own build
 
 - [ ] **M0-03 · Manual game library**
   - **Needs** — M0-02
@@ -381,8 +381,14 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — A crescent key and a door can be manually linked. Resolving the puzzle preserves the original theory and does not reveal other items.
   - **Evidence** — Pending
 
+- [~] **M2-70 · iPhone Duo and other wide screens**
+  - **Needs** — M0-01
+  - **Build** — Choose layouts from the space available, never the device model. Read left and right safe areas separately. Keep the open game, scroll position and unsaved text when the phone folds or unfolds. Show Library and the chosen game side by side when open. Build with the iOS 27.1 SDK or later, compare native tabs with the drawn tab bar, and keep the fold clear when half open.
+  - **Verify** — Fold and unfold while typing, in both orientations and in Split View. Nothing is lost, hidden behind the status column or split by the fold. Record results from the iPhone Duo simulator or a real one.
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · layout tests pass and the app adapted in Chromium at 466 by 678, 669 by 951 and 951 by 669 points, keeping typed text on unfold. Those sizes are from developers, not Apple · next is Library beside a game, then a Duo simulator, which needs our own build
+
 - [ ] **M2-31 · Onboarding and accessibility pass**
-  - **Needs** — M2-26, M2-29, M2-62, M2-63
+  - **Needs** — M2-26, M2-29, M2-62, M2-63, M2-70
   - **Build** — Test the first-run experience, dark and high-contrast states, VoiceOver order, text scaling, keyboard, touch alternatives, reduced motion and destructive confirmations.
   - **Verify** — Complete a discovery, counter edit and recovery without relying on color, dragging or speech. Record time and friction for the first-run targets.
   - **Evidence** — Pending
@@ -862,4 +868,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Brief v2.1 | Renamed to Press Pause with the tagline “Pick up where you left off.” Replaced group usability tests with owner use, at the owner’s request. The assessment asked for in the kickoff was delivered. Task list unchanged. | Decide the smaller launch, then begin M0-01. |
 | 2026-12-22 | Brief v2.2 | The owner accepted the smaller launch. Added M1-69. Moved M2-27, M2-28 and M2-30 to after launch and removed them from the needs of M2-31 and M2-33. | Begin M0-01. |
 | 2026-12-22 | Brief v2.3 | The owner set the provisional App Store title and subtitle and the visual direction. Competitor research added in docs/research. Tasks and scope unchanged. | Continue M0. |
-| 2026-12-22 | First app build, schema 2 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. | Run the iPhone checks in docs/TESTING.md, then M0-03. |
+| 2026-12-22 | First app build, schema 3 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. Warm terminal is the default look, and Desktop light and dark can be picked in More. Added M2-70 because the owner wants iPhone Duo support. | Run the iPhone checks in docs/TESTING.md, then M0-03. |

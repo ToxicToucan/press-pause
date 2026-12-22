@@ -22,9 +22,7 @@ async function currentPlaythrough(sql: Sql, gameId: string): Promise<Playthrough
      WHERE game_id = ? AND is_current = 1 AND deleted_at IS NULL`,
     gameId,
   );
-  return (
-    row && { id: row.id, gameId: row.game_id, editionId: row.edition_id, startedAt: row.started_at }
-  );
+  return row && { id: row.id, gameId: row.game_id, editionId: row.edition_id, startedAt: row.started_at };
 }
 
 export function createGameRepository(db: Database, { now, newId }: RecordTools) {

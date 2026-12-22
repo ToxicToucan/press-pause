@@ -23,7 +23,7 @@ M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone ch
 
 ## Code map
 
-- `src/app` screens and routes, `src/components` shared controls, `src/theme` colors, fonts and spacing.
+- `src/app` screens and routes, `src/components` shared controls, `src/theme` looks and spacing.
 - `src/domain` rules with no React or database in them.
 - `src/storage` SQLite. Every write goes through `Database.transaction`. Add a new migration at the end of the list and never edit one that has shipped.
 - `src/state` connects screens to the journal and refreshes them after each save.
@@ -35,7 +35,8 @@ M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone ch
 - An iPhone opens the project only when Expo Go and the PC are signed in to the same free Expo account.
 - `slug` in `app.json` and `journal.db` decide where notes are stored. Changing either starts an empty journal.
 - Expo Go cannot cold start offline. `docs/TESTING.md` says what can be tested where.
-- Serif type is for the player's own words. Interface text is sans.
+- Screens take every color, font and shape from `src/theme`. A new look is one more `Theme` object in `looks.ts`. Saved look IDs never change.
+- Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.

@@ -1,6 +1,6 @@
 # Press Pause plan
 
-22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. M0-01 and M0-02 are built and waiting for the iPhone check. The other 67 tasks are still to do.
+22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. M0-01 and M0-02 are built and waiting for the iPhone check. iPhone Duo support (M2-70) is started. The other 67 tasks are still to do.
 
 ## The goal
 
@@ -12,7 +12,7 @@ Put a game down for months, open the journal, and know what to do next in your o
 |---|---:|---|
 | M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
 | M1, essential features | 16 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
-| M2, first public iPhone release | 8, plus 3 after launch | Listen and voice capture work and the release checks pass |
+| M2, first public iPhone release | 9, plus 3 after launch | Listen and voice capture work and the release checks pass |
 | M3, deeper journal | 12 | Boards, maps, replays and Siri ship one at a time |
 | M4, optional connections | 12 | Outside services are added one at a time, each with permission |
 | M5, expansion | 8 | Android, desktop, sync and paid features are each justified first |
@@ -37,11 +37,12 @@ After session 4, use it on whatever you are playing. What annoys you decides wha
 - Expo Go on the App Store currently supports SDK 58, and Expo says it [moves to SDK 59 in early January](https://expo.dev/changelog/sdk-59-beta). Start on the version Expo Go supports that day, and expect one small upgrade if M0 crosses that date.
 - Expo Go cannot include our own native code. Siri needs a custom build, and lock-screen listening probably does too.
 - Without a Mac, a custom build on a real iPhone [needs Apple's paid developer program](https://expo.dev/blog/apple-developer-program-explained-free-vs-paid), $99 a year. TestFlight and the App Store need it as well.
+- iPhone Duo: the layouts already adapt to the space available. Apple only gives an app the full open screen when it is built with the iOS 27.1 SDK, so what Expo Go shows on a Duo may differ. The full check (M2-70) needs our own build.
 - **To check:** sign in at [developer.apple.com/account](https://developer.apple.com/account) and see whether it shows an active membership. Developer Mode on the phone, or a third-party signing service, is a different thing. This does not hold up M0.
 
 ## The first launch
 
-Mitch chose a smaller first launch on 22 December 2026. It has 34 tasks.
+Mitch chose a smaller first launch on 22 December 2026. It has 35 tasks, counting iPhone Duo support, which Mitch added the same day.
 
 | Change | Why |
 |---|---|

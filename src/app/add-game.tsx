@@ -1,18 +1,20 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ValidationError } from '@/domain/errors';
 import { useJournal } from '@/state/journal-provider';
-import { colors, fonts, radius, space } from '@/theme';
+import { space, useStyles, useTheme, type Theme } from '@/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export default function AddGameScreen() {
   const { games } = useJournal();
+  const { colors, dark } = useTheme();
+  const styles = useStyles(makeStyles);
   const [title, setTitle] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -42,9 +44,9 @@ export default function AddGameScreen() {
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <Pressable accessibilityRole="button" onPress={close} hitSlop={12} style={styles.cancel}>
-          <AppText tone="accent">Cancel</AppText>
+          <AppText tone="link">Cancel</AppText>
         </Pressable>
-        <AppText variant="display">Add a game</AppText>
+        <AppText variant="screenTitle">Add a game</AppText>
         <View style={styles.field}>
           <TextInput
             accessibilityLabel="Game title"
@@ -54,7 +56,7 @@ export default function AddGameScreen() {
             placeholder="Title"
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.accent}
-            keyboardAppearance="dark"
+            keyboardAppearance={dark ? 'dark' : 'light'}
             returnKeyType="done"
             submitBehavior="submit"
             value={title}
@@ -65,7 +67,7 @@ export default function AddGameScreen() {
             onSubmitEditing={save}
             style={styles.input}
           />
-          <AppText variant="caption" tone={problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
+          <AppText variant="small" tone={problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
             {problem ?? 'Call it whatever you like. Nothing else is needed.'}
           </AppText>
         </View>
@@ -75,20 +77,21 @@ export default function AddGameScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.background },
-  cancel: { alignSelf: 'flex-start' },
-  field: { gap: space.sm },
-  input: {
-    minHeight: 60,
-    paddingHorizontal: space.md,
-    paddingVertical: space.md - 2,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: colors.accent,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontFamily: fonts.serif,
-    fontSize: 22,
-  },
-});
+const makeStyles = ({ colors, fonts, radius, borderWidth }: Theme) =>
+  StyleSheet.create({
+    fill: { flex: 1, backgroundColor: colors.background },
+    cancel: { alignSelf: 'flex-start' },
+    field: { gap: space.sm },
+    input: {
+      minHeight: 54,
+      paddingHorizontal: space.md,
+      paddingVertical: 12,
+      borderRadius: radius,
+      borderWidth,
+      borderColor: colors.accent,
+      backgroundColor: colors.surface,
+      color: colors.text,
+      fontFamily: fonts.regular,
+      fontSize: 19,
+    },
+  });

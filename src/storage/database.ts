@@ -20,8 +20,7 @@ function sqlFor(driver: SqlDriver): Sql {
     exec: (sql) => driver.exec(sql),
     run: (sql, ...params) => driver.run(sql, params),
     all: <Row>(sql: string, ...params: SqlValue[]) => driver.all<Row>(sql, params),
-    first: async <Row>(sql: string, ...params: SqlValue[]) =>
-      (await driver.all<Row>(sql, params))[0] ?? null,
+    first: async <Row>(sql: string, ...params: SqlValue[]) => (await driver.all<Row>(sql, params))[0] ?? null,
   };
 }
 

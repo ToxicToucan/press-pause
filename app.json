@@ -4,10 +4,10 @@
     "slug": "game-journal",
     "scheme": "gamejournal",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#121016",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#1d1914",
     "ios": {
       "supportsTablet": true
     },
@@ -21,7 +21,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#121016",
+          "backgroundColor": "#1d1914",
           "image": "./assets/images/splash.png",
           "imageWidth": 96
         }

@@ -7,8 +7,7 @@ import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
-const open = (prefix?: string, driver = openNodeDriver(path())) =>
-  openJournal(driver, fakeTools(prefix));
+const open = (prefix?: string, driver = openNodeDriver(path())) => openJournal(driver, fakeTools(prefix));
 
 const titles = (games: { title: string }[]) => games.map((game) => game.title);
 
@@ -100,6 +99,17 @@ describe('saving games', () => {
     expect(await db.read((sql) => sql.all('SELECT id FROM games'))).toEqual([{ id: 'good' }]);
     await db.close();
   });
+});
+
+it('remembers the chosen look after a restart', async () => {
+  const first = await open();
+  expect(await first.settings.get('look')).toBeNull();
+  await first.settings.set('look', 'desktop-light');
+  await first.settings.set('look', 'desktop-dark');
+  await first.close();
+  const second = await open();
+  expect(await second.settings.get('look')).toBe('desktop-dark');
+  await second.close();
 });
 
 describe('playthroughs', () => {

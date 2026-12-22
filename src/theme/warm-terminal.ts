@@ -1,0 +1,45 @@
+import type { Theme } from './theme';
+
+export const warmTerminal: Theme = {
+  dark: true,
+  colors: {
+    background: '#1d1914',
+    surface: '#1d1914',
+    surfaceRaised: '#322a20',
+    header: '#1d1914',
+    tabBar: '#1d1914',
+    line: '#5b4e3d',
+    text: '#ecdfc6',
+    textMuted: '#ab9c83',
+    accent: '#f2a93b',
+    onAccent: '#1d1914',
+    mark: '#f2a93b',
+    link: '#f2a93b',
+    done: '#a9bb68',
+    unresolved: '#ee8163',
+    danger: '#ee8163',
+    selectedTab: '#ecdfc6',
+    onSelectedTab: '#1d1914',
+  },
+  fonts: {
+    title: 'IBMPlexMono_600SemiBold',
+    regular: 'IBMPlexMono_400Regular',
+    bold: 'IBMPlexMono_600SemiBold',
+  },
+  type: {
+    screenTitle: { fontSize: 27, lineHeight: 33 },
+    cardTitle: { fontSize: 19, lineHeight: 24 },
+    label: { fontSize: 14, lineHeight: 20 },
+    control: { fontSize: 15, lineHeight: 22 },
+  },
+  radius: 0,
+  borderWidth: 1,
+  controlBorderWidth: 0,
+  panelStyle: 'label-in-border',
+  covers: {
+    door: ['#2a1c14', '#8a4a22', '#f2a93b', '#15100c'],
+    light: ['#1d2622', '#5e7a63', '#f3dfa8', '#131a17'],
+    peaks: ['#3a1f1c', '#b5573c', '#f3cf8e', '#1c100e'],
+    trees: ['#2b2917', '#8b8a3c', '#f0d98a', '#17160c'],
+  },
+};

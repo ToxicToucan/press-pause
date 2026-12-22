@@ -54,6 +54,15 @@ export const migrations: readonly string[] = [
   INSERT INTO editions (id, game_id, created_at, updated_at)
     SELECT lower(hex(randomblob(16))), id, created_at, updated_at FROM games;
   `,
+
+  // 3: preferences, such as the chosen look
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

@@ -1,21 +1,29 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { colors, space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { PauseMark } from './icons';
+import { PauseMark } from './pause-mark';
 
 type Props = { title: string; message: string; detail?: string; onRetry: () => void };
 
 export function ErrorScreen({ title, message, detail, onRetry }: Props) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.screen}>
-      <PauseMark size={56} />
-      <AppText variant="title">{title}</AppText>
-      <AppText tone="textMuted">{message}</AppText>
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        gap: space.lg,
+        padding: space.xl,
+        backgroundColor: colors.background,
+      }}>
+      <PauseMark height={48} />
+      <AppText variant="screenTitle">{title}</AppText>
+      <AppText>{message}</AppText>
       {detail ? (
-        <AppText variant="caption" selectable>
+        <AppText variant="small" selectable>
           {detail}
         </AppText>
       ) : null}
@@ -23,13 +31,3 @@ export function ErrorScreen({ title, message, detail, onRetry }: Props) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: space.md,
-    padding: space.xl,
-    backgroundColor: colors.background,
-  },
-});
