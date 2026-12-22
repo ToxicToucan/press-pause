@@ -36,7 +36,20 @@ make('nord','Nord',{ui:'2e3440 3b4252 4c566a 2b303b 6d7a94 eceff4 c2cbda 88c0d0 
 make('monokai','Monokai',{ui:'272822 35362e 49483e 1e1f1c 75715e f8f8f2 b5b19c f92672 a6e22e fd971f f92672',dark:'1b1c18',art:'fd971f 66d9ef f92672 a6e22e e6db74 f8f8f2'});
 make('rosepine','Rosé Pine',{ui:'191724 26233a 403d52 1f1d2e 6e6a86 e0def4 908caa ebbcba 9ccfd8 f6c177 eb6f92',dark:'16141f',art:'eb6f92 9ccfd8 c4a7e7 31748f f6c177 ebbcba'});
 make('solarized','Solarized Light',{light:1,paper:'fdf6e3',ui:'eee8d5 fdf6e3 ddd6c1 ddd6c1 586e75 073642 586e75 268bd2 859900 b58900 dc322f',dark:'002b36',art:'cb4b16 2aa198 d33682 859900 eec552 fdf6e3'});
-const theme=(n,h)=>h.replace('class="ph',`data-t="${n}" style="${names.map(k=>`--${k}:${themes[n][k]}`).join(';')}" class="ph`);
+
+// Old computer looks. Some need text colors per surface, beveled edges or a solid title bar.
+const styles={};
+const retro=(key,label,colors,style,covers)=>{themes[key]=colors;labels[key]=label;styles[key]=style;paint[key]=covers};
+retro('ninetyeight','Ninety-Eight',{background:'#008080',surface:'#c0c0c0',header:'#6b6b6b',tabBar:'#c0c0c0',surfaceRaised:'#c0c0c0',line:'#808080',shadow:'#008080',mainLine:'#808080',mainStripe:'#000080',mainTitle:'#ffffff',text:'#000000',textMuted:'#404040',accent:'#000080',onAccent:'#ffffff',mark:'#ffffff',done:'#005000',unresolved:'#ffff00',onUnresolved:'#000000',selected:'#000080',onSelected:'#ffffff',box:'#ffffff',boxLine:'#808080',link:'#ffffff',danger:'#8b0000',onBackground:'#ffffff',onBackgroundMuted:'#f0ffff',onHeader:'#ffffff'},{titleBar:'solid',bevel:{light:'#ffffff',dark:'#404040'}},
+{door:['#400000','#c05000','#ffff00','#000000'],light:['#000080','#008080','#ffff80','#000000'],peaks:['#800080','#ff6090','#ffffff','#000000'],trees:['#004000','#00a000','#ffff80','#000000']});
+retro('onebit','One-Bit',{background:'#dcdcdc',surface:'#ffffff',header:'#ffffff',tabBar:'#ffffff',surfaceRaised:'#ffffff',line:'#000000',shadow:'#000000',mainLine:'#000000',mainStripe:'#000000',mainTitle:'#000000',text:'#000000',textMuted:'#4a4a4a',accent:'#000000',onAccent:'#ffffff',mark:'#000000',done:'#000000',unresolved:'#ffffff',onUnresolved:'#000000',selected:'#000000',onSelected:'#ffffff',box:'#ffffff',boxLine:'#000000',link:'#000000',danger:'#000000'},{},
+Object.fromEntries(['door','light','peaks','trees'].map(k=>[k,['#000000','#ffffff','#ffffff','#000000']])));
+retro('bluedisk','Blue Disk',{background:'#0055aa',surface:'#004a96',header:'#ffffff',tabBar:'#003a78',surfaceRaised:'#003a78',line:'#ffffff',shadow:'#000022',mainLine:'#ff8800',mainStripe:'#ff8800',mainTitle:'#ffffff',text:'#ffffff',textMuted:'#c4dcf4',accent:'#ff8800',onAccent:'#000022',mark:'#ff8800',done:'#ffffff',unresolved:'#ff8800',onUnresolved:'#000022',selected:'#ff8800',onSelected:'#000022',box:'#003a78',boxLine:'#ffffff',link:'#ffffff',danger:'#ffc78a',onHeader:'#0055aa'},{},
+{door:['#00264d','#0055aa','#ff8800','#000022'],light:['#00264d','#3f86cc','#ffffff','#000022'],peaks:['#0055aa','#ff8800','#ffffff','#000022'],trees:['#00264d','#7fb2e5','#ff8800','#000022']});
+retro('phosphor','Phosphor',{background:'#08110a',surface:'#0c1a0f',header:'#14381d',tabBar:'#0c1a0f',surfaceRaised:'#14381d',line:'#2f8a45',shadow:'#030704',mainLine:'#5dff84',mainStripe:'#5dff84',mainTitle:'#5dff84',text:'#9af5ad',textMuted:'#5fbf77',accent:'#5dff84',onAccent:'#08110a',mark:'#5dff84',done:'#5dff84',unresolved:'#d4ff7a',onUnresolved:'#08110a',selected:'#9af5ad',onSelected:'#08110a',box:'#08110a',boxLine:'#5fbf77',link:'#5dff84',danger:'#e6ff9e'},{},
+Object.fromEntries(['door','light','peaks','trees'].map(k=>[k,['#0a2a12','#2f9a4a','#a6ffba','#050b06']])));
+for(const [k,t] of Object.entries(themes)){t.onBackground??=t.text;t.onBackgroundMuted??=t.textMuted;t.onHeader??=t.text;t.onTabBar??=t.text;t.onSurfaceRaised??=t.text;styles[k]={titleBar:'striped',bevel:null,...styles[k]}}
+const theme=(n,h)=>h.replace('class="ph',`data-t="${n}" style="${Object.entries(themes[n]).map(([k,v])=>`--${k}:${v}`).join(';')};${styles[n].bevel?`--hi:${styles[n].bevel.light};--lo:${styles[n].bevel.dark};--lift:none;`:''}" data-bar="${styles[n].titleBar}" data-bevel="${styles[n].bevel?1:0}" class="ph`);
 const cv=(s,cls='')=>`<canvas class="cv ${cls}" data-s="${s}"></canvas>`;
 const mark=`<svg class="mark" viewBox="0 0 14 16" shape-rendering="crispEdges"><path d="M0 0h6v16h-1v-1h-1v-1h-2v1h-1v1h-1zM8 0h6v16h-1v-1h-1v-1h-2v1h-1v1h-1z"/></svg>`;
 const bar=`<div class="sb"><span>9:41</span><span class="bat"><i></i></span></div>`;
@@ -80,7 +93,7 @@ nav{flex:none;height:78px;display:flex;justify-content:space-around;align-items:
 .filt{display:flex;gap:8px}.ob{display:flex;gap:10px}.ob>:first-child{flex:none;white-space:pre}.sm{font-size:13px}
 
 canvas.th{flex:none}
-.b{background:var(--background);color:var(--text);font-family:PlexS,"IPAGothic","Noto Sans CJK JP",sans-serif}
+.b{background:var(--background);color:var(--onBackground);font-family:PlexS,"IPAGothic","Noto Sans CJK JP",sans-serif}
 .b h1,.b h3,.b nav,.b button,.b .filt,.b .cnt strong,.b .sb,.rail{font-family:Dep,"IPAGothic","Noto Sans CJK JP",monospace;font-weight:400}
 .mark{fill:var(--mark)}.b h1{font-size:22px}.b h1.big{font-size:33px;line-height:1.1}.mut,.row i,.grid i,.dn,.it i{color:var(--textMuted)}h1.big+.mut{margin-top:-12px}
 section{border:2px solid var(--line);background:var(--surface);box-shadow:3px 3px var(--shadow)}h3{font-size:16.500px;border-bottom:2px solid var(--line);padding:4px 10px;line-height:22px;background:var(--header)}
@@ -98,6 +111,10 @@ nav{border-top:2px solid var(--line);background:var(--tabBar);font-size:16.500px
 .isl{width:32px;height:86px;border-radius:16px;background:#000}.tb{margin-top:auto;display:flex;flex-direction:column;gap:6px}.rail b{font-weight:400;font-size:13.500px;width:72px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.rail svg{width:24px;height:22px;fill:currentColor}
 .b .list{gap:0}.it{display:flex;gap:14px;align-items:center;padding:12px;border-bottom:2px solid var(--line)}.it:last-child{border:0}.it canvas{width:54px}.it strong,.it i{display:block}.it strong{font-size:16px}.it i{font-size:13px}.it.on i{color:inherit}
 .tile{width:390px}.tile>p{color:#f3eee1;font:400 22px Dep;text-align:center;padding-top:14px}.sheet.tiles{display:inline-grid;grid-template-columns:repeat(3,390px)}
+section,.b .filt{color:var(--text)}main>.mut,.grid i{color:var(--onBackgroundMuted)}h3{color:var(--onHeader)}nav,.rail{color:var(--onTabBar)}button.w{color:var(--onSurfaceRaised)}
+[data-bar=solid] .act h3{background:var(--mainStripe)}[data-bar=solid] .act h3 span{background:none;padding:0}[data-bar=solid] .act h3{padding:4px 10px}
+[data-bevel="1"] :is(section,button,button.w,.act,.filt){border-color:var(--hi) var(--lo) var(--lo) var(--hi);box-shadow:none}[data-bevel="1"] :is(.ck,.wide,.grid canvas){border-color:var(--lo) var(--hi) var(--hi) var(--lo)}[data-bevel="1"] h3{border:0;margin:2px}[data-bevel="1"] nav{border-color:var(--hi)}[data-bevel="1"] button{border-color:#8080ff #000040 #000040 #8080ff}
+.sheet.four{grid-template-columns:repeat(4,390px)}
 .sheet.duos{display:inline-grid;grid-template-columns:auto auto;align-items:center}
 `;
 const draw=(extra)=>{const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -126,9 +143,9 @@ if(s=='trees'){di(i,j,1.05-Math.abs(v-.62)*1.7,p[0],p[1]);if(Math.hypot(i-W*.5,j
  const g=R(i,H*.78,2,.09);if(j>g)di(i,j,.45-(j-g)/(H*.3),p[3],p[0]);
  for(const [a,b,r] of [[.14,.34,.2],[.88,.3,.22],[.66,.62,.075],[.36,.63,.065]]){const dx=i-W*a,dy=j-H*b,rr=H*r+Math.sin(Math.atan2(dy,dx)*7)*H*r*.14;if(Math.hypot(dx,dy*1.1)<rr){px(i,j,p[3]);if(dx*(a<.5?1:-1)>rr*.35&&r>.1)di(i,j,.4,p[3],p[1]);if(r>.1&&(i*7+j*13)%47==0)px(i,j,p[2])}if(Math.abs(dx)<H*r*.13+.4&&dy>0&&j<H*(.8+r*.5))px(i,j,p[3])}}
 }}};
-const all=[bHome,bGame,bLib],sheets={beige:all.map(h=>theme('beige',h)),brown:all.map(h=>theme('brown',h)),'one-dark-pro':all.map(h=>theme('onedark',h)),themes:Object.keys(themes).map(n=>theme(n,bGame)),...Object.fromEntries(Object.keys(paint).map(n=>[n,all.map(h=>theme(n,h))])),'popular-themes':Object.keys(paint).map((n,i)=>`<div class="tile">${theme(n,i%2?bGame:bHome)}<p>${labels[n]}</p></div>`),'iphone-duo':['brown','beige'].flatMap(n=>[theme(n,duoOut),theme(n,duoIn)])};
+const all=[bHome,bGame,bLib],sheets={beige:all.map(h=>theme('beige',h)),brown:all.map(h=>theme('brown',h)),'one-dark-pro':all.map(h=>theme('onedark',h)),themes:Object.keys(themes).map(n=>theme(n,bGame)),...Object.fromEntries(Object.keys(paint).map(n=>[n,all.map(h=>theme(n,h))])),'old-computers':['ninetyeight','onebit','bluedisk','phosphor'].map(n=>`<div class="tile">${theme(n,bHome)}</div>`).concat(['ninetyeight','onebit','bluedisk','phosphor'].map(n=>`<div class="tile">${theme(n,bGame)}<p>${labels[n]}</p></div>`)),'popular-themes':Object.keys(paint).slice(0,9).map((n,i)=>`<div class="tile">${theme(n,i%2?bGame:bHome)}<p>${labels[n]}</p></div>`),'iphone-duo':['brown','beige'].flatMap(n=>[theme(n,duoOut),theme(n,duoIn)])};
 (async()=>{const br=await chromium.launch(),out=(process.argv[2]||__dirname)+'/';fs.mkdirSync(out,{recursive:true});
-const jobs=Object.entries(sheets);await Promise.all([0,1,2].map(async()=>{const pg=await br.newPage({deviceScaleFactor:2,viewport:{width:1400,height:950}});
-for(let j;j=jobs.shift();){const [n,a]=j;await pg.setContent(`<!doctype html><meta charset=utf-8><style>${css}</style><div class="sheet ${n=="iphone-duo"?"duos":n=="popular-themes"?"tiles":""}">${a.join('')}</div>`);await pg.evaluate(()=>document.fonts.ready);await pg.evaluate(draw,paint);
+const jobs=Object.entries(sheets);await Promise.all([0,1,2].map(async()=>{const pg=await br.newPage({deviceScaleFactor:2,viewport:{width:1800,height:950}});
+for(let j;j=jobs.shift();){const [n,a]=j;await pg.setContent(`<!doctype html><meta charset=utf-8><style>${css}</style><div class="sheet ${n=="iphone-duo"?"duos":n=="popular-themes"?"tiles":n=="old-computers"?"tiles four":""}">${a.join('')}</div>`);await pg.evaluate(()=>document.fonts.ready);await pg.evaluate(draw,paint);
 const o=await pg.evaluate(()=>[...document.querySelectorAll('main')].map(m=>m.scrollHeight-m.clientHeight));if(o.some(x=>x>0))console.log(n,'overflow',o);await pg.locator('.sheet').screenshot({path:out+n+'.png'})}}));await br.close()})();
-if(process.argv[3])console.log(JSON.stringify({labels,themes,paint}));
+if(process.argv[3])console.log(JSON.stringify({labels,themes,paint,styles}));

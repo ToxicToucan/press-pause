@@ -1,10 +1,10 @@
 # Press Pause look and themes
 
-Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors and nothing else.
+Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors. Ninety-Eight also has beveled edges and a solid title bar.
 
-- Twelve themes: Beige, Brown and One Dark Pro, plus Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light. Beige and Solarized Light are light, the rest are dark.
-- `themes.json` has every color for all twelve and is the source to copy from.
-- Working default, not yet confirmed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
+- Sixteen themes: Beige, Brown and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
+- `themes.json` has every color for all sixteen and is the source to copy from.
+- Default, agreed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
 - Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
 
 Pictures: `themes.png` compares the first three and `popular-themes.png` the other nine. `beige.png`, `brown.png`, `one-dark-pro.png`, `dracula.png` and `iphone-duo.png` show more screens. `mockups.js` draws them and holds the exact sizes, in iPhone points. To-dos, the counter and filters are concepts for later tasks.
@@ -41,6 +41,17 @@ Pictures: `themes.png` compares the first three and `popular-themes.png` the oth
 - `header` is a window title bar. `surfaceRaised` is a quiet button. `main...` colors are for the one main window on a screen. `mark` is the logo.
 - `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
 - One Dark Pro leads with its blue so it doesn't look like Brown.
+
+## Old computer looks
+
+Picture: `old-computers.png`, with more of Ninety-Eight in `ninetyeight.png`.
+
+- Ninety-Eight follows late 1990s Windows, One-Bit the first black and white Macs, Blue Disk the Amiga, and Phosphor a green-screen terminal. The colors are approximations.
+- The names are ours, because Windows and the others are trademarks. Do not use those names, logos, icons or system fonts in the app.
+- These need five more colors: `onBackground`, `onBackgroundMuted`, `onHeader`, `onTabBar` and `onSurfaceRaised`, for text on each of those surfaces. `themes.json` has them for every theme. In the other twelve they equal `text` or `textMuted`. `link` is for text on the background, not inside a window.
+- `style.titleBar` is `striped` or `solid`. Solid fills the main title bar with `mainStripe`.
+- `style.bevel` is null or a light and a dark color. With a bevel, a raised window or button has a light top and left border and a dark bottom and right border, still 2 points and with no shadow. Sunken things (checkboxes, text fields, covers) swap the two.
+- `statusBar` says whether the iPhone status bar text is light or dark. Ninety-Eight is a light theme with light status bar text.
 
 ## Popular editor themes
 
