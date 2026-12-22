@@ -275,6 +275,12 @@ export const migrations: readonly string[] = [
   CREATE UNIQUE INDEX one_running_play ON plays ((1)) WHERE ended_at IS NULL AND deleted_at IS NULL;
   ${placesFromText}
   `,
+
+  `
+  -- The wiki the player picked for a game, and which game it is in the lookup, such as igdb:1234.
+  ALTER TABLE games ADD COLUMN wiki TEXT;
+  ALTER TABLE games ADD COLUMN lookup_id TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

@@ -1,6 +1,7 @@
 import { space, type } from './style';
 
-export const coverGap = 16;
+/** Leaves room for the glow around each cover. */
+export const coverGap = 20;
 export const rowGap = space.lg;
 
 /** Covers and titles get hard to make out below this. */
@@ -14,7 +15,7 @@ const letterWidth = 8;
 export type Shelf = {
   columns: number;
   coverWidth: number;
-  /** One title line and no date, to leave the height to the covers. */
+  /** One small title line, to leave the height to the covers. */
   compact: boolean;
   titleLines: number;
 };
@@ -43,7 +44,7 @@ export function shelfFor(room: {
   const cellWidth = (columns: number) => (width - coverGap * (columns - 1)) / columns;
   const captionHeight = (compact: boolean, lines: number) =>
     space.sm +
-    fontScale * (compact ? type.small.lineHeight : type.body.lineHeight * lines + type.small.lineHeight);
+    fontScale * ((compact ? type.small.lineHeight : type.body.lineHeight * lines) + type.small.lineHeight);
   const coverFor = (columns: number, rows: number, caption: number) =>
     Math.floor(Math.min(cellWidth(columns), ((height + rowGap) / rows - rowGap - caption) / heightPerWidth));
 

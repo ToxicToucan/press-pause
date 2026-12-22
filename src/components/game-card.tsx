@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
 import { describeStars, playStates, type Game } from '@/domain/game';
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { useCoverGlow } from '@/state/journal-provider';
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
+import { StatusTag } from './status-tag';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
 
@@ -23,16 +25,43 @@ export function describeGame(game: Game): string {
 
 const menuActions = [{ name: 'menu', label: 'More actions' }];
 
+/** The cover in the light of its play state. Haven't started stays dark. */
+function GlowingCover({ game, tag }: { game: Game; tag: boolean }) {
+  const { dark, status, colors } = useTheme();
+  const glows = useCoverGlow();
+  const { playState } = game;
+  const fill = glows && playState !== 'notStarted' ? status[playState].fill : null;
+  return (
+    <View
+      style={{
+        backgroundColor: colors.background,
+        boxShadow: fill ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}` : undefined,
+      }}>
+      <Cover game={game} />
+      {tag && (
+        <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
+          <StatusTag state={playState} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 type Props = {
   game: Game;
   compact: boolean;
   titleLines: number;
   /** Another game has the same title, so the platform goes first. */
   shared: boolean;
+  /** Its shelf already says how far along it is. */
+  onShelf?: boolean;
   onMenu: () => void;
 };
 
-export function GameCard({ game, compact, titleLines, shared, onMenu }: Props) {
+export function GameCard({ game, compact, titleLines, shared, onShelf, onMenu }: Props) {
+  const about = onShelf
+    ? [game.platform, game.releaseYear].filter(Boolean).join(' · ')
+    : [playStates[game.playState], game.platform].filter(Boolean).join(' · ');
   const title = compact && shared && game.platform ? `${game.platform} · ${game.title}` : game.title;
   return (
     <Pressable
@@ -44,14 +73,14 @@ export function GameCard({ game, compact, titleLines, shared, onMenu }: Props) {
       onPress={() => openGame(game.id)}
       onLongPress={onMenu}
       style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
-      <Cover game={game} />
+      <GlowingCover game={game} tag={!onShelf} />
       <View>
         <AppText variant={compact ? 'small' : 'body'} tone="text" bold numberOfLines={titleLines}>
           {title}
         </AppText>
-        {!compact && (
+        {about !== '' && (
           <AppText variant="small" numberOfLines={1}>
-            {describeGame(game)}
+            {about}
           </AppText>
         )}
       </View>

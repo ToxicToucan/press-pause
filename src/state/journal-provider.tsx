@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { toLibrarySort } from '@/domain/library';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
@@ -149,6 +150,26 @@ const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
   (await journal.settings.get('libraryView')) === 'list' ? 'list' : 'covers';
 
 export const useLibraryView = () => useJournalQuery(savedLibraryView);
+
+const savedLibrarySort = async (journal: Journal) => toLibrarySort(await journal.settings.get('librarySort'));
+
+export const useLibrarySort = () => useJournalQuery(savedLibrarySort);
+
+/** How a game's picture shows on its page. */
+export const gamePictures = { banner: 'Banner', backdrop: 'Backdrop', both: 'Both' } as const;
+export type GamePicture = keyof typeof gamePictures;
+
+const savedGamePicture = async (journal: Journal): Promise<GamePicture> => {
+  const saved = await journal.settings.get('gamePicture');
+  return saved !== null && saved in gamePictures ? (saved as GamePicture) : 'banner';
+};
+
+export const useGamePicture = () => useJournalQuery(savedGamePicture);
+
+const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
+
+/** Whether covers in the Library glow in the color of their play state. */
+export const useCoverGlow = () => useJournalQuery(savedCoverGlow);
 
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');

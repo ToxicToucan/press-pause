@@ -40,22 +40,44 @@ export function GameBanner({ game, onBack }: { game: Game; onBack: () => void })
         if (width !== size.width || height !== size.height) setMeasured({ width, height });
       }}
       style={{ marginLeft: insets.left, marginRight: insets.right }}>
-      <Art game={game} size={size} clock={clock} />
+      <BannerPicture game={game} size={size} clock={clock} />
       <View style={[styles.front, { minHeight, paddingTop: insets.top + (clock ? space.xs : 0) }]}>
-        <View style={[styles.plate, styles.back]}>
-          <BackLink onPress={onBack} />
-        </View>
-        <InsideWindow value={true}>
-          <View style={[styles.plate, styles.timer]}>
-            <Timer gameId={game.id} />
-          </View>
-        </InsideWindow>
+        <BackPlate onPress={onBack} />
+        <TimerPlate gameId={game.id} />
       </View>
     </View>
   );
 }
 
-function Art({ game, size: { width, height }, clock }: { game: Game; size: Size; clock: number }) {
+/** The way back, readable on any picture. */
+export function BackPlate({ onPress }: { onPress: () => void }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={[styles.plate, styles.back]}>
+      <BackLink onPress={onPress} />
+    </View>
+  );
+}
+
+export function TimerPlate({ gameId }: { gameId: string }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <InsideWindow value={true}>
+      <View style={[styles.plate, styles.timer]}>
+        <Timer gameId={gameId} />
+      </View>
+    </InsideWindow>
+  );
+}
+
+type PictureProps = {
+  game: Pick<Game, 'id' | 'genre' | 'cover' | 'banner'>;
+  size: Size;
+  clock: number;
+};
+
+/** Fills its parent. */
+export function BannerPicture({ game, size: { width, height }, clock }: PictureProps) {
   const { covers, colors } = useTheme();
   const { id, genre } = game;
   const code = game.banner ?? game.cover;

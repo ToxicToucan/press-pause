@@ -11,7 +11,10 @@ import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
 import {
+  gamePictures,
+  useCoverGlow,
   useDeletedGames,
+  useGamePicture,
   useGames,
   useJournal,
   useSampleGame,
@@ -25,6 +28,8 @@ export default function MoreScreen() {
   const games = useGames();
   const deleted = useDeletedGames();
   const choice = useSavedTheme();
+  const picture = useGamePicture();
+  const glow = useCoverGlow();
   const sample = useSampleGame();
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -59,6 +64,22 @@ export default function MoreScreen() {
           onPress={() => router.push('/colors')}
           style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
           <Row label="Colors" value={`${choice ? choiceName(choice) : ''} >`} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Game page, ${picture ? gamePictures[picture] : ''}`}
+          onPress={() => router.push('/game-page')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Game page" value={`${picture ? gamePictures[picture] : ''} >`} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Glow behind covers"
+          accessibilityState={{ checked: glow }}
+          aria-checked={glow}
+          onPress={() => void journal.settings.set('coverGlow', glow ? 'off' : 'on')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Glow behind covers" value={glow === undefined ? '' : glow ? 'On' : 'Off'} />
         </Pressable>
       </Panel>
 

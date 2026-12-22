@@ -1,4 +1,4 @@
-import { playStates, type Game } from './game';
+import { playStates, type Game, type PlayState } from './game';
 
 type Filter = { label: string; matches: (game: Game) => boolean };
 
@@ -6,8 +6,8 @@ const active = (game: Game) => game.archivedAt === null;
 
 /** A game can be in several of these, so the counts need not add up to All. */
 export const libraryFilters = {
-  all: { label: 'All', matches: active },
-  playing: { label: 'Playing', matches: (game) => active(game) && game.playState === 'playing' },
+  all: { label: 'All games', matches: active },
+  playing: { label: playStates.playing, matches: (game) => active(game) && game.playState === 'playing' },
   onHold: { label: playStates.onHold, matches: (game) => active(game) && game.playState === 'onHold' },
   started: { label: playStates.started, matches: (game) => active(game) && game.playState === 'started' },
   notStarted: {
@@ -34,6 +34,51 @@ export function usefulFilters(games: Game[], current: LibraryFilter) {
     .map((id) => ({ id, label: libraryFilters[id].label, count: filterGames(games, id).length }))
     .filter(({ id, count }) => count > 0 || id === 'all' || id === current);
 }
+
+/** A leading article doesn't count, so The Quiet Line is under Q. */
+const sortTitle = (title: string) => title.trim().replace(/^(the|an|a)\s+(?=\S)/i, '');
+
+const byTitle = (a: Game, b: Game) =>
+  sortTitle(a.title).localeCompare(sortTitle(b.title), undefined, { sensitivity: 'base', numeric: true }) ||
+  a.createdAt.localeCompare(b.createdAt) ||
+  a.id.localeCompare(b.id);
+
+type Sort = { label: string; value: (game: Game) => string | number | null };
+
+/** Highest or latest first, except titles. */
+export const librarySorts = {
+  lastPlayed: { label: 'Last played', value: (game) => game.lastPlayedAt },
+  added: { label: 'Recently added', value: (game) => game.createdAt },
+  title: { label: 'Title', value: () => null },
+  rating: { label: 'Rating', value: (game) => game.stars },
+  playTime: { label: 'Play time', value: (game) => game.playMinutes || null },
+  percent: { label: 'Percent done', value: (game) => game.overall },
+} satisfies Record<string, Sort>;
+
+export type LibrarySort = keyof typeof librarySorts;
+
+export const toLibrarySort = (saved: string | null): LibrarySort =>
+  saved !== null && saved in librarySorts ? (saved as LibrarySort) : 'lastPlayed';
+
+/** Games with nothing to sort by go last. Ties go by title. */
+export function sortGames(games: Game[], sort: LibrarySort): Game[] {
+  const { value }: Sort = librarySorts[sort];
+  return [...games].sort((a, b) => {
+    const [first, second] = [value(a), value(b)];
+    if (first === second) return byTitle(a, b);
+    if (first === null) return 1;
+    if (second === null) return -1;
+    return first < second ? 1 : -1;
+  });
+}
+
+const shelfOrder = ['playing', 'onHold', 'started', 'notStarted', 'beaten', 'dropped'] as const;
+
+/** One shelf per play state that has games in it. */
+export const toShelves = (games: Game[]): { state: PlayState; games: Game[] }[] =>
+  shelfOrder
+    .map((state) => ({ state, games: filterGames(games, state) }))
+    .filter((shelf) => shelf.games.length > 0);
 
 /** Ignores case, accents, width and punctuation, so near copies still match. */
 const comparable = (title: string) =>

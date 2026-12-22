@@ -39,6 +39,10 @@ type GameRow = {
   overall: number | null;
   stars: number | null;
   review: string | null;
+  wiki: string | null;
+  lookup_id: string | null;
+  play_minutes: number;
+  last_played_at: string | null;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -66,6 +70,10 @@ const toGame = (row: GameRow): Game => ({
   overall: divide(row.overall, 10),
   stars: divide(row.stars, 2),
   review: row.review,
+  wiki: row.wiki,
+  lookupId: row.lookup_id,
+  playMinutes: Math.max(0, Math.floor(row.play_minutes)),
+  lastPlayedAt: row.last_played_at,
   archivedAt: row.archived_at,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
@@ -77,11 +85,28 @@ const firstEdition = `(
 )`;
 
 const selectGames = `
-  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.banner, games.created_at,
+  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.banner, games.wiki, games.lookup_id,
+    games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
-    entries.story, entries.overall, entries.stars, entries.review
+    entries.story, entries.overall, entries.stars, entries.review,
+    entries.extra_minutes
+      + coalesce((
+          SELECT sum(minutes) FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
+        ), 0)
+      + coalesce((
+          SELECT sum(julianday(ended_at) - julianday(started_at)) * 1440 FROM plays
+          WHERE plays.game_id = games.id AND session_id IS NULL AND deleted_at IS NULL
+        ), 0) + 0.001 AS play_minutes,
+    (
+      SELECT max(at) FROM (
+        SELECT max(played_at) AS at FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
+        UNION ALL
+        SELECT max(coalesce(ended_at, started_at)) FROM plays
+        WHERE plays.game_id = games.id AND deleted_at IS NULL
+      )
+    ) AS last_played_at
   FROM games
   JOIN library_entries AS entries ON entries.game_id = games.id
   LEFT JOIN editions ON editions.id = ${firstEdition}
@@ -260,6 +285,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         );
         await setPictures(sql, id, { [use]: photoCode(pictureId) });
       }),
+
+    /** The wiki to open for this game, or null for none. */
+    setWiki: (id: string, wiki: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE games SET wiki = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          wiki,
+          now().toISOString(),
+          id,
+        ),
+      ),
 
     /** Null when it is missing. */
     findPhoto: (pictureId: string): Promise<Photo | null> =>

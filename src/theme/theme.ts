@@ -1,4 +1,5 @@
 import type { CoverPalette } from '@/components/cover-art';
+import type { PlayState } from '@/domain/game';
 
 /**
  * A theme changes colors and how edges are drawn. Every theme uses the same
@@ -55,6 +56,8 @@ export type Theme = {
     /** Error text. Only readable inside a window. */
     danger: string;
   };
+  /** The glow and icon tag for each play state. Haven't started has none. */
+  status: Record<Exclude<PlayState, 'notStarted'>, { fill: string; ink: string }>;
   /** Four colors per scene: shade, middle, light, silhouette. */
   covers: Record<CoverPalette, readonly [string, string, string, string]>;
 };

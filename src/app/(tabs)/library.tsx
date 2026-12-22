@@ -1,20 +1,34 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
+import { Dropdown } from '@/components/dropdown';
 import { GameCard, GameRow } from '@/components/game-card';
 import { useGameMenu } from '@/components/game-menu';
+import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
 import type { Game } from '@/domain/game';
-import { filterGames, usefulFilters, type LibraryFilter } from '@/domain/library';
-import { useGames, useJournal, useLibraryView } from '@/state/journal-provider';
+import {
+  filterGames,
+  librarySorts,
+  sortGames,
+  toShelves,
+  usefulFilters,
+  type LibraryFilter,
+  type LibrarySort,
+} from '@/domain/library';
+import { useCoverGlow, useGames, useJournal, useLibrarySort, useLibraryView } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
 const addGame = () => router.push('/add-game');
+
+const sorts = (Object.keys(librarySorts) as LibrarySort[]).map((id) => ({
+  id,
+  label: librarySorts[id].label,
+}));
 
 function toRows(games: Game[], columns: number): Game[][] {
   const rows: Game[][] = [];
@@ -28,6 +42,8 @@ export default function LibraryScreen() {
   const { settings } = useJournal();
   const games = useGames();
   const view = useLibraryView();
+  const sort = useLibrarySort();
+  const glow = useCoverGlow();
   const menu = useGameMenu();
   const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
@@ -36,21 +52,22 @@ export default function LibraryScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>('all');
-  if (!games || !view) return <View style={styles.fill} />;
+  if (!games || !view || !sort || glow === undefined) return <View style={styles.fill} />;
 
-  const shown = filterGames(games, filter);
-  const filters = usefulFilters(games, filter);
-  const titleCount = (title: string) => games.filter((game) => game.title === title).length;
+  const shown = sortGames(filterGames(games, filter), sort);
+  const isShared = ({ title }: Game) => games.filter((game) => game.title === title).length > 1;
   const isList = view === 'list';
+  const onShelves = !isList && filter === 'all' && sort !== 'title' && shown.length > 0;
   const bottom = insets.bottom + space.md;
   const sides = { paddingLeft: space.lg + insets.left, paddingRight: space.lg + insets.right };
-  const shelf = shelfFor({
+  const grid = shelfFor({
     width: contentWidth,
-    height: (listHeight ?? windowHeight - insets.top - (rail ? 130 : 210)) - bottom,
+    height: (listHeight ?? windowHeight - insets.top - (rail ? 130 : 210)) - bottom - glowRoom,
     columns,
     titles: shown.map((game) => game.title),
     fontScale,
   });
+  const onShelfWidth = Math.round((twoPane ? 124 : 92) * Math.min(1.5, Math.max(1, fontScale)));
 
   return (
     <View style={[styles.fill, { paddingTop: insets.top + space.md }]}>
@@ -81,73 +98,99 @@ export default function LibraryScreen() {
         </AppText>
       )}
       {games.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          accessibilityRole="radiogroup"
-          style={[styles.width, styles.filters]}
-          contentContainerStyle={[styles.filterRow, sides]}>
-          {filters.map(({ id, label, count }) => (
-            <Chip
-              key={id}
-              role="radio"
-              label={`${label} ${count}`}
-              accessibilityLabel={`${label}, ${count === 1 ? '1 game' : `${count} games`}`}
-              selected={id === filter}
-              onPress={() => setFilter(id)}
-            />
-          ))}
-        </ScrollView>
+        <View style={[styles.width, styles.choices, sides]}>
+          <Dropdown label="Show" options={usefulFilters(games, filter)} value={filter} onChange={setFilter} />
+          <Dropdown
+            label="Sort"
+            options={sorts}
+            value={sort}
+            onChange={(next) => settings.set('librarySort', next)}
+          />
+        </View>
       )}
-      <FlatList
-        onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
-        contentContainerStyle={[
-          styles.width,
-          styles.rows,
-          isList && styles.list,
-          sides,
-          { paddingBottom: bottom },
-        ]}
-        // Rows are built here because FlatList can't change numColumns while open,
-        // and unfolding the phone does exactly that.
-        data={toRows(shown, isList ? (twoPane ? 2 : 1) : shelf.columns)}
-        keyExtractor={(row) => row[0].id}
-        renderItem={({ item: row }) =>
-          isList ? (
-            <View style={[styles.row, { gap: space.sm }]}>
-              {row.map((game) => (
-                <GameRow key={game.id} game={game} onMenu={() => menu.open(game)} />
-              ))}
+      {onShelves ? (
+        <SectionList
+          sections={toShelves(shown).map((shelf) => ({ ...shelf, data: [shelf.games] }))}
+          keyExtractor={(_, index) => String(index)}
+          stickySectionHeadersEnabled
+          contentContainerStyle={{ paddingBottom: bottom }}
+          renderSectionHeader={({ section: { state, games: onShelf } }) => (
+            <View style={styles.cover}>
+              <View style={[styles.width, sides]}>
+                <ShelfHeading
+                  state={state}
+                  count={onShelf.length}
+                  onSeeAll={
+                    fitsOnShelf(onShelf.length, onShelfWidth, contentWidth)
+                      ? undefined
+                      : () => setFilter(state)
+                  }
+                />
+              </View>
             </View>
-          ) : (
-            <View style={[styles.row, { gap: gapFor(shelf, contentWidth) }]}>
-              {row.map((game) => (
-                <View key={game.id} style={{ width: shelf.coverWidth }}>
-                  <GameCard
-                    game={game}
-                    compact={shelf.compact}
-                    titleLines={shelf.titleLines}
-                    shared={titleCount(game.title) > 1}
-                    onMenu={() => menu.open(game)}
-                  />
-                </View>
-              ))}
+          )}
+          renderItem={({ item }) => (
+            <View style={styles.width}>
+              <GameShelf
+                games={item}
+                coverWidth={onShelfWidth}
+                sides={sides}
+                isShared={isShared}
+                onMenu={menu.open}
+              />
             </View>
-          )
-        }
-        ListEmptyComponent={
-          games.length > 0 ? (
-            <AppText tone="textMuted">Nothing here right now.</AppText>
-          ) : (
-            <View style={styles.empty}>
-              <AppText tone="textMuted">
-                Every game you add shows up here, whether you&apos;re playing it or saving it for later.
-              </AppText>
-              <Button label="Add a game" onPress={addGame} />
-            </View>
-          )
-        }
-      />
+          )}
+        />
+      ) : (
+        <FlatList
+          onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
+          contentContainerStyle={[
+            styles.width,
+            isList ? styles.list : styles.rows,
+            sides,
+            { paddingBottom: bottom },
+          ]}
+          // Rows are built here because FlatList can't change numColumns while open,
+          // and unfolding the phone does exactly that.
+          data={toRows(shown, isList ? (twoPane ? 2 : 1) : grid.columns)}
+          keyExtractor={(row) => row[0].id}
+          renderItem={({ item: row }) =>
+            isList ? (
+              <View style={[styles.row, { gap: space.sm }]}>
+                {row.map((game) => (
+                  <GameRow key={game.id} game={game} onMenu={() => menu.open(game)} />
+                ))}
+              </View>
+            ) : (
+              <View style={[styles.row, { gap: gapFor(grid, contentWidth) }]}>
+                {row.map((game) => (
+                  <View key={game.id} style={{ width: grid.coverWidth }}>
+                    <GameCard
+                      game={game}
+                      compact={grid.compact}
+                      titleLines={grid.titleLines}
+                      shared={isShared(game)}
+                      onMenu={() => menu.open(game)}
+                    />
+                  </View>
+                ))}
+              </View>
+            )
+          }
+          ListEmptyComponent={
+            games.length > 0 ? (
+              <AppText tone="textMuted">Nothing here right now.</AppText>
+            ) : (
+              <View style={styles.empty}>
+                <AppText tone="textMuted">
+                  Every game you add shows up here, whether you&apos;re playing it or saving it for later.
+                </AppText>
+                <Button label="Add a game" onPress={addGame} />
+              </View>
+            )
+          }
+        />
+      )}
       {menu.menu}
     </View>
   );
@@ -158,11 +201,12 @@ const makeStyles = ({ colors }: Theme) =>
     fill: { flex: 1, backgroundColor: colors.background },
     width: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
     header: { flexDirection: 'row', alignItems: 'center', paddingBottom: space.md },
-    filters: { flexGrow: 0, flexShrink: 0, marginBottom: rowGap },
-    filterRow: { gap: space.sm },
+    choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingBottom: space.sm },
+    // Headings stay on top while their shelf scrolls away under them.
+    cover: { backgroundColor: colors.background },
     headerText: { flex: 1 },
-    rows: { gap: rowGap },
-    list: { gap: space.sm },
+    rows: { gap: rowGap, paddingTop: glowRoom },
+    list: { gap: space.sm, paddingTop: space.sm },
     actions: { flexDirection: 'row', gap: space.sm },
     empty: { gap: space.lg },
     row: { flexDirection: 'row' },

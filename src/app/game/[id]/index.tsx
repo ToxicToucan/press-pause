@@ -8,7 +8,8 @@ import { Chip, Chips } from '@/components/chip';
 import { Cover } from '@/components/cover';
 import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
-import { GameBanner, useBannerClock } from '@/components/game-banner';
+import { GameBackdrop } from '@/components/game-backdrop';
+import { BackPlate, GameBanner, TimerPlate, useBannerClock } from '@/components/game-banner';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
@@ -18,7 +19,7 @@ import { openRecap, SessionList, writeStop } from '@/components/session-list';
 import { useUndo } from '@/components/undo';
 import { openPeople, openPlaces } from '@/components/world-links';
 import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
-import { useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useGame, useGamePicture, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
@@ -37,10 +38,11 @@ export default function GameScreen() {
   const { twoPane } = useLayout();
   const { statusBar } = useTheme();
   const clock = useBannerClock();
+  const picture = useGamePicture();
   const [pastBanner, setPastBanner] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (game === undefined) return <Screen />;
+  if (game === undefined || !picture) return <Screen />;
   if (game === null) {
     return (
       <Screen>
@@ -71,6 +73,7 @@ export default function GameScreen() {
       }),
     );
 
+  const hasBanner = picture !== 'backdrop';
   const details = [
     ['Platform', game.platform],
     ['Genre', game.genre && genres[game.genre]],
@@ -84,13 +87,29 @@ export default function GameScreen() {
   return (
     <Screen
       wide
-      banner={<GameBanner game={game} onBack={goBack} />}
+      banner={hasBanner && <GameBanner game={game} onBack={goBack} />}
+      backdrop={!hasBanner && <GameBackdrop game={game} />}
+      under={picture === 'both' && <GameBackdrop game={game} underBanner />}
       onScroll={({ nativeEvent }) => setPastBanner(nativeEvent.contentOffset.y > 90)}>
       {/* The picture is dark behind the clock, whatever the theme. */}
-      <Stack.Screen options={{ statusBarStyle: clock && !pastBanner ? 'light' : statusBar }} />
-      <View>
-        <AppText variant="screenTitle">{game.title}</AppText>
-        {game.archivedAt && <AppText variant="small">Archived. Hidden from Home and Library.</AppText>}
+      <Stack.Screen options={{ statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar }} />
+      {!hasBanner && (
+        <View style={styles.top}>
+          <BackPlate onPress={goBack} />
+          {!twoPane && <TimerPlate gameId={id} />}
+        </View>
+      )}
+      <View style={styles.top}>
+        <View style={styles.title}>
+          <AppText variant="screenTitle">{game.title}</AppText>
+          {game.archivedAt && (
+            // Muted text would be hard to read on the backdrop.
+            <AppText variant="small" tone="onBackground">
+              Archived. Hidden from Home and Library.
+            </AppText>
+          )}
+        </View>
+        {!hasBanner && twoPane && <TimerPlate gameId={id} />}
       </View>
       <Panes
         first={
@@ -203,6 +222,14 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
+  top: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { flexGrow: 1 },
   flags: { gap: space.sm },

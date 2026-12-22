@@ -1,6 +1,6 @@
 import type { Database } from './database';
 
-type SettingKey = 'theme' | 'libraryView' | 'sampleGame';
+type SettingKey = 'theme' | 'libraryView' | 'librarySort' | 'gamePicture' | 'coverGlow' | 'sampleGame';
 
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {
   return {
