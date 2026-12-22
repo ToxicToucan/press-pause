@@ -24,7 +24,7 @@ There is no app yet. M0-01 adds the real commands here.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
-- Colors and the double-bookmark pause symbol are in the Appearance part of section 3 of the brief. The logo is `docs/images/logo.svg`.
+- One retro layout, called Desktop. Themes change colors, plus beveled edges in one. `docs/design/THEMES.md` has the rules and `docs/design/themes.json` has every color. The default is Beige in light mode and Brown in dark mode. Do not bring back large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
 - No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
 
 ## Rules
@@ -35,4 +35,4 @@ There is no app yet. M0-01 adds the real commands here.
 - Never renumber or reuse a task ID. New tasks get the next free number, starting at 70.
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
 - The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
-- README images are rendered from `docs/images/source/*.html` in Chrome at 2x scale. The app screens are concepts. Replace them with real screenshots once M0 runs, using made-up notes.
+- README images: `banner.png` and `roadmap.png` come from `docs/images/source/*.html` in Chrome at 2x scale. `concepts.png`, `themes.png` and `iphone-duo.png` come from `docs/design/mockups.js`. `app.png` shows real screens from the web preview at 390 by 844 with made-up games. Update it when the screens change, and label concepts as concepts.

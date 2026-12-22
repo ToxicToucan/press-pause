@@ -1,0 +1,96 @@
+# Press Pause look and themes
+
+Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors. Ninety-Eight also has beveled edges and a solid title bar.
+
+- Sixteen themes: Beige, Brown and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
+- `themes.json` has every color for all sixteen and is the source to copy from.
+- Default, agreed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
+- Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
+
+Pictures: `themes.png` compares the first three and `popular-themes.png` the other nine. `beige.png`, `brown.png`, `one-dark-pro.png`, `dracula.png` and `iphone-duo.png` show more screens. `mockups.js` draws them and holds the exact sizes, in iPhone points. To-dos, the counter and filters are concepts for later tasks.
+
+## Colors
+
+| Color | Beige | Brown | One Dark Pro |
+|---|---|---|---|
+| background | #cbc3ae | #1d1914 | #282c34 |
+| surface | #f3eee1 | #2a231a | #2f343e |
+| header | #e0d9c7 | #3b3022 | #3b414d |
+| tabBar | #e0d9c7 | #2a231a | #21252b |
+| surfaceRaised | #f3eee1 | #3b3022 | #3b414d |
+| line | #26221c | #7a6646 | #5c6475 |
+| shadow | #26221c | #0b0906 | #181a1f |
+| mainLine | #26221c | #f2a93b | #61afef |
+| mainStripe | #26221c | #f2a93b | #61afef |
+| mainTitle | #26221c | #f2a93b | #61afef |
+| text | #26221c | #ecdfc6 | #d7dae0 |
+| textMuted | #4f493d | #ab9c83 | #a7aebb |
+| accent | #b23a24 | #f2a93b | #61afef |
+| onAccent | #fff9ec | #1d1914 | #181a1f |
+| mark | #b23a24 | #f2a93b | #61afef |
+| done | #2f6b43 | #a9bb68 | #98c379 |
+| unresolved | #efb93f | #ee8163 | #e5c07b |
+| onUnresolved | #26221c | #1d1914 | #21252b |
+| selected | #26221c | #ecdfc6 | #d7dae0 |
+| onSelected | #f3eee1 | #1d1914 | #21252b |
+| box | #fffaf0 | #1d1914 | #21252b |
+| boxLine | #26221c | #ab9c83 | #a7aebb |
+| link | #26221c | #f2a93b | #61afef |
+| danger | #8c2413 | #ff927c | #f0929a |
+
+- `header` is a window title bar. `surfaceRaised` is a quiet button. `main...` colors are for the one main window on a screen. `mark` is the logo.
+- `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
+- One Dark Pro leads with its blue so it doesn't look like Brown.
+
+## Old computer looks
+
+Picture: `old-computers.png`, with more of Ninety-Eight in `ninetyeight.png`.
+
+- Ninety-Eight follows late 1990s Windows, One-Bit the first black and white Macs, Blue Disk the Amiga, and Phosphor a green-screen terminal. The colors are approximations.
+- The names are ours, because Windows and the others are trademarks. Do not use those names, logos, icons or system fonts in the app.
+- These need five more colors: `onBackground`, `onBackgroundMuted`, `onHeader`, `onTabBar` and `onSurfaceRaised`, for text on each of those surfaces. `themes.json` has them for every theme. In the other twelve they equal `text` or `textMuted`. `link` is for text on the background, not inside a window.
+- `style.titleBar` is `striped` or `solid`. Solid fills the main title bar with `mainStripe`.
+- `style.bevel` is null or a light and a dark color. With a bevel, a raised window or button has a light top and left border and a dark bottom and right border, still 2 points and with no shadow. Sunken things (checkboxes, text fields, covers) swap the two.
+- `statusBar` says whether the iPhone status bar text is light or dark. Ninety-Eight is a light theme with light status bar text.
+
+## Popular editor themes
+
+Colors come from each project's own files, except that some window shades are ours and faint text was lightened (or darkened on the light theme) until it reads at 4.5 to 1. So they are close matches, not exact copies.
+
+- Read on 22 December 2026, the license files for One Dark Pro, Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Nord, Rosé Pine and Solarized are MIT. Gruvbox's readme says MIT/X11. Monokai's colors come from Microsoft's VS Code copy, which is MIT.
+- MIT needs the copyright notice and license text included if we copy their files. Add a credits screen naming each project before release.
+- MIT does not cover names. Some of these projects also sell paid versions (Dracula Pro, Monokai Pro). Check the theme names before the App Store release, or use our own names. This has not had a legal check.
+
+## Type
+
+- Departure Mono for titles, window titles, buttons, tabs and counters. Its pixels are sharpest at multiples of 11 points.
+- IBM Plex Sans 400 and 600 for notes, lists and everything longer than a few words.
+- Both use the SIL Open Font License. Neither has Japanese, so let iOS use its system font for that.
+- Body 15 on 22, small 13, window title 16.5, screen title 33. Keep text scaling with the iPhone setting.
+
+## Shape
+
+- Windows: 2 point border, square corners, solid 3 point shadow down and right with no blur. The main window has a striped title bar.
+- Buttons 46 high, 44 at the smallest. Screen margin 20, 18 between windows, 12 inside them.
+- The selected tab is a filled block. No gradients and no rounded corners.
+
+## Covers without box art
+
+Dithered pixel scenes, 56 by 75 cells, 4x4 Bayer pattern. The title goes under the cover. Real cover art is shown as it is. The four colors are dark sky, light sky, glow and foreground.
+
+| Scene | Beige | Brown | One Dark Pro |
+|---|---|---|---|
+| door | #5a2b1e #c9683c #f6d27a #26221c | #2a1c14 #8a4a22 #f2a93b #15100c | #21252b #7a5a3e #e5c07b #181a1f |
+| light | #2f5a5c #8fb3a2 #f6e7b4 #26221c | #1d2622 #5e7a63 #f3dfa8 #131a17 | #1f2c38 #3f7a9c #e5c07b #171c23 |
+| peaks | #a9543c #eab777 #fbf0d2 #26221c | #3a1f1c #b5573c #f3cf8e #1c100e | #30283a #a35661 #eab8a0 #1b1a22 |
+| trees | #5d6b3a #c3bd6a #fbf0c4 #26221c | #2b2917 #8b8a3c #f0d98a #17160c | #22302b #5f8a54 #dcd9a0 #171e1b |
+
+## iPhone Duo
+
+Mitch wants the app to work on iPhone Duo. Picture: `iphone-duo.png`, closed and open, drawn at 466 by 678 and 951 by 669 points. Those sizes are [worked out by a developer](https://blakecrosley.com/blog/iphone-duo-for-developers) from screenshot sizes, not published by Apple, so never hard-code them.
+
+- Closed: one column. Open: the Library on the left and the chosen game on the right, with the gap between them on the fold. Choose by available width, not by device.
+- Opening or closing keeps the same game, scroll position and unsaved text.
+- Apple moves the tab bar to the side when closed, and when open in landscape. Open in portrait keeps it at the bottom. Left and right safe areas differ, so read both. See [Apple's guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo).
+- [Expo's guide](https://expo.dev/blog/supporting-iphone-duo) says the system's own tabs (NativeTabs) move to the side by themselves and custom tab bars do not. It also says the side bar needs an 84 point inset. Native tabs can't be expected to match the drawn tab bar exactly.
+- Half folded: keep both panes the same width and nothing across the middle.
