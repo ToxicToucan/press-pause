@@ -284,6 +284,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         await setPictures(sql, id, { [use]: photoCode(pictureId) });
       }),
 
+    /** Which game this is in the lookup. */
+    setLookup: (id: string, lookupId: string): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE games SET lookup_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          lookupId,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
     /** Null when it is missing. */
     findPhoto: (pictureId: string): Promise<Photo | null> =>
       db.read((sql) => sql.first<Photo>('SELECT data, width, height FROM pictures WHERE id = ?', pictureId)),

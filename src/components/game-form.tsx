@@ -12,14 +12,18 @@ import {
   type Ownership,
 } from '@/domain/game';
 import { likelyDuplicates } from '@/domain/library';
+import { fillIn, type FoundGame } from '@/domain/lookup';
 import { useGames } from '@/state/journal-provider';
+import { hasLookup } from '@/state/lookup';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { Chip, Chips } from './chip';
 import { Choices } from './choices';
 import { Field } from './field';
 import { describeGame, openGame } from './game-card';
+import { GameLookup } from './game-lookup';
 import { Panel } from './panel';
 import { Screen } from './screen';
 
@@ -28,7 +32,8 @@ type Props = {
   /** Left out when adding. */
   game?: Game;
   onCancel: () => void;
-  onSave: (details: GameDetails) => Promise<void>;
+  /** `found` is the game the player picked in the lookup, if any. */
+  onSave: (details: GameDetails, found: FoundGame | null) => Promise<void>;
 };
 
 /** Adding needs a title and nothing else, so the rest starts folded away. */
@@ -43,6 +48,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
   const [ownership, setOwnership] = useState<Ownership | null>(game?.ownership ?? null);
   const [genre, setGenre] = useState<Genre | null>(game?.genre ?? null);
   const [showMore, setShowMore] = useState(Boolean(game));
+  const [found, setFound] = useState<FoundGame | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // State updates too late to stop a fast double tap, so a ref guards the save.
@@ -55,6 +61,18 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setProblem(null);
   };
 
+  function pick(match: FoundGame) {
+    const filled = fillIn(match, game);
+    setFound(match);
+    setTitle(filled.title);
+    setOfficialTitle(filled.officialTitle);
+    setPlatform(filled.platform);
+    setReleaseYear(filled.releaseYear);
+    setGenre(filled.genre);
+    setShowMore(true);
+    setProblem(null);
+  }
+
   async function save() {
     if (busy.current) return;
     busy.current = true;
@@ -62,7 +80,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setProblem(null);
     try {
       const year = parseReleaseYear(releaseYear);
-      await onSave({ title, officialTitle, platform, region, releaseYear: year, ownership, genre });
+      await onSave({ title, officialTitle, platform, region, releaseYear: year, ownership, genre }, found);
     } catch (error) {
       setProblem(
         error instanceof ValidationError
@@ -119,11 +137,31 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
               ))}
             </View>
           )}
+          {hasLookup && <GameLookup words={title.trim()} onPick={pick} />}
           <Button label={saving ? 'Saving' : 'Save'} disabled={saving || !title.trim()} onPress={save} />
         </Panel>
 
         {showMore ? (
           <Panel label="Details">
+            {found && found.releases.length > 1 && (
+              <View style={styles.releases}>
+                <AppText variant="small">Which one is yours?</AppText>
+                <Chips accessibilityRole="radiogroup">
+                  {found.releases.map((release) => (
+                    <Chip
+                      key={release.platform}
+                      role="radio"
+                      label={[release.platform, release.year].filter(Boolean).join(', ')}
+                      selected={platform === release.platform}
+                      onPress={() => {
+                        setPlatform(release.platform);
+                        setReleaseYear(String(release.year ?? found.year ?? ''));
+                      }}
+                    />
+                  ))}
+                </Chips>
+              </View>
+            )}
             <Field
               label="Platform"
               placeholder="Switch, PS2, PC"
@@ -171,6 +209,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     fill: { flex: 1, backgroundColor: colors.background },
     cancel: { alignSelf: 'flex-start' },
+    releases: { gap: space.xs },
     twins: { gap: space.xs },
     twin: { minHeight: 44, justifyContent: 'center' },
   });

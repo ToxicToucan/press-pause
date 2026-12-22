@@ -3,10 +3,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { GameForm } from '@/components/game-form';
 import { Screen } from '@/components/screen';
 import { useGame, useJournal } from '@/state/journal-provider';
+import { keepFound } from '@/state/lookup';
 
 export default function EditGameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { games } = useJournal();
+  const journal = useJournal();
   const game = useGame(id);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
@@ -18,8 +19,9 @@ export default function EditGameScreen() {
       heading="Edit game"
       game={game}
       onCancel={close}
-      onSave={async (details) => {
-        await games.edit(id, details);
+      onSave={async (details, found) => {
+        await journal.games.edit(id, details);
+        if (found) keepFound(journal, id, found).catch(() => undefined);
         close();
       }}
     />

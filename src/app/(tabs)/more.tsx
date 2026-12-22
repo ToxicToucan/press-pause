@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 
@@ -20,6 +21,7 @@ import {
   useSampleGame,
   useSavedTheme,
 } from '@/state/journal-provider';
+import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
@@ -129,6 +131,17 @@ export default function MoreScreen() {
 
       <Panel label="About">
         <Row label={appInfo.name} value={appInfo.version} />
+        {hasLookup && (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void openBrowserAsync('https://www.igdb.com').catch(() => undefined)}
+            style={({ pressed }) => [
+              { minHeight: 44, justifyContent: 'center' },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Row label="Game data from" value="IGDB.com >" />
+          </Pressable>
+        )}
         <Row label="Journal format" value={String(latestSchemaVersion)} />
         {appInfo.isExpoGo && (
           <AppText variant="small">

@@ -44,7 +44,8 @@
       "reactCompiler": true
     },
     "extra": {
-      "tagline": "Pick up where you left off."
+      "tagline": "Pick up where you left off.",
+      "lookupUrl": ""
     }
   }
 }

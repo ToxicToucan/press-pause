@@ -85,6 +85,10 @@ export async function pastePhoto(): Promise<Photo> {
   return shrink({ uri: copied.data, ...copied.size });
 }
 
+/** A cover from the lookup, saved so that it shows without a connection. */
+export const downloadPhoto = (address: string): Promise<Photo> =>
+  shrink({ uri: address, width: 0, height: 0 });
+
 async function shrink({ uri, width, height }: Size & { uri: string }): Promise<Photo> {
   const context = ImageManipulator.manipulate(uri);
   if (Math.max(width, height) > longestSide) {
