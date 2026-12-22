@@ -1,0 +1,26 @@
+import type { Database } from './database';
+
+type SettingKey = 'theme';
+
+export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {
+  return {
+    get: (key: SettingKey): Promise<string | null> =>
+      db.read(async (sql) => {
+        const row = await sql.first<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+        return row?.value ?? null;
+      }),
+
+    set: (key: SettingKey, value: string): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+           ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+          key,
+          value,
+          now().toISOString(),
+        ),
+      ),
+  };
+}
+
+export type SettingsRepository = ReturnType<typeof createSettingsRepository>;

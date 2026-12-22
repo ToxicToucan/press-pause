@@ -1,0 +1,33 @@
+import { View } from 'react-native';
+
+import { space, useTheme } from '@/theme';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { PauseMark } from './pause-mark';
+
+type Props = { title: string; message: string; detail?: string; onRetry: () => void };
+
+export function ErrorScreen({ title, message, detail, onRetry }: Props) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        gap: space.lg,
+        padding: space.xl,
+        backgroundColor: colors.background,
+      }}>
+      <PauseMark height={48} />
+      <AppText variant="screenTitle">{title}</AppText>
+      <AppText>{message}</AppText>
+      {detail ? (
+        <AppText variant="small" selectable>
+          {detail}
+        </AppText>
+      ) : null}
+      <Button label="Try again" onPress={onRetry} />
+    </View>
+  );
+}

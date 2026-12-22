@@ -6,9 +6,9 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: the first build is being tested.** You can add games and they stay on the phone. Notes and **Where Was I?** come next. The app code is in [PR 1](https://github.com/ToxicToucan/press-pause/pull/1) and moves here once it has run on a real iPhone.
+> **Status: the first build is being tested.** You can add games and they stay on the phone. Notes and **Where Was I?** come next. See [how to run it](#run-it-on-your-iphone).
 
-[The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
+[The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Run it](#run-it-on-your-iphone) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
 
 ## The app so far
 
@@ -113,9 +113,43 @@ All optional, and only where the service allows it.
 
 This is the short version. [The plan](docs/PLAN.md) explains the order, and [the brief](docs/BRIEF.md) tracks every task.
 
-## How it will be built
+## Run it on your iPhone
 
-React Native and Expo with TypeScript, storing everything on the phone in SQLite. Setup instructions arrive with the app code.
+There are two ways, and each keeps its own separate journal.
+
+### Install the app itself
+
+This one needs no PC once it is installed. Download the newest `.ipa` from [Releases](https://github.com/ToxicToucan/press-pause/releases) while signed in to GitHub, then open it in your sideloading tool, which signs it for your phone. Install new builds over the old one, because deleting the app deletes the journal.
+
+### Run it from your PC with Expo Go
+
+It is free. You need a Windows PC and an iPhone on the same Wi-Fi.
+
+**Once**
+
+1. On the PC, install [Node.js 24 LTS](https://nodejs.org).
+2. Make a free account at [expo.dev/signup](https://expo.dev/signup).
+3. On the iPhone, install [Expo Go](https://apps.apple.com/app/expo-go/id982107779), tap the account icon at the top right, and sign in.
+
+**Each time**
+
+1. Double-click `start-windows.cmd` in this folder. The first run takes a few minutes and asks you to sign in to the same Expo account. If Windows asks about network access, allow private networks.
+2. Point the iPhone camera at the QR code and tap the link.
+
+Keep the PC window open while you use the app. There is no backup yet, and deleting Expo Go deletes the journal. [Testing](docs/TESTING.md) explains what works without a connection.
+
+**If the phone can't connect,** check that both are on the same Wi-Fi and that any VPN is off.
+
+## How it is built
+
+React Native and Expo SDK 58 with TypeScript, storing everything on the phone in SQLite.
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Installs everything |
+| `npm start` | Serves the app to Expo Go |
+| `npm run check` | Type check, linter and tests |
+| `npm run web` | Quick browser preview |
 
 ## Project files
 
@@ -123,6 +157,7 @@ React Native and Expo with TypeScript, storing everything on the phone in SQLite
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | Build order, launch scope and known risks |
 | [docs/BRIEF.md](docs/BRIEF.md) | The full product brief and the status of every task |
+| [docs/TESTING.md](docs/TESTING.md) | What to check on the iPhone, and what offline means in Expo Go |
 | [docs/research](docs/research) | What similar apps do, and the research leads behind it |
 | [tools/tracker.html](tools/tracker.html) | Progress tracker. Download it and open it in a browser |
 | [docs/design](docs/design) | Theme colors, layout rules and mockups |

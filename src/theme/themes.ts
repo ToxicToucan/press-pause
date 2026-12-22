@@ -1,0 +1,23 @@
+import { themes } from './palettes';
+import type { Theme } from './theme';
+
+export { themes };
+
+export type ThemeId = keyof typeof themes;
+
+/** `auto` follows the phone's light or dark setting. */
+export type ThemeChoice = ThemeId | 'auto';
+
+export const defaultChoice: ThemeChoice = 'auto';
+export const themeIds = Object.keys(themes) as ThemeId[];
+
+/** Falls back to the default if the saved theme no longer exists. */
+export const toThemeChoice = (saved: string | null): ThemeChoice =>
+  themeIds.find((id) => id === saved) ?? defaultChoice;
+
+export function resolveTheme(choice: ThemeChoice, phoneIsDark: boolean): Theme {
+  if (choice === 'auto') return phoneIsDark ? themes.brown : themes.beige;
+  return themes[choice];
+}
+
+export const choiceName = (choice: ThemeChoice) => (choice === 'auto' ? 'Match phone' : themes[choice].name);

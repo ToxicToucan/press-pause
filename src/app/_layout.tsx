@@ -1,0 +1,106 @@
+import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
+import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { useFonts } from 'expo-font';
+import {
+  DarkTheme,
+  DefaultTheme,
+  SplashScreen,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'react-native';
+
+import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
+
+import { ErrorScreen } from '@/components/error-screen';
+import { NewerJournalError } from '@/domain/errors';
+import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
+import { resolveTheme, ThemeContext } from '@/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+const hideSplash = () => {
+  void SplashScreen.hideAsync();
+};
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <ErrorScreen
+      title="Something went wrong"
+      message="This screen stopped working. Everything you already saved is still on this phone."
+      detail={error.message}
+      onRetry={() => void retry()}
+    />
+  );
+}
+
+function renderOpenError(error: Error, retry: () => void) {
+  return error instanceof NewerJournalError ? (
+    <ErrorScreen
+      title="Your journal needs a newer app"
+      message="It was last opened by a newer version. Update the app to read it. Nothing has been changed."
+      detail={error.message}
+      onRetry={retry}
+    />
+  ) : (
+    <ErrorScreen
+      title="Your journal didn't open"
+      message="Nothing has been deleted. Check that your phone has free space, then try again."
+      detail={error.message}
+      onRetry={retry}
+    />
+  );
+}
+
+/** Everything below here uses the saved theme and changes at once when it does. */
+function Navigation() {
+  const choice = useSavedTheme();
+  const phoneIsDark = useColorScheme() === 'dark';
+  if (!choice) return null;
+
+  const theme = resolveTheme(choice, phoneIsDark);
+  const { colors } = theme;
+  const base = theme.dark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.background,
+      border: colors.line,
+      text: colors.text,
+      primary: colors.accent,
+    },
+  };
+  return (
+    <ThemeContext value={theme}>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style={theme.statusBar} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="game/[id]" />
+          <Stack.Screen name="colors" />
+          <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
+        </Stack>
+      </ThemeProvider>
+    </ThemeContext>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    DepartureMono_400Regular,
+    IBMPlexSans_400Regular,
+    IBMPlexSans_600SemiBold,
+  });
+  // The splash screen covers this. If a font fails, the system font takes over.
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <JournalProvider renderError={renderOpenError} onSettled={hideSplash}>
+      <Navigation />
+    </JournalProvider>
+  );
+}

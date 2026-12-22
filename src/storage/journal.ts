@@ -1,0 +1,34 @@
+import { Database, type SqlDriver } from './database';
+import { createGameRepository, type GameRepository, type RecordTools } from './games';
+import { migrate } from './migrations';
+import { createSettingsRepository, type SettingsRepository } from './settings';
+
+export type Journal = {
+  games: GameRepository;
+  settings: SettingsRepository;
+  onChange: Database['onChange'];
+  close: () => Promise<void>;
+};
+
+export async function openJournal(driver: SqlDriver, tools: RecordTools): Promise<Journal> {
+  const db = new Database(driver);
+  try {
+    // FULL makes SQLite flush each save to disk before we report it as saved.
+    await db.configure(`
+      PRAGMA busy_timeout = 5000;
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = FULL;
+      PRAGMA foreign_keys = ON;
+    `);
+    await migrate(db);
+  } catch (error) {
+    await db.close().catch(() => undefined);
+    throw error;
+  }
+  return {
+    games: createGameRepository(db, tools),
+    settings: createSettingsRepository(db, tools),
+    onChange: (listener) => db.onChange(listener),
+    close: () => db.close(),
+  };
+}

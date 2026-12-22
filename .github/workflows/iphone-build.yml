@@ -1,0 +1,149 @@
+name: iPhone build
+
+# macOS runners use up the free monthly allowance quickly, so nothing here runs
+# on an ordinary push. Pick a task in the Actions tab, or add a label with the
+# same name to a pull request:
+#   build-ipa        builds the unsigned IPA on a Mac
+#   publish-ipa      puts the newest IPA from this branch on the Releases page, no Mac needed
+#   simulator-check  starts the app in the iPhone and iPhone Duo simulators
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [build-ipa, publish-ipa, simulator-check]
+        default: build-ipa
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build-${{ github.ref }}-${{ inputs.task || github.event.label.name }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  NODE_ENV: production
+
+jobs:
+  ipa:
+    if: inputs.task == 'build-ipa' || github.event.label.name == 'build-ipa'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Create the Xcode project
+        run: |
+          export BUILD_NUMBER='${{ github.run_number }}'
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json'));c.expo.ios.buildNumber=process.env.BUILD_NUMBER;fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          CI=1 npx expo prebuild --platform ios
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          cd ios
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            build | xcbeautify --renderer github-actions
+      - name: Package and check the IPA
+        run: |
+          app=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
+          mkdir Payload && cp -R "$app" Payload/
+          inside="Payload/$(basename "$app")"
+          # A standalone app has to carry its own code, or it can't start offline.
+          test -s "$inside/main.jsbundle"
+          read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$inside/Info.plist"; }
+          version=$(read_plist CFBundleShortVersionString)
+          build=$(read_plist CFBundleVersion)
+          ipa="PressPause-$version-$build-unsigned.ipa"
+          zip -qry "$ipa" Payload
+          facts="id $(read_plist CFBundleIdentifier), version $version ($build), needs iOS $(read_plist MinimumOSVersion), SDK $(read_plist DTSDKName), $(du -h "$ipa" | cut -f1), sha256 $(shasum -a 256 "$ipa" | cut -d' ' -f1)"
+          echo "::notice title=IPA::$facts"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ipa
+          path: PressPause-*-unsigned.ipa
+          retention-days: 14
+
+  publish:
+    if: inputs.task == 'publish-ipa' || github.event.label.name == 'publish-ipa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - name: Publish the newest IPA from this branch
+        run: |
+          read -r run commit < <(gh api "repos/$GH_REPO/actions/artifacts?name=ipa&per_page=100" |
+            jq -r --arg branch "$BRANCH" '[.artifacts[] | select(.workflow_run.head_branch == $branch and (.expired | not))]
+              | max_by(.created_at) | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
+          gh run download "$run" --name ipa --dir ipa
+          file=$(basename ipa/PressPause-*-unsigned.ipa)
+          name=${file#PressPause-}
+          name=${name%-unsigned.ipa}
+          version=${name%-*}
+          build=${name##*-}
+          # The tag goes on the default branch. GitHub refuses to let a workflow tag a
+          # commit that changes workflow files, so the notes name the commit instead.
+          gh release create "v$version-build.$build" "ipa/$file" --prerelease \
+            --title "Test build $version ($build)" \
+            --notes "Unsigned test build from commit $commit. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, and there is no backup yet."
+          echo "::notice title=Release::$(gh release view "v$version-build.$build" --json url -q .url)"
+
+  simulator:
+    if: inputs.task == 'simulator-check' || github.event.label.name == 'simulator-check'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - run: CI=1 npx expo prebuild --platform ios
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          cd ios
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
+      - name: Start it twice on each simulator
+        run: bash scripts/simulator-check.sh ios/build/Build/Products/Release-iphonesimulator/*.app
+      # So the screens can be checked from the log, without downloading the artifact.
+      - name: Print small copies of the screens
+        if: always()
+        run: |
+          for file in simulator-screens/*.png; do
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$file" --out small.jpg >/dev/null
+            echo "screen-start $(basename "$file" .png)"
+            base64 -i small.jpg | fold -w 1000
+            echo "screen-end"
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: simulator-screens
+          path: simulator-screens
+          retention-days: 14
