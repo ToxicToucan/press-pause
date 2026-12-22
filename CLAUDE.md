@@ -67,3 +67,4 @@ M1, essentials. All of M0, basic backup (M1-69), places, characters, counters, t
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
 - The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
 - README images: `banner.png` and `roadmap.png` come from `docs/images/source/*.html` in Chrome at 2x scale. `concepts.png`, `themes.png` and `iphone-duo.png` come from `docs/design/mockups.js`. `app.png` shows real screens from the web preview at 390 by 844 with made-up games. Update it when the screens change, and label concepts as concepts.
+- The license is PolyForm Strict 1.0.0, in `LICENSE.md`. List any font, theme or copied file from someone else in `THIRD-PARTY.md`. Treat everything pushed here, including pull requests and build logs, as public.

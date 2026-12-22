@@ -91,8 +91,10 @@ jobs:
     steps:
       - name: Publish the newest IPA from this branch
         run: |
+          # Forks can use the same branch name, so only take builds made from this repo.
           read -r run commit < <(gh api "repos/$GH_REPO/actions/artifacts?name=ipa&per_page=100" |
-            jq -r --arg branch "$BRANCH" '[.artifacts[] | select(.workflow_run.head_branch == $branch and (.expired | not))]
+            jq -r --arg branch "$BRANCH" --argjson repo '${{ github.repository_id }}' '[.artifacts[]
+              | select(.workflow_run.head_branch == $branch and .workflow_run.head_repository_id == $repo and (.expired | not))]
               | max_by(.created_at) | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
           gh run download "$run" --name ipa --dir ipa
           file=$(basename ipa/PressPause-*-unsigned.ipa)

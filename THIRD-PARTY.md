@@ -1,0 +1,35 @@
+# Third-party work
+
+[LICENSE.md](LICENSE.md) covers the work made for Press Pause. The items below belong to other people and keep their own licenses.
+
+## Fonts
+
+- **Departure Mono**, copyright 2022–2024 Helena Zhang. SIL Open Font License 1.1, in [assets/fonts/DepartureMono-LICENSE.txt](assets/fonts/DepartureMono-LICENSE.txt). The font files are in this repo.
+- **IBM Plex Sans**, copyright 2017 IBM Corp. with Reserved Font Name "Plex". [SIL Open Font License 1.1](https://github.com/IBM/plex/blob/master/LICENSE.txt). It is installed as a package and included in the built app.
+
+## Theme colors
+
+Ten themes use colors from these projects, some of them adjusted. The projects did not make or approve Press Pause. All use the MIT License below.
+
+- One Dark Pro: Copyright (c) 2013-2022 Binaryify
+- Dracula: Copyright (c) 2023 Dracula Theme
+- SynthWave ’84: Copyright (c) 2019 Robb Owen
+- Catppuccin: Copyright (c) 2021 Catppuccin
+- Tokyo Night: Copyright (c) 2018-present Enkia
+- Gruvbox: by morhetz. Its [readme](https://github.com/morhetz/gruvbox) says MIT/X11 and has no copyright line
+- Nord: Copyright (c) 2016-present Sven Greb
+- Monokai, from Visual Studio Code: Copyright (c) 2015 - present Microsoft Corporation
+- Rosé Pine: Copyright (c) 2023 Rosé Pine
+- Solarized: Copyright (c) 2011 Ethan Schoonover
+
+### MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Packages
+
+The npm packages in `package-lock.json` and `server/package-lock.json` are downloaded when you install, and each has its own license. The built app includes some of them. A credits screen in the app has to list those before the App Store release.

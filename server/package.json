@@ -1,6 +1,7 @@
 {
   "name": "press-pause-lookup",
   "private": true,
+  "license": "SEE LICENSE IN ../LICENSE.md",
   "type": "module",
   "scripts": {
     "sample": "wrangler dev --var SAMPLE_DATA:1",
