@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
+import { Choices } from '@/components/choices';
 import { Cover } from '@/components/cover';
 import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
@@ -19,8 +20,24 @@ import { Screen } from '@/components/screen';
 import { openRecap, SessionList, writeStop } from '@/components/session-list';
 import { useUndo } from '@/components/undo';
 import { openPeople, openPlaces } from '@/components/world-links';
-import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
-import { useGame, useGamePicture, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import {
+  describeCopy,
+  formats,
+  genres,
+  ownerships,
+  playStates,
+  priorities,
+  type PlayState,
+} from '@/domain/game';
+import {
+  useCollections,
+  useCopies,
+  useGame,
+  useGamePicture,
+  useJournal,
+  usePeople,
+  usePlaces,
+} from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
@@ -31,7 +48,10 @@ const formatDay = (instant: string) =>
 
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { games } = useJournal();
+  const journal = useJournal();
+  const { games } = journal;
+  const collections = useCollections();
+  const copies = useCopies(id);
   const game = useGame(id);
   const places = usePlaces(id);
   const people = usePeople(id);
@@ -65,6 +85,7 @@ export default function GameScreen() {
   const set = (change: Parameters<typeof games.setStatus>[1]) => attempt(games.setStatus(id, change));
 
   const changePicture = () => router.push({ pathname: '/game/[id]/picture', params: { id } });
+  const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
   const { title } = game;
   const remove = () =>
     attempt(
@@ -82,6 +103,8 @@ export default function GameScreen() {
     ['Region', game.region],
     ['Official title', game.officialTitle],
     ['Your copy', game.ownership && ownerships[game.ownership]],
+    ['Kind of copy', game.format && formats[game.format]],
+    ['Where it is', game.store],
     ['Added', formatDay(game.createdAt)],
   ].filter((detail): detail is [string, string] => Boolean(detail[1]));
 
@@ -159,6 +182,12 @@ export default function GameScreen() {
                 <Chips>
                   <Chip
                     role="checkbox"
+                    label="Up next"
+                    selected={game.queuePosition !== null}
+                    onPress={() => attempt(games.setQueued(id, game.queuePosition === null))}
+                  />
+                  <Chip
+                    role="checkbox"
                     label="Favorite"
                     selected={game.favorite}
                     onPress={() => set({ favorite: !game.favorite })}
@@ -175,7 +204,42 @@ export default function GameScreen() {
                     selected={game.wantsToBuy}
                     onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
                   />
+                  <Chip
+                    role="checkbox"
+                    label="Want to replay"
+                    selected={game.wantsReplay}
+                    onPress={() => set({ wantsReplay: !game.wantsReplay })}
+                  />
                 </Chips>
+              </View>
+              <Choices
+                label="Priority"
+                options={priorities}
+                value={game.priority}
+                onChange={(priority) => set({ priority })}
+              />
+              <View style={styles.flags}>
+                <AppText variant="small">Collections</AppText>
+                <Chips>
+                  {collections?.map((collection) => {
+                    const isIn = game.collectionIds.includes(collection.id);
+                    return (
+                      <Chip
+                        key={collection.id}
+                        role="checkbox"
+                        label={collection.name}
+                        selected={isIn}
+                        onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
+                      />
+                    );
+                  })}
+                </Chips>
+                <Button
+                  label="New collection"
+                  kind="quiet"
+                  small
+                  onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
+                />
               </View>
             </Panel>
           </>
@@ -197,6 +261,19 @@ export default function GameScreen() {
                   ))}
                 </View>
               </View>
+              {copies && copies.length > 1 && (
+                <View>
+                  <AppText variant="small">Other copies</AppText>
+                  {copies.slice(1).map((copy) => (
+                    <LinkRow
+                      key={copy.id}
+                      label={describeCopy(copy) || 'Nothing written yet'}
+                      onPress={() => openCopy(copy.id)}
+                    />
+                  ))}
+                </View>
+              )}
+              <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
               <Button label="Change picture" kind="quiet" onPress={changePicture} />
               <Button
                 label="Edit"

@@ -37,14 +37,28 @@ export const ownerships = {
 } as const;
 export type Ownership = keyof typeof ownerships;
 
-/** What a player can write about a game. Only the title is needed. */
-export type GameDetails = {
-  title: string;
-  officialTitle: string | null;
+export const formats = { physical: 'Physical', digital: 'Digital' } as const;
+export type Format = keyof typeof formats;
+
+export const priorities = { high: 'High', medium: 'Medium', low: 'Low' } as const;
+export type Priority = keyof typeof priorities;
+
+/** One way the player has a game. A game shows its first copy, and can have more. */
+export type CopyDetails = {
   platform: string | null;
   region: string | null;
   releaseYear: number | null;
   ownership: Ownership | null;
+  format: Format | null;
+  /** Where it is, such as a store, a service or a shelf. */
+  store: string | null;
+};
+export type Copy = CopyDetails & { id: string };
+
+/** What a player can write about a game. Only the title is needed. */
+export type GameDetails = CopyDetails & {
+  title: string;
+  officialTitle: string | null;
   genre: Genre | null;
 };
 
@@ -60,6 +74,12 @@ export type GameStatus = {
   /** 0.5 to 5 in halves. */
   stars: number | null;
   review: string | null;
+  priority: Priority | null;
+  wantsReplay: boolean;
+  /** Keeps percentages out of sight everywhere except the page that edits them. */
+  hidesProgress: boolean;
+  /** A day such as 2026-12-24. */
+  finishedOn: string | null;
 };
 
 export type Game = GameDetails &
@@ -69,6 +89,9 @@ export type Game = GameDetails &
     cover: string | null;
     /** A photo of its own for the banner. Without one, the banner follows the cover. */
     banner: string | null;
+    /** Its place in Up Next, lowest first. Null when it isn't in there. */
+    queuePosition: number | null;
+    collectionIds: string[];
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */
@@ -135,14 +158,37 @@ export const parseReview = (typed: string) => parseOptional(typed, 'review', max
 
 export const describeStars = (stars: number) => `${stars} ${stars === 1 ? 'star' : 'stars'}`;
 
+/** Takes a day such as 2026-12-24. Empty means the player hasn't said. */
+export function parseDay(typed: string): string | null {
+  const text = typed.normalize('NFKC').trim();
+  if (!text) return null;
+  const [, year, month, day] = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text) ?? [];
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (Number(year) < 1950 || date.getUTCDate() !== Number(day)) {
+    throw new ValidationError('Write the day as year-month-day, such as 2026-12-24.');
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+export const parseCopy = (input: Partial<CopyDetails>): CopyDetails => ({
+  platform: parseOptional(input.platform, 'platform', maxDetailLength),
+  region: parseOptional(input.region, 'region', maxDetailLength),
+  releaseYear: input.releaseYear ?? null,
+  ownership: input.ownership ?? null,
+  format: input.format ?? null,
+  store: parseOptional(input.store, 'store', maxDetailLength),
+});
+
+export const describeCopy = ({ platform, region, releaseYear, ownership, format, store }: CopyDetails) =>
+  [platform, format && formats[format], store, ownership && ownerships[ownership], region, releaseYear]
+    .filter(Boolean)
+    .join(' · ');
+
 export function parseGameDetails(input: Partial<GameDetails> & { title: string }): GameDetails {
   return {
     title: parseGameTitle(input.title),
     officialTitle: parseOptional(input.officialTitle, 'official title', maxTitleLength),
-    platform: parseOptional(input.platform, 'platform', maxDetailLength),
-    region: parseOptional(input.region, 'region', maxDetailLength),
-    releaseYear: input.releaseYear ?? null,
-    ownership: input.ownership ?? null,
+    ...parseCopy(input),
     genre: input.genre ?? null,
   };
 }

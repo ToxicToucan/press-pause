@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
+import { formatDate } from '@/domain/dates';
 import { describeStars, type Game, type GameStatus } from '@/domain/game';
 import { space, useTheme } from '@/theme';
 
@@ -14,16 +15,18 @@ type Props = { game: Game; onChange: (change: Partial<GameStatus>) => void };
 
 /** How far along the game is and what the player thinks of it. All of it is optional. */
 export function Rating({ game, onChange }: Props) {
-  const { stars, story, overall, review } = game;
+  const { stars, story, overall, review, hidesProgress, finishedOn } = game;
   const bars = [
     ['Story', story],
     ['Overall', overall],
   ] as const;
   return (
     <Panel label="Progress and rating">
+      {hidesProgress && <AppText variant="small">Progress is hidden. Change shows it.</AppText>}
       {bars.map(
         ([label, value]) =>
-          value !== null && (
+          value !== null &&
+          !hidesProgress && (
             <View key={label} style={styles.bar}>
               <View style={styles.line}>
                 <AppText>{label}</AppText>
@@ -57,9 +60,14 @@ export function Rating({ game, onChange }: Props) {
       {stars !== null && (
         <AppText variant="small">Tap the same star again for a half, then to clear.</AppText>
       )}
+      {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
       {review && <AppText>{review}</AppText>}
       <Button
-        label={story === null && overall === null && !review ? 'Add progress or a review' : 'Change'}
+        label={
+          story === null && overall === null && !review && !hidesProgress && !finishedOn
+            ? 'Add progress or a review'
+            : 'Change'
+        }
         kind="quiet"
         accessibilityLabel="Change progress and review"
         onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}

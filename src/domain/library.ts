@@ -1,3 +1,4 @@
+import type { Collection } from './collection';
 import { playStates, type Game, type PlayState } from './game';
 
 type Filter = { label: string; matches: (game: Game) => boolean };
@@ -16,22 +17,57 @@ export const libraryFilters = {
   },
   beaten: { label: playStates.beaten, matches: (game) => active(game) && game.playState === 'beaten' },
   dropped: { label: playStates.dropped, matches: (game) => active(game) && game.playState === 'dropped' },
-  complete: { label: '100%', matches: (game) => active(game) && game.overall === 100 },
+  upNext: { label: 'Up next', matches: (game) => active(game) && game.queuePosition !== null },
+  complete: {
+    label: '100%',
+    matches: (game) => active(game) && game.overall === 100 && !game.hidesProgress,
+  },
   favorites: { label: 'Favorites', matches: (game) => active(game) && game.favorite },
   wantToPlay: { label: 'Want to play', matches: (game) => active(game) && game.wantsToPlay },
   wantToBuy: { label: 'Want to buy', matches: (game) => active(game) && game.wantsToBuy },
+  replay: { label: 'Want to replay', matches: (game) => active(game) && game.wantsReplay },
+  unrated: { label: 'Not rated', matches: (game) => active(game) && game.stars === null },
   archived: { label: 'Archived', matches: (game) => !active(game) },
 } satisfies Record<string, Filter>;
 
-export type LibraryFilter = keyof typeof libraryFilters;
+/** One of the lists above, or a collection of the player's own. */
+export type LibraryFilter = keyof typeof libraryFilters | `in:${string}`;
 
-export const filterGames = (games: Game[], filter: LibraryFilter) =>
-  games.filter(libraryFilters[filter].matches);
+/** The collection a filter stands for. */
+export const collectionOf = (filter: LibraryFilter) => (filter.startsWith('in:') ? filter.slice(3) : null);
+
+export function filterGames(games: Game[], filter: LibraryFilter): Game[] {
+  const id = collectionOf(filter);
+  return games.filter(
+    id === null
+      ? libraryFilters[filter as keyof typeof libraryFilters].matches
+      : (game) => active(game) && game.collectionIds.includes(id),
+  );
+}
+
+/** Up Next in the player's order. */
+export const upNext = (games: Game[]) =>
+  filterGames(games, 'upNext').sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0));
+
+/** The list with one item moved up or down. */
+export function moveBy<T>(list: T[], item: T, by: -1 | 1): T[] {
+  const from = list.indexOf(item);
+  const to = from + by;
+  if (from < 0 || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}
 
 /** Filters that have something in them. The one in use stays, even when it empties. */
-export function usefulFilters(games: Game[], current: LibraryFilter) {
-  return (Object.keys(libraryFilters) as LibraryFilter[])
-    .map((id) => ({ id, label: libraryFilters[id].label, count: filterGames(games, id).length }))
+export function usefulFilters(games: Game[], current: LibraryFilter, collections: Collection[] = []) {
+  const own = collections.map(({ id, name }) => ({ id: `in:${id}` as LibraryFilter, label: name }));
+  const built = (Object.keys(libraryFilters) as (keyof typeof libraryFilters)[]).map((id) => ({
+    id: id as LibraryFilter,
+    label: libraryFilters[id].label as string,
+  }));
+  return [...built, ...own]
+    .map(({ id, label }) => ({ id, label, count: filterGames(games, id).length }))
     .filter(({ id, count }) => count > 0 || id === 'all' || id === current);
 }
 
@@ -52,7 +88,11 @@ export const librarySorts = {
   title: { label: 'Title', value: () => null },
   rating: { label: 'Rating', value: (game) => game.stars },
   playTime: { label: 'Play time', value: (game) => game.playMinutes || null },
-  percent: { label: 'Percent done', value: (game) => game.overall },
+  percent: { label: 'Percent done', value: (game) => (game.hidesProgress ? null : game.overall) },
+  priority: {
+    label: 'Priority',
+    value: ({ priority }) => priority && { high: 3, medium: 2, low: 1 }[priority],
+  },
 } satisfies Record<string, Sort>;
 
 export type LibrarySort = keyof typeof librarySorts;

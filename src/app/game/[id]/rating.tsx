@@ -3,16 +3,18 @@ import { useState } from 'react';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
-import { parsePercent, parseReview } from '@/domain/game';
+import { today } from '@/domain/dates';
+import { parseDay, parsePercent, parseReview } from '@/domain/game';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal } from '@/state/journal-provider';
 
-type Draft = { story: string; overall: string; review: string };
+type Draft = { story: string; overall: string; review: string; hidesProgress: boolean; finishedOn: string };
 
 export default function RatingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,21 +25,30 @@ export default function RatingScreen() {
   if (!game || draft.saved === undefined) return <Screen />;
 
   const text = (value: number | null) => (value === null ? '' : String(value));
-  const start = { story: text(game.story), overall: text(game.overall), review: game.review ?? '' };
+  const start = {
+    story: text(game.story),
+    overall: text(game.overall),
+    review: game.review ?? '',
+    hidesProgress: game.hidesProgress,
+    finishedOn: game.finishedOn ?? '',
+  };
   return (
     <RatingForm
       title={game.title}
-      start={draft.saved ?? start}
+      // An older build may have saved a draft with fewer parts.
+      start={{ ...start, ...draft.saved }}
       onDraft={draft.keep}
       onCancel={() => {
         void draft.clear();
         close();
       }}
-      onSave={async ({ story, overall, review }) => {
+      onSave={async ({ story, overall, review, hidesProgress, finishedOn }) => {
         await games.setStatus(id, {
           story: parsePercent(story),
           overall: parsePercent(overall),
           review: parseReview(review),
+          hidesProgress,
+          finishedOn: parseDay(finishedOn),
         });
         await draft.clear();
         close();
@@ -78,6 +89,31 @@ function RatingForm({ title, start, onDraft, onCancel, onSave }: Props) {
         {percent('story', 'Story, percent')}
         {percent('overall', 'Overall, percent')}
         <AppText variant="small">You can finish the story and still have plenty left.</AppText>
+        <Chips>
+          <Chip
+            role="checkbox"
+            label="Hide how far I am"
+            selected={draft.hidesProgress}
+            onPress={() => change({ hidesProgress: !draft.hidesProgress })}
+          />
+        </Chips>
+        <Field
+          label="Finished on"
+          placeholder={today()}
+          keyboardType="numbers-and-punctuation"
+          value={draft.finishedOn}
+          onChangeText={(finishedOn) => change({ finishedOn })}
+        />
+        {!draft.finishedOn && (
+          <Chips>
+            <Chip
+              role="checkbox"
+              label="Finished today"
+              selected={false}
+              onPress={() => change({ finishedOn: today() })}
+            />
+          </Chips>
+        )}
         <Field
           label="Review"
           autoCorrect

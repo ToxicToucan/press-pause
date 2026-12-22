@@ -1,4 +1,5 @@
 import { createBackupRepository, type BackupRepository } from './backup';
+import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
@@ -19,6 +20,7 @@ export type Journal = {
   sessions: SessionRepository;
   playTime: PlayTimeRepository;
   links: LinkRepository;
+  collections: CollectionRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
@@ -50,6 +52,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     sessions: createSessionRepository(db, tools),
     playTime: createPlayTimeRepository(db, tools),
     links: createLinkRepository(db, tools),
+    collections: createCollectionRepository(db, tools),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

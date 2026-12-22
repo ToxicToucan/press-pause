@@ -94,7 +94,7 @@ export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
   const about = [
     game.favorite && 'Favorite',
     describeGame(game),
-    game.overall !== null && `${game.overall}%`,
+    game.overall !== null && !game.hidesProgress && `${game.overall}%`,
     game.stars !== null && describeStars(game.stars),
   ]
     .filter(Boolean)

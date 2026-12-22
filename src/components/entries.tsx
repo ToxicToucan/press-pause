@@ -17,10 +17,11 @@ import {
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
 import { useJournal } from '@/state/journal-provider';
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { CheckBox } from './check-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
@@ -290,7 +291,7 @@ function Check({ done, label, onPress }: { done: boolean; label: string; onPress
       accessibilityLabel={label}
       onPress={onPress}
       style={styles.checkArea}>
-      <View style={styles.check}>{done && <View style={styles.checked} />}</View>
+      <CheckBox checked={done} />
     </Pressable>
   );
 }
@@ -384,15 +385,6 @@ const makeStyles = ({ colors }: Theme) =>
     row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.line },
     first: { borderTopWidth: 0 },
     checkArea: { width: 40, minHeight: 48, paddingTop: 11 },
-    check: {
-      width: 24,
-      height: 24,
-      padding: 4,
-      borderWidth,
-      borderColor: colors.text,
-      backgroundColor: colors.box,
-    },
-    checked: { flex: 1, backgroundColor: colors.text },
     entry: { flex: 1 },
     words: { minHeight: 48, justifyContent: 'center', paddingVertical: space.sm },
     done: { textDecorationLine: 'line-through' },

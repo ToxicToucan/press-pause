@@ -185,5 +185,12 @@ export const useSampleGame = () => useJournalQuery(sampleGame);
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));
 
+const listCollections = (journal: Journal) => journal.collections.list();
+
+export const useCollections = () => useJournalQuery(listCollections);
+
+export const useCopies = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.games.listCopies(gameId), [gameId]));
+
 export const useLinks = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.links.list(gameId), [gameId]));

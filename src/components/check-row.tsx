@@ -1,0 +1,57 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
+
+import { AppText } from './app-text';
+
+export function CheckBox({ checked }: { checked: boolean }) {
+  const styles = useStyles(makeStyles);
+  return <View style={styles.box}>{checked && <View style={styles.mark} />}</View>;
+}
+
+/** A line in a list where any number can be picked. */
+export function CheckRow({
+  label,
+  checked,
+  onPress,
+}: {
+  label: string;
+  checked: boolean;
+  onPress: () => void;
+}) {
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <CheckBox checked={checked} />
+      <AppText style={styles.label}>{label}</AppText>
+    </Pressable>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    box: {
+      width: 24,
+      height: 24,
+      padding: 4,
+      borderWidth,
+      borderColor: colors.text,
+      backgroundColor: colors.box,
+    },
+    mark: { flex: 1, backgroundColor: colors.text },
+    row: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      paddingVertical: space.xs,
+    },
+    label: { flex: 1 },
+    pressed: { opacity: 0.6 },
+  });

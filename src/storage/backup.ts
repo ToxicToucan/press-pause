@@ -13,6 +13,8 @@ const tables = [
   'games',
   'editions',
   'library_entries',
+  'collections',
+  'collection_games',
   'playthroughs',
   'places',
   'people',
@@ -111,7 +113,9 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   // To-dos can point at discoveries that come later in the file.
   await sql.exec('PRAGMA defer_foreign_keys = ON');
   // A discovery can't be deleted while a to-do still points at it.
-  await sql.exec('UPDATE entries SET source_id = NULL; UPDATE places SET parent_id = NULL;');
+  await sql.exec(
+    'UPDATE entries SET source_id = NULL, parent_id = NULL; UPDATE places SET parent_id = NULL;',
+  );
   for (const table of [...tables].reverse()) await sql.exec(`DELETE FROM ${table}`);
   await sql.exec('DELETE FROM drafts');
   for (const table of tables) {

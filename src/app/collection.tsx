@@ -1,0 +1,109 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { CheckRow } from '@/components/check-row';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
+import { backTo } from '@/components/world-links';
+import type { Collection } from '@/domain/collection';
+import type { Game } from '@/domain/game';
+import { sortGames } from '@/domain/library';
+import { useCollections, useGames, useJournal } from '@/state/journal-provider';
+
+/** Edits a collection, or makes a new one that starts with `game` in it. */
+export default function CollectionScreen() {
+  const { id, game } = useLocalSearchParams<{ id?: string; game?: string }>();
+  const collections = useCollections();
+  const games = useGames();
+  if (!collections || !games) return <Screen />;
+  const collection = collections.find((other) => other.id === id);
+  return (
+    <CollectionForm
+      key={collection?.id}
+      collection={collection}
+      games={sortGames(games, 'title')}
+      start={collection?.gameIds ?? (game ? [game] : [])}
+    />
+  );
+}
+
+type Props = { collection?: Collection; games: Game[]; start: string[] };
+
+function CollectionForm({ collection, games, start }: Props) {
+  const { collections } = useJournal();
+  const offerUndo = useUndo();
+  const [name, setName] = useState(collection?.name ?? '');
+  const [picked, setPicked] = useState(start);
+  const { saving, problem, run, clearProblem } = useSave();
+  const close = () => backTo(() => router.replace('/collections'));
+
+  const save = () =>
+    run(async () => {
+      const id = await collections.save(collection?.id ?? null, { name, gameIds: picked });
+      offerUndo(`Saved ${name.trim()}`, async () => {
+        if (collection) await collections.save(id, collection);
+        else await collections.remove(id);
+      });
+      close();
+    });
+
+  return (
+    <FormScreen title={collection ? 'Edit collection' : 'New collection'} onCancel={close}>
+      <Panel main label="Name">
+        <Field
+          label="Collection name"
+          hideLabel
+          autoFocus={!collection}
+          autoCapitalize="sentences"
+          placeholder="Cozy games, Weekend, With friends"
+          value={name}
+          onChangeText={(text) => {
+            setName(text);
+            clearProblem();
+          }}
+        />
+        <Problem text={problem} />
+        <Button label="Save" disabled={saving || !name.trim()} onPress={save} />
+      </Panel>
+      <Panel label="Games" note={`${picked.length} of ${games.length}`}>
+        {games.length === 0 && <AppText tone="textMuted">Add a game to your library first.</AppText>}
+        <View>
+          {games.map(({ id, title }) => {
+            const isIn = picked.includes(id);
+            return (
+              <CheckRow
+                key={id}
+                label={title}
+                checked={isIn}
+                onPress={() => setPicked(isIn ? picked.filter((other) => other !== id) : [...picked, id])}
+              />
+            );
+          })}
+        </View>
+      </Panel>
+      {collection && (
+        <Button
+          label="Delete collection"
+          kind="quiet"
+          accessibilityHint="Your games stay in the library"
+          disabled={saving}
+          onPress={() =>
+            run(async () => {
+              await collections.remove(collection.id);
+              offerUndo(`Deleted ${collection.name}. Its games are still in your library`, () =>
+                collections.restore(collection.id),
+              );
+              close();
+            })
+          }
+        />
+      )}
+    </FormScreen>
+  );
+}

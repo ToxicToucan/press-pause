@@ -71,6 +71,9 @@ it('restores everything into an empty journal', async () => {
   const empty = await openJournal(openNodeDriver(otherPath()), fakeTools('b'));
   await empty.backup.restore(text);
   expect(await everything(empty, gameId)).toEqual(await everything(journal, gameId));
+  // Again over a journal that already has checklists and reminders in it.
+  await empty.backup.restore(text);
+  expect(await everything(empty, gameId)).toEqual(await everything(journal, gameId));
   expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 14, sessions: 2 });
   await journal.close();
   await empty.close();

@@ -90,6 +90,7 @@ it('counts each filter and hides the empty ones', async () => {
     ['notStarted', 1],
     ['beaten', 0],
     ['favorites', 1],
+    ['unrated', 2],
   ]);
   await journal.close();
 });

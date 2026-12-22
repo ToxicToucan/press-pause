@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
+import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
@@ -15,7 +16,7 @@ import { Screen } from '@/components/screen';
 import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
-import { filterGames } from '@/domain/library';
+import { filterGames, upNext } from '@/domain/library';
 import { useGames, usePinned, useRunningGame } from '@/state/journal-provider';
 import { space } from '@/theme';
 
@@ -48,6 +49,7 @@ export default function HomeScreen() {
   const playing = filterGames(games, 'playing').sort(
     (a, b) => isOn(b) - isOn(a) || b.updatedAt.localeCompare(a.updatedAt),
   );
+  const queue = upNext(games);
   const newest = playing[0] ?? games[0];
   const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
   return (
@@ -99,9 +101,23 @@ export default function HomeScreen() {
           </Panel>
         }
         second={
-          (others.length > 0 || Boolean(pinned?.length)) && (
+          (others.length > 0 || Boolean(pinned?.length) || queue.length > 0) && (
             <>
               {pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />}
+              {queue.length > 0 && (
+                <Panel label="Up next" note={String(queue.length)}>
+                  <View>
+                    {queue.slice(0, 3).map((game) => (
+                      <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
+                    ))}
+                  </View>
+                  <Button
+                    label={queue.length > 3 ? `See all ${queue.length}` : 'Change the order'}
+                    kind="quiet"
+                    onPress={() => router.push('/up-next')}
+                  />
+                </Panel>
+              )}
               {others.length > 0 && (
                 <Panel label="More games" note={String(others.length)}>
                   {others.slice(0, 4).map((game) => (

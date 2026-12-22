@@ -87,6 +87,13 @@ export default function MoreScreen() {
 
       <Panel label="Your journal">
         <Row label="Games saved" value={games ? String(games.length) : ''} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Collections"
+          onPress={() => router.push('/collections')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Collections" value=">" />
+        </Pressable>
         <Row label="Kept" value="On this phone only" />
         {deleted && deleted.length > 0 && (
           <Pressable

@@ -324,6 +324,31 @@ export const migrations: readonly string[] = [
     deleted_at TEXT
   ) STRICT;
   CREATE INDEX reminders_by_entry ON reminders (entry_id);
+
+  CREATE TABLE collections (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE TABLE collection_games (
+    collection_id TEXT NOT NULL REFERENCES collections (id) ON DELETE RESTRICT,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    PRIMARY KEY (collection_id, game_id)
+  ) STRICT;
+  CREATE INDEX collection_games_by_game ON collection_games (game_id);
+
+  -- Lower comes first in Up Next. Null means it isn't in there. Priority is separate.
+  ALTER TABLE library_entries ADD COLUMN queue_position INTEGER;
+  ALTER TABLE library_entries ADD COLUMN priority TEXT;
+  ALTER TABLE library_entries ADD COLUMN wants_replay INTEGER NOT NULL DEFAULT 0 CHECK (wants_replay IN (0, 1));
+  ALTER TABLE library_entries ADD COLUMN hides_progress INTEGER NOT NULL DEFAULT 0 CHECK (hides_progress IN (0, 1));
+  -- A day such as 2026-12-24, as the player's calendar had it.
+  ALTER TABLE library_entries ADD COLUMN finished_on TEXT;
+  ALTER TABLE editions ADD COLUMN format TEXT;
+  ALTER TABLE editions ADD COLUMN store TEXT;
   `,
 ];
 

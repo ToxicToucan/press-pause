@@ -1,8 +1,14 @@
 import {
+  formats,
   genres,
   ownerships,
+  parseCopy,
   parseGameDetails,
   playStates,
+  priorities,
+  type Copy,
+  type CopyDetails,
+  type Format,
   type Game,
   type GameDetails,
   type GameStatus,
@@ -10,6 +16,7 @@ import {
   type Ownership,
   type Playthrough,
   type PlayState,
+  type Priority,
 } from '@/domain/game';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 
@@ -20,17 +27,22 @@ export type RecordTools = {
   newId: () => string;
 };
 
-type GameRow = {
+type CopyRow = {
+  platform: string | null;
+  region: string | null;
+  release_year: number | null;
+  ownership: string | null;
+  format: string | null;
+  store: string | null;
+};
+
+type GameRow = CopyRow & {
   id: string;
   title: string;
   official_title: string | null;
   genre: string | null;
   cover: string | null;
   banner: string | null;
-  platform: string | null;
-  region: string | null;
-  release_year: number | null;
-  ownership: string | null;
   play_state: string;
   wants_to_play: number;
   wants_to_buy: number;
@@ -39,6 +51,12 @@ type GameRow = {
   overall: number | null;
   stars: number | null;
   review: string | null;
+  priority: string | null;
+  wants_replay: number;
+  hides_progress: number;
+  finished_on: string | null;
+  queue_position: number | null;
+  collection_ids: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -50,6 +68,15 @@ type GameRow = {
 const divide = (value: number | null, by: number) => (value === null ? null : value / by);
 const multiply = (value: number | null, by: number) => (value === null ? null : Math.round(value * by));
 
+const toCopy = (row: CopyRow): CopyDetails => ({
+  platform: row.platform,
+  region: row.region,
+  releaseYear: row.release_year,
+  ownership: row.ownership && row.ownership in ownerships ? (row.ownership as Ownership) : null,
+  format: row.format && row.format in formats ? (row.format as Format) : null,
+  store: row.store,
+});
+
 const toGame = (row: GameRow): Game => ({
   id: row.id,
   title: row.title,
@@ -57,10 +84,7 @@ const toGame = (row: GameRow): Game => ({
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
   cover: row.cover,
   banner: row.banner,
-  platform: row.platform,
-  region: row.region,
-  releaseYear: row.release_year,
-  ownership: row.ownership && row.ownership in ownerships ? (row.ownership as Ownership) : null,
+  ...toCopy(row),
   playState: row.play_state in playStates ? (row.play_state as PlayState) : 'notStarted',
   wantsToPlay: row.wants_to_play === 1,
   wantsToBuy: row.wants_to_buy === 1,
@@ -69,6 +93,12 @@ const toGame = (row: GameRow): Game => ({
   overall: divide(row.overall, 10),
   stars: divide(row.stars, 2),
   review: row.review,
+  priority: row.priority && row.priority in priorities ? (row.priority as Priority) : null,
+  wantsReplay: row.wants_replay === 1,
+  hidesProgress: row.hides_progress === 1,
+  finishedOn: row.finished_on,
+  queuePosition: row.queue_position,
+  collectionIds: row.collection_ids?.split(' ') ?? [],
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -87,8 +117,15 @@ const selectGames = `
     games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
+    editions.format, editions.store,
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.stars, entries.review,
+    entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
+    (
+      SELECT group_concat(collection_id, ' ') FROM collection_games
+      JOIN collections ON collections.id = collection_id AND collections.deleted_at IS NULL
+      WHERE collection_games.game_id = games.id
+    ) AS collection_ids,
     entries.extra_minutes
       + coalesce((
           SELECT sum(minutes) FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
@@ -189,6 +226,53 @@ export function createGameRepository(db: Database, tools: RecordTools) {
     );
   }
 
+  async function insertCopy(sql: Sql, gameId: string, copy: CopyDetails): Promise<string> {
+    const id = newId();
+    const at = now().toISOString();
+    await sql.run(
+      `INSERT INTO editions
+         (id, game_id, platform, region, release_year, ownership, format, store, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      gameId,
+      copy.platform,
+      copy.region,
+      copy.releaseYear,
+      copy.ownership,
+      copy.format,
+      copy.store,
+      at,
+      at,
+    );
+    return id;
+  }
+
+  const updateCopy = (sql: Sql, id: string, copy: CopyDetails) =>
+    sql.run(
+      `UPDATE editions SET platform = ?, region = ?, release_year = ?, ownership = ?, format = ?, store = ?,
+         updated_at = ?, version = version + 1
+       WHERE id = ?`,
+      copy.platform,
+      copy.region,
+      copy.releaseYear,
+      copy.ownership,
+      copy.format,
+      copy.store,
+      now().toISOString(),
+      id,
+    );
+
+  const setCopyDeleted = (id: string, deleted: boolean): Promise<void> =>
+    db.transaction(async (sql) => {
+      const at = now().toISOString();
+      await sql.run(
+        'UPDATE editions SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        deleted ? at : null,
+        at,
+        id,
+      );
+    });
+
   return {
     /** Newest first, archived games included. The id breaks ties so the order never shuffles. */
     list: (): Promise<Game[]> =>
@@ -214,19 +298,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
-        await sql.run(
-          `INSERT INTO editions
-             (id, game_id, platform, region, release_year, ownership, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          newId(),
-          id,
-          details.platform,
-          details.region,
-          details.releaseYear,
-          details.ownership,
-          at,
-          at,
-        );
+        await insertCopy(sql, id, details);
         await sql.run(
           'INSERT INTO library_entries (game_id, created_at, updated_at) VALUES (?, ?, ?)',
           id,
@@ -250,17 +322,11 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           at,
           id,
         );
-        await sql.run(
-          `UPDATE editions SET platform = ?, region = ?, release_year = ?, ownership = ?,
-             updated_at = ?, version = version + 1
-           WHERE id = (SELECT ${firstEdition} FROM games WHERE games.id = ?)`,
-          details.platform,
-          details.region,
-          details.releaseYear,
-          details.ownership,
-          at,
+        const first = await sql.first<{ id: string }>(
+          `SELECT ${firstEdition} AS id FROM games WHERE games.id = ?`,
           id,
         );
+        if (first) await updateCopy(sql, first.id, details);
         return mustRead(sql, id);
       });
     },
@@ -282,6 +348,49 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           now().toISOString(),
         );
         await setPictures(sql, id, { [use]: photoCode(pictureId) });
+      }),
+
+    /** Every copy of a game, the one it shows first. */
+    listCopies: (gameId: string): Promise<Copy[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<CopyRow & { id: string }>(
+          'SELECT * FROM editions WHERE game_id = ? AND deleted_at IS NULL ORDER BY created_at, id',
+          gameId,
+        );
+        return rows.map((row) => ({ id: row.id, ...toCopy(row) }));
+      }),
+
+    /** Without an id it adds another copy. */
+    saveCopy: (gameId: string, id: string | null, input: Partial<CopyDetails>): Promise<string> =>
+      db.transaction(async (sql) => {
+        await mustRead(sql, gameId);
+        const copy = parseCopy(input);
+        if (!id) return insertCopy(sql, gameId, copy);
+        await updateCopy(sql, id, copy);
+        return id;
+      }),
+
+    removeCopy: (id: string) => setCopyDeleted(id, true),
+    restoreCopy: (id: string) => setCopyDeleted(id, false),
+
+    /** Adds the game to the end of Up Next, or takes it out. */
+    setQueued: (id: string, queued: boolean): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          `UPDATE library_entries SET queue_position = ${
+            queued ? '(SELECT coalesce(max(queue_position), 0) + 1 FROM library_entries)' : 'NULL'
+          } WHERE game_id = ?`,
+          id,
+        ),
+      ),
+
+    /** Puts Up Next in this order. Games that aren't listed leave it. */
+    saveQueue: (gameIds: string[]): Promise<void> =>
+      db.transaction(async (sql) => {
+        await sql.run('UPDATE library_entries SET queue_position = NULL WHERE queue_position IS NOT NULL');
+        for (const [index, id] of gameIds.entries()) {
+          await sql.run('UPDATE library_entries SET queue_position = ? WHERE game_id = ?', index + 1, id);
+        }
       }),
 
     /** Which game this is in the lookup. */
@@ -308,7 +417,8 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
         await sql.run(
           `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
-             story = ?, overall = ?, stars = ?, review = ?, archived_at = ?, updated_at = ?, version = version + 1
+             story = ?, overall = ?, stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
+             finished_on = ?, archived_at = ?, updated_at = ?, version = version + 1
            WHERE game_id = ?`,
           next.playState,
           Number(next.wantsToPlay),
@@ -318,6 +428,10 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           multiply(next.overall, 10),
           multiply(next.stars, 2),
           next.review,
+          next.priority,
+          Number(next.wantsReplay),
+          Number(next.hidesProgress),
+          next.finishedOn,
           archivedAt,
           at,
           id,

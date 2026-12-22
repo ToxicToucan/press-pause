@@ -2,15 +2,7 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ValidationError } from '@/domain/errors';
-import {
-  genres,
-  ownerships,
-  parseReleaseYear,
-  type Game,
-  type GameDetails,
-  type Genre,
-  type Ownership,
-} from '@/domain/game';
+import { genres, parseReleaseYear, type Game, type GameDetails, type Genre } from '@/domain/game';
 import { likelyDuplicates } from '@/domain/library';
 import { fillIn, type FoundGame } from '@/domain/lookup';
 import { useGames } from '@/state/journal-provider';
@@ -21,6 +13,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Choices } from './choices';
+import { CopyFields, typedCopy } from './copy-fields';
 import { Field } from './field';
 import { describeGame, openGame } from './game-card';
 import { GameLookup } from './game-lookup';
@@ -42,10 +35,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
   const games = useGames();
   const [title, setTitle] = useState(game?.title ?? '');
   const [officialTitle, setOfficialTitle] = useState(game?.officialTitle ?? '');
-  const [platform, setPlatform] = useState(game?.platform ?? '');
-  const [region, setRegion] = useState(game?.region ?? '');
-  const [releaseYear, setReleaseYear] = useState(game?.releaseYear ? String(game.releaseYear) : '');
-  const [ownership, setOwnership] = useState<Ownership | null>(game?.ownership ?? null);
+  const [copy, setCopy] = useState(typedCopy(game));
   const [genre, setGenre] = useState<Genre | null>(game?.genre ?? null);
   const [showMore, setShowMore] = useState(Boolean(game));
   const [found, setFound] = useState<FoundGame | null>(null);
@@ -66,8 +56,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setFound(match);
     setTitle(filled.title);
     setOfficialTitle(filled.officialTitle);
-    setPlatform(filled.platform);
-    setReleaseYear(filled.releaseYear);
+    setCopy({ ...copy, platform: filled.platform, releaseYear: filled.releaseYear });
     setGenre(filled.genre);
     setShowMore(true);
     setProblem(null);
@@ -79,8 +68,8 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setSaving(true);
     setProblem(null);
     try {
-      const year = parseReleaseYear(releaseYear);
-      await onSave({ title, officialTitle, platform, region, releaseYear: year, ownership, genre }, found);
+      const releaseYear = parseReleaseYear(copy.releaseYear);
+      await onSave({ ...copy, title, officialTitle, releaseYear, genre }, found);
     } catch (error) {
       setProblem(
         error instanceof ValidationError
@@ -152,36 +141,19 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
                       key={release.platform}
                       role="radio"
                       label={[release.platform, release.year].filter(Boolean).join(', ')}
-                      selected={platform === release.platform}
-                      onPress={() => {
-                        setPlatform(release.platform);
-                        setReleaseYear(String(release.year ?? found.year ?? ''));
-                      }}
+                      selected={copy.platform === release.platform}
+                      onPress={() =>
+                        setCopy({
+                          ...copy,
+                          platform: release.platform,
+                          releaseYear: String(release.year ?? found.year ?? ''),
+                        })
+                      }
                     />
                   ))}
                 </Chips>
               </View>
             )}
-            <Field
-              label="Platform"
-              placeholder="Switch, PS2, PC"
-              value={platform}
-              onChangeText={change(setPlatform)}
-            />
-            <Field
-              label="Release year"
-              placeholder="2004"
-              keyboardType="number-pad"
-              maxLength={4}
-              value={releaseYear}
-              onChangeText={change(setReleaseYear)}
-            />
-            <Field
-              label="Region"
-              placeholder="Japan, Europe"
-              value={region}
-              onChangeText={change(setRegion)}
-            />
             <Field
               label="Official title, if you call it something else"
               autoCapitalize="words"
@@ -195,7 +167,13 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
               value={genre}
               onChange={setGenre}
             />
-            <Choices label="Your copy" options={ownerships} value={ownership} onChange={setOwnership} />
+            <CopyFields
+              copy={copy}
+              onChange={(part) => {
+                setCopy({ ...copy, ...part });
+                setProblem(null);
+              }}
+            />
           </Panel>
         ) : (
           <Button label="More details" kind="quiet" onPress={() => setShowMore(true)} />

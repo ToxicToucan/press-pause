@@ -10,15 +10,24 @@ import { useGameMenu } from '@/components/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
 import type { Game } from '@/domain/game';
 import {
+  collectionOf,
   filterGames,
   librarySorts,
   sortGames,
   toShelves,
+  upNext,
   usefulFilters,
   type LibraryFilter,
   type LibrarySort,
 } from '@/domain/library';
-import { useCoverGlow, useGames, useJournal, useLibrarySort, useLibraryView } from '@/state/journal-provider';
+import {
+  useCollections,
+  useCoverGlow,
+  useGames,
+  useJournal,
+  useLibrarySort,
+  useLibraryView,
+} from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
@@ -44,6 +53,7 @@ export default function LibraryScreen() {
   const view = useLibraryView();
   const sort = useLibrarySort();
   const glow = useCoverGlow();
+  const collections = useCollections();
   const menu = useGameMenu();
   const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
@@ -52,9 +62,10 @@ export default function LibraryScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>('all');
-  if (!games || !view || !sort || glow === undefined) return <View style={styles.fill} />;
+  if (!games || !view || !sort || glow === undefined || !collections) return <View style={styles.fill} />;
 
-  const shown = sortGames(filterGames(games, filter), sort);
+  const collectionId = collectionOf(filter);
+  const shown = filter === 'upNext' ? upNext(games) : sortGames(filterGames(games, filter), sort);
   const isShared = ({ title }: Game) => games.filter((game) => game.title === title).length > 1;
   const isList = view === 'list';
   const onShelves = !isList && filter === 'all' && sort !== 'title' && shown.length > 0;
@@ -99,13 +110,30 @@ export default function LibraryScreen() {
       )}
       {games.length > 0 && (
         <View style={[styles.width, styles.choices, sides]}>
-          <Dropdown label="Show" options={usefulFilters(games, filter)} value={filter} onChange={setFilter} />
+          <Dropdown
+            label="Show"
+            options={usefulFilters(games, filter, collections)}
+            value={filter}
+            onChange={setFilter}
+          />
           <Dropdown
             label="Sort"
             options={sorts}
             value={sort}
             onChange={(next) => settings.set('librarySort', next)}
           />
+          {filter === 'upNext' && (
+            <Button label="Reorder" kind="quiet" small onPress={() => router.push('/up-next')} />
+          )}
+          {collectionId && (
+            <Button
+              label="Edit"
+              accessibilityLabel="Edit this collection"
+              kind="quiet"
+              small
+              onPress={() => router.push({ pathname: '/collection', params: { id: collectionId } })}
+            />
+          )}
         </View>
       )}
       {onShelves ? (
