@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Press Pause logo: two ribbon bookmarks that form a pause symbol">
-  <rect width="120" height="120" rx="27" fill="#241f33"/>
-  <g fill="#b8aff5">
-    <path d="M35 27h15a4 4 0 0 1 4 4v62L42.500 82 31 93V31a4 4 0 0 1 4-4z"/>
-    <path d="M70 27h15a4 4 0 0 1 4 4v62L77.500 82 66 93V31a4 4 0 0 1 4-4z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Press Pause logo: two pixel-edged ribbon bookmarks that form a pause symbol">
+  <rect width="120" height="120" fill="#322a20"/>
+  <g fill="#f2a93b" shape-rendering="crispEdges">
+    <path d="M33 28h22v64h-4v-4h-4v-4h-6v4h-4v4h-4z"/>
+    <path d="M65 28h22v64h-4v-4h-4v-4h-6v4h-4v4h-4z"/>
   </g>
 </svg>

@@ -1,5 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500");
-:root{--bg:#121016;--card:#1e1b24;--line:#35313d;--ink:#f5efe6;--dim:#aaa3a6;--violet:#b8aff5;--deep:#332d4a;--sage:#91b9a2;--amber:#d8b477}
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=block");
+:root{--bg:#1d1914;--card:#1d1914;--line:#5b4e3d;--ink:#ecdfc6;--dim:#ab9c83;--accent:#f2a93b;--deep:#322a20;--sage:#a9bb68;--open:#ee8163}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:"Schibsted Grotesk",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
-.words{font-family:Newsreader,serif;font-weight:400}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Mono",monospace;overflow:hidden;-webkit-font-smoothing:antialiased}

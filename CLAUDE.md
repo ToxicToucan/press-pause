@@ -24,7 +24,7 @@ There is no app yet. M0-01 adds the real commands here.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
-- Colors and the double-bookmark pause symbol are in the Appearance part of section 3 of the brief. The logo is `docs/images/logo.svg`.
+- The look is slightly retro and programmer-like. Warm terminal is the default theme, with One Dark Pro and Beige desktop (light and dark) as further themes. `docs/design/THEMES.md` has the specs. Do not bring back lavender, large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
 - No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
 
 ## Rules
