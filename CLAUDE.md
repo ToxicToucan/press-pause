@@ -28,6 +28,7 @@ M0, first usable build. M0-01 and M0-02 are built and wait for Mitch's iPhone ch
 - `src/app` screens and routes, `src/components` shared controls, `src/theme` looks and spacing.
 - `src/domain` rules with no React or database in them.
 - `src/storage` SQLite. Every write goes through `Database.transaction`. Add a new migration at the end of the list and never edit one that has shipped.
+- `server` is the small web service that looks games up in IGDB. It has its own packages and `npm run check`. `docs/GAME-LOOKUP.md` has its answer format, limits and setup. The app must work without it.
 - `src/state` connects screens to the journal and refreshes them after each save.
 
 ## Decisions so far
