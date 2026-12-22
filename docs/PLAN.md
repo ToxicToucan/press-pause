@@ -1,6 +1,6 @@
 # Press Pause plan
 
-22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All 69 tasks are still to do.
+22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. M0-01 and M0-02 are built and waiting for the iPhone check. The other 67 tasks are still to do.
 
 ## The goal
 
@@ -32,7 +32,7 @@ After session 4, use it on whatever you are playing. What annoys you decides wha
 
 ## Getting it onto your iPhone
 
-**M0 is planned to be free.** Expo Go is a free App Store app that runs the project straight from your Windows PC, with no Apple account needed.
+**M0 is planned to be free.** Expo Go is a free App Store app that runs the project straight from your Windows PC, with no paid Apple membership needed. It does need a free Expo account, signed in on both the PC and the phone.
 
 - Expo Go on the App Store currently supports SDK 58, and Expo says it [moves to SDK 59 in early January](https://expo.dev/changelog/sdk-59-beta). Start on the version Expo Go supports that day, and expect one small upgrade if M0 crosses that date.
 - Expo Go cannot include our own native code. Siri needs a custom build, and lock-screen listening probably does too.
@@ -69,4 +69,4 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## Next step
 
-M0-01: create the app, open it on the iPhone, and write the real run and test commands into the README and CLAUDE.md.
+Open the first build on the iPhone and run the checks in [TESTING.md](TESTING.md). Then session 2, starting with M0-03.

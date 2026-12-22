@@ -1,0 +1,89 @@
+import { NewerJournalError } from '@/domain/errors';
+
+import type { Database, Sql } from './database';
+
+/**
+ * Position in this list is the schema version, starting at 1.
+ * Never edit or reorder a migration that has been on a phone. Add a new one.
+ */
+export const migrations: readonly string[] = [
+  // 1: games
+  `
+  CREATE TABLE games (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX games_by_created ON games (created_at DESC, id);
+  `,
+
+  // 2: a game can have several editions, and each playthrough belongs to one.
+  // The two-column foreign key stops a playthrough from pointing at another
+  // game's edition. At most one playthrough per game is current.
+  `
+  CREATE TABLE editions (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    UNIQUE (id, game_id)
+  ) STRICT;
+  CREATE INDEX editions_by_game ON editions (game_id, created_at);
+
+  CREATE TABLE playthroughs (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    edition_id TEXT NOT NULL,
+    is_current INTEGER NOT NULL DEFAULT 1 CHECK (is_current IN (0, 1)),
+    started_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (edition_id, game_id) REFERENCES editions (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX playthroughs_by_game ON playthroughs (game_id, created_at);
+  CREATE UNIQUE INDEX one_current_playthrough ON playthroughs (game_id)
+    WHERE is_current = 1 AND deleted_at IS NULL;
+
+  INSERT INTO editions (id, game_id, created_at, updated_at)
+    SELECT lower(hex(randomblob(16))), id, created_at, updated_at FROM games;
+  `,
+];
+
+export const latestSchemaVersion = migrations.length;
+
+async function schemaVersion(sql: Sql): Promise<number> {
+  const row = await sql.first<{ user_version: number }>('PRAGMA user_version');
+  return row?.user_version ?? 0;
+}
+
+/**
+ * Brings the journal up to date. Each step and its version number are saved
+ * together, so an interrupted upgrade resumes from the last finished step.
+ */
+export async function migrate(db: Database, steps: readonly string[] = migrations): Promise<void> {
+  const found = await db.read(schemaVersion);
+  if (found > steps.length) {
+    throw new NewerJournalError(
+      `Journal format ${found} is newer than this app understands (${steps.length}).`,
+    );
+  }
+
+  for (let version = found + 1; version <= steps.length; version++) {
+    await db.transaction(async (sql) => {
+      if ((await schemaVersion(sql)) >= version) return;
+      await sql.exec(steps[version - 1]);
+      const broken = await sql.all('PRAGMA foreign_key_check');
+      if (broken.length > 0) {
+        throw new Error(`Upgrade to journal format ${version} left ${broken.length} broken links.`);
+      }
+      await sql.exec(`PRAGMA user_version = ${version}`);
+    });
+  }
+}

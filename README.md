@@ -6,9 +6,9 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: planning.** There is no app to install yet. The [first build](#m0-first-build) is up next.
+> **Status: first build under way.** You can add games and they stay on the phone. Notes and **Where Was I?** come next. See [how to run it](#run-it-on-your-iphone).
 
-[Planned features](#planned-features) · [Roadmap](#roadmap) · [How it will be built](#how-it-will-be-built) · [Project files](#project-files)
+[Planned features](#planned-features) · [Roadmap](#roadmap) · [Run it on your iPhone](#run-it-on-your-iphone) · [How it is built](#how-it-is-built) · [Project files](#project-files)
 
 ## What it will look like
 
@@ -85,9 +85,35 @@ All optional, and only where the service allows it.
 
 This is the short version. [The plan](docs/PLAN.md) explains the order, and [the brief](docs/BRIEF.md) tracks every task.
 
-## How it will be built
+## Run it on your iPhone
 
-React Native and Expo with TypeScript, storing everything on the phone in SQLite. Setup instructions will go here with the first build.
+It is free. You need a Windows PC and an iPhone on the same Wi-Fi.
+
+**Once**
+
+1. On the PC, install [Node.js 24 LTS](https://nodejs.org).
+2. Make a free account at [expo.dev/signup](https://expo.dev/signup).
+3. On the iPhone, install [Expo Go](https://apps.apple.com/app/expo-go/id982107779), tap the account icon at the top right, and sign in.
+
+**Each time**
+
+1. Double-click `start-windows.cmd` in this folder. The first run takes a few minutes and asks you to sign in to the same Expo account. If Windows asks about network access, allow private networks.
+2. Point the iPhone camera at the QR code and tap the link.
+
+Keep the PC window open while you use the app. There is no backup yet, and deleting Expo Go deletes the journal. [Testing](docs/TESTING.md) explains what works without a connection.
+
+**If the phone can't connect,** check that both are on the same Wi-Fi and that any VPN is off.
+
+## How it is built
+
+React Native and Expo SDK 58 with TypeScript, storing everything on the phone in SQLite.
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Installs everything |
+| `npm start` | Serves the app to Expo Go |
+| `npm run check` | Type check, linter and tests |
+| `npm run web` | Quick browser preview |
 
 ## Project files
 
@@ -95,6 +121,7 @@ React Native and Expo with TypeScript, storing everything on the phone in SQLite
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | Build order, launch scope and known risks |
 | [docs/BRIEF.md](docs/BRIEF.md) | The full product brief and the status of every task |
+| [docs/TESTING.md](docs/TESTING.md) | What to check on the iPhone, and what offline means in Expo Go |
 | [docs/research](docs/research) | What similar apps do, and the research leads behind it |
 | [tools/tracker.html](tools/tracker.html) | Progress tracker. Download it and open it in a browser |
 | [docs/images](docs/images) | Logo and README images, with their sources |

@@ -1,0 +1,107 @@
+import { randomUUID } from 'expo-crypto';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
+
+import { openExpoDriver } from '@/storage/expo-driver';
+import { openJournal, type Journal } from '@/storage/journal';
+
+const JournalContext = createContext<Journal | null>(null);
+
+const openOnDevice = async () =>
+  openJournal(await openExpoDriver(), { now: () => new Date(), newId: randomUUID });
+
+type Props = PropsWithChildren<{
+  open?: () => Promise<Journal>;
+  renderError: (error: Error, retry: () => void) => ReactNode;
+  onSettled?: () => void;
+}>;
+
+export function JournalProvider({ children, open = openOnDevice, renderError, onSettled }: Props) {
+  const [attempt, setAttempt] = useState(0);
+  const [journal, setJournal] = useState<Journal | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    let abandoned = false;
+    let opened: Journal | null = null;
+    open()
+      .then((result) => {
+        if (abandoned) return result.close();
+        opened = result;
+        setJournal(result);
+      })
+      .catch((reason: unknown) => {
+        if (!abandoned) setError(reason instanceof Error ? reason : new Error(String(reason)));
+      })
+      .finally(() => {
+        if (!abandoned) onSettled?.();
+      });
+    return () => {
+      abandoned = true;
+      void opened?.close();
+    };
+  }, [attempt, open, onSettled]);
+
+  if (error) {
+    return renderError(error, () => {
+      setError(null);
+      setAttempt((count) => count + 1);
+    });
+  }
+  // The splash screen is still up at this point.
+  if (!journal) return null;
+  return <JournalContext value={journal}>{children}</JournalContext>;
+}
+
+export function useJournal(): Journal {
+  const journal = use(JournalContext);
+  if (!journal) throw new Error('useJournal needs a JournalProvider above it.');
+  return journal;
+}
+
+/**
+ * Runs a query and runs it again after every save. `undefined` means loading.
+ * A failed read is thrown to the nearest error screen. Memoize `query`.
+ */
+function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefined {
+  const journal = useJournal();
+  const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown }>();
+
+  useEffect(() => {
+    let latest = 0;
+    let stopped = false;
+    const refresh = () => {
+      const request = ++latest;
+      const isCurrent = () => !stopped && request === latest;
+      query(journal).then(
+        (value) => isCurrent() && setState({ query, value }),
+        (error: unknown) => isCurrent() && setState({ query, error }),
+      );
+    };
+    refresh();
+    const unsubscribe = journal.onChange(refresh);
+    return () => {
+      stopped = true;
+      unsubscribe();
+    };
+  }, [journal, query]);
+
+  // Ignore a result that belongs to the previous game.
+  if (state?.query !== query) return undefined;
+  if (state.error) throw state.error;
+  return state.value;
+}
+
+const listGames = (journal: Journal) => journal.games.list();
+
+export const useGames = () => useJournalQuery(listGames);
+
+export const useGame = (id: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));

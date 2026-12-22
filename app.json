@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Press Pause",
+    "slug": "game-journal",
+    "scheme": "gamejournal",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#121016",
+    "ios": {
+      "supportsTablet": true
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#121016",
+          "image": "./assets/images/splash.png",
+          "imageWidth": 96
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "tagline": "Pick up where you left off."
+    }
+  }
+}
