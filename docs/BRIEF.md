@@ -1,6 +1,6 @@
 # Press Pause – Game Journal
 
-**Claude handoff • Version 2.3 • 22 December 2026**  
+**Claude handoff • Version 2.4 • 22 December 2026**  
 **Subtitle** — Video Game Tracker & Backlog  
 **Home screen** — Press Pause  
 **Tagline** — Pick up where you left off.
@@ -114,7 +114,7 @@ Three people should feel immediately at home.
 
 **Navigation.** Proposed phone tabs are Home, Library, Capture, Discoveries and More. The game header opens a drawer with Overview, Objectives, Discoveries, Journal, Characters, Connections, Items, Locations, Maps, Lore, Achievements, Resources, Reviews and Statistics as they become available. Hide unfinished destinations. On larger screens use a collapsible sidebar. No duplicate databases for different views.
 
-**Appearance.** Start with midnight charcoal surfaces (#121016), warm ivory text (#F5EFE6), lavender accents (#B8AFF5), sage completion marks (#91B9A2), soft amber for unresolved discoveries (#D8B477) and strong cover art. The symbol is a pause sign made of two ribbon bookmarks. Match the owner’s concept image once it is in the repo. Preserve the art aspect ratio. Give missing covers an attractive typographic fallback. Include numerals with progress bars and text labels with status colors. Support larger text and reduced motion. Offer list view for dense libraries. Later consider OLED black, cover-derived accents and themed boards, subject to contrast checks. Keep names, illustrations and sample assets original or authorized.
+**Appearance.** The look is slightly retro and programmer-like. There is one layout, called Desktop: windows with title bars, 2 point borders, square corners, solid offset shadows, Departure Mono for headings and controls, and IBM Plex Sans for notes. A theme changes the colors, and one also bevels the edges. Sixteen themes ship: Beige, Brown, One Dark Pro, nine popular editor themes and four old computer looks with names of our own. By default the app is Beige in light mode and Brown in dark mode. [THEMES.md](design/THEMES.md) has the sizes, licenses and rules, and [themes.json](design/themes.json) has every color. Avoid large rounded buttons and smooth gradient art. The symbol is a pause sign made of two pixel-edged ribbon bookmarks. Preserve the art aspect ratio. Give missing covers a dithered pixel scene with the title underneath. Include numerals with progress bars and text labels with status colors. Support larger text and reduced motion. Offer list view for dense libraries. Later consider OLED black, cover-derived accents and themed boards, subject to contrast checks. Keep names, illustrations and sample assets original or authorized.
 
 **Onboarding.** Open directly to “Add a game” with optional sample and Skip. Explain Simple and Advanced in a small selector that can be ignored. Never require the user to choose a persona, enter a key, import a library, enable notifications or sign up. Offer contextual tips once, allow permanent dismissal, and request each permission at the action that needs it. An empty game has a single clear next action.
 
@@ -315,7 +315,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
 
 - [ ] **M1-20 · Simple, Advanced and sidebar preferences**
   - **Needs** — M0-05, M1-13, M1-17
-  - **Build** — Switch global and per-game visibility. Allow hide, reorder and pin. Keep short entry forms with More options and keyboard-safe saving.
+  - **Build** — Switch global and per-game visibility. Allow hide, reorder and pin. Keep short entry forms with More options and keyboard-safe saving. Include a theme choice covering the themes in docs/design/themes.json.
   - **Verify** — Hide Characters, complete a linked task from Overview, show Characters again and verify the same status. Nothing is destroyed or duplicated.
   - **Evidence** — Pending
 
@@ -869,3 +869,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Brief v2.2 | The owner accepted the smaller launch. Added M1-69. Moved M2-27, M2-28 and M2-30 to after launch and removed them from the needs of M2-31 and M2-33. | Begin M0-01. |
 | 2026-12-22 | Brief v2.3 | The owner set the provisional App Store title and subtitle and the visual direction. Competitor research added in docs/research. Tasks and scope unchanged. | Continue M0. |
 | 2026-12-22 | First app build, schema 3 | M0-01 and M0-02 built on Expo SDK 58 and ready for the iPhone check. Database writes go through one queue, because Expo’s own async transaction can include unrelated writes. One Desktop layout with sixteen themes, picked in More. Added M2-70 because the owner wants iPhone Duo support. | Run the iPhone checks in docs/TESTING.md, then M0-03. |
+| 2026-12-22 | Brief v2.4 | The owner replaced the lavender look with one retro Desktop layout with color themes, and asked for popular editor themes and old computer looks. Sixteen themes are specified in docs/design. The theme choice is in M1-20. Task list unchanged. | Apply the themes in the app. |
