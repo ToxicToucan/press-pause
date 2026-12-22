@@ -1,9 +1,11 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { getImageAsync } from 'expo-clipboard';
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
+import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 
 import { ValidationError } from '@/domain/errors';
-import { cropOf, photoIdOf, type Crop, type Photo } from '@/domain/picture';
+import { cropOf, photoIdOf, type Crop, type Photo, type Size } from '@/domain/picture';
 
 import { useJournal } from './journal-provider';
 
@@ -61,7 +63,29 @@ export async function pickPhoto(from: 'library' | 'camera'): Promise<Photo | nul
   });
   if (picked.canceled) return null;
 
-  const { uri, width, height } = picked.assets[0];
+  return shrink(picked.assets[0]);
+}
+
+/**
+ * Opens an ordinary image search in a browser over the app. The app itself reads
+ * nothing from it: the player copies a picture there and pastes it here.
+ */
+export async function searchForPicture(words: string): Promise<void> {
+  await openBrowserAsync(`https://www.google.com/search?udm=2&q=${encodeURIComponent(words)}`);
+}
+
+/** The picture the player copied. */
+export async function pastePhoto(): Promise<Photo> {
+  const copied = await getImageAsync({ format: 'jpeg', jpegQuality: 0.95 });
+  if (!copied) {
+    throw new ValidationError(
+      'There is no picture to paste. Hold a picture on a web page and tap Copy first.',
+    );
+  }
+  return shrink({ uri: copied.data, ...copied.size });
+}
+
+async function shrink({ uri, width, height }: Size & { uri: string }): Promise<Photo> {
   const context = ImageManipulator.manipulate(uri);
   if (Math.max(width, height) > longestSide) {
     context.resize(width > height ? { width: longestSide } : { height: longestSide });
