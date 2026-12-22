@@ -1,19 +1,19 @@
 name: iPhone build
 
 # macOS runners use up the free monthly allowance quickly, so nothing here runs
-# on an ordinary push. Start it from the Actions tab, or add one of these labels
-# to a pull request: build-ipa, publish-ipa, simulator-check.
+# on an ordinary push. Pick a task in the Actions tab, or add a label with the
+# same name to a pull request:
+#   build-ipa        builds the unsigned IPA on a Mac
+#   publish-ipa      puts the newest IPA from this branch on the Releases page, no Mac needed
+#   simulator-check  starts the app in the iPhone and iPhone Duo simulators
 on:
   workflow_dispatch:
     inputs:
-      publish:
-        description: Add the IPA to a GitHub release
-        type: boolean
-        default: true
-      simulator:
-        description: Also start the app in the iPhone and iPhone Duo simulators
-        type: boolean
-        default: false
+      task:
+        description: What to do
+        type: choice
+        options: [build-ipa, publish-ipa, simulator-check]
+        default: build-ipa
   pull_request:
     types: [labeled]
 
@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: iphone-build-${{ github.ref }}-${{ github.event.label.name }}
+  group: iphone-build-${{ github.ref }}-${{ inputs.task || github.event.label.name }}
   cancel-in-progress: true
 
 env:
@@ -30,11 +30,9 @@ env:
 
 jobs:
   ipa:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["build-ipa", "publish-ipa"]'), github.event.label.name)
+    if: inputs.task == 'build-ipa' || github.event.label.name == 'build-ipa'
     runs-on: xcode-27
     timeout-minutes: 45
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -60,7 +58,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
             build | xcbeautify --renderer github-actions
       - name: Package and check the IPA
-        id: package
         run: |
           app=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
           mkdir Payload && cp -R "$app" Payload/
@@ -72,30 +69,46 @@ jobs:
           build=$(read_plist CFBundleVersion)
           ipa="PressPause-$version-$build-unsigned.ipa"
           zip -qry "$ipa" Payload
-          echo "ipa=$ipa" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
           facts="id $(read_plist CFBundleIdentifier), version $version ($build), needs iOS $(read_plist MinimumOSVersion), SDK $(read_plist DTSDKName), $(du -h "$ipa" | cut -f1), sha256 $(shasum -a 256 "$ipa" | cut -d' ' -f1)"
           echo "::notice title=IPA::$facts"
       - uses: actions/upload-artifact@v6
         with:
           name: ipa
-          path: ${{ steps.package.outputs.ipa }}
+          path: PressPause-*-unsigned.ipa
           retention-days: 14
-      - name: Publish the release
-        if: inputs.publish || github.event.label.name == 'publish-ipa'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.package.outputs.version }}-build.${{ steps.package.outputs.build }}
-          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  publish:
+    if: inputs.task == 'publish-ipa' || github.event.label.name == 'publish-ipa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - name: Publish the newest IPA from this branch
         run: |
-          gh release create "$TAG" '${{ steps.package.outputs.ipa }}' \
-            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
-            --title 'Test build ${{ steps.package.outputs.version }} (${{ steps.package.outputs.build }})' \
-            --notes 'Unsigned test build. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, and there is no backup yet.'
+          read -r run commit < <(gh api "repos/$GH_REPO/actions/artifacts?name=ipa&per_page=100" |
+            jq -r --arg branch "$BRANCH" '[.artifacts[] | select(.workflow_run.head_branch == $branch and (.expired | not))]
+              | max_by(.created_at) | "\(.workflow_run.id) \(.workflow_run.head_sha)"')
+          gh run download "$run" --name ipa --dir ipa
+          file=$(basename ipa/PressPause-*-unsigned.ipa)
+          name=${file#PressPause-}
+          name=${name%-unsigned.ipa}
+          version=${name%-*}
+          build=${name##*-}
+          # The tag goes on the default branch. GitHub refuses to let a workflow tag a
+          # commit that changes workflow files, so the notes name the commit instead.
+          gh release create "v$version-build.$build" "ipa/$file" --prerelease \
+            --title "Test build $version ($build)" \
+            --notes "Unsigned test build from commit $commit. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, and there is no backup yet."
+          echo "::notice title=Release::$(gh release view "v$version-build.$build" --json url -q .url)"
 
   simulator:
-    if: inputs.simulator || github.event.label.name == 'simulator-check'
+    if: inputs.task == 'simulator-check' || github.event.label.name == 'simulator-check'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
