@@ -6,7 +6,7 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: the first build is being tested.** You can add games and they stay on the phone. Notes and **Where Was I?** come next. The app code is in [PR 1](https://github.com/ToxicToucan/press-pause/pull/1) and moves here once it has run on a real iPhone.
+> **Status: the first build is being tested.** You can add games and they stay on the phone. Notes and **Where Was I?** come next. The [first test build](https://github.com/ToxicToucan/press-pause/releases/tag/v0.1.0-build.2) is an unsigned IPA for sideloading, and it hasn't run on a real iPhone yet. The app code is in [PR 1](https://github.com/ToxicToucan/press-pause/pull/1) and moves here once it has run on a real iPhone.
 
 [The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
 
