@@ -175,10 +175,14 @@ export function coverArt(scene: CoverScene): CoverArt {
 }
 
 /** The same game always gets the same scene, on any phone and in any theme. */
-export function sceneFor(gameId: string): CoverScene {
+export function coverFor(gameId: string): { scene: CoverScene; colors: CoverScene; mirrored: boolean } {
   let hash = 2166136261;
   for (let i = 0; i < gameId.length; i++) {
     hash = Math.imul(hash ^ gameId.charCodeAt(i), 16777619) >>> 0;
   }
-  return coverScenes[(hash >>> 8) % coverScenes.length];
+  return {
+    scene: coverScenes[(hash >>> 8) % coverScenes.length],
+    colors: coverScenes[(hash >>> 16) % coverScenes.length],
+    mirrored: (hash >>> 24) % 2 === 1,
+  };
 }

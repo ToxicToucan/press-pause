@@ -1,12 +1,14 @@
-import { coverArt, coverScenes, sceneFor } from '@/components/cover-art';
+import { coverArt, coverScenes, coverFor } from '@/components/cover-art';
 import { describeDay } from '@/domain/dates';
 import { resolveTheme, themes, toThemeChoice } from '@/theme';
-import { layoutFor } from '@/theme/layout';
+import { layoutFor, type Layout } from '@/theme/layout';
+import { rowGap, shelfFor } from '@/theme/shelf';
 
-it('gives a game the same cover every time and uses every scene', () => {
+it('gives a game the same cover every time and rarely repeats one', () => {
   const ids = Array.from({ length: 60 }, (_, index) => `game-${index}`);
-  expect(ids.map(sceneFor)).toEqual(ids.map(sceneFor));
-  expect(new Set(ids.map(sceneFor)).size).toBe(coverScenes.length);
+  const covers = ids.map((id) => JSON.stringify(coverFor(id)));
+  expect(ids.map((id) => JSON.stringify(coverFor(id)))).toEqual(covers);
+  expect(new Set(covers).size).toBeGreaterThan(20);
   for (const scene of coverScenes) expect(coverArt(scene).layers.length).toBeGreaterThan(1);
 });
 
@@ -19,20 +21,49 @@ it('counts calendar days, not hours', () => {
 });
 
 describe('layout', () => {
-  it.each([
-    ['iPhone upright', 393, 852, { rail: false, twoPane: false, columns: 2 }],
-    ['iPhone Duo folded', 466, 678, { rail: false, twoPane: false, columns: 2 }],
-    ['iPhone Duo open, upright', 669, 951, { rail: false, twoPane: true, columns: 3 }],
-    ['iPhone Duo open, sideways', 951, 669, { rail: true, twoPane: true, columns: 4 }],
-    ['iPhone sideways', 852, 393, { rail: true, twoPane: true, columns: 3 }],
-  ])('%s', (_, width, height, expected) => {
-    expect(layoutFor({ width, height })).toMatchObject(expected);
+  const none = { left: 0, right: 0 };
+  const strip = { left: 0, right: 84 };
+  const notches = { left: 59, right: 59 };
+  it.each<[string, number, number, typeof none, 'right' | null, Partial<Layout>]>([
+    ['iPhone upright', 393, 852, none, null, { rail: null, twoPane: false, columns: 2 }],
+    ['iPhone sideways', 852, 393, notches, null, { rail: 'left', twoPane: true, columns: 3 }],
+    ['iPhone Duo closed', 466, 678, strip, 'right', { rail: 'right', twoPane: false, columns: 2 }],
+    ['iPhone Duo open, upright', 669, 951, none, null, { rail: null, twoPane: true, columns: 3 }],
+    ['iPad-sized window', 951, 669, none, null, { rail: 'left', twoPane: true, columns: 4 }],
+    ['iPhone Duo open, sideways', 951, 669, strip, 'right', { rail: 'right', twoPane: true, columns: 4 }],
+  ])('%s', (_, width, height, insets, clockStrip, expected) => {
+    expect(layoutFor({ width, height }, insets, clockStrip)).toMatchObject(expected);
+  });
+});
+
+describe('library covers', () => {
+  // Content width and the height left under the heading.
+  const closed = { width: 342, height: 540, columns: 2 };
+  const sideways = { width: 827, height: 530, columns: 4 };
+  const shelf = (room: typeof closed, count: number, fontScale = 1) =>
+    shelfFor({ ...room, titles: Array(count).fill('Lantern Hollow'), fontScale });
+  const pageHeight = (room: typeof closed, count: number, fontScale = 1) => {
+    const { columns, coverWidth, compact, titleLines } = shelf(room, count, fontScale);
+    const caption = 8 + fontScale * (compact ? 19 : 22 * titleLines + 19);
+    return Math.ceil(count / columns) * ((coverWidth * 75) / 56 + caption + rowGap) - rowGap;
+  };
+
+  it.each([1, 2, 4, 6, 9])('fits %i games on a closed iPhone Duo', (count) => {
+    expect(pageHeight(closed, count)).toBeLessThanOrEqual(closed.height);
   });
 
-  it('leaves room for the status column on the side of an open Duo', () => {
-    const plain = layoutFor({ width: 951, height: 669 });
-    const inset = layoutFor({ width: 951, height: 669 }, { left: 0, right: 84 });
-    expect(plain.contentWidth - inset.contentWidth).toBe(84);
+  it.each([4, 8, 14])('fits %i games on an open one held sideways', (count) => {
+    expect(pageHeight(sideways, count)).toBeLessThanOrEqual(sideways.height);
+  });
+
+  it('fits a few games with larger text', () => {
+    expect(pageHeight(closed, 4, 1.5)).toBeLessThanOrEqual(closed.height);
+  });
+
+  it('stops shrinking and scrolls when there are too many', () => {
+    const many = shelf(closed, 60);
+    expect(many.coverWidth).toBeGreaterThanOrEqual(88);
+    expect(shelf(closed, 200)).toEqual(many);
   });
 });
 

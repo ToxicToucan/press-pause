@@ -9,13 +9,11 @@ import {
   ThemeProvider,
   type ErrorBoundaryProps,
 } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 
 import { ErrorScreen } from '@/components/error-screen';
-import { Tour, touring } from '@/debug/tour';
 import { NewerJournalError } from '@/domain/errors';
 import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
 import { resolveTheme, ThemeContext } from '@/theme';
@@ -78,14 +76,18 @@ function Navigation() {
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style={theme.statusBar} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+            // The navigator owns this on iPhone, so a StatusBar component is ignored.
+            statusBarStyle: theme.statusBar,
+          }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="game/[id]" />
           <Stack.Screen name="colors" />
           <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
         </Stack>
-        {touring && <Tour />}
       </ThemeProvider>
     </ThemeContext>
   );

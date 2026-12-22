@@ -10,7 +10,15 @@ import { Cover } from './cover';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
 
-export function GameCard({ game }: { game: Game }) {
+export function GameCard({
+  game,
+  compact,
+  titleLines,
+}: {
+  game: Game;
+  compact: boolean;
+  titleLines: number;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -20,10 +28,14 @@ export function GameCard({ game }: { game: Game }) {
       style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
       <Cover gameId={game.id} />
       <View>
-        <AppText bold numberOfLines={3}>
+        <AppText variant={compact ? 'small' : 'body'} tone="text" bold numberOfLines={titleLines}>
           {game.title}
         </AppText>
-        <AppText variant="small">Added {describeDay(game.createdAt).toLowerCase()}</AppText>
+        {!compact && (
+          <AppText variant="small" numberOfLines={1}>
+            Added {describeDay(game.createdAt).toLowerCase()}
+          </AppText>
+        )}
       </View>
     </Pressable>
   );

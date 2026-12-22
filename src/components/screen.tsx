@@ -1,15 +1,13 @@
 import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { space, useStyles, type Theme } from '@/theme';
-import { maxContentWidth, maxReadingWidth, useLayout } from '@/theme/layout';
+import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
 /** `wide` lets the content use the whole screen on an open iPhone Duo or iPad. */
 export function Screen({ children, wide }: PropsWithChildren<{ wide?: boolean }>) {
-  const insets = useSafeAreaInsets();
+  const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
-  const { rail } = useLayout();
   return (
     <ScrollView
       style={styles.fill}
@@ -19,8 +17,7 @@ export function Screen({ children, wide }: PropsWithChildren<{ wide?: boolean }>
           maxWidth: wide ? maxContentWidth : maxReadingWidth,
           paddingTop: insets.top + space.md,
           paddingBottom: insets.bottom + space.lg,
-          // The side tabs already cover the left inset.
-          paddingLeft: space.lg + (rail ? 0 : insets.left),
+          paddingLeft: space.lg + insets.left,
           paddingRight: space.lg + insets.right,
         },
       ]}

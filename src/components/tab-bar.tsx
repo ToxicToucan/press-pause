@@ -12,22 +12,30 @@ type Props = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 /** Text only, with the current tab shown in reverse. Moves to the side on wide screens. */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: Props) {
   const styles = useStyles(makeStyles);
-  const { rail } = useLayout();
+  const { rail, inClockStrip } = useLayout();
   return (
     <View
       accessibilityRole="tablist"
       style={[
         styles.bar,
-        rail
+        inClockStrip
           ? [
-              styles.rail,
-              {
-                width: railWidth + insets.left,
-                paddingLeft: insets.left + space.sm,
-                paddingTop: insets.top + space.md,
-              },
+              styles.strip,
+              rail === 'left'
+                ? { width: insets.left, borderRightWidth: borderWidth }
+                : { width: insets.right, borderLeftWidth: borderWidth },
+              { paddingBottom: insets.bottom + space.lg },
             ]
-          : [styles.bottom, { paddingBottom: Math.max(insets.bottom, space.sm) }],
+          : rail
+            ? [
+                styles.rail,
+                {
+                  width: railWidth + insets.left,
+                  paddingLeft: insets.left + space.sm,
+                  paddingTop: insets.top + space.md,
+                },
+              ]
+            : [styles.bottom, { paddingBottom: Math.max(insets.bottom, space.sm) }],
       ]}>
       {state.routes.map((route, index) => {
         const selected = state.index === index;
@@ -43,11 +51,11 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: P
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!selected && !event.defaultPrevented) navigateToTab(route.key);
             }}
-            style={[styles.tab, selected && styles.selected]}>
+            style={[styles.tab, inClockStrip && styles.stripTab, selected && styles.selected]}>
             <AppText
               variant="control"
-              tone={selected ? 'onSelected' : 'onTabBar'}
-              maxFontSizeMultiplier={1.4}
+              tone={selected ? 'onSelected' : inClockStrip ? 'onBackground' : 'onTabBar'}
+              maxFontSizeMultiplier={inClockStrip ? 1 : 1.4}
               numberOfLines={1}>
               {title}
             </AppText>
@@ -69,6 +77,10 @@ const makeStyles = ({ colors, bevel }: Theme) =>
       borderTopWidth: borderWidth,
     },
     rail: { gap: space.sm, paddingRight: space.sm, borderRightWidth: borderWidth },
+    // Sits low, because the clock and battery take the top of this strip. It keeps
+    // the background color, which is the one they are readable on.
+    strip: { backgroundColor: colors.background, gap: space.sm, justifyContent: 'flex-end' },
+    stripTab: { alignItems: 'center', paddingHorizontal: 0 },
     tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
     selected: { backgroundColor: colors.selected },
   });
