@@ -47,9 +47,9 @@ export default function PictureScreen() {
           <View style={styles.pair}>
             <Button
               small
-              label="Choose a photo"
+              label="Photos"
               kind={use === 'cover' ? 'primary' : 'quiet'}
-              accessibilityLabel={`Choose a photo for the ${use}`}
+              accessibilityLabel={`Photos for the ${use}`}
               disabled={saving}
               onPress={() => save(() => pickPhoto('library'))}
             />
@@ -57,9 +57,9 @@ export default function PictureScreen() {
           <View style={styles.pair}>
             <Button
               small
-              label="Take a photo"
+              label="Camera"
               kind="quiet"
-              accessibilityLabel={`Take a photo for the ${use}`}
+              accessibilityLabel={`Camera for the ${use}`}
               disabled={saving}
               onPress={() => save(() => pickPhoto('camera'))}
             />
@@ -67,9 +67,9 @@ export default function PictureScreen() {
           <View style={styles.pair}>
             <Button
               small
-              label="Search the web"
+              label="Search web"
               kind="quiet"
-              accessibilityLabel={`Search the web for a ${use}`}
+              accessibilityLabel={`Search web for a ${use}`}
               disabled={saving}
               onPress={() =>
                 run(() => searchForPicture(`${game.title} ${use === 'cover' ? 'cover' : 'wallpaper'}`))
@@ -79,9 +79,9 @@ export default function PictureScreen() {
           <View style={styles.pair}>
             <Button
               small
-              label="Paste a picture"
+              label="Paste"
               kind="quiet"
-              accessibilityLabel={`Paste a picture for the ${use}`}
+              accessibilityLabel={`Paste for the ${use}`}
               disabled={saving}
               onPress={() => save(pastePhoto)}
             />
@@ -111,8 +111,8 @@ export default function PictureScreen() {
       <Panel main label="Cover">
         {photoButtons('cover')}
         <AppText variant="small">
-          Searching opens Google with the game&apos;s title. Hold a picture there, tap Copy, come back and
-          paste it.
+          &quot;Search web&quot; opens Google with the game&apos;s title. Hold a picture there, tap Copy, come
+          back and tap Paste.
         </AppText>
       </Panel>
       <Panel label="Banner">

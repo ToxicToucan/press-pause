@@ -97,7 +97,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 3. Tap Pause, then "Add a note". The time is filled in under "More about this session". Save. The total stays the same.
 4. Tap the time and put your real hours in Total.
 5. Start another game. The first one pauses.
-6. Tap the cover in Details, then "Choose a photo". Drag and pinch it, then Save. Undo brings the old picture back.
-7. Do the same with "Take a photo". Say no to the camera once: the app says where to turn it on.
-8. Under Banner, tap "Move and zoom", then try Narrow, Wide and Widest.
-9. Save a backup, restore it. Your photos are still there.
+6. Tap the cover in Details, then "Photos". Drag and pinch it, then Save. Undo brings the old picture back.
+7. Do the same with "Camera". Say no to the camera once: the app says where to turn it on.
+8. Tap "Search web". Hold a picture, tap Copy, tap Done, then "Paste".
+9. Under Banner, tap "Move and zoom", then try Narrow, Wide and Widest.
+10. Save a backup, restore it. Your photos are still there.

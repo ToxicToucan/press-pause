@@ -46,7 +46,7 @@ M1, essentials. All of M0, basic backup (M1-69), places, characters, counters, t
 - Percentages are stored in tenths and stars in halves, both on `library_entries`. Empty means unknown, never 0.
 - `tests/journey.test.tsx` runs the whole journey through the real screens. Extend it when a feature joins that journey.
 - The timer saves start and end times in `plays` and never runs in the background. A stopping point that claims a session holds its minutes from then on. See `src/domain/play-time.ts`.
-- Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/picture.ts`.
+- Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/picture.ts`. Never fetch search results in the app: "Search web" opens a browser, and the player copies and pastes.
 - `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Never remove rows.
