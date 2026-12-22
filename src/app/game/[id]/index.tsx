@@ -20,6 +20,7 @@ import { openPeople, openPlaces } from '@/components/world-links';
 import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
 import { useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
+import { useLayout } from '@/theme/layout';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
@@ -33,6 +34,7 @@ export default function GameScreen() {
   const places = usePlaces(id);
   const people = usePeople(id);
   const offerUndo = useUndo();
+  const { twoPane } = useLayout();
   const { statusBar } = useTheme();
   const clock = useBannerClock();
   const [pastBanner, setPastBanner] = useState(false);
@@ -95,10 +97,10 @@ export default function GameScreen() {
           <>
             <View style={styles.actions}>
               <View style={styles.action}>
-                <Button label="Where was I?" onPress={() => openRecap(id)} />
+                <Button label="Where was I?" small={twoPane} onPress={() => openRecap(id)} />
               </View>
               <View style={styles.action}>
-                <Button label="I'm stopping" kind="quiet" onPress={() => writeStop(id)} />
+                <Button label="I'm stopping" kind="quiet" small={twoPane} onPress={() => writeStop(id)} />
               </View>
             </View>
             <EntryList game={game} />

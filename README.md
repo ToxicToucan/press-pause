@@ -6,17 +6,17 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: the first build is being tested.** You can add games, sort your backlog write notes, to-dos and discoveries, and open **Where Was I?** to see where you stopped, all kept on the phone. You can save everything to a backup file and restore it. See [how to run it](#run-it-on-your-iphone).
+> **Status: the first build is being tested.** You can sort your backlog, write notes, to-dos and discoveries, keep track of places, characters and counts, time how long you play, and open **Where Was I?** to see where you stopped. It all stays on the phone. You can save everything to a backup file and restore it. See [how to run it](#run-it-on-your-iphone).
 
 [The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Run it](#run-it-on-your-iphone) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
 
 ## The app so far
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows four made-up games with pixel art covers. A game page lists a to-do, a discovery and a note. Where was I? shows where the player stopped and what comes next.">
+  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows four made-up games with pixel art covers. A game page has a banner of its cover with a running play timer, then a to-do, a discovery and a note. Where was I? shows where the player stopped and what comes next.">
 </p>
 
-These are real screens, captured in a browser at iPhone size. The games are made up. Games without box art get a pixel art scene.
+These are real screens, captured in a browser at iPhone size. The games are made up. Use your own photo as a cover, or one of 52 pixel art scenes.
 
 ## Where it is going
 
