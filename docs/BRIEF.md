@@ -9,7 +9,7 @@
 
 **Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71) and a game banner (M1-72). There are now **72 tasks**, including **37 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). There are now **74 tasks**, including **39 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -179,7 +179,7 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 | Phase | Tasks | What to demonstrate |
 |---|---:|---|
 | M0 | 10 | Add, quit, reopen, remember. No network. |
-| M1 | 18 | Complete the Spider Faces workflow and restore a backup. |
+| M1 | 20 | Complete the Spider Faces workflow and restore a backup. |
 | M2 | 9, plus 3 after launch | Listen with the phone locked, dictate an update, hear the correction. |
 | M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
@@ -283,29 +283,29 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Change 17/? to 17/100, then 34/100, 34/50 and back to unknown. Confirm 34 survives. Test invalid, zero and over-target inputs.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/world.test.ts · 17/? to 17/100, 34/100, 34/50 and back to unknown keeps 34 · invalid, zero and past-the-total input · plus and minus, step, what is counted, finishing at the total, and undo · not checked on the iPhone yet
 
-- [ ] **M1-15 · Milestones, checklists and pins**
+- [?] **M1-15 · Milestones, checklists and pins**
   - **Needs** — M1-14
   - **Build** — Add user-set thresholds, optional follow-up objectives, checklist rollup and inline updates from the dashboard. Keep reminders local in the journal by default.
   - **Verify** — Cross 20 from 17 in one edit. Show one “Return to Spider Faces” reminder. Complete two of three children and see 67% with a readable count.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/goals.test.ts, tests/journey.test.tsx · 17 to 21 in one edit adds one “Return to Spider Faces”, a correction and a second crossing add nothing, and undo takes the count, the reminder and the to-do back together · two of three steps shows “2 of 3, 67%” · checklists are one level deep, so they can’t loop · pinned entries of every game can be counted and ticked on Home · not checked on the iPhone yet
 
-- [~] **M1-16 · Manual game percentages**
+- [?] **M1-16 · Manual game percentages**
   - **Needs** — M1-14
   - **Build** — Add independent story and overall values, decimal entry, editable bar, hide-progress preference, 100% filter and library sort. Preserve unknown separately from zero.
   - **Verify** — A 47.3% game restarts at 47.3%. A beaten title can be 68% overall. Hidden values do not leak through accessible labels.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/journey.test.tsx · story and overall percent are separate and take one decimal, so 47.3% is kept · bars and a 100% filter · left: hiding progress and sorting the Library by it
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/collections.test.ts, tests/journey.test.tsx · story and overall percent are separate and take one decimal, so 47.3% is kept · bars, a 100% filter and sorting by percent · hidden progress stays out of the bars, labels, filter and sorting · not checked on the iPhone yet
 
-- [ ] **M1-17 · Full backlog and collections**
+- [?] **M1-17 · Full backlog and collections**
   - **Needs** — M0-04, M0-10
   - **Build** — Add customizable categories, reorderable Up Next, priority, multi-platform copies, physical/digital format, access details, purchase intent, replay and archive filters. Allow batch categorization with undo.
   - **Verify** — Add one game to three collections, remove a category and confirm the game still exists. Reorder with buttons and persist.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/collections.test.ts · a game in three collections stays in the library when one is deleted · picking many games at once with undo · Up next moves with buttons and keeps its order after a restart · priority, replay, several copies, physical or digital and where a copy is · seen in Chromium at iPhone Duo sizes, not on the iPhone yet
 
-- [ ] **M1-18 · Local art and attachments**
+- [~] **M1-18 · Local art and attachments**
   - **Needs** — M1-12
   - **Build** — Select, crop, replace and remove custom covers, portraits and screenshots. Use local attachment IDs, thumbnails and explicit storage cleanup. Include image descriptions.
   - **Verify** — Crop a screenshot into a group portrait. Deny photo access and confirm a text entry still saves. Missing image shows fallback. Deleting a reference preserves shared originals.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/photos.test.ts, tests/play-time.test.ts · covers, banners and portraits from photos, the camera or a pasted picture, with crop · photos with descriptions on characters, places, entries and games · deleting a photo keeps a portrait cut from it, and pictures nothing uses are dropped when the app starts · left: smaller copies for long lists, and choosing what to clean up
 
 - [?] **M1-71 · Play timer**
   - **Needs** — M0-08
@@ -319,11 +319,23 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Set a banner photo, move it, and see the same part closed, open and sideways. Change the cover and see the banner follow. Undo both.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/play-time.test.ts · one crop fills every banner shape without showing past the edge, the banner follows the cover until it has its own photo, and photos are in the backup · choosing, dragging and zooming seen in Chromium at iPhone Duo sizes, not on the iPhone yet
 
-- [ ] **M1-19 · Search and quick inbox**
+- [?] **M1-19 · Search and quick inbox**
   - **Needs** — M1-11, M1-12, M1-17
   - **Build** — Search locally by nickname, text, title, alternate title, tags and location. Support an unfiled capture inbox and explicit move into a game. Keep source text.
   - **Verify** — Search accented and Japanese fixtures. Assign an inbox thought once. A note from another run is absent in game-scoped search.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/search.test.ts · finds titles, nicknames, places, notes, links and collections whatever the accents or letter width, Japanese included · leaves out deleted things and earlier playthroughs · an inbox thought moves into a game once, word for word, with undo · not checked on the iPhone yet
+
+- [?] **M1-73 · Library shelves**
+  - **Needs** — M1-17
+  - **Build** — Show the Library as shelves named by play state with a line across, and a glow behind each cover in the color of its state. Offer Show and Sort lists. Sorting by title shows one A to Z grid. The glow can be turned off.
+  - **Verify** — Change a game’s state and see it move shelf and color. Turn the glow off. Fold and unfold with a list open.
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/library.test.ts, tests/theme.test.ts · the owner picked this from mockups · shelves, both lists, the A to Z grid, the plain list and the glow switch seen in Chromium at iPhone Duo sizes, not on the iPhone yet
+
+- [?] **M1-74 · Game page picture setting**
+  - **Needs** — M1-72
+  - **Build** — Let the player pick how a game’s picture shows on its page: Banner, which is the default, Backdrop, which fills the page in the theme’s own colors, or Both. Text stays easy to read on all of them.
+  - **Verify** — Try all three with pixel art and with a photo, in a light and a dark theme.
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · the owner asked for all three as a setting · all three seen in Chromium at iPhone Duo sizes with pixel art and a photo, not on the iPhone yet
 
 - [ ] **M1-20 · Simple, Advanced and sidebar preferences**
   - **Needs** — M0-05, M1-13, M1-17
@@ -331,17 +343,17 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Hide Characters, complete a linked task from Overview, show Characters again and verify the same status. Nothing is destroyed or duplicated.
   - **Evidence** — Pending
 
-- [~] **M1-21 · Personal star ratings and reviews**
+- [?] **M1-21 · Personal star ratings and reviews**
   - **Needs** — M1-17
   - **Build** — Allow unrated, half stars through five, clear rating, review text, dates and replay interest. Keep the overall score independent of future subratings.
   - **Verify** — Save 4.5 stars, edit the review, clear the stars, filter unrated games and verify the prose survives.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/journey.test.tsx · half stars to five, clear, and a review that survives clearing · left: dates, replay interest and an unrated filter
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/journey.test.tsx, tests/collections.test.ts · half stars to five, clear, and a review that survives clearing · finish date, want to replay and a “Not rated” list · not checked on the iPhone yet
 
-- [ ] **M1-22 · Direct wiki and guide links**
+- [?] **M1-22 · Direct wiki and guide links**
   - **Needs** — M1-12, M1-18
   - **Build** — Set per-game preferred and alternative resources, language, direct URLs and timestamped video references. Attach to a game, character, discovery, place or task. Open in the system browser.
   - **Verify** — Save a Fandom link with a neutral label. Confirm the right page opens and Back retains the entry. Reject unsafe URL schemes, handle offline and never fetch previews silently.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/links.test.ts · one main wiki per game, more links, guides and videos with a start time, on a game, character, place or entry · names can be looked up in the wiki · only http and https are accepted, and the app never fetches a page · pages open in a browser over the app, seen in Chromium, not on the iPhone yet
 
 - [ ] **M1-23 · Visibility and recovery boundaries**
   - **Needs** — M1-18, M1-19, M1-22
@@ -427,11 +439,11 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Use the voice script in section 7 and confirm several proposed records in one transaction. If parsing is uncertain, retain the raw text for review.
   - **Evidence** — Pending
 
-- [ ] **M2-28 · Catalog search and cover lookup**
+- [~] **M2-28 · Catalog search and cover lookup**
   - **Needs** — M1-25
   - **Build** — Offer a provider adapter for authorized metadata, search by platform, region, title and year, manual override and custom games. Preserve fan translations, mods and ROM hacks.
   - **Verify** — Test similar regional titles, missing cover, no match, timeout and rate limit. A refresh never replaces custom art. Record authorization and attribution before enabling a real provider.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/lookup.test.ts · the app side only, hidden until a server address is set · search by title, pick the platform, no match and failure messages, and nothing the player wrote is replaced · left: the server, the provider’s terms and a real search
 
 - [ ] **M2-30 · Basic custom achievements**
   - **Needs** — M1-15, M1-25
@@ -886,3 +898,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Notes and backlog, schema 5 | M0-03, M0-04, M0-06 and M0-07 built. Notes, to-dos and discoveries share one entries table, each entry belongs to one game’s playthrough and keeps its first wording. Delete hides a record and can be undone. The owner asked for delete, swiping and notes before the rest. | Try it on the iPhone. |
 | 2026-12-22 | Places, characters and counters, schema 7 | M0-10, M1-11, M1-12 and M1-14 built, with most of M1-13 and parts of M1-16 and M1-21. The owner asked for a Library list without covers and for fewer, larger builds. The drawer in M0-05 became two rows on the game page, because two sections don’t need one. | Try it on the iPhone, then M1-15. |
 | 2026-12-22 | Timer, banner and photo covers, schema 7 | Added M1-71 and M1-72 at the owner’s request, and moved the cover part of M1-18 up. The owner picked the banner over a blended background. Photos live in the journal file itself, so a save or a backup can’t lose them. “Search the web” only opens a Google image search in a browser. The player copies a picture and pastes it, and the app fetches nothing. | Try it on the iPhone. |
+| 2026-12-22 | Shelves, collections, search and photos, schema 8 | Built M1-15, M1-17, M1-19, M1-22, and the rest of M1-16 and M1-21. Added M1-73 and M1-74 after the owner picked them from mockups. Most of M1-18, and the app side of M2-28, which stays hidden until there is a server. A step of a checklist is a to-do of its own. A reminder adds a pinned to-do and never sends a notification. | Try it on the iPhone, then M1-20. |

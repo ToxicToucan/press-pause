@@ -72,7 +72,7 @@ Colors come from each project's own files, except that some window shades are ou
 
 - Windows: 2 point border, square corners, solid 3 point shadow down and right with no blur. The main window has a striped title bar.
 - Buttons 46 high, 44 at the smallest. Screen margin 20, 18 between windows, 12 inside them.
-- The selected tab is a filled block. No gradients and no rounded corners.
+- The selected tab is a filled block. No gradients and no rounded corners. The one exception is the glow behind covers in the Library, which can be turned off.
 
 ## Covers without box art
 

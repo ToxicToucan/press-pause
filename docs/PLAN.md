@@ -1,6 +1,6 @@
 # Press Pause plan
 
-22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All of M0, basic backup (M1-69), places, characters, counters, the play timer and the game banner (M1-11, M1-12, M1-14, M1-71, M1-72) are built and waiting for the iPhone check. Shared goals, percentages, photos, ratings and iPhone Duo support (M1-13, M1-16, M1-18, M1-21, M2-70) are partly built.
+22 December 2026. This is the short version of [the brief](BRIEF.md), which holds the full requirements and the status of every task. All of M0 and most of M1 are built and waiting for the iPhone check. Shared goals, photos and iPhone Duo support (M1-13, M1-18, M2-70) are partly built. Game lookup (M2-28) is built in the app and hidden until its server is running.
 
 ## The goal
 
@@ -11,7 +11,7 @@ Put a game down for months, open the journal, and know what to do next in your o
 | Milestone | Tasks | Done when |
 |---|---:|---|
 | M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
-| M1, essential features | 18 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
+| M1, essential features | 20 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
 | M2, first public iPhone release | 9, plus 3 after launch | Listen and voice capture work and the release checks pass |
 | M3, deeper journal | 12 | Boards, maps, replays and Siri ship one at a time |
 | M4, optional connections | 12 | Outside services are added one at a time, each with permission |
@@ -42,7 +42,7 @@ After session 4, use it on whatever you are playing. What annoys you decides wha
 
 ## The first launch
 
-Mitch chose a smaller first launch on 22 December 2026. It has 37 tasks, counting iPhone Duo support, the play timer and the game banner, which Mitch added the same day.
+Mitch chose a smaller first launch on 22 December 2026. It has 39 tasks, counting iPhone Duo support, the play timer, the game banner, Library shelves and the choice of game page picture, which Mitch added the same day.
 
 | Change | Why |
 |---|---|
@@ -70,4 +70,4 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## Next step
 
-Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then the regression gate (M0-10).
+Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then simple and advanced views (M1-20), spoiler boundaries (M1-23) and the full backup check (M1-24).

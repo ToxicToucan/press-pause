@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0, basic backup (M1-69), places, characters, counters, the timer and the banner (M1-11, M1-12, M1-14, M1-71, M1-72) are built and wait for Mitch's iPhone check in `docs/TESTING.md`. M1-13, M1-16, M1-18 and M1-21 are partly built. The next task is M1-15. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. The next task is M1-20. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -48,6 +48,13 @@ M1, essentials. All of M0, basic backup (M1-69), places, characters, counters, t
 - `tests/journey.test.tsx` runs the whole journey through the real screens. Extend it when a feature joins that journey.
 - The timer saves start and end times in `plays` and never runs in the background. A stopping point that claims a session holds its minutes from then on. See `src/domain/play-time.ts`.
 - Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/picture.ts`. Never fetch search results in the app: "Search web" opens a browser, and the player copies and pastes.
+- A step of a checklist is an entry with a `parent_id`, one level deep. A reminder at a count fires once, keeps `reached_at` so it never repeats, and adds a pinned to-do. `putBack` undoes all of it.
+- Collections, Up next (`queue_position`) and priority are three separate things. More than one copy of a game is more rows in `editions`.
+- `src/storage/search.ts` lists what can be found and `src/domain/search.ts` matches it. Add new kinds of text there.
+- `photos` rows point at `pictures` and say who or what they are about. A portrait is a picture code on `people`. Pictures nothing uses go when the app starts, so every new place that uses one must be added to `cleanUpPhotos`.
+- Library shelves are one per play state. The glow is `theme.status` in `palettes.ts` and the one exception to no gradients. The game page shows a Banner, Backdrop or Both, set in More.
+- Links open in a browser over the app. The app never reads a wiki page.
+- Game lookup is hidden until `extra.lookupUrl` in `app.json` or `EXPO_PUBLIC_LOOKUP_URL` is set. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.
 - `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Never remove rows.
@@ -63,7 +70,7 @@ M1, essentials. All of M0, basic backup (M1-69), places, characters, counters, t
 - Do not spend money, register names, contact providers, publish, or send journal data anywhere without Mitch's explicit approval.
 - Mark a task `[x]` only with evidence on its Evidence line. Say which checks ran on a real iPhone.
 - `tools/tracker.html` parses the brief. Keep the `### M0 · P0 · Name` headings, the `- [ ] **M0-01 · Title**` lines, and the Needs, Build, Verify and Evidence lines in that exact form and order. A task may only need tasks listed above it.
-- Never renumber or reuse a task ID. New tasks get the next free number, starting at 73.
+- Never renumber or reuse a task ID. New tasks get the next free number, starting at 75.
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
 - The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
 - README images: `banner.png` and `roadmap.png` come from `docs/images/source/*.html` in Chrome at 2x scale. `concepts.png`, `themes.png` and `iphone-duo.png` come from `docs/design/mockups.js`. `app.png` shows real screens from the web preview at 390 by 844 with made-up games. Update it when the screens change, and label concepts as concepts.

@@ -102,3 +102,16 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 8. Tap "Search web". Hold a picture, tap Copy, tap Done, then "Paste".
 9. Under Banner, tap "Move and zoom", then try Narrow, Wide and Widest.
 10. Save a backup, restore it. Your photos are still there.
+
+### M1-15 to M1-22, M1-73 and M1-74
+
+1. Install over the old build. Your games, notes, photos and play time are all still there.
+2. In Library, scroll down through the shelves and sideways along one. Try Show and Sort. In More, turn the glow off and on.
+3. In More, open Game page and try Backdrop and Both on a game with a photo.
+4. Open a game, tap Find wiki, search, copy the address of the page you like, come back and tap "Paste link". One tap opens it from then on.
+5. Write a to-do, tap "Count it", set 17, add a reminder at 20 with a to-do. Pin it. On Home, count to 20. The to-do appears once. Undo.
+6. Write another to-do, tap "Make it a checklist" and add three steps. Tick two.
+7. On a game's page, under Status, put it in Up next and in a new collection. Find both under Show in the Library.
+8. On Home, tap Inbox, write a line, then move it to a game. Tap Search and find a word from it.
+9. On a character's page, add a photo, open it and tap "Use as their portrait".
+10. Save a backup, then restore it. Everything above is still there.
