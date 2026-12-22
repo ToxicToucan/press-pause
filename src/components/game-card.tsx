@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
 import { playStates, type Game } from '@/domain/game';
-import { space } from '@/theme';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
@@ -21,22 +21,28 @@ export function describeGame(game: Game): string {
   return facts.length > 0 ? facts.join(' · ') : `Added ${describeDay(game.createdAt).toLowerCase()}`;
 }
 
+const menuActions = [{ name: 'menu', label: 'More actions' }];
+
 type Props = {
   game: Game;
   compact: boolean;
   titleLines: number;
   /** Another game has the same title, so the platform goes first. */
   shared: boolean;
+  onMenu: () => void;
 };
 
-export function GameCard({ game, compact, titleLines, shared }: Props) {
+export function GameCard({ game, compact, titleLines, shared, onMenu }: Props) {
   const title = compact && shared && game.platform ? `${game.platform} · ${game.title}` : game.title;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${game.title}, ${describeGame(game)}`}
       accessibilityHint="Opens this game"
+      accessibilityActions={menuActions}
+      onAccessibilityAction={onMenu}
       onPress={() => openGame(game.id)}
+      onLongPress={onMenu}
       style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
       <Cover game={game} />
       <View>
@@ -52,3 +58,55 @@ export function GameCard({ game, compact, titleLines, shared }: Props) {
     </Pressable>
   );
 }
+
+/** One line of the list view, for finding a game by name. */
+export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <InsideWindow value={true}>
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${game.title}, ${describeGame(game)}${game.favorite ? ', favorite' : ''}`}
+          accessibilityHint="Opens this game"
+          onPress={() => openGame(game.id)}
+          onLongPress={onMenu}
+          style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
+          <AppText bold numberOfLines={2}>
+            {game.title}
+          </AppText>
+          <AppText variant="small" numberOfLines={1}>
+            {[game.favorite && 'Favorite', describeGame(game)].filter(Boolean).join(' · ')}
+          </AppText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`More actions for ${game.title}`}
+          onPress={onMenu}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <AppText variant="control">...</AppText>
+        </Pressable>
+      </View>
+    </InsideWindow>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    row: {
+      flex: 1,
+      flexDirection: 'row',
+      borderWidth,
+      borderColor: colors.line,
+      backgroundColor: colors.surface,
+    },
+    open: {
+      flex: 1,
+      minHeight: 56,
+      justifyContent: 'center',
+      paddingVertical: space.sm,
+      paddingLeft: space.md,
+    },
+    more: { width: 52, alignItems: 'center', justifyContent: 'center' },
+    pressed: { opacity: 0.6 },
+  });

@@ -124,5 +124,13 @@ const savedTheme = async (journal: Journal) => toThemeChoice(await journal.setti
 
 export const useSavedTheme = () => useJournalQuery(savedTheme);
 
+/** Covers, or a plain list. */
+export type LibraryView = 'covers' | 'list';
+
+const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
+  (await journal.settings.get('libraryView')) === 'list' ? 'list' : 'covers';
+
+export const useLibraryView = () => useJournalQuery(savedLibraryView);
+
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));

@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. Basic backup (M1-69) is built too. The next task is M0-10. Mitch wants an IPA to try at each step.
+M0, first usable build. M0-01 to M0-04 and M0-06 to M0-09 are built and wait for Mitch's iPhone check in `docs/TESTING.md`. Basic backup (M1-69) is built too. The next task is M0-10. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 

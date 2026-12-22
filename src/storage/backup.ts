@@ -143,8 +143,7 @@ export function createBackupRepository(db: Database, { now }: { now: () => Date 
         });
       } catch (error) {
         // SQLite refuses values the journal could never hold.
-        if (/constraint|datatype|cannot store/i.test(String(error)))
-          throw damaged();
+        if (/constraint|datatype|cannot store/i.test(String(error))) throw damaged();
         throw error;
       }
     },
