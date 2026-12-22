@@ -3,6 +3,7 @@ import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createLinkRepository, type LinkRepository } from './links';
 import { migrate } from './migrations';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPlaceRepository, type PlaceRepository } from './places';
@@ -17,6 +18,7 @@ export type Journal = {
   people: PersonRepository;
   sessions: SessionRepository;
   playTime: PlayTimeRepository;
+  links: LinkRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
@@ -47,6 +49,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     people: createPersonRepository(db, tools),
     sessions: createSessionRepository(db, tools),
     playTime: createPlayTimeRepository(db, tools),
+    links: createLinkRepository(db, tools),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

@@ -1,5 +1,12 @@
 import { parseReleaseYear } from '@/domain/game';
-import { filterGames, likelyDuplicates, usefulFilters } from '@/domain/library';
+import {
+  filterGames,
+  likelyDuplicates,
+  sortGames,
+  toShelves,
+  usefulFilters,
+  type LibrarySort,
+} from '@/domain/library';
 import { openJournal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 
@@ -124,4 +131,52 @@ it('upgrades the journal from the first test builds', async () => {
   await journal.games.setStatus('old', { playState: 'playing' });
   expect((await journal.games.find('old'))?.playState).toBe('playing');
   await journal.close();
+});
+
+describe('order', () => {
+  it('puts each game on one shelf, playing first, and leaves out empty shelves', async () => {
+    const journal = await open();
+    for (const [title, playState] of [
+      ['Marrow Peak', 'beaten'],
+      ['Hill 9', 'notStarted'],
+      ['Saltroad', 'playing'],
+      ['Tidewatch', 'onHold'],
+    ] as const) {
+      const { id } = await journal.games.add({ title });
+      await journal.games.setStatus(id, { playState });
+    }
+    const shelves = toShelves(await journal.games.list());
+    expect(shelves.map(({ state }) => state)).toEqual(['playing', 'onHold', 'notStarted', 'beaten']);
+    expect(shelves.flatMap(({ games }) => games)).toHaveLength(4);
+    await journal.close();
+  });
+
+  it('sorts by title without its article, and puts unknown values last', async () => {
+    const journal = await open();
+    const add = async (title: string) => (await journal.games.add({ title })).id;
+    const quiet = await add('The Quiet Line');
+    const bell = await add('A Bell for Ash');
+    const copper = await add('Copper & Moss');
+    await add('a-ha'); // Not an article.
+    await journal.games.setStatus(quiet, { stars: 3, overall: 0 });
+    await journal.games.setStatus(copper, { stars: 4.5 });
+    await journal.playTime.start(bell);
+    await journal.playTime.pause(bell);
+    const sorted = async (sort: LibrarySort) => titles(sortGames(await journal.games.list(), sort));
+    expect(await sorted('title')).toEqual(['a-ha', 'A Bell for Ash', 'Copper & Moss', 'The Quiet Line']);
+    expect(await sorted('rating')).toEqual(['Copper & Moss', 'The Quiet Line', 'a-ha', 'A Bell for Ash']);
+    // 0% is something the player said, so it beats knowing nothing.
+    expect((await sorted('percent'))[0]).toBe('The Quiet Line');
+    expect((await sorted('lastPlayed'))[0]).toBe('A Bell for Ash');
+    expect((await sorted('added'))[0]).toBe('a-ha');
+    await journal.close();
+  });
+
+  it('adds up the same play time as the game page', async () => {
+    const journal = await open();
+    const { id } = await journal.games.add({ title: 'Saltroad' });
+    await journal.playTime.setTotal(id, 95);
+    expect(await journal.games.find(id)).toMatchObject({ playMinutes: 95 });
+    await journal.close();
+  });
 });

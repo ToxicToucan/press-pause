@@ -21,6 +21,7 @@ const tables = [
   'entry_people',
   'sessions',
   'plays',
+  'links',
   'settings',
 ] as const;
 type Table = (typeof tables)[number];

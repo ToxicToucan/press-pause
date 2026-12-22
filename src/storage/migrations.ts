@@ -277,9 +277,31 @@ export const migrations: readonly string[] = [
   `,
 
   `
-  -- The wiki the player picked for a game, and which game it is in the lookup, such as igdb:1234.
-  ALTER TABLE games ADD COLUMN wiki TEXT;
+  -- Which game this is in the lookup, such as igdb:1234.
   ALTER TABLE games ADD COLUMN lookup_id TEXT;
+
+  -- Wikis, guides and videos the player saved. Only the address is kept, never the page.
+  CREATE TABLE links (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- What it is about. All empty means the whole game.
+    person_id TEXT REFERENCES people (id) ON DELETE RESTRICT,
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    kind TEXT NOT NULL CHECK (kind IN ('wiki', 'guide', 'video')),
+    url TEXT NOT NULL,
+    label TEXT,
+    language TEXT,
+    -- Where a video starts, in seconds.
+    start INTEGER CHECK (start > 0),
+    -- The wiki that names are looked up in.
+    is_main INTEGER NOT NULL DEFAULT 0 CHECK (is_main IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX links_by_game ON links (game_id, created_at);
   `,
 ];
 

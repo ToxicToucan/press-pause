@@ -9,6 +9,7 @@ import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
 import { LinkRow } from '@/components/link-row';
+import { LinksAbout } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Screen } from '@/components/screen';
@@ -16,17 +17,18 @@ import { useUndo } from '@/components/undo';
 import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
 import { namesOf, personKinds, type Person } from '@/domain/person';
 import { placePath } from '@/domain/place';
-import { useEntries, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
 
 export default function PersonScreen() {
   const { id, person: personId } = useLocalSearchParams<{ id: string; person: string }>();
   const journal = useJournal();
+  const game = useGame(id);
   const people = usePeople(id);
   const places = usePlaces(id);
   const entries = useEntries(id);
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
-  if (!people || !places || !entries) return <Screen />;
+  if (!game || !people || !places || !entries) return <Screen />;
 
   const back = <BackLink onPress={() => backTo(() => openPeople(id))} />;
   const person = people.find((item) => item.id === personId);
@@ -129,6 +131,11 @@ export default function PersonScreen() {
               'Used to be in',
               people.filter((item) => person.formerGroupIds.includes(item.id)),
             )}
+            <LinksAbout
+              game={game}
+              owner={{ personId: person.id, placeId: null, entryId: null }}
+              name={person.officialName ?? person.name}
+            />
             <Button label="Edit" kind="quiet" onPress={() => writePerson(id, person.id)} />
             <Button
               label={person.kind === 'group' ? 'Delete group' : 'Delete character'}

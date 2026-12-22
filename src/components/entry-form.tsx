@@ -18,6 +18,7 @@ import { Chip, Chips } from './chip';
 import { Choices } from './choices';
 import { Field } from './field';
 import { FormScreen, Problem, useSave } from './form-screen';
+import { LinksAbout } from './links';
 import { Panel } from './panel';
 import { PeopleField } from './people-field';
 import { PlaceField } from './place-field';
@@ -234,6 +235,12 @@ export function EntryForm(props: Props) {
         <Button label="Add place, people and more" kind="quiet" onPress={() => setShowMore(true)} />
       )}
 
+      {entry && (
+        <LinksAbout
+          game={{ id: gameId, title: gameTitle }}
+          owner={{ personId: null, placeId: null, entryId: entry.id }}
+        />
+      )}
       {onMakeTodo && <Button label="Make a to-do from this" kind="quiet" onPress={onMakeTodo} />}
       {onDelete && <Button label="Delete" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />}
     </FormScreen>

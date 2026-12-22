@@ -39,7 +39,6 @@ type GameRow = {
   overall: number | null;
   stars: number | null;
   review: string | null;
-  wiki: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -70,7 +69,6 @@ const toGame = (row: GameRow): Game => ({
   overall: divide(row.overall, 10),
   stars: divide(row.stars, 2),
   review: row.review,
-  wiki: row.wiki,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -85,7 +83,7 @@ const firstEdition = `(
 )`;
 
 const selectGames = `
-  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.banner, games.wiki, games.lookup_id,
+  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.banner, games.lookup_id,
     games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
@@ -285,17 +283,6 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         );
         await setPictures(sql, id, { [use]: photoCode(pictureId) });
       }),
-
-    /** The wiki to open for this game, or null for none. */
-    setWiki: (id: string, wiki: string | null): Promise<void> =>
-      db.transaction((sql) =>
-        sql.run(
-          'UPDATE games SET wiki = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-          wiki,
-          now().toISOString(),
-          id,
-        ),
-      ),
 
     /** Null when it is missing. */
     findPhoto: (pictureId: string): Promise<Photo | null> =>

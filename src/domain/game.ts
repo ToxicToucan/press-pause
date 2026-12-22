@@ -69,8 +69,6 @@ export type Game = GameDetails &
     cover: string | null;
     /** A photo of its own for the banner. Without one, the banner follows the cover. */
     banner: string | null;
-    /** The address of the wiki the player picked. */
-    wiki: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */

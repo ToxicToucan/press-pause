@@ -11,6 +11,7 @@ import { Fact } from '@/components/fact';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, TimerPlate, useBannerClock } from '@/components/game-banner';
 import { LinkRow } from '@/components/link-row';
+import { GameLinks } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Rating } from '@/components/rating';
@@ -137,6 +138,7 @@ export default function GameScreen() {
                 />
               </View>
             </Panel>
+            <GameLinks gameId={id} />
             <SessionList gameId={id} />
             <Rating game={game} onChange={set} />
             <Panel label="Status">

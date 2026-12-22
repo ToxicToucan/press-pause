@@ -8,23 +8,25 @@ import { Button } from '@/components/button';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
 import { LinkRow } from '@/components/link-row';
+import { LinksAbout } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/world-links';
 import { isInside, placeChain, placePath } from '@/domain/place';
-import { useEntries, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
 
 export default function PlaceScreen() {
   const { id, place: placeId } = useLocalSearchParams<{ id: string; place: string }>();
   const journal = useJournal();
+  const game = useGame(id);
   const places = usePlaces(id);
   const entries = useEntries(id);
   const people = usePeople(id);
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
-  if (!places || !entries || !people) return <Screen />;
+  if (!game || !places || !entries || !people) return <Screen />;
 
   const back = <BackLink onPress={() => backTo(() => openPlaces(id))} />;
   const place = places.find((item) => item.id === placeId);
@@ -100,6 +102,11 @@ export default function PlaceScreen() {
               label="+ Place inside this one"
               kind="quiet"
               onPress={() => writePlace(id, { parent: place.id })}
+            />
+            <LinksAbout
+              game={game}
+              owner={{ personId: null, placeId: place.id, entryId: null }}
+              name={place.name}
             />
             <Button label="Edit" kind="quiet" onPress={() => writePlace(id, { place: place.id })} />
             <Button
