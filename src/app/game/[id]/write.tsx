@@ -1,50 +1,57 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { EntryForm, type EntryDraft } from '@/components/entry-form';
+import { EntryForm, newDraft, toDraft, type EntryDraft } from '@/components/entry-form';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
-import { blankEntry, type EntryKind } from '@/domain/entry';
+import type { WriteParams } from '@/components/entries';
+import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
-import { useEntry, useGame, useJournal } from '@/state/journal-provider';
-
-type Params = { id: string; kind?: EntryKind; entry?: string; source?: string };
+import { useEntry, useGame, useJournal, usePlaces } from '@/state/journal-provider';
 
 export default function WriteScreen() {
-  const { id, kind = 'note', entry: entryId, source: sourceId } = useLocalSearchParams<Params>();
+  const params = useLocalSearchParams<WriteParams>();
+  const { id, kind = 'note', entry: entryId, source: sourceId, person, place } = params;
   const { entries } = useJournal();
   const game = useGame(id);
+  const places = usePlaces(id);
   const entry = useEntry(entryId ?? '');
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
-  const draft = useDraft<EntryDraft>(['write', id, entryId, sourceId].filter(Boolean).join('/'));
+  const draft = useDraft<Partial<EntryDraft>>(
+    ['write', id, entryId, sourceId, person, place].filter(Boolean).join('/'),
+  );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
-  if (!game || entry === undefined || source === undefined || draft.saved === undefined) {
+  if (!game || !places || entry === undefined || source === undefined || draft.saved === undefined) {
     return <Screen />;
   }
 
-  const cancel = () => {
-    void draft.clear();
-    close();
+  const shared = {
+    gameId: id,
+    gameTitle: game.title,
+    onDraft: draft.keep,
+    onCancel: () => {
+      void draft.clear();
+      close();
+    },
   };
 
   if (entry) {
     return (
       <EntryForm
+        {...shared}
         key={entry.id}
-        gameTitle={game.title}
         entry={entry}
-        draft={draft.saved ?? undefined}
-        onDraft={draft.keep}
-        onCancel={cancel}
-        onSave={async (details) => {
+        draft={{ ...toDraft(entry), ...draft.saved }}
+        onSave={async (_, details) => {
           await entries.edit(entry.id, details);
           await draft.clear();
           close();
         }}
         onDelete={async () => {
           await entries.remove(entry.id);
+          await draft.clear();
           offerUndo('Deleted', () => entries.restore(entry.id));
           close();
         }}
@@ -57,15 +64,20 @@ export default function WriteScreen() {
     );
   }
 
+  // A to-do made from a discovery starts out about the same place and people.
+  const start = {
+    personIds: person ? [person] : (source?.personIds ?? []),
+    placeId: place ?? source?.placeId ?? null,
+    place: placePath(place ?? source?.placeId ?? null, places),
+  };
   return (
     <EntryForm
-      gameTitle={game.title}
+      {...shared}
       source={source}
-      draft={{ ...(draft.saved ?? blankEntry), kind: source ? 'todo' : kind }}
-      onDraft={draft.keep}
-      onCancel={cancel}
-      onSave={async (written, another) => {
-        await entries.add({ ...written, gameId: id, sourceId: source?.id });
+      // An older build may have saved a draft with fewer parts.
+      draft={{ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }}
+      onSave={async (savedKind, details, another) => {
+        await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
         await draft.clear();
         if (!another) close();
       }}

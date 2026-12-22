@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
-import { writeEntry } from '@/components/entry-list';
+import { writeEntry } from '@/components/entries';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { writeStop } from '@/components/session-list';

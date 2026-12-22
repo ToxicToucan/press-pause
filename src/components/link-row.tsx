@@ -1,0 +1,38 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { space } from '@/theme';
+
+import { AppText } from './app-text';
+
+type Props = { label: string; about?: string | null; value?: string; depth?: number; onPress: () => void };
+
+/** One line that opens another page. */
+export function LinkRow({ label, about, value, depth = 0, onPress }: Props) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[label, about, value].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { paddingLeft: Math.min(depth, 5) * space.lg },
+        pressed && styles.pressed,
+      ]}>
+      <View style={styles.words}>
+        <AppText numberOfLines={2}>{label}</AppText>
+        {about ? (
+          <AppText variant="small" numberOfLines={2}>
+            {about}
+          </AppText>
+        ) : null}
+      </View>
+      <AppText variant="small">{value ? `${value} >` : '>'}</AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  words: { flex: 1 },
+  pressed: { opacity: 0.6 },
+});

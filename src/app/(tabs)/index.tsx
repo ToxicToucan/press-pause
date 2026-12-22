@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
-import { writeEntry } from '@/components/entry-list';
+import { writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';

@@ -9,14 +9,16 @@ import { Chip, Chips } from '@/components/chip';
 import { Cover } from '@/components/cover';
 import { nextCover } from '@/components/cover-art';
 import { EntryList } from '@/components/entry-list';
+import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { openRecap, SessionList, writeStop } from '@/components/session-list';
 import { useUndo } from '@/components/undo';
+import { openPeople, openPlaces } from '@/components/world-links';
 import { genres, ownerships, playStates, type PlayState } from '@/domain/game';
-import { useGame, useJournal } from '@/state/journal-provider';
+import { useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
@@ -28,6 +30,8 @@ export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { games } = useJournal();
   const game = useGame(id);
+  const places = usePlaces(id);
+  const people = usePeople(id);
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
 
@@ -90,6 +94,18 @@ export default function GameScreen() {
               </View>
             </View>
             <EntryList game={game} />
+            <Panel label="Places and characters">
+              <LinkRow
+                label="Places"
+                value={places?.length ? String(places.length) : undefined}
+                onPress={() => openPlaces(id)}
+              />
+              <LinkRow
+                label="Characters"
+                value={people?.length ? String(people.length) : undefined}
+                onPress={() => openPeople(id)}
+              />
+            </Panel>
             <SessionList gameId={id} />
             <Panel label="Status">
               {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}

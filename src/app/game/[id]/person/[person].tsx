@@ -1,0 +1,146 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { Entries } from '@/components/entries';
+import { WriteButtons } from '@/components/entry-list';
+import { LinkRow } from '@/components/link-row';
+import { Panel } from '@/components/panel';
+import { Panes } from '@/components/panes';
+import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
+import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
+import { namesOf, personKinds, type Person } from '@/domain/person';
+import { placePath } from '@/domain/place';
+import { useEntries, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+
+export default function PersonScreen() {
+  const { id, person: personId } = useLocalSearchParams<{ id: string; person: string }>();
+  const journal = useJournal();
+  const people = usePeople(id);
+  const places = usePlaces(id);
+  const entries = useEntries(id);
+  const offerUndo = useUndo();
+  const [failed, setFailed] = useState(false);
+  if (!people || !places || !entries) return <Screen />;
+
+  const back = <BackLink onPress={() => backTo(() => openPeople(id))} />;
+  const person = people.find((item) => item.id === personId);
+  if (!person) {
+    return (
+      <Screen>
+        {back}
+        <AppText variant="screenTitle">They aren&apos;t in your journal</AppText>
+      </Screen>
+    );
+  }
+
+  const about = entries.filter(({ personIds }) => personIds.includes(person.id));
+  const { placeId } = person;
+  const place = placePath(placeId, places);
+  const facts = [
+    ['Side', person.affiliation],
+    ['Status', person.status],
+    ['First met', person.firstMet],
+    ['Last seen', person.lastSeen],
+  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
+  const hasDetails = Boolean(facts.length > 0 || place || person.description || person.notes);
+
+  async function remove() {
+    setFailed(false);
+    try {
+      await journal.people.remove(personId);
+      offerUndo(`Deleted ${person?.name}`, () => journal.people.restore(personId));
+      backTo(() => openPeople(id));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  const list = (label: string, shown: Person[]) =>
+    shown.length > 0 && (
+      <Panel label={label}>
+        {shown.map((item) => (
+          <LinkRow
+            key={item.id}
+            label={item.name}
+            about={item.status}
+            onPress={() => openPerson(id, item.id)}
+          />
+        ))}
+      </Panel>
+    );
+
+  return (
+    <Screen wide>
+      {back}
+      <View>
+        <AppText variant="screenTitle">{person.name}</AppText>
+        <AppText variant="small">
+          {[person.kind === 'group' && personKinds.group, ...namesOf(person).slice(1)]
+            .filter(Boolean)
+            .join(' · ') || personKinds.person}
+        </AppText>
+      </View>
+      {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      <Panes
+        first={
+          <Panel main label="Goals and notes" note={about.length > 0 ? String(about.length) : undefined}>
+            <WriteButtons id={id} person={person.id} />
+            {about.length === 0 && (
+              <AppText tone="textMuted">
+                Write what they want, what you owe them, or what they said. A to-do can count things.
+              </AppText>
+            )}
+            <Entries entries={about} all={entries} people={people} />
+          </Panel>
+        }
+        second={
+          <>
+            {hasDetails && (
+              <Panel label="About">
+                {person.description && <AppText>{person.description}</AppText>}
+                {facts.map(([label, value]) => (
+                  <View key={label}>
+                    <AppText variant="small">{label}</AppText>
+                    <AppText>{value}</AppText>
+                  </View>
+                ))}
+                {placeId && place && (
+                  <LinkRow label={place} about="Where to find them" onPress={() => openPlace(id, placeId)} />
+                )}
+                {person.notes && <AppText>{person.notes}</AppText>}
+              </Panel>
+            )}
+            {list(
+              'Members',
+              people.filter(({ groupIds }) => groupIds.includes(person.id)),
+            )}
+            {list(
+              'Used to be in this group',
+              people.filter(({ formerGroupIds }) => formerGroupIds.includes(person.id)),
+            )}
+            {list(
+              'Groups',
+              people.filter((item) => person.groupIds.includes(item.id)),
+            )}
+            {list(
+              'Used to be in',
+              people.filter((item) => person.formerGroupIds.includes(item.id)),
+            )}
+            <Button label="Edit" kind="quiet" onPress={() => writePerson(id, person.id)} />
+            <Button
+              label={person.kind === 'group' ? 'Delete group' : 'Delete character'}
+              kind="quiet"
+              accessibilityHint="Goals and notes about them stay in the journal."
+              onPress={remove}
+            />
+          </>
+        }
+      />
+    </Screen>
+  );
+}

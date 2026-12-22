@@ -31,6 +31,7 @@ export default function StopScreen() {
   });
   return (
     <SessionForm
+      gameId={id}
       gameTitle={game.title}
       isNew={!session}
       draft={draft.saved ?? (session ? toDraft(session) : empty())}
