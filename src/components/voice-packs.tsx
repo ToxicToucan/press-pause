@@ -9,6 +9,7 @@ import {
   voicePacks,
   type PackId,
 } from '@/domain/voice-packs';
+import { voiceSpeeds } from '@/domain/voice';
 import { getVoice } from '@/state/get-voice';
 import { useJournal } from '@/state/journal-provider';
 import { stopTalking } from '@/state/narrator';
@@ -39,11 +40,13 @@ export function VoicePacks(props: Props) {
   );
 }
 
-/** Below this there is room for a phone that is warm or busy. */
-const keepsUp = 0.8;
+/** The quickest speed without gaps, with some room for a phone that is warm or busy. */
+const topSpeed = (perSecond: number) =>
+  Object.values(voiceSpeeds).findLast(({ times }) => perSecond * times < 0.8);
 
 function SpeedTest({ id }: { id: PackId }) {
   const [result, setResult] = useState<VoiceSpeedResult | 'running' | 'failed'>();
+  const fits = typeof result === 'object' ? topSpeed(result.perSecond) : undefined;
   const isShown = useRef(true);
   useEffect(() => {
     isShown.current = true;
@@ -77,7 +80,7 @@ function SpeedTest({ id }: { id: PackId }) {
       )}
       {typeof result === 'object' && (
         <AppText accessibilityLiveRegion="polite">
-          {result.perSecond < keepsUp ? 'Fast enough for this phone.' : 'Slow on this phone. Expect gaps.'} It
+          {fits ? `Fast enough for this phone, up to ${fits.label}.` : 'Slow on this phone. Expect gaps.'} It
           starts after {result.first.toFixed(1)} seconds, then needs {result.perSecond.toFixed(2)} seconds for
           each second of speech.
         </AppText>

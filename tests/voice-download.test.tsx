@@ -1,6 +1,7 @@
 import * as Speech from 'expo-speech';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { voiceSpeeds } from '@/domain/voice';
 import { voicePacks } from '@/domain/voice-packs';
 import { openJournal } from '@/storage/journal';
 
@@ -66,7 +67,7 @@ jest.mock('@/state/voice-engine', () => ({
 }));
 
 type Status = { didJustFinish: boolean };
-const mockPlayers: { play: jest.Mock; finish: () => void }[] = [];
+const mockPlayers: { play: jest.Mock; setPlaybackRate: jest.Mock; finish: () => void }[] = [];
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
   createAudioPlayer: () => {
@@ -74,6 +75,7 @@ jest.mock('expo-audio', () => ({
     const player = {
       play: jest.fn(),
       pause: jest.fn(),
+      setPlaybackRate: jest.fn(),
       remove: jest.fn(),
       addListener: (_: string, added: typeof listener) => (listener = added),
       finish: () => listener({ didJustFinish: true }),
@@ -119,7 +121,7 @@ async function openListen(todos = ['Light the lamp']) {
   await journal.close();
   return renderRouter('./src/app', { initialUrl: `/game/${id}/listen?play=yes` });
 }
-const saved = async (key: 'voice' | 'voiceOffer') => {
+const saved = async (key: 'voice' | 'voiceOffer' | 'voiceSpeed') => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const value = await journal.settings.get(key);
   await journal.close();
@@ -169,13 +171,23 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
   expect(made()[0]).toBe('To do.');
   expect(speak).not.toHaveBeenCalled();
 
-  // The phone's voice takes the line in another alphabet.
+  // A new speed takes effect in the middle of the line, and nothing is made again.
+  const before = mockMake.mock.calls.length;
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, one and a half' }));
+  expect(mockPlayers[0].setPlaybackRate).toHaveBeenLastCalledWith(1.5, 'high');
+  await waitFor(async () => expect(await saved('voiceSpeed')).toBe('fast'));
+  expect(mockMake).toHaveBeenCalledTimes(before);
+  expect(mockPlayers).toHaveLength(1);
+
+  // The phone's voice takes the line in another alphabet, at the same speed.
   await act(async () => mockPlayers[0].finish());
   await waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
   expect(speak.mock.calls[0][0]).toBe('Find ニックス.');
+  expect(speak.mock.calls[0][1]).toMatchObject({ rate: voiceSpeeds.fast.phoneRate });
   await act(async () => (speak.mock.calls[0][1] as { onDone: () => void }).onDone());
   await waitFor(() => expect(mockPlayers).toHaveLength(2));
   expect(made().at(-1)).toBe('Light the lamp.');
+  expect(mockPlayers[1].setPlaybackRate).toHaveBeenLastCalledWith(1.5, 'high');
   await act(async () => mockPlayers[1].finish());
   expect(await button('Play again')).toBeTruthy();
   await view.unmount();
@@ -199,7 +211,7 @@ it('switches, adds and removes voices in the settings', async () => {
   await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'hugo', speed: 1 }));
   await press('Test the speed of Kitten Micro');
   expect(
-    await screen.findByText(/^Fast enough for this phone\. It starts after .+ for each second of speech\.$/),
+    await screen.findByText(/^Fast enough for this phone, up to 2×\. It starts after .+ for each second of speech\.$/),
   ).toBeTruthy();
   expect(made().at(-1)).toMatch(/^You found 17 of 20/);
   expect(screen.queryByText(/isn't on this phone/)).toBeNull();

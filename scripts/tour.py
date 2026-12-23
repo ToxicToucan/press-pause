@@ -336,6 +336,8 @@ def better_voices():
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
     tap("Kitten Micro")
+    expect("Pause", 240)
+    tap("Speed, one and a half")
     said_it_all("Kitten Micro")
     shot("23-voices")
     tap("Download Kokoro")
