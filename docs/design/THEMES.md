@@ -2,8 +2,8 @@
 
 Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors. Ninety-Eight also has beveled edges and a solid title bar.
 
-- Sixteen themes: Beige, Brown and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
-- `themes.json` has every color for all sixteen and is the source to copy from.
+- Seventeen themes: Beige, Brown, Charcoal and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
+- `themes.json` has every color for all seventeen and is the source to copy from.
 - Default, agreed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
 - Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
 
@@ -64,9 +64,11 @@ Colors come from each project's own files, except that some window shades are ou
 ## Type
 
 - Departure Mono for titles, window titles, buttons, tabs and counters. Its pixels are sharpest at multiples of 11 points.
-- IBM Plex Sans 400 and 600 for notes, lists and everything longer than a few words.
-- Both use the SIL Open Font License. Neither has Japanese, so let iOS use its system font for that.
-- Body 15 on 22, small 13, window title 16.5, screen title 33. Keep text scaling with the iPhone setting.
+- Fusion Pixel 12 for notes, captions, lists, menus and text fields, picked by Mitch on 23 December 2026. Every pixel is sharp at 16 and 20 on an iPhone, so body is 16 on 23 and small is 16 on 20 in the muted color. Never use 13, 14 or 15 with it. It has no bold.
+- IBM Plex Mono takes its place when “Easy-to-read text” is on in More: body 15 on 22, small 13 on 19.
+- Fusion Pixel's strokes are thin, so muted text needs 5.5 to 1. White on Ninety-Eight's teal is 4.77, the most it can reach.
+- All three use the SIL Open Font License. Fusion Pixel has Japanese. The font file ships unchanged, because its name is reserved.
+- Window title 16.5, screen title 33. Keep text scaling with the iPhone setting.
 
 ## Shape
 

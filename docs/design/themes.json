@@ -34,7 +34,7 @@
    "link": "#26221c",
    "danger": "#8c2413",
    "onBackground": "#26221c",
-   "onBackgroundMuted": "#4f493d",
+   "onBackgroundMuted": "#494438",
    "onHeader": "#26221c",
    "onTabBar": "#26221c",
    "onSurfaceRaised": "#26221c"
@@ -134,6 +134,73 @@
   }
  },
  {
+  "id": "charcoal",
+  "name": "Charcoal",
+  "scheme": "dark",
+  "statusBar": "light",
+  "style": {
+   "titleBar": "striped",
+   "bevel": null
+  },
+  "colors": {
+   "background": "#1c1c1b",
+   "surface": "#272726",
+   "header": "#353533",
+   "tabBar": "#272726",
+   "surfaceRaised": "#353533",
+   "line": "#73716c",
+   "shadow": "#0b0b0b",
+   "mainLine": "#e6e2d8",
+   "mainStripe": "#e6e2d8",
+   "mainTitle": "#e6e2d8",
+   "text": "#e6e2d8",
+   "textMuted": "#aba8a0",
+   "accent": "#e8764f",
+   "onAccent": "#1c1c1b",
+   "mark": "#e8764f",
+   "done": "#9cba72",
+   "unresolved": "#e9b44c",
+   "onUnresolved": "#1c1c1b",
+   "selected": "#e6e2d8",
+   "onSelected": "#1c1c1b",
+   "box": "#1c1c1b",
+   "boxLine": "#aba8a0",
+   "link": "#e8764f",
+   "danger": "#ff9a9a",
+   "onBackground": "#e6e2d8",
+   "onBackgroundMuted": "#aba8a0",
+   "onHeader": "#e6e2d8",
+   "onTabBar": "#e6e2d8",
+   "onSurfaceRaised": "#e6e2d8"
+  },
+  "covers": {
+   "door": [
+    "#2b1f1b",
+    "#94492f",
+    "#f0a35e",
+    "#131312"
+   ],
+   "light": [
+    "#1f2826",
+    "#5f7b6f",
+    "#efe3c0",
+    "#131413"
+   ],
+   "peaks": [
+    "#36211d",
+    "#b05a43",
+    "#f0cd98",
+    "#171211"
+   ],
+   "trees": [
+    "#262820",
+    "#83874a",
+    "#ecdc9a",
+    "#131412"
+   ]
+  }
+ },
+ {
   "id": "onedark",
   "name": "One Dark Pro",
   "scheme": "dark",
@@ -221,7 +288,7 @@
    "mainStripe": "#bd93f9",
    "mainTitle": "#bd93f9",
    "text": "#f8f8f2",
-   "textMuted": "#98a2c0",
+   "textMuted": "#a9b1c9",
    "accent": "#bd93f9",
    "onAccent": "#21222c",
    "mark": "#bd93f9",
@@ -489,7 +556,7 @@
    "mainStripe": "#fe8019",
    "mainTitle": "#fe8019",
    "text": "#ebdbb2",
-   "textMuted": "#bdae93",
+   "textMuted": "#c0b195",
    "accent": "#fe8019",
    "onAccent": "#1d2021",
    "mark": "#fe8019",
@@ -690,7 +757,7 @@
    "mainStripe": "#ebbcba",
    "mainTitle": "#ebbcba",
    "text": "#e0def4",
-   "textMuted": "#908caa",
+   "textMuted": "#9d99b6",
    "accent": "#ebbcba",
    "onAccent": "#16141f",
    "mark": "#ebbcba",
@@ -704,7 +771,7 @@
    "link": "#ebbcba",
    "danger": "#eb6f92",
    "onBackground": "#e0def4",
-   "onBackgroundMuted": "#908caa",
+   "onBackgroundMuted": "#928eab",
    "onHeader": "#e0def4",
    "onTabBar": "#e0def4",
    "onSurfaceRaised": "#e0def4"
@@ -757,7 +824,7 @@
    "mainStripe": "#586e75",
    "mainTitle": "#073642",
    "text": "#073642",
-   "textMuted": "#556c73",
+   "textMuted": "#4d676e",
    "accent": "#1d74ad",
    "onAccent": "#fdf6e3",
    "mark": "#1d74ad",
@@ -771,7 +838,7 @@
    "link": "#073642",
    "danger": "#c23231",
    "onBackground": "#073642",
-   "onBackgroundMuted": "#556c73",
+   "onBackgroundMuted": "#425f67",
    "onHeader": "#073642",
    "onTabBar": "#073642",
    "onSurfaceRaised": "#073642"
@@ -841,7 +908,7 @@
    "link": "#ffffff",
    "danger": "#8b0000",
    "onBackground": "#ffffff",
-   "onBackgroundMuted": "#f0ffff",
+   "onBackgroundMuted": "#ffffff",
    "onHeader": "#ffffff",
    "onTabBar": "#000000",
    "onSurfaceRaised": "#000000"
@@ -976,7 +1043,7 @@
    "danger": "#ffc78a",
    "onHeader": "#0055aa",
    "onBackground": "#ffffff",
-   "onBackgroundMuted": "#c4dcf4",
+   "onBackgroundMuted": "#cfe2f6",
    "onTabBar": "#ffffff",
    "onSurfaceRaised": "#ffffff"
   },

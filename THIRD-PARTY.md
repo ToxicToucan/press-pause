@@ -5,7 +5,8 @@
 ## Fonts
 
 - **Departure Mono**, copyright 2022–2024 Helena Zhang. SIL Open Font License 1.1, in [assets/fonts/DepartureMono-LICENSE.txt](assets/fonts/DepartureMono-LICENSE.txt). The font files are in this repo.
-- **IBM Plex Sans**, copyright 2017 IBM Corp. with Reserved Font Name "Plex". [SIL Open Font License 1.1](https://github.com/IBM/plex/blob/master/LICENSE.txt). It is installed as a package and included in the built app.
+- **Fusion Pixel**, 12px proportional, version 2026.02.27, copyright 2022 TakWolf with Reserved Font Name "Fusion Pixel". SIL Open Font License 1.1, in [assets/fonts/fusion-pixel/OFL.txt](assets/fonts/fusion-pixel/OFL.txt). The font file is in this repo, unchanged. It is built from Ark Pixel, Cubic 11 and Galmuri, whose licenses are in the same folder.
+- **IBM Plex Mono**, copyright 2017 IBM Corp. with Reserved Font Name "Plex". [SIL Open Font License 1.1](https://github.com/IBM/plex/blob/master/LICENSE.txt). It is installed as a package and included in the built app.
 
 ## Theme colors
 

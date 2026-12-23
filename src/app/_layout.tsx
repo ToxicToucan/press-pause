@@ -1,5 +1,5 @@
-import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
-import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
+import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
 import { useFonts } from 'expo-font';
 import {
   DarkTheme,
@@ -9,15 +9,17 @@ import {
   ThemeProvider,
   type ErrorBoundaryProps,
 } from 'expo-router';
+import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
+import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
-import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
-import { resolveTheme, ThemeContext } from '@/theme';
+import { JournalProvider, useEasyText, useSavedTheme } from '@/state/journal-provider';
+import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -58,9 +60,13 @@ function renderOpenError(error: Error, retry: () => void) {
 function Navigation() {
   const choice = useSavedTheme();
   const phoneIsDark = useColorScheme() === 'dark';
-  if (!choice) return null;
+  const easy = useEasyText();
+  const theme = useMemo(
+    () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
+    [choice, phoneIsDark, easy],
+  );
+  if (!theme || easy === undefined) return null;
 
-  const theme = resolveTheme(choice, phoneIsDark);
   const { colors } = theme;
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -129,8 +135,9 @@ function Navigation() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     DepartureMono_400Regular,
-    IBMPlexSans_400Regular,
-    IBMPlexSans_600SemiBold,
+    FusionPixel12_Regular,
+    IBMPlexMono_400Regular,
+    IBMPlexMono_600SemiBold,
   });
   // The splash screen covers this. If a font fails, the system font takes over.
   if (!fontsLoaded && !fontError) return null;

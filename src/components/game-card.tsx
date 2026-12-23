@@ -59,6 +59,7 @@ type Props = {
 };
 
 export function GameCard({ game, compact, titleLines, shared, onShelf, onMenu }: Props) {
+  const { caption } = useTheme();
   const about = onShelf
     ? [game.platform, game.releaseYear].filter(Boolean).join(' · ')
     : [playStates[game.playState], game.platform].filter(Boolean).join(' · ');
@@ -75,7 +76,7 @@ export function GameCard({ game, compact, titleLines, shared, onShelf, onMenu }:
       style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
       <GlowingCover game={game} tag={!onShelf} />
       <View>
-        <AppText variant={compact ? 'small' : 'body'} tone="text" bold numberOfLines={titleLines}>
+        <AppText style={caption} numberOfLines={titleLines}>
           {title}
         </AppText>
         {about !== '' && (

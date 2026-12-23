@@ -1,5 +1,5 @@
 import { themes } from './palettes';
-import type { Theme } from './theme';
+import type { Palette } from './theme';
 
 export { themes };
 
@@ -15,7 +15,7 @@ export const themeIds = Object.keys(themes) as ThemeId[];
 export const toThemeChoice = (saved: string | null): ThemeChoice =>
   themeIds.find((id) => id === saved) ?? defaultChoice;
 
-export function resolveTheme(choice: ThemeChoice, phoneIsDark: boolean): Theme {
+export function resolveTheme(choice: ThemeChoice, phoneIsDark: boolean): Palette {
   if (choice === 'auto') return phoneIsDark ? themes.brown : themes.beige;
   return themes[choice];
 }

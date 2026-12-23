@@ -69,7 +69,8 @@ export default function ColorsScreen() {
           are original approximations. None of the makers are connected with this app.
         </AppText>
         <AppText variant="small">
-          Fonts: Departure Mono by Helena Zhang and IBM Plex Sans by IBM, under the SIL Open Font License.
+          Fonts: Departure Mono by Helena Zhang, Fusion Pixel by TakWolf and IBM Plex Mono by IBM, under the
+          SIL Open Font License.
         </AppText>
       </Panel>
     </Screen>

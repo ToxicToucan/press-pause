@@ -1,11 +1,13 @@
 import type { CoverPalette } from '@/components/cover-art';
 import type { PlayState } from '@/domain/game';
 
+import type { TextStyles } from './style';
+
 /**
- * A theme changes colors and how edges are drawn. Every theme uses the same
+ * A palette changes colors and how edges are drawn. Every one uses the same
  * Desktop layout, fonts and sizes, which live in style.ts.
  */
-export type Theme = {
+export type Palette = {
   name: string;
   /** Sets the keyboard and system controls. */
   dark: boolean;
@@ -61,3 +63,6 @@ export type Theme = {
   /** Four colors per scene: shade, middle, light, silhouette. */
   covers: Record<CoverPalette, readonly [string, string, string, string]>;
 };
+
+/** What screens draw with: the colors in use and the fonts the player reads best. */
+export type Theme = Palette & TextStyles;

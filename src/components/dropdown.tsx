@@ -141,17 +141,19 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     button: {
       flexGrow: 1,
-      flexBasis: 150,
+      // The longer choice gets more of the row.
+      flexBasis: 'auto',
+      flexShrink: 1,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.sm,
+      gap: 6,
       paddingHorizontal: 10,
       borderWidth,
       ...edges(theme, 'raised', theme.colors.line),
       backgroundColor: theme.colors.surfaceRaised,
     },
-    value: { flex: 1 },
+    value: { flexGrow: 1, flexShrink: 1 },
     selected: { backgroundColor: theme.colors.selected },
     pressed: { opacity: 0.6 },
     list: {

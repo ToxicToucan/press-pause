@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
     "expo": "~58.1.4",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",

@@ -1,4 +1,4 @@
-import { space, type } from './style';
+import { space, type TextStyles } from './style';
 
 /** Leaves room for the glow around each cover. */
 export const coverGap = 20;
@@ -9,8 +9,6 @@ const minCover = 88;
 /** Room for a full caption under the cover. */
 const minFullCover = 130;
 const heightPerWidth = 75 / 56;
-/** A little more than an average letter in the bold body font. */
-const letterWidth = 8;
 
 export type Shelf = {
   columns: number;
@@ -38,13 +36,14 @@ export function shelfFor(room: {
   columns: number;
   titles: string[];
   fontScale: number;
+  text: Pick<TextStyles, 'type' | 'caption' | 'letterWidth'>;
 }): Shelf {
-  const { width, height, titles, fontScale } = room;
+  const { width, height, titles, fontScale, text } = room;
+  const { type, caption: title, letterWidth } = text;
   const longest = Math.max(1, ...titles.map((title) => title.length));
   const cellWidth = (columns: number) => (width - coverGap * (columns - 1)) / columns;
   const captionHeight = (compact: boolean, lines: number) =>
-    space.sm +
-    fontScale * ((compact ? type.small.lineHeight : type.body.lineHeight * lines) + type.small.lineHeight);
+    space.sm + fontScale * (title.lineHeight * (compact ? 1 : lines) + type.small.lineHeight);
   const coverFor = (columns: number, rows: number, caption: number) =>
     Math.floor(Math.min(cellWidth(columns), ((height + rowGap) / rows - rowGap - caption) / heightPerWidth));
 

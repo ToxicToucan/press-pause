@@ -2,19 +2,61 @@
 export const fonts = {
   /** Titles, buttons and tabs. */
   title: 'DepartureMono_400Regular',
-  regular: 'IBMPlexSans_400Regular',
-  bold: 'IBMPlexSans_600SemiBold',
+  /** Everything else, unless the player asks for text that is easier to read. */
+  pixel: 'FusionPixel12_Regular',
+  easy: 'IBMPlexMono_400Regular',
+  easyBold: 'IBMPlexMono_600SemiBold',
 } as const;
 
 /** Departure Mono is a pixel font, sharpest at multiples of 11 and half steps. */
-export const type = {
+const titles = {
   screenTitle: { fontFamily: fonts.title, fontSize: 33, lineHeight: 38 },
   cardTitle: { fontFamily: fonts.title, fontSize: 22, lineHeight: 28 },
   label: { fontFamily: fonts.title, fontSize: 16.5, lineHeight: 22 },
   control: { fontFamily: fonts.title, fontSize: 16.5, lineHeight: 22 },
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
-  small: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 19 },
 } as const;
+
+type TextStyle = { fontFamily: string; fontSize: number; lineHeight: number };
+
+export type TextStyles = {
+  type: Record<keyof typeof titles | 'body' | 'small', TextStyle>;
+  /** Null when the font has no bold. Then the full text color sets it apart. */
+  boldFont: string | null;
+  /** What is typed in a large field, such as a game's title. */
+  largeInput: number;
+  /** Titles under covers. */
+  caption: TextStyle;
+  /** A little more than an average letter in `caption`. */
+  letterWidth: number;
+};
+
+/**
+ * Fusion Pixel is drawn on a 12 pixel grid. On an iPhone every pixel is sharp at 16 and 20, and
+ * never at 13, 14 or 15. So small text is 16 too, and only its color sets it apart.
+ */
+export const pixelText: TextStyles = {
+  type: {
+    ...titles,
+    body: { fontFamily: fonts.pixel, fontSize: 16, lineHeight: 23 },
+    small: { fontFamily: fonts.pixel, fontSize: 16, lineHeight: 20 },
+  },
+  boldFont: null,
+  largeInput: 20,
+  caption: { fontFamily: fonts.pixel, fontSize: 16, lineHeight: 20 },
+  letterWidth: 8,
+};
+
+export const easyText: TextStyles = {
+  type: {
+    ...titles,
+    body: { fontFamily: fonts.easy, fontSize: 15, lineHeight: 22 },
+    small: { fontFamily: fonts.easy, fontSize: 13, lineHeight: 19 },
+  },
+  boldFont: fonts.easyBold,
+  largeInput: 19,
+  caption: { fontFamily: fonts.easyBold, fontSize: 14, lineHeight: 18 },
+  letterWidth: 8.5,
+};
 
 export const space = { xs: 4, sm: 8, md: 14, lg: 20, xl: 32 } as const;
 

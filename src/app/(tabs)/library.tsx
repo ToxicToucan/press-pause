@@ -28,7 +28,7 @@ import {
   useLibrarySort,
   useLibraryView,
 } from '@/state/journal-provider';
-import { space, useStyles, type Theme } from '@/theme';
+import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
@@ -53,6 +53,7 @@ export default function LibraryScreen() {
   const view = useLibraryView();
   const sort = useLibrarySort();
   const glow = useCoverGlow();
+  const theme = useTheme();
   const collections = useCollections();
   const menu = useGameMenu();
   const insets = useScreenInsets();
@@ -77,6 +78,7 @@ export default function LibraryScreen() {
     columns,
     titles: shown.map((game) => game.title),
     fontScale,
+    text: theme,
   });
   const onShelfWidth = Math.round((twoPane ? 124 : 92) * Math.min(1.5, Math.max(1, fontScale)));
 

@@ -1,7 +1,7 @@
 import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/cover-art';
 import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
-import { resolveTheme, themes, toThemeChoice } from '@/theme';
+import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
 import { layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
 
@@ -62,10 +62,10 @@ describe('library covers', () => {
   const closed = { width: 342, height: 540, columns: 2 };
   const sideways = { width: 827, height: 530, columns: 4 };
   const shelf = (room: typeof closed, count: number, fontScale = 1) =>
-    shelfFor({ ...room, titles: Array(count).fill('Lantern Hollow'), fontScale });
+    shelfFor({ ...room, titles: Array(count).fill('Lantern Hollow'), fontScale, text: pixelText });
   const pageHeight = (room: typeof closed, count: number, fontScale = 1) => {
     const { columns, coverWidth, compact, titleLines } = shelf(room, count, fontScale);
-    const caption = 8 + fontScale * (compact ? 19 : 22 * titleLines + 19);
+    const caption = 8 + fontScale * (20 * (compact ? 1 : titleLines) + 20);
     return Math.ceil(count / columns) * ((coverWidth * 75) / 56 + caption + rowGap) - rowGap;
   };
 
@@ -95,7 +95,7 @@ it('follows the phone until a theme is picked', () => {
   expect(toThemeChoice('removed-theme')).toBe('auto');
 });
 
-describe.each(Object.values(themes))('$name is readable', ({ colors, titleBar }) => {
+describe.each(Object.values(themes))('$name is readable', ({ name, colors, titleBar }) => {
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => {
       const value = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -129,7 +129,9 @@ describe.each(Object.values(themes))('$name is readable', ({ colors, titleBar })
     ['onUnresolved', 'unresolved'],
     ['onSelected', 'selected'],
   ] as const)('%s on %s', (front, back) => {
-    // 4.5 is the WCAG AA minimum for normal text.
-    expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(4.5);
+    // 4.5 is the WCAG AA minimum for normal text. Muted text is drawn in thin pixel letters and needs
+    // more. White on this one's teal is 4.77, the most it can reach.
+    const least = front.endsWith('Muted') && !(name === themes.ninetyeight.name && back === 'background');
+    expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(least ? 5.5 : 4.5);
   });
 });

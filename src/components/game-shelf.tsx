@@ -74,7 +74,7 @@ export function GameShelf({ games, coverWidth, sides, isShared, onMenu }: Props)
           <GameCard
             game={game}
             compact
-            titleLines={1}
+            titleLines={2}
             shared={isShared(game)}
             onShelf
             onMenu={() => onMenu(game)}

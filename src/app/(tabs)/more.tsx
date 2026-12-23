@@ -14,6 +14,7 @@ import { appInfo } from '@/config/app-info';
 import {
   gamePictures,
   useCoverGlow,
+  useEasyText,
   useGamePicture,
   useGames,
   useJournal,
@@ -35,6 +36,7 @@ export default function MoreScreen() {
   const choice = useSavedTheme();
   const picture = useGamePicture();
   const glow = useCoverGlow();
+  const easy = useEasyText();
   const sample = useSampleGame();
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -85,6 +87,16 @@ export default function MoreScreen() {
           onPress={() => void journal.settings.set('coverGlow', glow ? 'off' : 'on')}
           style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
           <Row label="Glow behind covers" value={glow === undefined ? '' : glow ? 'On' : 'Off'} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Easy-to-read text"
+          accessibilityHint="Swaps the pixel letters in notes and lists for plainer ones."
+          accessibilityState={{ checked: easy }}
+          aria-checked={easy}
+          onPress={() => void journal.settings.set('easyText', easy ? 'off' : 'on')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Easy-to-read text" value={easy === undefined ? '' : easy ? 'On' : 'Off'} />
         </Pressable>
       </Panel>
 

@@ -40,7 +40,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - An iPhone opens the project only when Expo Go and the PC are signed in to the same free Expo account.
 - `slug` in `app.json` and `journal.db` decide where notes are stored. Changing either starts an empty journal.
 - Expo Go cannot cold start offline. `docs/TESTING.md` says what can be tested where.
-- Theme colors in the app are in `src/theme/palettes.ts`, fonts and shapes in `style.ts`. Saved theme IDs never change.
+- Theme colors in the app are in `src/theme/palettes.ts`, fonts and shapes in `style.ts`. Notes and lists use Fusion Pixel, at 16 or 20 only, or IBM Plex Mono when `easyText` is on. Take text sizes from `useTheme().type`. Saved theme IDs never change.
 - Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
 - On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` because those can be swiped, and `tab-bar.tsx` places itself outside the pager.
 - Set the status bar with the Stack option `statusBarStyle`. The `StatusBar` component is ignored on iPhone.

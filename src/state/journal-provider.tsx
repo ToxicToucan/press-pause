@@ -209,6 +209,11 @@ const savedTheme = async (journal: Journal) => toThemeChoice(await journal.setti
 
 export const useSavedTheme = () => useJournalQuery(savedTheme);
 
+const savedEasyText = async (journal: Journal) => (await journal.settings.get('easyText')) === 'on';
+
+/** Whether notes and lists use the plainer font. */
+export const useEasyText = () => useJournalQuery(savedEasyText);
+
 /** Covers, or a plain list. */
 export type LibraryView = 'covers' | 'list';
 

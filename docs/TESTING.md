@@ -87,6 +87,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
 14. Tap + Discovery, type a name, tap Character and save. They are in Characters.
 15. Tap the Tabs button at the end. Turn one off and another on. Nothing in a hidden tab is lost, and Journal still lists it.
+16. Notes and lists use pixel letters now. Check they are easy enough to read, also with larger text. In More, turn on Easy-to-read text to compare.
+17. In More, open Colors and try Charcoal.
 
 ### M1-69
 
