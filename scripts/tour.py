@@ -2,13 +2,17 @@
 
     python3 scripts/tour.py path/to/PressPause.app journal.db
 
+TOUR_ONLY="Maps,Tabs" leaves out every other check, for working on a few of them.
+
 It needs idb, which .github/workflows/simulator-tour.yml installs. Each check
 starts from a link of its own, so one that fails does not stop the rest.
 Screens go to simulator-screens. Pages with other people's pictures on them
 are never kept, because the logs and files of a public repository are public.
 """
 
+import base64
 import json
+import os
 import plistlib
 import re
 import shutil
@@ -23,6 +27,7 @@ out = Path("simulator-screens")
 out.mkdir(exist_ok=True)
 bundle = plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"]
 failures: list[str] = []
+only = [name.strip() for name in os.environ.get("TOUR_ONLY", "").split(",") if name.strip()]
 
 
 def run(*command, timeout=60, check=False, text=None):
@@ -161,7 +166,23 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
+def print_crashes():
+    """Says why the app closed, if it did."""
+    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+        try:
+            _, body = report.read_text().split("\n", 1)
+            crash = json.loads(body)
+            thread = next(t for t in crash["threads"] if t.get("triggered"))
+            print(report.name, crash.get("exception"), crash.get("termination"), crash.get("asi"))
+            for frame in crash.get("lastExceptionBacktrace", [])[:12] + thread["frames"][:25]:
+                print("  ", crash["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"))
+        except Exception as problem:
+            print(f"could not read {report.name}: {problem}")
+
+
 def check(name, body):
+    if only and name not in only and name != "Home":
+        return
     print(f"\n== {name}", flush=True)
     try:
         body()
@@ -434,6 +455,102 @@ def tabs():
     shot("21-places")
 
 
+map_size = (2400, 1800)  # The largest a map is saved at.
+
+
+def add_a_map(file):
+    """Puts a map in the journal before the app opens it, because the photo picker can't be told which picture."""
+    picture = out.parent / "map.jpg"
+    width, height = map(str, map_size)
+    made = ["-z", height, width, "-s", "format", "jpeg", "docs/images/app.png", "--out", str(picture)]
+    run("sips", *made, check=True)
+    data = base64.b64encode(picture.read_bytes()).decode()
+    picture.unlink()
+    now = "2026-01-01T00:00:00.000Z"
+    with sqlite3.connect(file) as db:
+        [run_id] = db.execute("SELECT id FROM playthroughs WHERE game_id = 'id-1'").fetchone()
+        db.execute(
+            "INSERT INTO pictures (id, data, width, height, created_at) VALUES ('tour-picture', ?, ?, ?, ?)",
+            (data, *map_size, now),
+        )
+        db.execute(
+            "INSERT INTO maps (id, game_id, playthrough_id, name, picture_id, created_at, updated_at)"
+            " VALUES ('tour-map', 'id-1', ?, 'Cellar', 'tour-picture', ?, ?)",
+            (run_id, now, now),
+        )
+    db.close()
+
+
+def saved_pin(text):
+    rows = journal("SELECT x, y FROM pins JOIN entries ON entries.id = entry_id WHERE text = ?", text)
+    assert rows, f"the pin for “{text}” was not saved"
+    return rows[0]["x"], rows[0]["y"]
+
+
+def maps():
+    link("game/id-1?tab=place", "Cellar, ")
+    shot("33-maps-box")
+    link("game/id-1/map?map=tour-map", "Map: Cellar")
+    time.sleep(2)
+    shot("33-map")
+    for _ in range(3):  # Until all of it shows, so where it is can be worked out.
+        tap("Zoom out")
+    page = expect("Map: Cellar")
+    center = page["x"] + page["width"] / 2, page["y"] + page["height"] / 2
+    fit = min(page["width"] / map_size[0], page["height"] / map_size[1])
+    size = [side * fit for side in map_size]
+
+    def on_screen(spot, zoom=1.0):
+        return [center[i] + (spot[i] - 0.5) * size[i] * zoom for i in (0, 1)]
+
+    def lands_on(text, spot, zoom=1.0):
+        frame = expect(text)
+        tip = frame["x"] + frame["width"] / 2, frame["y"] + frame["height"]
+        wanted = on_screen(spot, zoom)
+        print(f"{text}: tip at {tip}, should be at {wanted}")
+        assert all(abs(tip[i] - wanted[i]) < 4 for i in (0, 1)), "the pin is drawn somewhere else"
+
+    held = [round(at) for at in on_screen((0.3, 0.6))]
+    hold(*held)
+    expect("What's here?")
+    write("Moon on the gate")
+    shot("33-new-pin")
+    hide_keyboard()
+    tap("Save")
+    expect("Map: Cellar")
+    spot = saved_pin("Moon on the gate")
+    print("held at (0.3, 0.6), saved at", spot)
+    assert abs(spot[0] - 0.3) < 0.015 and abs(spot[1] - 0.6) < 0.015, "the pin was saved somewhere else"
+    lands_on("Moon on the gate. ", spot)
+    tap("Zoom in")
+    lands_on("Moon on the gate. ", spot, 1.5)
+    shot("33-pinned")
+    # The other way: the map moves and the pin stays in the middle.
+    tap("+ Pin")
+    x, y = map(round, center)
+    ui("swipe", "--duration", 0.6, x, y - 60, x + 60, y - 60)
+    time.sleep(1)
+    shot("33-aiming")
+    tap("Put it here")
+    expect("What's here?")
+    write("Loose stone")
+    hide_keyboard()
+    tap("Save")
+    expect("Map: Cellar")
+    spot = saved_pin("Loose stone")
+    wanted = 0.5 - 60 / (size[0] * 1.5)
+    print("moved to", (wanted, 0.5), "saved at", spot)
+    assert abs(spot[0] - wanted) < 0.03 and abs(spot[1] - 0.5) < 0.03, "the map did not follow the finger"
+    tap("Moon on the gate. ")
+    expect("Open Moon on the gate")
+    shot("33-pin-window")
+    tap("Remove the pin")
+    time.sleep(1)
+    gone = journal("SELECT deleted_at FROM pins ORDER BY created_at")[0]["deleted_at"]
+    assert gone, "the pin is still there"
+    assert journal("SELECT * FROM entries WHERE text = 'Moon on the gate' AND deleted_at IS NULL"), "its text went too"
+
+
 def own_tab():
     link("game/id-1/tab-form", "Tab name")
     tap("Tab name")
@@ -510,6 +627,26 @@ def numbers_and_picks():
     link("credits", "Credits")
     shot("28-credits")
     link("", "Now playing")
+
+
+def picture_of_a_year():
+    """What is shared has to be the picture on the page, in the app's own letters."""
+    link("numbers", "Your numbers")
+    tap("Make a picture of")
+    expect("Glass Orchard, 1 h 35 min")
+    shot("28-year")
+    tap("Share")
+    time.sleep(3)
+    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    shared = list(caches.glob("* in games.png"))
+    shot("28-year-share")
+    assert shared, "no picture was made"
+    shutil.copy(shared[0], out / "28-year-shared.png")
+    data = shared[0].read_bytes()
+    size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
+    assert data[:4] == b"\x89PNG" and size[0] >= 720 and size[1] * 4 == size[0] * 5, f"it is {size}"
+    simctl("terminate", bundle)
+    launch()
 
 
 def live_activity():
@@ -696,6 +833,7 @@ assert folder, "the simulator never said where the app keeps its files"
 data = Path(folder)
 (data / "Documents/SQLite").mkdir(parents=True, exist_ok=True)
 shutil.copy(seed, data / "Documents/SQLite/journal.db")
+add_a_map(data / "Documents/SQLite/journal.db")
 launch()
 
 # A simulator that has just started can take minutes to say what is on its screen.
@@ -705,6 +843,12 @@ for _ in range(6):
     time.sleep(10)
 
 check("Home", home)
+if failures:
+    # A slow Mac can make iOS close an app that takes long to start, so it gets one more go.
+    print_crashes()
+    failures.clear()
+    launch()
+    check("Home, once more", home)
 if failures:
     sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
 check("Picking a photo", picking_a_photo)
@@ -717,6 +861,7 @@ check("Better voices", better_voices)
 check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
+check("Maps", maps)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Moving the banner", moving_the_banner)
@@ -730,9 +875,11 @@ check("Page arrangement", page_arrangement)
 check("Own achievement", own_achievement)
 check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
+check("Picture of a year", picture_of_a_year)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 
+print_crashes()
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")

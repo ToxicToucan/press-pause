@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { formatDate } from '@/domain/dates';
+import { knownProgress } from '@/domain/known-progress';
 import { describeStars, type Game, type GameStatus } from '@/domain/game';
 import { thoughtKinds } from '@/domain/review';
-import { useThoughts } from '@/state/journal-provider';
+import { useEntries, useThoughts } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { AchievementsLine } from './achievements';
@@ -27,6 +28,7 @@ type Props = {
 export function Rating({ game, onChange, onAchievements }: Props) {
   const { stars, partStars, story, overall, review, hidesProgress, finishedOn } = game;
   const thoughts = useThoughts(game.id);
+  const known = knownProgress(useEntries(game.id) ?? []);
   const bars = [
     ['Story', story],
     ['Overall', overall],
@@ -96,6 +98,11 @@ export function Rating({ game, onChange, onAchievements }: Props) {
           <Button label="+ Thoughts" kind="quiet" onPress={() => writeThought(game.id)} />
         </View>
       </View>
+      {known && !hidesProgress && (
+        <AppText variant="small">
+          {`Your to-dos: ${known.percent}% done${known.left > 0 ? `, without ${known.left} that ${known.left === 1 ? 'has' : 'have'} no total` : ''}`}
+        </AppText>
+      )}
       <AchievementsLine game={game} onOpen={onAchievements} />
     </Panel>
   );

@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs';
 
+import { today } from '@/domain/dates';
 import { openJournal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
 
@@ -30,5 +31,19 @@ it('writes the journal for the simulator tour', async () => {
   ] as const) {
     await games.setStatus((await games.add({ title })).id, { playState });
   }
+  // Time and an ending that aren't the sample game's, for the picture of a year.
+  const orchard = (await games.list()).find(({ title }) => title === 'Glass Orchard')!;
+  await games.setStatus(orchard.id, { finishedOn: today() });
+  await journal.sessions.add({
+    id: 'orchard-session',
+    gameId: orchard.id,
+    place: null,
+    doing: null,
+    nextStep: null,
+    accomplished: 'Found the last tree',
+    notes: null,
+    playedAt: new Date().toISOString(),
+    minutes: 95,
+  });
   await journal.close();
 });
