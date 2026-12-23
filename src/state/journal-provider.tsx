@@ -247,6 +247,15 @@ const savedGamePicture = async (journal: Journal): Promise<GamePicture> => {
   return saved !== null && saved in gamePictures ? (saved as GamePicture) : 'banner';
 };
 
+/** The tab a game's page starts on. */
+export const gameStarts = { journal: 'Journal', notes: 'Notes' } as const;
+export type GameStart = keyof typeof gameStarts;
+
+const savedGameStart = async (journal: Journal): Promise<GameStart> =>
+  (await journal.settings.get('gameOpens')) === 'notes' ? 'notes' : 'journal';
+
+export const useGameStart = () => useJournalQuery(savedGameStart);
+
 export const useGamePicture = () => useJournalQuery(savedGamePicture);
 
 const savedPageColors = async (journal: Journal): Promise<PageColors> =>
@@ -281,6 +290,11 @@ const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice> => 
 
 /** The voice Listen uses, its speed, and how to say some words. */
 export const useVoiceChoice = () => useJournalQuery(savedVoiceChoice);
+
+const savedVoiceOffer = async (journal: Journal) => (await journal.settings.get('voiceOffer')) === 'done';
+
+/** Whether the player has said yes or no to downloading a better voice. */
+export const useVoiceOfferDone = () => useJournalQuery(savedVoiceOffer);
 
 /** What Listen reads. */
 export const useListenMode = () => useJournalQuery(savedListenMode);

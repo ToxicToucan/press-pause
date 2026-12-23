@@ -422,6 +422,27 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         ),
       ),
 
+    /** The notes page of one game. Empty when nothing is on it. */
+    findNotes: (id: string): Promise<string> =>
+      db.read(async (sql) => {
+        const row = await sql.first<{ notes: string | null }>(
+          'SELECT notes FROM library_entries WHERE game_id = ?',
+          id,
+        );
+        return row?.notes ?? '';
+      }),
+
+    /** Called for every letter, so no screen hears of it. */
+    setNotes: (id: string, notes: string): Promise<void> =>
+      db.quietTransaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET notes = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          notes || null,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
     /** Where the page of one game gets its colors. Null follows the setting. */
     setPageColors: (id: string, colors: PageColors | null): Promise<void> =>
       db.transaction((sql) =>

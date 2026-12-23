@@ -19,6 +19,7 @@ import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
+import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { InPageColors } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
@@ -42,6 +43,7 @@ import {
   useGame,
   useGameList,
   useGamePicture,
+  useGameStart,
   useGames,
   useJournal,
   useSections,
@@ -114,13 +116,15 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const offerUndo = useUndo();
   const { inClockStrip } = useLayout();
   const shownTabs = useGameTabs(game);
-  // Coming back to a game opens its journal, unless a link asked for something else.
-  const [picked, setPicked] = useState(wanted ?? 'journal');
+  const start = useGameStart();
+  // Coming back to a game opens the tab from settings, unless a link asked for something else.
+  const [choice, setPicked] = useState(wanted);
+  const picked = choice ?? start ?? 'journal';
   // A tab made just now is opened from its form, over a page that is already here.
   const [asked, setAsked] = useState(wanted);
   if (asked !== wanted) {
     setAsked(wanted);
-    setPicked(wanted ?? 'journal');
+    setPicked(wanted);
   }
   const session = useSessionClock(id);
   /** The one box that fills the page, if any. */
@@ -141,7 +145,8 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
 
-  if (game === undefined || !picture || !shared || !closed || (game && !shownTabs)) return <Screen />;
+  if (game === undefined || !picture || !start || !shared || !closed || (game && !shownTabs))
+    return <Screen />;
   if (game === null || !shownTabs) {
     return (
       <Screen>
@@ -432,10 +437,11 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             </View>
           </>
         }>
+        {open === 'notes' && <NotesPage gameId={id} />}
         {open === 'place' && <PlacesTab gameId={id} />}
         {open === 'person' && <PeopleTab gameId={id} />}
         {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-        {isTab(open) && open !== 'journal' && open !== 'place' && open !== 'person' && (
+        {isTab(open) && open !== 'journal' && open !== 'notes' && open !== 'place' && open !== 'person' && (
           <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
         )}
         {/* The journal is long, so it stays ready behind the others and keeps its place. */}

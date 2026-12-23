@@ -10,6 +10,7 @@ import { writeEntry } from '@/components/entries';
 import { Panel } from '@/components/panel';
 import { PauseMark, StartMark } from '@/components/pause-mark';
 import { Screen } from '@/components/screen';
+import { useVoiceOffer, VoiceOffer } from '@/components/voice-offer';
 import { buttonRow } from '@/components/session-button';
 import { writeStop } from '@/components/session-list';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
@@ -22,6 +23,7 @@ import {
   useSessions,
   useVoiceChoice,
 } from '@/state/journal-provider';
+import { listenControls } from '@/state/lock-screen';
 import { useNarrator } from '@/state/narrator';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -43,16 +45,19 @@ export default function ListenScreen() {
     [sessions, entries, places, mode],
   );
   const narrator = useNarrator(statements, voice);
-  const { state, index } = narrator;
+  const { state, index, isPreparing } = narrator;
+  const offer = useVoiceOffer();
 
   // Listen was tapped to get here, so it starts by itself, once.
   const started = useRef(false);
   const start = narrator.play;
   useEffect(() => {
     if (play !== 'yes' || started.current || !voice || statements.length === 0) return;
+    // The question about a better voice comes first, the very first time.
+    if (offer !== 'no') return;
     started.current = true;
     start();
-  }, [play, voice, statements, start]);
+  }, [play, voice, statements, start, offer]);
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
   if (!game || !sessions || !entries || !places || !mode || !voice) return <Screen />;
@@ -82,7 +87,8 @@ export default function ListenScreen() {
           />
         ))}
       </Chips>
-      {statements.length > 0 && state !== 'unavailable' && (
+      {offer === 'yes' && statements.length > 0 && <VoiceOffer />}
+      {offer === 'no' && statements.length > 0 && state !== 'unavailable' && (
         <View style={buttonRow}>
           <View style={styles.button}>
             {state === 'playing' ? (
@@ -104,7 +110,33 @@ export default function ListenScreen() {
               <Button label="Stop" kind="outline" onPress={narrator.stop} />
             </View>
           )}
+          {isOn && (
+            <View style={styles.button}>
+              <Button
+                label="Previous"
+                accessibilityLabel="Previous line"
+                kind="quiet"
+                onPress={narrator.previous}
+              />
+            </View>
+          )}
+          {isOn && (
+            <View style={styles.button}>
+              <Button
+                label="Next"
+                accessibilityLabel="Next line"
+                kind="quiet"
+                disabled={!narrator.next}
+                onPress={() => narrator.next?.()}
+              />
+            </View>
+          )}
         </View>
+      )}
+      {isPreparing && (
+        <AppText variant="small" accessibilityLiveRegion="polite">
+          Getting the voice ready…
+        </AppText>
       )}
       {state === 'unavailable' && (
         <AppText accessibilityLiveRegion="polite">
@@ -151,8 +183,11 @@ export default function ListenScreen() {
         }}
       />
       <AppText variant="small">
-        Your phone&apos;s own voice reads it, so it works offline and nothing is sent anywhere. Hidden parts
-        are left out. No sound? Check that silent mode is off. It pauses when you leave the app.
+        Your phone reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts are left
+        out.{' '}
+        {listenControls
+          ? 'It goes on while the phone is locked, where the controls only say “Recap”. A call or taking off headphones pauses it.'
+          : 'It pauses when you leave the app.'}
       </AppText>
     </Screen>
   );

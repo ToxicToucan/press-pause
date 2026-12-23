@@ -15,6 +15,7 @@ import { useColorScheme } from 'react-native';
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 
+import { ClockStripProvider } from '@/components/clock-strip';
 import { ErrorScreen } from '@/components/error-screen';
 import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
@@ -182,7 +183,9 @@ export default function RootLayout() {
 
   return (
     <JournalProvider renderError={renderOpenError} onSettled={hideSplash}>
-      <Navigation />
+      <ClockStripProvider>
+        <Navigation />
+      </ClockStripProvider>
     </JournalProvider>
   );
 }

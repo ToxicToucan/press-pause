@@ -522,6 +522,11 @@ export const migrations: readonly string[] = [
   `,
 
   `
+  -- One page of free writing for each game, apart from everything in the journal.
+  ALTER TABLE library_entries ADD COLUMN notes TEXT;
+  `,
+
+  `
   -- A picture of a map, such as a screenshot. Each floor is a map of its own.
   CREATE TABLE maps (
     id TEXT PRIMARY KEY NOT NULL,

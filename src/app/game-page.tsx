@@ -13,12 +13,15 @@ import { pageColors, type PageColors } from '@/domain/game';
 import { pageViews, viewOf } from '@/domain/sections';
 import {
   gamePictures,
+  gameStarts,
   useGamePicture,
+  useGameStart,
   useGames,
   useJournal,
   usePageColors,
   useSections,
   type GamePicture,
+  type GameStart,
 } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 
@@ -30,10 +33,11 @@ export default function GamePageScreen() {
   const games = useGames();
   const current = useGamePicture();
   const colors = usePageColors();
+  const start = useGameStart();
   const arrangement = useSections();
   const styles = useStyles(makeStyles);
   const [failed, setFailed] = useState(false);
-  if (!games || !current || !colors || !arrangement) return <Screen />;
+  if (!games || !current || !colors || !start || !arrangement) return <Screen />;
   const view = viewOf(arrangement);
 
   async function save(...setting: Parameters<typeof settings.set>) {
@@ -97,6 +101,22 @@ export default function GamePageScreen() {
         <AppText variant="small">
           Match cover colors each game&apos;s page from its own cover. For one game only, hold its banner or
           tap Change picture.
+        </AppText>
+      </Panel>
+      <Panel label="Opens on">
+        <Chips accessibilityRole="radiogroup">
+          {(Object.keys(gameStarts) as GameStart[]).map((name) => (
+            <Chip
+              key={name}
+              role="radio"
+              label={gameStarts[name]}
+              selected={name === start}
+              onPress={() => void save('gameOpens', name)}
+            />
+          ))}
+        </Chips>
+        <AppText variant="small">
+          Notes is one blank page for each game. Pick it if you only want a backlog with a place to write.
         </AppText>
       </Panel>
       <Panel label="Parts of the page">

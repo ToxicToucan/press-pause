@@ -322,8 +322,38 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
+def said_it_all(name):
+    """Waits until the downloaded voice has read the whole recap, then prints how quick it was."""
+    expect("Play again", 240)
+    link("voice", "Better voices")
+    tap(f"Test the speed of {name}")
+    expect("seconds for each second of speech", 120)
+    print(name, [said for said, _ in elements() if "each second of speech" in said])
+
+
+def better_voices():
+    """Gets both voices from where the app gets them, and has each read the recap to the end."""
+    link("game/id-1/listen?play=yes", "Want a better voice?")
+    shot("23-voice-offer")
+    tap("Kitten Micro")
+    said_it_all("Kitten Micro")
+    shot("23-voices")
+    tap("Download Kokoro")
+    expect("Remove Kokoro", 240)
+    link("game/id-1/listen?play=yes", "Full recap")
+    # A page that was still open does not start by itself.
+    for again in {name for name, _ in elements()} & {"Play", "Play again"}:
+        tap(again)
+    said_it_all("Kokoro")
+    tap("Remove Kokoro")
+    tap("Remove Kitten Micro")
+    expect("Download Kitten Micro")
+
+
 def listening():
     link("game/id-1/listen?play=yes", "Full recap")
+    if find("Not now"):  # The question about a better voice, if it was not answered yet.
+        tap("Not now")
     time.sleep(1)
     shot("22-listen")
     if find("This phone can't read aloud"):
@@ -409,6 +439,43 @@ def own_tab():
     shot("21-own-tab")
     saved = journal("SELECT name, emoji FROM own_tabs")
     assert saved and saved[0]["name"] == "Recipes", "the tab was not saved"
+
+
+def notes_page():
+    link("game/id-1?tab=notes", "Saved as you type.")
+    tap("Notes")
+    ui("tap", 190, 440)
+    time.sleep(1)
+    write("Bring the lamp")
+    shot("21-notes-typing")
+    # No Save button, and the app is closed right after the last letter.
+    saved = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    assert saved and "lamp" in (saved[0]["notes"] or ""), f"the notes were not saved: {saved}"
+    simctl("terminate", bundle)
+    launch()
+    link("game/id-1?tab=notes", "Saved as you type.")
+    shot("21-notes")
+    link("", "Now playing")
+
+
+def live_activity():
+    """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
+    link("game/id-1", "Journal")
+    before = expect("Journal")["y"]
+    simctl("launch", "com.apple.mobiletimer")
+    time.sleep(4)
+    if find("Continue"):
+        tap("Continue")
+    tap("Timers")
+    shot("28-clock-app")
+    tap("Start")
+    time.sleep(2)
+    link("game/id-1", "Journal")
+    time.sleep(2)
+    after = expect("Journal")["y"]
+    shot("28-live-activity")
+    print(f"the first tab went from {before} to {after}")
+    assert after > before + 40, "the tabs stayed under the clock"
 
 
 def moving_the_banner():
@@ -590,10 +657,12 @@ check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
+check("Better voices", better_voices)
 check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Own tab", own_tab)
+check("Notes page", notes_page)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
@@ -603,6 +672,7 @@ check("Lists", lists)
 check("Long press", long_press)
 check("Page arrangement", page_arrangement)
 check("Large text and light mode", large_text_and_light)
+check("Live activity", live_activity)
 
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
