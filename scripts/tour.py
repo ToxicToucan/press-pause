@@ -562,6 +562,21 @@ def tabs():
     shot("21-places")
 
 
+def last_game():
+    """The same spot goes back from a game and to it again."""
+    link("game/id-1", "Journal")
+    back = middle(expect("Back"))
+    link("", "Now playing")
+    forward = middle(expect("Last game, "))
+    shot("21-last-game")
+    print("Back is at", back, "and Last game at", forward)
+    assert max(abs(a - b) for a, b in zip(back, forward)) <= 2, "the two buttons are not in the same spot"
+    ui("tap", *forward)
+    time.sleep(1.5)
+    expect("Let's play!")
+    expect("Back")
+
+
 def drag(start, end):
     ui("swipe", "--duration", 1, *start, *end)
     time.sleep(1.5)
@@ -1165,6 +1180,7 @@ check("Better voices", better_voices)
 check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
+check("Last game", last_game)
 check("Maps", maps)
 check("Board", board)
 check("Own tab", own_tab)
