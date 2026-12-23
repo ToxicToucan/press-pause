@@ -19,6 +19,7 @@ import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
 import { OwnTabPage } from '@/components/own-tab';
+import { InPageColors } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PeopleTab } from '@/components/people-tab';
@@ -89,12 +90,14 @@ export default function GameScreen() {
       )}
       <View style={styles.fill}>
         <BesideList value={beside}>
-          <GamePage
-            key={id}
-            id={id}
-            tab={tab}
-            onShowList={fits && isOn === false ? () => void settings.set('gameList', 'on') : undefined}
-          />
+          <InPageColors gameId={id} setsClock={false}>
+            <GamePage
+              key={id}
+              id={id}
+              tab={tab}
+              onShowList={fits && isOn === false ? () => void settings.set('gameList', 'on') : undefined}
+            />
+          </InPageColors>
         </BesideList>
       </View>
     </View>

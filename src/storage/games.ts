@@ -2,6 +2,7 @@ import {
   formats,
   genres,
   ownerships,
+  pageColors,
   parseCopy,
   parseGameDetails,
   playStates,
@@ -14,6 +15,7 @@ import {
   type GameStatus,
   type Genre,
   type Ownership,
+  type PageColors,
   type Playthrough,
   type PlayState,
   type Priority,
@@ -45,6 +47,8 @@ type GameRow = CopyRow & {
   genre: string | null;
   cover: string | null;
   banner: string | null;
+  cover_colors: string | null;
+  page_colors: string | null;
   play_state: string;
   wants_to_play: number;
   wants_to_buy: number;
@@ -88,6 +92,8 @@ const toGame = (row: GameRow): Game => ({
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
   cover: row.cover,
   banner: row.banner,
+  coverColors: row.cover_colors,
+  pageColors: row.page_colors && row.page_colors in pageColors ? (row.page_colors as PageColors) : null,
   ...toCopy(row),
   playState: row.play_state in playStates ? (row.play_state as PlayState) : 'notStarted',
   wantsToPlay: row.wants_to_play === 1,
@@ -127,7 +133,10 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections, entries.tabs,
+    entries.sections, entries.tabs, entries.page_colors,
+    (
+      SELECT colors FROM pictures WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
+    ) AS cover_colors,
     (
       SELECT group_concat(collection_id, ' ') FROM collection_games
       JOIN collections ON collections.id = collection_id AND collections.deleted_at IS NULL
@@ -407,6 +416,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         sql.run(
           'UPDATE library_entries SET sections = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
           sections,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** Where the page of one game gets its colors. Null follows the setting. */
+    setPageColors: (id: string, colors: PageColors | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET page_colors = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          colors,
           now().toISOString(),
           id,
         ),

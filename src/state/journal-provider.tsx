@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { PageColors } from '@/domain/game';
 import { toHomeBoxes } from '@/domain/boxes';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { toLibrarySort } from '@/domain/library';
@@ -246,6 +247,12 @@ const savedGamePicture = async (journal: Journal): Promise<GamePicture> => {
 };
 
 export const useGamePicture = () => useJournalQuery(savedGamePicture);
+
+const savedPageColors = async (journal: Journal): Promise<PageColors> =>
+  (await journal.settings.get('pageColors')) === 'cover' ? 'cover' : 'theme';
+
+/** Where every game's page gets its colors, unless a game has its own choice. */
+export const usePageColors = () => useJournalQuery(savedPageColors);
 
 const savedSections = async (journal: Journal) => toSections(await journal.settings.get('gameSections'));
 
