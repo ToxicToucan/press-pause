@@ -21,6 +21,7 @@ import { createReviewRepository, type ReviewRepository } from './reviews';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
+import { createSpreadsheetRepository, type SpreadsheetRepository } from './spreadsheet';
 import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
@@ -42,6 +43,7 @@ export type Journal = {
   reviews: ReviewRepository;
   hidden: HiddenRepository;
   trash: TrashRepository;
+  spreadsheet: SpreadsheetRepository;
   search: SearchRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
@@ -88,6 +90,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     reviews: createReviewRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     trash: createTrashRepository(db, tools),
+    spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),

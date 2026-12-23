@@ -133,6 +133,7 @@ export default function MoreScreen() {
             <LinkRow label="Deleted" value={String(deleted.length)} onPress={() => router.push('/deleted')} />
           )}
           <LinkRow label="Backup and restore" onPress={() => router.push('/backup')} />
+          <LinkRow label="Excel" about="Export and import" onPress={() => router.push('/spreadsheet')} />
           <Line label="Kept" value="On this phone only" />
         </View>
         <AppText variant="small">
