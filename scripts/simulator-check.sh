@@ -22,6 +22,28 @@ capture() {
   done
 }
 
+# Why the app closed: iOS's own crash report, or the end of the app's log without one.
+explain() {
+  local udid=$1
+  sleep 20
+  python3 - <<'PYTHON' && return
+import json, pathlib, sys
+
+reports = sorted(pathlib.Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))
+if not reports:
+    sys.exit(1)
+crash = json.loads(reports[-1].read_text().split("\n", 1)[1])
+print(reports[-1].name, crash.get("exception"), crash.get("termination"), crash.get("asi"))
+thread = next((t for t in crash["threads"] if t.get("triggered")), crash["threads"][0])
+for title, frames in (("thrown at", crash.get("lastExceptionBacktrace", [])), ("closed at", thread["frames"])):
+    print(title)
+    for frame in frames[:40]:
+        print("  ", crash["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"))
+PYTHON
+  xcrun simctl spawn "$udid" log show --last 90s --style compact \
+    --predicate 'process == "PressPause" AND messageType >= 16' | tail -60 | cut -c1-400
+}
+
 check() {
   local name=$1 udid
   udid=$(xcrun simctl list devices available -j |
@@ -38,6 +60,7 @@ check() {
     sleep 12
     if ! kill -0 "$pid" 2>/dev/null; then
       echo "::error title=Simulator::The app closed by itself on $name, $run start"
+      explain "$udid" || true
       exit 1
     fi
     capture "$udid" "simulator-screens/${name// /-}-$run"
