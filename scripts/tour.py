@@ -881,31 +881,16 @@ def a_folder_in_files(name):
     raise AssertionError("the simulator has no On My iPhone folder")
 
 
-def seen(name):
-    """The words on the screen and where to tap them, read from a picture of it."""
-    shot(name)
-    said = run("swift", str(Path(__file__).parent / "read-screen.swift"), str(out / f"{name}.png"), timeout=180)
-    size = next(frame for _, frame in elements() if frame["width"] > 300 and frame["height"] > 300)
-    on = [(w["text"], int(w["x"] * size["width"]), int(w["y"] * size["height"])) for w in json.loads(said or "[]")]
-    print(f"{name}:", on)
-    return on
-
-
-def pick_folder(name, picture):
-    """The Files picker runs outside the app, so its buttons are never listed and have to be seen."""
+def pick_folder(name):
+    """The Files picker runs outside the app, so its buttons are never listed. These are their places on iPhone Duo."""
     tap("Choose your vault")
-    time.sleep(4)
-    for step in range(6):
-        on = seen(f"{picture}-{step}")
-        spot = {text: (x, y) for text, x, y in reversed(on)}
-        inside = any(text == name and y < 80 for text, _, y in on)
-        if inside:
-            ui("tap", *spot["Open"])
-            return
-        # The last one is the folder button, below the clock on Recents.
-        ui("tap", *(spot.get(name) or spot.get("On My iPhone") or (417, 622)))
-        time.sleep(3)
-    raise AssertionError(f"the picker never got to “{name}”")
+    time.sleep(6)
+    # It opens wherever it was last. The folder button goes up from there, and stays on Browse once it is there.
+    steps = [("folder", 417, 622)] * 3 + [("on-my-iphone", 137, 258), ("vault", 74, 192), ("open", 277, 48)]
+    for step, (what, x, y) in enumerate(steps):
+        shot(f"{name}-{step}-{what}")
+        ui("tap", x, y)
+        time.sleep(4)
 
 
 def obsidian():
@@ -913,7 +898,7 @@ def obsidian():
     vault = a_folder_in_files("Tour Vault")
     link("obsidian", "Choose your vault")
     shot("33-obsidian")
-    pick_folder("Tour Vault", "33-first")
+    pick_folder("33-first")
     expect("Done. ", 40)
     shot("33-obsidian-done")
     notes = sorted(str(file.relative_to(vault)) for file in vault.rglob("*.md"))
@@ -924,7 +909,7 @@ def obsidian():
     assert pictures, "no picture arrived whole"
     mine = next(vault.rglob("Characters/*.md"))
     mine.write_text(mine.read_text() + "\nMine.")
-    pick_folder("Tour Vault", "33-again")
+    pick_folder("33-again")
     expect("Everything there was up to date already. 1 note", 40)
     assert mine.read_text().endswith("Mine."), "a note changed in the vault was overwritten"
     tap("Make a ZIP")
