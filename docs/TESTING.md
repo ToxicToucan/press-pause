@@ -49,7 +49,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 6. While they wobble, drag others, hide one with the X, bring it back with the plus, then tap Done. Scrolling with a quick swipe moves no box.
 7. On a game's page, Details moves and hides like the others. On the open Duo, a box dragged below Details goes to the right column.
 8. Swipe left on a title bar. The box slides over, and its options are underneath: Listen for Recap, + Photo ways and Select for Photos, and so on. Swiping right, or tapping the bar, puts it back, and on a game it doesn't go back to the Library.
-9. Swiping sideways on Home, Library and More no longer changes the page. A right swipe on a game still goes back.
+9. More, Backup has "Copies on this phone". After this update there is one from before it or from today. Tap one, and it says what restoring would change. Make a copy now adds one, and there are never more than five.
+10. Swiping sideways on Home, Library and More no longer changes the page. A right swipe on a game still goes back.
 
 ### M0-01 and M0-02
 

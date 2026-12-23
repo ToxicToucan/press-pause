@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { describeDay } from '@/domain/dates';
+import { autoCopies } from '@/state/auto-copies';
+import { copiesKept, type CopyReason, type JournalCopy } from '@/storage/copies';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { LinkRow } from './link-row';
+import { Panel } from './panel';
+
+const reasons: Record<CopyReason, string> = {
+  day: 'Daily copy',
+  update: 'Before an app update',
+  asked: 'Made by you',
+};
+
+const clock = (instant: string) =>
+  new Date(instant).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+/** What a copy is called in the list. */
+export const describeCopy = ({ madeAt, reason, games, entries }: JournalCopy) => ({
+  label: `${describeDay(madeAt)}, ${clock(madeAt)}`,
+  about: `${reasons[reason]}. ${games === 1 ? '1 game' : `${games} games`}, ${
+    entries === 1 ? '1 note' : `${entries} notes`
+  }`,
+});
+
+/** The copies the app keeps by itself. `onPick` gets one as a backup file. */
+export function AutoCopiesBox({
+  disabled,
+  onPick,
+}: {
+  disabled: boolean;
+  onPick: (read: () => Promise<string>) => void;
+}) {
+  const [copies, setCopies] = useState<JournalCopy[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [problem, setProblem] = useState('');
+  const load = useCallback(
+    () =>
+      Promise.resolve()
+        .then(() => autoCopies()?.list() ?? null)
+        .then(setCopies, () => setProblem("The copies couldn't be read. Your journal is fine.")),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function run(work: () => Promise<unknown> | undefined, failure: string) {
+    setProblem('');
+    setWorking(true);
+    try {
+      await work();
+      await load();
+    } catch {
+      setProblem(failure);
+    } finally {
+      setWorking(false);
+      setAsking(false);
+    }
+  }
+
+  if (!copies && !problem) return null;
+  const off = disabled || working;
+  return (
+    <Panel label="Copies on this phone" note={copies?.length ? String(copies.length) : undefined}>
+      {problem ? <AppText tone="danger">{problem}</AppText> : null}
+      <AppText>
+        {`The app keeps the last ${copiesKept} by itself: one a day when something changed, and one before an update that changes how your journal is stored.`}
+      </AppText>
+      {copies && copies.length > 0 && (
+        <View>
+          {copies.map((copy) => (
+            <LinkRow
+              key={copy.id}
+              {...describeCopy(copy)}
+              onPress={() => {
+                const keeper = autoCopies();
+                if (!off && keeper) onPick(() => keeper.read(copy));
+              }}
+            />
+          ))}
+        </View>
+      )}
+      <Button
+        label="Make a copy now"
+        kind="quiet"
+        disabled={off}
+        onPress={() =>
+          void run(
+            () => autoCopies()?.make('asked'),
+            "The copy wasn't made. There may be too little room on the phone.",
+          )
+        }
+      />
+      {copies && copies.length > 0 && !asking && (
+        <Button label="Delete these copies" kind="quiet" disabled={off} onPress={() => setAsking(true)} />
+      )}
+      {asking && (
+        <>
+          <AppText>Delete every copy? Your journal stays.</AppText>
+          <Button
+            label="Delete the copies"
+            disabled={off}
+            onPress={() => void run(() => autoCopies()?.clear(), "They weren't all deleted. Try again.")}
+          />
+          <Button label="Cancel" kind="quiet" onPress={() => setAsking(false)} />
+        </>
+      )}
+      <AppText variant="small">
+        They have hidden and deleted things in them too. Deleting the app deletes them, so save a backup file
+        somewhere else as well.
+      </AppText>
+    </Panel>
+  );
+}

@@ -714,6 +714,12 @@ async function schemaVersion(sql: Sql): Promise<number> {
  * Brings the journal up to date. Each step and its version number are saved
  * together, so an interrupted upgrade resumes from the last finished step.
  */
+/** Has something in it, in an older format. */
+export async function isBehind(db: Database): Promise<boolean> {
+  const found = await db.read(schemaVersion);
+  return found > 0 && found < latestSchemaVersion;
+}
+
 export async function migrate(db: Database, steps: readonly string[] = migrations): Promise<void> {
   const found = await db.read(schemaVersion);
   if (found > steps.length) {

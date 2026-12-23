@@ -911,6 +911,25 @@ def obsidian():
     launch()
 
 
+def copies_on_the_phone():
+    """The app copies its own journal, with iOS's SQLite and real paths."""
+    link("backup", "Save backup file")
+    tap("Make a copy now")
+    expect("Made by you", 20)
+    folder = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/copies"
+    print("copies:", sorted((file.name, file.stat().st_size) for file in folder.iterdir()))
+    with sqlite3.connect(f"file:{folder / 'index.db'}?mode=ro", uri=True) as db:
+        kept = db.execute("SELECT reason, games, entries FROM copies ORDER BY id").fetchall()
+        pictures = db.execute("SELECT count(*) FROM pictures").fetchone()[0]
+    print("kept:", kept, "pictures:", pictures)
+    assert kept[0][0] == "day", "the copy of the day was not made"
+    assert pictures == journal("SELECT count(*) AS n FROM pictures")[0]["n"], "photos are missing from the copies"
+    shot("34-copies")
+    tap("Made by you")
+    expect("It matches your journal.", 20)
+    shot("34-copy-preview")
+
+
 def live_activity():
     """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
     link("game/id-1", "Journal")
@@ -1165,6 +1184,7 @@ check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
 check("Obsidian", obsidian)
+check("Copies on the phone", copies_on_the_phone)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 

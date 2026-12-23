@@ -272,7 +272,7 @@ it('keeps the words when the app leaves the screen or a call comes in', async ()
   });
   expect(await screen.findByText(/Something else needed the microphone/)).toBeTruthy();
   expect((await box('Quick thought')).props.value).toBe('Half a thought');
-  change.mockRestore();
+  change.mockClear();
 });
 
 it('has no microphone on numbers and links', async () => {

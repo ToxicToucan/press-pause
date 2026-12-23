@@ -9,6 +9,7 @@ export const privacy: { title: string; lines: string[] }[] = [
       'Everything you write, every photo and every hour stays on this iPhone. There is no account, and nobody else can read it, including the people who made this app.',
       'The app has no ads, no tracking and no analytics.',
       'If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.',
+      'The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. More, Backup shows them and can delete them.',
       'A backup file, an Excel file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. The other two leave hidden parts out. So does the folder for Obsidian, which goes only into the vault you pick. A picture of a game or a year has only what you see on it before you share it.',
     ],
   },
@@ -32,7 +33,7 @@ export const privacy: { title: string; lines: string[] }[] = [
   {
     title: 'Deleting it',
     lines: [
-      'What you delete goes to Deleted in More, and Delete forever erases it. Deleting the app erases the whole journal from the iPhone.',
+      'What you delete goes to Deleted in More, and Delete forever erases it from the journal. The copies the app keeps can still have it until newer ones take their place or you delete them in Backup. Deleting the app erases the whole journal from the iPhone.',
     ],
   },
 ];
