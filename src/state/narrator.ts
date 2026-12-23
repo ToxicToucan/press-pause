@@ -5,6 +5,8 @@ import { AppState } from 'react-native';
 import type { Statement } from '@/domain/narration';
 import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice } from '@/domain/voice';
 
+import { downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
+
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
 /** Voices live on the phone, so nothing is sent anywhere. */
@@ -40,20 +42,32 @@ export function usePhoneVoices(): PhoneVoice[] | undefined {
   return voices;
 }
 
-type Say = (text: string, events?: Pick<Speech.SpeechOptions, 'onDone' | 'onError'>) => void;
+type Events = { onStart?: () => void; onDone?: () => void; onError?: () => void };
+/** The next text lets a downloaded voice get ready for it. */
+type Say = (text: string, events?: Events, next?: string) => void;
 
 /** A way to say things as the player likes it. Null when the phone has no voice. */
 async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | null> {
   const voices = await phoneVoices();
-  if (voices.length === 0) return null;
+  const { rate } = voiceSpeeds[speed];
+  const downloaded = downloadedSpeaker(voiceId, rate);
+  if (voices.length === 0 && !downloaded) return null;
   // One that was removed from the phone would fail, so the phone picks another.
   const voice = voices.find(({ id }) => id === voiceId);
-  const options = {
-    language: voice?.language ?? usualLanguage,
-    voice: voice?.id,
-    rate: voiceSpeeds[speed].rate,
+  const options = { language: voice?.language ?? usualLanguage, voice: voice?.id, rate };
+  return (text, events, next) => {
+    const words = toSpeech(text, sayAs);
+    // The phone's voice steps in for other alphabets, and when the downloaded one fails.
+    const usePhone = () =>
+      voices.length > 0 ? Speech.speak(words, { ...options, ...events }) : events?.onError?.();
+    if (!downloaded?.canSay(words)) return usePhone();
+    downloaded.say(words, { ...events, onError: usePhone }, next && toSpeech(next, sayAs));
   };
-  return (text, events) => Speech.speak(toSpeech(text, sayAs), { ...options, ...events });
+}
+
+async function hush() {
+  stopDownloadedVoice();
+  await Speech.stop();
 }
 
 /** The newest one wins, however fast voices are tapped. */
@@ -61,13 +75,14 @@ let latest = 0;
 
 export async function sayOnce(text: string, choice: VoiceChoice): Promise<void> {
   const mine = ++latest;
-  await Speech.stop();
+  await hush();
   const say = await speaker(choice);
   if (mine === latest) say?.(text);
 }
 
 export function stopTalking() {
   latest += 1;
+  putVoiceAway();
   void Speech.stop();
 }
 
@@ -78,6 +93,7 @@ export function stopTalking() {
 export function useNarrator(statements: Statement[], choice: VoiceChoice | undefined) {
   const [state, setState] = useState<NarratorState>('idle');
   const [index, setIndex] = useState(0);
+  const [isPreparing, setPreparing] = useState(false);
   // Each start gets a number, so a late answer from an old one is ignored.
   const run = useRef(0);
   const words = statements.map(({ id, text }) => `${id} ${text}`).join('\n');
@@ -86,7 +102,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     run.current += 1;
     setState((now) => (now === 'unavailable' ? now : 'idle'));
     setIndex(0);
-    void Speech.stop();
+    void hush();
   }, []);
 
   const [spoken, setSpoken] = useState(words);
@@ -98,16 +114,18 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   useEffect(
     () => () => {
       run.current += 1;
-      void Speech.stop();
+      void hush();
     },
     [words],
   );
+  useEffect(() => putVoiceAway, []);
 
   const speak = async (from: number) => {
     if (!choice) return;
     const mine = ++run.current;
     const isCurrent = () => run.current === mine;
     setState('playing');
+    setPreparing(true);
     setIndex(from);
     const fail = () => {
       if (isCurrent()) setState('unavailable');
@@ -120,10 +138,18 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
         return;
       }
       setIndex(at);
-      speech(statements[at].text, { onDone: () => say(at + 1, speech), onError: fail });
+      speech(
+        statements[at].text,
+        {
+          onStart: () => isCurrent() && setPreparing(false),
+          onDone: () => say(at + 1, speech),
+          onError: fail,
+        },
+        statements[at + 1]?.text,
+      );
     };
     try {
-      await Speech.stop();
+      await hush();
       const speech = await speaker(choice);
       if (!speech) return fail();
       say(from, speech);
@@ -134,19 +160,26 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
 
   const pause = useCallback(() => {
     setState((now) => (now === 'playing' ? 'paused' : now));
+    // Going on starts the sentence again, so there is nothing to keep.
+    run.current += 1;
+    stopDownloadedVoice();
     void Speech.pause();
   }, []);
 
   // iOS cuts the voice off when the app goes to the background, so the page says paused.
   useEffect(() => {
     const listener = AppState.addEventListener('change', (next) => {
-      if (next === 'background') pause();
+      if (next !== 'background') return;
+      pause();
+      putVoiceAway();
     });
     return () => listener.remove();
   }, [pause]);
 
   return {
     state,
+    /** True while a voice gets ready to talk, which can take a moment the first time. */
+    isPreparing: state === 'playing' && isPreparing,
     index,
     play: () => void speak(0),
     pause,

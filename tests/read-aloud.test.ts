@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs';
+
+import { letterSounds } from '@/domain/letter-sounds';
+import { canReadAloud, numberWords, readAloud, type Dictionary } from '@/domain/read-aloud';
+import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/voice-packs';
+import { toVoiceNumbers, writeWord } from '@/domain/voice-sounds';
+import { toWav } from '@/domain/wav';
+
+// The real files that ship in the app.
+const words = readFileSync('assets/voices/words.txt', 'utf8');
+const dictionary: Dictionary = {
+  find: (word) => {
+    const at = words.indexOf(`\n${word} `);
+    return at < 0 ? null : words.slice(at + word.length + 2, words.indexOf('\n', at + 1)).split(' ');
+  },
+  guess: letterSounds(new Uint8Array(readFileSync('assets/voices/letters.bin'))),
+};
+const say = (text: string) =>
+  readAloud(text, dictionary)
+    .map((sound) => ('mark' in sound ? sound.mark : writeWord(sound.phones, 'kokoro')))
+    .join(' ');
+
+it('says names it does not know instead of leaving them out', () => {
+  expect(say('Malenia')).toBe('məlˈiniə');
+  expect(say("Samus's")).toBe('sˈæməsɪz');
+  expect(say('Pokémon')).toBe(say('Pokemon'));
+  for (const name of ['Haligtree', 'Ganondorf', 'Hyrule', 'Skyrim', 'Zxq', 'Aaaaaaaaaaaaaaaaaaaaaa']) {
+    expect(say(name)).not.toBe('');
+  }
+});
+
+it.each([
+  ['45 XP', 'forty five x. p.'],
+  ['1,250 coins', 'one thousand two hundred fifty coins'],
+  ['3/5 done', 'three out of five done'],
+  ['50% health', 'fifty percent health'],
+  ['level 2.5', 'level two point five'],
+  ['the 21st key', 'the twenty first key'],
+  ['the 20th key', 'the twentieth key'],
+  ['at 7:05', 'at seven oh five'],
+  ['at 7:30', 'at seven thirty'],
+  ['code 0042', 'code zero zero four two'],
+  ['in 1998', 'in nineteen ninety eight'],
+  ['in 2026', 'in twenty twenty six'],
+  ['2000 coins', 'two thousand coins'],
+  ['5-10 shells', 'five to ten shells'],
+  ['x3 bombs', 'times three bombs'],
+  ['+5 sword', 'plus five sword'],
+  ['-5 luck', 'minus five luck'],
+  ['$1 each', 'one dollar each'],
+  ['Final Fantasy VII', 'final fantasy seven'],
+  ['Part XIV', 'part fourteen'],
+  ['SteamDeck', 'steam deck'],
+  ['keys & doors', 'keys and doors'],
+  ['lvl 9', 'level nine'],
+])('reads "%s" the way people do', (written, spoken) => {
+  const spell = (text: string) =>
+    text
+      .split(' ')
+      .map((word) =>
+        /^[a-z]\.$/.test(word) ? writeWord(dictionary.find(word)!, 'kokoro') : say(word === 'a' ? 'a' : word),
+      )
+      .join(' ');
+  expect(say(written)).toBe(spell(spoken));
+});
+
+it('spells initials, and says shouted words as words', () => {
+  expect(say('NPCs')).toBe('ˈɛn pˈi sˈiz');
+  expect(say('BOSS')).toBe(say('boss'));
+});
+
+it('says small words lightly, and "the" and "to" by what follows', () => {
+  expect(say('the door')).toMatch(/^ðə /);
+  expect(say('the inn')).toMatch(/^ði /);
+  expect(say('to eat')).toMatch(/^tu /);
+  expect(say('to go')).toMatch(/^tə /);
+});
+
+it('never starts with a pause or doubles one', () => {
+  expect(readAloud('... Well,, (yes)!', dictionary).filter((sound) => 'mark' in sound)).toEqual([
+    { mark: ',' },
+    { mark: '!' },
+  ]);
+});
+
+it('leaves other alphabets to the phone, and copes with symbols', () => {
+  expect(canReadAloud('Find ニックス')).toBe(false);
+  expect(canReadAloud('Найти ключ')).toBe(false);
+  expect(canReadAloud('…')).toBe(false);
+  expect(canReadAloud('Façade, Ægir and Straße ⚔️ 100%')).toBe(true);
+  expect(say('Go 🗝️ now')).toBe(say('Go now'));
+});
+
+it('counts', () => {
+  expect(numberWords(0)).toBe('zero');
+  expect(numberWords(1_000_001)).toBe('one million one');
+  expect(numberWords(999_999)).toBe(
+    'nine hundred ninety nine thousand nine hundred ninety nine',
+  );
+});
+
+it('knows every sound the dictionary has, for both voices', () => {
+  const phones = new Set(words.split('\n').flatMap((line) => line.split(' ').slice(1)));
+  expect(phones.size).toBeGreaterThan(60);
+  for (const phone of phones) {
+    for (const style of ['kitten', 'kokoro'] as const) {
+      const written = writeWord([phone], style);
+      expect(written).not.toBe('');
+      expect(toVoiceNumbers([{ phones: [phone] }], style)[0]).toHaveLength(written.length);
+    }
+  }
+});
+
+it('breaks a long note into parts without losing anything', () => {
+  const sounds = readAloud('Take the brass key to the old tower, then wait. '.repeat(40), dictionary);
+  const parts = toVoiceNumbers(sounds, 'kitten');
+  expect(parts.length).toBeGreaterThan(3);
+  expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(300);
+  const space = 16;
+  const all = toVoiceNumbers(sounds.slice(0, 10), 'kitten')[0];
+  expect(parts[0].slice(0, all.length)).toEqual(all);
+  const without = (list: number[][]) => list.flat().filter((number) => number !== space).length;
+  const oneByOne = sounds.map((sound) =>
+    'mark' in sound ? 1 : writeWord(sound.phones, 'kitten').length,
+  );
+  expect(without(parts)).toBe(oneByOne.reduce((sum, length) => sum + length, 0));
+});
+
+it('writes a sound file that players can open', () => {
+  const file = toWav([Float32Array.of(0, 1.5), Float32Array.of(-2)], 24_000);
+  const view = new DataView(file.buffer);
+  expect(Buffer.from(file).toString('latin1', 0, 4)).toBe('RIFF');
+  expect(file).toHaveLength(44 + 6);
+  expect(view.getUint32(24, true)).toBe(24_000);
+  expect([44, 46, 48].map((at) => view.getInt16(at, true))).toEqual([0, 32767, -32767]);
+});
+
+it('keeps voice IDs apart from the phone’s own', () => {
+  for (const id of packIds) {
+    const [first] = voicePacks[id].voices;
+    expect(downloadedVoice(toVoiceId(id, first.id))?.speaker).toBe(first);
+    expect(voicePacks[id].url).toMatch(/^https:\/\/huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\//);
+  }
+  expect(downloadedVoice('com.apple.voice.compact.en-US.Samantha')).toBeNull();
+  expect(downloadedVoice('kokoro:nobody')).toBeNull();
+  expect(downloadedVoice(null)).toBeNull();
+});
