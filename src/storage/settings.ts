@@ -15,6 +15,7 @@ type SettingKey =
   | 'listenMode'
   | 'voice'
   | 'voiceSpeed'
+  | 'voiceOffer'
   | 'sayAs'
   | 'buzz'
   | 'easyText'

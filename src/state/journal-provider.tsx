@@ -281,6 +281,11 @@ const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice> => 
 /** The voice Listen uses, its speed, and how to say some words. */
 export const useVoiceChoice = () => useJournalQuery(savedVoiceChoice);
 
+const savedVoiceOffer = async (journal: Journal) => (await journal.settings.get('voiceOffer')) === 'done';
+
+/** Whether the player has said yes or no to downloading a better voice. */
+export const useVoiceOfferDone = () => useJournalQuery(savedVoiceOffer);
+
 /** What Listen reads. */
 export const useListenMode = () => useJournalQuery(savedListenMode);
 
