@@ -1,7 +1,17 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Pressable, type PressableProps } from 'react-native';
 
-import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
+import {
+  borderWidth,
+  edges,
+  keyDepth,
+  keyDown,
+  keyUp,
+  space,
+  useStyles,
+  useTheme,
+  type Theme,
+} from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
@@ -51,7 +61,7 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: space.md,
       paddingVertical: space.sm,
       borderWidth,
-      ...edges(theme, 'raised', theme.colors.line),
+      ...keyUp(theme, keyDepth),
       flexDirection: 'row',
       gap: space.sm,
       alignItems: 'center',
@@ -66,6 +76,7 @@ const makeStyles = (theme: Theme) =>
       opacity: 0.8,
       transform: [{ translateX: 2 }, { translateY: 2 }],
       ...(theme.bevel && edges(theme, 'sunken', theme.colors.line)),
+      ...keyDown(theme, keyDepth),
     },
     small: { paddingHorizontal: space.sm },
     smallLabel: { fontSize: 15 },

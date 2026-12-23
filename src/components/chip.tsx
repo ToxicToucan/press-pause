@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { buzz } from '@/state/feel';
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
@@ -43,8 +43,9 @@ export function Chips(props: ViewProps) {
   return <View {...props} style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, props.style]} />;
 }
 
-const makeStyles = ({ colors }: Theme) =>
-  StyleSheet.create({
+const makeStyles = (theme: Theme) => {
+  const { colors } = theme;
+  return StyleSheet.create({
     chip: {
       // A long name wraps inside its box.
       maxWidth: '100%',
@@ -53,9 +54,14 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderWidth,
-      borderColor: colors.line,
       backgroundColor: colors.surfaceRaised,
+      ...keyUp(theme, smallKeyDepth),
     },
     selected: { backgroundColor: colors.selected },
-    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
+    pressed: {
+      opacity: 0.8,
+      transform: [{ translateX: 1 }, { translateY: 1 }],
+      ...keyDown(theme, smallKeyDepth),
+    },
   });
+};

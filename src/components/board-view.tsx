@@ -24,7 +24,17 @@ import {
 } from '@/domain/connection';
 import type { Person } from '@/domain/person';
 import type { Size } from '@/domain/picture';
-import { borderWidth, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
+import {
+  borderWidth,
+  keyDepth,
+  keyDown,
+  keyUp,
+  shadowOffset,
+  space,
+  useStyles,
+  useTheme,
+  type Theme,
+} from '@/theme';
 
 import { AppText } from './app-text';
 import { Thumbnail } from './photo-list';
@@ -500,8 +510,9 @@ export const cardStep = step;
 /** About the room between two cards that were put down side by side. */
 const [labelWidth, labelHeight] = [112, 60];
 
-const makeStyles = ({ colors }: Theme) =>
-  StyleSheet.create({
+const makeStyles = (theme: Theme) => {
+  const { colors } = theme;
+  return StyleSheet.create({
     area: { flex: 1, overflow: 'hidden', backgroundColor: colors.background },
     card: { position: 'absolute', width: cardSize.width, height: cardSize.height },
     face: {
@@ -555,11 +566,12 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: 'center',
       paddingHorizontal: space.xs,
       borderWidth,
-      borderColor: colors.line,
+      ...keyUp(theme, keyDepth),
       backgroundColor: colors.surfaceRaised,
     },
     smallLabel: { fontSize: 15 },
     dimmed: { opacity: 0.55 },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
     peek: { borderWidth, borderColor: colors.line, backgroundColor: colors.background, overflow: 'hidden' },
   });
+};

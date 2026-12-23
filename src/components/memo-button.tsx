@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { canDictate } from '@/state/dictation';
-import { borderWidth, edges, useStyles, useTheme, type Theme } from '@/theme';
+import { borderWidth, keyDepth, keyDown, keyUp, useStyles, useTheme, type Theme } from '@/theme';
 
 import { MicIcon } from './mic-icon';
 
@@ -33,8 +33,8 @@ const makeStyles = (theme: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth,
-      ...edges(theme, 'raised', theme.colors.line),
+      ...keyUp(theme, keyDepth),
       backgroundColor: theme.colors.surfaceRaised,
     },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
   });

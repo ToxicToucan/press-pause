@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { tabIcons, type TabIcon } from './tab-icons';
@@ -96,7 +96,7 @@ export function ActionBox({ icon, label, dashed, fixed, ...props }: ActionBoxPro
         styles.tab,
         fixed && styles.fixed,
         dashed ? styles.dashed : styles.action,
-        pressed && styles.pressed,
+        pressed && [styles.pressed, !dashed && styles.actionPressed],
       ]}>
       {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
       <Label text={label} tone={tone} fixed={fixed} />
@@ -125,12 +125,14 @@ function Label({ text, tone, fixed }: { text: string; tone: keyof Theme['colors'
   );
 }
 
-const makeStyles = ({ colors, bevel, openTab }: Theme) =>
-  StyleSheet.create({
-    top: { borderTopWidth: borderWidth, borderColor: colors.accent },
-    bottom: { borderBottomWidth: borderWidth, borderColor: colors.accent },
-    left: { borderLeftWidth: borderWidth, borderColor: colors.accent },
-    right: { borderRightWidth: borderWidth, borderColor: colors.accent },
+const makeStyles = (theme: Theme) => {
+  const { colors, bevel, openTab, heavy } = theme;
+  const edge = heavy ? colors.line : colors.accent;
+  return StyleSheet.create({
+    top: { borderTopWidth: borderWidth, borderColor: edge },
+    bottom: { borderBottomWidth: borderWidth, borderColor: edge },
+    left: { borderLeftWidth: borderWidth, borderColor: edge },
+    right: { borderRightWidth: borderWidth, borderColor: edge },
     tab: {
       minHeight: 48,
       flexGrow: 1,
@@ -148,22 +150,28 @@ const makeStyles = ({ colors, bevel, openTab }: Theme) =>
           : colors.background,
     },
     fixed: { height: 44, minHeight: 44, paddingHorizontal: 0, paddingVertical: 0 },
-    open: { borderColor: colors.accent },
+    open: { borderColor: edge },
     filled: { backgroundColor: colors.accent },
     // Down a side it runs off the screen too.
     leftOpen: { borderLeftWidth: 0, borderRightWidth: 0 },
     rightOpen: { borderLeftWidth: 0, borderRightWidth: 0 },
     topOpen: { borderTopWidth: 0 },
     bottomOpen: { borderBottomWidth: 0 },
-    bar: { position: 'absolute', backgroundColor: colors.accent },
+    bar: { position: 'absolute', backgroundColor: edge },
     leftBar: { top: 0, bottom: 0, left: 0, width: 4 },
     rightBar: { top: 0, bottom: 0, right: 0, width: 4 },
     topBar: { bottom: 0, left: 0, right: 0, height: 3 },
     bottomBar: { top: 0, left: 0, right: 0, height: 3 },
     pointer: { position: 'absolute', left: -14, top: 3 },
     dashed: { backgroundColor: 'transparent', borderStyle: 'dashed' },
-    action: { height: 48, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
+    action: {
+      height: 48,
+      backgroundColor: colors.surfaceRaised,
+      ...keyUp(theme, smallKeyDepth),
+    },
+    actionPressed: keyDown(theme, smallKeyDepth),
     pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
     label: { fontSize: 11, lineHeight: 13 },
     longLabel: { fontSize: 10 },
   });
+};

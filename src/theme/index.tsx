@@ -5,7 +5,7 @@ import { pixelText } from './style';
 import type { Theme } from './theme';
 import { defaultChoice, resolveTheme } from './themes';
 
-export { edges } from './edges';
+export { edges, keyDown, keyUp } from './edges';
 export * from './style';
 export {
   choiceName,

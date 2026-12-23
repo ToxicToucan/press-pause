@@ -4,7 +4,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { buzz } from '@/state/feel';
-import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
+import {
+  borderWidth,
+  edges,
+  keyDepth,
+  keyDown,
+  keyUp,
+  space,
+  useStyles,
+  useTheme,
+  type Theme,
+} from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 
@@ -54,7 +64,11 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
         accessibilityHint="Opens a list to pick from"
         accessibilityState={{ expanded: open }}
         onPress={show}
-        style={({ pressed }) => [styles.button, open && styles.selected, pressed && styles.pressed]}>
+        style={({ pressed }) => [
+          styles.button,
+          open && styles.selected,
+          pressed && [styles.pressed, styles.down],
+        ]}>
         <AppText variant="small" tone={open ? 'onSelected' : 'onSurfaceRaised'} numberOfLines={1}>
           {label}
         </AppText>
@@ -154,9 +168,10 @@ const makeStyles = (theme: Theme) =>
       gap: 6,
       paddingHorizontal: 10,
       borderWidth,
-      ...edges(theme, 'raised', theme.colors.line),
+      ...keyUp(theme, keyDepth),
       backgroundColor: theme.colors.surfaceRaised,
     },
+    down: keyDown(theme, keyDepth),
     value: { flexGrow: 1, flexShrink: 1 },
     selected: { backgroundColor: theme.colors.selected },
     pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },

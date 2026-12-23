@@ -95,7 +95,7 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch doesn't wait for M2-27, M2-28 and M2-30. M2-30 is built already. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
-- One retro layout, called Desktop. Themes change colors, plus beveled edges in one. `docs/design/THEMES.md` has the rules and `docs/design/themes.json` has every color. The default is Beige in light mode and Midnight in dark mode. Do not bring back large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
+- One retro layout, called Desktop. Themes change colors and how edges are drawn: raised buttons in most (`keys`), bevels in Ninety-Eight, heavy lines in Poster. `docs/design/THEMES.md` has the rules and `docs/design/themes.json` has every color. The default is Beige in light mode and Midnight in dark mode. Do not bring back large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
 - No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
 
 ## Rules

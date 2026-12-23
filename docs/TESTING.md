@@ -105,6 +105,8 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 2. Your sample game from before offers a newer one, on its page and in More. Add it. The old one stays, named "old sample".
 3. In the new one, look at Characters and its board, the map under Places, Notes, Recipes and Achievements. Tap First playthrough to see the second one.
 4. Tap Show me around on its page. Each step opens the tab it talks about. At the end, tap Delete it, then Undo.
+5. Press buttons, chips and pickers in Midnight, Beige and Cereal Lane. They stand up from the page and drop when pressed. Nothing overlaps the button beside it.
+6. Under Colors, pick Poster. It has thick lines and bright colors. Look at Home, a game and its board.
 
 ### Build 69, changes after build 55
 

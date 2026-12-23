@@ -62,3 +62,9 @@ export const space = { xs: 4, sm: 8, md: 14, lg: 20, xl: 32 } as const;
 
 export const borderWidth = 2;
 export const shadowOffset = 3;
+/** For themes with heavy lines. */
+export const heavyBorder = 3;
+export const heavyShadow = 5;
+/** How far a button sits above its shadow, in themes that give it one. */
+export const keyDepth = 3;
+export const smallKeyDepth = 2;

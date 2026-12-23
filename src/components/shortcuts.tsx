@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import type { Game } from '@/domain/game';
 import type { TabId } from '@/domain/tabs';
 
+import { smallKeyDepth, useTheme } from '@/theme';
+
 import { useHold } from './box-context';
 import { useGameTabs } from './game-tabs';
 import { PixelEmoji } from './pixel-emoji';
@@ -12,6 +14,8 @@ import { openTab } from './world-links';
 /** A way to each tab of a game with something in it, drawn like the tabs, for pages that don't show them. */
 export function Shortcuts({ game }: { game: Game }) {
   const hold = useHold();
+  // Each box keeps clear of the shadow of the one beside it.
+  const gap = tabGap + (useTheme().keys ? smallKeyDepth : 0);
   const tabs = useGameTabs(game)?.all.filter(({ id, count }) => id !== 'journal' && count > 0);
   if (!tabs?.length) return null;
   // Even rows, so one box never ends up alone under a full one.
@@ -20,9 +24,9 @@ export function Shortcuts({ game }: { game: Game }) {
     tabs.slice(row * inRow, (row + 1) * inRow),
   );
   return (
-    <View style={styles.rows}>
+    <View style={{ gap }}>
       {rows.map((row, index) => (
-        <View key={index} style={styles.row}>
+        <View key={index} style={[styles.row, { gap }]}>
           {row.map(({ id, label, count, emoji }) => (
             <View key={id} style={styles.shortcut}>
               <ActionBox
@@ -42,7 +46,6 @@ export function Shortcuts({ game }: { game: Game }) {
 }
 
 const styles = StyleSheet.create({
-  rows: { gap: tabGap },
-  row: { flexDirection: 'row', gap: tabGap },
+  row: { flexDirection: 'row' },
   shortcut: { flexGrow: 1, flexShrink: 1, minWidth: 44 },
 });

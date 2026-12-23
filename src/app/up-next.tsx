@@ -111,6 +111,6 @@ export default function UpNextScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { flex: 1 },
 });

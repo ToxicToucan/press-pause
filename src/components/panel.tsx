@@ -2,7 +2,17 @@ import type { PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { buzz } from '@/state/feel';
-import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
+import {
+  borderWidth,
+  edges,
+  heavyBorder,
+  heavyShadow,
+  shadowOffset,
+  space,
+  useStyles,
+  useTheme,
+  type Theme,
+} from '@/theme';
 import { useLargeText } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
@@ -153,14 +163,15 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
 }
 
 const makeStyles = (theme: Theme) => {
-  const { colors, bevel, titleBar } = theme;
+  const { colors, bevel, titleBar, heavy } = theme;
+  const drop = heavy ? heavyShadow : shadowOffset;
   const mainFill = titleBar === 'solid' ? colors.mainStripe : colors.surface;
   return StyleSheet.create({
-    outer: bevel ? {} : { paddingRight: shadowOffset, paddingBottom: shadowOffset },
+    outer: bevel ? {} : { paddingRight: drop, paddingBottom: drop },
     shadow: {
       position: 'absolute',
-      top: shadowOffset,
-      left: shadowOffset,
+      top: drop,
+      left: drop,
       right: 0,
       bottom: 0,
       backgroundColor: colors.shadow,
@@ -176,7 +187,7 @@ const makeStyles = (theme: Theme) => {
       paddingVertical: space.xs,
       overflow: 'hidden',
       backgroundColor: colors.header,
-      borderBottomWidth: bevel ? 0 : borderWidth,
+      borderBottomWidth: bevel ? 0 : heavy ? heavyBorder : borderWidth,
       borderColor: colors.panelLine,
     },
     mainTitleBar: { backgroundColor: mainFill },

@@ -2,8 +2,8 @@
 
 Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors. Ninety-Eight also has beveled edges and a solid title bar.
 
-- Eighteen themes: Beige, Brown, Midnight, Cereal Lane and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
-- `themes.json` has every color for all eighteen and is the source to copy from.
+- Nineteen themes: Beige, Brown, Midnight, Cereal Lane, Poster and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
+- `themes.json` has every color for all nineteen and is the source to copy from.
 - Default: Beige when the phone is in light mode, Midnight in dark mode, picked by Mitch on 23 December 2026. It was Brown before. The player can also pick one theme to use all the time.
 - Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
 
@@ -44,7 +44,9 @@ Pictures: `themes.png` compares the first three and `popular-themes.png` the oth
 - A game page has one solid accent button, Start or Pause. Start session and End session are outlined. The open tab has a bar and a pointer besides its color.
 - A cover's border takes the color of its play state, with a soft glow behind it: 12 points wide at 55%. It's brighter while pressed.
 - In Midnight, red is only for deleting.
-- Cereal Lane follows Mitch's own Linux desktop: slate windows on a green page, like the windows on the wallpaper there. Buttons are a lighter slate with a thin border between that slate and the page's green. The wall's pale plaster is on the main window's frame and picked chips, and a muted gold is on the main button and the open tab. Text is warm white. `openTab: 'filled'` fills the open tab and makes the others slate, like the sidebar there. Some text is lighter than the original so it reads. Statuses use the palette of Mitch's terminal. Only the colors are used, never the picture.
+- Cereal Lane follows Mitch's own Linux desktop: slate windows on a green page, like the windows on the wallpaper there. Buttons are a lighter slate on a deep green shadow. The wall's pale plaster is on the main window's frame and picked chips, and a muted gold is on the main button and the open tab. Text is warm white. `openTab: 'filled'` fills the open tab and makes the others slate, like the sidebar there. Some text is lighter than the original so it reads. Statuses use the palette of Mitch's terminal. Only the colors are used, never the picture.
+- Poster is neo-brutalist: `heavy` draws 3 point borders and a 5 point shadow under windows, in black on flat bright colors. Mitch picked these colors on 23 December 2026.
+- Buttons, chips and pickers are raised in most themes: `keys` gives them an edge and a hard shadow, 3 points deep, or 2 under chips and the small icon buttons. A pressed one drops onto its shadow. Ninety-Eight keeps its beveled edges and Phosphor stays flat, like a terminal. Midnight is too dark for a black shadow, so its buttons keep a light edge and the shadow is a deep blue. Tabs are never raised.
 - `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
 - One Dark Pro leads with its blue so it doesn't look like Brown.
 
@@ -79,6 +81,7 @@ Colors come from each project's own files, except that some window shades are ou
 ## Shape
 
 - Windows: 2 point border, square corners, solid 3 point shadow down and right with no blur. The main window has a striped title bar.
+- Raised buttons in a row keep at least 6 points between them, so a shadow never touches the next one.
 - Buttons 46 high, 44 at the smallest. Screen margin 20, 18 between windows, 12 inside them.
 - The selected tab is a filled block. No gradients and no rounded corners. The one exception is the glow behind covers in the Library, which can be turned off.
 

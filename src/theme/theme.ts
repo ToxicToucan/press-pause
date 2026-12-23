@@ -21,6 +21,10 @@ export type Palette = {
   windowButtons?: 'solid' | 'typed';
   /** Fills the open tab of a dark theme, among tabs in `tabBar`. Left out for an outline. */
   openTab?: 'filled';
+  /** Raised buttons: a border and a hard shadow. A pressed button drops onto it. Left out for flat ones. */
+  keys?: { edge: string; shadow: string };
+  /** Thicker lines around windows and buttons, and a deeper shadow under windows. */
+  heavy?: true;
   colors: {
     background: string;
     /** Inside a window. */
