@@ -1,0 +1,197 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { discoveryTypes, placeIdsOf, type Entry } from '@/domain/entry';
+import { groupOf, isFact } from '@/domain/finds';
+import type { Pin, PinTarget } from '@/domain/map';
+import type { Person } from '@/domain/person';
+import { isInside, placePath, type Place } from '@/domain/place';
+import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { useTheme } from '@/theme';
+
+import { tabIcons } from './tab-icons';
+
+/** On the same 11 by 10 grid as the icons of the tabs. */
+const icons = {
+  ...tabIcons,
+  discovery: 'M4 0h3v6h-3zM4 8h3v2h-3z',
+  todo: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
+  hidden: 'M3 0h5v1h-5zM2 1h2v3h-2zM7 1h2v3h-2zM1 4h9v6h-9z',
+};
+const tick = 'M6 1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z';
+
+export type PinIcon = keyof typeof icons;
+
+/** What a pin says, taken from what it stands for. Hidden words were left out before they got here. */
+export type PinFacts = {
+  label: string;
+  /** The kind of thing it is, such as a place or a locked door. */
+  what: string;
+  about: string;
+  icon: PinIcon;
+  done: boolean;
+  record:
+    | { kind: 'place'; place: Place }
+    | { kind: 'person'; person: Person }
+    | { kind: 'entry'; entry: Entry };
+};
+
+type World = { places: Place[]; people: Person[]; entries: Entry[] };
+
+const joined = (parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+export function describePin({ kind, id }: PinTarget, { places, people, entries }: World): PinFacts | null {
+  if (kind === 'place') {
+    const place = places.find((item) => item.id === id);
+    if (!place) return null;
+    const open = entries.filter(
+      (entry) =>
+        entry.kind !== 'note' &&
+        !entry.doneAt &&
+        !isFact(entry) &&
+        placeIdsOf(entry).some((at) => isInside(at, id, places)),
+    ).length;
+    return {
+      label: place.name,
+      what: 'Place',
+      about: joined([placePath(place.parentId, places), open > 0 && `${open} open`]),
+      icon: place.hidden.includes('name') ? 'hidden' : 'place',
+      done: false,
+      record: { kind, place },
+    };
+  }
+  if (kind === 'person') {
+    const person = people.find((item) => item.id === id);
+    if (!person) return null;
+    return {
+      label: person.name,
+      what: person.kind === 'group' ? 'Group' : 'Character',
+      about: person.status ?? '',
+      icon: person.hidden.includes('name') ? 'hidden' : 'person',
+      done: false,
+      record: { kind, person },
+    };
+  }
+  const entry = entries.find((item) => item.id === id);
+  if (!entry) return null;
+  const kinds = {
+    note: { word: 'Note', icon: 'journal' },
+    todo: { word: 'To-do', icon: 'todo' },
+    discovery: { word: 'Discovery', icon: groupOf(entry) ?? 'discovery' },
+  } as const;
+  return {
+    label: entry.text,
+    what: entry.discoveryType ? discoveryTypes[entry.discoveryType] : kinds[entry.kind].word,
+    about: joined([entry.needsReturn && !entry.doneAt && 'Go back', entry.place]),
+    icon: entry.hidden.includes('text') ? 'hidden' : kinds[entry.kind].icon,
+    done: Boolean(entry.doneAt),
+    record: { kind, entry },
+  };
+}
+
+export type ShownPin = Pin & { facts: PinFacts };
+
+/** Looks up what pins stand for. Null until the game has loaded. */
+export function usePinFacts(gameId: string): ((pins: Pin[]) => ShownPin[]) | null {
+  const places = usePlaces(gameId);
+  const people = usePeople(gameId);
+  const entries = useEntries(gameId);
+  if (!places || !people || !entries) return null;
+  const world = { places, people, entries };
+  return (pins) =>
+    pins.flatMap((pin) => {
+      const facts = describePin(pin.target, world);
+      return facts ? [{ ...pin, facts }] : [];
+    });
+}
+
+const plain = 30;
+const large = 38;
+/** Below the box, down to the tip. */
+const tail = 8;
+/** A finger needs more room than the drawing. */
+const touch = 44;
+
+type Look = { icon: PinIcon; selected?: boolean; done?: boolean };
+
+/** A solid box with a point under it, so it reads on any picture and in every theme. */
+function Drawing({ icon, selected = false, done = false }: Look) {
+  const { colors, dark } = useTheme();
+  const size = selected ? large : plain;
+  const height = size + tail;
+  const side = size / 2 - 8;
+  const fill = selected ? colors.accent : colors.surface;
+  const ink = selected ? colors.onAccent : done || icon === 'hidden' ? colors.textMuted : colors.text;
+  const rim = dark ? '#000000' : colors.text;
+  return (
+    <View style={{ width: size, height }}>
+      <Svg width={size} height={height} viewBox={`0 0 ${size} ${height}`}>
+        <Path
+          fill={rim}
+          d={`M0 0h${size}v${size}h-${side}v2h-2v2h-2v2h-2v2h-4v-2h-2v-2h-2v-2h-2v-2h-${side}z`}
+        />
+        <Path
+          fill={fill}
+          d={`M2 2h${size - 4}v${size - 4}h-${side}v2h-2v2h-2v2h-4v-2h-2v-2h-2v-2h-${side}z`}
+        />
+      </Svg>
+      <Svg
+        width={22}
+        height={20}
+        viewBox="0 0 11 10"
+        style={{ position: 'absolute', left: size / 2 - 11, top: size / 2 - 10 }}>
+        <Path fill={ink} d={icons[icon]} />
+      </Svg>
+      {done && (
+        <View style={[styles.tick, { backgroundColor: colors.surface, borderColor: rim }]}>
+          <Svg width={14} height={14} viewBox="0 0 7 7">
+            <Path fill={colors.text} d={tick} />
+          </Svg>
+        </View>
+      )}
+    </View>
+  );
+}
+
+type Place2D = { x: number; y: number };
+
+/** A drawing whose tip is at a point. It takes no touches. */
+export function PinMark({ x, y, ...look }: Place2D & Look) {
+  const size = look.selected ? large : plain;
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.pin, look.selected && styles.front, { left: x - size / 2, top: y - size - tail }]}>
+      <Drawing {...look} />
+    </View>
+  );
+}
+
+/** A pin that opens what it stands for. */
+export function PinButton({
+  pin: { facts },
+  x,
+  y,
+  selected,
+  onPress,
+}: Place2D & { pin: ShownPin; selected: boolean; onPress: () => void }) {
+  const size = selected ? large : plain;
+  const extra = Math.max(0, (touch - size) / 2);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[facts.label, facts.what, facts.about, facts.done && 'Finished'].filter(Boolean).join('. ')}
+      accessibilityState={{ selected }}
+      hitSlop={{ left: extra, right: extra, top: extra }}
+      onPress={onPress}
+      style={[styles.pin, selected && styles.front, { left: x - size / 2, top: y - size - tail }]}>
+      <Drawing icon={facts.icon} done={facts.done} selected={selected} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  pin: { position: 'absolute' },
+  front: { zIndex: 1 },
+  tick: { position: 'absolute', top: -6, right: -6, borderWidth: 2 },
+});

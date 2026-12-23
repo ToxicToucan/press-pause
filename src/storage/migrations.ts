@@ -528,6 +528,44 @@ export const migrations: readonly string[] = [
   CREATE INDEX sessions_by_game ON sessions (game_id);
   CREATE INDEX entries_by_game ON entries (game_id, created_at DESC);
   `,
+
+  `
+  -- A picture of a map, such as a screenshot. Each floor is a map of its own.
+  CREATE TABLE maps (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    -- Not a foreign key, for the same reason as in photos.
+    picture_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX maps_by_playthrough ON maps (playthrough_id);
+  -- x and y run from 0 to 1 across the whole picture, so they fit every size of it.
+  CREATE TABLE pins (
+    id TEXT PRIMARY KEY NOT NULL,
+    map_id TEXT NOT NULL REFERENCES maps (id) ON DELETE RESTRICT,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    x REAL NOT NULL CHECK (x BETWEEN 0 AND 1),
+    y REAL NOT NULL CHECK (y BETWEEN 0 AND 1),
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    person_id TEXT REFERENCES people (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    CHECK ((place_id IS NOT NULL) + (entry_id IS NOT NULL) + (person_id IS NOT NULL) = 1)
+  ) STRICT;
+  CREATE INDEX pins_by_map ON pins (map_id);
+  CREATE INDEX pins_by_place ON pins (place_id);
+  CREATE INDEX pins_by_entry ON pins (entry_id);
+  CREATE INDEX pins_by_person ON pins (person_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

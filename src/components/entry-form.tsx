@@ -35,6 +35,7 @@ import { Field } from './field';
 import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { LinksAbout } from './links';
+import { OnTheMap } from './maps-box';
 import { Panel } from './panel';
 import { PickField } from './pick-field';
 import { PeopleField } from './people-field';
@@ -411,6 +412,7 @@ export function EntryForm(props: Props) {
         <WhatYouKnow gameId={gameId} entry={entry} draft={draft} change={change} />
       )}
 
+      {entry && <OnTheMap gameId={gameId} kind="entry" id={entry.id} />}
       {entry && <PhotoList gameId={gameId} owner={{ personId: null, placeId: null, entryId: entry.id }} />}
       {entry && (
         <LinksAbout

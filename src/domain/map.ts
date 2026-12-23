@@ -1,0 +1,128 @@
+import { ValidationError } from './errors';
+import type { Size } from './picture';
+
+/** A point on a picture, from 0 to 1 across and down. No sizes in it, so a pin stays put at any zoom. */
+export type Spot = { x: number; y: number };
+
+/** What a pin stands for. It has no words of its own, so nothing is written twice. */
+export type PinTarget = { kind: 'place' | 'entry' | 'person'; id: string };
+
+export type Pin = Spot & { id: string; target: PinTarget };
+
+export type GameMap = {
+  id: string;
+  gameId: string;
+  /** Parts the player hid, which the rest leaves out. */
+  hidden: string[];
+  name: string;
+  /** Empty when the picture is hidden. Then it comes without its pins too. */
+  pictureId: string;
+  pins: Pin[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+const longestName = 100;
+
+/** A name is never needed. Without one a map is called "Map", then "Map 2". */
+export function parseMapName(typed: string, taken: string[]): string {
+  const name = typed.trim().replace(/\s+/g, ' ');
+  if (Array.from(name).length > longestName) {
+    throw new ValidationError('Keep the name under 100 characters.');
+  }
+  if (name) return name;
+  let count = 1;
+  const next = () => (count === 1 ? 'Map' : `Map ${count}`);
+  while (taken.includes(next())) count++;
+  return next();
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+export function parseSpot({ x, y }: Spot): Spot {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) throw new ValidationError('Pick a spot on the map.');
+  return { x: clamp(x, 0, 1), y: clamp(y, 0, 1) };
+}
+
+export const pinsOn = (maps: GameMap[], { kind, id }: PinTarget) =>
+  maps.flatMap((map) =>
+    map.pins.filter(({ target }) => target.kind === kind && target.id === id).map((pin) => ({ map, pin })),
+  );
+
+/** The spot in the middle of the screen, and how much larger the map is than when all of it fits. */
+export type MapView = Spot & { zoom: number };
+export type MapLayout = Size & { left: number; top: number };
+
+const fit = (map: Size, box: Size) => Math.min(box.width / map.width, box.height / map.height);
+
+/** Close enough to read small letters, whatever the size of the picture. */
+export const mostZoomOf = (map: Size, box: Size) => clamp(1.5 / fit(map, box), 4, 12);
+
+/**
+ * Where the whole map goes on the screen. It never leaves an empty edge while it
+ * is larger than the screen, except when `free`, so that any spot can be in the middle.
+ */
+export function placeMap(map: Size, box: Size, view: MapView, free = false): MapLayout {
+  const scale = fit(map, box) * view.zoom;
+  const [width, height] = [map.width * scale, map.height * scale];
+  const along = (at: number, size: number, room: number) => {
+    if (free) return room / 2 - at * size;
+    return size <= room ? (room - size) / 2 : clamp(room / 2 - at * size, room - size, 0);
+  };
+  return { width, height, left: along(view.x, width, box.width), top: along(view.y, height, box.height) };
+}
+
+/** The view that a layout shows, so the next move starts from what is on the screen. */
+function settle(map: Size, box: Size, view: MapView, free: boolean): MapView {
+  const { left, top, width, height } = placeMap(map, box, view, free);
+  return {
+    x: clamp((box.width / 2 - left) / width, 0, 1),
+    y: clamp((box.height / 2 - top) / height, 0, 1),
+    zoom: view.zoom,
+  };
+}
+
+/** Fills the screen where that isn't too close, around `focus` when there is one. */
+export function startView(map: Size, box: Size, focus?: Spot): MapView {
+  const fills = Math.max(box.width / map.width, box.height / map.height) / fit(map, box);
+  const zoom = clamp(focus ? Math.max(fills, 2) : fills, 1, focus ? 4 : 3);
+  return settle(map, box, { ...(focus ?? { x: 0.5, y: 0.5 }), zoom }, false);
+}
+
+/** The view after dragging by x and y points and pinching by `scale` around the point `at`. */
+export function moveView(
+  map: Size,
+  box: Size,
+  from: MapView,
+  by: { x: number; y: number; scale: number; at?: { x: number; y: number } },
+  free = false,
+): MapView {
+  const at = by.at ?? { x: box.width / 2, y: box.height / 2 };
+  const zoom = clamp(from.zoom * by.scale, 1, mostZoomOf(map, box));
+  const before = placeMap(map, box, from, free);
+  const size = placeMap(map, box, { ...from, zoom }, free);
+  // What is between the fingers stays between them.
+  const along = (start: number, old: number, now: number, room: number, point: number, moved: number) =>
+    (room / 2 - (point + moved - ((point - start) / old) * now)) / now;
+  return settle(
+    map,
+    box,
+    {
+      x: along(before.left, before.width, size.width, box.width, at.x, by.x),
+      y: along(before.top, before.height, size.height, box.height, at.y, by.y),
+      zoom,
+    },
+    free,
+  );
+}
+
+/** The spot under a point of the screen, or null beside the map. */
+export function spotAt({ left, top, width, height }: MapLayout, point: { x: number; y: number }): Spot | null {
+  const spot = { x: (point.x - left) / width, y: (point.y - top) / height };
+  return spot.x < 0 || spot.x > 1 || spot.y < 0 || spot.y > 1 ? null : spot;
+}
+
+export const pointOf = ({ left, top, width, height }: MapLayout, { x, y }: Spot) => ({
+  x: left + x * width,
+  y: top + y * height,
+});

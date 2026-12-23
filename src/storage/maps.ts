@@ -1,0 +1,219 @@
+import { ValidationError } from '@/domain/errors';
+import { parseMapName, parseSpot, type GameMap, type Pin, type PinTarget, type Spot } from '@/domain/map';
+import type { Photo } from '@/domain/picture';
+
+import type { Database, Sql } from './database';
+import { ensurePlaythrough, type RecordTools } from './games';
+import { readHider, type Hider } from './hidden';
+
+type MapRow = {
+  id: string;
+  game_id: string;
+  name: string;
+  picture_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type PinRow = Record<`${PinTarget['kind']}_id`, string | null> & {
+  id: string;
+  map_id: string;
+  x: number;
+  y: number;
+};
+
+const selectMaps = `
+  SELECT maps.* FROM maps
+  JOIN games ON games.id = maps.game_id AND games.deleted_at IS NULL
+  JOIN playthroughs ON playthroughs.id = maps.playthrough_id AND playthroughs.is_current = 1
+  WHERE maps.deleted_at IS NULL`;
+
+const kinds = ['place', 'entry', 'person'] as const;
+const tableOf = { place: 'places', entry: 'entries', person: 'people' } as const;
+
+const targetOf = (row: PinRow): PinTarget => {
+  const kind = kinds.find((name) => row[`${name}_id`])!;
+  return { kind, id: row[`${kind}_id`]! };
+};
+
+/** A pin says where something is, so it stays away while that is hidden. */
+const givesAway = (hides: Hider['hides'], { kind, id }: PinTarget) =>
+  kind !== 'place' && hides(kind, id, 'place');
+
+async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promise<GameMap[]> {
+  const all: GameMap[] = [];
+  for (const map of maps) {
+    // A pin whose place, entry or character is deleted waits for it to come back.
+    const rows = await sql.all<PinRow>(
+      `SELECT pins.id, pins.map_id, pins.x, pins.y, pins.place_id, pins.entry_id, pins.person_id FROM pins
+       WHERE pins.map_id = ? AND pins.deleted_at IS NULL AND (
+         EXISTS (SELECT 1 FROM places WHERE id = pins.place_id AND deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM people WHERE id = pins.person_id AND deleted_at IS NULL)
+         OR EXISTS (SELECT 1 FROM entries WHERE id = pins.entry_id AND deleted_at IS NULL)
+       ) ORDER BY pins.created_at, pins.id`,
+      map.id,
+    );
+    const pins = rows
+      .map((row): Pin => ({ id: row.id, x: row.x, y: row.y, target: targetOf(row) }))
+      .filter(({ target }) => !givesAway(hides, target));
+    all.push({
+      id: map.id,
+      gameId: map.game_id,
+      hidden: [],
+      name: map.name,
+      pictureId: map.picture_id,
+      pins,
+      createdAt: map.created_at,
+      updatedAt: map.updated_at,
+    });
+  }
+  return all;
+}
+
+export function createMapRepository(db: Database, tools: RecordTools) {
+  const { now, newId } = tools;
+
+  const savePicture = async (sql: Sql, photo: Photo): Promise<string> => {
+    const id = newId();
+    await sql.run(
+      'INSERT INTO pictures (id, data, width, height, created_at) VALUES (?, ?, ?, ?, ?)',
+      id,
+      photo.data,
+      photo.width,
+      photo.height,
+      now().toISOString(),
+    );
+    return id;
+  };
+
+  const namesIn = async (sql: Sql, gameId: string, except: string | null) =>
+    (await sql.all<MapRow>(`${selectMaps} AND maps.game_id = ?`, gameId))
+      .filter(({ id }) => id !== except)
+      .map(({ name }) => name);
+
+  const mustRead = async (sql: Sql, id: string): Promise<MapRow> => {
+    const map = await sql.first<MapRow>(`${selectMaps} AND maps.id = ?`, id);
+    if (!map) throw new ValidationError('This map is no longer here.');
+    return map;
+  };
+
+  const setDeleted = (table: 'maps' | 'pins', id: string, deleted: boolean): Promise<void> =>
+    db.transaction(async (sql) => {
+      const at = now().toISOString();
+      await sql.run(
+        `UPDATE ${table} SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+        deleted ? at : null,
+        at,
+        id,
+      );
+    });
+
+  return {
+    /** Every map of this playthrough with its pins, oldest first. */
+    list: (gameId: string): Promise<GameMap[]> =>
+      db.read(async (sql) => {
+        const hider = await readHider(sql, gameId);
+        const rows = await sql.all<MapRow>(
+          `${selectMaps} AND maps.game_id = ? ORDER BY maps.created_at, maps.id`,
+          gameId,
+        );
+        return (await withPins(sql, rows, hider.hides)).map((map) => hider('map', map));
+      }),
+
+    /** With its picture and pins, once the player asks to see it. What the pins stand for stays as hidden as it is. */
+    reveal: (id: string): Promise<GameMap | null> =>
+      db.read(async (sql) => {
+        const row = await sql.first<MapRow>(`${selectMaps} AND maps.id = ?`, id);
+        if (!row) return null;
+        const { hides } = await readHider(sql, row.game_id);
+        return (await withPins(sql, [row], hides))[0];
+      }),
+
+    /** `picture` is a new photo, or the id of one that is in the journal already. */
+    add: (gameId: string, name: string, picture: Photo | string): Promise<string> =>
+      db.transaction(async (sql) => {
+        const playthrough = await ensurePlaythrough(sql, gameId, tools);
+        const parsed = parseMapName(name, await namesIn(sql, gameId, null));
+        const pictureId = typeof picture === 'string' ? picture : await savePicture(sql, picture);
+        const id = newId();
+        const at = now().toISOString();
+        await sql.run(
+          `INSERT INTO maps (id, game_id, playthrough_id, name, picture_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          id,
+          gameId,
+          playthrough.id,
+          parsed,
+          pictureId,
+          at,
+          at,
+        );
+        return id;
+      }),
+
+    /** A new picture keeps the pins where they were. Returns what it was, for undo. */
+    edit: (id: string, name: string, picture?: Photo | string): Promise<{ name: string; pictureId: string }> =>
+      db.transaction(async (sql) => {
+        const before = await mustRead(sql, id);
+        const pictureId =
+          picture === undefined || typeof picture === 'string' ? picture : await savePicture(sql, picture);
+        await sql.run(
+          'UPDATE maps SET name = ?, picture_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          parseMapName(name, await namesIn(sql, before.game_id, id)),
+          pictureId ?? before.picture_id,
+          now().toISOString(),
+          id,
+        );
+        return { name: before.name, pictureId: before.picture_id };
+      }),
+
+    /** Its pins come back with it. The things they stand for are never touched. */
+    remove: (id: string) => setDeleted('maps', id, true),
+    restore: (id: string) => setDeleted('maps', id, false),
+
+    addPin: (mapId: string, at: Spot, { kind, id: targetId }: PinTarget): Promise<string> =>
+      db.transaction(async (sql) => {
+        const map = await mustRead(sql, mapId);
+        const { x, y } = parseSpot(at);
+        const target = await sql.first(
+          `SELECT 1 FROM ${tableOf[kind]} WHERE id = ? AND game_id = ? AND deleted_at IS NULL`,
+          targetId,
+          map.game_id,
+        );
+        if (!target) throw new ValidationError('That is no longer here. Pick something else.');
+        const id = newId();
+        const time = now().toISOString();
+        await sql.run(
+          `INSERT INTO pins (id, map_id, game_id, x, y, ${kind}_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          id,
+          mapId,
+          map.game_id,
+          x,
+          y,
+          targetId,
+          time,
+          time,
+        );
+        return id;
+      }),
+
+    movePin: (id: string, to: Spot): Promise<void> =>
+      db.transaction((sql) => {
+        const { x, y } = parseSpot(to);
+        return sql.run(
+          'UPDATE pins SET x = ?, y = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          x,
+          y,
+          now().toISOString(),
+          id,
+        );
+      }),
+
+    /** Only takes the pin off the map. What it stands for stays in the journal. */
+    removePin: (id: string) => setDeleted('pins', id, true),
+    restorePin: (id: string) => setDeleted('pins', id, false),
+  };
+}
+
+export type MapRepository = ReturnType<typeof createMapRepository>;

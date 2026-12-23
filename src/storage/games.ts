@@ -204,12 +204,13 @@ export async function ensurePlaythrough(
   return playthrough;
 }
 
-/** True for a picture no game, person or photo points at. Deleted ones still count, because they can come back. */
+/** True for a picture no game, person, photo or map points at. Deleted ones still count, because they can come back. */
 export const unusedPicture = `
   NOT EXISTS (
     SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
   ) AND NOT EXISTS (SELECT 1 FROM people WHERE instr(people.portrait, pictures.id) > 0)
-  AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id)`;
+  AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id)
+  AND NOT EXISTS (SELECT 1 FROM maps WHERE maps.picture_id = pictures.id)`;
 
 /** Drops pictures nothing uses any more, such as an earlier cover. Run it before anything can be undone. */
 export const cleanUpPhotos = (db: Database): Promise<void> =>

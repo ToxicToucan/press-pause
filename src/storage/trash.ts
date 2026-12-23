@@ -15,6 +15,7 @@ const tableOf: Record<TrashKind, string> = {
   tab: 'own_tabs',
   session: 'sessions',
   photo: 'photos',
+  map: 'maps',
   link: 'links',
   collection: 'collections',
   copy: 'editions',
@@ -51,6 +52,7 @@ const queries: Record<TrashKind, string> = {
   tab: ofGame('own_tabs', 'name'),
   session: ofGame('sessions', 'NULL'),
   photo: ofGame('photos', 'description'),
+  map: ofGame('maps', 'name', "'map'"),
   link: ofGame('links', 'coalesce(label, url)'),
   collection: loose('collections', 'name'),
   copy: ofGame('editions', "coalesce(platform, 'Copy')"),
@@ -58,7 +60,7 @@ const queries: Record<TrashKind, string> = {
 };
 
 /** The part of a record its title comes from. */
-const titlePart: Partial<Record<TrashKind, string>> = { entry: 'text', person: 'name', place: 'name' };
+const titlePart: Partial<Record<TrashKind, string>> = { entry: 'text', person: 'name', place: 'name', map: 'name' };
 
 export function createTrashRepository(db: Database, { now }: RecordTools) {
   async function titleOf(
@@ -130,6 +132,11 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         await forget(about, `SELECT id FROM ${about}s WHERE ${kind}_id = ?`);
         await run(`DELETE FROM ${about}s WHERE ${kind}_id = ?`);
       }
+      await run(`DELETE FROM pins WHERE ${kind}_id = ?`);
+      await forget(kind, '?');
+    }
+    if (kind === 'map') {
+      await run('DELETE FROM pins WHERE map_id = ?');
       await forget(kind, '?');
     }
     if (kind === 'entry') {
@@ -187,6 +194,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'hidden_parts',
         'links',
         'photos',
+        'pins',
+        'maps',
         'plays',
         'sittings',
         'sessions',

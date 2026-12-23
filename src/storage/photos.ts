@@ -21,7 +21,8 @@ type UseRow = {
   game_title: string;
   photo_id: string | null;
   person_id: string | null;
-  /** What the photo shows, or who the portrait is of. */
+  map_id: string | null;
+  /** What the photo shows, who the portrait is of, or what the map is called. */
   words: string | null;
   kind: string | null;
   use: StoredPicture['use'];
@@ -33,7 +34,7 @@ const usesAs = (use: StoredPicture['use'], from: string, on: string, columns: st
   FROM pictures ${from} WHERE games.deleted_at IS NULL AND ${on}`;
 
 async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> {
-  const none = 'NULL AS photo_id, NULL AS person_id, NULL AS words, NULL AS kind';
+  const none = 'NULL AS photo_id, NULL AS person_id, NULL AS map_id, NULL AS words, NULL AS kind';
   const rows = await sql.all<UseRow>(
     [
       usesAs('cover', 'JOIN games', 'instr(games.cover, pictures.id) > 0', none),
@@ -42,13 +43,19 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
         'portrait',
         'JOIN people ON instr(people.portrait, pictures.id) > 0 JOIN games ON games.id = people.game_id',
         'people.deleted_at IS NULL',
-        'NULL AS photo_id, people.id AS person_id, people.name AS words, people.kind AS kind',
+        'NULL AS photo_id, people.id AS person_id, NULL AS map_id, people.name AS words, people.kind AS kind',
+      ),
+      usesAs(
+        'map',
+        'JOIN maps ON maps.picture_id = pictures.id JOIN games ON games.id = maps.game_id',
+        'maps.deleted_at IS NULL',
+        'NULL AS photo_id, NULL AS person_id, maps.id AS map_id, maps.name AS words, NULL AS kind',
       ),
       usesAs(
         'photo',
         'JOIN photos ON photos.picture_id = pictures.id JOIN games ON games.id = photos.game_id',
         'photos.deleted_at IS NULL',
-        'photos.id AS photo_id, NULL AS person_id, photos.description AS words, NULL AS kind',
+        'photos.id AS photo_id, NULL AS person_id, NULL AS map_id, photos.description AS words, NULL AS kind',
       ),
     ].join(' UNION ALL '),
   );
@@ -63,13 +70,14 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
       banner: 'Banner',
       portrait: 'Portrait',
       photo: 'Photo',
+      map: 'Map',
     }[row.use];
     // A photo that is also a cover or a portrait is in use, so it is listed as that.
     const known = pictures.get(row.id);
-    const owner = row.photo_id ?? row.person_id;
-    const kind = row.photo_id ? 'photo' : 'person';
+    const owner = row.photo_id ?? row.person_id ?? row.map_id;
+    const kind = row.photo_id ? 'photo' : row.map_id ? 'map' : 'person';
     const wordsHidden = owner !== null && hider.hides(kind, owner, row.photo_id ? 'description' : 'name');
-    const isHidden = owner !== null && hider.hides(kind, owner, row.photo_id ? 'picture' : 'portrait');
+    const isHidden = owner !== null && hider.hides(kind, owner, row.person_id ? 'portrait' : 'picture');
     if (known) {
       // Hidden in one place is hidden here, because one picture stands for all of them.
       known.isHidden ||= isHidden;
@@ -80,7 +88,9 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
       ? row.words
       : row.person_id
         ? nameWhenHidden(row.kind === 'group' ? 'group' : 'person', label)
-        : label;
+        : row.map_id
+          ? nameWhenHidden('map', label)
+          : label;
     pictures.set(row.id, {
       id: row.id,
       bytes: row.bytes,
@@ -88,6 +98,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
       use: row.use,
       photoId: row.photo_id,
       personId: row.person_id,
+      mapId: row.map_id,
       title: words ?? (isHidden ? 'Hidden photo' : name),
       about: words ? `${name} · ${row.game_title}` : row.game_title,
       isHidden,

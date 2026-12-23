@@ -29,6 +29,8 @@ const tables = [
   'reminders',
   'thoughts',
   'photos',
+  'maps',
+  'pins',
   'sessions',
   'sittings',
   'sitting_goals',
@@ -133,6 +135,7 @@ const compared = {
   people: ['character', 'characters'],
   places: ['place', 'places'],
   photos: ['photo', 'photos'],
+  maps: ['map', 'maps'],
   links: ['link', 'links'],
 } as const;
 

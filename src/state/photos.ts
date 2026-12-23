@@ -22,6 +22,9 @@ import { useJournal } from './journal-provider';
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */
 const longestSide = 1200;
 
+/** A map is looked at up close, so it keeps small letters readable. */
+export const mapSide = 2400;
+
 export type ShownPhoto = Omit<Photo, 'data'> & { uri: string; crop: Crop; fitting: Fitting };
 
 type Loaded = Omit<ShownPhoto, 'crop' | 'fitting'>;
@@ -92,7 +95,7 @@ export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPh
 }
 
 /** Opens the photo library or the camera. Null when the player backs out. Returns a small JPEG. */
-export async function pickPhoto(from: 'library' | 'camera'): Promise<Photo | null> {
+export async function pickPhoto(from: 'library' | 'camera', longest?: number): Promise<Photo | null> {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
     throw new ValidationError('The camera is off for this app. You can turn it on in the Settings app.');
   }
@@ -102,7 +105,7 @@ export async function pickPhoto(from: 'library' | 'camera'): Promise<Photo | nul
   });
   if (picked.canceled) return null;
 
-  return shrink(picked.assets[0]);
+  return shrink(picked.assets[0], longest);
 }
 
 /**
@@ -114,14 +117,14 @@ export async function searchForPicture(words: string): Promise<void> {
 }
 
 /** The picture the player copied. */
-export async function pastePhoto(): Promise<Photo> {
+export async function pastePhoto(longest?: number): Promise<Photo> {
   const copied = await getImageAsync({ format: 'jpeg', jpegQuality: 0.95 });
   if (!copied) {
     throw new ValidationError(
       'There is no picture to paste. Hold a picture on a web page and tap Copy first.',
     );
   }
-  return shrink({ uri: copied.data, ...copied.size });
+  return shrink({ uri: copied.data, ...copied.size }, longest);
 }
 
 /** A cover from the lookup, saved so that it shows without a connection. */

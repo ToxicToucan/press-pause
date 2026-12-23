@@ -9,7 +9,7 @@
 
 **Working identity.** The owner chose the name Press Pause on 22 December 2026, replacing the earlier working title Last Save. A quick web search found no video game journal with this name. No trademark, store or domain check has been done. Keep the display name in configuration, avoid provider-specific permanent identifiers and complete a naming review before public branding. A rename should never require moving journals or breaking existing backups. There are no claims of implemented features or completed app tests.
 
-**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). There are now **74 tasks**, including **39 through the first iPhone release**. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
+**What changed since v1.** All 60 original task IDs remain. Eight additions cover spoken recaps, listening controls, voice preferences, extended narration, Siri testing, external recap links, licensed playback and an interactive journal. Version 2.2 adds a basic backup (M1-69) and moves three tasks to after launch. The owner then asked for iPhone Duo support, which is M2-70, a play timer (M1-71), a game banner (M1-72), Library shelves (M1-73) and a choice of game page picture (M1-74). There are now **74 tasks**, including **40 through the first iPhone release**. That counts maps with pins (M3-36), which the owner moved into it on 23 December 2026. The order on the page determines priority. Numbers stay stable so older progress can be reconciled.
 
 > Let me put a game down for six months, open my journal and know what to do next without spoiling the answer. Let me record “Spider Faces” in seconds while the controller is still in my hand.
 
@@ -41,7 +41,7 @@ If you only have chat access, provide the critique and a copyable first-session 
 
 ### Ranking and release contract
 
-The ordering is a proposed delivery plan. High product value and implementation order can differ. Character objectives, Discoveries and resuming play are essential. The board and maps are flagship follow-ups. Commercial and permission-dependent work stays separate from basic usefulness.
+The ordering is a proposed delivery plan. High product value and implementation order can differ. Character objectives, Discoveries and resuming play are essential. Maps with pins are part of the first release. The board and drawing maps are flagship follow-ups. Commercial and permission-dependent work stays separate from basic usefulness.
 
 | Order | Priority | Milestone | Exit condition |
 |---|---|---|---|
@@ -52,7 +52,7 @@ The ordering is a proposed delivery plan. High product value and implementation 
 | 5 | P3 | M4 • Optional connections | Enable providers one at a time after integration checks. No provider blocks the offline app. |
 | 6 | P4 | M5 • Expansion | Validate demand, platform access and economics before each investment. |
 
-**P0** makes a useful private beta. **P0 + P1**, without the three tasks listed under After launch in M2, is the public launch scope. If a third-party service is unavailable, retain the documented fallback, separate the integration into its own later task, and record the owner's scope decision. Never check off unavailable functionality. The public build requires the narrated personal recap. Test Siri invocation feasibility early, then ship the supported commands in M3. Prototype high-risk interactions early with disposable fixtures when useful.
+**P0** makes a useful private beta. **P0 + P1**, without the three tasks listed under After launch in M2 and with M3-36, is the public launch scope. If a third-party service is unavailable, retain the documented fallback, separate the integration into its own later task, and record the owner's scope decision. Never check off unavailable functionality. The public build requires the narrated personal recap. Test Siri invocation feasibility early, then ship the supported commands in M3. Prototype high-risk interactions early with disposable fixtures when useful.
 
 ### One progress record
 
@@ -180,7 +180,7 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 |---|---:|---|
 | M0 | 10 | Add, quit, reopen, remember. No network. |
 | M1 | 20 | Complete the Spider Faces workflow and restore a backup. |
-| M2 | 9, plus 3 after launch | Listen with the phone locked, dictate an update, hear the correction. |
+| M2 | 9, plus 3 after launch and M3-36 | Listen with the phone locked, dictate an update, hear the correction. |
 | M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
 | M5 | 8 | Validate demand for more platforms, cloud and paid services. |
@@ -465,11 +465,11 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Run the board scenario. Verify pan, zoom, move, link, edit, delete, undo, relaunch and keyboard alternatives.
   - **Evidence** — Pending
 
-- [ ] **M3-36 · Uploaded maps with pins**
-  - **Needs** — M1-11, M1-18, M3-34
+- [?] **M3-36 · Uploaded maps with pins**
+  - **Needs** — M1-11, M1-18
   - **Build** — Import a photo, screenshot or authorized map. Add normalized pins linked to records. Jump in both directions, zoom and switch floors.
   - **Verify** — A pin stays on the same doorway after rotation, zoom and reopen. A linked discovery can be resolved from either view.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · part of the first release, the number stays · branch claude/project-thread-2qz91e · schema 15, tests/maps.test.ts, tests/maps-screen.test.tsx · a photo or screenshot as a map, several maps for floors, pins for places, characters and everything written down · a pin opens its record and can resolve it, and the record’s page shows its spot · pins keep their spot through zoom, a new size and reopening · a pin can be placed and moved without dragging · backup, undo, search and hidden parts · seen in a browser in three themes, on normal, closed Duo and open Duo sizes · left: pinching, holding, a large real screenshot and folding on an iPhone
 
 - [ ] **M3-37 · Draw maps and connect floors**
   - **Needs** — M3-36
@@ -919,3 +919,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Simpler I'm done | The owner asked for two even buttons, No notes and Session notes, so nobody is overwhelmed. No notes saves a short line and the recap keeps the last real one. The main menu now looks like a game's tabs. Tested with automated tests and in a browser, not on an iPhone. | Try it on the iPhone. |
 | 2026-12-23 | Better voices for Listen | The owner found the phone’s default voice poor and asked for an optional download, offered on the first tap, with a choice between Kokoro and Kitten Micro. Both are free to use in a paid app. They come from Hugging Face, and nothing from the journal is sent. The app works out how words sound by itself, because the usual word lists have a license that doesn’t fit. | Time both voices on the iPhone. |
 | 2026-12-23 | Notes page, locked phone, live timers | The owner asked for a blank page of notes for each game, and sent a screen where another app's timer pushed the clock over the first tabs. Every game now has a Notes tab that saves each letter, and games can open on it. The tabs follow the clock down. Listen goes on while the phone is locked. Build 40 was checked before it was sent: its file lacked the reason for the microphone, which was added by hand, and the build now fails when one is missing. Automated tests and a browser only. | Try all three on the iPhone. |
+| 2026-12-23 | Maps with pins, schema 15 | The owner chose maps for the first release, so M3-36 now counts toward it and keeps its number. It no longer needs M3-34, because every map already belongs to one playthrough. Maps sit at the top of the Places tab, so games without one get no extra tab. Drawing maps (M3-37) stays after launch. Tested with automated tests and in a browser, not on an iPhone. | Try a real screenshot as a map on the iPhone. |

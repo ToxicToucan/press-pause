@@ -140,6 +140,9 @@ function Navigation() {
             <Stack.Screen name="game/[id]/crop" options={{ presentation: 'modal', gestureEnabled: false }} />
             <Stack.Screen name="game/[id]/time" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/place/[place]" />
+            <Stack.Screen name="game/[id]/map" />
+            <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/person/[person]" />
             <Stack.Screen name="game/[id]/tabs" />

@@ -13,6 +13,14 @@ export const openPeople = (id: string) => openTab(id, 'person');
 export const openPlace = (id: string, place: string) =>
   router.push({ pathname: '/game/[id]/place/[place]', params: { id, place } });
 
+/** A map, around one of its pins when that is given. */
+export const openMap = (id: string, map: string, pin?: string) =>
+  router.push({ pathname: '/game/[id]/map', params: { id, map, pin } });
+
+/** Edits `map`, or makes a new one, from `picture` when that is in the journal already. */
+export const writeMap = (id: string, params: { map?: string; picture?: string } = {}) =>
+  router.push({ pathname: '/game/[id]/map-form', params: { id, ...params } });
+
 export const openPerson = (id: string, person: string) =>
   router.push({ pathname: '/game/[id]/person/[person]', params: { id, person } });
 

@@ -7,6 +7,7 @@ import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTo
 import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
+import { createMapRepository, type MapRepository } from './maps';
 import { migrate } from './migrations';
 import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
 import { createPersonRepository, type PersonRepository } from './people';
@@ -30,6 +31,7 @@ export type Journal = {
   collections: CollectionRepository;
   inbox: InboxRepository;
   photos: PhotoRepository;
+  maps: MapRepository;
   hidden: HiddenRepository;
   trash: TrashRepository;
   search: SearchRepository;
@@ -71,6 +73,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     collections: createCollectionRepository(db, tools),
     inbox: createInboxRepository(db, tools, entries),
     photos: createPhotoRepository(db, tools),
+    maps: createMapRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     trash: createTrashRepository(db, tools),
     search: createSearchRepository(db),

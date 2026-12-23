@@ -38,7 +38,7 @@ const shownAtFirst = 6;
 const ways = [
   ['Photos', 'Add from your photos', () => pickPhoto('library')],
   ['Camera', 'Take a photo', () => pickPhoto('camera')],
-  ['Paste', 'Paste a picture', pastePhoto],
+  ['Paste', 'Paste a picture', () => pastePhoto()],
 ] as const;
 
 /** The photos about one thing, and the buttons that add to them. */
