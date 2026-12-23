@@ -35,7 +35,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
   const goals = session ? describeGoals(session, entries) : [];
   const summary = session ? summarize(session) : 'No note yet';
   return (
-    <Panel label="Recap" note={session ? describeWhen(session) : undefined} fold={{ isOpen, onToggle }}>
+    <Panel lined label="Recap" note={session ? describeWhen(session) : undefined} fold={{ isOpen, onToggle }}>
       {!isOpen && (
         <Pressable accessible={false} onPress={onToggle}>
           <AppText numberOfLines={1} tone={session ? 'text' : 'textMuted'}>

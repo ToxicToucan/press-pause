@@ -26,7 +26,10 @@ export type Palette = {
     tabBar: string;
     /** Quiet buttons. */
     surfaceRaised: string;
+    /** Buttons, menus and checkboxes. */
     line: string;
+    /** Ordinary windows, lines inside them and closed tabs. */
+    panelLine: string;
     shadow: string;
     /** Border, title stripes and title of the main window. */
     mainLine: string;

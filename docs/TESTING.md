@@ -88,6 +88,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 14. Tap + Discovery, type a name, tap Character and save. They are in Characters.
 15. Tap the Tabs button at the end. Turn one off and another on. Nothing in a hidden tab is lost, and Journal still lists it.
 16. Notes and lists use pixel letters now. Check they are easy enough to read, also with larger text. In More, turn on Easy-to-read text to compare.
+17. In dark mode the app is Midnight now, a blue-black look. Brown is still under Colors. Hold a cover: its glow gets brighter.
 
 ### M1-69
 

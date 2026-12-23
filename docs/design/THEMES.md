@@ -2,9 +2,9 @@
 
 Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors. Ninety-Eight also has beveled edges and a solid title bar.
 
-- Sixteen themes: Beige, Brown and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
-- `themes.json` has every color for all sixteen and is the source to copy from.
-- Default, agreed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
+- Seventeen themes: Beige, Brown, Midnight and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
+- `themes.json` has every color for all seventeen and is the source to copy from.
+- Default: Beige when the phone is in light mode, Midnight in dark mode, picked by Mitch on 23 December 2026. It was Brown before. The player can also pick one theme to use all the time.
 - Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
 
 Pictures: `themes.png` compares the first three and `popular-themes.png` the other nine. `beige.png`, `brown.png`, `one-dark-pro.png`, `dracula.png` and `iphone-duo.png` show more screens. `mockups.js` draws them and holds the exact sizes, in iPhone points. To-dos, the counter and filters are concepts for later tasks.
@@ -39,6 +39,11 @@ Pictures: `themes.png` compares the first three and `popular-themes.png` the oth
 | danger | #8c2413 | #ff927c | #f0929a |
 
 - `header` is a window title bar. `surfaceRaised` is a quiet button. `main...` colors are for the one main window on a screen. `mark` is the logo.
+- `panelLine` is for ordinary windows, lines inside them and closed tabs. `line` is for buttons, menus and checkboxes. The table shows `line` only.
+- Recap has title bar lines too, in `textMuted`. Other ordinary windows have a plain bar.
+- A game page has one solid accent button, Start or Pause. Start session and End session are outlined. The open tab has a bar and a pointer besides its color.
+- A cover's border takes the color of its play state, with a soft glow behind it: 12 points wide at 55%. It's brighter while pressed.
+- In Midnight, red is only for deleting.
 - `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
 - One Dark Pro leads with its blue so it doesn't look like Brown.
 

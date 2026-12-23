@@ -32,7 +32,7 @@ These three are design concepts, not screenshots.
   <img src="docs/images/themes.png" alt="The same window in sixteen color themes: Beige, Brown, One Dark Pro, Dracula, SynthWave 84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine, Solarized Light, Ninety-Eight, One-Bit, Blue Disk and Phosphor.">
 </p>
 
-One retro layout, sixteen themes. Press Pause is Beige by day and Brown by night unless you pick another. Ten are based on popular code editor themes, and the last four on old computers. [All the colors](docs/design/THEMES.md)
+One retro layout, seventeen themes. Press Pause is Beige by day and Midnight by night unless you pick another. Ten are based on popular code editor themes, and the last four on old computers. [All the colors](docs/design/THEMES.md)
 
 ## iPhone Duo
 

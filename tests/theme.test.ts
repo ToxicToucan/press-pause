@@ -90,7 +90,7 @@ describe('library covers', () => {
 
 it('follows the phone until a theme is picked', () => {
   expect(resolveTheme(toThemeChoice(null), false)).toBe(themes.beige);
-  expect(resolveTheme(toThemeChoice(null), true)).toBe(themes.brown);
+  expect(resolveTheme(toThemeChoice(null), true)).toBe(themes.midnight);
   expect(resolveTheme(toThemeChoice('brown'), false)).toBe(themes.brown);
   expect(toThemeChoice('removed-theme')).toBe('auto');
 });

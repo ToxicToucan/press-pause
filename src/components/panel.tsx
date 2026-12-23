@@ -11,15 +11,21 @@ type Props = PropsWithChildren<{
   note?: string;
   /** One per screen at most: the window that matters most. */
   main?: boolean;
+  /** Gives an ordinary window title bar lines too, in themes that have them. */
+  lined?: boolean;
   /** Makes the title bar open and close it. What to show while closed is up to the caller. */
   fold?: { isOpen: boolean; onToggle: () => void };
 }>;
 
 /** A desktop window with a title bar. */
-export function Panel({ label, note, main, fold, children }: Props) {
+export function Panel({ label, note, main, lined, fold, children }: Props) {
   const styles = useStyles(makeStyles);
   const { titleBar, bevel } = useTheme();
-  const tone = main ? 'mainTitle' : 'onHeader';
+  const quietLines = !main && lined && titleBar === 'striped';
+  const striped = quietLines || (main && titleBar === 'striped');
+  const tone = main ? 'mainTitle' : quietLines ? 'text' : 'onHeader';
+  // Covers the lines behind the words.
+  const patch = (main || quietLines) && styles.mainTitle;
   const Bar = fold ? Pressable : View;
   return (
     <View style={styles.outer}>
@@ -33,12 +39,17 @@ export function Panel({ label, note, main, fold, children }: Props) {
             accessibilityLabel: note ? `${label}, ${note}` : label,
             onPress: fold.onToggle,
           })}
-          style={[styles.titleBar, main && [styles.mainBorder, styles.mainTitleBar], fold && styles.foldBar]}>
-          {main && titleBar === 'striped' && (
+          style={[
+            styles.titleBar,
+            main && [styles.mainBorder, styles.mainTitleBar],
+            quietLines && styles.mainTitleBar,
+            fold && styles.foldBar,
+          ]}>
+          {striped && (
             // More stripes than fit, so large text still gets a full bar.
             <View style={styles.stripes}>
               {Array.from({ length: 24 }, (_, index) => (
-                <View key={index} style={styles.stripe} />
+                <View key={index} style={[styles.stripe, quietLines && styles.quietStripe]} />
               ))}
             </View>
           )}
@@ -46,20 +57,20 @@ export function Panel({ label, note, main, fold, children }: Props) {
             variant="label"
             tone={tone}
             numberOfLines={1}
-            style={[styles.title, main && styles.mainTitle, fold && styles.foldTitle]}>
+            style={[styles.title, patch, fold && styles.foldTitle]}>
             {label}
           </AppText>
           {note ? (
             <AppText
               variant="small"
-              tone={main && titleBar === 'striped' ? 'text' : tone}
+              tone={striped ? 'text' : tone}
               numberOfLines={1}
-              style={[styles.title, main && styles.mainTitle]}>
+              style={[styles.title, patch]}>
               {note}
             </AppText>
           ) : null}
           {fold && (
-            <AppText variant="label" tone={tone} style={main && styles.mainTitle}>
+            <AppText variant="label" tone={tone} style={patch}>
               {fold.isOpen ? '-' : '+'}
             </AppText>
           )}
@@ -85,7 +96,7 @@ const makeStyles = (theme: Theme) => {
       bottom: 0,
       backgroundColor: colors.shadow,
     },
-    window: { borderWidth, ...edges(theme, 'raised', colors.line), backgroundColor: colors.surface },
+    window: { borderWidth, ...edges(theme, 'raised', colors.panelLine), backgroundColor: colors.surface },
     mainBorder: bevel ? {} : { borderColor: colors.mainLine },
     titleBar: {
       flexDirection: 'row',
@@ -97,11 +108,12 @@ const makeStyles = (theme: Theme) => {
       overflow: 'hidden',
       backgroundColor: colors.header,
       borderBottomWidth: bevel ? 0 : borderWidth,
-      borderColor: colors.line,
+      borderColor: colors.panelLine,
     },
     mainTitleBar: { backgroundColor: mainFill },
     stripes: { position: 'absolute', top: 1, left: 0, right: 0, gap: 3 },
     stripe: { height: 1, backgroundColor: colors.mainStripe },
+    quietStripe: { backgroundColor: colors.textMuted },
     // Tall enough to tap.
     foldBar: { minHeight: 44 },
     foldTitle: { marginRight: 'auto' },

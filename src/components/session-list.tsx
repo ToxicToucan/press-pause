@@ -94,7 +94,7 @@ const makeStyles = ({ colors }: Theme) =>
       justifyContent: 'center',
       paddingVertical: space.sm,
       borderTopWidth: 1,
-      borderColor: colors.line,
+      borderColor: colors.panelLine,
     },
     first: { borderTopWidth: 0, paddingTop: 0 },
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },

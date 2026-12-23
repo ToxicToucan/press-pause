@@ -429,7 +429,7 @@ function CountRow({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-    row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.line },
+    row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.panelLine },
     first: { borderTopWidth: 0 },
     checkArea: { width: 40, minHeight: 48, paddingTop: 11 },
     entry: { flex: 1 },

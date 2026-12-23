@@ -19,7 +19,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - `.github/workflows/tests.yml` runs the same checks for the app and the server on every pull request. Keep its job name, `Tests`, because auto-merge waits for it.
 - `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
-- `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, so it never builds without being asked. Mac runners are free while the repo is public. `publish-ipa` then puts the newest build on the Releases page and needs no Mac.
+- `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, so it never builds without being asked. Mac runners are free while the repo is public. `publish-ipa` then puts the newest build in a draft release, which only people with write access see, and needs no Mac. Mitch decides what goes on the public Releases page.
 - `.github/workflows/simulator-tour.yml` taps through the app on an iPhone Duo simulator with `scripts/tour.py`, and prints its screens in the log. Start it with the `simulator-tour` label. Add a check there when a feature needs something only iOS has. It never counts as a check on Mitch's iPhone.
 - Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
 - Add packages with `npx expo install` so they match the SDK. Expo Go only runs native modules it already includes.
@@ -67,7 +67,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
-- One retro layout, called Desktop. Themes change colors, plus beveled edges in one. `docs/design/THEMES.md` has the rules and `docs/design/themes.json` has every color. The default is Beige in light mode and Brown in dark mode. Do not bring back large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
+- One retro layout, called Desktop. Themes change colors, plus beveled edges in one. `docs/design/THEMES.md` has the rules and `docs/design/themes.json` has every color. The default is Beige in light mode and Midnight in dark mode. Do not bring back large rounded buttons or gradient covers. The logo is `docs/images/logo.svg`.
 - No recruited testers or player studies. Mitch uses the builds, and we fix what gets in the way.
 
 ## Rules

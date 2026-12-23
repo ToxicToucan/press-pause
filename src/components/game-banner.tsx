@@ -51,10 +51,11 @@ export function GameBanner({ game, onBack }: { game: Game; onBack: () => void })
 
 /** The way back, readable on any picture. */
 export function BackPlate({ onPress }: { onPress: () => void }) {
+  const { bevel } = useTheme();
   const styles = useStyles(makeStyles);
   return (
     <View style={[styles.plate, styles.back]}>
-      <BackLink onPress={onPress} />
+      <BackLink onPress={onPress} tone={bevel ? 'onSurfaceRaised' : 'link'} />
     </View>
   );
 }

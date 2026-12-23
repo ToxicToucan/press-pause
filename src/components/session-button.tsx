@@ -17,6 +17,7 @@ export function SessionButton({ game: { id, title }, small }: { game: Game; smal
     <Button
       label={isOpen ? 'End session' : 'Start session'}
       accessibilityLabel={isOpen ? `End the session of ${title}` : `Start a session of ${title}`}
+      kind="outline"
       small={small}
       onPress={() => (isOpen ? void endSession(id) : startSession(id))}
     />

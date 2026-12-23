@@ -7,7 +7,8 @@ import { AppText } from './app-text';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
-  kind?: 'primary' | 'quiet';
+  /** `outline` is for a main action beside another one that is filled in. */
+  kind?: 'primary' | 'outline' | 'quiet';
   /** For a few buttons side by side. */
   small?: boolean;
   /** Drawn before the label, in the same color. */
@@ -52,6 +53,7 @@ const makeStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
     primary: { backgroundColor: theme.colors.accent },
+    outline: { backgroundColor: theme.colors.surface, borderColor: theme.colors.accent },
     quiet: { backgroundColor: theme.colors.surfaceRaised },
     dimmed: { opacity: 0.55 },
     small: { paddingHorizontal: space.sm },

@@ -1,8 +1,12 @@
 import { Pressable } from 'react-native';
 
+import type { Theme } from '@/theme';
+
 import { AppText } from './app-text';
 
-export function BackLink({ onPress }: { onPress: () => void }) {
+type Props = { onPress: () => void; tone?: keyof Theme['colors'] };
+
+export function BackLink({ onPress, tone = 'link' }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -10,7 +14,7 @@ export function BackLink({ onPress }: { onPress: () => void }) {
       hitSlop={12}
       onPress={onPress}
       style={{ alignSelf: 'flex-start' }}>
-      <AppText variant="control" tone="link">
+      <AppText variant="control" tone={tone}>
         &lt; Back
       </AppText>
     </Pressable>

@@ -16,7 +16,7 @@ export const toThemeChoice = (saved: string | null): ThemeChoice =>
   themeIds.find((id) => id === saved) ?? defaultChoice;
 
 export function resolveTheme(choice: ThemeChoice, phoneIsDark: boolean): Palette {
-  if (choice === 'auto') return phoneIsDark ? themes.brown : themes.beige;
+  if (choice === 'auto') return phoneIsDark ? themes.midnight : themes.beige;
   return themes[choice];
 }
 

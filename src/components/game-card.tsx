@@ -26,7 +26,7 @@ export function describeGame(game: Game): string {
 const menuActions = [{ name: 'menu', label: 'More actions' }];
 
 /** The cover in the light of its play state. Haven't started stays dark. */
-function GlowingCover({ game, tag }: { game: Game; tag: boolean }) {
+function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; pressed: boolean }) {
   const { dark, status, colors } = useTheme();
   const glows = useCoverGlow();
   const { playState } = game;
@@ -35,9 +35,14 @@ function GlowingCover({ game, tag }: { game: Game; tag: boolean }) {
     <View
       style={{
         backgroundColor: colors.background,
-        boxShadow: fill ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}` : undefined,
+        // Brighter under a finger. 8c is 55%.
+        boxShadow: !fill
+          ? undefined
+          : pressed
+            ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}`
+            : `0 0 12px 1px ${fill}8c`,
       }}>
-      <Cover game={game} />
+      <Cover game={game} outline={fill ?? undefined} />
       {tag && (
         <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
           <StatusTag state={playState} />
@@ -73,18 +78,22 @@ export function GameCard({ game, compact, titleLines, shared, onShelf, onMenu }:
       onAccessibilityAction={onMenu}
       onPress={() => openGame(game.id)}
       onLongPress={onMenu}
-      style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
-      <GlowingCover game={game} tag={!onShelf} />
-      <View>
-        <AppText style={caption} numberOfLines={titleLines}>
-          {title}
-        </AppText>
-        {about !== '' && (
-          <AppText variant="small" numberOfLines={1}>
-            {about}
-          </AppText>
-        )}
-      </View>
+      style={{ gap: space.sm }}>
+      {({ pressed }) => (
+        <>
+          <GlowingCover game={game} tag={!onShelf} pressed={pressed} />
+          <View>
+            <AppText style={caption} numberOfLines={titleLines}>
+              {title}
+            </AppText>
+            {about !== '' && (
+              <AppText variant="small" numberOfLines={1}>
+                {about}
+              </AppText>
+            )}
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -135,7 +144,7 @@ const makeStyles = ({ colors }: Theme) =>
       flex: 1,
       flexDirection: 'row',
       borderWidth,
-      borderColor: colors.line,
+      borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
     open: {

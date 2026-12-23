@@ -60,7 +60,7 @@ export default function ColorsScreen() {
             );
           })}
         </View>
-        <AppText variant="small">Match phone uses Beige in light mode and Brown in dark mode.</AppText>
+        <AppText variant="small">Match phone uses Beige in light mode and Midnight in dark mode.</AppText>
       </Panel>
       <Panel label="Credits">
         <AppText variant="small">

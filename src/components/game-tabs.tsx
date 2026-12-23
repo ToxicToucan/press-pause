@@ -113,8 +113,10 @@ function Tab({
   fixed?: boolean;
 }) {
   const styles = useStyles(makeStyles);
-  const { colors, dark } = useTheme();
-  const tone = selected ? (dark ? 'mainTitle' : 'onAccent') : 'text';
+  const { colors, dark, bevel } = useTheme();
+  const onLeft = useLayout().rail === 'left';
+  const closed = bevel ? 'onSurfaceRaised' : 'onBackgroundMuted';
+  const tone = selected ? (dark ? 'mainTitle' : 'onAccent') : closed;
   return (
     <Pressable
       accessibilityRole="tab"
@@ -134,7 +136,20 @@ function Tab({
         ],
         pressed && styles.pressed,
       ]}>
-      <Icon name={id} color={colors[tone]} />
+      {selected && (
+        // A bar and a pointer, so that color isn't the only sign.
+        <View
+          style={[styles.bar, fixed ? [styles.barInColumn, onLeft && styles.barOnRight] : styles.barInRow]}
+        />
+      )}
+      <View>
+        {selected && (
+          <Svg width={8} height={14} viewBox="0 0 4 7" style={styles.pointer}>
+            <Path fill={dark ? colors.accent : colors.onAccent} d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" />
+          </Svg>
+        )}
+        <Icon name={id} color={colors[tone]} />
+      </View>
       <Label text={tabs[id]} tone={tone} fixed={fixed} />
     </Pressable>
   );
@@ -178,16 +193,16 @@ function Label({ text, tone, fixed }: { text: string; tone: keyof Theme['colors'
   );
 }
 
-const makeStyles = ({ colors }: Theme) =>
+const makeStyles = ({ colors, bevel }: Theme) =>
   StyleSheet.create({
     column: { position: 'absolute', top: clockHeight, bottom: 0 },
     grow: { flexGrow: 1 },
     rest: { flexGrow: 1 },
     row: { flexDirection: 'row', flexGrow: 1 },
     stretch: { flexGrow: 1 },
-    lineLeft: { borderLeftWidth: borderWidth, borderColor: colors.mainLine },
-    lineRight: { borderRightWidth: borderWidth, borderColor: colors.mainLine },
-    lineBottom: { borderBottomWidth: borderWidth, borderColor: colors.mainLine },
+    lineLeft: { borderLeftWidth: borderWidth, borderColor: colors.accent },
+    lineRight: { borderRightWidth: borderWidth, borderColor: colors.accent },
+    lineBottom: { borderBottomWidth: borderWidth, borderColor: colors.accent },
     tab: {
       minHeight: 48,
       flexGrow: 1,
@@ -197,11 +212,16 @@ const makeStyles = ({ colors }: Theme) =>
       paddingHorizontal: space.sm,
       paddingVertical: space.xs,
       borderWidth,
-      borderColor: colors.line,
-      backgroundColor: colors.surfaceRaised,
+      borderColor: colors.panelLine,
+      backgroundColor: bevel ? colors.surfaceRaised : colors.background,
     },
     fixed: { height: 44, minHeight: 44, paddingHorizontal: 0, paddingVertical: 0 },
-    open: { backgroundColor: colors.surface, borderColor: colors.mainLine },
+    open: { borderColor: colors.accent },
+    bar: { position: 'absolute', backgroundColor: colors.accent },
+    barInRow: { top: 0, left: 0, right: 0, height: 3 },
+    barInColumn: { top: 0, bottom: 0, left: 0, width: 4 },
+    barOnRight: { left: undefined, right: 0 },
+    pointer: { position: 'absolute', left: -14, top: 3 },
     // The page's own color is too close to the other tabs in light themes.
     openInLight: { backgroundColor: colors.accent },
     openInColumn: { borderLeftWidth: 0, borderRightWidth: 0 },

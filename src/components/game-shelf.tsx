@@ -88,7 +88,7 @@ export function GameShelf({ games, coverWidth, sides, isShared, onMenu }: Props)
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     heading: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    line: { flex: 1, height: borderWidth, backgroundColor: colors.line },
+    line: { flex: 1, height: borderWidth, backgroundColor: colors.panelLine },
     all: { minHeight: 40, justifyContent: 'center' },
     allText: { fontSize: 15 },
   });
