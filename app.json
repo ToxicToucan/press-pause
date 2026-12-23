@@ -31,6 +31,13 @@
         }
       ],
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Lets you talk instead of typing. Your words are typed up on this iPhone, and no recording is kept.",
+          "speechRecognitionPermission": "Types up what you say, on this iPhone."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#1d1914",

@@ -9,6 +9,7 @@ import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
+import { MicIcon } from '@/components/mic-icon';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
@@ -19,6 +20,7 @@ import { Shortcuts } from '@/components/shortcuts';
 import { StatusBadge } from '@/components/status-menu';
 import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
+import { canDictate } from '@/state/dictation';
 import { fromParts, homeBoxes, moveBox, movesFor, setShown, type HomeBoxId } from '@/domain/boxes';
 import { describeDay } from '@/domain/dates';
 import { filterGames, upNext } from '@/domain/library';
@@ -161,6 +163,18 @@ export default function HomeScreen() {
               onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
             />
           </View>
+          {canDictate && (
+            <View style={styles.action}>
+              <Button
+                label="Voice memo"
+                kind="quiet"
+                small
+                icon={(color) => <MicIcon color={color} />}
+                accessibilityLabel={`Voice memo for ${newest.title}`}
+                onPress={() => router.push({ pathname: '/memo', params: { game: newest.id } })}
+              />
+            </View>
+          )}
         </View>
         <Shortcuts game={newest} />
       </Panel>

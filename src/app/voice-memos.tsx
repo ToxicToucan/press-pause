@@ -1,0 +1,96 @@
+import { setStringAsync } from 'expo-clipboard';
+import { openURL } from 'expo-linking';
+import { router } from 'expo-router';
+import { useState } from 'react';
+
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { Chip, Chips } from '@/components/chip';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { appInfo } from '@/config/app-info';
+import { memoKindIds, memoKinds, memoLink, type MemoKind } from '@/domain/memo';
+
+/** Apple's link to a new, empty shortcut. */
+const newShortcut = 'shortcuts://create-shortcut';
+
+const steps = [
+  'Copy the link above.',
+  'Make a new shortcut and add the action “Open URLs”.',
+  'Paste the link into it, and give the shortcut a name.',
+  'Put it where you like: the Action button, your Home Screen, Control Center or Back Tap.',
+];
+
+/** How to start a voice memo from outside the app. */
+export default function VoiceMemosScreen() {
+  const [kind, setKind] = useState<MemoKind | undefined>();
+  const [note, setNote] = useState<string | null>(null);
+  const link = memoLink(appInfo.scheme, { kind });
+  const attempt = (action: Promise<unknown>, done: string | null, failed: string) =>
+    void action.then(
+      () => setNote(done),
+      () => setNote(failed),
+    );
+  return (
+    <Screen>
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <AppText variant="screenTitle">Voice memos</AppText>
+      <Panel main label="Say it, and it's filed">
+        <AppText>
+          Pick a game and a kind, then talk. Your iPhone types it up by itself, so it works offline. No
+          recording is kept, only the words.
+        </AppText>
+        <Button label="Start a voice memo" onPress={() => router.push('/memo')} />
+      </Panel>
+      <Panel label="Make a shortcut">
+        <AppText variant="small">What kind of memo?</AppText>
+        <Chips accessibilityRole="radiogroup">
+          <Chip
+            role="radio"
+            label="Ask me"
+            selected={!kind}
+            onPress={() => {
+              setKind(undefined);
+              setNote(null);
+            }}
+          />
+          {memoKindIds.map((id) => (
+            <Chip
+              key={id}
+              role="radio"
+              label={memoKinds[id]}
+              selected={kind === id}
+              onPress={() => {
+                setKind(id);
+                setNote(null);
+              }}
+            />
+          ))}
+        </Chips>
+        <AppText selectable>{link}</AppText>
+        <Button
+          label="Copy the link"
+          onPress={() => attempt(setStringAsync(link), 'Copied.', "That didn't copy. Hold the link instead.")}
+        />
+        {steps.map((step, index) => (
+          <AppText key={step}>{`${index + 1}. ${step}`}</AppText>
+        ))}
+        <Button
+          label="Open Shortcuts"
+          kind="quiet"
+          onPress={() => attempt(openURL(newShortcut), null, 'Shortcuts isn’t on this phone.')}
+        />
+        {note && (
+          <AppText variant="small" accessibilityLiveRegion="polite">
+            {note}
+          </AppText>
+        )}
+        <AppText variant="small">
+          The game with its timer on is picked for you. Otherwise it asks which one. You can make as many
+          shortcuts as you like.
+        </AppText>
+      </Panel>
+    </Screen>
+  );
+}

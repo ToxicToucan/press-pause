@@ -134,6 +134,8 @@ function Navigation() {
             <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
             <Stack.Screen name="search" />
             <Stack.Screen name="inbox" />
+            <Stack.Screen name="memo" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="voice-memos" />
             <Stack.Screen name="collections" />
             <Stack.Screen name="collection" options={{ presentation: 'modal' }} />
             <Stack.Screen name="up-next" />

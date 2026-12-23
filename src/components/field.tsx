@@ -1,37 +1,98 @@
-import type { ComponentProps } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import type { ComponentProps, ReactNode } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { canDictate } from '@/state/dictation';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { MicIcon } from './mic-icon';
+import { useDictation } from './use-dictation';
 
 type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   label: string;
   hideLabel?: boolean;
   large?: boolean;
   lines?: number;
+  /** False for a box where talking makes no sense. Numbers and links never have a microphone. */
+  mic?: boolean;
+  /** Starts listening as soon as the box appears. */
+  talk?: boolean;
+  /** The game it is about, on pages that aren't a game's own. */
+  gameId?: string;
 };
 
-export function Field({ label, hideLabel, large, lines, ...rest }: Props) {
+/** A box to type or talk in. */
+export function Field({ mic = true, ...props }: Props) {
+  const { keyboardType = 'default' } = props;
+  return canDictate && mic && keyboardType === 'default' ? <TalkField {...props} /> : <Box {...props} />;
+}
+
+function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
+  const { label, lines, value = '', onChangeText, onSelectionChange } = props;
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const dictation = useDictation({ value, onChange: onChangeText, oneLine: !lines, atOnce: talk, gameId });
+  const on = dictation.state !== 'off';
+  return (
+    <Box
+      {...props}
+      onChangeText={(text) => {
+        dictation.onTyped();
+        onChangeText?.(text);
+      }}
+      onSelectionChange={(event) => {
+        dictation.onCursor(event.nativeEvent.selection);
+        onSelectionChange?.(event);
+      }}
+      beside={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={on ? 'Stop listening' : `Talk instead of typing: ${label}`}
+          onPress={dictation.toggle}
+          style={({ pressed }) => [styles.mic, on && styles.micOn, pressed && styles.pressed]}>
+          <MicIcon on={on} color={on ? colors.onAccent : colors.onSurfaceRaised} />
+        </Pressable>
+      }
+      below={
+        (on || dictation.problem) && (
+          <AppText variant="small" accessibilityLiveRegion="polite">
+            {dictation.problem ??
+              (dictation.state === 'listening'
+                ? 'Listening. Tap the square when you’re done.'
+                : 'One moment')}
+          </AppText>
+        )
+      }
+    />
+  );
+}
+
+type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { beside?: ReactNode; below?: ReactNode };
+
+function Box({ label, hideLabel, large, lines, beside, below, ...rest }: BoxProps) {
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.field}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
-      <TextInput
-        accessibilityLabel={label}
-        autoCorrect={false}
-        placeholderTextColor={colors.textMuted}
-        selectionColor={colors.accent}
-        keyboardAppearance={dark ? 'dark' : 'light'}
-        multiline={Boolean(lines)}
-        {...rest}
-        style={[
-          styles.input,
-          large && styles.large,
-          lines ? { minHeight: lines * type.body.lineHeight + space.md, textAlignVertical: 'top' } : null,
-        ]}
-      />
+      <View style={styles.row}>
+        <TextInput
+          accessibilityLabel={label}
+          autoCorrect={false}
+          placeholderTextColor={colors.textMuted}
+          selectionColor={colors.accent}
+          keyboardAppearance={dark ? 'dark' : 'light'}
+          multiline={Boolean(lines)}
+          {...rest}
+          style={[
+            styles.input,
+            large && styles.large,
+            lines ? { minHeight: lines * type.body.lineHeight + space.md, textAlignVertical: 'top' } : null,
+          ]}
+        />
+        {beside}
+      </View>
+      {below}
     </View>
   );
 }
@@ -39,7 +100,9 @@ export function Field({ label, hideLabel, large, lines, ...rest }: Props) {
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     field: { gap: space.xs },
+    row: { flexDirection: 'row', alignItems: 'flex-start' },
     input: {
+      flex: 1,
       minHeight: 46,
       paddingHorizontal: space.md,
       paddingVertical: space.sm,
@@ -53,4 +116,17 @@ const makeStyles = (theme: Theme) =>
       fontSize: 16,
     },
     large: { minHeight: 54, fontSize: theme.largeInput },
+    mic: {
+      width: 46,
+      minHeight: 46,
+      alignItems: 'center',
+      justifyContent: 'center',
+      // One line between the box and the button.
+      marginLeft: -borderWidth,
+      borderWidth,
+      ...edges(theme, 'raised', theme.colors.boxLine),
+      backgroundColor: theme.colors.surfaceRaised,
+    },
+    micOn: { backgroundColor: theme.colors.accent },
+    pressed: { opacity: 0.6 },
   });
