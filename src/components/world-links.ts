@@ -32,5 +32,12 @@ export const writePlace = (id: string, params: { place?: string; parent?: string
 export const writePerson = (id: string, person?: string) =>
   router.push({ pathname: '/game/[id]/person-form', params: { id, person } });
 
+/** The playthroughs of a game. */
+export const openRuns = (id: string) => router.push({ pathname: '/game/[id]/runs', params: { id } });
+
+/** Edits `run`, or starts another playthrough. */
+export const writeRun = (id: string, run?: string) =>
+  router.push({ pathname: '/game/[id]/run-form', params: { id, run } });
+
 /** Back, or up to the page this one belongs under when it was opened directly. */
 export const backTo = (up: () => void) => (router.canGoBack() ? router.back() : up());

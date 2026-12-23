@@ -33,7 +33,7 @@ import { Choices } from './choices';
 import type { WriteParams } from './entries';
 import { Field } from './field';
 import { HideButton } from './hidden';
-import { FormScreen, Problem, useSave } from './form-screen';
+import { FormScreen, Problem, SaveBelow, useSave } from './form-screen';
 import { LinksAbout } from './links';
 import { OnTheMap } from './maps-box';
 import { Panel } from './panel';
@@ -403,6 +403,7 @@ export function EntryForm(props: Props) {
           {entry && entry.originalText !== entry.text && (
             <AppText variant="small">{`First written as “${entry.originalText}”`}</AppText>
           )}
+          <SaveBelow problem={problem} disabled={saving || empty} onPress={() => save(false)} />
         </Panel>
       ) : (
         <Button label="Add place, people and more" kind="quiet" onPress={() => setShowMore(true)} />

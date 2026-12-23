@@ -1,3 +1,4 @@
+import type { Finish, TimeSpent } from '@/domain/numbers';
 import {
   isForgotten,
   sittingLength,
@@ -11,7 +12,13 @@ import {
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';
-import { ensurePlaythrough, type RecordTools } from './games';
+import {
+  currentRunOf,
+  ensurePlaythrough,
+  notInDeletedRun,
+  otherExtraMinutes,
+  type RecordTools,
+} from './games';
 
 export type RunningGame = { gameId: string; title: string };
 
@@ -48,11 +55,15 @@ export async function readPlayTime(sql: Sql, gameId: string): Promise<PlayTime> 
   const plays = await sql.all<Play>(
     `SELECT id, started_at AS startedAt, ended_at AS endedAt, confirmed_at AS confirmedAt,
        sitting_id AS sittingId FROM plays
-     WHERE game_id = ? AND session_id IS NULL AND deleted_at IS NULL ORDER BY started_at, id`,
+     WHERE game_id = ? AND session_id IS NULL AND deleted_at IS NULL AND ${notInDeletedRun('plays')}
+     ORDER BY started_at, id`,
     gameId,
   );
   const other = await sql.first<{ minutes: number }>(
-    `SELECT coalesce((SELECT sum(minutes) FROM sessions WHERE game_id = ?1 AND deleted_at IS NULL), 0)
+    `SELECT coalesce((
+         SELECT sum(minutes) FROM sessions
+         WHERE game_id = ?1 AND deleted_at IS NULL AND ${notInDeletedRun('sessions')}
+       ), 0) + ${otherExtraMinutes('?1')}
        + coalesce((SELECT extra_minutes FROM library_entries WHERE game_id = ?1), 0) AS minutes`,
     gameId,
   );
@@ -174,17 +185,47 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         ).map(({ id }) => id),
       ),
 
-    /** The goals of the last session that ended, to offer what is left of them again. */
+    /** The goals of the last session that ended in this playthrough, to offer what is left of them again. */
     lastGoals: (gameId: string): Promise<string[]> =>
       db.read(async (sql) => {
         const last = await sql.first<{ id: string }>(
-          `SELECT id FROM sittings WHERE game_id = ? AND ended_at IS NOT NULL
+          `SELECT id FROM sittings WHERE game_id = ?1 AND ended_at IS NOT NULL
+             AND playthrough_id = ${currentRunOf('?1')}
              AND EXISTS (SELECT 1 FROM sitting_goals WHERE sitting_id = sittings.id)
            ORDER BY ended_at DESC LIMIT 1`,
           gameId,
         );
         return last ? readGoals(sql, last.id) : [];
       }),
+
+    /** All time with a day, over every playthrough. A timer that is on counts once it is paused. */
+    listSpent: (): Promise<TimeSpent[]> =>
+      db.read((sql) =>
+        sql.all<TimeSpent>(
+          `SELECT sessions.game_id AS gameId, played_at AS at, minutes FROM sessions
+           JOIN games ON games.id = sessions.game_id AND games.deleted_at IS NULL
+           WHERE sessions.deleted_at IS NULL AND ${notInDeletedRun('sessions')}
+           UNION ALL
+           SELECT plays.game_id, started_at, (julianday(ended_at) - julianday(started_at)) * 1440 FROM plays
+           JOIN games ON games.id = plays.game_id AND games.deleted_at IS NULL
+           WHERE plays.deleted_at IS NULL AND plays.session_id IS NULL AND ended_at IS NOT NULL
+             AND ${notInDeletedRun('plays')}`,
+        ),
+      ),
+
+    /** Every day a game was finished, once for each playthrough. */
+    listFinished: (): Promise<Finish[]> =>
+      db.read((sql) =>
+        sql.all<Finish>(
+          `SELECT game_id AS gameId, finished_on AS day FROM library_entries
+           JOIN games ON games.id = game_id AND games.deleted_at IS NULL
+           WHERE finished_on IS NOT NULL
+           UNION ALL
+           SELECT game_id, finished_on FROM playthroughs
+           JOIN games ON games.id = game_id AND games.deleted_at IS NULL
+           WHERE finished_on IS NOT NULL AND is_current = 0 AND playthroughs.deleted_at IS NULL`,
+        ),
+      ),
 
     /** Ends the session without writing anything down. */
     end: (gameId: string): Promise<void> => db.transaction((sql) => endSitting(sql, gameId, now())),

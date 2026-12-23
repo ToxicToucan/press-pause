@@ -5,6 +5,7 @@ import { ValidationError } from '@/domain/errors';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
+import { Button } from './button';
 import { Screen } from './screen';
 
 /** A page for writing: a way out at the top, and room for the keyboard. */
@@ -74,6 +75,17 @@ export function Problem({ text }: { text: string | null }) {
     <AppText variant="small" tone="danger" accessibilityLiveRegion="polite">
       {text}
     </AppText>
+  );
+}
+
+/** A second Save under a long form, so nobody scrolls back up for the first one. */
+export function SaveBelow(props: { problem: string | null; disabled: boolean; onPress: () => void }) {
+  const { problem, ...button } = props;
+  return (
+    <>
+      <Problem text={problem} />
+      <Button {...button} label="Save" accessibilityLabel="Save, with these details" kind="outline" />
+    </>
   );
 }
 

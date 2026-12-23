@@ -4,14 +4,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { EmojiField } from '@/components/emoji-field';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
-import { isDrawn, PixelEmoji } from '@/components/pixel-emoji';
+import { PixelEmoji } from '@/components/pixel-emoji';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
-import { longestTabName, readEmoji, type OwnTab, type OwnTabDetails } from '@/domain/own-tab';
+import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/own-tab';
 import { useGame, useJournal, useOwnTabs, useTabIdeas } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
@@ -32,18 +33,16 @@ type Props = { gameId: string; gameTitle: string; tab?: OwnTab; ideas: OwnTabDet
 
 function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
   const { ownTabs } = useJournal();
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const offerUndo = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
   const [name, setName] = useState(tab?.name ?? '');
   const [emoji, setEmoji] = useState(tab?.emoji ?? suggestions[0]);
-  const [unknown, setUnknown] = useState(false);
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id: gameId } }));
 
   const pick = (next: string) => {
     setEmoji(next);
-    setUnknown(false);
     clearProblem();
   };
   const save = (details: OwnTabDetails) =>
@@ -60,7 +59,6 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
       close();
     });
 
-  const tint = dark ? colors.mainTitle : colors.accent;
   return (
     <FormScreen title={gameTitle} onCancel={close}>
       <Panel main label={tab ? 'Change tab' : 'New tab'}>
@@ -76,47 +74,7 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
             clearProblem();
           }}
         />
-        <View style={styles.emoji}>
-          <View style={styles.preview}>
-            <PixelEmoji emoji={emoji} color={tint} size={44} />
-          </View>
-          <View style={styles.typed}>
-            <Field
-              label="Emoji"
-              mic={false}
-              value={emoji}
-              onChangeText={(text) => {
-                if (!text.trim()) return;
-                const next = readEmoji(text, isDrawn);
-                if (next) pick(next);
-                else setUnknown(true);
-              }}
-            />
-          </View>
-        </View>
-        <AppText variant="small" accessibilityLiveRegion="polite">
-          {unknown
-            ? 'That one has no pixel version. Try another emoji.'
-            : 'Type any emoji from your keyboard, or tap one below. It takes the color of your theme.'}
-        </AppText>
-        <View style={styles.grid}>
-          {suggestions.map((other) => (
-            <Pressable
-              key={other}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: other === emoji }}
-              aria-checked={other === emoji}
-              accessibilityLabel={other}
-              onPress={() => pick(other)}
-              style={({ pressed }) => [
-                styles.choice,
-                other === emoji && styles.picked,
-                pressed && styles.pressed,
-              ]}>
-              <PixelEmoji emoji={other} color={other === emoji ? tint : colors.onSurfaceRaised} />
-            </Pressable>
-          ))}
-        </View>
+        <EmojiField label="Emoji" value={emoji} suggestions={suggestions} onChange={pick} />
         <Problem text={problem} />
         <Button label="Save" disabled={saving || !name.trim()} onPress={() => save({ name, emoji })} />
       </Panel>
@@ -152,17 +110,6 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    emoji: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
-    preview: {
-      width: 60,
-      height: 60,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth,
-      borderColor: colors.accent,
-      backgroundColor: colors.background,
-    },
-    typed: { flex: 1 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
     choice: {
       minWidth: 44,
@@ -173,7 +120,6 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.panelLine,
       backgroundColor: colors.surfaceRaised,
     },
-    picked: { borderColor: colors.accent, backgroundColor: colors.surface },
     idea: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md },
     pressed: { opacity: 0.6 },
   });

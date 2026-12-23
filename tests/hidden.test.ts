@@ -165,7 +165,7 @@ it('hides one part without touching the rest, and calls it what the player says'
 
 it('looks once, unlocks for this playthrough, and hides again', async () => {
   const journal = await open();
-  const { gameId, personId, link } = await fill(journal);
+  const { gameId, personId } = await fill(journal);
   const parts = every('person');
   await journal.hidden.set(gameId, 'person', personId, { parts, label: null });
   expect((await journal.people.reveal(gameId, personId))!.name).toBe(secret);
@@ -177,14 +177,24 @@ it('looks once, unlocks for this playthrough, and hides again', async () => {
   await journal.hidden.setShown('person', personId, false);
   expect((await journal.people.list(gameId))[0].name).toBe('Hidden character');
 
-  // Links stay with the game, so a new playthrough hides them again.
+  // A link that comes along to another playthrough is hidden there again.
+  const link = await journal.links.add(
+    gameId,
+    { kind: 'wiki', url: `https://${secret}.example.com/`, label: null, language: null, start: null },
+    { personId: null, placeId: null, entryId: null },
+    true,
+  );
   await journal.hidden.set(gameId, 'link', link, { parts: ['url'], label: null });
   await journal.hidden.setShown('link', link, true);
   expect((await journal.links.list(gameId))[0].url).toContain(secret);
-  const driver = openNodeDriver(path());
-  await driver.run('UPDATE playthroughs SET is_current = 0', []);
-  await driver.close();
-  expect((await journal.links.list(gameId))[0].url).toBe('');
+  const { before } = await journal.playthroughs.start(gameId, {
+    kind: 'replay',
+    name: null,
+    keepLinks: true,
+  });
+  expect((await journal.links.list(gameId)).map(({ url }) => url)).toEqual(['']);
+  await journal.playthroughs.switchTo(before);
+  expect((await journal.links.list(gameId))[0].url).toContain(secret);
 
   await journal.hidden.set(gameId, 'person', personId, { parts: [], label: null });
   expect(await journal.hidden.find('person', personId)).toBeNull();

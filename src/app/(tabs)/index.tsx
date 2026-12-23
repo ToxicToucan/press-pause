@@ -49,6 +49,14 @@ import { useLargeText } from '@/theme/layout';
 const openQueue = () => router.push('/up-next');
 const addGame = () => router.push('/add-game');
 
+/** Smaller for a title with a long word in it, which would break in the middle beside the cover. */
+function fitted(title: string) {
+  const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
+  if (longest <= 9) return undefined;
+  const size = Math.max(15, Math.floor((22 * 9) / longest));
+  return { fontSize: size, lineHeight: size + 6 };
+}
+
 /** The cover and title of the first game. */
 function LatestGame({ game }: { game: Game }) {
   const largeText = useLargeText();
@@ -64,7 +72,7 @@ function LatestGame({ game }: { game: Game }) {
         <Cover game={game} />
       </View>
       <View style={!largeText && styles.latestTitle}>
-        <AppText variant="cardTitle" numberOfLines={5}>
+        <AppText variant="cardTitle" numberOfLines={5} style={fitted(game.title)}>
           {game.title}
         </AppText>
         <AppText variant="small">{describeGame(game)}</AppText>
@@ -162,7 +170,7 @@ export default function HomeScreen() {
         </View>
         <Timer gameId={newest.id} />
         <View style={buttonRow}>
-          <View style={styles.action}>
+          <View style={canDictate ? styles.pair : styles.action}>
             <Button
               label="Recap"
               kind="quiet"
@@ -171,7 +179,7 @@ export default function HomeScreen() {
               onPress={() => openRecap(newest.id)}
             />
           </View>
-          <View style={styles.action}>
+          <View style={canDictate ? styles.pair : styles.action}>
             <Button
               label="Listen"
               kind="quiet"
@@ -180,7 +188,7 @@ export default function HomeScreen() {
               onPress={() => openListen(newest.id)}
             />
           </View>
-          <View style={styles.action}>
+          <View style={canDictate ? styles.pair : styles.action}>
             <Button
               label="+ Note"
               kind="quiet"
@@ -190,7 +198,7 @@ export default function HomeScreen() {
             />
           </View>
           {canDictate && (
-            <View style={styles.action}>
+            <View style={canDictate ? styles.pair : styles.action}>
               <Button
                 label="Voice memo"
                 kind="quiet"
@@ -334,6 +342,8 @@ const styles = StyleSheet.create({
   latestTitle: { flex: 1 },
   game: { flexDirection: 'row', alignItems: 'flex-start' },
   action: { flexGrow: 1 },
+  // Four of them go two in a row.
+  pair: { flexGrow: 1, flexBasis: '40%' },
   other: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

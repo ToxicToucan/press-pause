@@ -261,6 +261,18 @@ Our own build only. Expo Go keeps the phone's voice.
 9. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
 10. After listening, use the microphone in a text box. It still types what you say.
 
+### M3-34, multiple playthroughs
+
+Save a full backup first.
+
+1. Open a game with real notes. Under Details, tap Another playthrough, then Start. The journal is empty, and the line under the timer says Replay.
+2. Search for something from the first playthrough. Nothing shows.
+3. Write a note and add a photo. Tap the line under the timer, then First playthrough and Open this one. Everything from before is there, with the same progress, review and status.
+4. Go back to the replay. The new note and photo are there.
+5. Tap Let's play!, then try to open the other playthrough. The app asks you to end the session first.
+6. Delete the replay and tap Undo. Delete it again and restore it from Deleted.
+7. Open a game with one playthrough. Apart from the button under Details, nothing is different.
+
 ### M3-36, maps with pins
 
 1. Open a game, tap Places, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
@@ -275,3 +287,15 @@ Our own build only. Expo Go keeps the phone's voice.
 10. Hide the name of a discovery that has a pin. The map shows only the harmless name.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
+
+### M2-30, custom achievements
+
+1. Open a game and scroll to Progress and rating. Tap + Achievement, name it, pick an icon and save. The page opens on a new Achievements tab.
+2. On a closed iPhone Duo, the tab's name fits in the strip under the clock.
+3. Tap Earn. The phone buzzes, the icon fills with color and it moves to Earned with today's date. Tap Undo, then Earn again.
+4. Tap one to open it, then tap + To-do or counter and link a counter. Its count shows in the list.
+5. Finish that counter in Journal. The achievement says Ready to earn and is not earned by itself.
+6. Hold an achievement. Earn or Not earned yet, Open and Delete are there. Delete it, then Undo.
+7. Tap Tabs and turn Achievements off. The tab and the button in Progress and rating are gone. Turn it on again.
+8. Set the phone's text to its largest size. Earn sits below the words and nothing is cut off.
+9. Turn on VoiceOver. Every achievement reads its name, notes and how far it is, and More actions opens the menu.

@@ -1,3 +1,4 @@
+import { blankAchievement, type Achievement } from './achievement';
 import type { Entry } from './entry';
 import { ValidationError } from './errors';
 import type { Link } from './link';
@@ -46,6 +47,7 @@ export const hideableParts = {
   },
   photo: { picture: 'The picture', description: 'What it shows' },
   map: { picture: 'The map and its pins', name: 'Name' },
+  achievement: { title: 'Name', icon: 'Icon', notes: 'Notes', entry: 'The to-do it goes with' },
   link: { url: 'The address', label: 'The name' },
 } as const satisfies Record<string, Record<string, string>>;
 
@@ -58,6 +60,7 @@ export type HideableRecords = {
   session: Session;
   photo: GamePhoto;
   map: GameMap;
+  achievement: Achievement;
   link: Link;
 };
 
@@ -92,6 +95,7 @@ const fallback = {
   place: 'Hidden place',
   session: 'Hidden stopping point',
   map: 'Hidden map',
+  achievement: 'Hidden achievement',
   link: 'Hidden link',
 };
 
@@ -164,6 +168,13 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...map,
     ...(hides('picture') && { pictureId: '', pins: [] }),
     ...(hides('name') && { name: nameWhenHidden('map', label) }),
+  }),
+  achievement: (achievement, hides, label) => ({
+    ...achievement,
+    ...(hides('title') && { title: nameWhenHidden('achievement', label) }),
+    ...(hides('icon') && { icon: blankAchievement.icon }),
+    ...(hides('notes') && { notes: null }),
+    ...(hides('entry') && { entryId: null }),
   }),
   link: (link, hides, label) => ({
     ...link,

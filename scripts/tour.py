@@ -485,6 +485,54 @@ def notes_page():
     link("", "Now playing")
 
 
+def own_achievement():
+    link("game/id-1/achievement-form", "What do you want to pull off?")
+    if not find("shift"):  # The field takes the keyboard by itself.
+        tap("What do you want to pull off?")
+    write("No lamp")
+    hide_keyboard()
+    shot("26-new-achievement")
+    tap("Save")
+    link("game/id-1?tab=achievement", "Earn ")
+    tap("Earn ")
+    shot("26-achievements")
+    saved = journal("SELECT title, earned_on FROM achievements")
+    assert saved and saved[0]["earned_on"], f"it was not earned: {saved}"
+
+
+def playthroughs():
+    """A replay starts empty, and going back shows everything again."""
+    query = "SELECT id FROM playthroughs WHERE game_id = 'id-1' AND is_current = 1"
+    first = journal(query)[0]["id"]
+    link("game/id-1/runs", "Start another")
+    if find("I'm done") or find("I’m done"):
+        print("a session is still open:", [name for name, _ in elements()][:20])
+    tap("Start another")
+    expect("Bring my links")
+    shot("27-new-run")
+    tap("Start")
+    expect("Journal")
+    shot("27-replay")
+    assert journal(query)[0]["id"] != first, "the replay did not start"
+    link("game/id-1/runs", "Start another")
+    shot("27-runs")
+    tap("First playthrough")
+    tap("Open this one")
+    time.sleep(1)
+    assert journal(query)[0]["id"] == first, "the first playthrough did not come back"
+
+
+def numbers_and_picks():
+    link("numbers", "Your numbers")
+    expect("Most played")
+    shot("28-numbers")
+    link("pick", "What should I play?")
+    shot("28-pick")
+    link("credits", "Credits")
+    shot("28-credits")
+    link("", "Now playing")
+
+
 def live_activity():
     """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
     link("game/id-1", "Journal")
@@ -700,6 +748,9 @@ check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
 check("Page arrangement", page_arrangement)
+check("Own achievement", own_achievement)
+check("Playthroughs", playthroughs)
+check("Numbers and picks", numbers_and_picks)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 

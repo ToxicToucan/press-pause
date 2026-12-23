@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+
+import credits from '@/assets/credits.json';
+import { privacy } from '@/domain/privacy';
+
+import app from '../app.json';
+import { dependencies } from '../package.json';
+
+it('says the same about privacy in the app and on the web', () => {
+  const page = readFileSync('docs/PRIVACY.md', 'utf8');
+  for (const { title, lines } of privacy) {
+    expect(page).toContain(`## ${title}\n`);
+    for (const line of lines) expect(page).toContain(`- ${line}\n`);
+  }
+});
+
+it('gives credit for every package, with its license', () => {
+  const names = credits.groups.flatMap(({ items }) => items.map(({ name }) => name));
+  // Run scripts/credits.py after adding a package.
+  for (const name of Object.keys(dependencies)) expect(names).toContain(name);
+  const without = credits.groups.flatMap(({ items }) => items.filter((item) => !('text' in item)));
+  expect(without.map(({ name }) => name)).toEqual(['SQLite']);
+});
+
+it('fits the names in the App Store, which allows 30 letters', () => {
+  const store = readFileSync('docs/APP-STORE.md', 'utf8');
+  const part = (name: string) =>
+    new RegExp(`## ${name}[^\\n]*\\n\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\``).exec(store)![1];
+  expect(part('Name').length).toBeLessThanOrEqual(30);
+  expect(part('Name')).toContain(app.expo.name);
+  expect(part('Subtitle').length).toBeLessThanOrEqual(30);
+  expect(part('Promotional text').length).toBeLessThanOrEqual(170);
+  expect(part('Keywords').length).toBeLessThanOrEqual(100);
+  expect(part('Description').length).toBeLessThanOrEqual(4000);
+});

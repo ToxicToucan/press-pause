@@ -1,0 +1,20 @@
+import { useOpenSessions } from '@/state/journal-provider';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { useEndSession } from './end-session';
+import { Panel } from './panel';
+import { sessionWords } from './session-words';
+
+/** Shown where an open session is in the way, because it can't move to another playthrough. */
+export function SessionOpen({ gameId }: { gameId: string }) {
+  const open = useOpenSessions();
+  const endSession = useEndSession();
+  if (!open?.includes(gameId)) return null;
+  return (
+    <Panel label="A session is open">
+      <AppText>End it before you change playthroughs. Its time and goals stay in this one.</AppText>
+      <Button label={sessionWords.end} kind="outline" onPress={() => void endSession(gameId)} />
+    </Panel>
+  );
+}

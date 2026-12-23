@@ -115,6 +115,8 @@ export default function MoreScreen() {
       <Panel label="Your journal">
         <View>
           <Line label="Games saved" value={games ? String(games.length) : ''} />
+          <LinkRow label="What should I play?" onPress={() => router.push('/pick')} />
+          <LinkRow label="Your numbers" onPress={() => router.push('/numbers')} />
           <LinkRow label="Collections" onPress={() => router.push('/collections')} />
           {room && room.count > 0 && (
             <LinkRow
@@ -173,6 +175,8 @@ export default function MoreScreen() {
               <Row label="Game data from" value="IGDB.com >" />
             </Pressable>
           )}
+          <LinkRow label="Privacy" onPress={() => router.push('/privacy')} />
+          <LinkRow label="Credits" about="Whose work is in the app" onPress={() => router.push('/credits')} />
           <Line label="Journal format" value={String(latestSchemaVersion)} />
         </View>
         {appInfo.isExpoGo && (

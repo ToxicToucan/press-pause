@@ -7,7 +7,7 @@ import { canDictate } from '@/state/dictation';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, InsideWindow } from './app-text';
 import { openGame } from './game-card';
 import { startMemo } from './memo-button';
 import { MicIcon } from './mic-icon';
@@ -101,7 +101,11 @@ export function AboveSessionBar({ hiddenFor, children }: PropsWithChildren<{ hid
       <SafeAreaInsetsContext value={inside}>
         <View style={styles.fill}>{children}</View>
       </SafeAreaInsetsContext>
-      {shown && <SessionBar gameId={shown.gameId} title={shown.title} />}
+      {shown && (
+        <InsideWindow value={true}>
+          <SessionBar gameId={shown.gameId} title={shown.title} />
+        </InsideWindow>
+      )}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useJournal } from '@/state/journal-provider';
+import { useJournal, useRuns } from '@/state/journal-provider';
 
 import { AppText } from './app-text';
 import { Field } from './field';
@@ -9,6 +9,7 @@ import { Panel } from './panel';
 /** One page to write on for a game. Every letter is saved, so there is no Save button. */
 export function NotesPage({ gameId }: { gameId: string }) {
   const { games } = useJournal();
+  const runs = useRuns(gameId);
   const [text, setText] = useState<string>();
   const [problem, setProblem] = useState<'read' | 'save' | null>(null);
   /** The newest writing is the one that counts, whichever answer comes last. */
@@ -56,7 +57,11 @@ export function NotesPage({ gameId }: { gameId: string }) {
           gameId={gameId}
         />
       )}
-      <AppText variant="small">Saved as you type.</AppText>
+      <AppText variant="small">
+        {runs && runs.length > 1
+          ? 'Saved as you type. This page is the same in every playthrough.'
+          : 'Saved as you type.'}
+      </AppText>
     </Panel>
   );
 }

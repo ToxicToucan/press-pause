@@ -58,4 +58,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Packages
 
-The npm packages in `package-lock.json` and `server/package-lock.json` are downloaded when you install, and each has its own license. The built app includes some of them. A credits screen in the app has to list those before the App Store release.
+The npm packages in `package-lock.json` and `server/package-lock.json` are downloaded when you install, and each has its own license. The built app includes some of them. More, Credits in the app lists those with their license texts. `scripts/credits.py` makes that list, so run it after adding a package.
