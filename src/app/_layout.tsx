@@ -166,6 +166,8 @@ function Navigation() {
             <Stack.Screen name="backup" />
             <Stack.Screen name="colors" />
             <Stack.Screen name="game-page" />
+            <Stack.Screen name="credits" />
+            <Stack.Screen name="privacy" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>
           <TourCard at="top" />

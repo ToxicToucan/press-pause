@@ -50,7 +50,7 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
          EXISTS (SELECT 1 FROM places WHERE id = pins.place_id AND deleted_at IS NULL)
          OR EXISTS (SELECT 1 FROM people WHERE id = pins.person_id AND deleted_at IS NULL)
          OR EXISTS (SELECT 1 FROM entries WHERE id = pins.entry_id AND deleted_at IS NULL)
-       ) ORDER BY pins.created_at, pins.id`,
+       ) ORDER BY pins.created_at, pins.rowid`,
       map.id,
     );
     const pins = rows

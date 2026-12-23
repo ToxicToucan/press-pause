@@ -4,6 +4,7 @@ import { describeDay } from '@/domain/dates';
 import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
 import { besideFor, layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
+import { toneFor } from '@/theme/tone';
 
 describe('pictures', () => {
   const owner = (id: string, cover: string | null = null) => ({ id, genre: null, cover });
@@ -106,7 +107,7 @@ it('follows the phone until a theme is picked', () => {
   expect(toThemeChoice('removed-theme')).toBe('auto');
 });
 
-describe.each(Object.values(themes))('$name is readable', ({ name, colors, titleBar }) => {
+describe.each(Object.values(themes))('$name is readable', ({ name, colors, titleBar, bevel }) => {
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => {
       const value = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -122,6 +123,15 @@ describe.each(Object.values(themes))('$name is readable', ({ name, colors, title
   it('main title on its bar', () => {
     const bar = titleBar === 'solid' ? colors.mainStripe : colors.surface;
     expect(contrast(colors.mainTitle, bar)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('links and errors, in a window and on the desktop', () => {
+    for (const tone of ['link', 'danger', 'text', 'textMuted'] as const) {
+      const inWindow = colors[toneFor(tone, { inside: true, bevel })];
+      const onDesktop = colors[toneFor(tone, { inside: false, bevel })];
+      expect(contrast(inWindow, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(onDesktop, colors.background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each([

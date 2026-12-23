@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
 import { HiddenGate } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { PlaceField } from '@/components/place-field';
@@ -172,6 +172,11 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
           {text('firstMet', 'First met', 'By the well, at night')}
           {text('lastSeen', 'Last seen', '')}
           {text('notes', 'Notes', '', 4)}
+          <SaveBelow
+            problem={problem}
+            disabled={saving || !draft.name.trim()}
+            onPress={() => run(() => onSave(draft))}
+          />
         </Panel>
       ) : (
         <Button label="Add names, place and more" kind="quiet" onPress={() => setShowMore(true)} />
