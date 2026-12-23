@@ -252,7 +252,7 @@ Needs our own build. Expo Go has no microphone buttons.
 
 ### M2-63, better voices for Listen
 
-Not in a build yet. The downloads are turned off, because the voices don't talk on the simulator. Speeds work.
+Our own build only. Expo Go keeps the phone's voice.
 
 1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Kitten Micro. It downloads 41 MB, then starts reading by itself.
 2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.

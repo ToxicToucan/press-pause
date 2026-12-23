@@ -3,6 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { voiceSpeeds } from '@/domain/voice';
 import { voicePacks } from '@/domain/voice-packs';
+import type { SqlValue } from '@/storage/database';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -190,6 +191,26 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
   expect(mockPlayers[1].setPlaybackRate).toHaveBeenLastCalledWith(1.5, 'high');
   await act(async () => mockPlayers[1].finish());
   expect(await button('Play again')).toBeTruthy();
+  await view.unmount();
+});
+
+it('starts with the new voice, not the old one, also when the settings are read slowly', async () => {
+  mockDisk.clear();
+  mockOpen.mockImplementation(async () => {
+    const driver = openNodeDriver(path());
+    return {
+      ...driver,
+      all: async (sql: string, params: SqlValue[]) => {
+        await new Promise((resolve) => setTimeout(resolve, params.includes('sayAs') ? 60 : 2));
+        return driver.all(sql, params);
+      },
+    };
+  });
+  const view = await openListen();
+  await press('Kitten Micro, 41 MB');
+  await act(async () => finishDownload(voicePacks.kitten.sha256));
+  await waitFor(() => expect(mockPlayers).toHaveLength(1));
+  expect(speak).not.toHaveBeenCalled();
   await view.unmount();
 });
 

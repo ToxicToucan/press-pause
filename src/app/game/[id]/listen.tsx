@@ -11,7 +11,7 @@ import { Panel } from '@/components/panel';
 import { PauseMark, StartMark } from '@/components/pause-mark';
 import { Screen } from '@/components/screen';
 import { SpeedPicker } from '@/components/speed-picker';
-import { useVoiceOffer, VoiceOffer } from '@/components/voice-offer';
+import { VoiceOffer } from '@/components/voice-offer';
 import { buttonRow } from '@/components/session-button';
 import { writeStop } from '@/components/session-list';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
@@ -26,6 +26,7 @@ import {
 } from '@/state/journal-provider';
 import { listenControls } from '@/state/lock-screen';
 import { useNarrator } from '@/state/narrator';
+import { canDownloadVoices } from '@/state/voice-files';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 const none: Statement[] = [];
@@ -47,7 +48,7 @@ export default function ListenScreen() {
   );
   const narrator = useNarrator(statements, voice);
   const { state, index, isPreparing } = narrator;
-  const offer = useVoiceOffer();
+  const asksForVoice = canDownloadVoices && voice?.wasOffered === false;
 
   // Listen was tapped to get here, so it starts by itself, once.
   const started = useRef(false);
@@ -55,10 +56,10 @@ export default function ListenScreen() {
   useEffect(() => {
     if (play !== 'yes' || started.current || !voice || statements.length === 0) return;
     // The question about a better voice comes first, the very first time.
-    if (offer !== 'no') return;
+    if (asksForVoice) return;
     started.current = true;
     start();
-  }, [play, voice, statements, start, offer]);
+  }, [play, voice, statements, start, asksForVoice]);
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
   if (!game || !sessions || !entries || !places || !mode || !voice) return <Screen />;
@@ -88,8 +89,8 @@ export default function ListenScreen() {
           />
         ))}
       </Chips>
-      {offer === 'yes' && statements.length > 0 && <VoiceOffer />}
-      {offer === 'no' && statements.length > 0 && state !== 'unavailable' && (
+      {asksForVoice && statements.length > 0 && <VoiceOffer />}
+      {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
         <View style={buttonRow}>
           <View style={styles.button}>
             {state === 'playing' ? (
@@ -134,7 +135,7 @@ export default function ListenScreen() {
           )}
         </View>
       )}
-      {offer === 'no' && statements.length > 0 && state !== 'unavailable' && (
+      {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
         <SpeedPicker
           speed={voice.speed}
           onPick={(speed) => {

@@ -291,19 +291,19 @@ export const useClosedBoxes = () => useJournalQuery(savedClosedBoxes);
 
 const savedListenMode = async (journal: Journal) => toListenMode(await journal.settings.get('listenMode'));
 
-const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice> => ({
+/**
+ * The answer about a better voice comes with the choice, and is read first. On its own it could arrive
+ * before the new voice, and Listen would start with the old one.
+ */
+const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice & { wasOffered: boolean }> => ({
+  wasOffered: (await settings.get('voiceOffer')) === 'done',
   voiceId: (await settings.get('voice')) || null,
   speed: toVoiceSpeed(await settings.get('voiceSpeed')),
   sayAs: toSayAs(await settings.get('sayAs')),
 });
 
-/** The voice Listen uses, its speed, and how to say some words. */
+/** The voice Listen uses, its speed, how to say some words, and whether a better voice was offered. */
 export const useVoiceChoice = () => useJournalQuery(savedVoiceChoice);
-
-const savedVoiceOffer = async (journal: Journal) => (await journal.settings.get('voiceOffer')) === 'done';
-
-/** Whether the player has said yes or no to downloading a better voice. */
-export const useVoiceOfferDone = () => useJournalQuery(savedVoiceOffer);
 
 /** What Listen reads. */
 export const useListenMode = () => useJournalQuery(savedListenMode);

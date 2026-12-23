@@ -19,9 +19,7 @@ const runtime = ((): typeof Ort | null => {
     return null;
   }
 })();
-/** Off until Kitten Micro and Kokoro are heard on iOS. They download, but stay silent on the simulator. */
-const isReady: boolean = false;
-export const canSpeak = isReady && runtime !== null;
+export const canSpeak = runtime !== null;
 
 const soundRate = 24_000;
 const styleSize = 256;

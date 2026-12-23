@@ -2,8 +2,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { megabytes, packIds, voicePacks } from '@/domain/voice-packs';
 import { getVoice } from '@/state/get-voice';
-import { useJournal, useVoiceOfferDone } from '@/state/journal-provider';
-import { canDownloadVoices, stopDownload, usePackState } from '@/state/voice-files';
+import { useJournal } from '@/state/journal-provider';
+import { stopDownload, usePackState } from '@/state/voice-files';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
@@ -11,15 +11,7 @@ import { Button } from './button';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 
-/** Undefined while it is looked up. It is asked once. Getting a voice in the settings answers it too. */
-export function useVoiceOffer(): 'yes' | 'no' | undefined {
-  const isDone = useVoiceOfferDone();
-  if (!canDownloadVoices) return 'no';
-  if (isDone === undefined) return undefined;
-  return isDone ? 'no' : 'yes';
-}
-
-/** Asked the first time Listen is tapped. */
+/** Asked once, the first time Listen is tapped. Getting a voice in the settings answers it too. */
 export function VoiceOffer() {
   const { settings } = useJournal();
   const kokoro = usePackState('kokoro');
