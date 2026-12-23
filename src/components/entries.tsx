@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { describeClue, stages, usedFor, whatItNeeds } from '@/domain/clues';
 import { describeCount, fraction, nextReminder } from '@/domain/counter';
 import { describeDay } from '@/domain/dates';
 import {
@@ -51,10 +52,11 @@ export type WriteParams = {
 export const writeEntry = (params: WriteParams) => router.push({ pathname: '/game/[id]/write', params });
 
 const shownAtFirst = 6;
+const cluesShown = 3;
 
-const shorten = (text: string) => {
+const shorten = (text: string, most = 40) => {
   const letters = Array.from(text.replace(/\s+/g, ' '));
-  return letters.length > 40 ? `${letters.slice(0, 40).join('').trim()}…` : letters.join('');
+  return letters.length > most ? `${letters.slice(0, most).join('').trim()}…` : letters.join('');
 };
 
 /** What went past its reminder in this change, in one sentence. */
@@ -96,7 +98,8 @@ export function useEntryActions(all: Entry[]) {
       // Finishing one never finishes the other, so say what is still open.
       const [related] = done ? openRelatives(entry, all) : [];
       offerUndo(
-        `${verb} “${shorten(entry.text)}”${related ? `. “${shorten(related.text)}” is still open` : ''}`,
+        // Two names have to fit in the bar.
+        `${verb} “${shorten(entry.text, related ? 24 : 40)}”${related ? `. “${shorten(related.text, 24)}” is still open` : ''}`,
         () => journal.putBack(entry.id, entry),
       );
     });
@@ -238,7 +241,8 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep, onHol
           key={entry.id}
           entry={entry}
           first={index === 0}
-          sources={all.filter(({ id }) => isFrom(entry, id))}
+          all={all}
+          sources={entry.kind === 'todo' ? all.filter(({ id }) => isFrom(entry, id)) : []}
           names={people.filter(({ id }) => entry.personIds.includes(id)).map(({ name }) => name)}
           onToggle={() => onToggle(entry)}
           onCount={(amount) => onCount(entry, amount)}
@@ -260,6 +264,8 @@ type RowProps = {
   first: boolean;
   /** The discoveries it is about. */
   sources?: Entry[];
+  /** Every entry of the game, to name what it needs. */
+  all: Entry[];
   /** Said first when entries of several games are shown together. */
   gameTitle?: string;
   names: string[];
@@ -269,7 +275,7 @@ type RowProps = {
   onHold: () => void;
 };
 
-function EntryRow({ entry, first, sources = [], gameTitle, names, onHold, ...on }: RowProps) {
+function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, ...on }: RowProps) {
   const { onToggle, onCount, onStep } = on;
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
@@ -277,17 +283,26 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onHold, ...on 
     gameTitle,
     entry.pinned && !gameTitle && 'Pinned',
     entry.needsReturn && 'Go back',
+    entry.stage && !done && stages[entry.stage],
     entry.discoveryType && discoveryTypes[entry.discoveryType],
     ...names,
     entry.place,
     entry.hidden.length > 0 && 'Something hidden',
     entry.otherPlaceIds.length > 0 &&
       `${entry.otherPlaceIds.length} other ${entry.otherPlaceIds.length === 1 ? 'place' : 'places'}`,
+    ...usedFor(entry, all).map(({ text }) => `For “${shorten(text)}”`),
     ...sources.map(({ text }) => `From “${shorten(text)}”`),
     describeDay(entry.createdAt),
   ]
     .filter(Boolean)
     .join(' · ');
+  const needs = whatItNeeds(entry, all);
+  const known = [
+    done && entry.solution && `It turned out: ${entry.solution}`,
+    !done && needs && `Needs: ${needs}`,
+    ...entry.clues.slice(-cluesShown).map(describeClue),
+    entry.clues.length > cluesShown && `${entry.clues.length - cluesShown} more inside`,
+  ].filter((words) => typeof words === 'string');
   const isCode = entry.discoveryType === 'code';
   const checklist = checklistOf(entry.steps);
   const open = () => writeEntry({ id: entry.gameId, entry: entry.id });
@@ -299,7 +314,7 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onHold, ...on 
       <View style={styles.entry}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${entry.text}. ${about}`}
+          accessibilityLabel={[entry.text, ...known, about].join('. ')}
           accessibilityHint="Opens it to edit"
           accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
           onAccessibilityAction={onHold}
@@ -320,6 +335,11 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onHold, ...on 
               {entry.details}
             </AppText>
           )}
+          {known.map((words, index) => (
+            <AppText key={index} variant="small" tone="text" numberOfLines={2}>
+              {words}
+            </AppText>
+          ))}
           <AppText variant="small">{about}</AppText>
         </Pressable>
         {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
@@ -415,6 +435,7 @@ export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Gam
           <EntryRow
             key={entry.id}
             entry={entry}
+            all={entries}
             first={index === 0}
             gameTitle={games.find(({ id }) => id === entry.gameId)?.title}
             names={[]}

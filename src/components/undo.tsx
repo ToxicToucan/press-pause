@@ -64,7 +64,7 @@ export function UndoProvider({ children }: PropsWithChildren) {
           ]}>
           <InsideWindow value={true}>
             <View style={styles.bar}>
-              <AppText tone="onSelected" numberOfLines={2} style={styles.message}>
+              <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
                 {offer.message}
               </AppText>
               <Pressable

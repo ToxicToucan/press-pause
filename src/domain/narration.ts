@@ -1,3 +1,4 @@
+import { lastTheory, whatItNeeds } from './clues';
 import { nextReminder } from './counter';
 import { checklistOf, sortEntries, type Entry } from './entry';
 import type { Place } from './place';
@@ -55,8 +56,20 @@ function sayTodo(entry: Entry): string {
   return parts.join(' ');
 }
 
-function sayDiscovery({ text, place, needsReturn }: Entry): string {
-  return `${sentence(text)}${place ? ` In ${sentence(spoken(place))}` : ''}${needsReturn ? ' You wanted to go back.' : ''}`;
+function sayDiscovery(entry: Entry, all: Entry[]): string {
+  const { text, place, needsReturn } = entry;
+  const needs = whatItNeeds(entry, all);
+  const theory = lastTheory(entry);
+  return [
+    sentence(text),
+    place && `In ${sentence(spoken(place))}`,
+    needs && sentence(`It needs: ${needs}`),
+    // Said as a guess, so it never sounds like a fact.
+    theory && sentence(`Your theory: ${theory}`),
+    needsReturn && 'You wanted to go back.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** How far the nearest reminder is. Null without one. */
@@ -78,6 +91,8 @@ export function narrate(
 ): Statement[] {
   const recap = buildRecap(sessions, entries, places);
   const { todos, discoveries } = sortEntries(entries);
+  const active = discoveries.filter(({ stage }) => stage !== 'aside');
+  const tell = (entry: Entry) => sayDiscovery(entry, entries);
   const fromEntry =
     (say: (entry: Entry) => string) =>
     (entry: Entry): Statement => ({
@@ -103,7 +118,7 @@ export function narrate(
         ];
 
   if (mode === 'objectives') return list('To do', todos, sayTodo);
-  if (mode === 'discoveries') return list('Unresolved', discoveries, sayDiscovery);
+  if (mode === 'discoveries') return list('Unresolved', active, tell);
 
   const from = (id: Recap['sections'][number]['id'], say: (text: string) => string): Statement[] => {
     const section = recap.sections.find((other) => other.id === id);
@@ -139,8 +154,8 @@ export function narrate(
     ...start,
     ...from('doing', (text) => sentence(`You were doing this: ${text}`)),
     ...listed('todos', sayTodo),
-    ...listed('here', sayDiscovery),
-    ...listed('elsewhere', sayDiscovery),
+    ...listed('here', tell),
+    ...listed('elsewhere', tell),
     ...from('accomplished', (text) => sentence(`You got done: ${text}`)),
     ...from('notes', (text) => sentence(`You also wrote: ${text}`)),
   ];

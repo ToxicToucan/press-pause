@@ -1,3 +1,4 @@
+import { describeClue, stages, whatItNeeds } from '@/domain/clues';
 import { describeCount } from '@/domain/counter';
 import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { playStates, type Game } from '@/domain/game';
@@ -53,15 +54,24 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     const about = [
       ownTabs.find((tab) => tab.id === entry.tabId)?.name,
       entry.discoveryType && discoveryTypes[entry.discoveryType],
+      entry.stage && !entry.doneAt && stages[entry.stage],
       entry.counter.count !== null && describeCount(entry.counter),
       ...known.filter((person) => entry.personIds.includes(person.id)).map(({ name }) => name),
       ...placeIdsOf(entry).map(placeOf),
       day(entry.createdAt),
     ].filter(Boolean);
+    // An item with a hidden name isn't mentioned at all.
+    const needs = whatItNeeds(
+      entry,
+      entries.filter(({ hidden }) => !hidden.includes('text')),
+    );
     const box = entry.kind === 'note' ? '' : entry.doneAt ? '[x] ' : '[ ] ';
     return [
       `- ${box}${line(entry.text)} (${about.join(', ')})`,
       ...(entry.details ? [`  ${line(entry.details)}`] : []),
+      ...(needs ? [`  Needs: ${line(needs)}`] : []),
+      ...entry.clues.map((clue) => `  ${line(describeClue(clue))}`),
+      ...(entry.solution ? [`  It turned out: ${line(entry.solution)}`] : []),
       ...entry.steps
         .filter((step) => !entries.some((other) => other.id === step.id && other.hidden.includes('text')))
         .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${line(step.text)}`),

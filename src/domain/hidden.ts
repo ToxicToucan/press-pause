@@ -14,6 +14,9 @@ export const hideableParts = {
   entry: {
     text: 'What it says',
     details: 'Notes',
+    needs: 'What it needs',
+    clues: 'Facts, clues and theories',
+    solution: 'How it turned out',
     type: 'What kind of thing it is',
     steps: 'Steps, and what reminders say',
     target: 'What it counts, and the total',
@@ -105,6 +108,10 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
       originalText: nameWhenHidden(entry.kind, label),
     }),
     ...(hides('details') && { details: null }),
+    ...(hides('needs') && { needs: null }),
+    ...(hides('needs') && entry.kind === 'discovery' && { discoveryIds: [] }),
+    ...(hides('clues') && { clues: [] }),
+    ...(hides('solution') && { solution: null }),
     ...(hides('type') && { discoveryType: null }),
     ...(hides('steps') && {
       steps: [],

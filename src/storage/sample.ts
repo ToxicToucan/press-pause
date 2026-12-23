@@ -32,12 +32,24 @@ export async function addSampleGame({
 
   const add = (details: Partial<typeof blankEntry> & { kind: 'note' | 'todo' | 'discovery'; text: string }) =>
     entries.add({ ...blankEntry, ...details, gameId });
+  const handle = await add({
+    kind: 'discovery',
+    text: 'Bronze door handle',
+    discoveryType: 'item',
+    place: 'Docks',
+  });
   const door = await add({
     kind: 'discovery',
     text: 'Door behind the waterfall with no handle',
     discoveryType: 'lockedDoor',
     place: 'Castle > East Hall',
     needsReturn: true,
+    stage: 'ready',
+    discoveryIds: [handle.id],
+    clues: [
+      { kind: 'fact', text: 'It only shows when the water stops' },
+      { kind: 'theory', text: 'The ferryman took the handle' },
+    ],
   });
   await add({
     kind: 'discovery',

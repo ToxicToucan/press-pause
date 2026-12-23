@@ -16,7 +16,15 @@ const inPlay = (table: string) => `
 
 /** The part each column belongs to, for leaving out what the player hid. */
 const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
-  entry: { title: 'text', original_text: 'text', details: 'details', place_id: 'place' },
+  entry: {
+    title: 'text',
+    original_text: 'text',
+    details: 'details',
+    needs: 'needs',
+    clues: 'clues',
+    solution: 'solution',
+    place_id: 'place',
+  },
   person: {
     title: 'name',
     official_name: 'name',
@@ -101,7 +109,8 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   await add(
     'entry',
     `SELECT entries.id, entries.game_id, entries.text AS title, entries.updated_at AS at, entries.place_id,
-       entries.original_text, entries.details, entries.kind AS what, entries.parent_id AS list, ${label('entry', 'entries')}
+       entries.original_text, entries.details, entries.needs, entries.solution,
+       (SELECT group_concat(json_extract(value, '$.text'), ' ') FROM json_each(entries.clues)) AS clues, entries.kind AS what, entries.parent_id AS list, ${label('entry', 'entries')}
      FROM entries ${inPlay('entries')} AND NOT EXISTS (
        SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
      )`,

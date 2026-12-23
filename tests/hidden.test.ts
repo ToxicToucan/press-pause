@@ -59,6 +59,14 @@ async function fill(journal: Journal) {
     playedAt: '2026-01-01T12:00:00.000Z',
     minutes: 30,
   });
+  const door = await journal.entries.add({
+    gameId,
+    kind: 'discovery',
+    text: secret,
+    needs: secret,
+    clues: [{ kind: 'theory', text: secret }],
+    solution: secret,
+  });
   const owner = { personId, placeId: null, entryId: null };
   const link = await journal.links.add(
     gameId,
@@ -76,6 +84,7 @@ async function fill(journal: Journal) {
     ['session', session.id],
     ['link', link],
     ['photo', photo],
+    ['entry', door.id],
   ];
   return { gameId, things, todo, list, personId, placeId, link, photo };
 }
@@ -121,7 +130,7 @@ it('never gives a hidden word to anything that shows, searches or shares', async
   await journal.people.remove(things[1][1]);
   await journal.places.remove(things[0][1]);
   await journal.sessions.remove('session');
-  for (const index of [2, 3]) await journal.entries.remove(things[index][1]);
+  for (const index of [2, 3, 7]) await journal.entries.remove(things[index][1]);
   await journal.links.remove(things[5][1]);
   await journal.photos.remove(things[6][1]);
   expect(await journal.trash.list()).toHaveLength(things.length);

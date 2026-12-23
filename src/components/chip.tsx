@@ -25,7 +25,7 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
-      <AppText variant="small" tone={selected ? 'onSelected' : 'onSurfaceRaised'}>
+      <AppText variant="small" numberOfLines={2} tone={selected ? 'onSelected' : 'onSurfaceRaised'}>
         {label}
       </AppText>
     </Pressable>
@@ -39,9 +39,12 @@ export function Chips(props: ViewProps) {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     chip: {
+      // A long name wraps inside its box.
+      maxWidth: '100%',
       minHeight: 38,
       justifyContent: 'center',
       paddingHorizontal: 12,
+      paddingVertical: 4,
       borderWidth,
       borderColor: colors.line,
       backgroundColor: colors.surfaceRaised,

@@ -100,6 +100,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 14. Hide a to-do's total, then listen to To-dos. The total isn't said.
 15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
 16. At the end of Listen, tap Voice, speed and names. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
+17. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
 
 ### Changes after build 21
 

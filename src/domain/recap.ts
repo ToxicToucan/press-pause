@@ -1,3 +1,4 @@
+import { lastTheory, stages, whatItNeeds } from './clues';
 import { describeCount, nextReminder } from './counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
 import { pathSeparator, placePath, sameName, type Place } from './place';
@@ -11,7 +12,7 @@ export type RecapLine = {
   /** Stays the same for the same record, so it can be read aloud and linked later. */
   id: string;
   text: string;
-  /** How far a counted to-do is, such as "17/20 spiders". */
+  /** How far a counted to-do is, such as "17/20 spiders", or what a discovery needs. */
   count?: string;
   source: { kind: 'session' | 'entry'; id: string };
   /** When the player wrote it. */
@@ -58,7 +59,14 @@ export function summarize({ nextStep, place, doing, accomplished, notes }: Sessi
   return [place, doing].filter(Boolean).join(': ') || accomplished || notes || 'Hidden stopping point';
 }
 
-function howFar({ counter, steps, reminders }: Entry): string | undefined {
+function howFar(entry: Entry, all: Entry[]): string | undefined {
+  const { kind, stage, counter, steps, reminders } = entry;
+  if (kind === 'discovery') {
+    const needs = whatItNeeds(entry, all);
+    const theory = lastTheory(entry);
+    const parts = [stage && stages[stage], needs && `Needs: ${needs}`, theory && `Theory: ${theory}`];
+    return parts.filter(Boolean).join(' · ') || undefined;
+  }
   if (counter.count !== null) {
     const next = nextReminder(reminders, counter.count);
     return `${describeCount(counter)}${next ? `, ${next.at - counter.count} more until your reminder` : ''}`;
@@ -69,7 +77,9 @@ function howFar({ counter, steps, reminders }: Entry): string | undefined {
 
 export function buildRecap(sessions: Session[], entries: Entry[], places: Place[] = []): Recap {
   const session = latestSession(sessions);
-  const { todos, discoveries, notes } = sortEntries(entries);
+  const { todos, discoveries: open, notes } = sortEntries(entries);
+  // Set aside means not to be reminded of it.
+  const discoveries = open.filter(({ stage }) => stage !== 'aside');
   const sections: RecapSection[] = [];
 
   const add = (id: RecapSection['id'], label: string, lines: RecapLine[]) => {
@@ -101,7 +111,7 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
       (entry): RecapLine => ({
         id: entry.id,
         text: entry.text,
-        ...(howFar(entry) && { count: howFar(entry) }),
+        ...(howFar(entry, entries) && { count: howFar(entry, entries) }),
         source: { kind: 'entry', id: entry.id },
         at: entry.createdAt,
       }),

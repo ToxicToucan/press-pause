@@ -10,6 +10,7 @@ import {
   type EntryKind,
   type Progress,
 } from '@/domain/entry';
+import { toClues, toStage } from '@/domain/clues';
 import { ValidationError } from '@/domain/errors';
 import { placePath } from '@/domain/place';
 
@@ -32,6 +33,10 @@ type EntryRow = {
   discovery_type: string | null;
   tab_id: string | null;
   needs_return: number;
+  stage: string | null;
+  needs: string | null;
+  clues: string;
+  solution: string | null;
   pinned: number;
   source_id: string | null;
   parent_id: string | null;
@@ -79,6 +84,10 @@ const toEntry = (row: EntryRow): Entry => ({
     row.discovery_type && row.discovery_type in discoveryTypes ? (row.discovery_type as DiscoveryType) : null,
   tabId: row.tab_id,
   needsReturn: row.needs_return === 1,
+  stage: toStage(row.stage),
+  needs: row.needs,
+  clues: toClues(row.clues),
+  solution: row.solution,
   pinned: row.pinned === 1,
   counter: {
     count: row.count,
@@ -98,6 +107,10 @@ const toEntry = (row: EntryRow): Entry => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+/** Stage, needs, clues and solution, in the order both queries use. Only a discovery has them. */
+const discoveryParts = (kind: EntryKind, { stage, needs, clues, solution }: EntryDetails) =>
+  kind === 'discovery' ? [stage, needs, JSON.stringify(clues), solution] : [null, null, '[]', null];
 
 export type NewEntry = Partial<EntryDetails> & {
   gameId: string;
@@ -253,9 +266,9 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
        AND discovery_id IN (SELECT id FROM entries WHERE deleted_at IS NULL)`,
       id,
     );
-    for (const discoveryId of kind === 'todo' ? new Set(discoveryIds) : []) {
+    for (const discoveryId of kind === 'note' ? [] : new Set(discoveryIds)) {
       const found = await read(sql, discoveryId);
-      if (found?.kind !== 'discovery' || found.gameId !== gameId) {
+      if (found?.kind !== 'discovery' || found.gameId !== gameId || found.id === id) {
         throw new ValidationError('A discovery picked here is no longer in this game.');
       }
       await sql.run('INSERT INTO entry_discoveries (entry_id, discovery_id) VALUES (?, ?)', id, discoveryId);
@@ -488,8 +501,8 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     await sql.run(
       `INSERT INTO entries
              (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type, tab_id,
-              needs_return, pinned, source_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              needs_return, stage, needs, clues, solution, pinned, source_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       gameId,
       playthrough.id,
@@ -502,6 +515,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       details.discoveryType,
       details.tabId,
       Number(details.needsReturn),
+      ...discoveryParts(kind, details),
       Number(details.pinned),
       input.sourceId ?? null,
       at,
@@ -555,7 +569,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
           `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
-             tab_id = ?, needs_return = ?, pinned = ?, updated_at = ?, version = version + 1
+             tab_id = ?, needs_return = ?, stage = ?, needs = ?, clues = ?, solution = ?, pinned = ?, updated_at = ?, version = version + 1
            WHERE id = ?`,
           next.text,
           next.details,
@@ -564,6 +578,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           next.discoveryType,
           next.tabId,
           Number(next.needsReturn),
+          ...discoveryParts(entry.kind, next),
           Number(next.pinned),
           now().toISOString(),
           id,

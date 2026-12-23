@@ -10,6 +10,7 @@ import {
   type Counter,
   type TypedReminder,
 } from '@/domain/counter';
+import { clueKinds, stages, type ClueKind } from '@/domain/clues';
 import {
   blankEntry,
   discoveryTypes,
@@ -39,6 +40,7 @@ import { PickField } from './pick-field';
 import { PeopleField } from './people-field';
 import { PhotoList } from './photo-list';
 import { PlaceField } from './place-field';
+import { buttonRow } from './session-button';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */
 export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
@@ -95,6 +97,10 @@ export function toDraft(entry: Entry): EntryDraft {
     discoveryType,
     tabId,
     needsReturn,
+    stage,
+    needs,
+    clues,
+    solution,
     pinned,
     kind,
     counter,
@@ -110,6 +116,10 @@ export function toDraft(entry: Entry): EntryDraft {
     discoveryType,
     tabId,
     needsReturn,
+    stage,
+    needs,
+    clues,
+    solution,
     pinned,
     kind,
   };
@@ -205,6 +215,10 @@ export function EntryForm(props: Props) {
         personIds,
         discoveryType,
         needsReturn,
+        stage,
+        needs,
+        clues,
+        solution,
         pinned,
       } = draft;
       // A draft can remember a tab that was deleted since.
@@ -220,6 +234,10 @@ export function EntryForm(props: Props) {
         discoveryType,
         tabId,
         needsReturn,
+        stage,
+        needs,
+        clues,
+        solution,
         pinned,
       };
       await onSave(
@@ -389,6 +407,10 @@ export function EntryForm(props: Props) {
         <Button label="Add place, people and more" kind="quiet" onPress={() => setShowMore(true)} />
       )}
 
+      {showMore && !filedAs && kind === 'discovery' && !hasIt.includes(draft.discoveryType) && (
+        <WhatYouKnow gameId={gameId} entry={entry} draft={draft} change={change} />
+      )}
+
       {entry && <PhotoList gameId={gameId} owner={{ personId: null, placeId: null, entryId: entry.id }} />}
       {entry && (
         <LinksAbout
@@ -410,7 +432,11 @@ const isPlain = (draft: EntryDraft) =>
   draft.otherPlaceIds.length === 0 &&
   (!draft.place || Boolean(draft.placeId)) &&
   !draft.pinned &&
-  !draft.needsReturn;
+  !draft.needsReturn &&
+  !draft.stage &&
+  !draft.needs &&
+  !draft.solution &&
+  draft.clues.length === 0;
 
 /** Types that have no section of their own. */
 const otherTypes = Object.fromEntries(
@@ -542,6 +568,94 @@ function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sou
     />
   );
 }
+
+/** The player already has these, so there is nothing to work out. */
+const hasIt: (DiscoveryType | null)[] = ['code', 'item', 'power'];
+
+/** What a discovery needs, what is known or guessed about it, and how it turned out. */
+function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Entry }) {
+  const entries = useEntries(gameId) ?? [];
+  const { clues } = draft;
+  // Things the player has come first.
+  const items = entries
+    .filter(({ id, kind }) => kind === 'discovery' && id !== entry?.id)
+    .sort((a, b) => Number(hasIt.includes(b.discoveryType)) - Number(hasIt.includes(a.discoveryType)));
+  return (
+    <Panel label="What you know">
+      <Choices
+        label="Where it stands"
+        options={stages}
+        value={draft.stage}
+        onChange={(stage) => change({ stage })}
+      />
+      <Field
+        label="What it needs"
+        placeholder="A key shaped like the moon"
+        autoCorrect
+        autoCapitalize="sentences"
+        value={draft.needs ?? ''}
+        onChangeText={(needs) => change({ needs })}
+      />
+      <PickField
+        label="Things you found that go with it"
+        add="Link something you found"
+        options={items.map(({ id, text }) => ({ id, name: text }))}
+        picked={draft.discoveryIds}
+        onChange={(discoveryIds) => change({ discoveryIds })}
+      />
+      {clues.map((clue, index) => (
+        <View key={index} style={styles.line}>
+          <View style={styles.number}>
+            <Field
+              label={clueKinds[clue.kind]}
+              placeholder={cluePrompts[clue.kind]}
+              autoCorrect
+              autoCapitalize="sentences"
+              autoFocus={index === clues.length - 1 && !clue.text}
+              lines={2}
+              value={clue.text}
+              onChangeText={(text) => change({ clues: replaceAt(clues, index, { ...clue, text }) })}
+            />
+          </View>
+          <Button
+            label="×"
+            kind="quiet"
+            accessibilityLabel={`Remove ${clueKinds[clue.kind].toLowerCase()} ${index + 1}`}
+            onPress={() => change({ clues: replaceAt(clues, index, null) })}
+          />
+        </View>
+      ))}
+      <View style={buttonRow}>
+        {(Object.keys(clueKinds) as ClueKind[]).map((kind) => (
+          <View key={kind} style={styles.add}>
+            <Button
+              label={`+ ${clueKinds[kind]}`}
+              kind="quiet"
+              small
+              onPress={() => change({ clues: [...clues, { kind, text: '' }] })}
+            />
+          </View>
+        ))}
+      </View>
+      {(entry?.doneAt || draft.solution) && (
+        <Field
+          label="How it turned out"
+          autoCorrect
+          autoCapitalize="sentences"
+          lines={2}
+          value={draft.solution ?? ''}
+          onChangeText={(solution) => change({ solution })}
+        />
+      )}
+    </Panel>
+  );
+}
+
+const cluePrompts: Record<ClueKind, string> = {
+  fact: 'What you know for sure',
+  clue: 'What you saw or heard',
+  theory: 'What you think is going on',
+};
 
 const blankStep = { id: null, text: '', optional: false };
 
@@ -721,4 +835,5 @@ const styles = StyleSheet.create({
   number: { flex: 1 },
   line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   at: { width: 104 },
+  add: { flexGrow: 1 },
 });

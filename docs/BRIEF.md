@@ -399,11 +399,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Deny access, go offline, interrupt dictation and correct a misheard name. Confirm no empty entry or unintended audio retention.
   - **Evidence** — Pending
 
-- [ ] **M2-29 · Richer discoveries and items**
+- [?] **M2-29 · Richer discoveries and items**
   - **Needs** — M1-25
   - **Build** — Add requirement, detailed status, priority, facts, clues, theories, resolution, notable items and personal references. Let users attach an item to an obstacle.
   - **Verify** — A crescent key and a door can be manually linked. Resolving the puzzle preserves the original theory and does not reveal other items.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · schema 12, tests/clues.test.ts, tests/hidden.test.ts · a crescent key linked to a door shows on both · solving the door keeps the theory, and a hidden item’s name stays hidden in lists, search and the shared text · four stages, what it needs, facts, clues, theories and how it turned out · “Theory” is said and shown as one in the recap and Listen · priority is Pin to top, and set aside goes last and leaves the recap · walked through in a browser, not on an iPhone yet
 
 - [~] **M2-70 · iPhone Duo and other wide screens**
   - **Needs** — M0-01
@@ -911,3 +911,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Beta gate, build 27 | Sent build 27 to the owner with everything since build 21, so schema 9 and 10 have shipped. Ran cases A to F as automated tests for M1-25. Test builds now go to a draft release instead of the public page. | Case A to F on the iPhone, then M2-61. |
 | 2026-12-23 | Feedback on build 27, schema 11 | Build 27 runs on the owner’s iPhone Duo, seen in their screenshots: tabs fit below the clock, and pixel text, Midnight, a banner photo and the timer look right. At their request: tabs of their own with a pixel emoji in the theme’s color, one session button with End session beside it, a timer that glows green or yellow, a bar on other pages while a session is on, goals inside the Journal box, the status as a small shape in the banner, Wiki in Details, a banner to hold and move, boxes to hold for moving, collapsing and hiding, Unpin on Home and deleting several photos at once. Tested with automated tests and in a browser, not on an iPhone. | Check it on the simulator, then M2-61. |
 | 2026-12-23 | Button words, Listen | The owner chose the words “Let’s play!”, “Press Pause”, “Unpause” and “I’m done”, and asked for two buttons of one width and no glow around the timer. Only its small icon is green or yellow now. Listen reads the recap aloud with the phone’s own voice, with every word on the page. It pauses when the app leaves the screen, and sound while locked is M2-62. Tested with automated tests and in a browser, not on an iPhone. | Hear it on the iPhone in airplane mode, then M2-26. |
+| 2026-12-23 | Voices, clues, schema 12 | Listen has a page for the voice, its speed and how to say names. A discovery can hold what it needs, items linked to it, facts, clues, theories and how it turned out. The owner had the glow taken off the timer’s icon. Tested with automated tests and in a browser, not on an iPhone. | Simulator checks, then the next big build. |

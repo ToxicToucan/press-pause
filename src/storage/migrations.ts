@@ -504,6 +504,15 @@ export const migrations: readonly string[] = [
   ALTER TABLE entries ADD COLUMN tab_id TEXT REFERENCES own_tabs (id) ON DELETE RESTRICT;
   CREATE INDEX entries_by_tab ON entries (tab_id);
   `,
+
+  `
+  -- What a discovery needs, what is known about it, and how it turned out.
+  ALTER TABLE entries ADD COLUMN stage TEXT;
+  ALTER TABLE entries ADD COLUMN needs TEXT;
+  -- A list of facts, clues and theories, in the order they were written.
+  ALTER TABLE entries ADD COLUMN clues TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE entries ADD COLUMN solution TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;
