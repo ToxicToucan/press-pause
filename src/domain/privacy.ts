@@ -10,6 +10,7 @@ export const privacy: { title: string; lines: string[] }[] = [
       'The app has no ads, no tracking and no analytics.',
       'If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.',
       'The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. More, Backup shows them and can delete them.',
+      'The session timer in the Island and on the Lock Screen, and the Home Screen widget, get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.',
       'A backup file, an Excel file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. The other two leave hidden parts out. So does the folder for Obsidian, which goes only into the vault you pick. A picture of a game or a year has only what you see on it before you share it.',
     ],
   },

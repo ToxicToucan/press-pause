@@ -39,7 +39,7 @@ import {
   type Part,
 } from '@/domain/boxes';
 import { describeDay } from '@/domain/dates';
-import { filterGames, upNext } from '@/domain/library';
+import { filterGames, nowPlaying, upNext } from '@/domain/library';
 import { latestSession } from '@/domain/recap';
 import {
   useClosedBoxes,
@@ -173,11 +173,8 @@ export default function HomeScreen() {
     );
   }
 
-  // The game with the timer on comes first, then open sessions, then the ones being played, then the newest.
-  const rank = ({ id }: { id: string }) => (id === running?.gameId ? 2 : Number(open.includes(id)));
-  const playing = games
-    .filter((game) => game.playState === 'playing' || rank(game) > 0)
-    .sort((a, b) => rank(b) - rank(a) || b.updatedAt.localeCompare(a.updatedAt));
+  // The newest game takes the first box when none is being played.
+  const playing = nowPlaying(games, running?.gameId, open);
   const queue = upNext(games);
   const newest = playing[0] ?? games[0];
   const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
