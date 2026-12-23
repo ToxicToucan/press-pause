@@ -80,7 +80,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 4. Save a backup file to Files, add a game, then restore the file. The added game is gone and the photos still show.
 5. Open a game's cover page and tap Camera. Say no. The app says where to turn it on, and everything else still works.
 
-### Changes after build 30
+### Build 40, changes after build 30
 
 1. In More, open Game page and pick Match cover. Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
 2. Hold the banner of one game and pick Theme. Only that game goes back.
