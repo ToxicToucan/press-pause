@@ -52,11 +52,11 @@ export function useGameMenu() {
     return [
       { label: 'Open', onPress: () => openGame(id) },
       { label: 'Recap', onPress: () => openRecap(id) },
+      { label: 'Send to a friend', onPress: () => sendToFriend(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
       open?.includes(id)
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => startSession(id) },
-      { label: 'Share', onPress: () => sendToFriend(id) },
       {
         label: archived ? 'Bring back' : 'Archive',
         onPress: () =>
