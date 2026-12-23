@@ -212,15 +212,17 @@ def home():
 
 
 def icon():
-    """The opening screen and the icon, to look at."""
-    simctl("terminate", bundle)
-    time.sleep(1)
-    simctl("launch", bundle, check=True, timeout=180)
-    for number in range(3):
-        shot(f"10-opening-{number}")
-    ui("button", "HOME")
-    time.sleep(3)
-    shot("10-icon")
+    """The opening screen and the icon in both modes, to look at."""
+    for mode in ("light", "dark"):
+        simctl("terminate", bundle)
+        simctl("ui", "appearance", mode)
+        time.sleep(3)
+        simctl("launch", bundle, check=True, timeout=180)
+        for number in range(3):
+            shot(f"10-opening-{mode}-{number}")
+        ui("button", "HOME")
+        time.sleep(3)
+        shot(f"10-icon-{mode}")
     launch()
 
 
