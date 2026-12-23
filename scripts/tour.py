@@ -385,11 +385,19 @@ def saved_settings():
         return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
 
 
+def where_it_waits():
+    """Prints what each part of the app is doing, to find the one that holds up the rest."""
+    app_id = run("pgrep", "-x", app.stem).split()
+    if app_id:
+        said = run("sample", app_id[-1], "2", "-mayDie", timeout=90)
+        print(said[said.find("Call graph") :].split("Total number in stack")[0][:60000])
+
+
 def hear(name, start):
     """Runs `start`, follows the page until the recap ends, and prints a sound file so it can be checked."""
     ears = Ears()
     start()
-    before, end = None, time.time() + 300
+    before, end, has_looked = None, time.time() + 300, False
     while time.time() < end:
         page = [said for said, _ in elements()]
         now = [said for said in page if re.search(r"^Getting|MB of|^Pause$|^Play|didn.t finish|can.t read aloud", said)]
@@ -398,6 +406,9 @@ def hear(name, start):
             before = now
         if "Play again" in now:
             break
+        if not has_looked and time.time() - ears.begun > 20 and any("voice ready" in said for said in now):
+            has_looked = True
+            where_it_waits()
         time.sleep(0.5)
     time.sleep(1)
     ears.is_done = True

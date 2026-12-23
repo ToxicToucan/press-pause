@@ -68,6 +68,9 @@ export function putVoiceAway(): void {
   void restVoice();
 }
 
+/** Seconds before the phone's voice steps in. A slow phone can need longer for a line than it takes to say. */
+export const longestWait = (text: string) => 30 + text.length / 10;
+
 export type DownloadedSpeaker = {
   /** False when the line has letters these voices can't read, so the phone's voice should. */
   canSay: (text: string) => boolean;
@@ -104,7 +107,17 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
       const early = ahead?.key === keyOf(text) ? ahead.sound : null;
       if (early) ahead = null;
       else dropAhead();
+      const tooLong = setTimeout(
+        () => {
+          if (mine !== round) return;
+          console.warn('The downloaded voice took too long.');
+          stopDownloadedVoice();
+          onError?.();
+        },
+        longestWait(text) * 1000,
+      );
       (early ?? make(text))
+        .finally(() => clearTimeout(tooLong))
         .then(async (sound) => {
           if (!sound) return;
           if (mine !== round) return drop(sound.file);

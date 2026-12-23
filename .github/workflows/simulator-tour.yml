@@ -9,6 +9,9 @@ on:
       only:
         description: Names of checks from tour.py, with commas between. Empty runs them all.
         default: ''
+      device:
+        description: Name of the simulator. Empty is iPhone Duo.
+        default: ''
   pull_request:
     types: [labeled]
 
@@ -76,7 +79,7 @@ jobs:
       - name: Tap through the app
         env:
           TOUR_ONLY: ${{ inputs.only || (github.event.label.name == 'voice-tour' && 'Home,Better voices,Listen') || '' }}
-          TOUR_DEVICE: ${{ github.event.label.name == 'voice-tour' && 'iPhone 17' || '' }}
+          TOUR_DEVICE: ${{ github.event.label.name == 'voice-tour' && 'iPhone 17' || inputs.device }}
         run: python3 -u scripts/tour.py simulator-app/*.app "$RUNNER_TEMP/journal.db"
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens

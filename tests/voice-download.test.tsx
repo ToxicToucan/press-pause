@@ -227,6 +227,70 @@ it('goes on with the phone’s voice when the downloaded one fails', async () =>
   await view.unmount();
 });
 
+describe('when iOS or a voice never answers', () => {
+  const never = () => new Promise<never>(() => undefined);
+  const list = jest.mocked(Speech.getAvailableVoicesAsync);
+  const choose = async (voice: string) => {
+    const journal = await openJournal(openNodeDriver(path()), fakeTools());
+    await journal.settings.set('voice', voice);
+    await journal.settings.set('voiceOffer', 'done');
+    await journal.close();
+  };
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ advanceTimers: true });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('starts a downloaded voice without the list of the phone’s voices', async () => {
+    list.mockImplementationOnce(never);
+    await choose('kitten:hugo');
+    const view = await openListen();
+    await waitFor(() => expect(mockPlayers).toHaveLength(1));
+    expect(list).not.toHaveBeenCalled();
+    list
+      .mockReset()
+      .mockResolvedValue([
+        { identifier: 'a', name: 'Ada', language: 'en-US', quality: Speech.VoiceQuality.Default },
+      ]);
+    await view.unmount();
+  });
+
+  it('lets the phone’s voice step in when a downloaded one takes too long', async () => {
+    mockMake.mockImplementation(never);
+    await choose('kitten:hugo');
+    const view = await openListen();
+    await waitFor(() => expect(mockMake).toHaveBeenCalled());
+    await act(() => jest.advanceTimersByTimeAsync(29_000));
+    expect(speak).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTimeAsync(3_000));
+    expect(speak.mock.calls[0][0]).toBe('To do.');
+    await view.unmount();
+  });
+
+  it('talks with the phone’s usual voice when the list is late', async () => {
+    list.mockImplementation(never);
+    await choose('');
+    const view = await openListen();
+    await waitFor(() => expect(list).toHaveBeenCalled());
+    await act(() => jest.advanceTimersByTimeAsync(11_000));
+    expect(speak).toHaveBeenCalledTimes(1);
+
+    // Nothing is ever heard, so the page says so.
+    await act(() => jest.advanceTimersByTimeAsync(70_000));
+    expect(screen.getByText(/can't read aloud right now/)).toBeTruthy();
+    list
+      .mockReset()
+      .mockResolvedValue([
+        { identifier: 'a', name: 'Ada', language: 'en-US', quality: Speech.VoiceQuality.Default },
+      ]);
+    await view.unmount();
+  });
+});
+
 it('switches, adds and removes voices in the settings', async () => {
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
   await fireEvent.press(await screen.findByRole('radio', { name: 'Hugo' }));

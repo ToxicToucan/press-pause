@@ -13,7 +13,14 @@ import {
 } from '@/domain/voice';
 
 import { listenControls, lockScreenTitle, type ListenCommand } from './lock-screen';
-import { changeDownloadedSpeed, downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
+import {
+  changeDownloadedSpeed,
+  downloadedSpeaker,
+  longestWait,
+  putVoiceAway,
+  stopDownloadedVoice,
+} from './voice-player';
+import { within } from './within';
 
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
@@ -57,23 +64,29 @@ type Say = (text: string, events?: Events, next?: string) => void;
 /** The one in use. It can change while a line is read. */
 let speedNow: VoiceSpeed = 'normal';
 
+/** Stopping a voice that never spoke could wake it up for nothing. See `speaker`. */
+let phoneSpoke = false;
+
 /** A way to say things as the player likes it. Null when the phone has no voice. */
 async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | null> {
-  const voices = await phoneVoices();
   speedNow = speed;
   changeDownloadedSpeed(voiceSpeeds[speed].times);
   const downloaded = downloadedSpeaker(voiceId);
-  if (voices.length === 0 && !downloaded) return null;
+  // iOS can take very long to list its voices, and Expo does nothing else meanwhile, not even read
+  // a file. So a downloaded voice never waits for the list.
+  // When the list is late, the phone picks the voice.
+  const voices = downloaded ? null : await within(10, 'The list of voices', phoneVoices()).catch(() => null);
+  if (voices?.length === 0) return null;
   // One that was removed from the phone would fail, so the phone picks another.
-  const voice = voices.find(({ id }) => id === voiceId);
+  const voice = voices?.find(({ id }) => id === voiceId);
   const options = { language: voice?.language ?? usualLanguage, voice: voice?.id };
   return (text, events, next) => {
     const words = toSpeech(text, sayAs);
     // The phone's voice steps in for other alphabets, and when the downloaded one fails.
-    const usePhone = () =>
-      voices.length > 0
-        ? Speech.speak(words, { ...options, ...events, rate: voiceSpeeds[speedNow].phoneRate })
-        : events?.onError?.();
+    const usePhone = () => {
+      phoneSpoke = true;
+      Speech.speak(words, { ...options, ...events, rate: voiceSpeeds[speedNow].phoneRate });
+    };
     if (!downloaded?.canSay(words)) return usePhone();
     downloaded.say(words, { ...events, onError: usePhone }, next && toSpeech(next, sayAs));
   };
@@ -81,7 +94,7 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | nu
 
 async function hush() {
   stopDownloadedVoice();
-  await Speech.stop();
+  if (phoneSpoke) await within(5, 'Stopping the voice', Speech.stop()).catch(() => undefined);
 }
 
 /** Quiet, and off the lock screen. */
@@ -103,8 +116,11 @@ export async function sayOnce(text: string, choice: VoiceChoice): Promise<void> 
 export function stopTalking() {
   latest += 1;
   putVoiceAway();
-  void Speech.stop();
+  if (phoneSpoke) void Speech.stop();
 }
+
+/** Longer than a downloaded voice gets before the phone's voice steps in. See voice-player.ts. */
+const patience = (text: string) => (2 * longestWait(text) + 5) * 1000;
 
 /**
  * Reads statements aloud one after another. Changing them, such as by an edit or by hiding
@@ -166,12 +182,23 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
       }
       setIndex(at);
       now.current.index = at;
+      // Better to say that nothing comes than to get ready forever.
+      const tooLong = setTimeout(fail, patience(statements[at].text));
       speech(
         statements[at].text,
         {
-          onStart: () => isCurrent() && setPreparing(false),
-          onDone: () => say(at + 1, speech),
-          onError: fail,
+          onStart: () => {
+            clearTimeout(tooLong);
+            if (isCurrent()) setPreparing(false);
+          },
+          onDone: () => {
+            clearTimeout(tooLong);
+            say(at + 1, speech);
+          },
+          onError: () => {
+            clearTimeout(tooLong);
+            fail();
+          },
         },
         statements[at + 1]?.text,
       );
@@ -182,7 +209,9 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
       if (!speech) return fail();
       if (!isCurrent()) return;
       // Without the lock screen it still reads, as long as the app is open.
-      await listenControls?.playing(lockScreenTitle).catch(() => undefined);
+      if (listenControls) {
+        await within(5, 'The lock screen', listenControls.playing(lockScreenTitle)).catch(() => undefined);
+      }
       say(from, speech);
     } catch {
       fail();
