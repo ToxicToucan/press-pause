@@ -16,6 +16,16 @@ let made = 0;
 let playing: { player: AudioPlayer; file: File } | null = null;
 /** The next line is made while this one plays, so there is no gap between them. */
 let ahead: { key: string; sound: Promise<Sound | null> } | null = null;
+/** From when a line is asked for until it was said. */
+let isSaying = false;
+let speed = 1;
+
+/** Takes effect in the middle of a word. False when no downloaded voice is talking. */
+export function changeDownloadedSpeed(times: number): boolean {
+  speed = times;
+  if (isSaying) playing?.player.setPlaybackRate(speed, 'high');
+  return isSaying;
+}
 
 const drop = (file: File) => {
   try {
@@ -47,6 +57,7 @@ function silence() {
 
 export function stopDownloadedVoice(): void {
   round += 1;
+  isSaying = false;
   silence();
   dropAhead();
 }
@@ -64,7 +75,7 @@ export type DownloadedSpeaker = {
 };
 
 /** Null when the voice isn't a downloaded one, or isn't on the phone. */
-export function downloadedSpeaker(voiceId: string | null, rate: number): DownloadedSpeaker | null {
+export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | null {
   const voice = downloadedVoice(voiceId);
   const path = voice && voiceFile(voice.packId);
   if (!voice || !path) return null;
@@ -73,7 +84,7 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
   const make = (text: string): Promise<Sound | null> => {
     const mine = round;
     return makeSound(
-      { packId, path, speaker: speaker.id, speed: rate * speaker.pace, text },
+      { packId, path, speaker: speaker.id, speed: speaker.pace, text },
       () => mine === round,
     ).then(async (sound) => {
       if (!sound || mine !== round) return null;
@@ -83,12 +94,13 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
       return { file };
     });
   };
-  const keyOf = (text: string) => `${voiceId} ${rate} ${text}`;
+  const keyOf = (text: string) => `${voiceId} ${text}`;
 
   return {
     canSay: canReadAloud,
     say: (text, { onStart, onDone, onError }, next) => {
       const mine = round;
+      isSaying = true;
       const early = ahead?.key === keyOf(text) ? ahead.sound : null;
       if (early) ahead = null;
       else dropAhead();
@@ -110,8 +122,10 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
           player.addListener('playbackStatusUpdate', ({ didJustFinish }) => {
             if (!didJustFinish || done || playing?.player !== player) return;
             done = true;
+            isSaying = false;
             onDone?.();
           });
+          player.setPlaybackRate(speed, 'high');
           player.play();
           end(before);
           onStart?.();
@@ -122,7 +136,9 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
           }
         })
         .catch(() => {
-          if (mine === round) onError?.();
+          if (mine !== round) return;
+          isSaying = false;
+          onError?.();
         });
     },
   };
