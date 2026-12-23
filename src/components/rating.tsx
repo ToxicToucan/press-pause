@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
 import { formatDate } from '@/domain/dates';
+import { knownProgress } from '@/domain/known-progress';
 import { describeStars, type Game, type GameStatus } from '@/domain/game';
+import { useEntries } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
 
 import { AchievementsLine } from './achievements';
@@ -17,6 +19,7 @@ type Props = { game: Game; onChange: (change: Partial<GameStatus>) => void; onAc
 /** How far along the game is and what the player thinks of it. All of it is optional. */
 export function Rating({ game, onChange, onAchievements }: Props) {
   const { stars, story, overall, review, hidesProgress, finishedOn } = game;
+  const known = knownProgress(useEntries(game.id) ?? []);
   const bars = [
     ['Story', story],
     ['Overall', overall],
@@ -73,6 +76,11 @@ export function Rating({ game, onChange, onAchievements }: Props) {
         accessibilityLabel="Change progress and review"
         onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
       />
+      {known && !hidesProgress && (
+        <AppText variant="small">
+          {`Your to-dos: ${known.percent}% done${known.left > 0 ? `, without ${known.left} that ${known.left === 1 ? 'has' : 'have'} no total` : ''}`}
+        </AppText>
+      )}
       <AchievementsLine game={game} onOpen={onAchievements} />
     </Panel>
   );
