@@ -69,7 +69,7 @@ export function fitBoard(cards: BoardSpot[], box: Size): BoardView {
   };
 }
 
-const [columnWidth, rowHeight] = [168, 184];
+const [columnWidth, rowHeight] = [188, 188];
 
 /** The nearest spot to `near` where a card covers no other one. */
 export function freeSpot(cards: BoardSpot[], near: BoardSpot): BoardSpot {

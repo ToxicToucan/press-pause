@@ -162,7 +162,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
 
   const connect = (from: string, to: string) => {
     stop();
-    writeConnection(gameId, { from, to });
+    writeConnection(gameId, { from, to, board: 'yes' });
   };
 
   const onPick = (next: Picked | null, isLow: boolean) => {
@@ -203,8 +203,14 @@ function BoardPage({ gameId, board, people, connections }: Props) {
       );
     }
     if (doing?.kind === 'moving' && actor) {
-      const go = (x: number, y: number) =>
-        void moveCard(actor.personId, { x: actor.x + x * cardStep, y: actor.y + y * cardStep });
+      const go = (x: number, y: number) => {
+        const to = { x: actor.x + x * cardStep, y: actor.y + y * cardStep };
+        void moveCard(actor.personId, to);
+        if (!box || !shown) return;
+        const at = toScreen(shown, box, to);
+        const isOut = at.x < 0 || at.y < 0 || at.x > box.width || at.y > box.height;
+        if (isOut) setView({ ...to, zoom: shown.zoom });
+      };
       return (
         <Panel main label={`Move ${actor.person.name}`}>
           <View style={styles.row}>
@@ -263,11 +269,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
                 kind="quiet"
                 small
                 accessibilityHint="With buttons instead of dragging."
-                onPress={() => {
-                  setDoing({ kind: 'moving', id: personId });
-                  // The card in the middle, so the window doesn't cover it.
-                  setView((now) => ({ x: picks.x, y: picks.y, zoom: now?.zoom ?? 1 }));
-                }}
+                onPress={() => setDoing({ kind: 'moving', id: personId })}
               />
             </View>
             <View style={styles.fill}>
@@ -459,7 +461,7 @@ function StringWindow({ connection, people, onDelete, onClose }: StringProps) {
             label="Edit"
             small
             accessibilityLabel="Edit the connection"
-            onPress={() => writeConnection(connection.gameId, { connection: connection.id })}
+            onPress={() => writeConnection(connection.gameId, { connection: connection.id, board: 'yes' })}
           />
         </View>
         <View style={styles.fill}>

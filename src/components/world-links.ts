@@ -31,10 +31,13 @@ export const openBoard = (id: string) => router.push({ pathname: '/game/[id]/boa
 export const openConnections = (id: string) =>
   router.push({ pathname: '/game/[id]/connections', params: { id } });
 
-/** Edits `connection`, or makes a new one, between `from` and `to` when those are known. */
+/**
+ * Edits `connection`, or makes a new one, between `from` and `to` when those are known.
+ * The board has an Undo of its own, so coming from there no other one is offered.
+ */
 export const writeConnection = (
   id: string,
-  params: { connection?: string; from?: string; to?: string } = {},
+  params: { connection?: string; from?: string; to?: string; board?: 'yes' } = {},
 ) => router.push({ pathname: '/game/[id]/connection', params: { id, ...params } });
 
 /** Edits `place`, or makes a new one inside `parent`. */

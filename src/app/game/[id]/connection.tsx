@@ -41,11 +41,11 @@ import {
 } from '@/state/journal-provider';
 import { space } from '@/theme';
 
-type Params = { id: string; connection?: string; from?: string; to?: string };
+type Params = { id: string; connection?: string; from?: string; to?: string; board?: string };
 
 /** What two characters are to each other. The same page for the board and the list. */
 export default function ConnectionScreen() {
-  const { id, connection: connectionId, from = '', to = '' } = useLocalSearchParams<Params>();
+  const { id, connection: connectionId, from = '', to = '', board } = useLocalSearchParams<Params>();
   const { connections: journal } = useJournal();
   const game = useGame(id);
   const people = usePeople(id);
@@ -54,7 +54,8 @@ export default function ConnectionScreen() {
   const saved = all?.find((item) => item.id === connectionId);
   const revealed = useRevealed('connection', saved);
   const { record: connection } = revealed;
-  const offerUndo = useUndo();
+  const showUndo = useUndo();
+  const offerUndo: typeof showUndo = (...undo) => !board && showUndo(...undo);
   const draft = useDraft<ConnectionDetails>(['connection', id, connectionId ?? `${from}+${to}`].join('/'));
   const close = () => backTo(() => openConnections(id));
   if (!game || !people || !entries || !all || draft.saved === undefined) return <Screen />;

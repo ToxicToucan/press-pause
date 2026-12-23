@@ -364,7 +364,11 @@ export function BoardView(props: Props) {
                 pointerEvents="box-none"
                 style={[
                   styles.label,
-                  { left: x - labelWidth / 2, top: y - 14, transform: [{ scale: Math.max(now.zoom, 0.6) }] },
+                  {
+                    left: x - labelWidth / 2,
+                    top: y - labelHeight / 2,
+                    transform: [{ scale: Math.max(now.zoom, 0.6) }],
+                  },
                 ]}>
                 <Pressable
                   accessibilityRole="button"
@@ -380,8 +384,9 @@ export function BoardView(props: Props) {
                   <AppText
                     variant="small"
                     tone={isOn ? 'onSelected' : 'text'}
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1}>
+                    numberOfLines={2}
+                    maxFontSizeMultiplier={1}
+                    style={styles.name}>
                     {stringLabel(connection)}
                   </AppText>
                 </Pressable>
@@ -492,7 +497,8 @@ export function BoardPeek({
 
 /** How far the arrow buttons move a card. */
 export const cardStep = step;
-const labelWidth = 170;
+/** About the room between two cards that were put down side by side. */
+const [labelWidth, labelHeight] = [112, 60];
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
@@ -526,12 +532,18 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.line,
       backgroundColor: colors.accent,
     },
-    label: { position: 'absolute', width: labelWidth, height: 28, alignItems: 'center' },
+    label: {
+      position: 'absolute',
+      width: labelWidth,
+      height: labelHeight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     words: {
       maxWidth: labelWidth,
-      height: 28,
+      minHeight: 28,
       justifyContent: 'center',
-      paddingHorizontal: space.sm,
+      paddingHorizontal: 6,
       borderWidth,
       backgroundColor: colors.surface,
     },
