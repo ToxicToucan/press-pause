@@ -32,7 +32,7 @@ These three are design concepts, not screenshots.
   <img src="docs/images/themes.png" alt="The same window in sixteen color themes: Beige, Brown, One Dark Pro, Dracula, SynthWave 84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine, Solarized Light, Ninety-Eight, One-Bit, Blue Disk and Phosphor.">
 </p>
 
-One retro layout, seventeen themes. Press Pause is Beige by day and Brown by night unless you pick another. Ten are based on popular code editor themes, and the last four on old computers. [All the colors](docs/design/THEMES.md)
+One retro layout, sixteen themes. Press Pause is Beige by day and Brown by night unless you pick another. Ten are based on popular code editor themes, and the last four on old computers. [All the colors](docs/design/THEMES.md)
 
 ## iPhone Duo
 
@@ -51,7 +51,7 @@ Closed, you get one column. Open, your library sits beside the game you picked. 
 - **Backlog.** Sort what you're playing, what you've beaten, and what you want to buy or play. You never have to write a journal to use it.
 - **Listen.** Hear your recap read aloud while the game loads.
 - **No spoilers by default.** The recap uses only what you wrote or chose to reveal.
-- **Seventeen themes.** From warm brown to a green-screen terminal.
+- **Sixteen themes.** From warm brown to a green-screen terminal.
 - **iPhone Duo.** Your library and your game side by side when it's open.
 - **Your notes stay yours.** Works offline with no account, with backup and restore.
 
