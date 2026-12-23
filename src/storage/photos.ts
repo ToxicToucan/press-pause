@@ -1,9 +1,10 @@
 import { ValidationError } from '@/domain/errors';
-import type { GamePhoto, PhotoOwner } from '@/domain/photo';
+import { nameWhenHidden } from '@/domain/hidden';
+import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/photo';
 import type { Photo } from '@/domain/picture';
 
-import type { Database } from './database';
-import type { RecordTools } from './games';
+import type { Database, Sql } from './database';
+import { unusedPicture, type RecordTools } from './games';
 import { readHider } from './hidden';
 
 const longestDescription = 1_000;
@@ -13,18 +14,108 @@ const selectPhotos = `
     picture_id AS pictureId, description, created_at AS createdAt
   FROM photos WHERE deleted_at IS NULL`;
 
-export function createPhotoRepository(db: Database, { now, newId }: RecordTools) {
-  const setDeleted = (id: string, deleted: boolean): Promise<void> =>
-    db.transaction((sql) => {
-      const at = now().toISOString();
-      return sql.run(
-        'UPDATE photos SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-        deleted ? at : null,
-        at,
-        id,
-      );
-    });
+type UseRow = {
+  id: string;
+  bytes: number;
+  game_id: string;
+  game_title: string;
+  photo_id: string | null;
+  person_id: string | null;
+  /** What the photo shows, or who the portrait is of. */
+  words: string | null;
+  kind: string | null;
+  use: StoredPicture['use'];
+};
 
+const usesAs = (use: StoredPicture['use'], from: string, on: string, columns: string) => `
+  SELECT pictures.id, length(pictures.data) + coalesce(length(pictures.small), 0) AS bytes,
+    games.id AS game_id, games.title AS game_title, ${columns}, '${use}' AS use
+  FROM pictures ${from} WHERE games.deleted_at IS NULL AND ${on}`;
+
+async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> {
+  const none = 'NULL AS photo_id, NULL AS person_id, NULL AS words, NULL AS kind';
+  const rows = await sql.all<UseRow>(
+    [
+      usesAs('cover', 'JOIN games', 'instr(games.cover, pictures.id) > 0', none),
+      usesAs('banner', 'JOIN games', 'instr(games.banner, pictures.id) > 0', none),
+      usesAs(
+        'portrait',
+        'JOIN people ON instr(people.portrait, pictures.id) > 0 JOIN games ON games.id = people.game_id',
+        'people.deleted_at IS NULL',
+        'NULL AS photo_id, people.id AS person_id, people.name AS words, people.kind AS kind',
+      ),
+      usesAs(
+        'photo',
+        'JOIN photos ON photos.picture_id = pictures.id JOIN games ON games.id = photos.game_id',
+        'photos.deleted_at IS NULL',
+        'photos.id AS photo_id, NULL AS person_id, photos.description AS words, NULL AS kind',
+      ),
+    ].join(' UNION ALL '),
+  );
+  const hider = await readHider(sql);
+  const labels = await sql.all<{ record_id: string; label: string | null }>(
+    'SELECT record_id, label FROM hidden_parts',
+  );
+  const pictures = new Map<string, StoredPicture>();
+  for (const row of rows) {
+    const name = {
+      cover: 'Cover',
+      banner: 'Banner',
+      portrait: 'Portrait',
+      photo: 'Photo',
+    }[row.use];
+    // A photo that is also a cover or a portrait is in use, so it is listed as that.
+    const known = pictures.get(row.id);
+    const owner = row.photo_id ?? row.person_id;
+    const kind = row.photo_id ? 'photo' : 'person';
+    const wordsHidden = owner !== null && hider.hides(kind, owner, row.photo_id ? 'description' : 'name');
+    const isHidden = owner !== null && hider.hides(kind, owner, row.photo_id ? 'picture' : 'portrait');
+    if (known) {
+      // Hidden in one place is hidden here, because one picture stands for all of them.
+      known.isHidden ||= isHidden;
+      continue;
+    }
+    const label = labels.find(({ record_id: id }) => id === owner)?.label ?? null;
+    const words = !wordsHidden
+      ? row.words
+      : row.person_id
+        ? nameWhenHidden(row.kind === 'group' ? 'group' : 'person', label)
+        : label;
+    pictures.set(row.id, {
+      id: row.id,
+      bytes: row.bytes,
+      gameId: row.game_id,
+      use: row.use,
+      photoId: row.photo_id,
+      personId: row.person_id,
+      title: words ?? (isHidden ? 'Hidden photo' : name),
+      about: words ? `${name} · ${row.game_title}` : row.game_title,
+      isHidden,
+    });
+  }
+  const all = await sql.first<{ bytes: number }>(
+    `SELECT coalesce(sum(length(data) + coalesce(length(small), 0)), 0) AS bytes FROM pictures WHERE NOT (${unusedPicture})`,
+  );
+  const list = [...pictures.values()].sort((a, b) => b.bytes - a.bytes || a.id.localeCompare(b.id));
+  return {
+    pictures: list,
+    deletedBytes: (all?.bytes ?? 0) - list.reduce((sum, { bytes }) => sum + bytes, 0),
+  };
+}
+
+export function createPhotoRepository(db: Database, { now, newId }: RecordTools) {
+  const setAllDeleted = (ids: string[], deleted: boolean): Promise<void> =>
+    db.transaction(async (sql) => {
+      const at = now().toISOString();
+      for (const id of ids) {
+        await sql.run(
+          'UPDATE photos SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          deleted ? at : null,
+          at,
+          id,
+        );
+      }
+    });
   return {
     /** Every photo of a game, newest first. The pictures themselves are read one at a time. */
     list: (gameId: string): Promise<GamePhoto[]> =>
@@ -87,14 +178,34 @@ export function createPhotoRepository(db: Database, { now, newId }: RecordTools)
       }),
 
     /** Only takes this one away. A cover or portrait made from it keeps its picture. */
-    remove: (id: string) => setDeleted(id, true),
-    restore: (id: string) => setDeleted(id, false),
+    remove: (id: string) => setAllDeleted([id], true),
+    restore: (id: string) => setAllDeleted([id], false),
+
+    removeAll: (ids: string[]) => setAllDeleted(ids, true),
+    restoreAll: (ids: string[]) => setAllDeleted(ids, false),
+
+    /** The smaller copy for lists, or the photo itself while there is none. */
+    findSmall: (pictureId: string): Promise<(Photo & { isSmall: boolean }) | null> =>
+      db.read(async (sql) => {
+        const row = await sql.first<Photo & { is_small: number }>(
+          `SELECT coalesce(small, data) AS data, width, height, small IS NOT NULL AS is_small
+           FROM pictures WHERE id = ?`,
+          pictureId,
+        );
+        return row && { data: row.data, width: row.width, height: row.height, isSmall: row.is_small === 1 };
+      }),
+
+    saveSmall: (pictureId: string, data: string): Promise<void> =>
+      db.quietTransaction((sql) => sql.run('UPDATE pictures SET small = ? WHERE id = ?', data, pictureId)),
+
+    /** Every picture in use, largest first, and how much the deleted ones still take. */
+    stored: (): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> => db.read(readStored),
 
     /** How much room pictures take up, covers included. */
     room: (): Promise<{ count: number; bytes: number }> =>
       db.read(async (sql) => {
         const row = await sql.first<{ count: number; letters: number }>(
-          'SELECT count(*) AS count, coalesce(sum(length(data)), 0) AS letters FROM pictures',
+          'SELECT count(*) AS count, coalesce(sum(length(data) + coalesce(length(small), 0)), 0) AS letters FROM pictures',
         );
         return { count: row?.count ?? 0, bytes: row?.letters ?? 0 };
       }),

@@ -18,7 +18,7 @@ import { useUndo } from './undo';
 /** A square cut from a picture. Empty when the picture is gone. */
 export function Thumbnail({ code, size }: { code: string; size: number }) {
   const styles = useStyles(makeStyles);
-  const photo = usePhoto(code);
+  const photo = usePhoto(code, 'small');
   return (
     <View accessible={false} style={[styles.square, { width: size, height: size }]}>
       {photo && <CroppedPhoto photo={photo} />}

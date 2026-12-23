@@ -185,7 +185,8 @@ async function readAll(sql: Sql, { now, digest }: BackupTools): Promise<Backup> 
   const hashes: Record<string, string> = {};
   const createdAt = now().toISOString();
   for (const table of tables) {
-    rows[table] = await sql.all<Row>(`SELECT * FROM ${table} ORDER BY rowid`);
+    const columns = table === 'pictures' ? 'id, data, width, height, created_at' : '*';
+    rows[table] = await sql.all<Row>(`SELECT ${columns} FROM ${table} ORDER BY rowid`);
     counts[table] = rows[table].length;
     hashes[table] = await digest(JSON.stringify(rows[table]));
   }

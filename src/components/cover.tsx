@@ -12,7 +12,7 @@ import { coverHeight, coverWidth } from './cover-scenes';
 /** The player's photo, or pixel art standing in for box art. Decorative, so always show the title next to it. */
 export function Cover({ game }: { game: Pick<Game, 'id' | 'genre' | 'cover'> }) {
   const theme = useTheme();
-  const photo = usePhoto(game.cover);
+  const photo = usePhoto(game.cover, 'small');
   const { covers, colors } = theme;
   const { scene, palette: paletteName, mirrored } = coverFor(game);
   const palette = covers[paletteName];

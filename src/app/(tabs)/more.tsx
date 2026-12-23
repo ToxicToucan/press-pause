@@ -22,6 +22,7 @@ import {
   useSavedTheme,
   useTrash,
 } from '@/state/journal-provider';
+import { describeSize } from '@/domain/photo';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { addSampleGame } from '@/storage/sample';
@@ -97,7 +98,16 @@ export default function MoreScreen() {
           <Row label="Collections" value=">" />
         </Pressable>
         {room && room.count > 0 && (
-          <Row label="Photos" value={`${room.count}, ${(room.bytes / 1_000_000).toFixed(1)} MB`} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Photos, ${room.count}, ${describeSize(room.bytes)}`}
+            onPress={() => router.push('/photos')}
+            style={({ pressed }) => [
+              { minHeight: 44, justifyContent: 'center' },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Row label="Photos" value={`${room.count}, ${describeSize(room.bytes)} >`} />
+          </Pressable>
         )}
         <Row label="Kept" value="On this phone only" />
         {deleted && deleted.length > 0 && (

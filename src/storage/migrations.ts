@@ -399,6 +399,9 @@ export const migrations: readonly string[] = [
   ) STRICT;
   CREATE INDEX hidden_parts_by_game ON hidden_parts (game_id);
 
+  -- A smaller copy for lists, made on the phone when one first needs it. Not in backups.
+  ALTER TABLE pictures ADD COLUMN small TEXT;
+
   -- Places an entry is about besides entries.place_id, and discoveries besides entries.source_id.
   CREATE TABLE entry_places (
     entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,

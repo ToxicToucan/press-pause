@@ -71,3 +71,58 @@ it('puts photos and portraits in the backup', async () => {
   expect(await journal.photos.list(gameId)).toEqual(before);
   expect(await journal.games.findPhoto(before[0].pictureId)).toEqual(picture);
 });
+
+it('lists what takes up room, clears out what is picked, and keeps hidden ones to itself', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const person = await journal.people.add(gameId, { ...blankPerson, name: 'Lamp Man' });
+  await journal.games.setPhoto(gameId, 'cover', { ...picture, data: 'A'.repeat(500) });
+  const big = await journal.photos.add(gameId, wholeGame, { ...picture, data: 'B'.repeat(400) });
+  await journal.photos.describe(big, 'The mill');
+  const other = await journal.photos.add(gameId, { ...wholeGame, personId: person }, picture);
+  const face = await journal.photos.add(gameId, { ...wholeGame, personId: person }, picture);
+  const faceId = (await journal.photos.list(gameId)).find(({ id }) => id === face)!.pictureId;
+  await journal.people.setPortrait(person, photoCode(faceId));
+  const seen = async () =>
+    (await journal.photos.stored()).pictures.map(({ title, about, photoId }) => [title, about, photoId]);
+  const list = await seen();
+  expect(list.slice(0, 2)).toEqual([
+    ['Cover', 'Tidewatch', null],
+    ['The mill', 'Photo · Tidewatch', big],
+  ]);
+  // The face is a photo too, but a portrait needs it.
+  expect(list.slice(2)).toEqual(
+    expect.arrayContaining([
+      ['Photo', 'Tidewatch', other],
+      ['Lamp Man', 'Portrait · Tidewatch', null],
+    ]),
+  );
+
+  await journal.hidden.set(gameId, 'person', person, { parts: ['name', 'portrait'], label: null });
+  await journal.hidden.set(gameId, 'photo', big, { parts: ['picture', 'description'], label: null });
+  const { pictures } = await journal.photos.stored();
+  expect(JSON.stringify(pictures)).not.toMatch(/Lamp Man|The mill/);
+  expect(pictures.filter(({ isHidden }) => isHidden)).toHaveLength(2);
+
+  await journal.photos.removeAll([big, other]);
+  expect(await journal.photos.stored()).toMatchObject({ deletedBytes: 404 });
+  await journal.photos.restoreAll([big]);
+  expect(await journal.photos.stored()).toMatchObject({ deletedBytes: 4 });
+  await journal.trash.eraseAll();
+  expect(await journal.photos.stored()).toMatchObject({ deletedBytes: 0 });
+});
+
+it('keeps a smaller copy for lists, out of the backup', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.photos.add(gameId, wholeGame, picture);
+  const [{ pictureId }] = await journal.photos.list(gameId);
+  expect(await journal.photos.findSmall(pictureId)).toEqual({ ...picture, isSmall: false });
+  await journal.photos.saveSmall(pictureId, 'c21hbGw=');
+  expect(await journal.photos.findSmall(pictureId)).toEqual({ ...picture, data: 'c21hbGw=', isSmall: true });
+  expect(await journal.games.findPhoto(pictureId)).toEqual(picture);
+  const file = await journal.backup.create();
+  expect(file).not.toContain('c21hbGw=');
+  await journal.backup.restore(file);
+  expect(await journal.photos.findSmall(pictureId)).toEqual({ ...picture, isSmall: false });
+});

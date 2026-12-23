@@ -301,11 +301,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Add one game to three collections, remove a category and confirm the game still exists. Reorder with buttons and persist.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/collections.test.ts · a game in three collections stays in the library when one is deleted · picking many games at once with undo · Up next moves with buttons and keeps its order after a restart · priority, replay, several copies, physical or digital and where a copy is · seen in Chromium at iPhone Duo sizes, not on the iPhone yet
 
-- [~] **M1-18 · Local art and attachments**
+- [?] **M1-18 · Local art and attachments**
   - **Needs** — M1-12
   - **Build** — Select, crop, replace and remove custom covers, portraits and screenshots. Use local attachment IDs, thumbnails and explicit storage cleanup. Include image descriptions.
   - **Verify** — Crop a screenshot into a group portrait. Deny photo access and confirm a text entry still saves. Missing image shows fallback. Deleting a reference preserves shared originals.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/photos.test.ts, tests/play-time.test.ts · covers, banners and portraits from photos, the camera or a pasted picture, with crop · photos with descriptions on characters, places, entries and games · deleting a photo keeps a portrait cut from it, and pictures nothing uses are dropped when the app starts · left: smaller copies for long lists, and choosing what to clean up
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · schema 8, tests/photos.test.ts, tests/play-time.test.ts · covers, banners and portraits from photos, the camera or a pasted picture, with crop · photos with descriptions on characters, places, entries and games · deleting a photo keeps a portrait cut from it, and a deleted photo stays until it is deleted forever · lists use a smaller copy made on the phone, which backups leave out · More, Photos lists pictures by size and clears out the ones picked, with Undo · seen in Chromium with two large photos, not on the iPhone yet
 
 - [?] **M1-71 · Play timer**
   - **Needs** — M0-08
@@ -902,4 +902,5 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-22 | Arranging the game page, schema 8 | Built M1-20. The sidebar became one list of page parts to hide or move, because the game page is one scrolling page. Simple shows the journal, stopping points and status. The default stays Everything for now. | Try it on the iPhone, then M1-23. |
 | 2026-12-23 | Lookup on, large text fixed | Connected the app to the owner’s lookup server. On a simulated iPhone Duo, very large text broke the app’s name on Home into single letters, so the buttons there now move to the next line. Simulator runs 51194391296, 51198397983 and 51200524778 showed the app opening, Home with a pinned counter, and the empty tabs. The photo picker, crop, paste and in-app browser were not reached. | Try them on the iPhone. |
 | 2026-12-23 | Spoilers and recovery, schema 9 | Built M1-23. Deleted things are kept until the player deletes them forever, photos included, instead of losing a deleted photo’s picture at the next start. | Try it on the iPhone, then M1-24. |
-| 2026-12-23 | Checked backups, backup format 2 | Built M1-24. Kept one JSON file instead of an archive of loose images, because photos already live in the journal and one file can’t come apart. | Try it on the iPhone, then the rest of M1-13 and M1-18, then M1-25. |
+| 2026-12-23 | Checked backups, backup format 2 | Built M1-24. Kept one JSON file instead of an archive of loose images, because photos already live in the journal and one file can’t come apart. | Try it on the iPhone, then M1-25. |
+| 2026-12-23 | More links per goal, room for photos, schema 9 | Finished M1-13 and M1-18. | Finish the simulator checks, then M1-25. |

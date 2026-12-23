@@ -138,3 +138,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 1. Write a to-do with a place, tap "Add another place" and pick one. Tap "Link a discovery" and pick one. The to-do shows on both places' pages.
 2. Finish it. The message says the discovery is still open.
+
+### M1-18, clearing out photos
+
+1. In More, open Photos. Tick two photos, delete them, then Undo.
+2. Scroll fast through a Library with your own covers. Pictures appear without stutter.

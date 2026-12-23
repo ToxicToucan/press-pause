@@ -256,6 +256,10 @@ const photoRoom = (journal: Journal) => journal.photos.room();
 
 export const usePhotoRoom = () => useJournalQuery(photoRoom);
 
+const storedPictures = (journal: Journal) => journal.photos.stored();
+
+export const useStoredPictures = () => useJournalQuery(storedPictures);
+
 const listThoughts = (journal: Journal) => journal.inbox.list();
 
 export const useInbox = () => useJournalQuery(listThoughts);

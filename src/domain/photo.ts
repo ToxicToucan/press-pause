@@ -18,3 +18,20 @@ export const photosAbout = (photos: GamePhoto[], { personId, placeId, entryId }:
   photos.filter(
     (photo) => photo.personId === personId && photo.placeId === placeId && photo.entryId === entryId,
   );
+
+/** A picture that is in use somewhere, for the page about room. */
+export type StoredPicture = {
+  id: string;
+  bytes: number;
+  gameId: string;
+  /** What it is for. Only a photo can be deleted from a list. */
+  use: 'photo' | 'portrait' | 'cover' | 'banner';
+  photoId: string | null;
+  personId: string | null;
+  title: string;
+  about: string;
+  isHidden: boolean;
+};
+
+export const describeSize = (bytes: number) =>
+  bytes < 100_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
