@@ -7,6 +7,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
+import { LockSwitch } from '@/components/lock-switch';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { NewSample } from '@/components/sample-row';
@@ -137,6 +138,7 @@ export default function MoreScreen() {
           <LinkRow label="Excel" about="Export and import" onPress={() => router.push('/spreadsheet')} />
           <Line label="Kept" value="On this phone only" />
         </View>
+        <LockSwitch />
         <AppText variant="small">
           Deleting the app deletes your journal too, so save a backup file now and then.
         </AppText>
@@ -177,7 +179,8 @@ export default function MoreScreen() {
               style={({ pressed }) => [
                 { minHeight: 44, justifyContent: 'center' },
                 pressed && { opacity: 0.6 },
-              ]}>
+              ]}
+            >
               <Row label="Game data from" value="IGDB.com >" />
             </Pressable>
           )}

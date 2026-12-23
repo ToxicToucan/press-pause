@@ -102,7 +102,8 @@ No account or sign-in is needed.
 2. On the game's page, tap Let's play!, then Press Pause, then I'm done.
 3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
 4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
-5. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
+5. More has a lock with Face ID or Touch ID. It is off by default, and the iPhone's passcode opens it too.
+6. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
 ```
 
 ## Screenshots

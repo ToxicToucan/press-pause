@@ -24,6 +24,7 @@ Last changed on December 23, 2026.
 - Microphone and speech recognition: only while you talk instead of typing. Your words are typed up on the iPhone, and no recording is kept.
 - Camera: only to take a picture for a game, a character or a map.
 - Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.
+- Face ID or Touch ID: only if you turn on the lock in More. The iPhone does the check and tells the app yes or no, so the app never sees your face or finger. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.
 
 ## Deleting it
 

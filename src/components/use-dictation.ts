@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { appInfo } from '@/config/app-info';
 import { namesToHear, placeWords } from '@/domain/dictation';
+import { whenUnlocked } from '@/state/app-lock';
 import { dictate, type Dictation, type DictationProblem } from '@/state/dictation';
 import { useJournal } from '@/state/journal-provider';
 import type { Journal } from '@/storage/journal';
@@ -91,8 +92,12 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
 
   const begin = useRef(start);
   useEffect(() => {
-    if (startsNow) begin.current();
-    return () => running.current?.cancel();
+    // A shortcut can open this page while the app is locked. The microphone waits for the player.
+    const callOff = startsNow ? whenUnlocked(() => begin.current()) : undefined;
+    return () => {
+      callOff?.();
+      running.current?.cancel();
+    };
   }, [startsNow]);
 
   return {

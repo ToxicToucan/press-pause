@@ -126,6 +126,7 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Longer recaps
 - [ ] Export to Obsidian as linked notes (built)
 - [ ] Excel export and import (built)
+- [ ] A lock with Face ID (built)
 
 ### M4: Connections
 

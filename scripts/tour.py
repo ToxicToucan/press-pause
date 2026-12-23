@@ -1131,6 +1131,70 @@ def large_text_and_light():
     shot("32-light-library")
 
 
+def show_a_face(known=True):
+    """The simulator has no camera, so it is told what Face ID or Touch ID saw."""
+    for sensor in ("pearl", "fingerTouch"):
+        simctl("spawn", "notifyutil", "-p", f"com.apple.BiometricKit_Sim.{sensor}.{'match' if known else 'nomatch'}")
+    time.sleep(3)
+
+
+def lock():
+    enrolled = "com.apple.BiometricKit.enrollmentChanged"
+    simctl("spawn", "notifyutil", "-s", enrolled, "1")
+    simctl("spawn", "notifyutil", "-p", enrolled)
+    is_on = lambda: simctl("spawn", "defaults", "read", bundle, "appLock.isOn").strip() == "1"
+    link("more", "Games saved")
+    tap("Lock with")
+    time.sleep(2)
+    # The first time iOS asks whether the app may use Face ID.
+    asked = elements()
+    print("after the switch:", [name for name, _ in asked][:12])
+    shot("40-lock-asks")
+    if frame := find("Allow", [e for e in asked if e[0] in ("Allow", "OK")]):
+        ui("tap", *middle(frame))
+        time.sleep(1.5)
+    show_a_face()
+    expect("Lock with")
+    shot("41-lock-on")
+    assert is_on(), "the lock did not turn on"
+
+    def expect_locked(name):
+        time.sleep(2)
+        shot(name)
+        seen = [label for label, _ in elements()]
+        print(f"{name}:", seen[:12])
+        assert not any("Games saved" in s or "Lantern" in s for s in seen), "the journal can be read while locked"
+
+    ui("button", "HOME")
+    time.sleep(2)
+    simctl("launch", bundle)
+    expect_locked("42-locked")
+    show_a_face(known=False)
+    shot("43-wrong-face")
+    show_a_face()
+    # The page is where it was.
+    expect("Games saved")
+
+    ui("button", "HOME")
+    time.sleep(2)
+    simctl("openurl", "gamejournal://library")
+    expect_locked("44-locked-from-a-link")
+    show_a_face()
+    expect("Show, ")
+
+    simctl("terminate", bundle)
+    launch()
+    expect_locked("45-locked-at-the-start")
+    show_a_face()
+    expect("Open Lantern Hollow (sample)", 20)
+
+    link("more", "Games saved")
+    tap("Lock with")
+    time.sleep(2)
+    show_a_face()
+    assert not is_on(), "the lock did not turn off"
+
+
 assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"
 simctl("bootstatus", "-b", timeout=300)
 # A busy Mac is slow at first, and a step that times out would be left out without a word.
@@ -1203,6 +1267,8 @@ check("Obsidian", obsidian)
 check("Copies on the phone", copies_on_the_phone)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
+# Last, because an app that stays locked would stop every check after this one.
+check("Lock", lock)
 
 print_crashes()
 if failures:

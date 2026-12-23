@@ -24,6 +24,7 @@ import { TourCard } from '@/components/tour';
 import { TourProvider } from '@/components/tour-spot';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
+import { useLockColors } from '@/state/app-lock';
 import { useFeel } from '@/state/feel';
 import { JournalProvider, useBuzz, useEasyText, useSavedTheme } from '@/state/journal-provider';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
@@ -73,6 +74,7 @@ function Navigation() {
     () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
     [choice, phoneIsDark, easy],
   );
+  useLockColors(theme);
   if (!theme || easy === undefined) return null;
 
   const { colors } = theme;
