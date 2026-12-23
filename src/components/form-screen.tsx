@@ -7,12 +7,18 @@ import { space, useTheme } from '@/theme';
 import { AppText } from './app-text';
 import { Screen } from './screen';
 
-/** A page for writing: Cancel at the top, and room for the keyboard. */
+/** A page for writing: a way out at the top, and room for the keyboard. */
 export function FormScreen({
   title,
+  cancel = 'Cancel',
   onCancel,
   children,
-}: PropsWithChildren<{ title: string; onCancel: () => void }>) {
+}: PropsWithChildren<{
+  title: string;
+  /** Another word for it, where leaving keeps what was written. */
+  cancel?: string;
+  onCancel: () => void;
+}>) {
   const { colors } = useTheme();
   return (
     <KeyboardAvoidingView
@@ -21,7 +27,7 @@ export function FormScreen({
       <Screen>
         <View style={styles.top}>
           <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
-            <AppText tone="link">Cancel</AppText>
+            <AppText tone="link">{cancel}</AppText>
           </Pressable>
           <AppText variant="small" numberOfLines={1} style={styles.title}>
             {title}

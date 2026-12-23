@@ -31,7 +31,8 @@ jest.mock('@/state/microphone', () => {
       getSupportedLocales: jest.fn(async () => ({ locales: ['en-US'], installedLocales: ['en-US'] })),
       setAudioSessionActiveIOS: jest.fn(),
       start: jest.fn(() => send('start')),
-      stop: jest.fn(() => send('end')),
+      // It ends a moment after it is told to, as on a phone.
+      stop: jest.fn(() => void setTimeout(() => send('end'), 10)),
       abort: jest.fn(() => {
         send('error', { error: 'aborted' });
         send('end');
@@ -64,25 +65,36 @@ const twoGames = (journal: Journal) =>
   Promise.all([journal.games.add({ title: 'Lantern Hollow' }), journal.games.add({ title: 'Tidewatch' })]);
 const go = (initialUrl: string) => renderRouter('./src/app', { initialUrl });
 
-it('asks which game and what kind, listens, and files it in that tab', async () => {
+const written = async (id: string) =>
+  (await fill((journal) => journal.entries.list(id))).map(({ kind, discoveryType, text }) => [
+    discoveryType ?? kind,
+    text,
+  ]);
+
+it('asks which game, listens, and files it in the tab that is tapped after', async () => {
   const [{ id }] = await fill(twoGames);
   await go('/memo');
   await press(/^Lantern Hollow/);
-  expect(mic.start).not.toHaveBeenCalled();
-  await press('Mystery');
   await listening();
   // On the phone only, always.
   expect(mic.start.mock.calls[0][0]).toMatchObject({ requiresOnDeviceRecognition: true });
   expect(mic.start.mock.calls[0][0]).not.toHaveProperty('recordingOptions');
   expect(mic.start.mock.calls[0][0].contextualStrings).toContain('Lantern Hollow');
+  expect(screen.getByRole('button', { name: 'Mystery' })).toBeDisabled();
 
   await say('Who lit', false);
   await say('Who lit the lamp?');
   await say(' Nobody', false);
   expect((await box('What you said')).props.value).toBe('Who lit the lamp? Nobody');
-  await say(' Nobody lives there.');
-  await press('Save');
-  expect(await screen.findByText('Saved to Lantern Hollow')).toBeTruthy();
+  // The last words come after it is told to stop.
+  mic.stop.mockImplementationOnce(() => {
+    setTimeout(() => {
+      send('result', { isFinal: true, results: [{ transcript: ' Nobody lives there.' }] });
+      send('end');
+    }, 20);
+  });
+  await press('Mystery');
+  expect(await screen.findByText('Saved to Lantern Hollow, Mystery')).toBeTruthy();
 
   const [entry] = await fill((journal) => journal.entries.list(id));
   expect(entry).toMatchObject({
@@ -91,6 +103,58 @@ it('asks which game and what kind, listens, and files it in that tab', async () 
     text: 'Who lit the lamp? Nobody lives there.',
     originalText: 'Who lit the lamp? Nobody lives there.',
   });
+});
+
+it('starts from the menu of a game, and saves to the Journal without a kind', async () => {
+  const [{ id }] = await fill(twoGames);
+  await go('/library');
+  await fireEvent(await screen.findByRole('button', { name: /^Lantern Hollow/ }), 'longPress');
+  await press('Voice memo for Lantern Hollow');
+  await listening();
+  await say('The bridge is out.');
+  await press('Save to Journal');
+  await waitFor(async () => expect(await written(id)).toEqual([['note', 'The bridge is out.']]));
+});
+
+it('keeps a memo that is closed without a kind, and can take it back', async () => {
+  const [{ id }] = await fill(twoGames);
+  const app = await go(`/game/${id}`);
+  await press('Voice memo for Lantern Hollow');
+  await listening();
+  await say('Come back with rope', false);
+  await press('Close');
+  expect(await screen.findByText('Saved to Lantern Hollow, Journal')).toBeTruthy();
+  expect(await written(id)).toEqual([['note', 'Come back with rope']]);
+  await press('Undo');
+  await waitFor(async () => expect(await written(id)).toEqual([]));
+  // Nothing said leaves nothing.
+  await press('Voice memo for Lantern Hollow');
+  await listening(2);
+  await press('Close');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  expect(await written(id)).toEqual([]);
+});
+
+it('uses a short memo as the name, and asks for one after a long one', async () => {
+  const [{ id }] = await fill(twoGames);
+  await go(`/memo?game=${id}`);
+  await listening();
+  await say('A tall man by the well sells maps.');
+  await press('Character');
+  await listening(2);
+  expect((await box('More about it')).props.value).toBe('A tall man by the well sells maps.');
+  await say('Nyx.');
+  await press('Change kind');
+  expect((await box('What you said')).props.value).toBe('Nyx. A tall man by the well sells maps.');
+  await fireEvent.changeText(await box('What you said'), 'Old mill.');
+  await press('Place');
+  expect((await box('Name')).props.value).toBe('Old mill');
+  await press('Save');
+  await waitFor(async () =>
+    expect(await fill((journal) => journal.places.list(id))).toMatchObject([{ name: 'Old mill' }]),
+  );
+  // The name was there already, so it didn't listen again.
+  expect(mic.start).toHaveBeenCalledTimes(2);
 });
 
 it('starts listening at once from a shortcut while a game is on, and can go again', async () => {
@@ -121,7 +185,7 @@ it('asks for the game when none is on, even when the shortcut names one that is 
   await fill(twoGames);
   await go('/memo?game=gone&kind=todo');
   expect(await screen.findByText('Which game?')).toBeTruthy();
-  await press('Not now, put it in my Inbox');
+  await press('Put it in my Inbox');
   await listening();
   await say('Look up that song.');
   await press('Save');

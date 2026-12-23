@@ -587,6 +587,8 @@ def long_press():
     ui("tap", "--duration", 1, *card)
     time.sleep(1)
     shot("26-long-press")
+    # Tapping it would ask for the microphone, which nobody can answer here.
+    expect("Voice memo for Lantern Hollow (sample)")
     tap("On hold")
     expect("Lantern Hollow (sample): On hold")
     state = journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]

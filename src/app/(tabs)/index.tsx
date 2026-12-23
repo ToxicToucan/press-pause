@@ -11,6 +11,7 @@ import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
+import { startMemo } from '@/components/memo-button';
 import { MicIcon } from '@/components/mic-icon';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
@@ -188,7 +189,7 @@ export default function HomeScreen() {
                 small
                 icon={(color) => <MicIcon color={color} />}
                 accessibilityLabel={`Voice memo for ${newest.title}`}
-                onPress={() => router.push({ pathname: '/memo', params: { game: newest.id } })}
+                onPress={() => startMemo(newest.id)}
               />
             </View>
           )}

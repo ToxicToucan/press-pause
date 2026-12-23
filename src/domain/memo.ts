@@ -30,6 +30,28 @@ export const isMemoKind = (id: string | undefined): id is MemoKind =>
 /** Places and characters need a name, with the rest in a box of its own. */
 export const isNamed = (kind: string): kind is 'place' | 'person' => kind === 'place' || kind === 'person';
 
+/** What was said, and for a place or character the rest about it. */
+export type Words = { text: string; more: string };
+export const noWords: Words = { text: '', more: '' };
+
+const longestName = 4;
+
+/** Splits a memo for a place or character. A few words are its name, and more than that is about it. */
+export function nameFrom({ text, more }: Words): Words {
+  const said = text.trim();
+  const name = said.replace(/[.!?]+$/, '');
+  return name.split(/\s+/).length <= longestName && !/[.!?]\s/.test(name)
+    ? { text: name, more }
+    : { text: '', more: [said, more.trim()].filter(Boolean).join(' ') };
+}
+
+/** The other way around, for a memo that isn't one after all. */
+export function allWords({ text, more }: Words): string {
+  const [name, rest] = [text.trim(), more.trim()];
+  if (!name || !rest) return name || rest;
+  return `${name}${/[.!?]$/.test(name) ? '' : '.'} ${rest}`;
+}
+
 /** What to say, as a question. */
 export const memoQuestions: Record<MemoKind, string> = {
   note: 'What do you want to remember?',

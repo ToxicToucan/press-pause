@@ -41,6 +41,8 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [state, setState] = useState<'off' | 'starting' | 'listening'>('off');
   const [problem, setProblem] = useState<string | null>(null);
+  // Decided once, so the first words don't end what they started.
+  const [startsNow] = useState(atOnce);
   const running = useRef<Dictation | null>(null);
   /** Null until the player has been in the box, so words go at the end. */
   const cursor = useRef<{ start: number; end: number } | null>(null);
@@ -89,9 +91,9 @@ export function useDictation({ value, onChange, oneLine, atOnce, gameId }: Optio
 
   const begin = useRef(start);
   useEffect(() => {
-    if (atOnce) begin.current();
+    if (startsNow) begin.current();
     return () => running.current?.cancel();
-  }, [atOnce]);
+  }, [startsNow]);
 
   return {
     state,

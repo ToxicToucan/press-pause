@@ -1,13 +1,19 @@
 import { useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
 
 import type { Game } from '@/domain/game';
+import { canDictate } from '@/state/dictation';
 import { useGames, useJournal, useOpenSessions } from '@/state/journal-provider';
+import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
+import { AppText } from './app-text';
 import { Chip, Chips } from './chip';
 import { useEndSession } from './end-session';
 import { writeEntry } from './entries';
 import { openGame } from './game-card';
+import { startMemo } from './memo-button';
 import { Menu } from './menu';
+import { MicIcon } from './mic-icon';
 import { startSession } from './session-button';
 import { openRecap } from './session-list';
 import { sessionWords } from './session-words';
@@ -18,6 +24,8 @@ import { useUndo } from './undo';
 export function useGameMenu() {
   const { games } = useJournal();
   const offerUndo = useUndo();
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const changeStatus = useStatusChange();
   const endSession = useEndSession();
   const open = useOpenSessions();
@@ -108,6 +116,22 @@ export function useGameMenu() {
               );
             }}
           />
+          {canDictate && (
+            // Fills what is left of the row, or a row of its own when the words are large.
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Voice memo for ${title}`}
+              onPress={() => {
+                close();
+                startMemo(id);
+              }}
+              style={({ pressed }) => [styles.memo, pressed && styles.pressed]}>
+              <MicIcon color={colors.onAccent} />
+              <AppText variant="small" tone="onAccent">
+                Memo
+              </AppText>
+            </Pressable>
+          )}
         </Chips>
       </>
     );
@@ -126,3 +150,20 @@ export function useGameMenu() {
     ),
   };
 }
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    memo: {
+      flexGrow: 1,
+      minHeight: 38,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: space.sm,
+      paddingHorizontal: space.md,
+      borderWidth,
+      ...edges(theme, 'raised', theme.colors.line),
+      backgroundColor: theme.colors.accent,
+    },
+    pressed: { opacity: 0.6 },
+  });
