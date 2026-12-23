@@ -1,7 +1,7 @@
 import { describeCount, nextReminder } from './counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
 import { pathSeparator, placePath, sameName, type Place } from './place';
-import type { Session } from './session';
+import { isBlankSession, type Session } from './session';
 
 /**
  * Last session is only ever the player's own words, picked by the rules below.
@@ -44,11 +44,12 @@ function isThere(path: string | null, stoppedAt: string | null): boolean {
   );
 }
 
+/** The last one with something written in it. Time alone says nothing about where you were. */
 export function latestSession(sessions: Session[]): Session | null {
   const newestFirst = [...sessions].sort(
     (a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt),
   );
-  return newestFirst[0] ?? null;
+  return newestFirst.find((session) => session.hidden.length > 0 || !isBlankSession(session)) ?? null;
 }
 
 function howFar({ counter, steps, reminders }: Entry): string | undefined {

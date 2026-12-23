@@ -286,6 +286,17 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
+def ending_a_session():
+    link("game/id-1", "Start the timer")
+    tap("Start the timer")
+    tap("End session")
+    expect("Skip the note")
+    shot("21-end-session")
+    tap("Skip the note")
+    expect("Start the timer")
+    assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
+
+
 def reminder():
     link("", "Add 1 to Bring gold spiders")
     for _ in range(3):
@@ -373,6 +384,7 @@ check("Pasting", pasting)
 check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
+check("Ending a session", ending_a_session)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)

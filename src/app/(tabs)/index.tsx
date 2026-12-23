@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
+import { useEndSession } from '@/components/end-session';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
-import { openRecap, writeStop } from '@/components/session-list';
+import { openRecap } from '@/components/session-list';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { Shortcuts } from '@/components/shortcuts';
@@ -62,6 +63,7 @@ export default function HomeScreen() {
   const running = useRunningGame();
   const pinned = usePinned();
   const thoughts = useInbox();
+  const endSession = useEndSession();
   const collections = useCollections();
   const room = usePhotoRoom();
   const games = everyGame && filterGames(everyGame, 'all');
@@ -158,10 +160,10 @@ export default function HomeScreen() {
               </View>
               <View style={styles.action}>
                 <Button
-                  label="I'm stopping"
+                  label="End session"
                   kind="quiet"
-                  accessibilityLabel={`I'm stopping ${newest.title}`}
-                  onPress={() => writeStop(newest.id)}
+                  accessibilityLabel={`End the session of ${newest.title}`}
+                  onPress={() => void endSession(newest.id)}
                 />
               </View>
             </View>

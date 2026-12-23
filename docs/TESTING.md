@@ -63,7 +63,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 ### M0-08 and M0-09
 
-1. Open a game, tap "I'm stopping", write where you are and save.
+1. Open a game, tap End session, write where you are and save.
 2. Start another one, type a few words, then swipe the app away without saving. Open the page again. The words are still there.
 3. Tap "Last session" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
 4. Tap a line. It opens where you wrote it.
@@ -78,6 +78,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 4. On a game's page, open Places, Characters and the wiki without scrolling.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
 6. "Where I left off" comes right after Journal.
+7. Start the timer, wait a minute, tap End session. It says how long you played and the timer is off. Tap Skip the note. The time stays under "Where I left off".
+8. Do it again, but tap Cancel, then Keep playing. The timer goes on.
 
 ### M1-69
 

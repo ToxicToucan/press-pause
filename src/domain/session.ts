@@ -1,6 +1,6 @@
 import { ValidationError } from './errors';
 
-/** What the player writes when they stop. Any one of the texts is enough. */
+/** What the player writes when they stop. Any one of the texts is enough, and so is the time. */
 export type SessionDetails = {
   place: string | null;
   /** What they were in the middle of. */
@@ -37,7 +37,8 @@ export const isBlankSession = (details: Pick<SessionDetails, SessionText>) =>
   sessionTexts.every((name) => !details[name]?.trim());
 
 export function parseSessionDetails(input: SessionDetails): SessionDetails {
-  if (isBlankSession(input)) throw new ValidationError('Fill in at least one of these first.');
+  if (isBlankSession(input) && !input.minutes)
+    throw new ValidationError('Fill in at least one of these first.');
   const parsed = { ...input };
   for (const name of sessionTexts) {
     const text = input[name]?.trim() || null;

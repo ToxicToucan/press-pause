@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
+  describePlayTime,
   isBlankSession,
   parsePlayTime,
   type Session,
@@ -47,6 +48,8 @@ type Props = {
   onDraft: (draft: SessionDraft) => void;
   onCancel: () => void;
   onSave: (id: string, details: SessionDetails) => Promise<void>;
+  /** Set after End session, when the time is worth keeping without a note. */
+  onSkip?: () => void;
   onDelete?: () => Promise<void>;
 };
 
@@ -65,6 +68,7 @@ export function SessionForm({
   onDraft,
   onCancel,
   onSave,
+  onSkip,
   onDelete,
   ...props
 }: Props) {
@@ -85,6 +89,9 @@ export function SessionForm({
       await onSave(id, { ...details, minutes: parsePlayTime(hours, minutes) });
     });
 
+  const hasTime = Number(draft.hours) > 0 || Number(draft.minutes) > 0;
+  const isTimeOnly = isBlankSession(draft) && hasTime && Boolean(session);
+
   const text = (name: SessionText, label: string, placeholder: string, lines?: number) => (
     <Field
       label={label}
@@ -99,7 +106,14 @@ export function SessionForm({
 
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
-      <Panel main label="Where I left off">
+      <Panel main label={onSkip ? 'Session ended' : 'Where I left off'}>
+        {onSkip && (
+          <AppText>
+            {hasTime
+              ? `You played ${describePlayTime(Number(draft.hours) * 60 + Number(draft.minutes))}. Leave yourself a note?`
+              : 'Leave yourself a note?'}
+          </AppText>
+        )}
         <PlaceField
           gameId={gameId}
           label="Where are you?"
@@ -113,9 +127,12 @@ export function SessionForm({
         <Problem text={problem} />
         <Button
           label={saving ? 'Saving' : 'Save'}
-          disabled={saving || isBlankSession(draft)}
+          disabled={saving || (isBlankSession(draft) && !isTimeOnly)}
           onPress={save}
         />
+        {onSkip && isBlankSession(draft) && (
+          <Button label="Skip the note" kind="quiet" disabled={saving} onPress={hasTime ? save : onSkip} />
+        )}
         <AppText variant="small">Fill in as much or as little as you like.</AppText>
       </Panel>
 

@@ -54,7 +54,7 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
     session.accomplished,
     session.notes,
   ].filter((text): text is string => Boolean(text));
-  const title = main ?? 'Hidden stopping point';
+  const title = main ?? (session.hidden.length > 0 ? 'Hidden stopping point' : 'Played, no note');
   return (
     <Pressable
       accessibilityRole="button"

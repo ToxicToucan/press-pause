@@ -4,10 +4,11 @@ import type { Game } from '@/domain/game';
 import { useGames, useJournal } from '@/state/journal-provider';
 
 import { Chip, Chips } from './chip';
+import { useEndSession } from './end-session';
 import { writeEntry } from './entries';
 import { openGame } from './game-card';
 import { Menu } from './menu';
-import { openRecap, writeStop } from './session-list';
+import { openRecap } from './session-list';
 import { StatusChoices, useStatusChange } from './status-menu';
 import { useUndo } from './undo';
 
@@ -16,6 +17,7 @@ export function useGameMenu() {
   const { games } = useJournal();
   const offerUndo = useUndo();
   const changeStatus = useStatusChange();
+  const endSession = useEndSession();
   // Taking a game out and back again keeps its place in line.
   const queueNow = (useGames() ?? [])
     .filter(({ queuePosition }) => queuePosition !== null)
@@ -39,7 +41,7 @@ export function useGameMenu() {
       { label: 'Open', onPress: () => openGame(id) },
       { label: 'Last session', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
-      { label: "I'm stopping", onPress: () => writeStop(id) },
+      { label: 'End session', onPress: () => void endSession(id) },
       {
         label: archived ? 'Bring back' : 'Archive',
         onPress: () =>

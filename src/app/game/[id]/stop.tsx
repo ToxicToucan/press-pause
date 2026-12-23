@@ -12,8 +12,13 @@ import { useGame, useJournal, useRevealed, useSession, useSittingMinutes } from 
 const isToday = (instant: string) => describeDay(instant) === 'Today';
 
 export default function StopScreen() {
-  const { id, session: sessionId } = useLocalSearchParams<{ id: string; session?: string }>();
-  const { sessions } = useJournal();
+  // `ended` comes from End session, and says whether that stopped the timer.
+  const {
+    id,
+    session: sessionId,
+    ended,
+  } = useLocalSearchParams<{ id: string; session?: string; ended?: 'running' | 'paused' }>();
+  const { sessions, playTime } = useJournal();
   const game = useGame(id);
   const saved = useSession(sessionId ?? '');
   const revealed = useRevealed('session', saved);
@@ -32,7 +37,7 @@ export default function StopScreen() {
     );
   }
 
-  // The timer keeps going while this page is open or half written.
+  // Opened any other way, the timer keeps going while this page is half written.
   const timed = { ...toTimeFields(sitting), fromTimer: sitting !== null };
   const kept = draft.saved?.fromTimer ? { ...draft.saved, ...timed } : draft.saved;
   const empty = (): SessionDraft => ({
@@ -54,8 +59,10 @@ export default function StopScreen() {
       onDraft={draft.keep}
       onCancel={() => {
         void draft.clear();
+        if (ended === 'running') offerUndo('Paused the timer', () => playTime.start(id), 'Keep playing');
         close();
       }}
+      onSkip={ended ? close : undefined}
       onSave={async (newId, details) => {
         await (session
           ? sessions.edit(session.id, details)

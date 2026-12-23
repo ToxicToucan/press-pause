@@ -68,7 +68,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   expect(await screen.findByText('1 of 2, 50%')).toBeTruthy();
 
   // Stopping for tonight.
-  await press("I'm stopping");
+  await press('End session');
   await type("What's next?", 'Ask the ferryman');
   await press('Save');
   await waitFor(() => expect(app.getPathname()).not.toMatch(/stop$/));
@@ -338,4 +338,64 @@ it('shows where you left off on Home, and starts a checklist or a counter in one
   await press('+ Counter');
   expect(await screen.findByLabelText('So far')).toBeTruthy();
   await act(async () => app.unmount());
+});
+
+it('ends a session with or without a note, and still remembers the last note', async () => {
+  const earlier = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+  const journal = await openJournal(openNodeDriver(path()), { ...fakeTools(), now: () => earlier(45) });
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const words = { doing: null, nextStep: null, accomplished: null, notes: null };
+  await journal.sessions.add({
+    ...words,
+    id: 's',
+    gameId: id,
+    place: 'Pier',
+    playedAt: '2026-12-01T00:00:00.000Z',
+    minutes: 15,
+  });
+  await journal.playTime.start(id);
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  await press('End session');
+  expect(await screen.findByText('You played 45 min. Leave yourself a note?')).toBeTruthy();
+  await press('Cancel');
+  await back();
+  expect(await screen.findByText('Paused the timer')).toBeTruthy();
+  await press('Keep playing');
+  expect((await screen.findAllByRole('button', { name: 'Pause the timer' })).length).toBeGreaterThan(0);
+
+  await press('End session');
+  await press('Skip the note');
+  await back();
+  expect(await screen.findByText('Played, no note')).toBeTruthy();
+  await press('Last session');
+  expect(await screen.findByText('Pier')).toBeTruthy();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.playTime.running()).toBeNull();
+  expect((await after.sessions.list(id)).map(({ minutes }) => minutes)).toEqual([45, 15]);
+  expect((await after.playTime.find(id)).otherMinutes).toBe(60);
+  await after.close();
+});
+
+it('asks how long it was when a session ends hours after the timer started', async () => {
+  const start = new Date(Date.now() - 9 * 3_600_000);
+  const journal = await openJournal(openNodeDriver(path()), { ...fakeTools(), now: () => start });
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.playTime.start(id);
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('End session');
+  await type('This session, hours', '1');
+  await press('Save');
+  expect(await screen.findByText('Leave yourself a note?')).toBeTruthy();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.playTime.running()).toBeNull();
+  await after.close();
 });
