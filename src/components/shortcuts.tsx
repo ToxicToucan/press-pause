@@ -14,18 +14,27 @@ export function Shortcuts({ game }: { game: Game }) {
   const hold = useHold();
   const tabs = useGameTabs(game)?.all.filter(({ id, count }) => id !== 'journal' && count > 0);
   if (!tabs?.length) return null;
+  // Even rows, so one box never ends up alone under a full one.
+  const inRow = tabs.length > 4 ? Math.min(4, Math.ceil(tabs.length / 2)) : tabs.length;
+  const rows = Array.from({ length: Math.ceil(tabs.length / inRow) }, (_, row) =>
+    tabs.slice(row * inRow, (row + 1) * inRow),
+  );
   return (
-    <View style={styles.row}>
-      {tabs.map(({ id, label, count, emoji }) => (
-        <View key={id} style={styles.shortcut}>
-          <ActionBox
-            icon={emoji ? (color) => <PixelEmoji emoji={emoji} color={color} /> : (id as TabId)}
-            label={label}
-            accessibilityLabel={`${label}, ${count}`}
-            fixed
-            onPress={() => openTab(game.id, id)}
-            onLongPress={hold}
-          />
+    <View style={styles.rows}>
+      {rows.map((row, index) => (
+        <View key={index} style={styles.row}>
+          {row.map(({ id, label, count, emoji }) => (
+            <View key={id} style={styles.shortcut}>
+              <ActionBox
+                icon={emoji ? (color) => <PixelEmoji emoji={emoji} color={color} /> : (id as TabId)}
+                label={label}
+                accessibilityLabel={`${label}, ${count}`}
+                fixed
+                onPress={() => openTab(game.id, id)}
+                onLongPress={hold}
+              />
+            </View>
+          ))}
         </View>
       ))}
     </View>
@@ -33,6 +42,7 @@ export function Shortcuts({ game }: { game: Game }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: tabGap },
-  shortcut: { flexGrow: 1, minWidth: 44, maxWidth: 110 },
+  rows: { gap: tabGap },
+  row: { flexDirection: 'row', gap: tabGap },
+  shortcut: { flexGrow: 1, flexShrink: 1, minWidth: 44 },
 });

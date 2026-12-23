@@ -14,7 +14,6 @@ import { Button } from './button';
 import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
-import { buttonRow } from './session-button';
 import { Stars } from './stars';
 import { writeThought } from './world-links';
 
@@ -80,37 +79,34 @@ export function Rating({ game, onChange, onAchievements }: Props) {
           ))}
         </View>
       )}
-      <View style={buttonRow}>
-        <View style={styles.button}>
-          <Button
-            label={isBlank ? 'Add progress or a review' : 'Change'}
-            kind="quiet"
-            accessibilityLabel="Change progress and review"
-            onPress={() =>
-              router.push({
-                pathname: '/game/[id]/rating',
-                params: { id: game.id },
-              })
-            }
-          />
-        </View>
-        <View style={styles.button}>
-          <Button label="+ Thoughts" kind="quiet" onPress={() => writeThought(game.id)} />
-        </View>
-      </View>
       {known && !hidesProgress && (
         <AppText variant="small">
           {`Your to-dos: ${known.percent}% done${known.left > 0 ? `, without ${known.left} that ${known.left === 1 ? 'has' : 'have'} no total` : ''}`}
         </AppText>
       )}
-      <AchievementsLine game={game} onOpen={onAchievements} />
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            label={isBlank ? '+ Progress' : 'Change'}
+            kind="quiet"
+            small
+            accessibilityLabel="Change progress and review"
+            onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
+          />
+        </View>
+        <View style={styles.action}>
+          <Button label="+ Thoughts" kind="quiet" small onPress={() => writeThought(game.id)} />
+        </View>
+        <AchievementsLine game={game} onOpen={onAchievements} />
+      </View>
     </Panel>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { gap: space.xs },
-  button: { flexGrow: 1, flexBasis: '40%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
   line: {
     flexDirection: 'row',
     flexWrap: 'wrap',

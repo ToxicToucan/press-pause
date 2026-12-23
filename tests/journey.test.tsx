@@ -469,3 +469,23 @@ it('opens a short page for session notes, and asks again for what was used last 
   expect(toQuestions('not json', id)).toEqual([]);
   await after.close();
 });
+
+it('moves a game that was on hold to Playing when a session starts, and back with Undo', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'onHold' });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press(/Start a session of Tidewatch/);
+  await press("Let's play!");
+  expect(await screen.findByText('Tidewatch: Playing')).toBeTruthy();
+  expect(await screen.findByLabelText('Status, Playing')).toBeTruthy();
+  await press('Undo');
+  expect(await screen.findByLabelText('Status, On hold')).toBeTruthy();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.playTime.running()).not.toBeNull();
+  await after.close();
+});
