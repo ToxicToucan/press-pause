@@ -29,7 +29,9 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
   if (!entries || !people) return null;
 
   const { label, plural } = group ? findGroups[group] : { label: 'Discovery', plural: 'Misc' };
-  const mine = entries.filter((entry) => entry.kind === 'discovery' && groupOf(entry) === group);
+  const mine = entries.filter(
+    (entry) => entry.kind === 'discovery' && !entry.tabId && groupOf(entry) === group,
+  );
   const shown = mine.filter(({ text, details, place }) =>
     [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
   );

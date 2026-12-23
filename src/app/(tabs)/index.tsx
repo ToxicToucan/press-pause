@@ -10,11 +10,11 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
-import { SessionButton } from '@/components/session-button';
+import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
-import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { Shortcuts } from '@/components/shortcuts';
+import { StatusBadge } from '@/components/status-menu';
 import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
@@ -141,16 +141,18 @@ export default function HomeScreen() {
                 <AppText variant="small">{describeGame(newest)}</AppText>
               </View>
             </Pressable>
-            <Timer gameId={newest.id} />
+            <View style={styles.time}>
+              <Timer gameId={newest.id} />
+              <StatusBadge game={newest} />
+            </View>
             <LeftOff gameId={newest.id} />
-            <View style={styles.actions}>
-              <View style={styles.action}>
-                <SessionButton game={newest} />
-              </View>
+            <View style={buttonRow}>
+              <SessionButtons small game={newest} />
               <View style={styles.action}>
                 <Button
                   label="Recap"
                   kind="quiet"
+                  small
                   accessibilityLabel={`Recap of ${newest.title}`}
                   onPress={() => openRecap(newest.id)}
                 />
@@ -159,12 +161,13 @@ export default function HomeScreen() {
                 <Button
                   label="+ Note"
                   kind="quiet"
+                  small
                   accessibilityLabel={`Write a note for ${newest.title}`}
                   onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
                 />
               </View>
             </View>
-            <Shortcuts withTabs game={newest} />
+            <Shortcuts game={newest} />
           </Panel>
         }
         second={
@@ -187,14 +190,12 @@ export default function HomeScreen() {
             {others.length > 0 && (
               <Panel label="More games" note={String(others.length)}>
                 {others.slice(0, 4).map((game) => (
-                  <Pressable
+                  <LinkRow
                     key={game.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={game.title}
+                    label={game.title}
+                    about={describeGame(game)}
                     onPress={() => openGame(game.id)}
-                    style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
-                    <Row label={game.title} value={describeGame(game)} />
-                  </Pressable>
+                  />
                 ))}
               </Panel>
             )}
@@ -228,7 +229,7 @@ const styles = StyleSheet.create({
   cover: { width: 112 },
   stacked: { flexDirection: 'column' },
   latestTitle: { flex: 1 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  time: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   action: { flexGrow: 1 },
   other: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },

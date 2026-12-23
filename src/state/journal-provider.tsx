@@ -178,6 +178,13 @@ export const usePlaces = (gameId: string) =>
 export const usePeople = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.people.list(gameId), [gameId]));
 
+export const useOwnTabs = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.ownTabs.list(gameId), [gameId]));
+
+/** Tabs the player made for other games. */
+export const useTabIdeas = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.ownTabs.fromOtherGames(gameId), [gameId]));
+
 export const useSessions = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]));
 

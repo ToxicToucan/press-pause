@@ -21,7 +21,8 @@ import {
 } from '@/domain/entry';
 import { findGroupIds, findGroups, groupOfType } from '@/domain/finds';
 import { placePath, placeTree } from '@/domain/place';
-import { useEntries, usePlaces } from '@/state/journal-provider';
+import type { OwnTab } from '@/domain/own-tab';
+import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
@@ -92,6 +93,7 @@ export function toDraft(entry: Entry): EntryDraft {
     discoveryIds,
     personIds,
     discoveryType,
+    tabId,
     needsReturn,
     pinned,
     kind,
@@ -106,6 +108,7 @@ export function toDraft(entry: Entry): EntryDraft {
     discoveryIds,
     personIds,
     discoveryType,
+    tabId,
     needsReturn,
     pinned,
     kind,
@@ -179,6 +182,7 @@ export function EntryForm(props: Props) {
   );
   const [savedOne, setSavedOne] = useState(false);
   const { saving, problem, run, clearProblem } = useSave();
+  const ownTabs = useOwnTabs(gameId) ?? [];
 
   function change(part: Partial<EntryDraft>) {
     const next = { ...draft, ...part };
@@ -203,6 +207,8 @@ export function EntryForm(props: Props) {
         needsReturn,
         pinned,
       } = draft;
+      // A draft can remember a tab that was deleted since.
+      const tabId = ownTabs.some(({ id }) => id === draft.tabId) ? draft.tabId : null;
       const parts = {
         text,
         details,
@@ -212,6 +218,7 @@ export function EntryForm(props: Props) {
         discoveryIds,
         personIds,
         discoveryType,
+        tabId,
         needsReturn,
         pinned,
       };
@@ -223,7 +230,7 @@ export function EntryForm(props: Props) {
       );
       if (!another) return;
       // The next find is usually in the same place.
-      setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId }));
+      setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId, tabId }));
       setSavedOne(true);
       input.current?.focus();
     });
@@ -266,8 +273,14 @@ export function EntryForm(props: Props) {
             draft={draft}
             // Only something new can become a place or a character.
             canLeave={!entry && isPlain(draft)}
+            ownTabs={ownTabs}
             change={change}
           />
+        )}
+        {kind !== 'discovery' && !entry?.parentId && ownTabs.length > 0 && (
+          <Chips>
+            <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+          </Chips>
         )}
         {kind === 'todo' && (
           <Chips>
@@ -407,13 +420,39 @@ const otherTypes = Object.fromEntries(
 type FindProps = {
   draft: EntryDraft;
   canLeave: boolean;
+  ownTabs: OwnTab[];
   change: (part: Partial<EntryDraft>) => void;
 };
 
+/** The player's own tabs, one of which can hold it. */
+function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave'>) {
+  const { discoveryType } = draft;
+  return ownTabs.map(({ id, name }) => {
+    const selected = !draft.filedAs && draft.tabId === id;
+    return (
+      <Chip
+        key={id}
+        role="checkbox"
+        label={name}
+        accessibilityLabel={`${name} tab`}
+        selected={selected}
+        onPress={() =>
+          change({
+            tabId: selected ? null : id,
+            filedAs: undefined,
+            // It is in one tab at a time.
+            discoveryType: groupOfType(discoveryType) ? null : discoveryType,
+          })
+        }
+      />
+    );
+  });
+}
+
 /** Where to file a discovery. Tapping nothing leaves it unsorted. */
-function FindPicker({ draft, canLeave, change }: FindProps) {
+function FindPicker({ draft, canLeave, ownTabs, change }: FindProps) {
   const { filedAs, discoveryType } = draft;
-  const group = filedAs ? null : groupOfType(discoveryType);
+  const group = filedAs || draft.tabId ? null : groupOfType(discoveryType);
   return (
     <>
       <AppText variant="small">File it under, if you like</AppText>
@@ -425,7 +464,9 @@ function FindPicker({ draft, canLeave, change }: FindProps) {
               role="checkbox"
               label={id === 'place' ? 'Place' : 'Character'}
               selected={filedAs === id}
-              onPress={() => change({ filedAs: filedAs === id ? undefined : id, discoveryType: null })}
+              onPress={() =>
+                change({ filedAs: filedAs === id ? undefined : id, discoveryType: null, tabId: null })
+              }
             />
           ))}
         {findGroupIds.map((id) => (
@@ -434,9 +475,12 @@ function FindPicker({ draft, canLeave, change }: FindProps) {
             role="checkbox"
             label={findGroups[id].label}
             selected={group === id}
-            onPress={() => change({ filedAs: undefined, discoveryType: group === id ? null : id })}
+            onPress={() =>
+              change({ filedAs: undefined, discoveryType: group === id ? null : id, tabId: null })
+            }
           />
         ))}
+        <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
       </Chips>
       {group === 'code' && (
         <Field

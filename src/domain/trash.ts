@@ -3,6 +3,7 @@ export const trashKinds = {
   entry: 'Entry',
   person: 'Character',
   place: 'Place',
+  tab: 'Tab',
   session: 'Stopping point',
   photo: 'Photo',
   link: 'Link',

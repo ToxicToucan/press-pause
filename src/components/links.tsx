@@ -106,6 +106,25 @@ export function GameLinks({ gameId }: { gameId: string }) {
   );
 }
 
+/** Opens the player's wiki, or looks for one. */
+export function WikiButton({ gameId }: { gameId: string }) {
+  const links = useLinks(gameId);
+  const browser = useBrowser();
+  if (!links) return null;
+  const wiki = links.find(({ isMain, hidden }) => isMain && !hidden.includes('url'));
+  return (
+    <>
+      {browser.problem}
+      <Button
+        label={wiki ? 'Wiki' : 'Find wiki'}
+        kind="quiet"
+        accessibilityHint={wiki ? 'Opens your main wiki in a browser' : undefined}
+        onPress={() => (wiki ? browser.open(addressOf(wiki)) : writeLink({ id: gameId }))}
+      />
+    </>
+  );
+}
+
 type AboutProps = {
   game: Pick<Game, 'id' | 'title'>;
   owner: LinkOwner;

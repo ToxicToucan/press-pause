@@ -487,6 +487,23 @@ export const migrations: readonly string[] = [
     END
     WHERE sections LIKE '%-places%' OR sections LIKE '%-people%';
   `,
+
+  `
+  -- Tabs the player made, each for one game.
+  CREATE TABLE own_tabs (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    emoji TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    version INTEGER NOT NULL DEFAULT 1
+  ) STRICT;
+  CREATE INDEX own_tabs_by_game ON own_tabs (game_id);
+  ALTER TABLE entries ADD COLUMN tab_id TEXT REFERENCES own_tabs (id) ON DELETE RESTRICT;
+  CREATE INDEX entries_by_tab ON entries (tab_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

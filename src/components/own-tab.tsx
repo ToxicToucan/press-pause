@@ -1,0 +1,49 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+
+import { fold } from '@/domain/person';
+import type { OwnTab } from '@/domain/own-tab';
+import { useEntries, usePeople } from '@/state/journal-provider';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Entries } from './entries';
+import { WriteButtons } from './entry-list';
+import { Field } from './field';
+import { Panel } from './panel';
+
+const searchFrom = 8;
+
+/** Edits `tab`, or makes a new one. */
+export const writeTab = (id: string, tab?: string) =>
+  router.push({ pathname: '/game/[id]/tab-form', params: { id, tab } });
+
+/** Everything filed in a tab the player made: notes, to-dos and discoveries. */
+export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab }) {
+  const entries = useEntries(id);
+  const people = usePeople(id);
+  const [typed, setTyped] = useState('');
+  if (!entries || !people) return null;
+
+  const mine = entries.filter(({ tabId, parentId }) => tabId === tab.id && !parentId);
+  const shown = mine.filter(({ text, details, place }) =>
+    [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
+  );
+  return (
+    <Panel main label={tab.name} note={mine.length > 0 ? String(shown.length) : undefined}>
+      <WriteButtons id={id} tab={tab.id} />
+      {mine.length >= searchFrom && (
+        <Field label={`Find in ${tab.name}`} value={typed} onChangeText={setTyped} />
+      )}
+      {shown.length === 0 && (
+        <AppText tone="textMuted">
+          {mine.length > 0
+            ? 'Nothing matches.'
+            : 'Nothing here yet. Anything you write here is in Journal too.'}
+        </AppText>
+      )}
+      <Entries entries={shown} all={entries} people={people} />
+      <Button label="Change this tab" kind="quiet" small onPress={() => writeTab(id, tab.id)} />
+    </Panel>
+  );
+}

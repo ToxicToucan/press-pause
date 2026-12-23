@@ -71,7 +71,7 @@ export default function StopScreen() {
       onDraft={draft.keep}
       onCancel={() => {
         void draft.clear();
-        if (ended === 'running') offerUndo('Paused the timer', () => playTime.start(id), 'Keep playing');
+        if (ended === 'running') offerUndo('Paused the session', () => playTime.start(id), 'Keep playing');
         close();
       }}
       onSkip={

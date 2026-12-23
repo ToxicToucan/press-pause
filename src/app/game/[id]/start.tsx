@@ -10,6 +10,7 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { RecapLines } from '@/components/recap';
+import { SessionGoals } from '@/components/session-goals';
 import { Screen } from '@/components/screen';
 import { openRecap } from '@/components/session-list';
 import { openTime } from '@/components/timer';
@@ -24,6 +25,7 @@ import {
   useJournal,
   useLastGoals,
   usePlaces,
+  usePlayTime,
   useSessions,
 } from '@/state/journal-provider';
 
@@ -41,15 +43,18 @@ export default function StartScreen() {
   const entries = useEntries(id);
   const places = usePlaces(id);
   const lastGoals = useLastGoals(id);
+  const time = usePlayTime(id);
   const draft = useDraft<Plan>(`start/${id}`);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
-  if (!game || !sessions || !entries || !places || !lastGoals || draft.saved === undefined) return <Screen />;
+  if (!time || !game || !sessions || !entries || !places || !lastGoals || draft.saved === undefined)
+    return <Screen />;
 
   const { session, sections } = buildRecap(sessions, entries, places);
   const lastTime = sections.filter((section) => shownFromLastTime.includes(section.id));
   // What is left of the last goals comes first.
-  const { todos } = sortEntries(entries);
+  const goalIds = time.sitting?.goalIds ?? [];
+  const todos = sortEntries(entries).todos.filter((todo) => !goalIds.includes(todo.id));
   const wasGoal = (todo: Entry) => lastGoals.includes(todo.id);
   return (
     <FormScreen
@@ -70,8 +75,10 @@ export default function StartScreen() {
           <Button label="See everything" kind="quiet" small onPress={() => openRecap(id)} />
         )}
       </Panel>
+      {time.sitting && <SessionGoals entries={entries} ids={goalIds} />}
       <GoalPicker
         gameId={id}
+        isOpen={Boolean(time.sitting)}
         todos={[...todos.filter(wasGoal), ...todos.filter((todo) => !wasGoal(todo))]}
         lastGoals={lastGoals}
         plan={draft.saved ?? { picked: [], added: [], typed: '' }}
@@ -87,6 +94,8 @@ export default function StartScreen() {
 
 type PickerProps = {
   gameId: string;
+  /** A session is open already, so this only adds goals to it. */
+  isOpen: boolean;
   todos: Entry[];
   lastGoals: string[];
   plan: Plan;
@@ -94,7 +103,7 @@ type PickerProps = {
   onStarted: () => Promise<void>;
 };
 
-function GoalPicker({ gameId, todos, lastGoals, onDraft, onStarted, ...props }: PickerProps) {
+function GoalPicker({ gameId, isOpen, todos, lastGoals, onDraft, onStarted, ...props }: PickerProps) {
   const { playTime } = useJournal();
   const offer = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
@@ -113,6 +122,11 @@ function GoalPicker({ gameId, todos, lastGoals, onDraft, onStarted, ...props }: 
   const addTyped = () => change({ added: withTyped, typed: '' });
   const start = () =>
     run(async () => {
+      if (isOpen) {
+        await playTime.addGoals(gameId, { picked, added: withTyped });
+        await onStarted();
+        return;
+      }
       const result = await playTime.start(gameId, { picked, added: withTyped });
       if (!result.started) {
         // Another game's timer was left on for hours. The goals stay here for afterwards.
@@ -131,7 +145,7 @@ function GoalPicker({ gameId, todos, lastGoals, onDraft, onStarted, ...props }: 
     : todos.filter(({ id }, index) => index < shownAtFirst || picked.includes(id));
   return (
     <>
-      <Panel main label="Goals for this session">
+      <Panel main label={isOpen ? 'Add goals' : 'Goals for this session'}>
         <AppText variant="small">
           Only if you like. They become to-dos, so what you don&apos;t finish is still there next time.
         </AppText>
@@ -183,7 +197,11 @@ function GoalPicker({ gameId, todos, lastGoals, onDraft, onStarted, ...props }: 
         {typed.trim() !== '' && <Button label="Add another goal" kind="quiet" small onPress={addTyped} />}
       </Panel>
       <Problem text={problem} />
-      <Button label={saving ? 'Starting' : 'Start playing'} disabled={saving} onPress={start} />
+      <Button
+        label={isOpen ? 'Save goals' : saving ? 'Starting' : 'Start playing'}
+        disabled={saving || (isOpen && picked.length === 0 && withTyped.length === 0)}
+        onPress={start}
+      />
     </>
   );
 }

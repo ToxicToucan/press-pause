@@ -41,6 +41,8 @@ export type WriteParams = {
   shape?: 'checklist' | 'counter';
   /** The section a new discovery starts in. */
   find?: FindGroup;
+  /** The player's own tab it starts in. */
+  tab?: string;
 };
 
 /** Opens the page for a new entry, or for an old one when `entry` is set. */

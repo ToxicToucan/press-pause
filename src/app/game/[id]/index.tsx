@@ -3,6 +3,7 @@ import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'rea
 import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { changePicture } from '@/components/banner-menu';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
@@ -13,8 +14,9 @@ import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, TimerPlate, useBannerClock } from '@/components/game-banner';
 import { LinkRow } from '@/components/link-row';
-import { TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
-import { GameLinks } from '@/components/links';
+import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
+import { GameLinks, WikiButton } from '@/components/links';
+import { OwnTabPage } from '@/components/own-tab';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PeopleTab } from '@/components/people-tab';
@@ -23,10 +25,9 @@ import { PlacesTab } from '@/components/places-tab';
 import { Rating } from '@/components/rating';
 import { RecapBox } from '@/components/recap-box';
 import { Screen } from '@/components/screen';
-import { SessionButton } from '@/components/session-button';
+import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
-import { Shortcuts } from '@/components/shortcuts';
-import { StatusChoices } from '@/components/status-menu';
+import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { useUndo } from '@/components/undo';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
@@ -40,7 +41,7 @@ import {
 import { shareFile } from '@/state/backup-files';
 import { wholeGame } from '@/domain/photo';
 import { sections, toSections, type SectionId } from '@/domain/sections';
-import { isTab, tabIds, type TabId } from '@/domain/tabs';
+import { isTab } from '@/domain/tabs';
 import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
@@ -68,9 +69,15 @@ export default function GameScreen() {
   const { twoPane, inClockStrip } = useLayout();
   const shownTabs = useGameTabs(game);
   // Coming back to a game opens its journal, unless a link asked for something else.
-  const [picked, setPicked] = useState<TabId>(isTab(wanted) ? wanted : 'journal');
+  const [picked, setPicked] = useState(wanted ?? 'journal');
+  // A tab made just now is opened from its form, over a page that is already here.
+  const [asked, setAsked] = useState(wanted);
+  if (asked !== wanted) {
+    setAsked(wanted);
+    setPicked(wanted ?? 'journal');
+  }
   const scroller = useRef<ScrollViewInstance>(null);
-  const at = useRef<Partial<Record<TabId, number>>>({});
+  const at = useRef<Record<string, number>>({});
   const scrolledTo = useRef(0);
   // Each tab keeps its own place.
   useLayoutEffect(() => {
@@ -83,6 +90,7 @@ export default function GameScreen() {
   const shared = useSections();
   const [showHidden, setShowHidden] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
 
   if (game === undefined || !picture || !shared || (game && !shownTabs)) return <Screen />;
   if (game === null || !shownTabs) {
@@ -105,7 +113,6 @@ export default function GameScreen() {
 
   const set = (change: Parameters<typeof games.setStatus>[1]) => attempt(games.setStatus(id, change));
 
-  const changePicture = () => router.push({ pathname: '/game/[id]/picture', params: { id } });
   const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
   const { title } = game;
   const remove = () =>
@@ -211,13 +218,16 @@ export default function GameScreen() {
   };
 
   // A tab turned off while it was open gives way to the journal.
-  const open = shownTabs.ids.includes(picked) || picked === wanted ? picked : 'journal';
+  const isShown = shownTabs.all.some((tab) => tab.id === picked);
+  const open = isShown || (picked === wanted && isTab(picked)) ? picked : 'journal';
+  const own = shownTabs.own.find((tab) => tab.id === open);
+  // One that is off still shows while a link has it open.
+  const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
   const tabProps = {
-    ...shownTabs,
-    ids: tabIds.filter((tab) => tab === open || shownTabs.ids.includes(tab)),
+    shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
     gameId: id,
     open,
-    onOpen: (next: TabId) => {
+    onOpen: (next: string) => {
       at.current[open] = scrolledTo.current;
       setPicked(next);
     },
@@ -228,7 +238,10 @@ export default function GameScreen() {
       wide
       scroller={scroller}
       tabs={!inClockStrip && <TabRow {...tabProps} />}
-      banner={hasBanner && <GameBanner game={game} onBack={goBack} />}
+      locked={isMoving}
+      banner={
+        hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
+      }
       backdrop={!hasBanner && <GameBackdrop game={game} />}
       under={picture === 'both' && <GameBackdrop game={game} underBanner />}
       onScroll={({ nativeEvent }) => {
@@ -239,11 +252,16 @@ export default function GameScreen() {
         <>
           {/* The picture is dark behind the clock, whatever the theme. */}
           <Stack.Screen
-            options={{ statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar }}
+            options={{
+              statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
+              // Dragging the picture sideways must not go back.
+              gestureEnabled: !isMoving,
+            }}
           />
           {!hasBanner && (
             <View style={styles.top}>
               <BackPlate onPress={goBack} />
+              <StatusBadge game={game} />
               {!twoPane && <TimerPlate gameId={id} />}
             </View>
           )}
@@ -263,7 +281,8 @@ export default function GameScreen() {
       }>
       {open === 'place' && <PlacesTab gameId={id} />}
       {open === 'person' && <PeopleTab gameId={id} />}
-      {open !== 'journal' && open !== 'place' && open !== 'person' && (
+      {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
+      {isTab(open) && open !== 'journal' && open !== 'place' && open !== 'person' && (
         <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
       )}
       {/* The journal is long, so it stays ready behind the others and keeps its place. */}
@@ -271,18 +290,15 @@ export default function GameScreen() {
         <Panes
           first={
             <>
-              <View style={styles.actions}>
-                <View style={styles.action}>
-                  <SessionButton game={game} small={twoPane} />
-                </View>
+              <View style={buttonRow}>
+                <SessionButtons small game={game} />
                 {hidden.includes('stops') && (
                   // Hiding the box leaves a way to what it held.
                   <View style={styles.action}>
-                    <Button label="Recap" kind="quiet" small={twoPane} onPress={() => openRecap(id)} />
+                    <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
                   </View>
                 )}
               </View>
-              <Shortcuts game={game} />
               {visible.map((part) => (
                 <Fragment key={part}>{parts[part]}</Fragment>
               ))}
@@ -308,7 +324,7 @@ export default function GameScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Change the picture"
-                    onPress={changePicture}
+                    onPress={() => changePicture(id)}
                     style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
                     <Cover game={game} />
                   </Pressable>
@@ -330,8 +346,9 @@ export default function GameScreen() {
                     ))}
                   </View>
                 )}
+                <WikiButton gameId={id} />
                 <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
-                <Button label="Change picture" kind="quiet" onPress={changePicture} />
+                <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
                 <Button
                   label="Share as text"
                   kind="quiet"
@@ -384,7 +401,6 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { flexGrow: 1 },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },

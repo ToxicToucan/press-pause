@@ -186,7 +186,7 @@ def picking_a_photo():
     size = journal("SELECT width, height, length(data) AS bytes FROM pictures")[-1]
     print("picture:", size)
     assert max(size["width"], size["height"]) <= 1200, "the photo was not made smaller"
-    link("game/id-1", "Start the timer")
+    link("game/id-1", "Start playing")
     shot("14-photo-on-game")
 
 
@@ -238,7 +238,7 @@ def looking_a_game_up():
     shot("17-lookup")
     tap("SuperTux, ")
     tap("Save")
-    expect("Start the timer", 15)
+    expect("Start playing", 15)
     for _ in range(20):
         found = journal("SELECT * FROM games WHERE lookup_id IS NOT NULL")
         if found and found[0]["cover"]:
@@ -259,8 +259,11 @@ def session_seconds():
 
 
 def timer():
-    link("game/id-1", "Start the timer")
-    tap("Start the timer")
+    link("game/id-1", "Start playing")
+    tap("Start playing")
+    expect("New goal")
+    tap("Start playing")
+    expect("Pause the timer")
     started = time.time()
     ui("button", "LOCK")
     time.sleep(3)
@@ -296,7 +299,7 @@ def a_whole_session():
     tap("Skip the note")
     expect("Start a session of")
     tap("Start a session of")
-    expect("Start playing")
+    expect("New goal")
     shot("21-start-session")
     tap("New goal")
     ui("text", "Talk to the ferryman")
@@ -308,7 +311,7 @@ def a_whole_session():
     tap("Talk to the ferryman")
     shot("21-end-session")
     tap("Skip the note")
-    expect("Start the timer")
+    expect("Start playing")
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
     assert not journal("SELECT * FROM sittings WHERE ended_at IS NULL"), "the session is still open"
     goal = journal("SELECT done_at FROM entries WHERE text = 'Talk to the ferryman'")
@@ -343,6 +346,18 @@ def tabs():
     tap("Places, ")
     expect("+ Place")
     shot("21-places")
+
+
+def own_tab():
+    link("game/id-1/tab-form", "Tab name")
+    tap("Tab name")
+    ui("text", "Recipes")
+    shot("21-new-tab")
+    tap("Save")
+    expect("Change this tab")
+    shot("21-own-tab")
+    saved = journal("SELECT name, emoji FROM own_tabs")
+    assert saved and saved[0]["name"] == "Recipes", "the tab was not saved"
 
 
 def reminder():
@@ -389,7 +404,7 @@ def long_press():
 def page_arrangement():
     link("game-page", "Backdrop")
     tap("Backdrop")
-    link("game/id-1", "Start the timer")
+    link("game/id-1", "Start playing")
     time.sleep(1)
     shot("27-backdrop")
     link("sections?game=id-1", "Same as every game")
@@ -403,7 +418,7 @@ def large_text_and_light():
     for name, path, label in [
         ("29-large-home", "", "Inbox"),
         ("30-large-library", "library", "Show, "),
-        ("31-large-game", "game/id-1", "Start the timer"),
+        ("31-large-game", "game/id-1", "Start playing"),
     ]:
         link(path, label)
         time.sleep(1.5)

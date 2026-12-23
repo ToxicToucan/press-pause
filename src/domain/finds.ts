@@ -18,15 +18,15 @@ export const findGroupIds = Object.keys(findGroups) as FindGroup[];
 
 export const isFindGroup = (id: string | undefined): id is FindGroup => Boolean(id && id in findGroups);
 
-type Typed = Pick<Entry, 'kind' | 'discoveryType'>;
+type Typed = Pick<Entry, 'kind' | 'discoveryType' | 'tabId'>;
 
 export const groupOfType = (type: DiscoveryType | null): FindGroup | null =>
   findGroupIds.find((id) => (findGroups[id].types as readonly (DiscoveryType | null)[]).includes(type)) ??
   null;
 
-/** Unsorted discoveries, notes and to-dos are in none. */
-export const groupOf = ({ kind, discoveryType }: Typed): FindGroup | null =>
-  kind === 'discovery' ? groupOfType(discoveryType) : null;
+/** Unsorted discoveries, notes, to-dos and anything in the player's own tab are in none. */
+export const groupOf = ({ kind, discoveryType, tabId }: Typed): FindGroup | null =>
+  kind === 'discovery' && !tabId ? groupOfType(discoveryType) : null;
 
 const facts: readonly (DiscoveryType | null)[] = ['code', 'item', 'power'];
 

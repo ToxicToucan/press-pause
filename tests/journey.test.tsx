@@ -75,11 +75,16 @@ it('goes through a whole evening of playing and is all there after a restart', a
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Bring gold spiders' })).at(-1)!);
   await press('Start playing');
   await back();
-  await press('Pause the timer');
-  await press('Resume the timer');
+  await press('Pause the session of Lantern Hollow');
+  await press('Resume the session of Lantern Hollow');
+  // Goals can still be added while it is open.
+  await press('Goals for this session of Lantern Hollow');
+  await type('New goal', 'Count the lanterns');
+  await press('Save goals');
+  await back();
   await press('End the session of Lantern Hollow');
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Talk to Spider Faces' })).at(-1)!);
-  expect(await screen.findByText('1 of 2')).toBeTruthy();
+  expect(await screen.findByText('1 of 3')).toBeTruthy();
   await type("What's next?", 'Ask the ferryman');
   await press('Save');
   await waitFor(() => expect(app.getPathname()).not.toMatch(/stop$/));
@@ -96,6 +101,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   expect((await journal.entries.list(id)).map(({ text }) => text).sort()).toEqual([
     'Blue gem',
     'Bring gold spiders',
+    'Count the lanterns',
     'Open the tower',
     'Red gem',
     'Talk to Spider Faces',
@@ -376,9 +382,11 @@ it('ends a session with or without a note, and still remembers the last note', a
   expect(await screen.findByText('You played 45 min. Leave yourself a note?')).toBeTruthy();
   await press('Cancel');
   await back();
-  expect(await screen.findByText('Paused the timer')).toBeTruthy();
+  expect(await screen.findByText('Paused the session')).toBeTruthy();
   await press('Keep playing');
-  expect((await screen.findAllByRole('button', { name: 'Pause the timer' })).length).toBeGreaterThan(0);
+  expect(
+    (await screen.findAllByRole('button', { name: 'Pause the session of Tidewatch' })).length,
+  ).toBeGreaterThan(0);
 
   await press('End the session of Tidewatch');
   await press('Skip the note');

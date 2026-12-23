@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useState, type PropsWithChi
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
 
@@ -17,11 +18,14 @@ export const useUndo = () => use(UndoContext);
 
 const shownFor = 10_000;
 const tabBarHeight = 64;
+/** The bar of a session that is on. */
+export const sessionBarHeight = 46;
 
 export function UndoProvider({ children }: PropsWithChildren) {
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { rail } = useLayout();
+  const running = useRunningGame();
   const [offer, setOffer] = useState<Offer | null>(null);
 
   const show = useCallback((message: string, undo: Undo, label = 'Undo') => {
@@ -53,7 +57,7 @@ export function UndoProvider({ children }: PropsWithChildren) {
           style={[
             styles.place,
             {
-              bottom: insets.bottom + space.sm + (rail ? 0 : tabBarHeight),
+              bottom: insets.bottom + space.sm + (rail ? 0 : tabBarHeight) + (running ? sessionBarHeight : 0),
               paddingLeft: insets.left + space.md,
               paddingRight: insets.right + space.md,
             },

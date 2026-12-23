@@ -4,38 +4,65 @@ import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from
 import Svg, { Path } from 'react-native-svg';
 
 import type { Game } from '@/domain/game';
+import type { OwnTab } from '@/domain/own-tab';
 import { countTabs, isTabOn, tabIds, tabs, toTabChoices, type TabCounts, type TabId } from '@/domain/tabs';
-import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { clockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
+import { PixelEmoji } from './pixel-emoji';
 import { tabIcons } from './tab-icons';
 
+/** One tab as it is drawn. `emoji` is set on the player's own. */
+export type ShownTab = { id: string; label: string; count: number; emoji?: string };
+
+export const describeTab = (id: TabId, counts: TabCounts): ShownTab => ({
+  id,
+  label: tabs[id],
+  count: counts[id],
+});
+
+export type GameTabs = {
+  /** The built-in ones that are on, and how much is in all of them. */
+  ids: TabId[];
+  counts: TabCounts;
+  own: OwnTab[];
+  /** Everything to show, in order. The player's own come last. */
+  all: ShownTab[];
+};
+
 /** The tabs a game shows and how much is in each. Null until it has loaded. */
-export function useGameTabs(game: Game | null | undefined): { ids: TabId[]; counts: TabCounts } | null {
+export function useGameTabs(game: Game | null | undefined): GameTabs | null {
   const id = game?.id ?? '';
   const entries = useEntries(id);
   const places = usePlaces(id);
   const people = usePeople(id);
-  if (!game || !entries || !places || !people) return null;
+  const own = useOwnTabs(id);
+  if (!game || !entries || !places || !people || !own) return null;
   const counts = countTabs(entries, places.length, people.length);
   const choices = toTabChoices(game.tabs);
-  return { ids: tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts)), counts };
+  const ids = tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts));
+  const mine = own.map(({ id: tab, name, emoji }) => ({
+    id: tab,
+    label: name,
+    emoji,
+    count: entries.filter(({ tabId, parentId }) => tabId === tab && !parentId).length,
+  }));
+  return { ids, counts, own, all: [...ids.map((tab) => describeTab(tab, counts)), ...mine] };
 }
 
 type Props = {
   gameId: string;
-  ids: TabId[];
-  counts: TabCounts;
-  open: TabId;
-  onOpen: (tab: TabId) => void;
+  shown: ShownTab[];
+  open: string;
+  onOpen: (tab: string) => void;
 };
 
 const gap = 4;
 
 /** Down the strip that holds the clock on iPhone Duo, below it. */
-export function TabColumn({ gameId, ids, counts, open, onOpen }: Props) {
+export function TabColumn({ gameId, shown, open, onOpen }: Props) {
   const styles = useStyles(makeStyles);
   const insets = useScreenInsets();
   const { rail } = useLayout();
@@ -45,10 +72,10 @@ export function TabColumn({ gameId, ids, counts, open, onOpen }: Props) {
     <View style={[styles.column, { [side]: 0, width: insets[side] }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.grow}>
         <View accessibilityRole="tablist">
-          {ids.map((id) => (
-            <Fragment key={id}>
-              <View style={id === open ? undefined : line}>
-                <Tab id={id} count={counts[id]} selected={id === open} onPress={() => onOpen(id)} fixed />
+          {shown.map((tab) => (
+            <Fragment key={tab.id}>
+              <View style={tab.id === open ? undefined : line}>
+                <Tab tab={tab} selected={tab.id === open} onPress={() => onOpen(tab.id)} fixed />
               </View>
               <View style={[line, { height: gap }]} />
             </Fragment>
@@ -64,7 +91,7 @@ export function TabColumn({ gameId, ids, counts, open, onOpen }: Props) {
 }
 
 /** One row that scrolls sideways, everywhere else. */
-export function TabRow({ gameId, ids, counts, open, onOpen }: Props) {
+export function TabRow({ gameId, shown, open, onOpen }: Props) {
   const styles = useStyles(makeStyles);
   const scroller = useRef<ScrollViewInstance>(null);
   const line = styles.lineBottom;
@@ -76,17 +103,17 @@ export function TabRow({ gameId, ids, counts, open, onOpen }: Props) {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.grow}>
       <View accessibilityRole="tablist" style={styles.row}>
-        {ids.map((id) => (
-          <Fragment key={id}>
+        {shown.map((tab) => (
+          <Fragment key={tab.id}>
             <View
-              style={[styles.stretch, id !== open && line]}
+              style={[styles.stretch, tab.id !== open && line]}
               onLayout={({ nativeEvent }) => {
                 // The open tab stays in view, with a bit of the one before it.
-                if (id === open) {
+                if (tab.id === open) {
                   scroller.current?.scrollTo({ x: Math.max(0, nativeEvent.layout.x - 60), animated: false });
                 }
               }}>
-              <Tab id={id} count={counts[id]} selected={id === open} onPress={() => onOpen(id)} />
+              <Tab tab={tab} selected={tab.id === open} onPress={() => onOpen(tab.id)} />
             </View>
             <View style={[line, { width: gap }]} />
           </Fragment>
@@ -100,14 +127,12 @@ export function TabRow({ gameId, ids, counts, open, onOpen }: Props) {
 }
 
 function Tab({
-  id,
-  count,
+  tab: { id, label, count, emoji },
   selected,
   onPress,
   fixed,
 }: {
-  id: TabId;
-  count: number;
+  tab: ShownTab;
   selected: boolean;
   onPress: () => void;
   fixed?: boolean;
@@ -122,9 +147,9 @@ function Tab({
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       aria-selected={selected}
-      accessibilityLabel={count > 0 ? `${tabs[id]}, ${count}` : tabs[id]}
+      accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
       accessibilityShowsLargeContentViewer
-      accessibilityLargeContentTitle={tabs[id]}
+      accessibilityLargeContentTitle={label}
       onPress={onPress}
       style={({ pressed }) => [
         styles.tab,
@@ -148,9 +173,13 @@ function Tab({
             <Path fill={dark ? colors.accent : colors.onAccent} d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" />
           </Svg>
         )}
-        <Icon name={id} color={colors[tone]} />
+        {emoji ? (
+          <PixelEmoji emoji={emoji} color={colors[tone]} />
+        ) : (
+          <Icon name={id as TabId} color={colors[tone]} />
+        )}
       </View>
-      <Label text={tabs[id]} tone={tone} fixed={fixed} />
+      <Label text={label} tone={tone} fixed={fixed} />
     </Pressable>
   );
 }

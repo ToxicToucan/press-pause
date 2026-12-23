@@ -30,10 +30,12 @@ it('files each type in at most one section, and every section can be picked', ()
   expect(new Set(filed).size).toBe(filed.length);
   // Tapping a section saves its own id as the type.
   for (const id of findGroupIds) expect(Object.keys(discoveryTypes)).toContain(id);
-  const find = (discoveryType: DiscoveryType | null) => ({ kind: 'discovery', discoveryType }) as const;
+  const find = (discoveryType: DiscoveryType | null) =>
+    ({ kind: 'discovery', discoveryType, tabId: null }) as const;
   expect(groupOf(find('keyItem'))).toBe('item');
   expect(groupOf(find('lockedDoor'))).toBeNull();
   expect(groupOf(find(null))).toBeNull();
+  expect(groupOf({ ...find('code'), tabId: 'mine' })).toBeNull();
   expect(isFact({ ...find('code'), needsReturn: false, doneAt: null })).toBe(true);
   expect(isFact({ ...find('code'), needsReturn: true, doneAt: null })).toBe(false);
   expect(isFact({ ...find('puzzle'), needsReturn: false, doneAt: null })).toBe(false);

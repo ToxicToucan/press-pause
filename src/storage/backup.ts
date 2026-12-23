@@ -21,6 +21,7 @@ const tables = [
   'places',
   'people',
   'memberships',
+  'own_tabs',
   'entries',
   'entry_people',
   'entry_places',

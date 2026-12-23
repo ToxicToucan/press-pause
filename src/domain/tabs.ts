@@ -62,8 +62,9 @@ export type TabCounts = Record<TabId, number>;
 
 export function countTabs(entries: Entry[], places: number, people: number): TabCounts {
   const finds = (group: ReturnType<typeof groupOf>) =>
-    entries.filter((entry) => entry.kind === 'discovery' && !entry.parentId && groupOf(entry) === group)
-      .length;
+    entries.filter(
+      (entry) => entry.kind === 'discovery' && !entry.parentId && !entry.tabId && groupOf(entry) === group,
+    ).length;
   return {
     journal: entries.length,
     misc: finds(null),

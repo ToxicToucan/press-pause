@@ -16,6 +16,7 @@ import { placePath } from '@/domain/place';
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider, saveHidden } from './hidden';
+import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
 import { readPlaces, resolvePlace } from './places';
 
@@ -29,6 +30,7 @@ type EntryRow = {
   details: string | null;
   place_id: string | null;
   discovery_type: string | null;
+  tab_id: string | null;
   needs_return: number;
   pinned: number;
   source_id: string | null;
@@ -75,6 +77,7 @@ const toEntry = (row: EntryRow): Entry => ({
   personIds: [],
   discoveryType:
     row.discovery_type && row.discovery_type in discoveryTypes ? (row.discovery_type as DiscoveryType) : null,
+  tabId: row.tab_id,
   needsReturn: row.needs_return === 1,
   pinned: row.pinned === 1,
   counter: {
@@ -157,6 +160,10 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
      WHERE entries.game_id = ? ORDER BY entries.created_at, entries.id`,
     gameId,
   );
+  const tabs = await sql.all<{ id: string }>(
+    'SELECT id FROM own_tabs WHERE game_id = ? AND deleted_at IS NULL',
+    gameId,
+  );
   const steps = await sql.all<EntryRow>(
     `SELECT * FROM entries WHERE game_id = ? AND parent_id IS NOT NULL AND deleted_at IS NULL
      ORDER BY position, created_at, id`,
@@ -173,6 +180,7 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
       ...toEntry(row),
       place,
       placeId: place && row.place_id,
+      tabId: tabs.some(({ id }) => id === row.tab_id) ? row.tab_id : null,
       otherPlaceIds: others.filter((link) => link.entry_id === row.id).map((link) => link.place_id),
       discoveryIds: discoveries.filter((link) => link.entry_id === row.id).map((link) => link.discovery_id),
       steps: steps
@@ -474,13 +482,14 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       throw new Error('A to-do can only come from the same game.');
     }
     const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
+    await checkOwnTab(sql, gameId, details.tabId);
     const at = now().toISOString();
     const id = newId();
     await sql.run(
       `INSERT INTO entries
-             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type,
+             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type, tab_id,
               needs_return, pinned, source_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       gameId,
       playthrough.id,
@@ -491,6 +500,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       details.place,
       placeId,
       details.discoveryType,
+      details.tabId,
       Number(details.needsReturn),
       Number(details.pinned),
       input.sourceId ?? null,
@@ -542,15 +552,17 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         }
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
         const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, next);
+        await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
           `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
-             needs_return = ?, pinned = ?, updated_at = ?, version = version + 1
+             tab_id = ?, needs_return = ?, pinned = ?, updated_at = ?, version = version + 1
            WHERE id = ?`,
           next.text,
           next.details,
           next.place,
           placeId,
           next.discoveryType,
+          next.tabId,
           Number(next.needsReturn),
           Number(next.pinned),
           now().toISOString(),

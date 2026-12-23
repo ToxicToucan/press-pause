@@ -19,6 +19,7 @@ export function Screen({
   top,
   tabs,
   scroller,
+  locked,
 }: PropsWithChildren<{
   wide?: boolean;
   banner?: ReactNode;
@@ -30,6 +31,8 @@ export function Screen({
   /** A row that stays below the clock once the page scrolls past it. */
   tabs?: ReactNode;
   scroller?: Ref<ScrollViewInstance>;
+  /** Keeps the page still while something on it is dragged. */
+  locked?: boolean;
 }>) {
   const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
@@ -40,6 +43,7 @@ export function Screen({
   const page = (
     <ScrollView
       ref={scroller}
+      scrollEnabled={!locked}
       style={backdrop ? styles.over : styles.fill}
       contentContainerStyle={styles.grow}
       onScroll={(event) => {

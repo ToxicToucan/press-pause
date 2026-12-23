@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 
 import type { TabId } from '@/domain/tabs';
 
-/** A game's page with one of its tabs open. */
-export const openTab = (id: string, tab: TabId) =>
+/** A game's page with one of its tabs open. The player's own go by their id. */
+export const openTab = (id: string, tab: TabId | (string & {})) =>
   router.push({ pathname: '/game/[id]', params: { id, tab } });
 
 export const openPlaces = (id: string) => openTab(id, 'place');

@@ -22,7 +22,7 @@ import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
-  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape, find } = params;
+  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape, find, tab } = params;
   const journal = useJournal();
   const { entries } = journal;
   const game = useGame(id);
@@ -34,7 +34,7 @@ export default function WriteScreen() {
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, entryId, sourceId, person, place, find].filter(Boolean).join('/'),
+    ['write', id, entryId, sourceId, person, place, find, tab].filter(Boolean).join('/'),
   );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
@@ -99,6 +99,7 @@ export default function WriteScreen() {
     placeId: place ?? source?.placeId ?? null,
     place: placePath(place ?? source?.placeId ?? null, places),
     ...(isFindGroup(find) && { discoveryType: find }),
+    tabId: tab ?? null,
   };
 
   async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {

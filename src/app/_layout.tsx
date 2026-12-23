@@ -16,6 +16,7 @@ import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 
 import { ErrorScreen } from '@/components/error-screen';
+import { AboveSessionBar } from '@/components/session-bar';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { JournalProvider, useEasyText, useSavedTheme } from '@/state/journal-provider';
@@ -85,6 +86,20 @@ function Navigation() {
       <ThemeProvider value={navigationTheme}>
         <UndoProvider>
           <Stack
+            // A modal covers the page and its bar.
+            screenLayout={({ children, options, route }) =>
+              options.presentation === 'modal' ? (
+                children
+              ) : (
+                <AboveSessionBar
+                  // This page shows the clock itself.
+                  hiddenFor={
+                    route.name === 'game/[id]/index' ? (route.params as { id?: string })?.id : undefined
+                  }>
+                  {children}
+                </AboveSessionBar>
+              )
+            }
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: colors.background },
@@ -97,6 +112,7 @@ function Navigation() {
             <Stack.Screen name="game/[id]/index" />
             <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/tab-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/start" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/recap" />

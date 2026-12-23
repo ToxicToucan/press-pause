@@ -12,6 +12,7 @@ const tableOf: Record<TrashKind, string> = {
   entry: 'entries',
   person: 'people',
   place: 'places',
+  tab: 'own_tabs',
   session: 'sessions',
   photo: 'photos',
   link: 'links',
@@ -47,6 +48,7 @@ const queries: Record<TrashKind, string> = {
   )`,
   person: ofGame('people', 'name', 'kind'),
   place: ofGame('places', 'name'),
+  tab: ofGame('own_tabs', 'name'),
   session: ofGame('sessions', 'NULL'),
   photo: ofGame('photos', 'description'),
   link: ofGame('links', 'coalesce(label, url)'),
@@ -169,6 +171,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         throw new ValidationError('This is the only copy, so your notes still need it.');
       if (used) await sql.run('UPDATE playthroughs SET edition_id = ? WHERE edition_id = ?', used.next, id);
     }
+    if (kind === 'tab') await run('UPDATE entries SET tab_id = NULL WHERE tab_id = ?');
     if (kind === 'collection') await run('DELETE FROM collection_games WHERE collection_id = ?');
     if (kind === 'game') {
       const entries = 'SELECT id FROM entries WHERE game_id = ?';
@@ -188,6 +191,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'sittings',
         'sessions',
         'entries',
+        'own_tabs',
         'people',
         'places',
         'playthroughs',
@@ -270,6 +274,16 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
              )`,
             id,
           );
+        }
+        if (kind === 'tab') {
+          const twin = await sql.first(
+            `SELECT 1 FROM own_tabs AS other JOIN own_tabs AS mine ON mine.id = ?
+             WHERE other.deleted_at IS NULL AND other.game_id = mine.game_id
+               AND lower(other.name) = lower(mine.name) AND other.id <> mine.id`,
+            id,
+          );
+          if (twin)
+            throw new ValidationError('This game has a tab with that name now. Rename that one first.');
         }
         if (kind === 'collection') {
           const twin = await sql.first(

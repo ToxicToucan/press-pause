@@ -46,6 +46,8 @@ export type EntryDetails = {
   discoveryIds: string[];
   personIds: string[];
   discoveryType: DiscoveryType | null;
+  /** The player's own tab it is filed in. */
+  tabId: string | null;
   needsReturn: boolean;
   pinned: boolean;
   /** Only to-dos count. */
@@ -113,6 +115,7 @@ export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   discoveryIds: input.discoveryIds,
   personIds: input.personIds,
   discoveryType: input.discoveryType,
+  tabId: input.tabId,
   needsReturn: input.needsReturn,
   pinned: input.pinned,
   counter: input.counter,
@@ -131,6 +134,7 @@ export const blankEntry: EntryDetails = {
   discoveryIds: [],
   personIds: [],
   discoveryType: null,
+  tabId: null,
   needsReturn: false,
   pinned: false,
   counter: noCounter,

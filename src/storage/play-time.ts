@@ -216,6 +216,12 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         return { started: true, paused: other && { gameId: otherId, title } };
       }),
 
+    /** Goals for the session that is open. The timer stays as it is. */
+    addGoals: (gameId: string, goals: Goals): Promise<void> =>
+      db.transaction(async (sql) => {
+        if (await openSitting(sql, gameId)) await open(sql, gameId, goals);
+      }),
+
     pause: (gameId: string): Promise<void> =>
       db.transaction(async (sql) => {
         const other = await runningGame(sql);

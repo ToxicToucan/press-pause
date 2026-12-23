@@ -9,7 +9,8 @@ export type Photo = { data: string; width: number; height: number };
 export type Crop = { x: number; y: number; zoom: number };
 export type Size = { width: number; height: number };
 
-const centered: Crop = { x: 0.5, y: 0.5, zoom: 1 };
+export const centered: Crop = { x: 0.5, y: 0.5, zoom: 1 };
+export const isCentered = ({ x, y, zoom }: Crop) => x === 0.5 && y === 0.5 && zoom === 1;
 export const mostZoom = 3;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

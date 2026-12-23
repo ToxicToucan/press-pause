@@ -8,6 +8,7 @@ import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
 import { migrate } from './migrations';
+import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
@@ -22,6 +23,7 @@ export type Journal = {
   entries: EntryRepository;
   places: PlaceRepository;
   people: PersonRepository;
+  ownTabs: OwnTabRepository;
   sessions: SessionRepository;
   playTime: PlayTimeRepository;
   links: LinkRepository;
@@ -62,6 +64,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     entries,
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),
+    ownTabs: createOwnTabRepository(db, tools),
     sessions: createSessionRepository(db, tools),
     playTime: createPlayTimeRepository(db, tools, entries),
     links: createLinkRepository(db, tools),

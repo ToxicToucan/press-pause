@@ -21,12 +21,13 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links] = await Promise.all([
+  const [entries, sessions, places, people, links, ownTabs] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
     journal.places.list(id),
     journal.people.list(id),
     journal.links.list(id),
+    journal.ownTabs.list(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -50,6 +51,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
 
   const written = (entry: Entry) => {
     const about = [
+      ownTabs.find((tab) => tab.id === entry.tabId)?.name,
       entry.discoveryType && discoveryTypes[entry.discoveryType],
       entry.counter.count !== null && describeCount(entry.counter),
       ...known.filter((person) => entry.personIds.includes(person.id)).map(({ name }) => name),
