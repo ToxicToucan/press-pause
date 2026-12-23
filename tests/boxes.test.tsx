@@ -73,6 +73,9 @@ it('unpins on Home, and hides, closes and moves boxes by holding them', async ()
   // Held, they all shut. What gets hidden stays in sight with a way back.
   await hold('Pinned');
   await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  // Nothing around the X is one thing to VoiceOver, or it could reach neither the X nor the moves.
+  for (let around = screen.getByLabelText('Hide Pinned').parent; around; around = around.parent)
+    expect(around.props.accessible).not.toBe(true);
   await press('Hide Pinned');
   await press('Stop hiding Pinned');
   await press('Hide Pinned');

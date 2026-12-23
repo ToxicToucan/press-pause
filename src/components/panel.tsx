@@ -126,7 +126,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
       {!bevel && <View style={styles.shadow} />}
       <Window
         // What is inside is read on its own. The title bar has the actions for VoiceOver.
-        {...(box && !isArranging && { accessible: false, onLongPress: held.hold })}
+        {...(box && { accessible: false, onLongPress: isArranging ? undefined : held.hold })}
         style={[styles.window, main && styles.mainBorder, isFull && styles.full]}>
         <View {...(box && slide.handlers)}>
           <Bar
