@@ -1,17 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
-import { writeEntry } from '@/components/entries';
 import { Panel } from '@/components/panel';
+import { RecapLines } from '@/components/recap';
 import { Screen } from '@/components/screen';
 import { writeStop } from '@/components/session-list';
 import { describeDay } from '@/domain/dates';
-import { buildRecap, type RecapLine } from '@/domain/recap';
+import { buildRecap } from '@/domain/recap';
 import { useEntries, useGame, usePlaces, useSessions } from '@/state/journal-provider';
-import { space } from '@/theme';
 
 export default function RecapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,8 +22,6 @@ export default function RecapScreen() {
   if (!game || !sessions || !places || !entries) return <Screen />;
 
   const { session, sections } = buildRecap(sessions, entries, places);
-  const open = ({ source }: RecapLine) =>
-    source.kind === 'session' ? writeStop(id, source.id) : writeEntry({ id, entry: source.id });
 
   return (
     <Screen>
@@ -50,44 +47,10 @@ export default function RecapScreen() {
           main={Boolean(session)}
           label={session ? 'Your notes' : 'So far'}
           note={session ? describeDay(session.playedAt) : undefined}>
-          {sections.map((section) => (
-            <View key={section.id}>
-              <AppText variant="small" accessibilityRole="header">
-                {section.label}
-              </AppText>
-              {section.lines.map((line) => {
-                const day = line.source.kind === 'entry' ? describeDay(line.at) : null;
-                const about = [line.count, day].filter(Boolean).join(' · ');
-                return (
-                  <Pressable
-                    key={line.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={[line.text, line.count, day && `Written ${day}`]
-                      .filter(Boolean)
-                      .join('. ')}
-                    accessibilityHint="Opens where you wrote it"
-                    onPress={() => open(line)}
-                    style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
-                    <AppText>{line.text}</AppText>
-                    {about !== '' && <AppText variant="small">{about}</AppText>}
-                  </Pressable>
-                );
-              })}
-              {section.more > 0 && (
-                <Pressable accessibilityRole="button" onPress={openGamePage} style={styles.line}>
-                  <AppText tone="link">{`See ${section.more} more`}</AppText>
-                </Pressable>
-              )}
-            </View>
-          ))}
+          <RecapLines gameId={id} sections={sections} />
         </Panel>
       )}
       <Button label="Open game page" kind="quiet" onPress={openGamePage} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  line: { minHeight: 44, justifyContent: 'center', paddingVertical: space.xs },
-  pressed: { opacity: 0.6 },
-});

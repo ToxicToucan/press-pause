@@ -16,9 +16,9 @@ import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { useEndSession } from './end-session';
 import { openGame } from './game-card';
 import { PauseMark, StartMark } from './pause-mark';
-import { writeStop } from './session-list';
 import { useUndo } from './undo';
 
 export const openTime = (id: string) => router.push({ pathname: '/game/[id]/time', params: { id } });
@@ -33,11 +33,12 @@ const thisSecond = () => Math.floor(Date.now() / 1000) * 1000;
 /** The time in whole seconds. Draws again every second only while `ticking`. */
 const useNow = (ticking: boolean) => useSyncExternalStore(ticking ? everySecond : never, thisSecond);
 
-/** Start or Pause, this session's time and the total. Tap the times to correct them. */
+/** Start, Pause or Resume, this session's time and the total. Tap the times to correct them. */
 export function Timer({ gameId }: { gameId: string }) {
   const { playTime } = useJournal();
   const time = usePlayTime(gameId);
   const offer = useUndo();
+  const endSession = useEndSession();
   const [failed, setFailed] = useState(false);
   const running = time ? runningPlay(time) : null;
   const now = useNow(running !== null);
@@ -45,6 +46,8 @@ export function Timer({ gameId }: { gameId: string }) {
 
   const forgotten = running !== null && isForgotten(running, now);
   const clock = describeClock(sittingLength(time, now));
+  const canResume = !running && time.sitting !== null;
+  const start = canResume ? 'Resume' : 'Start';
   const total = describePlayTime(toMinutes(totalLength(time, now)));
 
   async function press() {
@@ -55,8 +58,8 @@ export function Timer({ gameId }: { gameId: string }) {
         await playTime.pause(gameId);
         offer(
           `Paused at ${describeClock(sittingLength(time, Date.now()))}`,
-          async () => writeStop(gameId),
-          'Add a note',
+          () => endSession(gameId),
+          'End session',
         );
         return;
       }
@@ -76,12 +79,14 @@ export function Timer({ gameId }: { gameId: string }) {
   return (
     <View style={styles.timer}>
       <Button
-        label={forgotten ? 'Check' : running ? 'Pause' : 'Start'}
+        label={forgotten ? 'Check' : running ? 'Pause' : start}
         small
         icon={(color) =>
           running ? <PauseMark height={16} color={color} /> : <StartMark height={16} color={color} />
         }
-        accessibilityLabel={forgotten ? 'Check the timer' : running ? 'Pause the timer' : 'Start the timer'}
+        accessibilityLabel={
+          forgotten ? 'Check the timer' : running ? 'Pause the timer' : `${start} the timer`
+        }
         onPress={forgotten ? () => openTime(gameId) : press}
       />
       <Pressable

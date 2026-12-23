@@ -2,7 +2,7 @@ import { NewerJournalError, ValidationError } from '@/domain/errors';
 
 import type { Database, Sql, SqlValue } from './database';
 import type { RecordTools } from './games';
-import { latestSchemaVersion, placesFromText } from './migrations';
+import { latestSchemaVersion, placesFromText, sittingsFromPlays } from './migrations';
 
 /** Never the app's name, which can still change. */
 const formatName = 'game-journal-backup';
@@ -29,6 +29,8 @@ const tables = [
   'thoughts',
   'photos',
   'sessions',
+  'sittings',
+  'sitting_goals',
   'plays',
   'links',
   'hidden_parts',
@@ -226,6 +228,7 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   }
   // Before format 7 a place was only text.
   if (backup.schema < 7) await sql.exec(placesFromText);
+  if (backup.schema < 9) await sql.exec(sittingsFromPlays);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
 }
 

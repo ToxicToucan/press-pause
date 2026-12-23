@@ -78,8 +78,11 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 4. On a game's page, open Places, Characters and the wiki without scrolling.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
 6. "Where I left off" comes right after Journal.
-7. Start the timer, wait a minute, tap End session. It says how long you played and the timer is off. Tap Skip the note. The time stays under "Where I left off".
-8. Do it again, but tap Cancel, then Keep playing. The timer goes on.
+7. Tap Start session on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Start playing. The timer is on.
+8. Pause, close the app, come back later and tap Resume. It's still the same session, even the next day.
+9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time stays under "Where I left off".
+10. Tap Start session again. The goal you didn't finish is at the top.
+11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
 
 ### M1-69
 

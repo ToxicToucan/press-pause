@@ -7,7 +7,6 @@ import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
 import { Cover } from '@/components/cover';
-import { useEndSession } from '@/components/end-session';
 import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
 import { GameBackdrop } from '@/components/game-backdrop';
@@ -19,6 +18,7 @@ import { Panes } from '@/components/panes';
 import { PhotoList } from '@/components/photo-list';
 import { Rating } from '@/components/rating';
 import { Screen } from '@/components/screen';
+import { SessionButton } from '@/components/session-button';
 import { openRecap, SessionList } from '@/components/session-list';
 import { Shortcuts } from '@/components/shortcuts';
 import { StatusChoices } from '@/components/status-menu';
@@ -64,7 +64,6 @@ export default function GameScreen() {
   const places = usePlaces(id);
   const people = usePeople(id);
   const offerUndo = useUndo();
-  const endSession = useEndSession();
   const { twoPane } = useLayout();
   const { statusBar } = useTheme();
   const clock = useBannerClock();
@@ -262,15 +261,10 @@ export default function GameScreen() {
           <>
             <View style={styles.actions}>
               <View style={styles.action}>
-                <Button label="Last session" small={twoPane} onPress={() => openRecap(id)} />
+                <SessionButton game={game} small={twoPane} />
               </View>
               <View style={styles.action}>
-                <Button
-                  label="End session"
-                  kind="quiet"
-                  small={twoPane}
-                  onPress={() => void endSession(id)}
-                />
+                <Button label="Last session" kind="quiet" small={twoPane} onPress={() => openRecap(id)} />
               </View>
             </View>
             <Shortcuts game={game} />

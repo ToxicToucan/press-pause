@@ -68,7 +68,18 @@ it('goes through a whole evening of playing and is all there after a restart', a
   expect(await screen.findByText('1 of 2, 50%')).toBeTruthy();
 
   // Stopping for tonight.
-  await press('End session');
+  // A session with one new goal and one from the journal.
+  await press('Start a session of Lantern Hollow');
+  await type('New goal', 'Talk to Spider Faces');
+  await press('Add another goal');
+  await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Bring gold spiders' })).at(-1)!);
+  await press('Start playing');
+  await back();
+  await press('Pause the timer');
+  await press('Resume the timer');
+  await press('End the session of Lantern Hollow');
+  await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Talk to Spider Faces' })).at(-1)!);
+  expect(await screen.findByText('1 of 2')).toBeTruthy();
   await type("What's next?", 'Ask the ferryman');
   await press('Save');
   await waitFor(() => expect(app.getPathname()).not.toMatch(/stop$/));
@@ -87,6 +98,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
     'Bring gold spiders',
     'Open the tower',
     'Red gem',
+    'Talk to Spider Faces',
     'Weird door near waterfall',
   ]);
   expect((await journal.people.list(id)).map(({ name }) => name)).toEqual(['Spider Faces']);
@@ -358,7 +370,7 @@ it('ends a session with or without a note, and still remembers the last note', a
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
-  await press('End session');
+  await press('End the session of Tidewatch');
   expect(await screen.findByText('You played 45 min. Leave yourself a note?')).toBeTruthy();
   await press('Cancel');
   await back();
@@ -366,7 +378,7 @@ it('ends a session with or without a note, and still remembers the last note', a
   await press('Keep playing');
   expect((await screen.findAllByRole('button', { name: 'Pause the timer' })).length).toBeGreaterThan(0);
 
-  await press('End session');
+  await press('End the session of Tidewatch');
   await press('Skip the note');
   await back();
   expect(await screen.findByText('Played, no note')).toBeTruthy();
@@ -389,10 +401,10 @@ it('asks how long it was when a session ends hours after the timer started', asy
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await press('End session');
+  await press('End the session of Tidewatch');
   await type('This session, hours', '1');
   await press('Save');
-  expect(await screen.findByText('Leave yourself a note?')).toBeTruthy();
+  expect(await screen.findByText('You played 1 h. Leave yourself a note?')).toBeTruthy();
   await act(async () => app.unmount());
 
   const after = await open();

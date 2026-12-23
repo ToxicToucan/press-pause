@@ -3,6 +3,26 @@ import { NewerJournalError } from '@/domain/errors';
 import type { Database, Sql } from './database';
 
 /**
+ * Before format 9 the timer had no sessions around it. One that is on, or was
+ * paused in the last four hours, becomes an open session with its short breaks.
+ */
+export const sittingsFromPlays = `
+  INSERT INTO sittings (id, game_id, playthrough_id, started_at, created_at, updated_at)
+    SELECT 'sitting-' || id, game_id, playthrough_id, started_at, started_at, started_at
+    FROM (
+      SELECT *, max(started_at) FROM plays
+      WHERE session_id IS NULL AND deleted_at IS NULL GROUP BY game_id
+    )
+    WHERE ended_at IS NULL OR julianday('now') - julianday(ended_at) < 4.0 / 24;
+  UPDATE plays SET sitting_id = (SELECT id FROM sittings WHERE sittings.game_id = plays.game_id)
+    WHERE session_id IS NULL AND deleted_at IS NULL AND EXISTS (
+      SELECT 1 FROM sittings WHERE sittings.game_id = plays.game_id AND (
+        plays.ended_at IS NULL OR julianday(plays.ended_at) > julianday(sittings.started_at) - 4.0 / 24
+      )
+    );
+`;
+
+/**
  * Turns place text typed before places existed into places. Also run after
  * restoring a backup that old.
  */
@@ -415,6 +435,33 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (entry_id, discovery_id)
   ) STRICT;
   CREATE INDEX entry_discoveries_by_discovery ON entry_discoveries (discovery_id);
+
+  -- From Start session until End session, however often the timer stops in between.
+  CREATE TABLE sittings (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    -- What was saved when it ended. Null while it is open, or when there was nothing to save.
+    session_id TEXT REFERENCES sessions (id) ON DELETE RESTRICT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE UNIQUE INDEX one_open_sitting ON sittings (game_id) WHERE ended_at IS NULL;
+  CREATE INDEX sittings_by_session ON sittings (session_id);
+  ALTER TABLE plays ADD COLUMN sitting_id TEXT REFERENCES sittings (id) ON DELETE RESTRICT;
+
+  -- The to-dos picked as goals for it.
+  CREATE TABLE sitting_goals (
+    sitting_id TEXT NOT NULL REFERENCES sittings (id) ON DELETE RESTRICT,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    PRIMARY KEY (sitting_id, entry_id)
+  ) STRICT;
+  CREATE INDEX sitting_goals_by_entry ON sitting_goals (entry_id);
+  ${sittingsFromPlays}
 
   -- "Where I left off" now follows the journal. Pages the player put in their own order stay.
   UPDATE settings SET value = CASE

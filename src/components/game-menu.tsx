@@ -1,13 +1,14 @@
 import { useState } from 'react';
 
 import type { Game } from '@/domain/game';
-import { useGames, useJournal } from '@/state/journal-provider';
+import { useGames, useJournal, useOpenSessions } from '@/state/journal-provider';
 
 import { Chip, Chips } from './chip';
 import { useEndSession } from './end-session';
 import { writeEntry } from './entries';
 import { openGame } from './game-card';
 import { Menu } from './menu';
+import { startSession } from './session-button';
 import { openRecap } from './session-list';
 import { StatusChoices, useStatusChange } from './status-menu';
 import { useUndo } from './undo';
@@ -18,6 +19,7 @@ export function useGameMenu() {
   const offerUndo = useUndo();
   const changeStatus = useStatusChange();
   const endSession = useEndSession();
+  const open = useOpenSessions();
   // Taking a game out and back again keeps its place in line.
   const queueNow = (useGames() ?? [])
     .filter(({ queuePosition }) => queuePosition !== null)
@@ -41,7 +43,9 @@ export function useGameMenu() {
       { label: 'Open', onPress: () => openGame(id) },
       { label: 'Last session', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
-      { label: 'End session', onPress: () => void endSession(id) },
+      open?.includes(id)
+        ? { label: 'End session', onPress: () => void endSession(id) }
+        : { label: 'Start session', onPress: () => startSession(id) },
       {
         label: archived ? 'Bring back' : 'Archive',
         onPress: () =>

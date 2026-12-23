@@ -63,7 +63,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),
     sessions: createSessionRepository(db, tools),
-    playTime: createPlayTimeRepository(db, tools),
+    playTime: createPlayTimeRepository(db, tools, entries),
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),
     inbox: createInboxRepository(db, tools, entries),

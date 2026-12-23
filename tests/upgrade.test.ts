@@ -1,4 +1,5 @@
 import { cropOf, photoIdOf } from '@/domain/picture';
+import { sittingPlays } from '@/domain/play-time';
 import { openJournal } from '@/storage/journal';
 import { latestSchemaVersion, migrations } from '@/storage/migrations';
 
@@ -81,3 +82,31 @@ it.each([
     await close();
   },
 );
+
+it('turns a timer that was on into an open session, short breaks included', async () => {
+  const ago = (hours: number) => `'${new Date(Date.now() - hours * 3_600_000).toISOString()}'`;
+  const old = openNodeDriver(path());
+  await old.exec(`
+    ${migrations.slice(0, 8).join('\n')}
+    INSERT INTO games (id, title, created_at, updated_at) VALUES ('g', 'Tidewatch', ${at}, ${at}), ('h', 'Hollow', ${at}, ${at});
+    INSERT INTO editions (id, game_id, created_at, updated_at) VALUES ('e', 'g', ${at}, ${at}), ('f', 'h', ${at}, ${at});
+    INSERT INTO library_entries (game_id, created_at, updated_at) VALUES ('g', ${at}, ${at}), ('h', ${at}, ${at});
+    INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)
+      VALUES ('p', 'g', 'e', ${at}, ${at}, ${at}), ('q', 'h', 'f', ${at}, ${at}, ${at});
+    INSERT INTO plays (id, game_id, playthrough_id, started_at, ended_at, created_at, updated_at) VALUES
+      ('old', 'g', 'p', ${ago(50)}, ${ago(49)}, ${at}, ${at}),
+      ('near', 'g', 'p', ${ago(3)}, ${ago(2)}, ${at}, ${at}),
+      ('on', 'g', 'p', ${ago(1)}, NULL, ${at}, ${at}),
+      ('done', 'h', 'q', ${ago(30)}, ${ago(29)}, ${at}, ${at});
+    PRAGMA user_version = 8;
+  `);
+  await old.close();
+
+  const { playTime, close } = await openJournal(openNodeDriver(path()), fakeTools());
+  const time = await playTime.find('g');
+  expect(sittingPlays(time).map(({ id }) => id)).toEqual(['near', 'on']);
+  expect(time.plays).toHaveLength(3);
+  expect((await playTime.find('h')).sitting).toBeNull();
+  expect(await playTime.openGames()).toEqual(['g']);
+  await close();
+});

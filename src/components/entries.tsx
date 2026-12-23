@@ -61,7 +61,7 @@ export function describeReached(before: Pick<Entry, 'reminders'>, after: Entry):
 }
 
 /** Everything that can be done to an entry without opening it. */
-function useEntryActions(all: Entry[]) {
+export function useEntryActions(all: Entry[]) {
   const { entries: journal } = useJournal();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);

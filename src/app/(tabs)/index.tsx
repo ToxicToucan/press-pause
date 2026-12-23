@@ -4,13 +4,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
-import { useEndSession } from '@/components/end-session';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
+import { SessionButton } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
@@ -24,6 +24,7 @@ import {
   useCollections,
   useGames,
   useInbox,
+  useOpenSessions,
   usePhotoRoom,
   usePinned,
   useRunningGame,
@@ -63,11 +64,11 @@ export default function HomeScreen() {
   const running = useRunningGame();
   const pinned = usePinned();
   const thoughts = useInbox();
-  const endSession = useEndSession();
+  const open = useOpenSessions();
   const collections = useCollections();
   const room = usePhotoRoom();
   const games = everyGame && filterGames(everyGame, 'all');
-  if (!games || running === undefined) return <Screen />;
+  if (!games || running === undefined || !open) return <Screen />;
 
   if (games.length === 0) {
     return (
@@ -84,11 +85,11 @@ export default function HomeScreen() {
     );
   }
 
-  // The game with the timer on comes first, then the ones being played, then the newest.
-  const isOn = ({ id }: { id: string }) => Number(id === running?.gameId);
-  const playing = filterGames(games, 'playing').sort(
-    (a, b) => isOn(b) - isOn(a) || b.updatedAt.localeCompare(a.updatedAt),
-  );
+  // The game with the timer on comes first, then open sessions, then the ones being played, then the newest.
+  const rank = ({ id }: { id: string }) => (id === running?.gameId ? 2 : Number(open.includes(id)));
+  const playing = games
+    .filter((game) => game.playState === 'playing' || rank(game) > 0)
+    .sort((a, b) => rank(b) - rank(a) || b.updatedAt.localeCompare(a.updatedAt));
   const queue = upNext(games);
   const newest = playing[0] ?? games[0];
   const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
@@ -144,8 +145,12 @@ export default function HomeScreen() {
             <LeftOff gameId={newest.id} />
             <View style={styles.actions}>
               <View style={styles.action}>
+                <SessionButton game={newest} />
+              </View>
+              <View style={styles.action}>
                 <Button
                   label="Last session"
+                  kind="quiet"
                   accessibilityLabel={`Last session of ${newest.title}`}
                   onPress={() => openRecap(newest.id)}
                 />
@@ -156,14 +161,6 @@ export default function HomeScreen() {
                   kind="quiet"
                   accessibilityLabel={`Write a note for ${newest.title}`}
                   onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
-                />
-              </View>
-              <View style={styles.action}>
-                <Button
-                  label="End session"
-                  kind="quiet"
-                  accessibilityLabel={`End the session of ${newest.title}`}
-                  onPress={() => void endSession(newest.id)}
                 />
               </View>
             </View>

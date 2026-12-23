@@ -3,7 +3,7 @@ import { parseSessionDetails, type Session, type SessionDetails } from '@/domain
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
-import { claimSitting } from './play-time';
+import { endSitting } from './play-time';
 
 type SessionRow = {
   id: string;
@@ -17,12 +17,15 @@ type SessionRow = {
   minutes: number | null;
   created_at: string;
   updated_at: string;
+  /** Ids with commas between them. */
+  goals: string | null;
 };
 
 const toSession = (row: SessionRow): Session => ({
   id: row.id,
   gameId: row.game_id,
   hidden: [],
+  goalIds: row.goals?.split(',') ?? [],
   place: row.place,
   doing: row.doing,
   nextStep: row.next_step,
@@ -36,7 +39,10 @@ const toSession = (row: SessionRow): Session => ({
 
 /** Only the current playthrough, like entries. */
 const selectSessions = `
-  SELECT sessions.* FROM sessions
+  SELECT sessions.*, (
+    SELECT group_concat(entry_id) FROM sitting_goals
+    JOIN sittings ON sittings.id = sitting_goals.sitting_id WHERE sittings.session_id = sessions.id
+  ) AS goals FROM sessions
   JOIN games ON games.id = sessions.game_id AND games.deleted_at IS NULL
   JOIN playthroughs ON playthroughs.id = sessions.playthrough_id AND playthroughs.is_current = 1
   WHERE sessions.deleted_at IS NULL`;
@@ -90,8 +96,8 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
     /** For a page that is about to save. Saving the same id twice keeps one session. */
     newId,
 
-    /** `timed` when it ends what the timer is counting, so that time moves to the stopping point. */
-    add(input: SessionDetails & { id: string; gameId: string; timed?: boolean }): Promise<Session> {
+    /** `ends` when it closes the open session, so that time moves to the stopping point. */
+    add(input: SessionDetails & { id: string; gameId: string; ends?: boolean }): Promise<Session> {
       return db.transaction(async (sql) => {
         const details = parseSessionDetails(input);
         const playthrough = await ensurePlaythrough(sql, input.gameId, tools);
@@ -114,7 +120,8 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
-        if (input.timed) await claimSitting(sql, { ...input, minutes: details.minutes }, now());
+        if (input.ends)
+          await endSitting(sql, input.gameId, now(), { id: input.id, minutes: details.minutes });
         return mustRead(sql, input.id);
       });
     },

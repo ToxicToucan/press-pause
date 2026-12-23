@@ -18,6 +18,8 @@ export type Session = SessionDetails & {
   gameId: string;
   /** Parts the player hid, which the rest leaves out. */
   hidden: string[];
+  /** The to-dos that were its goals. */
+  goalIds: string[];
   createdAt: string;
   updatedAt: string;
 };

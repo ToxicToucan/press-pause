@@ -115,7 +115,7 @@ it('keeps the hours right when a deleted stopping point is erased', async () => 
     notes: null,
     playedAt: '2026-01-01T12:30:00.000Z',
     minutes: 45,
-    timed: true,
+    ends: true,
   });
   await journal.sessions.remove(id);
   const without = (await journal.games.find(gameId))!.playMinutes;

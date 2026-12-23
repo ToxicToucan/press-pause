@@ -12,10 +12,12 @@ export function CheckBox({ checked }: { checked: boolean }) {
 /** A line in a list where any number can be picked. */
 export function CheckRow({
   label,
+  about,
   checked,
   onPress,
 }: {
   label: string;
+  about?: string;
   checked: boolean;
   onPress: () => void;
 }) {
@@ -23,13 +25,16 @@ export function CheckRow({
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel={label}
+      accessibilityLabel={about ? `${label}, ${about}` : label}
       accessibilityState={{ checked }}
       aria-checked={checked}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <CheckBox checked={checked} />
-      <AppText style={styles.label}>{label}</AppText>
+      <View style={styles.label}>
+        <AppText>{label}</AppText>
+        {about && <AppText variant="small">{about}</AppText>}
+      </View>
     </Pressable>
   );
 }

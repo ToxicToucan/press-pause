@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
+import type { Entry } from '@/domain/entry';
 import { describePlayTime, type Session } from '@/domain/session';
-import { useSessions } from '@/state/journal-provider';
+import { useEntries, useSessions } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
@@ -22,15 +23,17 @@ const shownAtFirst = 3;
 export function SessionList({ gameId }: { gameId: string }) {
   const styles = useStyles(makeStyles);
   const sessions = useSessions(gameId);
+  const entries = useEntries(gameId);
   const [showAll, setShowAll] = useState(false);
   if (!sessions?.length) return null;
 
+  const goalsOf = ({ goalIds }: Session) => entries?.filter(({ id }) => goalIds.includes(id)) ?? [];
   const shown = showAll ? sessions : sessions.slice(0, shownAtFirst);
   return (
     <Panel label="Where I left off" note={String(sessions.length)}>
       <View>
         {shown.map((session, index) => (
-          <SessionRow key={session.id} session={session} first={index === 0} />
+          <SessionRow key={session.id} session={session} goals={goalsOf(session)} first={index === 0} />
         ))}
         {shown.length < sessions.length && (
           <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} style={styles.fold}>
@@ -42,7 +45,9 @@ export function SessionList({ gameId }: { gameId: string }) {
   );
 }
 
-function SessionRow({ session, first }: { session: Session; first: boolean }) {
+type RowProps = { session: Session; goals: Entry[]; first: boolean };
+
+function SessionRow({ session, goals, first }: RowProps) {
   const styles = useStyles(makeStyles);
   const about = [describeDay(session.playedAt), session.minutes && describePlayTime(session.minutes)]
     .filter(Boolean)
@@ -54,11 +59,12 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
     session.accomplished,
     session.notes,
   ].filter((text): text is string => Boolean(text));
+  const goalLines = goals.map(({ text, doneAt }) => `Goal${doneAt ? ', done' : ''}: ${text}`);
   const title = main ?? (session.hidden.length > 0 ? 'Hidden stopping point' : 'Played, no note');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${about}. ${[title, ...rest].join('. ')}`}
+      accessibilityLabel={`${about}. ${[title, ...rest, ...goalLines].join('. ')}`}
       accessibilityHint="Opens it to edit"
       onPress={() => writeStop(session.gameId, session.id)}
       style={({ pressed }) => [styles.row, first && styles.first, pressed && styles.pressed]}>
@@ -68,6 +74,7 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
           {rest.join('\n')}
         </AppText>
       )}
+      {goalLines.length > 0 && <AppText variant="small">{goalLines.join('\n')}</AppText>}
       <AppText variant="small">{about}</AppText>
     </Pressable>
   );

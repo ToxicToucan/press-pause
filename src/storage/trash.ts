@@ -121,6 +121,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await forget(kind, '?');
       // Its hours went when it was deleted. Without this they would count again.
       await run('DELETE FROM plays WHERE session_id = ?');
+      await run('UPDATE sittings SET session_id = NULL WHERE session_id = ?');
     }
     if (kind === 'entry' || kind === 'person' || kind === 'place') {
       for (const about of ['photo', 'link'] as const) {
@@ -137,6 +138,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('UPDATE entries SET source_id = NULL WHERE source_id = ?');
       await run('DELETE FROM entry_people WHERE entry_id = ?');
       await run('DELETE FROM entry_places WHERE entry_id = ?');
+      await run('DELETE FROM sitting_goals WHERE entry_id = ?');
       await run('DELETE FROM entry_discoveries WHERE ? IN (entry_id, discovery_id)');
       // The inbox keeps the same words it was made from.
       await run('DELETE FROM thoughts WHERE entry_id = ?');
@@ -173,7 +175,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('UPDATE entries SET source_id = NULL, parent_id = NULL WHERE game_id = ?');
       await run('UPDATE places SET parent_id = NULL WHERE game_id = ?');
       await run(`DELETE FROM reminders WHERE entry_id IN (${entries})`);
-      for (const table of ['entry_people', 'entry_places', 'entry_discoveries']) {
+      for (const table of ['entry_people', 'entry_places', 'entry_discoveries', 'sitting_goals']) {
         await run(`DELETE FROM ${table} WHERE entry_id IN (${entries})`);
       }
       await run(`DELETE FROM thoughts WHERE entry_id IN (${entries})`);
@@ -183,6 +185,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'links',
         'photos',
         'plays',
+        'sittings',
         'sessions',
         'entries',
         'people',

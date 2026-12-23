@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -31,7 +31,7 @@ export type SessionDraft = Omit<SessionDetails, 'minutes'> & {
 };
 
 export function toDraft(session: Session): SessionDraft {
-  const { id, minutes, ...details } = session;
+  const { id, minutes, goalIds: _, ...details } = session;
   return {
     ...details,
     id,
@@ -49,7 +49,9 @@ type Props = {
   onCancel: () => void;
   onSave: (id: string, details: SessionDetails) => Promise<void>;
   /** Set after End session, when the time is worth keeping without a note. */
-  onSkip?: () => void;
+  onSkip?: () => Promise<void>;
+  /** What the player set out to do, to tick off. */
+  goals?: ReactNode;
   onDelete?: () => Promise<void>;
 };
 
@@ -69,6 +71,7 @@ export function SessionForm({
   onCancel,
   onSave,
   onSkip,
+  goals,
   onDelete,
   ...props
 }: Props) {
@@ -106,6 +109,7 @@ export function SessionForm({
 
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
+      {goals}
       <Panel main label={onSkip ? 'Session ended' : 'Where I left off'}>
         {onSkip && (
           <AppText>
@@ -131,7 +135,12 @@ export function SessionForm({
           onPress={save}
         />
         {onSkip && isBlankSession(draft) && (
-          <Button label="Skip the note" kind="quiet" disabled={saving} onPress={hasTime ? save : onSkip} />
+          <Button
+            label="Skip the note"
+            kind="quiet"
+            disabled={saving}
+            onPress={hasTime ? save : () => run(onSkip)}
+          />
         )}
         <AppText variant="small">Fill in as much or as little as you like.</AppText>
       </Panel>

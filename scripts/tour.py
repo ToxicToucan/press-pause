@@ -286,15 +286,31 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
-def ending_a_session():
-    link("game/id-1", "Start the timer")
-    tap("Start the timer")
-    tap("End session")
+def a_whole_session():
+    # The timer check left one open.
+    link("game/id-1", "End the session of")
+    tap("End the session of")
     expect("Skip the note")
+    tap("Skip the note")
+    expect("Start a session of")
+    tap("Start a session of")
+    expect("Start playing")
+    shot("21-start-session")
+    tap("New goal")
+    ui("text", "Talk to the ferryman")
+    shot("21-goal")
+    tap("Start playing")
+    expect("Pause the timer")
+    tap("End the session of")
+    expect("Skip the note")
+    tap("Talk to the ferryman")
     shot("21-end-session")
     tap("Skip the note")
     expect("Start the timer")
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
+    assert not journal("SELECT * FROM sittings WHERE ended_at IS NULL"), "the session is still open"
+    goal = journal("SELECT done_at FROM entries WHERE text = 'Talk to the ferryman'")
+    assert goal and goal[0]["done_at"], "the goal was not saved and ticked"
 
 
 def reminder():
@@ -384,7 +400,7 @@ check("Pasting", pasting)
 check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
-check("Ending a session", ending_a_session)
+check("A whole session", a_whole_session)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
