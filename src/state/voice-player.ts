@@ -1,15 +1,14 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
-import { useSyncExternalStore } from 'react';
 
 import { canReadAloud } from '@/domain/read-aloud';
-import { downloadedVoice, type PackId } from '@/domain/voice-packs';
+import { downloadedVoice } from '@/domain/voice-packs';
 
 import { makeSound, restVoice } from './voice-engine';
 import { voiceFile } from './voice-files';
 
 type Events = { onStart?: () => void; onDone?: () => void; onError?: () => void };
-type Sound = { file: File; plays: number };
+type Sound = { file: File };
 
 /** Changes whenever the talking stops, so work for old lines is dropped. */
 let round = 0;
@@ -17,17 +16,6 @@ let made = 0;
 let playing: { player: AudioPlayer; file: File } | null = null;
 /** The next line is made while this one plays, so there is no gap between them. */
 let ahead: { key: string; sound: Promise<Sound | null> } | null = null;
-
-/** How long the last line took on this phone, in seconds, and how long it plays. */
-export type Pace = { packId: PackId; took: number; plays: number };
-let lastPace: Pace | null = null;
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
-/** Null until a downloaded voice has said something since the app opened. */
-export const usePace = () => useSyncExternalStore(subscribe, () => lastPace);
 
 const drop = (file: File) => {
   try {
@@ -45,13 +33,16 @@ function dropAhead() {
   ahead = null;
 }
 
-function silence() {
-  const old = playing;
-  playing = null;
+function end(old: typeof playing) {
   if (!old) return;
   old.player.pause();
   old.player.remove();
   drop(old.file);
+}
+
+function silence() {
+  end(playing);
+  playing = null;
 }
 
 export function stopDownloadedVoice(): void {
@@ -89,7 +80,7 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
       const file = new File(Paths.cache, `line-${++made}.wav`);
       if (file.exists) file.delete();
       await file.write(sound.wav);
-      return { file, plays: sound.seconds };
+      return { file };
     });
   };
   const keyOf = (text: string) => `${voiceId} ${rate} ${text}`;
@@ -97,9 +88,7 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
   return {
     canSay: canReadAloud,
     say: (text, { onStart, onDone, onError }, next) => {
-      silence();
       const mine = round;
-      const begun = Date.now();
       const early = ahead?.key === keyOf(text) ? ahead.sound : null;
       if (early) ahead = null;
       else dropAhead();
@@ -107,20 +96,24 @@ export function downloadedSpeaker(voiceId: string | null, rate: number): Downloa
         .then(async (sound) => {
           if (!sound) return;
           if (mine !== round) return drop(sound.file);
-          if (!early) {
-            lastPace = { packId, took: (Date.now() - begun) / 1000, plays: sound.plays };
-            listeners.forEach((listener) => listener());
-          }
-          await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'doNotMix' });
+          await setAudioModeAsync({
+            playsInSilentMode: true,
+            shouldPlayInBackground: true,
+            interruptionMode: 'doNotMix',
+          });
           if (mine !== round) return drop(sound.file);
-          const player = createAudioPlayer({ uri: sound.file.uri });
+          // The last line goes only once this one plays. With none left, iOS would end the sound, also for a locked phone.
+          const before = playing;
+          const player = createAudioPlayer({ uri: sound.file.uri }, { keepAudioSessionActive: true });
           playing = { player, file: sound.file };
+          let done = false;
           player.addListener('playbackStatusUpdate', ({ didJustFinish }) => {
-            if (!didJustFinish || playing?.player !== player) return;
-            silence();
+            if (!didJustFinish || done || playing?.player !== player) return;
+            done = true;
             onDone?.();
           });
           player.play();
+          end(before);
           onStart?.();
           if (next && canReadAloud(next)) {
             const waiting = make(next);

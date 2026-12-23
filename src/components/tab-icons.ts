@@ -7,6 +7,8 @@ export type TabIcon = TabId | 'manage' | 'home' | 'library' | 'more' | 'back';
 export const tabIcons: Record<TabIcon, string> = {
   journal:
     'M1 0h9v1h-9zM0 1h2v1h-2zM10 1h1v1h-1zM0 2h2v1h-2zM3 2h5v1h-5zM10 2h1v1h-1zM0 3h2v1h-2zM10 3h1v1h-1zM0 4h2v1h-2zM3 4h5v1h-5zM10 4h1v1h-1zM0 5h2v1h-2zM10 5h1v1h-1zM0 6h2v1h-2zM3 6h3v1h-3zM10 6h1v1h-1zM0 7h2v1h-2zM10 7h1v1h-1zM0 8h2v1h-2zM10 8h1v1h-1zM1 9h9v1h-9z',
+  notes:
+    'M1 0h6v1h-6zM1 1h1v1h-1zM6 1h2v1h-2zM1 2h1v1h-1zM6 2h3v1h-3zM1 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM3 4h4v1h-4zM8 4h1v1h-1zM1 5h1v1h-1zM8 5h1v1h-1zM1 6h1v1h-1zM3 6h4v1h-4zM8 6h1v1h-1zM1 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM3 8h2v1h-2zM8 8h1v1h-1zM1 9h8v1h-8z',
   misc: 'M1 1h4v1h-4zM6 1h4v1h-4zM1 2h4v1h-4zM6 2h4v1h-4zM1 3h4v1h-4zM6 3h4v1h-4zM1 4h4v1h-4zM6 4h4v1h-4zM1 6h4v1h-4zM6 6h4v1h-4zM1 7h4v1h-4zM6 7h4v1h-4zM1 8h4v1h-4zM6 8h4v1h-4zM1 9h4v1h-4zM6 9h4v1h-4z',
   mystery:
     'M2 0h7v1h-7zM1 1h3v1h-3zM7 1h3v1h-3zM1 2h2v1h-2zM8 2h2v1h-2zM7 3h3v1h-3zM5 4h4v1h-4zM4 5h3v1h-3zM4 6h2v1h-2zM4 8h2v1h-2zM4 9h2v1h-2z',

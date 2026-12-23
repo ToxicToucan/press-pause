@@ -2,7 +2,7 @@ import { createContext, use, useLayoutEffect, useRef, useState, type PropsWithCh
 import { StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme';
-import { clockHeight, useLayout, useScreenInsets } from '@/theme/layout';
+import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { ActionBox, useTabLine } from './tab-box';
 
@@ -26,6 +26,7 @@ export function StripBackPage({ children }: PropsWithChildren) {
   const [back, setBack] = useState<{ press: () => void } | null>(null);
   const [set] = useState<SetBack>(() => (press: (() => void) | null) => setBack(press && { press }));
   const { rail, inClockStrip } = useLayout();
+  const top = useClockHeight();
   const insets = useScreenInsets();
   const line = useTabLine(rail === 'left' ? 'right' : 'left');
   const side = rail ?? 'right';
@@ -34,7 +35,7 @@ export function StripBackPage({ children }: PropsWithChildren) {
       <View style={styles.fill}>
         {children}
         {inClockStrip && back && (
-          <View style={[styles.column, { [side]: 0, width: insets[side] }]}>
+          <View style={[styles.column, { top, [side]: 0, width: insets[side] }]}>
             <View style={[line, styles.fill]} />
             <StripBack onPress={back.press} />
           </View>
@@ -61,5 +62,5 @@ export function useStripBack(onPress: () => void) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { position: 'absolute', top: clockHeight, bottom: 0 },
+  column: { position: 'absolute', bottom: 0 },
 });

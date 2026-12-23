@@ -246,6 +246,15 @@ const savedGamePicture = async (journal: Journal): Promise<GamePicture> => {
   return saved !== null && saved in gamePictures ? (saved as GamePicture) : 'banner';
 };
 
+/** The tab a game's page starts on. */
+export const gameStarts = { journal: 'Journal', notes: 'Notes' } as const;
+export type GameStart = keyof typeof gameStarts;
+
+const savedGameStart = async (journal: Journal): Promise<GameStart> =>
+  (await journal.settings.get('gameOpens')) === 'notes' ? 'notes' : 'journal';
+
+export const useGameStart = () => useJournalQuery(savedGameStart);
+
 export const useGamePicture = () => useJournalQuery(savedGamePicture);
 
 const savedPageColors = async (journal: Journal): Promise<PageColors> =>

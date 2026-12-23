@@ -5,6 +5,8 @@ import type { Genre } from './game';
 /** The tabs on a game's page, in the owner's order. The ones named like a find group hold those finds. */
 export const tabs = {
   journal: 'Journal',
+  /** One page to write on, with nothing to fill in. */
+  notes: 'Notes',
   /** Discoveries filed nowhere yet. */
   misc: 'Misc',
   mystery: 'Mysteries',
@@ -67,6 +69,7 @@ export function countTabs(entries: Entry[], places: number, people: number): Tab
     ).length;
   return {
     journal: entries.length,
+    notes: 0,
     misc: finds(null),
     place: places,
     person: people,
@@ -77,9 +80,13 @@ export function countTabs(entries: Entry[], places: number, people: number): Tab
   };
 }
 
-/** The player's choice first, then anything with something in it, then what the genre starts with. */
+/**
+ * The player's choice first, then anything with something in it, then what the genre starts with.
+ * The notes page is on until it is turned off.
+ */
 export function isTabOn(id: TabId, genre: Genre | null, choices: TabChoices, counts: TabCounts): boolean {
   if (id === 'journal') return true;
+  if (id === 'notes') return choices.notes ?? true;
   const starting = (genre && byGenre[genre]) ?? usual;
   return choices[id] ?? (counts[id] > 0 || starting.includes(id));
 }

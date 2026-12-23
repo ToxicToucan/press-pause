@@ -94,9 +94,7 @@ it('leaves other alphabets to the phone, and copes with symbols', () => {
 it('counts', () => {
   expect(numberWords(0)).toBe('zero');
   expect(numberWords(1_000_001)).toBe('one million one');
-  expect(numberWords(999_999)).toBe(
-    'nine hundred ninety nine thousand nine hundred ninety nine',
-  );
+  expect(numberWords(999_999)).toBe('nine hundred ninety nine thousand nine hundred ninety nine');
 });
 
 it('knows every sound the dictionary has, for both voices', () => {
@@ -120,9 +118,7 @@ it('breaks a long note into parts without losing anything', () => {
   const all = toVoiceNumbers(sounds.slice(0, 10), 'kitten')[0];
   expect(parts[0].slice(0, all.length)).toEqual(all);
   const without = (list: number[][]) => list.flat().filter((number) => number !== space).length;
-  const oneByOne = sounds.map((sound) =>
-    'mark' in sound ? 1 : writeWord(sound.phones, 'kitten').length,
-  );
+  const oneByOne = sounds.map((sound) => ('mark' in sound ? 1 : writeWord(sound.phones, 'kitten').length));
   expect(without(parts)).toBe(oneByOne.reduce((sum, length) => sum + length, 0));
 });
 

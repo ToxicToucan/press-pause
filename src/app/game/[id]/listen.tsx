@@ -23,6 +23,7 @@ import {
   useSessions,
   useVoiceChoice,
 } from '@/state/journal-provider';
+import { listenControls } from '@/state/lock-screen';
 import { useNarrator } from '@/state/narrator';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -109,6 +110,27 @@ export default function ListenScreen() {
               <Button label="Stop" kind="outline" onPress={narrator.stop} />
             </View>
           )}
+          {isOn && (
+            <View style={styles.button}>
+              <Button
+                label="Previous"
+                accessibilityLabel="Previous line"
+                kind="quiet"
+                onPress={narrator.previous}
+              />
+            </View>
+          )}
+          {isOn && (
+            <View style={styles.button}>
+              <Button
+                label="Next"
+                accessibilityLabel="Next line"
+                kind="quiet"
+                disabled={!narrator.next}
+                onPress={() => narrator.next?.()}
+              />
+            </View>
+          )}
         </View>
       )}
       {isPreparing && (
@@ -161,8 +183,11 @@ export default function ListenScreen() {
         }}
       />
       <AppText variant="small">
-        Your phone reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts are
-        left out. No sound? Check that silent mode is off. It pauses when you leave the app.
+        Your phone reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts are left
+        out.{' '}
+        {listenControls
+          ? 'It goes on while the phone is locked, where the controls only say “Recap”. A call or taking off headphones pauses it.'
+          : 'It pauses when you leave the app.'}
       </AppText>
     </Screen>
   );

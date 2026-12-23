@@ -441,6 +441,43 @@ def own_tab():
     assert saved and saved[0]["name"] == "Recipes", "the tab was not saved"
 
 
+def notes_page():
+    link("game/id-1?tab=notes", "Saved as you type.")
+    tap("Notes")
+    ui("tap", 190, 440)
+    time.sleep(1)
+    write("Bring the lamp")
+    shot("21-notes-typing")
+    # No Save button, and the app is closed right after the last letter.
+    saved = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    assert saved and "lamp" in (saved[0]["notes"] or ""), f"the notes were not saved: {saved}"
+    simctl("terminate", bundle)
+    launch()
+    link("game/id-1?tab=notes", "Saved as you type.")
+    shot("21-notes")
+    link("", "Now playing")
+
+
+def live_activity():
+    """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
+    link("game/id-1", "Journal")
+    before = expect("Journal")["y"]
+    simctl("launch", "com.apple.mobiletimer")
+    time.sleep(4)
+    if find("Continue"):
+        tap("Continue")
+    tap("Timers")
+    shot("28-clock-app")
+    tap("Start")
+    time.sleep(2)
+    link("game/id-1", "Journal")
+    time.sleep(2)
+    after = expect("Journal")["y"]
+    shot("28-live-activity")
+    print(f"the first tab went from {before} to {after}")
+    assert after > before + 40, "the tabs stayed under the clock"
+
+
 def moving_the_banner():
     # The photo check gave this game a photo.
     link("game/id-1", "Banner picture")
@@ -625,6 +662,7 @@ check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Own tab", own_tab)
+check("Notes page", notes_page)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
@@ -634,6 +672,7 @@ check("Lists", lists)
 check("Long press", long_press)
 check("Page arrangement", page_arrangement)
 check("Large text and light mode", large_text_and_light)
+check("Live activity", live_activity)
 
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")

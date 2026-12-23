@@ -30,7 +30,7 @@ export function Screen({
   /** What comes before the tabs. */
   top?: ReactNode;
   /** A row that stays below the clock once the page scrolls past it. */
-  tabs?: ReactNode;
+  tabs?: (pinned: boolean) => ReactNode;
   scroller?: Ref<ScrollViewInstance>;
   /** Keeps the page still while something on it is dragged. */
   locked?: boolean;
@@ -80,7 +80,7 @@ export function Screen({
               // The pinned copy speaks for it.
               accessibilityElementsHidden={pinned}
               aria-hidden={pinned}>
-              {tabs}
+              {tabs(false)}
             </View>
           )}
           {children}
@@ -93,7 +93,7 @@ export function Screen({
     <View style={styles.fill}>
       {backdrop}
       {page}
-      {pinned && (
+      {pinned && tabs && (
         <View
           style={[
             styles.pinned,
@@ -103,7 +103,7 @@ export function Screen({
               paddingRight: space.lg + insets.right,
             },
           ]}>
-          {tabs}
+          {tabs(true)}
         </View>
       )}
     </View>
