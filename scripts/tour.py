@@ -974,6 +974,14 @@ def shared_with_the_widget():
     raise AssertionError("the app shared nothing with its widget")
 
 
+def print_island_log():
+    """What iOS says about the timer, for when it doesn't show."""
+    rule = 'process == "SpringBoard" AND eventMessage CONTAINS "gamejournal" AND eventMessage CONTAINS[c] "activit"'
+    said = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", rule, timeout=120)
+    for line in said.splitlines()[-40:]:
+        print("  ", line[:300])
+
+
 def outside_the_app():
     """The timer in the Island and on the Lock Screen, and the widget."""
     link("game/id-1", "Start a session of")
@@ -996,7 +1004,20 @@ def outside_the_app():
     shot("40-lock-screen")
     for name, _ in elements():
         assert "Lantern" not in name, "the Lock Screen names the game"
+    # iOS asks about a new app's timer under the timer. The question may not be listed: this is where it sits.
+    allow = find("Allow")
+    ui("tap", *(middle(allow) if allow else (280, 572)))
+    time.sleep(2)
+    shot("40-lock-screen-allowed")
     ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
+    time.sleep(6)
+    shot("40-island-allowed")
+    # Holding the Island opens it.
+    hold(417, 90)
+    time.sleep(1)
+    shot("40-island-open")
+    ui("tap", 100, 400)
+    print_island_log()
     link("game/id-1", "Pause the session of")
     tap("Pause the session of")
     time.sleep(2)
@@ -1023,10 +1044,6 @@ def add_the_widget():
     tap("Add Widget")
     time.sleep(3)
     shot("42-gallery")
-    tap("Search Widgets")
-    write("Press Pause")
-    time.sleep(2)
-    shot("42-found")
     tap("Press Pause")
     time.sleep(3)
     shot("42-small")
