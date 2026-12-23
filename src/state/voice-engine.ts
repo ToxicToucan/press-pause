@@ -109,7 +109,19 @@ async function load(path: string): Promise<Ort.InferenceSession> {
 /** Gives the memory back. The next sentence loads the voice again. */
 export const restVoice = () => (loaded ? inTurn(unload) : Promise.resolve());
 
-export type Line = { packId: PackId; path: string; speaker: SpeakerId; speed: number; text: string };
+export type Line = {
+  packId: PackId;
+  path: string;
+  speaker: SpeakerId;
+  speed: number;
+  text: string;
+};
+
+/** Says which part went wrong. ONNX Runtime fails with plain text instead of an Error. */
+const during = <T>(part: string, work: Promise<T>): Promise<T> =>
+  work.catch((error: unknown) => {
+    throw new Error(`${part}: ${error instanceof Error ? error.message : String(error)}`);
+  });
 
 /** The sound file for one line, or null when nobody waits for it any more. */
 export const makeSound = (line: Line, isWanted: () => boolean) =>
@@ -117,9 +129,9 @@ export const makeSound = (line: Line, isWanted: () => boolean) =>
     if (!isWanted()) return null;
     const { style: writing } = voicePacks[line.packId];
     const [words, style, session] = await Promise.all([
-      loadDictionary(),
-      loadStyle(line.speaker),
-      load(line.path),
+      during('Opening the word list', loadDictionary()),
+      during('Opening the speaker', loadStyle(line.speaker)),
+      during('Opening the voice', load(line.path)),
     ]);
     const [idsName, styleName, speedName] = session.inputNames;
     const { Tensor } = runtime!;
@@ -128,11 +140,14 @@ export const makeSound = (line: Line, isWanted: () => boolean) =>
       if (!isWanted()) return null;
       const ids = [0, ...numbers, ...(writing === 'kitten' ? [10, 0] : [0])];
       const row = Math.min(numbers.length, style.length / styleSize - 1) * styleSize;
-      const answer = await session.run({
-        [idsName]: new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
-        [styleName]: new Tensor('float32', style.slice(row, row + styleSize), [1, styleSize]),
-        [speedName]: new Tensor('float32', Float32Array.of(line.speed), [1]),
-      });
+      const answer = await during(
+        'Talking',
+        session.run({
+          [idsName]: new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
+          [styleName]: new Tensor('float32', style.slice(row, row + styleSize), [1, styleSize]),
+          [speedName]: new Tensor('float32', Float32Array.of(line.speed), [1]),
+        }),
+      );
       parts.push(answer[session.outputNames[0]].data as Float32Array);
     }
     if (parts.length === 0) throw new Error('There was nothing to say.');

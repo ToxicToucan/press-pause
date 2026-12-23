@@ -2,9 +2,13 @@ name: Simulator tour
 
 # Taps through the app on an iPhone Duo simulator and checks what it saved.
 # Run it by hand, or add the "simulator-tour" label to a pull request.
-# The "voice-tour" label only tries the downloaded voices.
+# The "voice-tour" label only tries the downloaded voices, on an iPhone 17.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Names of checks from tour.py, with commas between. Empty runs them all.
+        default: ''
   pull_request:
     types: [labeled]
 
@@ -65,7 +69,8 @@ jobs:
         run: TOUR_JOURNAL="$RUNNER_TEMP/journal.db" npx jest --testMatch '<rootDir>/scripts/tour-journal.ts'
       - name: Tap through the app
         env:
-          TOUR_ONLY: ${{ github.event.label.name == 'voice-tour' && 'Home,Better voices,Listen' || '' }}
+          TOUR_ONLY: ${{ inputs.only || (github.event.label.name == 'voice-tour' && 'Home,Better voices,Listen') || '' }}
+          TOUR_DEVICE: ${{ github.event.label.name == 'voice-tour' && 'iPhone 17' || '' }}
         run: python3 -u scripts/tour.py simulator-app/*.app "$RUNNER_TEMP/journal.db"
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens

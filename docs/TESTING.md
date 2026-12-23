@@ -108,6 +108,10 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
 7. Do 4 again with a downloaded voice. Note whether there are gaps between lines, or whether it stops after a while.
+8. In More, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
+9. In More, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
+10. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
+11. In More, open Privacy and Credits. Tap a name in Credits: its license opens under it.
 
 ### Build 30, changes after build 27
 

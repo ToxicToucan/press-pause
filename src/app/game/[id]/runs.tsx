@@ -20,8 +20,9 @@ import { runTitle, type Run } from '@/domain/playthrough';
 import { describePlayTime } from '@/domain/session';
 import { useGame, useJournal, useRuns } from '@/state/journal-provider';
 
-const describe = ({ playState, playMinutes, startedAt }: Run) =>
+const describe = ({ isCurrent, playState, playMinutes, startedAt }: Run) =>
   [
+    isCurrent && 'Open now',
     playStates[playState],
     playMinutes > 0 && describePlayTime(playMinutes),
     `since ${formatDate(today(new Date(startedAt)))}`,
@@ -73,7 +74,6 @@ export default function RunsScreen() {
             key={run.id}
             label={runTitle(run, runs)}
             about={describe(run)}
-            value={run.isCurrent ? 'Open now' : undefined}
             picture={<StatusTag state={run.playState} />}
             onPress={() => setAsked(run.id)}
           />
