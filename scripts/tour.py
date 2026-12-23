@@ -109,7 +109,7 @@ def tap(label, seconds=6):
     expect(label, seconds)
     for _ in range(24):
         x, y = middle(find(label) or expect(label))
-        if 50 < y < 645:
+        if 40 < y < 645:
             ui("tap", x, y)
             time.sleep(1.2)
             return
