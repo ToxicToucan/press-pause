@@ -18,7 +18,6 @@ import { useCropMoves } from './crop-box';
 import { coverFor } from './cover-art';
 import { CroppedPhoto } from './cropped-photo';
 import { StatusBadge } from './status-menu';
-import { Timer } from './timer';
 import { useUndo } from './undo';
 
 /** The height of the clock when the banner runs under it, or 0 when it is somewhere else. */
@@ -35,7 +34,7 @@ type BannerProps = {
   onMoving: (isMoving: boolean) => void;
 };
 
-/** The game's picture across the top, with the way back, the status and the timer in front. Hold it to change it. */
+/** The game's picture across the top, with the way back and the status in front. Hold it to change it. */
 export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
   const { games } = useJournal();
   const offerUndo = useUndo();
@@ -109,13 +108,10 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
             </View>
           </>
         ) : (
-          <>
-            <View pointerEvents="box-none" style={styles.top}>
-              <BackPlate onPress={onBack} />
-              <StatusBadge game={game} />
-            </View>
-            <TimerPlate gameId={id} />
-          </>
+          <View pointerEvents="box-none" style={styles.top}>
+            <BackPlate onPress={onBack} />
+            <StatusBadge game={game} />
+          </View>
         )}
       </View>
       {menuIsOpen && (
@@ -145,17 +141,6 @@ export function BackPlate({ onPress }: { onPress: () => void }) {
     <View style={[styles.plate, styles.back]}>
       <BackLink onPress={onPress} tone={bevel ? 'onSurfaceRaised' : 'link'} />
     </View>
-  );
-}
-
-export function TimerPlate({ gameId }: { gameId: string }) {
-  const styles = useStyles(makeStyles);
-  return (
-    <InsideWindow value={true}>
-      <View style={styles.timer}>
-        <Timer gameId={gameId} />
-      </View>
-    </InsideWindow>
   );
 }
 
@@ -230,5 +215,4 @@ const makeStyles = (theme: Theme) =>
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     hint: { alignSelf: 'center', paddingHorizontal: space.md, paddingVertical: space.xs },
     choices: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },
-    timer: { alignSelf: 'flex-end', maxWidth: '100%' },
   });

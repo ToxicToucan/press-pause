@@ -669,6 +669,17 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         return (await withoutHidden(sql, entries)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       }),
 
+    /** Keeps it at the top of its lists and on Home, or lets it go back to its place. */
+    setPinned: (id: string, pinned: boolean): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE entries SET pinned = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          Number(pinned),
+          now().toISOString(),
+          id,
+        ),
+      ),
+
     remove: (id: string) => setDeleted(id, true),
     restore: (id: string) => setDeleted(id, false),
   };

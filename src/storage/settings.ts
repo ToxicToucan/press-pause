@@ -8,6 +8,8 @@ type SettingKey =
   | 'gameSections'
   | 'coverGlow'
   | 'recapOpen'
+  | 'homeBoxes'
+  | 'closedBoxes'
   | 'easyText'
   | 'sampleGame';
 

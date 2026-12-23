@@ -16,7 +16,7 @@ import { sessionBarHeight, useUndo } from './undo';
 /** Says that a session is on, on pages without its clock. Tap it to go to the game. */
 function SessionBar({ gameId, title }: { gameId: string; title: string }) {
   const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, status } = useTheme();
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const offer = useUndo();
@@ -46,7 +46,12 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
     <View
       style={[
         styles.bar,
-        { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right },
+        {
+          borderColor: status.playing.fill,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
       ]}>
       <Pressable
         accessibilityRole="button"
@@ -54,7 +59,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
         accessibilityHint="Opens the game"
         onPress={open}
         style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-        <SessionLight isLit={isLit} color={colors.accent} />
+        <SessionLight isLit={isLit} color={status.playing.fill} />
         <AppText variant="small" tone="text" numberOfLines={1} style={styles.title}>
           {title}
         </AppText>
@@ -100,7 +105,6 @@ const makeStyles = ({ colors }: Theme) =>
     bar: {
       flexDirection: 'row',
       borderTopWidth: borderWidth,
-      borderColor: colors.accent,
       backgroundColor: colors.surface,
     },
     open: {

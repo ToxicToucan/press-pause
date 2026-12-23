@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
+import { Box } from '@/components/box';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
@@ -12,7 +13,7 @@ import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
 import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
-import { BackPlate, GameBanner, TimerPlate, useBannerClock } from '@/components/game-banner';
+import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
@@ -28,9 +29,11 @@ import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
+import { Timer } from '@/components/timer';
 import { useUndo } from '@/components/undo';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
+  useClosedBoxes,
   useCollections,
   useCopies,
   useGame,
@@ -40,7 +43,8 @@ import {
 } from '@/state/journal-provider';
 import { shareFile } from '@/state/backup-files';
 import { wholeGame } from '@/domain/photo';
-import { sections, toSections, type SectionId } from '@/domain/sections';
+import { moveBox, movesFor, setShown } from '@/domain/boxes';
+import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/sections';
 import { isTab } from '@/domain/tabs';
 import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
@@ -66,7 +70,7 @@ export default function GameScreen() {
   const copies = useCopies(id);
   const game = useGame(id);
   const offerUndo = useUndo();
-  const { twoPane, inClockStrip } = useLayout();
+  const { inClockStrip } = useLayout();
   const shownTabs = useGameTabs(game);
   // Coming back to a game opens its journal, unless a link asked for something else.
   const [picked, setPicked] = useState(wanted ?? 'journal');
@@ -88,11 +92,12 @@ export default function GameScreen() {
   const picture = useGamePicture();
   const [pastBanner, setPastBanner] = useState(false);
   const shared = useSections();
+  const closed = useClosedBoxes();
   const [showHidden, setShowHidden] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
 
-  if (game === undefined || !picture || !shared || (game && !shownTabs)) return <Screen />;
+  if (game === undefined || !picture || !shared || !closed || (game && !shownTabs)) return <Screen />;
   if (game === null || !shownTabs) {
     return (
       <Screen>
@@ -139,6 +144,11 @@ export default function GameScreen() {
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
   const visible = arrangement.filter(({ shown }) => shown || showHidden).map((section) => section.id);
+  // Saved where the arrangement came from: this game's own, or the one for every game.
+  const arrange = (next: Section[]) =>
+    game.sections === null
+      ? journal.settings.set('gameSections', fromSections(next))
+      : games.setSections(id, fromSections(next));
   const parts: Record<SectionId, ReactNode> = {
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
@@ -262,7 +272,6 @@ export default function GameScreen() {
             <View style={styles.top}>
               <BackPlate onPress={goBack} />
               <StatusBadge game={game} />
-              {!twoPane && <TimerPlate gameId={id} />}
             </View>
           )}
           <View style={styles.top}>
@@ -275,7 +284,6 @@ export default function GameScreen() {
                 </AppText>
               )}
             </View>
-            {!hasBanner && twoPane && <TimerPlate gameId={id} />}
           </View>
         </>
       }>
@@ -299,8 +307,22 @@ export default function GameScreen() {
                   </View>
                 )}
               </View>
+              <Timer gameId={id} />
               {visible.map((part) => (
-                <Fragment key={part}>{parts[part]}</Fragment>
+                <Box
+                  key={part}
+                  id={`game.${part}`}
+                  closed={closed}
+                  folds={part === 'stops'}
+                  about={game.sections === null ? 'On every game' : 'Only on this game'}
+                  moves={movesFor(part, visible)}
+                  onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
+                  isHidden={hidden.includes(part)}
+                  onHide={
+                    part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))
+                  }>
+                  {parts[part]}
+                </Box>
               ))}
               {hidden.length > 0 && !showHidden && (
                 <Button
@@ -319,51 +341,63 @@ export default function GameScreen() {
           }
           second={
             <>
-              <Panel label="Details">
-                <View style={styles.details}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Change the picture"
-                    onPress={() => changePicture(id)}
-                    style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
-                    <Cover game={game} />
-                  </Pressable>
-                  <View style={styles.facts}>
-                    {details.map(([label, value]) => (
-                      <Fact key={label} label={label} value={value} />
-                    ))}
+              <Box id="game.details" closed={closed}>
+                <Panel
+                  label="Details"
+                  menu={[
+                    {
+                      label: 'Edit',
+                      onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }),
+                    },
+                    { label: 'Change picture', onPress: () => changePicture(id) },
+                  ]}>
+                  <View style={styles.details}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Change the picture"
+                      onPress={() => changePicture(id)}
+                      style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
+                      <Cover game={game} />
+                    </Pressable>
+                    <View style={styles.facts}>
+                      {details.map(([label, value]) => (
+                        <Fact key={label} label={label} value={value} />
+                      ))}
+                    </View>
                   </View>
-                </View>
-                {copies && copies.length > 1 && (
-                  <View>
-                    <AppText variant="small">Other copies</AppText>
-                    {copies.slice(1).map((copy) => (
-                      <LinkRow
-                        key={copy.id}
-                        label={describeCopy(copy) || 'Nothing written yet'}
-                        onPress={() => openCopy(copy.id)}
-                      />
-                    ))}
-                  </View>
-                )}
-                <WikiButton gameId={id} />
-                <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
-                <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
-                <Button
-                  label="Share as text"
-                  kind="quiet"
-                  accessibilityHint="Makes a file without anything you hid."
-                  onPress={() =>
-                    attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
-                  }
-                />
-                <Button
-                  label="Edit"
-                  kind="quiet"
-                  accessibilityLabel={`Edit ${game.title}`}
-                  onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
-                />
-              </Panel>
+                  {copies && copies.length > 1 && (
+                    <View>
+                      <AppText variant="small">Other copies</AppText>
+                      {copies.slice(1).map((copy) => (
+                        <LinkRow
+                          key={copy.id}
+                          label={describeCopy(copy) || 'Nothing written yet'}
+                          onPress={() => openCopy(copy.id)}
+                        />
+                      ))}
+                    </View>
+                  )}
+                  <WikiButton gameId={id} />
+                  <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
+                  <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
+                  <Button
+                    label="Share as text"
+                    kind="quiet"
+                    accessibilityHint="Makes a file without anything you hid."
+                    onPress={() =>
+                      attempt(
+                        readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)),
+                      )
+                    }
+                  />
+                  <Button
+                    label="Edit"
+                    kind="quiet"
+                    accessibilityLabel={`Edit ${game.title}`}
+                    onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+                  />
+                </Panel>
+              </Box>
               <Button
                 label={game.archivedAt ? 'Bring back from archive' : 'Archive'}
                 kind="quiet"

@@ -87,6 +87,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
           <InsideWindow value={true}>
             <View
               accessibilityViewIsModal
+              onAccessibilityEscape={close}
               style={[
                 styles.list,
                 {

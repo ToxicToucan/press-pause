@@ -109,6 +109,19 @@ def tap(label, seconds=6):
     raise AssertionError(f"“{label}” would not scroll onto the screen")
 
 
+def hide_keyboard():
+    """Pulls the page down over the keys, which is how a player puts them away."""
+    if find("Continue"):  # iOS explains sliding to type the first time.
+        tap("Continue")
+    ui("swipe", "--duration", 0.4, 150, 330, 150, 655)
+    time.sleep(1)
+
+
+def hold(x, y):
+    ui("tap", "--duration", 1, x, y)
+    time.sleep(1)
+
+
 def shot(name):
     simctl("io", "screenshot", "--display=1", str(out / f"{name}.png"))
 
@@ -186,7 +199,7 @@ def picking_a_photo():
     size = journal("SELECT width, height, length(data) AS bytes FROM pictures")[-1]
     print("picture:", size)
     assert max(size["width"], size["height"]) <= 1200, "the photo was not made smaller"
-    link("game/id-1", "Start playing")
+    link("game/id-1", "Choose tabs")
     shot("14-photo-on-game")
 
 
@@ -199,6 +212,9 @@ def pasting():
     tap("Paste for the banner")
     time.sleep(2)
     shot("15-paste-question")
+    if find("There is no picture to paste"):
+        print("NOT CHECKED: the simulator has no picture on its clipboard.", simctl("pbinfo")[:300])
+        return
     if frame := find("Allow Paste"):
         ui("tap", *middle(frame))
     elif not find("Zoom in"):
@@ -222,8 +238,8 @@ def browser_over_the_app():
     time.sleep(6)
     on = elements()
     close = find("Done", on) or find("Close", on)
-    assert close, f"no way back from the browser: {[name for name, _ in on][:20]}"
-    ui("tap", *middle(close))
+    # The browser is another process, so its buttons may not be listed. This is the cross.
+    ui("tap", *(middle(close) if close else (418, 199)))
     expect("Search web for a cover")
 
 
@@ -232,13 +248,14 @@ def looking_a_game_up():
     link("add-game", "Game title")
     tap("Game title")
     ui("text", "SuperTux")
+    hide_keyboard()
     tap("Look it up")
     expect("SuperTux, ", 20)
     time.sleep(3)
     shot("17-lookup")
     tap("SuperTux, ")
     tap("Save")
-    expect("Start playing", 15)
+    expect("Choose tabs", 15)
     for _ in range(20):
         found = journal("SELECT * FROM games WHERE lookup_id IS NOT NULL")
         if found and found[0]["cover"]:
@@ -253,17 +270,17 @@ def looking_a_game_up():
 
 
 def session_seconds():
-    said = next(name for name, _ in elements() if name.startswith("This session "))
+    said = next(name for name, _ in elements() if "This session " in name)
     hours, minutes, seconds = map(int, re.search(r"(\d+):(\d+):(\d+)", said).groups())
     return hours * 3600 + minutes * 60 + seconds
 
 
 def timer():
-    link("game/id-1", "Start playing")
-    tap("Start playing")
+    link("game/id-1", "Start a session of")
+    tap("Start a session of")
     expect("New goal")
     tap("Start playing")
-    expect("Pause the timer")
+    expect("Pause the session of")
     started = time.time()
     ui("button", "LOCK")
     time.sleep(3)
@@ -285,7 +302,10 @@ def timer():
     print(f"after closing the app: shows {shown} s, really {real:.0f} s")
     assert abs(shown - real) < 8, "the timer lost time while the app was closed"
     shot("20-timer-after-restart")
-    tap("Pause")
+    link("library", "Session on, ")
+    shot("20-session-bar")
+    link("game/id-1", "Choose tabs")
+    tap("Pause the session of")
     time.sleep(1)
     shot("21-paused")
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
@@ -303,15 +323,16 @@ def a_whole_session():
     shot("21-start-session")
     tap("New goal")
     ui("text", "Talk to the ferryman")
+    hide_keyboard()
     shot("21-goal")
     tap("Start playing")
-    expect("Pause the timer")
+    expect("Pause the session of")
     tap("End the session of")
     expect("Skip the note")
     tap("Talk to the ferryman")
     shot("21-end-session")
     tap("Skip the note")
-    expect("Start playing")
+    expect("Start a session of")
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
     assert not journal("SELECT * FROM sittings WHERE ended_at IS NULL"), "the session is still open"
     goal = journal("SELECT done_at FROM entries WHERE text = 'Talk to the ferryman'")
@@ -322,6 +343,7 @@ def filing_a_find():
     link("game/id-1/write?kind=discovery&find=code", "Discovery text")
     tap("Discovery text")
     ui("text", "MOON-88")
+    hide_keyboard()
     tap("Save")
     link("game/id-1?tab=code", "Copy MOON-88")
     tap("Copy MOON-88")
@@ -352,6 +374,7 @@ def own_tab():
     link("game/id-1/tab-form", "Tab name")
     tap("Tab name")
     ui("text", "Recipes")
+    hide_keyboard()
     shot("21-new-tab")
     tap("Save")
     expect("Change this tab")
@@ -360,8 +383,35 @@ def own_tab():
     assert saved and saved[0]["name"] == "Recipes", "the tab was not saved"
 
 
+def moving_the_banner():
+    # The photo check gave this game a photo.
+    link("game/id-1", "Banner picture")
+    hold(150, 110)
+    expect("Move picture")
+    shot("21-banner-menu")
+    tap("Move picture")
+    ui("swipe", "--duration", 0.6, 150, 60, 150, 120)
+    shot("21-moving-banner")
+    tap("Done")
+    expect("Moved the picture")
+    banner = game()["banner"]
+    print("banner:", banner)
+    assert banner and banner.startswith("photo:"), "the new position was not saved"
+
+
+def holding_a_box():
+    link("", "Now playing")
+    hold(*middle(expect("Your journal")))
+    expect("Collapse")
+    shot("21-box-menu")
+    tap("Collapse")
+    saved = journal("SELECT value FROM settings WHERE key = 'closedBoxes'")
+    assert saved and saved[0]["value"] == "home.journal", f"closed: {saved}"
+    tap("Your journal")
+
+
 def reminder():
-    link("", "Add 1 to Bring gold spiders")
+    link("game/id-1", "Add 1 to Bring gold spiders")
     for _ in range(3):
         tap("Add 1 to Bring gold spiders")
     shot("22-reminder")
@@ -375,7 +425,10 @@ def lists():
     shot("23-library")
     tap("Show, ")
     shot("24-library-menu")
-    tap("Close the list")
+    # Outside the list. VoiceOver stays inside it, so nothing there has a name.
+    ui("tap", 330, 600)
+    time.sleep(1)
+    assert not find("Not rated, "), "the list is still open"
     link("search", "Search")
     ui("text", "ferryman")
     time.sleep(1)
@@ -383,6 +436,7 @@ def lists():
     link("inbox", "Quick thought")
     tap("Quick thought")
     ui("text", "The bell rings twice")
+    hide_keyboard()
     tap("Save")
     time.sleep(1)
     shot("26-inbox")
@@ -404,7 +458,7 @@ def long_press():
 def page_arrangement():
     link("game-page", "Backdrop")
     tap("Backdrop")
-    link("game/id-1", "Start playing")
+    link("game/id-1", "Choose tabs")
     time.sleep(1)
     shot("27-backdrop")
     link("sections?game=id-1", "Same as every game")
@@ -418,7 +472,7 @@ def large_text_and_light():
     for name, path, label in [
         ("29-large-home", "", "Inbox"),
         ("30-large-library", "library", "Show, "),
-        ("31-large-game", "game/id-1", "Start playing"),
+        ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
         link(path, label)
         time.sleep(1.5)
@@ -433,6 +487,8 @@ def large_text_and_light():
 assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"
 simctl("bootstatus", "-b", timeout=300)
 simctl("ui", "appearance", "dark")
+# Skips the page about sliding to type, which covers the first keyboard.
+simctl("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
 simctl("install", str(app), timeout=180, check=True)
 data = Path(simctl("get_app_container", bundle, "data", check=True).strip())
 (data / "Documents/SQLite").mkdir(parents=True, exist_ok=True)
@@ -456,6 +512,9 @@ check("Timer", timer)
 check("A whole session", a_whole_session)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
+check("Own tab", own_tab)
+check("Moving the banner", moving_the_banner)
+check("Holding a box", holding_a_box)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)

@@ -9,6 +9,7 @@ import {
   checklistOf,
   describeChecklist,
   discoveryTypes,
+  entryKinds,
   isFrom,
   openRelatives,
   sortEntries,
@@ -25,6 +26,7 @@ import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { CheckBox } from './check-row';
+import { Menu } from './menu';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
@@ -119,7 +121,39 @@ export function useEntryActions(all: Entry[]) {
       });
     });
 
-  return { failed, toggle, toggleStep, count };
+  const [held, setHeld] = useState<Entry | null>(null);
+  const menu = held && (
+    <Menu
+      title={entryKinds[held.kind]}
+      onClose={() => setHeld(null)}
+      items={[
+        {
+          label: held.pinned ? 'Unpin' : 'Pin to top',
+          onPress: () =>
+            void attempt(async () => {
+              const { id, pinned, text } = held;
+              await journal.setPinned(id, !pinned);
+              offerUndo(`${pinned ? 'Unpinned' : 'Pinned'} “${shorten(text)}”`, () =>
+                journal.setPinned(id, pinned),
+              );
+            }),
+        },
+        { label: 'Open', onPress: () => writeEntry({ id: held.gameId, entry: held.id }) },
+        {
+          label: 'Delete',
+          onPress: () =>
+            void attempt(async () => {
+              const { id, text } = held;
+              await journal.remove(id);
+              offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
+            }),
+        },
+      ]}>
+      <AppText numberOfLines={3}>{held.text}</AppText>
+    </Menu>
+  );
+
+  return { failed, toggle, toggleStep, count, hold: setHeld, menu };
 }
 
 type EntriesProps = {
@@ -136,7 +170,7 @@ type EntriesProps = {
 export function Entries({ entries, all, people, finished: doneName }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
-  const { failed, toggle, toggleStep, count } = useEntryActions(all);
+  const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(all);
   const { todos, discoveries, facts, notes, finished } = sortEntries(entries);
 
   const section = (label: string, list: Entry[]) =>
@@ -150,11 +184,13 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
         onToggle={toggle}
         onCount={count}
         onStep={toggleStep}
+        onHold={hold}
       />
     );
 
   return (
     <>
+      {menu}
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       {section('To do', todos)}
       {section('Discoveries', discoveries)}
@@ -183,9 +219,10 @@ type SectionProps = Omit<EntriesProps, 'finished'> & {
   onToggle: (entry: Entry) => void;
   onCount: (entry: Entry, amount: number) => void;
   onStep: (step: Step) => void;
+  onHold: (entry: Entry) => void;
 };
 
-function Section({ label, entries, all, people, onToggle, onCount, onStep }: SectionProps) {
+function Section({ label, entries, all, people, onToggle, onCount, onStep, onHold }: SectionProps) {
   const styles = useStyles(makeStyles);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? entries : entries.slice(0, shownAtFirst);
@@ -206,6 +243,7 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep }: Sec
           onToggle={() => onToggle(entry)}
           onCount={(amount) => onCount(entry, amount)}
           onStep={onStep}
+          onHold={() => onHold(entry)}
         />
       ))}
       {shown.length < entries.length && (
@@ -228,9 +266,11 @@ type RowProps = {
   onToggle: () => void;
   onCount: (amount: number) => void;
   onStep: (step: Step) => void;
+  onHold: () => void;
 };
 
-function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCount, onStep }: RowProps) {
+function EntryRow({ entry, first, sources = [], gameTitle, names, onHold, ...on }: RowProps) {
+  const { onToggle, onCount, onStep } = on;
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
   const about = [
@@ -261,7 +301,10 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCo
           accessibilityRole="button"
           accessibilityLabel={`${entry.text}. ${about}`}
           accessibilityHint="Opens it to edit"
+          accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
+          onAccessibilityAction={onHold}
           onPress={open}
+          onLongPress={onHold}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
           <AppText
             // A code is easier to copy by eye when every sign is as wide as the next.
@@ -306,6 +349,16 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCo
           </View>
         )}
       </View>
+      {gameTitle && (
+        // Home has the room, and unpinning should be easy to find there.
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`More actions for ${entry.text}`}
+          onPress={onHold}
+          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+          <AppText variant="control">...</AppText>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -351,10 +404,11 @@ const pinnedAtFirst = 4;
 export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
   const styles = useStyles(makeStyles);
   const [showAll, setShowAll] = useState(false);
-  const { failed, toggle, toggleStep, count } = useEntryActions(entries);
+  const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(entries);
   const shown = showAll ? entries : entries.slice(0, pinnedAtFirst);
   return (
     <Panel label="Pinned" note={String(entries.length)}>
+      {menu}
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <View>
         {shown.map((entry, index) => (
@@ -367,6 +421,7 @@ export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Gam
             onToggle={() => toggle(entry)}
             onCount={(amount) => count(entry, amount)}
             onStep={toggleStep}
+            onHold={() => hold(entry)}
           />
         ))}
         {shown.length < entries.length && (
@@ -430,6 +485,7 @@ function CountRow({
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
+    more: { width: 40, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
     row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.panelLine },
     first: { borderTopWidth: 0 },

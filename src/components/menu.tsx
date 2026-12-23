@@ -38,7 +38,7 @@ export function Menu({ title, children, items = [], onClose }: Props) {
             paddingRight: insets.right + space.lg,
           },
         ]}>
-        <View accessibilityViewIsModal style={styles.menu}>
+        <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.menu}>
           {/* Scrolls when large text makes it taller than the screen. */}
           <ScrollView bounces={false} style={styles.scroll}>
             <Panel main label={title}>

@@ -71,7 +71,6 @@ export async function addSampleGame({
     personIds: [spiderFaces],
     counter: { count: 17, target: null, step: 1, unit: 'gold spiders', autoFinish: true },
     reminders: [{ id: null, at: 20, text: 'Return to Spider Faces' }],
-    pinned: true,
   });
   await add({
     kind: 'todo',

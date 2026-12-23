@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Box } from '@/components/box';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
@@ -17,13 +19,17 @@ import { Shortcuts } from '@/components/shortcuts';
 import { StatusBadge } from '@/components/status-menu';
 import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
+import { fromParts, homeBoxes, moveBox, movesFor, setShown, type HomeBoxId } from '@/domain/boxes';
 import { describeDay } from '@/domain/dates';
 import { filterGames, upNext } from '@/domain/library';
 import { latestSession } from '@/domain/recap';
 import {
+  useClosedBoxes,
   useCollections,
   useGames,
+  useHomeBoxes,
   useInbox,
+  useJournal,
   useOpenSessions,
   usePhotoRoom,
   usePinned,
@@ -33,6 +39,7 @@ import {
 import { space } from '@/theme';
 import { useLargeText } from '@/theme/layout';
 
+const openQueue = () => router.push('/up-next');
 const addGame = () => router.push('/add-game');
 
 /** The last stopping point in a line or two. It opens the rest. */
@@ -67,8 +74,12 @@ export default function HomeScreen() {
   const open = useOpenSessions();
   const collections = useCollections();
   const room = usePhotoRoom();
+  const { settings } = useJournal();
+  const boxes = useHomeBoxes();
+  const closed = useClosedBoxes();
+  const [showHidden, setShowHidden] = useState(false);
   const games = everyGame && filterGames(everyGame, 'all');
-  if (!games || running === undefined || !open) return <Screen />;
+  if (!games || running === undefined || !open || !boxes || !closed) return <Screen />;
 
   if (games.length === 0) {
     return (
@@ -93,6 +104,120 @@ export default function HomeScreen() {
   const queue = upNext(games);
   const newest = playing[0] ?? games[0];
   const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
+  const parts: Record<HomeBoxId, ReactNode> = {
+    now: (
+      <Panel
+        main
+        label={playing.length > 0 ? 'Now playing' : 'Latest game'}
+        note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}>
+        <View style={styles.game}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${newest.title}`}
+            onPress={() => openGame(newest.id)}
+            style={({ pressed }) => [styles.latest, largeText && styles.stacked, pressed && styles.pressed]}>
+            <View style={styles.cover}>
+              <Cover game={newest} />
+            </View>
+            <View style={!largeText && styles.latestTitle}>
+              <AppText variant="cardTitle" numberOfLines={5}>
+                {newest.title}
+              </AppText>
+              <AppText variant="small">{describeGame(newest)}</AppText>
+            </View>
+          </Pressable>
+          <StatusBadge game={newest} />
+        </View>
+        <LeftOff gameId={newest.id} />
+        <View style={buttonRow}>
+          <SessionButtons small game={newest} />
+        </View>
+        <Timer gameId={newest.id} />
+        <View style={buttonRow}>
+          <View style={styles.action}>
+            <Button
+              label="Recap"
+              kind="quiet"
+              small
+              accessibilityLabel={`Recap of ${newest.title}`}
+              onPress={() => openRecap(newest.id)}
+            />
+          </View>
+          <View style={styles.action}>
+            <Button
+              label="+ Note"
+              kind="quiet"
+              small
+              accessibilityLabel={`Write a note for ${newest.title}`}
+              onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
+            />
+          </View>
+        </View>
+        <Shortcuts game={newest} />
+      </Panel>
+    ),
+    pinned: pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />,
+    queue: queue.length > 0 && (
+      <Panel
+        label="Up next"
+        note={String(queue.length)}
+        menu={[{ label: 'Change the order', onPress: openQueue }]}>
+        <View>
+          {queue.slice(0, 3).map((game) => (
+            <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
+          ))}
+        </View>
+        <Button
+          label={queue.length > 3 ? `See all ${queue.length}` : 'Change the order'}
+          kind="quiet"
+          onPress={openQueue}
+        />
+      </Panel>
+    ),
+    games: others.length > 0 && (
+      <Panel label="More games" note={String(others.length)}>
+        {others.slice(0, 4).map((game) => (
+          <LinkRow
+            key={game.id}
+            label={game.title}
+            about={describeGame(game)}
+            onPress={() => openGame(game.id)}
+          />
+        ))}
+      </Panel>
+    ),
+    journal: (
+      <Panel label="Your journal">
+        <View>
+          <LinkRow
+            label="Collections"
+            value={collections?.length ? String(collections.length) : undefined}
+            onPress={() => router.push('/collections')}
+          />
+          {room && room.count > 0 && (
+            <LinkRow label="Photos" value={String(room.count)} onPress={() => router.push('/photos')} />
+          )}
+        </View>
+      </Panel>
+    ),
+  };
+  const hidden = boxes.filter(({ id, shown }) => !shown && parts[id]);
+  const visible = boxes.filter(({ id, shown }) => (shown || showHidden) && parts[id]).map(({ id }) => id);
+  // Now playing has the first column on a wide screen, so it stays first.
+  const movable = visible.filter((id) => id !== 'now');
+  const arrange = (next: typeof boxes) => settings.set('homeBoxes', fromParts(next));
+  const show = (id: HomeBoxId) => (
+    <Box
+      key={id}
+      id={`home.${id}`}
+      closed={closed}
+      moves={movesFor(id, movable)}
+      onMove={(to) => arrange(moveBox(boxes, id, to, movable))}
+      isHidden={hidden.some((box) => box.id === id)}
+      onHide={(hide) => arrange(setShown(boxes, id, !hide))}>
+      {parts[id]}
+    </Box>
+  );
   return (
     <Screen wide>
       <View style={styles.brand}>
@@ -117,104 +242,18 @@ export default function HomeScreen() {
       </View>
 
       <Panes
-        first={
-          <Panel
-            main
-            label={playing.length > 0 ? 'Now playing' : 'Latest game'}
-            note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Open ${newest.title}`}
-              onPress={() => openGame(newest.id)}
-              style={({ pressed }) => [
-                styles.latest,
-                largeText && styles.stacked,
-                pressed && styles.pressed,
-              ]}>
-              <View style={styles.cover}>
-                <Cover game={newest} />
-              </View>
-              <View style={!largeText && styles.latestTitle}>
-                <AppText variant="cardTitle" numberOfLines={5}>
-                  {newest.title}
-                </AppText>
-                <AppText variant="small">{describeGame(newest)}</AppText>
-              </View>
-            </Pressable>
-            <View style={styles.time}>
-              <Timer gameId={newest.id} />
-              <StatusBadge game={newest} />
-            </View>
-            <LeftOff gameId={newest.id} />
-            <View style={buttonRow}>
-              <SessionButtons small game={newest} />
-              <View style={styles.action}>
-                <Button
-                  label="Recap"
-                  kind="quiet"
-                  small
-                  accessibilityLabel={`Recap of ${newest.title}`}
-                  onPress={() => openRecap(newest.id)}
-                />
-              </View>
-              <View style={styles.action}>
-                <Button
-                  label="+ Note"
-                  kind="quiet"
-                  small
-                  accessibilityLabel={`Write a note for ${newest.title}`}
-                  onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
-                />
-              </View>
-            </View>
-            <Shortcuts game={newest} />
-          </Panel>
-        }
-        second={
-          <>
-            {pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />}
-            {queue.length > 0 && (
-              <Panel label="Up next" note={String(queue.length)}>
-                <View>
-                  {queue.slice(0, 3).map((game) => (
-                    <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
-                  ))}
-                </View>
-                <Button
-                  label={queue.length > 3 ? `See all ${queue.length}` : 'Change the order'}
-                  kind="quiet"
-                  onPress={() => router.push('/up-next')}
-                />
-              </Panel>
-            )}
-            {others.length > 0 && (
-              <Panel label="More games" note={String(others.length)}>
-                {others.slice(0, 4).map((game) => (
-                  <LinkRow
-                    key={game.id}
-                    label={game.title}
-                    about={describeGame(game)}
-                    onPress={() => openGame(game.id)}
-                  />
-                ))}
-              </Panel>
-            )}
-            <Panel label="Your journal">
-              <View>
-                <LinkRow
-                  label="Collections"
-                  value={collections?.length ? String(collections.length) : undefined}
-                  onPress={() => router.push('/collections')}
-                />
-                {room && room.count > 0 && (
-                  <LinkRow label="Photos" value={String(room.count)} onPress={() => router.push('/photos')} />
-                )}
-              </View>
-            </Panel>
-          </>
-        }
+        first={visible.includes('now') && show('now')}
+        second={movable.length > 0 && movable.map(show)}
       />
 
+      {hidden.length > 0 && !showHidden && (
+        <Button
+          label={`Show ${hidden.length} hidden`}
+          kind="quiet"
+          accessibilityLabel={`Show what is hidden: ${hidden.map(({ id }) => homeBoxes[id]).join(', ')}`}
+          onPress={() => setShowHidden(true)}
+        />
+      )}
       <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" onPress={addGame} />
     </Screen>
   );
@@ -225,11 +264,11 @@ const styles = StyleSheet.create({
   // Buttons move to the next line when large text leaves no room.
   brand: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   name: { flexGrow: 1, flexShrink: 1 },
-  latest: { flexDirection: 'row', gap: space.md },
+  latest: { flex: 1, flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
   stacked: { flexDirection: 'column' },
   latestTitle: { flex: 1 },
-  time: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  game: { flexDirection: 'row', alignItems: 'flex-start' },
   action: { flexGrow: 1 },
   other: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },

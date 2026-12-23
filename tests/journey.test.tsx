@@ -78,7 +78,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   await press('Pause the session of Lantern Hollow');
   await press('Resume the session of Lantern Hollow');
   // Goals can still be added while it is open.
-  await press('Goals for this session of Lantern Hollow');
+  await press('Add a goal for this session');
   await type('New goal', 'Count the lanterns');
   await press('Save goals');
   await back();

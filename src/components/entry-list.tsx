@@ -9,6 +9,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Entries, writeEntry, type WriteParams } from './entries';
 import { Panel } from './panel';
+import { JournalGoals } from './session-goals';
 
 const kinds = [
   { label: '+ Discovery', kind: 'discovery' },
@@ -38,6 +39,7 @@ export function EntryList({ game }: { game: Game }) {
   if (!entries || !people) return null;
   return (
     <Panel main label="Journal" note={entries.length > 0 ? String(entries.length) : undefined}>
+      <JournalGoals gameId={game.id} entries={entries} />
       <WriteButtons id={game.id} />
       {entries.length > 5 && (
         <Button

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { toHomeBoxes } from '@/domain/boxes';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { toLibrarySort } from '@/domain/library';
 import { toSections } from '@/domain/sections';
@@ -248,6 +249,17 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useJournalQuery(savedSections);
+
+const savedHomeBoxes = async (journal: Journal) => toHomeBoxes(await journal.settings.get('homeBoxes'));
+
+/** The boxes on Home, in the player's order. */
+export const useHomeBoxes = () => useJournalQuery(savedHomeBoxes);
+
+const savedClosedBoxes = async (journal: Journal) =>
+  ((await journal.settings.get('closedBoxes')) ?? '').split(',').filter(Boolean);
+
+/** The boxes that were left closed, such as "game.photos". */
+export const useClosedBoxes = () => useJournalQuery(savedClosedBoxes);
 
 const savedRecapOpen = async (journal: Journal) => (await journal.settings.get('recapOpen')) === 'yes';
 

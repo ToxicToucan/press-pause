@@ -38,7 +38,7 @@ type Props = { game: Pick<Game, 'id' | 'title'>; small?: boolean };
 
 /**
  * One button that goes from Start to Pause to Resume. End session sits beside it
- * while a session is open, and so do its goals.
+ * while a session is open.
  */
 export function SessionButtons({ game: { id, title }, small }: Props) {
   const session = useSessionClock(id);
@@ -51,7 +51,7 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
     setFailed(false);
     save.catch(() => setFailed(true));
   };
-  const { state, goals } = session;
+  const { state } = session;
   const main = {
     // The last note and the goals come first. The timer starts from there.
     none: { label: 'Start session', about: `Start a session of ${title}`, press: () => startSession(id) },
@@ -90,15 +90,6 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
               kind="outline"
               small={small}
               onPress={() => void endSession(id)}
-            />
-          </View>
-          <View style={styles.button}>
-            <Button
-              label={goals.length > 0 ? `Goals ${goals.length}` : 'Goals'}
-              accessibilityLabel={`Goals for this session of ${title}`}
-              kind="quiet"
-              small={small}
-              onPress={() => startSession(id)}
             />
           </View>
         </>

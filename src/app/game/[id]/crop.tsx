@@ -74,14 +74,14 @@ export default function CropScreen() {
             {isBanner && (
               <>
                 <View style={[styles.plate, styles.back]} />
-                <View style={[styles.plate, styles.timer]} />
+                <View style={[styles.plate, styles.status]} />
               </>
             )}
           </CropBox>
         </View>
         <AppText variant="small">
           {isBanner
-            ? 'Drag to move it. Pinch to zoom. The boxes are where Back and the timer go.'
+            ? 'Drag to move it. Pinch to zoom. The boxes are where Back and the status go.'
             : 'Drag to move it. Pinch to zoom.'}
         </AppText>
         {isBanner && (
@@ -146,5 +146,5 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
   back: { left: '5%', top: '10%', width: '24%', height: '23%' },
-  timer: { right: '5%', bottom: '5%', width: '46%', height: '32%' },
+  status: { right: '5%', top: '12%', width: '8%', height: '17%' },
 });

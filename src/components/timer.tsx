@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useSyncExternalStore } from 'react';
+import { use, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -11,10 +11,10 @@ import {
   totalLength,
 } from '@/domain/play-time';
 import { describePlayTime } from '@/domain/session';
-import { usePlayTime } from '@/state/journal-provider';
+import { useCoverGlow, usePlayTime } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, InsideWindow } from './app-text';
 import { PauseMark } from './pause-mark';
 
 export const openTime = (id: string) => router.push({ pathname: '/game/[id]/time', params: { id } });
@@ -47,7 +47,6 @@ export function useSessionClock(gameId: string) {
       : 'none';
   return {
     state,
-    goals: time.sitting?.goalIds ?? [],
     clock: describeClock(sittingLength(time, now)),
     /** On for one second and off for the next. */
     isLit: Math.floor(now / 1000) % 2 === 0,
@@ -85,46 +84,60 @@ export function SessionLight({ isLit, color }: { isLit: boolean; color: string }
 
 const words = { playing: 'Session on', paused: 'Paused', forgotten: 'Still playing?' };
 
-/** This session's time and the total, under a line that says whether it is on. Tap it to correct them. */
+/** Whether a session is on, its time and the total, in one line. Tap it to correct the time. */
 export function Timer({ gameId }: { gameId: string }) {
   const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, status } = useTheme();
+  const glows = useCoverGlow();
+  const inside = use(InsideWindow);
   const session = useSessionClock(gameId);
   if (!session) return <View style={styles.empty} />;
 
   const { state, clock, total, isLit } = session;
   const isOn = state === 'playing' || state === 'forgotten';
+  // The strip is in the theme's own colors, so it says the same with the glow turned off.
   const tone = isOn ? 'onAccent' : 'onHeader';
+  // The colors the Library has for Playing and On hold. The words say the same.
+  const frame = isOn ? status.playing.fill : state === 'paused' ? status.onHold.fill : null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        state === 'none' ? `Total ${total}` : `${words[state]}. This session ${clock}. Total ${total}`
-      }
-      accessibilityHint="Opens it to correct the time"
-      onPress={() => openTime(gameId)}
-      style={({ pressed }) => [styles.timer, isOn && styles.on, pressed && styles.pressed]}>
-      {state !== 'none' && (
-        <View style={[styles.state, isOn && styles.stateOn]}>
-          {isOn ? (
-            <SessionLight isLit={isLit} color={colors[tone]} />
-          ) : (
-            <PauseMark height={12} color={colors[tone]} />
+    <InsideWindow value={inside || state !== 'none'}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          state === 'none' ? `Total ${total}` : `${words[state]}. This session ${clock}. Total ${total}`
+        }
+        accessibilityHint="Opens it to correct the time"
+        onPress={() => openTime(gameId)}
+        style={({ pressed }) => [
+          styles.timer,
+          state !== 'none' && styles.framed,
+          frame && { borderColor: frame, boxShadow: glows ? `0 0 12px 1px ${frame}8c` : undefined },
+          pressed && styles.pressed,
+        ]}>
+        {state !== 'none' && (
+          <View style={[styles.state, isOn && styles.stateOn]}>
+            {isOn ? (
+              <SessionLight isLit={isLit} color={colors[tone]} />
+            ) : (
+              <PauseMark height={12} color={colors[tone]} />
+            )}
+            <AppText variant="small" bold tone={tone} numberOfLines={1}>
+              {words[state]}
+            </AppText>
+          </View>
+        )}
+        <View style={[styles.times, state === 'none' && styles.alone]}>
+          {state !== 'none' && (
+            <AppText variant="control" numberOfLines={1} style={styles.clock}>
+              {clock}
+            </AppText>
           )}
-          <AppText variant="small" bold tone={tone} numberOfLines={1}>
-            {words[state]}
+          <AppText variant="small" numberOfLines={1}>
+            {`Total ${total}`}
           </AppText>
         </View>
-      )}
-      <View style={styles.times}>
-        {state !== 'none' && (
-          <AppText variant="control" numberOfLines={1} style={styles.clock}>
-            {clock}
-          </AppText>
-        )}
-        <AppText variant="small" numberOfLines={1}>{`Total ${total}`}</AppText>
-      </View>
-    </Pressable>
+      </Pressable>
+    </InsideWindow>
   );
 }
 
@@ -132,32 +145,31 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     empty: { minHeight: 44 },
     timer: {
-      alignSelf: 'flex-start',
       minHeight: 44,
-      maxWidth: '100%',
-      justifyContent: 'center',
-      borderWidth,
-      borderColor: colors.panelLine,
-      backgroundColor: colors.surface,
+      flexDirection: 'row',
     },
-    on: { borderColor: colors.accent },
+    framed: { borderWidth, backgroundColor: colors.surface },
     state: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.sm,
-      paddingHorizontal: 10,
-      paddingVertical: 2,
+      gap: 6,
+      paddingHorizontal: space.sm,
       backgroundColor: colors.header,
     },
     stateOn: { backgroundColor: colors.accent },
+    // With large text the total goes under the clock.
     times: {
+      flex: 1,
       flexDirection: 'row',
       flexWrap: 'wrap',
-      alignItems: 'baseline',
-      columnGap: space.md,
-      paddingHorizontal: 10,
+      alignItems: 'center',
+      alignContent: 'center',
+      justifyContent: 'space-between',
+      columnGap: space.sm,
+      paddingHorizontal: space.sm,
       paddingVertical: space.xs,
     },
+    alone: { paddingHorizontal: 0 },
     clock: { fontVariant: ['tabular-nums'] },
     pressed: { opacity: 0.6 },
   });

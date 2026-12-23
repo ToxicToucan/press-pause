@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
+import { BoxContext, useBox } from './box-context';
+import type { MenuItem } from './menu';
 
 type Props = PropsWithChildren<{
   label: string;
@@ -15,23 +17,41 @@ type Props = PropsWithChildren<{
   lined?: boolean;
   /** Makes the title bar open and close it. What to show while closed is up to the caller. */
   fold?: { isOpen: boolean; onToggle: () => void };
+  /** What holding it offers besides moving and hiding, when it is a box on a page. */
+  menu?: MenuItem[];
 }>;
 
 /** A desktop window with a title bar. */
-export function Panel({ label, note, main, lined, fold, children }: Props) {
+export function Panel({ label, note, main, lined, menu, children, ...props }: Props) {
   const styles = useStyles(makeStyles);
   const { titleBar, bevel } = useTheme();
+  const box = useBox();
+  // A closed box opens with a tap on its title.
+  const fold = props.fold ?? (box?.isClosed ? { isOpen: false, onToggle: box.onOpen } : undefined);
+  const openMenu = box ? () => box.openMenu(label, menu ?? []) : undefined;
   const quietLines = !main && lined && titleBar === 'striped';
   const striped = quietLines || (main && titleBar === 'striped');
   const tone = main ? 'mainTitle' : quietLines ? 'text' : 'onHeader';
   // Covers the lines behind the words.
   const patch = (main || quietLines) && styles.mainTitle;
-  const Bar = fold ? Pressable : View;
+  const Bar = fold || box ? Pressable : View;
+  const Window = box ? Pressable : View;
   return (
     <View style={styles.outer}>
       {!bevel && <View style={styles.shadow} />}
-      <View style={[styles.window, main && styles.mainBorder]}>
+      <Window
+        // What is inside is read on its own. The title bar has the menu for VoiceOver.
+        {...(openMenu && { accessible: false, onLongPress: openMenu })}
+        style={[styles.window, main && styles.mainBorder]}>
         <Bar
+          {...(openMenu && {
+            accessibilityRole: 'header',
+            accessibilityLabel: note ? `${label}, ${note}` : label,
+            accessibilityHint: 'Hold for settings',
+            accessibilityActions: [{ name: 'settings', label: 'Settings of this box' }],
+            onAccessibilityAction: openMenu,
+            onLongPress: openMenu,
+          })}
           {...(fold && {
             accessibilityRole: 'button',
             accessibilityState: { expanded: fold.isOpen },
@@ -55,6 +75,8 @@ export function Panel({ label, note, main, lined, fold, children }: Props) {
           )}
           <AppText
             variant="label"
+            // The whole bar is the heading when it can be held.
+            accessibilityRole={openMenu ? 'text' : 'header'}
             tone={tone}
             numberOfLines={1}
             style={[styles.title, patch, fold && styles.foldTitle]}>
@@ -75,10 +97,14 @@ export function Panel({ label, note, main, lined, fold, children }: Props) {
             </AppText>
           )}
         </Bar>
-        <InsideWindow value={true}>
-          <View style={styles.body}>{children}</View>
-        </InsideWindow>
-      </View>
+        {!box?.isClosed && (
+          <InsideWindow value={true}>
+            <BoxContext value={null}>
+              <View style={styles.body}>{children}</View>
+            </BoxContext>
+          </InsideWindow>
+        )}
+      </Window>
     </View>
   );
 }
