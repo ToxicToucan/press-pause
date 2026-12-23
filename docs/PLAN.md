@@ -13,7 +13,7 @@ Put a game down for months, open the journal, and know what to do next in your o
 | M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
 | M1, essential features | 20 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
 | M2, first public iPhone release | 9, plus 3 after launch and M3-36, maps with pins | Listen and voice capture work and the release checks pass |
-| M3, deeper journal | 12 | Boards, maps, replays and Siri ship one at a time |
+| M3, deeper journal | 13 | Boards, maps, replays and Siri ship one at a time |
 | M4, optional connections | 12 | Outside services are added one at a time, each with permission |
 | M5, expansion | 8 | Android, desktop, sync and paid features are each justified first |
 

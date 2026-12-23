@@ -1,0 +1,368 @@
+import { describeClue, stages, whatItNeeds } from '@/domain/clues';
+import { today } from '@/domain/dates';
+import { discoveryTypes, entryKinds, placeIdsOf, type Entry } from '@/domain/entry';
+import type { Game } from '@/domain/game';
+import { addressOf, linkKinds, nameOfLink } from '@/domain/link';
+import { personKinds } from '@/domain/person';
+import { placeChain, placePath, placeTree } from '@/domain/place';
+import { thoughtKinds } from '@/domain/review';
+import {
+  gameSheets,
+  planImport,
+  valuesOf,
+  type GameChange,
+  type GameValues,
+  type ImportPlan,
+  type LibraryGame,
+  type NewGame,
+} from '@/domain/spreadsheet';
+import {
+  longestCell,
+  readWorkbook,
+  writeWorkbook,
+  type Sheet,
+  type SheetColumn,
+  type SheetValue,
+} from '@/domain/xlsx';
+
+import type { Database, Sql } from './database';
+import { gameWriter, readCopies, readGames, type RecordTools } from './games';
+import type { Journal } from './journal';
+
+const day = (instant: string | null) => (instant ? today(new Date(instant)) : null);
+const joined = (parts: (string | null | undefined | false)[], between = ', ') =>
+  parts.filter(Boolean).join(between) || null;
+
+const text = (title: string, width = 18): SheetColumn => ({ title, kind: 'text', width });
+const long = (title: string, width = 50): SheetColumn => ({ title, kind: 'long', width });
+const number = (title: string): SheetColumn => ({ title, kind: 'number', width: 10 });
+const date = (title: string): SheetColumn => ({ title, kind: 'date', width: 13 });
+
+/** The sheets next to Games, in order. They are for reading, and importing leaves them alone. */
+const journalSheets = {
+  Journal: [
+    text('Game', 28),
+    text('Kind', 14),
+    long('What it says'),
+    long('Notes', 40),
+    text('Type', 16),
+    text('Where it stands', 16),
+    text('Place', 28),
+    text('Characters', 24),
+    text('Needs', 24),
+    long('Clues', 40),
+    long('How it turned out', 30),
+    text('Step of', 24),
+    number('Count'),
+    number('Out of'),
+    date('Written'),
+    date('Finished'),
+  ],
+  Sessions: [
+    text('Game', 28),
+    date('Day'),
+    number('Minutes'),
+    long('Place', 24),
+    long('What I was doing', 40),
+    long("What's next", 40),
+    long('What I got done', 40),
+    long('Notes', 40),
+  ],
+  Characters: [
+    text('Game', 28),
+    text('Name', 24),
+    text('Kind', 10),
+    text('Other names', 24),
+    text('Status', 18),
+    text('Affiliation', 20),
+    text('Place', 28),
+    long('Description', 40),
+    long('Notes', 40),
+  ],
+  Places: [text('Game', 28), text('Place', 40), long('Notes')],
+  Achievements: [text('Game', 28), text('Title', 34), date('Earned'), long('Notes')],
+  Links: [text('Game', 28), text('Name', 34), text('Kind', 10), text('Address', 60)],
+} satisfies Record<string, SheetColumn[]>;
+type JournalSheet = keyof typeof journalSheets;
+type Rows = Record<JournalSheet, SheetValue[][]>;
+
+/** Something longer than a cell can be goes on in the next row. */
+function inPieces(words: string): string[] {
+  const pieces: string[] = [];
+  let rest = words;
+  while (rest.length > longestCell) {
+    const space = rest.lastIndexOf('\n', longestCell);
+    const end = space > 0 ? space : longestCell - 1;
+    pieces.push(rest.slice(0, end));
+    rest = rest.slice(end);
+  }
+  return [...pieces, rest];
+}
+
+/** Like a readable copy, it only asks for what a screen may show, and never says that a hidden thing exists. */
+async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows): Promise<void> {
+  const [entries, sessions, places, people, links, ownTabs, page, achievements, thoughts] = await Promise.all([
+    journal.entries.list(id),
+    journal.sessions.list(id),
+    journal.places.list(id),
+    journal.people.list(id),
+    journal.links.list(id),
+    journal.ownTabs.list(id),
+    journal.games.findNotes(id),
+    journal.achievements.list(id),
+    journal.reviews.list(id),
+  ]);
+  const placeOf = (placeId: string | null) =>
+    placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
+      ? null
+      : placePath(placeId, places);
+  const known = people.filter(({ hidden }) => !hidden.includes('name'));
+  const open = entries.filter(({ hidden }) => !hidden.includes('text'));
+  const parentOf = (entry: Entry) => entries.find((other) => other.id === entry.parentId);
+
+  if (page.trim()) for (const piece of inPieces(page.trim())) rows.Journal.push([game, 'Notes page', piece]);
+  for (const { kind, day: on, text: words } of thoughts) {
+    rows.Journal.push([game, thoughtKinds[kind], words, ...Array<null>(11).fill(null), on]);
+  }
+  for (const entry of [...open].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const parent = parentOf(entry);
+    // A checklist can hide its steps without hiding itself.
+    if (parent && !parent.steps.some((step) => step.id === entry.id)) continue;
+    rows.Journal.push([
+      game,
+      entry.parentId ? 'Step' : entryKinds[entry.kind],
+      entry.text,
+      entry.details,
+      joined([
+        ownTabs.find((tab) => tab.id === entry.tabId)?.name,
+        entry.discoveryType && discoveryTypes[entry.discoveryType],
+      ]),
+      entry.stage && !entry.doneAt ? stages[entry.stage] : null,
+      joined(placeIdsOf(entry).map(placeOf), '; '),
+      joined(known.filter((person) => entry.personIds.includes(person.id)).map(({ name }) => name)),
+      whatItNeeds(entry, open),
+      joined(entry.clues.map(describeClue), '\n'),
+      entry.solution,
+      parent && !parent.hidden.includes('text') ? parent.text : null,
+      entry.counter.count,
+      entry.counter.target,
+      day(entry.createdAt),
+      day(entry.doneAt),
+    ]);
+  }
+  for (const { playedAt, minutes, place, doing, nextStep, accomplished, notes } of [...sessions].sort((a, b) =>
+    a.playedAt.localeCompare(b.playedAt),
+  )) {
+    rows.Sessions.push([game, day(playedAt), minutes, place, doing, nextStep, accomplished, notes]);
+  }
+  for (const person of known) {
+    rows.Characters.push([
+      game,
+      person.name,
+      personKinds[person.kind],
+      joined([person.officialName, ...person.aliases]),
+      person.status,
+      person.affiliation,
+      placeOf(person.placeId),
+      person.description,
+      person.notes,
+    ]);
+  }
+  for (const { place } of placeTree(places)) {
+    const path = placeOf(place.id);
+    if (path) rows.Places.push([game, path, place.notes]);
+  }
+  for (const { title, earnedOn, notes, hidden } of achievements) {
+    if (!hidden.includes('title')) rows.Achievements.push([game, title, earnedOn, notes]);
+  }
+  for (const link of links) {
+    if (link.hidden.length === 0) {
+      rows.Links.push([game, nameOfLink(link), link.kind && linkKinds[link.kind], addressOf(link)]);
+    }
+  }
+}
+
+async function readLibrary(sql: Sql): Promise<LibraryGame[]> {
+  const games = await readGames(sql);
+  const copies = new Map<string, LibraryGame['copies']>();
+  for (const { gameId, ...copy } of await readCopies(sql)) {
+    copies.set(gameId, [...(copies.get(gameId) ?? []), copy]);
+  }
+  const names = new Map(
+    (
+      await sql.all<{ id: string; name: string }>(
+        'SELECT id, name FROM collections WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE, id',
+      )
+    ).map(({ id, name }) => [id, name]),
+  );
+  return games.map((game) => ({
+    ...game,
+    copies: copies.get(game.id) ?? [],
+    collections: [...names].filter(([id]) => game.collectionIds.includes(id)).map(([, name]) => name),
+  }));
+}
+
+/** Every game and what was written about it, as an Excel file. */
+export async function createSpreadsheet(journal: Journal): Promise<Uint8Array> {
+  const games = (await journal.spreadsheet.library()).sort((a, b) => a.title.localeCompare(b.title));
+  const rows: Rows = { Journal: [], Sessions: [], Characters: [], Places: [], Achievements: [], Links: [] };
+  for (const game of games) await addGame(journal, game, rows);
+  const [visible, original] = gameSheets(games, ({ lastPlayedAt }) => day(lastPlayedAt));
+  const others: Sheet[] = (Object.keys(journalSheets) as JournalSheet[])
+    .filter((name) => rows[name].length > 0)
+    .map((name) => ({ name, columns: journalSheets[name], rows: rows[name] }));
+  return writeWorkbook([visible, ...others, original]);
+}
+
+const detailFields = [
+  'title',
+  'officialTitle',
+  'genre',
+  'platform',
+  'region',
+  'releaseYear',
+  'ownership',
+  'format',
+  'store',
+] as const;
+const statusFields = [
+  'playState',
+  'story',
+  'overall',
+  'stars',
+  'finishedOn',
+  'priority',
+  'wantsToPlay',
+  'wantsToBuy',
+  'wantsReplay',
+  'favorite',
+  'review',
+] as const;
+
+function pick<K extends keyof GameValues>(values: Partial<GameValues>, fields: readonly K[]) {
+  return Object.fromEntries(
+    fields.filter((field) => values[field] !== undefined).map((field) => [field, values[field]]),
+  ) as Partial<Pick<GameValues, K>>;
+}
+
+/** What was there before, so it can be put back. */
+type Undo = { games: string[]; copies: string[]; collections: string[]; changes: GameChange[] };
+
+export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
+  const { now, newId } = tools;
+  const writer = gameWriter(tools);
+
+  async function setCollections(sql: Sql, gameId: string, wanted: string[], undo: Undo) {
+    const known = await sql.all<{ id: string; name: string }>(
+      'SELECT id, name FROM collections WHERE deleted_at IS NULL',
+    );
+    const ids: string[] = [];
+    for (const name of wanted) {
+      const found = known.find((one) => one.name.toLowerCase() === name.toLowerCase());
+      const id = found?.id ?? newId();
+      if (!found) {
+        const at = now().toISOString();
+        await sql.run(
+          'INSERT INTO collections (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)',
+          id,
+          name,
+          at,
+          at,
+        );
+        undo.collections.push(id);
+      }
+      ids.push(id);
+    }
+    await sql.run(
+      `DELETE FROM collection_games WHERE game_id = ?
+       AND collection_id IN (SELECT id FROM collections WHERE deleted_at IS NULL)`,
+      gameId,
+    );
+    for (const id of new Set(ids)) {
+      await sql.run('INSERT INTO collection_games (collection_id, game_id) VALUES (?, ?)', id, gameId);
+    }
+  }
+
+  async function setValues(sql: Sql, id: string, values: Partial<GameValues>, undo: Undo) {
+    const game = await writer.mustRead(sql, id);
+    const details = pick(values, detailFields);
+    if (Object.keys(details).length > 0) await writer.edit(sql, id, { ...game, ...details });
+    const status = {
+      ...pick(values, statusFields),
+      ...(values.isArchived !== undefined && { archived: values.isArchived }),
+    };
+    if (Object.keys(status).length > 0) await writer.setStatus(sql, id, status);
+    if (values.hours !== undefined) {
+      await sql.run(
+        'UPDATE library_entries SET extra_minutes = extra_minutes + ? WHERE game_id = ?',
+        Math.round((values.hours ?? 0) * 60) - game.playMinutes,
+        id,
+      );
+    }
+    if (values.collections) await setCollections(sql, id, values.collections, undo);
+  }
+
+  async function add(sql: Sql, { values, copies }: NewGame, undo: Undo) {
+    const { id } = await writer.add(sql, values);
+    const { title: _, ...rest } = values;
+    const others = Object.fromEntries(
+      Object.entries(rest).filter(([field]) => !(detailFields as readonly string[]).includes(field)),
+    );
+    await setValues(sql, id, others, undo);
+    for (const copy of copies) await writer.insertCopy(sql, id, copy);
+    undo.games.push(id);
+  }
+
+  async function change(sql: Sql, { id, set, copies, title }: GameChange, library: LibraryGame[], undo: Undo) {
+    const game = library.find((one) => one.id === id);
+    if (!game) throw new Error('This game is no longer in the library.');
+    // To the minute, where a spreadsheet rounds.
+    const before: GameValues = { ...valuesOf(game), hours: game.playMinutes / 60 };
+    undo.changes.push({
+      id,
+      title,
+      copies: [],
+      set: Object.fromEntries(Object.keys(set).map((field) => [field, before[field as keyof GameValues]])),
+    });
+    await setValues(sql, id, set, undo);
+    for (const copy of copies) undo.copies.push(await writer.insertCopy(sql, id, copy));
+  }
+
+  const setDeleted = (sql: Sql, table: 'games' | 'editions' | 'collections', id: string) => {
+    const at = now().toISOString();
+    return sql.run(
+      `UPDATE ${table} SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+      at,
+      at,
+      id,
+    );
+  };
+
+  return {
+    library: (): Promise<LibraryGame[]> => db.read(readLibrary),
+
+    /** Reads the file and says what it would do. Changes nothing. */
+    preview: async (file: Uint8Array, dayFirst: boolean): Promise<ImportPlan> =>
+      planImport(readWorkbook(file), await db.read(readLibrary), dayFirst),
+
+    /** Does all of it, or nothing. Returns what puts it back. */
+    async apply({ added, changed }: Pick<ImportPlan, 'added' | 'changed'>): Promise<() => Promise<void>> {
+      const undo: Undo = { games: [], copies: [], collections: [], changes: [] };
+      await db.transaction(async (sql) => {
+        // Last first, because the newest game goes on top.
+        for (const game of [...added].reverse()) await add(sql, game, undo);
+        const library = await readLibrary(sql);
+        for (const game of changed) await change(sql, game, library, undo);
+      });
+      return () =>
+        db.transaction(async (sql) => {
+          for (const { id, set } of undo.changes) await setValues(sql, id, set, undo);
+          for (const id of undo.copies) await setDeleted(sql, 'editions', id);
+          for (const id of undo.games) await setDeleted(sql, 'games', id);
+          for (const id of undo.collections) await setDeleted(sql, 'collections', id);
+        });
+    },
+  };
+}
+
+export type SpreadsheetRepository = ReturnType<typeof createSpreadsheetRepository>;

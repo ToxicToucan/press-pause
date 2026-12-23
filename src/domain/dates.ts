@@ -19,3 +19,7 @@ export const today = (now = new Date()) =>
 /** A day such as 2026-12-24 in the phone's own words. It has no time zone, so it never shifts. */
 export const formatDate = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { dateStyle: 'long', timeZone: 'UTC' });
+
+/** Whether this phone's region writes December 24 as 24/12. */
+export const writesDayFirst = () =>
+  new Date(Date.UTC(2026, 11, 24)).toLocaleDateString(undefined, { timeZone: 'UTC' }).startsWith('24');
