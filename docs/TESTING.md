@@ -82,7 +82,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 ### Build 40, changes after build 30
 
-1. In More, open Colors and turn on Match cover (in builds up to 69 it is under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
+1. In More, open Colors and turn on Match cover (in builds up to 69 it was under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
 2. Hold the banner of one game and pick Theme. Only that game goes back.
 3. Hold a box on one of its rows or buttons, on Home and on a game's page. The box's menu opens, and the row's own page doesn't.
 4. Hold a box, a cover, a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. Tick a goal: its box pops. Press any button: it goes in.
@@ -99,7 +99,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
-### Changes after build 69
+### Build 71, changes after build 69
 
 1. In More, open Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
 2. Your sample game from before offers a newer one, on its page and in More. Add it. The old one stays, named "old sample".
