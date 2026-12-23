@@ -110,8 +110,11 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 7. Do 4 again with a downloaded voice. Note whether there are gaps between lines, or whether it stops after a while.
 8. In More, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
 9. In More, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
-10. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
-11. In More, open Privacy and Credits. Tap a name in Credits: its license opens under it.
+10. On Your numbers, tap Make a picture of the year. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
+11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to change its day or delete it.
+12. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
+13. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
+14. In More, open Privacy and Credits. Tap a name in Credits: its license opens under it.
 
 ### Build 30, changes after build 27
 

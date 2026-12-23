@@ -52,15 +52,18 @@ export function addUp(games: Game[], spent: TimeSpent[], finishes: Finish[], yea
     }),
   );
 
+  const unknown = mine.filter((item) => item.minutes === null);
   return {
     minutes,
     most,
+    /** Games with any play in them, also when nobody said how long. */
+    played: new Set([...most.map(({ key }) => key), ...unknown.map(({ gameId }) => gameId)]).size,
     /** Months of the year, or years when it is about everything. */
     when: year === null ? years : months,
     /** Part of the total that has no day. */
     undated: year === null ? Math.max(0, minutes - Math.floor(sum(mine))) : 0,
     /** Stopping points without a length. They are left out, not counted as nothing. */
-    unknown: mine.filter((item) => item.minutes === null).length,
+    unknown: unknown.length,
     finished: finishes
       .filter((finish) => year === null || finishedIn(finish) === year)
       .map(({ gameId, day }) => ({ day, game: games.find(({ id }) => id === gameId) }))

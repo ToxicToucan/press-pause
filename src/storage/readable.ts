@@ -5,6 +5,7 @@ import { playStates, type Game } from '@/domain/game';
 import { addressOf, nameOfLink } from '@/domain/link';
 import { placeChain, placePath, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
+import { thoughtKinds } from '@/domain/review';
 import { describePlayTime } from '@/domain/session';
 
 import type { Journal } from './journal';
@@ -23,17 +24,19 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs] = await Promise.all([
-    journal.entries.list(id),
-    journal.sessions.list(id),
-    journal.places.list(id),
-    journal.people.list(id),
-    journal.links.list(id),
-    journal.ownTabs.list(id),
-    journal.games.findNotes(id),
-    journal.achievements.list(id),
-    journal.playthroughs.list(id),
-  ]);
+  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs, thoughts] =
+    await Promise.all([
+      journal.entries.list(id),
+      journal.sessions.list(id),
+      journal.places.list(id),
+      journal.people.list(id),
+      journal.links.list(id),
+      journal.ownTabs.list(id),
+      journal.games.findNotes(id),
+      journal.achievements.list(id),
+      journal.playthroughs.list(id),
+      journal.reviews.list(id),
+    ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
@@ -56,7 +59,14 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   if (current && runs.length > 1) {
     parts.push(`Playthrough: ${line(runTitle(current, runs))}. Others aren't in this text.`);
   }
+  if (game.partStars.length > 0) {
+    parts.push(game.partStars.map(({ name, stars }) => `${line(name)}: ${stars} of 5 stars`).join(' · '));
+  }
   if (game.review) parts.push(game.review);
+  add(
+    'What I thought',
+    thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${line(text)}`),
+  );
   if (page.trim()) parts.push(`## Notes page\n\n${page.trim()}`);
 
   const written = (entry: Entry) => {

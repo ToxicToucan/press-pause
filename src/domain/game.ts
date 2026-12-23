@@ -1,4 +1,5 @@
 import { ValidationError } from './errors';
+import type { PartRating } from './review';
 
 /** Where a game's page gets its colors. */
 export const pageColors = { theme: 'Theme', cover: 'Match cover' } as const;
@@ -77,6 +78,8 @@ export type GameStatus = {
   overall: number | null;
   /** 0.5 to 5 in halves. */
   stars: number | null;
+  /** Stars for parts of it, such as Music. Empty when there are none. */
+  partStars: PartRating[];
   review: string | null;
   priority: Priority | null;
   wantsReplay: boolean;

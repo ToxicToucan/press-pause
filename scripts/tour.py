@@ -661,6 +661,40 @@ def numbers_and_picks():
     link("", "Now playing")
 
 
+def corners(picture):
+    """The colors in its four corners. A drawing smaller than its picture leaves some of them empty."""
+    flat = Path("corners.bmp")
+    run("sips", "-s", "format", "bmp", picture, "--out", flat, check=True)
+    data = flat.read_bytes()
+    start, wide, high = (int.from_bytes(data[at : at + 4], "little", signed=True) for at in (10, 18, 22))
+    each = int.from_bytes(data[28:30], "little") // 8
+    row = (wide * each + 3) // 4 * 4
+    spots = [(x, y) for y in (0, abs(high) - 1) for x in (0, wide - 1)]
+    return {data[start + y * row + x * each :][:each].hex() for x, y in spots}
+
+
+def picture_of_a_year():
+    """What is shared has to be the picture on the page, in the app's own letters."""
+    link("numbers", "Your numbers")
+    tap("Make a picture of")
+    expect("Glass Orchard, 1 h 35 min")
+    shot("28-year")
+    tap("Share")
+    time.sleep(3)
+    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    shared = list(caches.glob("* in games.png"))
+    shot("28-year-share")
+    assert shared, "no picture was made"
+    shutil.copy(shared[0], out / "28-year-shared.png")
+    data = shared[0].read_bytes()
+    size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
+    assert data[:4] == b"\x89PNG" and size[0] >= 600 and abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
+    colors = corners(out / "28-year-shared.png")
+    assert len(colors) == 1, f"the picture has empty edges: {colors}"
+    simctl("terminate", bundle)
+    launch()
+
+
 def live_activity():
     """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
     link("game/id-1", "Journal")
@@ -888,6 +922,7 @@ check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
 check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
+check("Picture of a year", picture_of_a_year)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 

@@ -227,6 +227,19 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         ),
       ),
 
+    /** Games beaten in any playthrough. Starting a replay doesn't undo that. */
+    listBeaten: (): Promise<string[]> =>
+      db.read(async (sql) =>
+        (
+          await sql.all<{ id: string }>(
+            `SELECT game_id AS id FROM library_entries WHERE play_state = 'beaten'
+             UNION
+             SELECT game_id FROM playthroughs
+             WHERE play_state = 'beaten' AND is_current = 0 AND deleted_at IS NULL`,
+          )
+        ).map(({ id }) => id),
+      ),
+
     /** Ends the session without writing anything down. */
     end: (gameId: string): Promise<void> => db.transaction((sql) => endSitting(sql, gameId, now())),
 
