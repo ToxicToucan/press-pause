@@ -104,7 +104,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 1. On a beaten game, scroll to Progress and rating and tap Send to a friend. The picture says Finished! and has the cover, the title, your stars, the time, the day and the percentages. Things you never filled in are not on it, and have no switch.
 2. Type a message. It shows on the picture as you type. Turn Stars off: they leave the picture, and stay off when you open another game.
 3. Tap Share and send it to yourself in Messages. The cover is on it, it is sharp, in the same pixel letters, and has no white edges.
-4. Hold a game you are still playing and tap Send to a friend. It says Now playing.
+4. Hold a game you are still playing and tap Share. It says Now playing.
 5. Turn on Hide how far I am for a game. Its percentages are not on the picture.
 
 ### Build 71, changes after build 69
