@@ -8,7 +8,9 @@ Screens go to simulator-screens. Pages with other people's pictures on them
 are never kept, because the logs and files of a public repository are public.
 """
 
+import base64
 import json
+import os
 import plistlib
 import re
 import shutil
@@ -161,7 +163,12 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
+only = [name for name in os.environ.get("TOUR_ONLY", "").split(",") if name]
+
+
 def check(name, body):
+    if only and name not in only:
+        return
     print(f"\n== {name}", flush=True)
     try:
         body()
@@ -326,13 +333,27 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
-def said_it_all(name):
-    """Waits until the downloaded voice has read the whole recap, then prints how quick it was."""
+def hear(name):
+    """Waits for a sound file from the downloaded voice, prints it so it can be checked, and lets the recap end."""
+    cache = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    end = time.time() + 90
+    while time.time() < end and not (lines := sorted(cache.glob("line-*.wav"))):
+        time.sleep(0.2)
+    if lines:
+        sound = lines[-1].read_bytes()
+        print(f"sound-start {name}\n{base64.b64encode(sound).decode()}\nsound-end")
     expect("Play again", 240)
+    # The phone's voice steps in when the other one can't talk, and then only the log says why.
+    logged = simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", 'process == "PressPause" AND (eventMessage CONTAINS "voice stopped" OR eventMessage CONTAINS "ONNX")', timeout=120)
+    print(logged[-1500:])
     link("voice", "Better voices")
     tap(f"Test the speed of {name}")
-    expect("seconds for each second of speech", 120)
-    print(name, [said for said, _ in elements() if "each second of speech" in said])
+    end = time.time() + 120
+    while time.time() < end and not (result := [said for said, _ in elements() if "each second of speech" in said or "The reason" in said]):
+        time.sleep(1)
+    print(name, result)
+    assert lines, f"{name} never spoke"
+    assert "each second" in " ".join(result), f"{name} could not be timed"
 
 
 def better_voices():
@@ -340,9 +361,7 @@ def better_voices():
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
     tap("Kitten Micro")
-    expect("Pause", 240)
-    tap("Speed, one and a half")
-    said_it_all("Kitten Micro")
+    hear("Kitten Micro")
     shot("23-voices")
     tap("Download Kokoro")
     expect("Remove Kokoro", 240)
@@ -350,7 +369,9 @@ def better_voices():
     # A page that was still open does not start by itself.
     for again in {name for name, _ in elements()} & {"Play", "Play again"}:
         tap(again)
-    said_it_all("Kokoro")
+    tap("Speed, one and a half")
+    shot("23-kokoro")
+    hear("Kokoro")
     tap("Remove Kokoro")
     tap("Remove Kitten Micro")
     expect("Download Kitten Micro")

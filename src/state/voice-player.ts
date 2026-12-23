@@ -135,7 +135,9 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
             ahead = { key: keyOf(next), sound: waiting };
           }
         })
-        .catch(() => {
+        .catch((error: unknown) => {
+          // Only a reason, never the line, because it is the player's own words.
+          console.warn('The downloaded voice stopped:', error instanceof Error ? error.message : error);
           if (mine !== round) return;
           isSaying = false;
           onError?.();

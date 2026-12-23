@@ -45,8 +45,8 @@ const topSpeed = (perSecond: number) =>
   Object.values(voiceSpeeds).findLast(({ times }) => perSecond * times < 0.8);
 
 function SpeedTest({ id }: { id: PackId }) {
-  const [result, setResult] = useState<VoiceSpeedResult | 'running' | 'failed'>();
-  const fits = typeof result === 'object' ? topSpeed(result.perSecond) : undefined;
+  const [result, setResult] = useState<VoiceSpeedResult | 'running' | { problem: string }>();
+  const fits = result && result !== 'running' && 'first' in result ? topSpeed(result.perSecond) : undefined;
   const isShown = useRef(true);
   useEffect(() => {
     isShown.current = true;
@@ -60,8 +60,8 @@ function SpeedTest({ id }: { id: PackId }) {
     try {
       const found = await timeVoice(id, () => isShown.current);
       if (found) setResult(found);
-    } catch {
-      setResult('failed');
+    } catch (error) {
+      setResult({ problem: error instanceof Error ? error.message : String(error) });
     }
   };
   return (
@@ -73,12 +73,12 @@ function SpeedTest({ id }: { id: PackId }) {
         accessibilityLabel={`Test the speed of ${voicePacks[id].label}`}
         onPress={() => void run()}
       />
-      {result === 'failed' && (
+      {result && result !== 'running' && 'problem' in result && (
         <AppText tone="danger" accessibilityLiveRegion="polite">
-          The test didn&apos;t work. Try again.
+          The test didn&apos;t work. Try again. The reason: {result.problem}
         </AppText>
       )}
-      {typeof result === 'object' && (
+      {result && result !== 'running' && 'first' in result && (
         <AppText accessibilityLiveRegion="polite">
           {fits ? `Fast enough for this phone, up to ${fits.label}.` : 'Slow on this phone. Expect gaps.'} It
           starts after {result.first.toFixed(1)} seconds, then needs {result.perSecond.toFixed(2)} seconds for

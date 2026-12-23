@@ -127,7 +127,8 @@ const plainLetters = (text: string) =>
  */
 export const canReadAloud = (text: string): boolean => {
   const plain = plainLetters(text);
-  return /[a-z\d]/i.test(plain) && !/[^\P{L}a-z]/iu.test(plain);
+  // In two steps, because engines differ on a class that leaves out letters of either case.
+  return /[a-z\d]/i.test(plain) && !/\p{L}/u.test(plain.replace(/[a-z]/gi, ''));
 };
 
 /** Small words that are said lightly in a sentence. */
