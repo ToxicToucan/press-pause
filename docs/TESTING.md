@@ -104,6 +104,10 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In More, open Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
+4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
+5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
+6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
+7. Do 4 again with a downloaded voice. Note whether there are gaps between lines, or whether it stops after a while.
 
 ### Build 30, changes after build 27
 

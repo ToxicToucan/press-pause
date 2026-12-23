@@ -14,7 +14,11 @@ const end = phones.indexOf('</s>');
 const longestAnswer = 20;
 
 /** Numbers are stored small, each list with the one to multiply it by in front. */
-export function unpackNumbers(bytes: Uint8Array, lengths: number[], Kind: typeof Int8Array | typeof Int16Array) {
+export function unpackNumbers(
+  bytes: Uint8Array,
+  lengths: number[],
+  Kind: typeof Int8Array | typeof Int16Array,
+) {
   // A copy, because the numbers have to start at an even place in memory.
   const { buffer } = Uint8Array.from(bytes);
   let at = 0;
@@ -65,7 +69,11 @@ export function letterSounds(bytes: Uint8Array): (word: string) => string[] {
     let memory: Float32Array = new Float32Array(size);
     // 0 is empty, 1 is unknown, 2 is the end, and a starts at 3.
     for (const letter of [...word.toLowerCase()].map((char) => char.charCodeAt(0) - 94).concat(2)) {
-      memory = remember(pick(letters, letter >= 3 && letter <= 28 ? letter : letter === 2 ? 2 : 1), memory, reading);
+      memory = remember(
+        pick(letters, letter >= 3 && letter <= 28 ? letter : letter === 2 ? 2 : 1),
+        memory,
+        reading,
+      );
     }
     const said: string[] = [];
     let last = start;

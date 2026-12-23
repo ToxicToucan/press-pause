@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import type { Statement } from '@/domain/narration';
 import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice } from '@/domain/voice';
 
+import { listenControls, lockScreenTitle, type ListenCommand } from './lock-screen';
 import { downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
 
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
@@ -70,6 +71,12 @@ async function hush() {
   await Speech.stop();
 }
 
+/** Quiet, and off the lock screen. */
+async function end() {
+  await hush();
+  await listenControls?.stopped().catch(() => undefined);
+}
+
 /** The newest one wins, however fast voices are tapped. */
 let latest = 0;
 
@@ -94,15 +101,17 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   const [state, setState] = useState<NarratorState>('idle');
   const [index, setIndex] = useState(0);
   const [isPreparing, setPreparing] = useState(false);
+  /** The same as the state, for the lock screen, which can ask while the page isn't drawn. */
+  const now = useRef({ index: 0, isPlaying: false });
   // Each start gets a number, so a late answer from an old one is ignored.
   const run = useRef(0);
   const words = statements.map(({ id, text }) => `${id} ${text}`).join('\n');
 
   const stop = useCallback(() => {
     run.current += 1;
-    setState((now) => (now === 'unavailable' ? now : 'idle'));
+    setState((before) => (before === 'unavailable' ? before : 'idle'));
     setIndex(0);
-    void hush();
+    void end();
   }, []);
 
   const [spoken, setSpoken] = useState(words);
@@ -114,7 +123,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   useEffect(
     () => () => {
       run.current += 1;
-      void hush();
+      void end();
     },
     [words],
   );
@@ -127,17 +136,23 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     setState('playing');
     setPreparing(true);
     setIndex(from);
-    const fail = () => {
-      if (isCurrent()) setState('unavailable');
+    now.current = { index: from, isPlaying: true };
+    const finish = (next: 'finished' | 'unavailable') => {
+      if (!isCurrent()) return;
+      now.current.isPlaying = false;
+      setState(next);
+      void end();
     };
+    const fail = () => finish('unavailable');
     const say = (at: number, speech: Say) => {
       if (!isCurrent()) return;
       if (at >= statements.length) {
-        setState('finished');
+        finish('finished');
         setIndex(0);
         return;
       }
       setIndex(at);
+      now.current.index = at;
       speech(
         statements[at].text,
         {
@@ -152,6 +167,9 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
       await hush();
       const speech = await speaker(choice);
       if (!speech) return fail();
+      if (!isCurrent()) return;
+      // Without the lock screen it still reads, as long as the app is open.
+      await listenControls?.playing(lockScreenTitle).catch(() => undefined);
       say(from, speech);
     } catch {
       fail();
@@ -159,15 +177,39 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   };
 
   const pause = useCallback(() => {
-    setState((now) => (now === 'playing' ? 'paused' : now));
-    // Going on starts the sentence again, so there is nothing to keep.
+    setState((before) => (before === 'playing' ? 'paused' : before));
+    now.current.isPlaying = false;
+    // Going on starts the sentence again, so there is nothing to keep. iOS would go on by itself after a call
+    // if the sentence were only paused.
     run.current += 1;
-    stopDownloadedVoice();
-    void Speech.pause();
+    void hush();
+    void listenControls?.paused(lockScreenTitle).catch(() => undefined);
   }, []);
 
-  // iOS cuts the voice off when the app goes to the background, so the page says paused.
+  /** By this many lines, from the one it is on. */
+  const skip = (by: number) => {
+    const to = Math.max(0, now.current.index + by);
+    if (to < statements.length) void speak(to);
+  };
+
+  const obey = (command: ListenCommand) => {
+    if (command === 'next') skip(1);
+    else if (command === 'previous') skip(-1);
+    else if (command === 'pause' || (command === 'toggle' && now.current.isPlaying)) pause();
+    else if (!now.current.isPlaying) void speak(now.current.index);
+  };
+  const latestObey = useRef(obey);
   useEffect(() => {
+    latestObey.current = obey;
+  });
+  useEffect(() => {
+    const listener = listenControls?.addListener('onCommand', ({ command }) => latestObey.current(command));
+    return () => listener?.remove();
+  }, []);
+
+  // Without the lock screen, iOS cuts the voice off when the app goes to the background, so the page says paused.
+  useEffect(() => {
+    if (listenControls) return;
     const listener = AppState.addEventListener('change', (next) => {
       if (next !== 'background') return;
       pause();
@@ -185,6 +227,8 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     pause,
     /** From the start of the sentence it stopped in, which is easier to follow than half of it. */
     resume: () => void speak(index),
+    next: index + 1 < statements.length ? () => skip(1) : undefined,
+    previous: () => skip(-1),
     stop,
   };
 }

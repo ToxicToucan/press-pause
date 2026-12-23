@@ -73,7 +73,8 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
       },
     });
     if (stop.signal.aborted) throw new Error('Stopped');
-    if ((await part.digest('SHA-256')).toLowerCase() !== sha256) throw new Error('The voice did not arrive whole.');
+    if ((await part.digest('SHA-256')).toLowerCase() !== sha256)
+      throw new Error('The voice did not arrive whole.');
     const file = fileOf(id);
     if (file.exists) file.delete();
     part.move(file);
