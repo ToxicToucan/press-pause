@@ -132,7 +132,9 @@ it('finds someone by their real name, and keeps goals when they are deleted', as
   await act(async () => app.unmount());
 
   const after = await open();
-  expect((await after.people.list(id)).map(({ name }) => name)).toEqual(['Night Watch']);
+  const left = (await after.people.list(id)).map(({ name }) => name);
+  expect(left).toContain('Night Watch');
+  expect(left).not.toContain('Spider Faces');
   expect((await after.entries.list(id)).some(({ text }) => text.startsWith('Bring gold'))).toBe(true);
   await after.close();
 });

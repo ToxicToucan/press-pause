@@ -16,7 +16,7 @@ import { useSessionClock } from './timer';
 import { TourContext, type Tour } from './tour-spot';
 import { useUndo } from './undo';
 
-/** Starts from the first step, on the made-up game. */
+/** Starts on the made-up game: from the Library, or from the game's own page when that is where the player is. */
 export function useStartTour() {
   const { setTour } = use(TourContext);
   const sample = useSampleGame();
@@ -24,16 +24,20 @@ export function useStartTour() {
   const offer = useUndo();
   // Two fast taps must not make two games.
   const busy = useRef(false);
-  const start = async () => {
+  const start = async (from: 'library' | 'game' = 'library') => {
     if (busy.current) return;
+    if (from === 'game' && sample) {
+      setTour({ step: 'write', first: 'write', gameId: sample.id, added: false });
+      return;
+    }
     busy.current = true;
     // First, so nobody watches the game being put together on the page behind.
     router.navigate('/library');
     try {
       const gameId = sample?.id ?? (await addSampleGame(journal));
-      setTour({ step: 'library', gameId, added: !sample });
+      setTour({ step: 'library', first: 'library', gameId, added: !sample });
     } catch {
-      offer("That didn't save", start, 'Try again');
+      offer("That didn't save", () => start(from), 'Try again');
     } finally {
       busy.current = false;
     }
@@ -79,7 +83,7 @@ function Card({ tour, path }: { tour: Tour; path: string }) {
   const { games } = useJournal();
   const offerUndo = useUndo();
   const session = useSessionClock(tour.gameId);
-  const { step, gameId, added } = tour;
+  const { step, first, gameId, added } = tour;
   const page = `/game/${gameId}`;
 
   const go = useCallback((next: TourStep) => setTour({ ...tour, step: next }), [setTour, tour]);
@@ -103,7 +107,7 @@ function Card({ tour, path }: { tour: Tour; path: string }) {
     games.remove(gameId).then(
       () => {
         close();
-        offerUndo('Removed the made-up game', () => games.restore(gameId));
+        offerUndo('Deleted the made-up game', () => games.restore(gameId));
         if (path === page) router.dismissTo('/');
       },
       () => offerUndo("That didn't save", () => games.remove(gameId), 'Try again'),
@@ -118,13 +122,11 @@ function Card({ tour, path }: { tour: Tour; path: string }) {
   );
   return (
     <View style={styles.card}>
-      <Panel main label="Show me around" note={describeStep(step)}>
+      <Panel main label="Show me around" note={describeStep(step, first)}>
         <AppText>{tourWords[step]}</AppText>
         <View style={buttonRow}>
           {isEnd
-            ? added
-              ? [button('Keep the made-up game', close), button('Remove it', takeAway)]
-              : button('Done', close)
+            ? [button('Keep it', close), button('Delete it', takeAway)]
             : [
                 button('Stop', added ? takeAway : close),
                 button(step === 'play' ? 'Skip this part' : 'Next', next),

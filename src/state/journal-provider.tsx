@@ -18,6 +18,7 @@ import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
 import { openExpoDriver } from '@/storage/expo-driver';
+import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
 
@@ -400,10 +401,13 @@ export const useGameList = () => useKept(savedGameList);
 
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
-  return id ? journal.games.find(id) : null;
+  const game = id && (await journal.games.find(id));
+  if (!game) return null;
+  const isOld = Number((await journal.settings.get('sampleVersion')) ?? 1) < sampleVersion;
+  return { ...game, isOld };
 };
 
-/** The made-up game from the More page, while it is in the library. */
+/** The made-up game from the More page, while it is in the library. An old one lacks the newest examples. */
 export const useSampleGame = () => useKept(sampleGame);
 
 /** Every playthrough of a game, oldest first. */

@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 
 import { today } from '@/domain/dates';
 import { openJournal } from '@/storage/journal';
-import { addSampleGame } from '@/storage/sample';
+import { addSampleBasics } from '@/storage/sample';
 
 import { openNodeDriver } from '../tests/node-driver';
 
@@ -21,7 +21,7 @@ it('writes the journal for the simulator tour', async () => {
     newId: () => `id-${++count}`,
     digest: async () => '',
   });
-  expect(await addSampleGame({ games, ...journal })).toBe('id-1');
+  expect(await addSampleBasics({ games, ...journal })).toBe('id-1');
   for (const [title, playState] of [
     ['Tidewatch', 'onHold'],
     ['Glass Orchard', 'beaten'],

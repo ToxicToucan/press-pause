@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-nat
 import type { Game } from '@/domain/game';
 import type { OwnTab } from '@/domain/own-tab';
 import { countTabs, isTabOn, tabIds, tabs, toTabChoices, type TabCounts, type TabId } from '@/domain/tabs';
+import type { TourStep } from '@/domain/tour';
 import { useAchievements, useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
@@ -170,6 +171,8 @@ export function TabRow({ gameId, shown, open, onOpen, onBack }: Props & { onBack
   );
 }
 
+const tabSteps: Record<string, TourStep> = { notes: 'write', person: 'people', place: 'places' };
+
 function Tab({
   tab: { id, label, count, emoji },
   gameId,
@@ -186,9 +189,10 @@ function Tab({
       accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
     />
   );
-  if (id !== 'notes') return box;
+  const step = tabSteps[id];
+  if (!step) return box;
   return (
-    <TourSpot step="write" gameId={gameId} inside>
+    <TourSpot step={step} gameId={gameId} inside>
       {box}
     </TourSpot>
   );

@@ -105,6 +105,7 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - `tools/tracker.html` parses the brief. Keep the `### M0 · P0 · Name` headings, the `- [ ] **M0-01 · Title**` lines, and the Needs, Build, Verify and Evidence lines in that exact form and order. A task may only need tasks listed above it.
 - Never renumber or reuse a task ID. New tasks get the next free number, starting at 75.
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
+- A feature that keeps something with a game gets a small example in the sample game, in `src/storage/sample.ts`. Raise `sampleVersion` then, so players with an older one are offered the new one. `tests/sample.test.ts` fails when an example is missing. The tour on it is in `src/domain/tour.ts`.
 - The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
 - README images: `banner.png` and `roadmap.png` come from `docs/images/source/*.html` in Chrome at 2x scale. `concepts.png`, `themes.png` and `iphone-duo.png` come from `docs/design/mockups.js`. `app.png` shows real screens from the web preview at 390 by 844 with made-up games. Update it when the screens change, and label concepts as concepts.
 - The license is PolyForm Strict 1.0.0, in `LICENSE.md`. List any font, theme or copied file from someone else in `THIRD-PARTY.md`. Treat everything pushed here, including pull requests and build logs, as public.

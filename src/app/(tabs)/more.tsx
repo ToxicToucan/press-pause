@@ -9,6 +9,7 @@ import { openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
+import { NewSample } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
 import { useStartTour } from '@/components/tour';
@@ -144,7 +145,7 @@ export default function MoreScreen() {
           <AppText variant="small">
             {sample
               ? 'Your own games stay as they are when you remove it.'
-              : 'A made-up game with notes, places and characters in it, to look around in.'}
+              : 'A made-up game with notes, characters, a map and more in it, to look around in.'}
           </AppText>
           {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
           <Button
@@ -160,6 +161,7 @@ export default function MoreScreen() {
             disabled={busy}
             onPress={() => attempt(changeSample)}
           />
+          <NewSample />
         </Panel>
       )}
 

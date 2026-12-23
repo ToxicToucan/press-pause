@@ -9,14 +9,16 @@ import {
 } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { TourStep } from '@/domain/tour';
+import { tourTabs, type TourStep } from '@/domain/tour';
 import { isStill } from '@/state/feel';
 import { useTheme } from '@/theme';
 
 export type Tour = {
   step: TourStep;
   gameId: string;
-  /** The tour put the made-up game there, so it offers to take it away again. */
+  /** Where it began. From the game's own page it skips the Library. */
+  first: TourStep;
+  /** The tour put the made-up game there, so stopping early takes it away again. */
   added: boolean;
 };
 
@@ -30,6 +32,14 @@ export function TourProvider({ children }: PropsWithChildren) {
   const [tour, setTour] = useState<Tour | null>(null);
   const value = useMemo(() => ({ tour, setTour }), [tour]);
   return <TourContext value={value}>{children}</TourContext>;
+}
+
+/** The tab the tour is talking about on this game's page, and the step, which changes when it moves on. */
+export function useTourTab(gameId: string) {
+  const { tour } = use(TourContext);
+  if (tour?.gameId !== gameId) return null;
+  const tab = tourTabs[tour.step];
+  return tab ? { step: tour.step, tab } : null;
 }
 
 /** Tells the tour that the player held a box. */

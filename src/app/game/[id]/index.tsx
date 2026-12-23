@@ -33,11 +33,13 @@ import { PlacesTab } from '@/components/places-tab';
 import { Rating } from '@/components/rating';
 import { RecapBox } from '@/components/recap-box';
 import { RunRow } from '@/components/run-row';
+import { SampleRow } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { Timer, useSessionClock } from '@/components/timer';
+import { useTourTab } from '@/components/tour-spot';
 import { useUndo } from '@/components/undo';
 import { openRuns, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
@@ -135,6 +137,13 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     setAsked(wanted);
     setPicked(wanted);
   }
+  // The tour opens the tab it talks about.
+  const tour = useTourTab(id);
+  const [toured, setToured] = useState<string>();
+  if (toured !== tour?.step) {
+    setToured(tour?.step);
+    if (tour) setPicked(tour.tab);
+  }
   const session = useSessionClock(id);
   /** The one box that fills the page, if any. */
   const [full, setFull] = useState<SectionId | 'details' | null>(null);
@@ -213,7 +222,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
 
   // A tab turned off while it was open gives way to the journal.
   const isShown = shownTabs.all.some((tab) => tab.id === picked);
-  const open = isShown || (picked === wanted && isTab(picked)) ? picked : 'journal';
+  const open = isShown || ((picked === wanted || picked === tour?.tab) && isTab(picked)) ? picked : 'journal';
   const own = shownTabs.own.find((tab) => tab.id === open);
   // One that is off still shows while a link has it open.
   const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
@@ -536,6 +545,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                   </View>
                   <MemoButton game={id} title={title} />
                 </View>
+                <SampleRow gameId={id} />
                 <RunRow gameId={id} />
                 {visible.map(section)}
                 {hidden.length > 0 && !showHidden && (

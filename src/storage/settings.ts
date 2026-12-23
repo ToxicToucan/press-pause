@@ -23,7 +23,8 @@ type SettingKey =
   | 'easyText'
   | 'yearLeavesOut'
   | 'yearHidesTime'
-  | 'sampleGame';
+  | 'sampleGame'
+  | 'sampleVersion';
 
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {
   return {

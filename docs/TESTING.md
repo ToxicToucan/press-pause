@@ -102,6 +102,9 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 ### Changes after build 69
 
 1. In More, open Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
+2. Your sample game from before offers a newer one, on its page and in More. Add it. The old one stays, named "old sample".
+3. In the new one, look at Characters and its board, the map under Places, Notes, Recipes and Achievements. Tap First playthrough to see the second one.
+4. Tap Show me around on its page. Each step opens the tab it talks about. At the end, tap Delete it, then Undo.
 
 ### Build 69, changes after build 55
 

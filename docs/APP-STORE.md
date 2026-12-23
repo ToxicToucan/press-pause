@@ -98,7 +98,7 @@ There are no analytics or crash reports, and the app writes nothing from the jou
 ```
 No account or sign-in is needed.
 
-1. Open the app, tap More, then "Add a sample game". It makes a made-up game with notes, places, characters and a recap.
+1. Open the app, tap More, then "Add a sample game". It makes a made-up game with notes, a map, connected characters and a recap. "Show me around" on its page starts a short tour.
 2. On the game's page, tap Let's play!, then Press Pause, then I'm done.
 3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
 4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
