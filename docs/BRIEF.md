@@ -421,7 +421,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Needs** — M2-31
   - **Build** — Audit local permissions, backup exclusions, network calls, storage limits, logs and deletion. Paginate galleries. Test synthetic large libraries, migration from beta and interruption during save.
   - **Verify** — Document representative device measurements, network destinations and failure outcomes. Confirm no keys, private screenshots, transcripts or hidden names appear in diagnostics.
-  - **Evidence** — 2026-12-23 · Jest, Node and a desktop browser · With 600 made-up games, reading the library list in Node went from 121 ms to 8 ms, and long lists and photos load 100 at a time. The app has no log lines, analytics or crash reports. docs/APP-STORE.md lists every place it connects to, and tests cover hidden names, interrupted saves, damaged backups and updates from older journals · Still open: speed, storage and airplane mode on a real iPhone.
+  - **Evidence** — 2026-12-23 · Jest, Node and a desktop browser · With 600 made-up games, reading the library list in Node went from 121 ms to under 30 ms, and long lists and photos load 100 at a time. The app has no log lines, analytics or crash reports. docs/APP-STORE.md lists every place it connects to, and tests cover hidden names, interrupted saves, damaged backups and updates from older journals · Still open: speed, storage and airplane mode on a real iPhone.
 
 - [~] **M2-33 · iPhone release gate**
   - **Needs** — M2-32
