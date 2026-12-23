@@ -57,10 +57,10 @@ const withWords = (sessions: Session[]) =>
 export const latestSession = (sessions: Session[]): Session | null =>
   withWords(sessions).find((session) => !isUneventful(session)) ?? null;
 
-/** The one line that helps most: what comes next, or else where they were. */
+/** The one line that helps most: what comes next, or else what happened. */
 export function summarize({ nextStep, place, doing, accomplished, notes }: Session): string {
   if (nextStep) return `Next: ${nextStep}`;
-  return [place, doing].filter(Boolean).join(': ') || accomplished || notes || 'Hidden stopping point';
+  return notes || [place, doing].filter(Boolean).join(': ') || accomplished || 'Hidden stopping point';
 }
 
 function howFar(entry: Entry, all: Entry[]): string | undefined {
@@ -125,6 +125,7 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
   if (latest !== session) fromSession('lately', 'Last time', latest?.notes ?? null, latest);
   fromSession('stopped', 'Where you stopped', session?.place ?? null);
   fromSession('next', 'Next', session?.nextStep ?? null);
+  fromSession('notes', 'What happened', session?.notes ?? null);
   fromSession('doing', 'You were doing', session?.doing ?? null);
   add('todos', 'Still to do', fromEntries(todos));
   const stoppedAt = session?.place ?? null;
@@ -139,7 +140,6 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
     fromEntries(discoveries.filter((entry) => !here.includes(entry))),
   );
   fromSession('accomplished', 'You got done', session?.accomplished ?? null);
-  fromSession('notes', 'You also wrote', session?.notes ?? null);
   // Without a stopping point, the newest notes are the best reminder there is.
   if (!session) add('notes', 'Your latest notes', fromEntries(notes));
   return { session, latest, sections };

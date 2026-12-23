@@ -36,7 +36,7 @@ type Plan = { picked: string[]; added: string[]; typed: string };
 
 const shownAtFirst = 4;
 /** The to-dos have their own list below. */
-const shownFromLastTime = ['lately', 'stopped', 'next', 'doing'];
+const shownFromLastTime = ['lately', 'stopped', 'next', 'notes', 'doing'];
 
 export default function StartScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

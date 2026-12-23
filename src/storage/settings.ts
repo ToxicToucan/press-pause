@@ -9,6 +9,7 @@ type SettingKey =
   | 'gameSections'
   | 'coverGlow'
   | 'recapOpen'
+  | 'sessionQuestions'
   | 'gameList'
   | 'homeBoxes'
   | 'closedBoxes'

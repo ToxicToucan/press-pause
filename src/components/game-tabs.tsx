@@ -6,6 +6,7 @@ import type { Game } from '@/domain/game';
 import type { OwnTab } from '@/domain/own-tab';
 import { countTabs, isTabOn, tabIds, tabs, toTabChoices, type TabCounts, type TabId } from '@/domain/tabs';
 import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
+import { space } from '@/theme';
 import { clockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { PixelEmoji } from './pixel-emoji';
@@ -112,9 +113,11 @@ export function TabRow({ gameId, shown, open, onOpen }: Props) {
     <ScrollView
       ref={scroller}
       horizontal
+      // Out to the edge of the screen, so a tab that is cut off shows there are more.
+      style={styles.bleed}
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.grow}>
+      contentContainerStyle={[styles.grow, styles.bled]}>
       <View accessibilityRole="tablist" style={styles.row}>
         {shown.map((tab) => (
           <Fragment key={tab.id}>
@@ -168,6 +171,8 @@ const styles = StyleSheet.create({
   column: { position: 'absolute', top: clockHeight, bottom: 0 },
   fill: { flex: 1 },
   grow: { flexGrow: 1 },
+  bleed: { marginRight: -space.lg },
+  bled: { paddingRight: space.lg },
   rest: { flexGrow: 1 },
   row: { flexDirection: 'row', flexGrow: 1 },
   stretch: { flexGrow: 1 },

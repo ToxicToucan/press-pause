@@ -294,6 +294,11 @@ const savedRecapOpen = async (journal: Journal) => (await journal.settings.get('
 /** Whether the recap on a game's page was left open. */
 export const useRecapOpen = () => useJournalQuery(savedRecapOpen);
 
+const savedSessionQuestions = (journal: Journal) => journal.settings.get('sessionQuestions');
+
+/** Which extra questions each game gets when a session ends. See session-questions.ts. */
+export const useSessionQuestions = () => useJournalQuery(savedSessionQuestions);
+
 const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
 
 /** Whether covers in the Library glow in the color of their play state. */
