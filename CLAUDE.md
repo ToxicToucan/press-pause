@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 30 has all of it, with M2-29, M2-61 and M2-63, so migrations 1 to 12 have shipped. M2-26 is built for the build after it. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 40 has all of it, with M2-26, M2-29, M2-61 and M2-63, so migrations 1 to 13 have shipped. M2-62 is built for the build after it. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -67,7 +67,11 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - Parts of the game page's Journal tab can be hidden or moved, for all games (`gameSections` in settings) or one (`library_entries.sections`). Both are read by `src/domain/sections.ts`. Add new parts there.
 - Links open in a browser over the app. The app never reads a wiki page.
 - Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.
-- Listen reads the recap aloud with expo-speech, in `src/state/narrator.ts`. `src/domain/narration.ts` writes the words from `buildRecap` and the same visible entries, never from the database. What is said is always on the page too. Voice, speed and how to say names are settings, read by `src/domain/voice.ts`. They change the sound only.
+- Each game has one page of free writing, `library_entries.notes`, on the Notes tab. `notes-page.tsx` saves every letter with `setNotes`, which tells no screen, and always reads it fresh. `gameOpens` in settings picks the tab games start on.
+- The clock strip on iPhone Duo gets longer when another app has a live activity. `modules/clock-strip` says how far it reaches, and `useClockHeight` passes it on. Never use a fixed number there.
+- `modules/listen-controls` keeps Listen going while the phone is locked. The lock screen only ever says Recap. Both modules are missing in Expo Go and tests, so the app has to work without them.
+- A package set to `microphonePermission: false` takes the text away from every other one, and the app then closes when someone talks. All of them hold the same text, and the IPA build checks it.
+- Listen reads the recap aloud with expo-speech, in `src/state/narrator.ts`. `src/domain/narration.ts` writes the words from `buildRecap` and the same visible entries, never from the database. What is said is always on the page too. Voice, speed and how to say names are settings, read by `src/domain/voice.ts`. They change the sound only. The speed is also on the Listen page and changes while it reads. A downloaded voice changes in the middle of a word through `setPlaybackRate`, and the phone's voice says the line again. Apple's rate isn't a plain multiple, so `voiceSpeeds` has measured numbers from `scripts/speech-rates.swift`.
 - The first tap on Listen offers a better voice, Kokoro or Kitten Micro, and `/voice` can add, switch or remove it. `src/domain/voice-packs.json` pins each file by address, size and SHA-256. They come from Hugging Face, stay in the cache folder, and never go in the journal or a backup. When one can't talk, the phone's voice does.
 - The app turns text into sounds itself: `read-aloud.ts` spells out numbers, `voice-sounds.ts` looks words up, and `letter-sounds.ts` guesses the rest, so no name is skipped. Never add espeak, its word lists, or a package that has them. They are GPL. Kitten TTS 2 has a license that can be withdrawn, so stay on 0.8.
 - `onnxruntime-react-native` runs those voices. Its version is exact because `patches/` makes it build on this React Native, and `pods/onnxruntime-c.podspec` gets the same version from Microsoft's NuGet package. Change all three together, then run the simulator tour.

@@ -5,12 +5,12 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
 import { Dropdown } from '@/components/dropdown';
 import { Field } from '@/components/field';
 import { Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { SpeedPicker } from '@/components/speed-picker';
 import { useUndo } from '@/components/undo';
 import { VoicePacks } from '@/components/voice-packs';
 import { VoiceRow } from '@/components/voice-row';
@@ -19,11 +19,9 @@ import {
   addSayAs,
   usualLanguage,
   voicesFor,
-  voiceSpeeds,
   withoutSayAs,
   type SayAs,
   type VoiceChoice,
-  type VoiceSpeed,
 } from '@/domain/voice';
 import { downloadedVoice } from '@/domain/voice-packs';
 import { useJournal, useVoiceChoice } from '@/state/journal-provider';
@@ -63,17 +61,10 @@ export default function VoiceScreen() {
       <AppText variant="screenTitle">Voice</AppText>
       {failed && <AppText tone="danger">That didn&apos;t work. Try again.</AppText>}
       <Panel label="Speed">
-        <Chips accessibilityRole="radiogroup">
-          {(Object.keys(voiceSpeeds) as VoiceSpeed[]).map((speed) => (
-            <Chip
-              key={speed}
-              role="radio"
-              label={voiceSpeeds[speed].label}
-              selected={speed === choice.speed}
-              onPress={() => change({ speed }, () => settings.set('voiceSpeed', speed))}
-            />
-          ))}
-        </Chips>
+        <SpeedPicker
+          speed={choice.speed}
+          onPick={(speed) => change({ speed }, () => settings.set('voiceSpeed', speed))}
+        />
       </Panel>
       {canDownloadVoices && <VoicePacks voiceId={choice.voiceId} onPick={pickVoice} />}
       <Panel label={canDownloadVoices ? "Your phone's voices" : 'Voice'}>

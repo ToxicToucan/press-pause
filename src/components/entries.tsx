@@ -512,11 +512,11 @@ function CountRow({
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    more: { width: 40, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
+    more: { width: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
     row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.panelLine },
     first: { borderTopWidth: 0 },
-    checkArea: { width: 40, minHeight: 48, paddingTop: 11 },
+    checkArea: { width: 44, minHeight: 48, paddingTop: 11 },
     entry: { flex: 1 },
     words: { minHeight: 48, justifyContent: 'center', paddingVertical: space.sm },
     done: { textDecorationLine: 'line-through' },

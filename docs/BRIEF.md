@@ -381,11 +381,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Run case M. On a supported phone with an installed voice, hear the 17-token fixture in airplane mode. Confirm zero network requests, links to sources and no hidden terms. Missing voice falls back to text.
   - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/narration.test.ts, tests/listen.test.tsx · case M with 17 spiders says “3 more until your reminder”, and a hidden total and reminder text are never said · four ways to listen, the words on the page, a tap on a sentence opens its record · pausing, going on, an edit or another choice never leaves two voices · no voice shows the words · speech comes from the phone and the page makes no request · not heard on an iPhone yet, in airplane mode or otherwise
 
-- [ ] **M2-62 · Background listening and privacy**
+- [?] **M2-62 · Background listening and privacy**
   - **Needs** — M2-61
   - **Build** — Provide pause, resume, stop, section navigation, lock screen and supported headphone controls. Use generic lock metadata. Handle calls, route changes, stale queues and headphone removal.
   - **Verify** — Run case N on a real phone. No automatic speaker spill, doubled speech, leaked titles or resumed stale notes. Document supported controls and device versions.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/lock-screen.test.tsx with a made-up lock screen · keeps reading when the app goes to the background · play, pause, next and previous from the lock screen and headphones · a call or taken off headphones pauses it, and it stays paused · a sentence that was cut off never starts another · the lock screen says Recap and never the game · no real phone or headphones yet
 
 - [?] **M2-63 · Narrator selection and pronunciation**
   - **Needs** — M2-61
@@ -918,3 +918,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Windows, shelves, square covers | The owner asked for minimize and maximize buttons, Library shelves that close, covers that keep square art whole, and a Back button in the strip with the clock. Moving the banner works on the owner's iPhone in build 30. The rest was tested with automated tests and in a browser, not on an iPhone. | Try them on the iPhone. |
 | 2026-12-23 | Simpler I'm done | The owner asked for two even buttons, No notes and Session notes, so nobody is overwhelmed. No notes saves a short line and the recap keeps the last real one. The main menu now looks like a game's tabs. Tested with automated tests and in a browser, not on an iPhone. | Try it on the iPhone. |
 | 2026-12-23 | Better voices for Listen | The owner found the phone’s default voice poor and asked for an optional download, offered on the first tap, with a choice between Kokoro and Kitten Micro. Both are free to use in a paid app. They come from Hugging Face, and nothing from the journal is sent. The app works out how words sound by itself, because the usual word lists have a license that doesn’t fit. | Time both voices on the iPhone. |
+| 2026-12-23 | Notes page, locked phone, live timers | The owner asked for a blank page of notes for each game, and sent a screen where another app's timer pushed the clock over the first tabs. Every game now has a Notes tab that saves each letter, and games can open on it. The tabs follow the clock down. Listen goes on while the phone is locked. Build 40 was checked before it was sent: its file lacked the reason for the microphone, which was added by hand, and the build now fails when one is missing. Automated tests and a browser only. | Try all three on the iPhone. |

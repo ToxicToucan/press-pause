@@ -3,10 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
-import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice } from '@/domain/voice';
+import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice, type VoiceSpeed } from '@/domain/voice';
 
 import { listenControls, lockScreenTitle, type ListenCommand } from './lock-screen';
-import { downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
+import { changeDownloadedSpeed, downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
 
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
@@ -47,20 +47,24 @@ type Events = { onStart?: () => void; onDone?: () => void; onError?: () => void 
 /** The next text lets a downloaded voice get ready for it. */
 type Say = (text: string, events?: Events, next?: string) => void;
 
+/** The one in use. It can change while a line is read. */
+let speedNow: VoiceSpeed = 'normal';
+
 /** A way to say things as the player likes it. Null when the phone has no voice. */
 async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | null> {
   const voices = await phoneVoices();
-  const { rate } = voiceSpeeds[speed];
-  const downloaded = downloadedSpeaker(voiceId, rate);
+  speedNow = speed;
+  changeDownloadedSpeed(voiceSpeeds[speed].times);
+  const downloaded = downloadedSpeaker(voiceId);
   if (voices.length === 0 && !downloaded) return null;
   // One that was removed from the phone would fail, so the phone picks another.
   const voice = voices.find(({ id }) => id === voiceId);
-  const options = { language: voice?.language ?? usualLanguage, voice: voice?.id, rate };
+  const options = { language: voice?.language ?? usualLanguage, voice: voice?.id };
   return (text, events, next) => {
     const words = toSpeech(text, sayAs);
     // The phone's voice steps in for other alphabets, and when the downloaded one fails.
     const usePhone = () =>
-      voices.length > 0 ? Speech.speak(words, { ...options, ...events }) : events?.onError?.();
+      voices.length > 0 ? Speech.speak(words, { ...options, ...events, rate: voiceSpeeds[speedNow].phoneRate }) : events?.onError?.();
     if (!downloaded?.canSay(words)) return usePhone();
     downloaded.say(words, { ...events, onError: usePhone }, next && toSpeech(next, sayAs));
   };
@@ -129,8 +133,8 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   );
   useEffect(() => putVoiceAway, []);
 
-  const speak = async (from: number) => {
-    if (!choice) return;
+  const speak = async (from: number, speed = choice?.speed) => {
+    if (!choice || !speed) return;
     const mine = ++run.current;
     const isCurrent = () => run.current === mine;
     setState('playing');
@@ -165,7 +169,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     };
     try {
       await hush();
-      const speech = await speaker(choice);
+      const speech = await speaker({ ...choice, speed });
       if (!speech) return fail();
       if (!isCurrent()) return;
       // Without the lock screen it still reads, as long as the app is open.
@@ -190,6 +194,13 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   const skip = (by: number) => {
     const to = Math.max(0, now.current.index + by);
     if (to < statements.length) void speak(to);
+  };
+
+  /** Keeps its place. The phone's own voice can only change by saying the line again. */
+  const changeSpeed = (speed: VoiceSpeed) => {
+    speedNow = speed;
+    const isDone = changeDownloadedSpeed(voiceSpeeds[speed].times);
+    if (now.current.isPlaying && !isDone) void speak(now.current.index, speed);
   };
 
   const obey = (command: ListenCommand) => {
@@ -229,6 +240,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     resume: () => void speak(index),
     next: index + 1 < statements.length ? () => skip(1) : undefined,
     previous: () => skip(-1),
+    changeSpeed,
     stop,
   };
 }
