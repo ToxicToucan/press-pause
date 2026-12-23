@@ -165,3 +165,7 @@ React Native and Expo SDK 58 with TypeScript, storing everything on the phone in
 | [CLAUDE.md](CLAUDE.md) | Instructions for Claude sessions working in this repo |
 
 The tracker starts with a built-in copy of the brief and doesn't read this repo. Choose **Load brief** and pick the current `docs/BRIEF.md` first. **Export updated brief** saves a new `BRIEF.md` to replace it.
+
+## License
+
+Copyright 2026 ToxicToucan. You can read this code and run it for noncommercial use under the [PolyForm Strict License 1.0.0](LICENSE.md). It does not allow sharing copies, making changes or selling it. This is not an open source license. Fonts and theme colors from other projects are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
