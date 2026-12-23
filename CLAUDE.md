@@ -18,7 +18,8 @@ M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPho
 - `npm ci` installs. `npm run check` runs the type check, linter and tests.
 - `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
-- `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, because macOS minutes come out of a small free allowance. `publish-ipa` then puts the newest build on the Releases page and needs no Mac.
+- `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, so it never builds without being asked. Mac runners are free while the repo is public. `publish-ipa` then puts the newest build on the Releases page and needs no Mac.
+- `.github/workflows/simulator-tour.yml` taps through the app on an iPhone Duo simulator with `scripts/tour.py`, and prints its screens in the log. Start it with the `simulator-tour` label. Add a check there when a feature needs something only iOS has. It never counts as a check on Mitch's iPhone.
 - Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
 - Add packages with `npx expo install` so they match the SDK. Expo Go only runs native modules it already includes.
 - Expo changes a lot between versions. Check https://docs.expo.dev/versions/v58.0.0/ before using an Expo API.

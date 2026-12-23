@@ -1,0 +1,371 @@
+"""Taps through the built app on an iPhone Duo simulator and checks what it saved.
+
+    python3 scripts/tour.py path/to/PressPause.app journal.db
+
+It needs idb, which .github/workflows/simulator-tour.yml installs. Each check
+starts from a link of its own, so one that fails does not stop the rest.
+Screens go to simulator-screens. Pages with other people's pictures on them
+are never kept, because the logs and files of a public repository are public.
+"""
+
+import json
+import plistlib
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+app, seed = Path(sys.argv[1]), Path(sys.argv[2])
+out = Path("simulator-screens")
+out.mkdir(exist_ok=True)
+bundle = plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"]
+failures: list[str] = []
+
+
+def run(*command, timeout=60, check=False, text=None):
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=timeout, input=text)
+    except subprocess.TimeoutExpired:
+        print("timed out:", *command[:5])
+        return ""
+    if done.returncode and check:
+        raise RuntimeError(f"{' '.join(map(str, command[:5]))}: {done.stderr[-600:]}")
+    return done.stdout
+
+
+def find_duo():
+    listed = json.loads(run("xcrun", "simctl", "list", "devices", "available", "-j", check=True))
+    duos = [d for group in listed["devices"].values() for d in group if d["name"] == "iPhone Duo"]
+    return duos[-1]["udid"]
+
+
+udid = find_duo()
+
+
+def simctl(action, *rest, **options):
+    return run("xcrun", "simctl", action, udid, *rest, **options)
+
+
+def ui(*command):
+    return run("idb", "ui", *map(str, command), "--udid", udid)
+
+
+def elements():
+    """What VoiceOver would find on the screen, in reading order."""
+    said = ui("describe-all")
+    try:
+        found = json.loads(said[said.index("[") :])
+    except ValueError:
+        return []
+    return [(e.get("AXLabel") or "", e["frame"]) for e in found if e.get("AXLabel")]
+
+
+def find(label, on=None):
+    on = elements() if on is None else on
+    for matches in (str.__eq__, str.startswith, str.__contains__):
+        hits = [frame for name, frame in on if matches(name, label)]
+        if hits:
+            return hits[-1]
+    return None
+
+
+def middle(frame):
+    return int(frame["x"] + frame["width"] / 2), int(frame["y"] + frame["height"] / 2)
+
+
+def wait_for(label, seconds=8):
+    end = time.time() + seconds
+    while time.time() < end:
+        if frame := find(label):
+            return frame
+        time.sleep(0.5)
+    return None
+
+
+def expect(label, seconds=8):
+    frame = wait_for(label, seconds)
+    if not frame:
+        raise AssertionError(f"“{label}” never showed. On screen: {[name for name, _ in elements()][:30]}")
+    return frame
+
+
+def tap(label, seconds=6):
+    """Scrolls down to the label when it is below the screen."""
+    expect(label, seconds)
+    for _ in range(12):
+        x, y = middle(find(label) or expect(label))
+        if 50 < y < 645:
+            ui("tap", x, y)
+            time.sleep(1.2)
+            return
+        lower, upper = (500, 260) if y >= 645 else (260, 500)
+        ui("swipe", "--duration", 0.4, 372, lower, 372, upper)
+        time.sleep(0.6)
+    raise AssertionError(f"“{label}” would not scroll onto the screen")
+
+
+def shot(name):
+    simctl("io", "screenshot", "--display=1", str(out / f"{name}.png"))
+
+
+def link(path, label):
+    """Opens a page by its address. iOS asks first, at least once."""
+    simctl("openurl", f"gamejournal://{path}")
+    for _ in range(4):
+        time.sleep(1.5)
+        on = elements()
+        if find(label, on):
+            return
+        asked = find("Open", [e for e in on if e[0] == "Open"])
+        # The question belongs to iOS, so it may not be listed. This is where it sits.
+        ui("tap", *(middle(asked) if asked else (265, 345)))
+    expect(label)
+
+
+def journal(query, *values):
+    """Reads the app's own file."""
+    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
+        db.row_factory = sqlite3.Row
+        return [dict(row) for row in db.execute(query, values)]
+
+
+def game():
+    return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
+
+
+def check(name, body):
+    print(f"\n== {name}", flush=True)
+    try:
+        body()
+        print("ok", flush=True)
+    except Exception as problem:  # Every check gets its turn.
+        failures.append(name)
+        print(f"FAILED {problem}", flush=True)
+        shot(f"failed-{re.sub(r'[^a-z]+', '-', name.lower())}")
+
+
+def launch():
+    simctl("launch", bundle, check=True)
+    time.sleep(3)
+
+
+def home():
+    expect("Open Lantern Hollow (sample)", 40)
+    shot("10-home")
+
+
+def picking_a_photo():
+    link("game/id-1/picture", "Photos for the cover")
+    tap("Photos for the cover")
+    time.sleep(4)
+    shot("11-picker")
+    on = elements()
+    print("in the picker:", [(name, middle(frame)) for name, frame in on][:25])
+    photos = [middle(frame) for name, frame in on if name.startswith("Photo,")]
+    for spot in [*photos[:1], (80, 330), (200, 450), (300, 260)]:
+        ui("tap", *spot)
+        if wait_for("Zoom in", 5):
+            break
+    expect("Zoom in")
+    shot("12-crop")
+    tap("Zoom in")
+    ui("swipe", "--duration", 0.5, 150, 220, 210, 260)
+    time.sleep(1)
+    shot("13-cropped")
+    tap("Save")
+    time.sleep(2)
+    cover = game()["cover"]
+    print("cover:", cover)
+    assert cover and re.match(r"photo:[^@]+@", cover), "the cover was not saved with its crop"
+    size = journal("SELECT width, height, length(data) AS bytes FROM pictures")[-1]
+    print("picture:", size)
+    assert max(size["width"], size["height"]) <= 1200, "the photo was not made smaller"
+    link("game/id-1", "Start the timer")
+    shot("14-photo-on-game")
+
+
+def pasting():
+    before = game()["banner"]
+    link("game/id-1/picture", "Paste for the banner")
+    picture = Path("assets/images/icon.png").resolve()
+    run("osascript", "-e", f'set the clipboard to (read (POSIX file "{picture}") as «class PNGf»)', check=True)
+    run("xcrun", "simctl", "pbsync", "host", udid, check=True)
+    tap("Paste for the banner")
+    time.sleep(2)
+    shot("15-paste-question")
+    if frame := find("Allow Paste"):
+        ui("tap", *middle(frame))
+    elif not find("Zoom in"):
+        # iOS's own question again, with Allow under Don't Allow.
+        print("on screen:", [name for name, _ in elements()][:20])
+        for spot in [(191, 400), (265, 365), (191, 365)]:
+            ui("tap", *spot)
+            if wait_for("Zoom in", 3):
+                break
+    expect("Zoom in")
+    shot("16-paste-crop")
+    tap("Save")
+    time.sleep(2)
+    assert game()["banner"] not in (None, before), "the banner was not saved"
+
+
+def browser_over_the_app():
+    # The page shows other people's pictures, so it is checked and not kept.
+    link("game/id-1/picture", "Search web for a cover")
+    tap("Search web for a cover")
+    time.sleep(6)
+    on = elements()
+    close = find("Done", on) or find("Close", on)
+    assert close, f"no way back from the browser: {[name for name, _ in on][:20]}"
+    ui("tap", *middle(close))
+    expect("Search web for a cover")
+
+
+def looking_a_game_up():
+    # SuperTux is free software, art included, so its cover can be shown.
+    link("add-game", "Game title")
+    tap("Game title")
+    ui("text", "SuperTux")
+    tap("Look it up")
+    expect("SuperTux, ", 20)
+    time.sleep(3)
+    shot("17-lookup")
+    tap("SuperTux, ")
+    tap("Save")
+    expect("Start the timer", 15)
+    for _ in range(20):
+        found = journal("SELECT * FROM games WHERE lookup_id IS NOT NULL")
+        if found and found[0]["cover"]:
+            break
+        time.sleep(1)
+    assert found, "it was saved without its lookup"
+    print("saved:", found[0]["lookup_id"], found[0]["cover"], journal("SELECT url FROM links"))
+    assert found[0]["cover"], "the cover did not download"
+    print("picture:", journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at")[-1])
+    time.sleep(2)
+    shot("18-lookup-on-game")
+
+
+def session_seconds():
+    said = next(name for name, _ in elements() if name.startswith("This session "))
+    hours, minutes, seconds = map(int, re.search(r"(\d+):(\d+):(\d+)", said).groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def timer():
+    link("game/id-1", "Start the timer")
+    tap("Start the timer")
+    started = time.time()
+    ui("button", "LOCK")
+    time.sleep(3)
+    shot("19-locked")
+    time.sleep(20)
+    ui("button", "LOCK")
+    time.sleep(1)
+    ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
+    launch()
+    expect("This session ")
+    shown, real = session_seconds(), time.time() - started
+    print(f"after locking: shows {shown} s, really {real:.0f} s")
+    assert abs(shown - real) < 6, "the timer lost time while the phone was locked"
+    simctl("terminate", bundle)
+    time.sleep(15)
+    launch()
+    expect("This session ", 20)
+    shown, real = session_seconds(), time.time() - started
+    print(f"after closing the app: shows {shown} s, really {real:.0f} s")
+    assert abs(shown - real) < 8, "the timer lost time while the app was closed"
+    shot("20-timer-after-restart")
+    tap("Pause")
+    time.sleep(1)
+    shot("21-paused")
+    assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
+
+
+def reminder():
+    link("", "Add 1 to Bring gold spiders")
+    for _ in range(3):
+        tap("Add 1 to Bring gold spiders")
+    shot("22-reminder")
+    assert journal("SELECT * FROM reminders WHERE reached_at IS NOT NULL"), "the reminder never fired"
+    assert journal("SELECT * FROM entries WHERE text = 'Return to Spider Faces' AND deleted_at IS NULL")
+
+
+def lists():
+    link("library", "Show, ")
+    time.sleep(1)
+    shot("23-library")
+    tap("Show, ")
+    shot("24-library-menu")
+    tap("Close the list")
+    link("search", "Search")
+    ui("text", "ferryman")
+    time.sleep(1)
+    shot("25-search")
+    link("inbox", "Quick thought")
+    tap("Quick thought")
+    ui("text", "The bell rings twice")
+    tap("Save")
+    time.sleep(1)
+    shot("26-inbox")
+    assert journal("SELECT * FROM thoughts"), "the thought was not saved"
+
+
+def page_arrangement():
+    link("game-page", "Backdrop")
+    tap("Backdrop")
+    link("game/id-1", "Start the timer")
+    time.sleep(1)
+    shot("27-backdrop")
+    link("sections?game=id-1", "Same as every game")
+    tap("Characters")
+    shot("28-arrange")
+    assert "-people" in journal("SELECT sections FROM library_entries WHERE game_id = 'id-1'")[0]["sections"]
+
+
+def large_text_and_light():
+    simctl("ui", "content_size", "accessibility-large")
+    for name, path, label in [
+        ("29-large-home", "", "Inbox"),
+        ("30-large-library", "library", "Show, "),
+        ("31-large-game", "game/id-1", "Start the timer"),
+    ]:
+        link(path, label)
+        time.sleep(1.5)
+        shot(name)
+    simctl("ui", "content_size", "large")
+    simctl("ui", "appearance", "light")
+    link("library", "Show, ")
+    time.sleep(1.5)
+    shot("32-light-library")
+
+
+assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"
+simctl("bootstatus", "-b", timeout=300)
+simctl("ui", "appearance", "dark")
+simctl("install", str(app), timeout=180, check=True)
+data = Path(simctl("get_app_container", bundle, "data", check=True).strip())
+(data / "Documents/SQLite").mkdir(parents=True, exist_ok=True)
+shutil.copy(seed, data / "Documents/SQLite/journal.db")
+launch()
+
+check("Home", home)
+if failures:
+    sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
+check("Picking a photo", picking_a_photo)
+check("Pasting", pasting)
+check("Browser", browser_over_the_app)
+check("Lookup", looking_a_game_up)
+check("Timer", timer)
+check("Reminder", reminder)
+check("Lists", lists)
+check("Page arrangement", page_arrangement)
+check("Large text and light mode", large_text_and_light)
+
+if failures:
+    sys.exit(f"::error::Failed: {', '.join(failures)}")
+print("\nEverything passed.")
