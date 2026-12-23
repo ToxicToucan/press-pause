@@ -80,16 +80,32 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 4. Save a backup file to Files, add a game, then restore the file. The added game is gone and the photos still show.
 5. Open a game's cover page and tap Camera. Say no. The app says where to turn it on, and everything else still works.
 
+### Changes after build 27
+
+Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the clock and fit, and pixel text, Midnight, a banner photo, the timer and Recap look right. These came after it.
+
+1. Tap Start session. The Start session page opens first. Tap Start playing. The timer under the buttons says "Session on", its light blinks and its border glows green.
+2. Go to Library. A bar at the bottom has the game and its time. Tap it to go back, or tap its pause sign.
+3. Tap Pause session. The timer says Paused with a yellow glow, and the button says Resume session. In More, turn the glow off. The words and the strip still say it.
+4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
+5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
+6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
+7. Hold a box on Home or on a game's page. Move it, collapse it, hide it. Show hidden is at the end of the page.
+8. On Home, tap ... on something Pinned and tap Unpin. It stays in the game.
+9. Hold a photo in Photos, tick another and delete both. Undo. They are still in the iPhone's Photos app.
+10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
+11. With Reduce Motion on, the light stays lit instead of blinking.
+
 ### Changes after build 21
 
 1. Hold a game in the Library. Change its status, and it moves to that shelf. Tap Undo.
-2. Home shows where you left off under the timer. Tap it to open the full recap.
-3. Tap the status on Home or on a game's page to change it.
+2. Home shows where you left off under the game. Tap it to open the full recap.
+3. Tap the status shape on Home or on a game's page to change it.
 4. On a game's page, tap through the tabs. On a closed iPhone Duo they sit under the clock. Unfold it and they become a row under the title that stays on top as you scroll. Journal comes back where you left it.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
 6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
 7. Tap Start session on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Start playing. The timer is on.
-8. Pause, close the app, come back later and tap Resume. It's still the same session, even the next day.
+8. Pause the session, close the app, come back later and tap Resume session. It's still the same session, even the next day.
 9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
 10. Tap Start session again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
@@ -123,8 +139,8 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 ### M1-18, M1-71 and M1-72
 
 1. Open a game. The banner matches its cover. Open the phone upright: the banner runs under the clock and you can still read the time.
-2. Tap Start, lock the phone for a few minutes, come back. The time is right. Swipe the app away and open it: still right.
-3. Tap Pause, then "Add a note". The time is filled in under "More about this session". Save. The total stays the same.
+2. Start a session, lock the phone for a few minutes, come back. The time is right. Swipe the app away and open it: still right.
+3. Tap End session. The time is filled in under "More about this session". Save. The total stays the same.
 4. Tap the time and put your real hours in Total.
 5. Start another game. The first one pauses.
 6. Tap the cover in Details, then "Photos". Drag and pinch it, then Save. Undo brings the old picture back.
