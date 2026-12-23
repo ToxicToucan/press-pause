@@ -60,7 +60,12 @@ const queries: Record<TrashKind, string> = {
 };
 
 /** The part of a record its title comes from. */
-const titlePart: Partial<Record<TrashKind, string>> = { entry: 'text', person: 'name', place: 'name', map: 'name' };
+const titlePart: Partial<Record<TrashKind, string>> = {
+  entry: 'text',
+  person: 'name',
+  place: 'name',
+  map: 'name',
+};
 
 export function createTrashRepository(db: Database, { now }: RecordTools) {
   async function titleOf(

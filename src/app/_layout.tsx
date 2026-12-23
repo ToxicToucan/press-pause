@@ -20,6 +20,8 @@ import { ErrorScreen } from '@/components/error-screen';
 import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
 import { StripBackPage } from '@/components/strip-back';
+import { TourCard } from '@/components/tour';
+import { TourProvider } from '@/components/tour-spot';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { useFeel } from '@/state/feel';
@@ -89,7 +91,7 @@ function Navigation() {
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigationTheme}>
-        <UndoProvider>
+        <UndoProvider below={<TourCard at="bottom" />}>
           <Stack
             // A modal covers the page and its bar.
             screenLayout={({ children, options, route }) => {
@@ -165,6 +167,7 @@ function Navigation() {
             <Stack.Screen name="game-page" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>
+          <TourCard at="top" />
         </UndoProvider>
       </ThemeProvider>
     </ThemeContext>
@@ -184,7 +187,9 @@ export default function RootLayout() {
   return (
     <JournalProvider renderError={renderOpenError} onSettled={hideSplash}>
       <ClockStripProvider>
-        <Navigation />
+        <TourProvider>
+          <Navigation />
+        </TourProvider>
       </ClockStripProvider>
     </JournalProvider>
   );

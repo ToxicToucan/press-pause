@@ -155,7 +155,9 @@ function MapPage({ map, others, startPin }: { map: GameMap; others: GameMap[]; s
           onHold={dropAt}
         />
         {(aim || pin || problem || map.pins.length === 0) && (
-          <View pointerEvents="box-none" style={[styles.card, picked?.isLow && !aim ? styles.top : styles.bottom]}>
+          <View
+            pointerEvents="box-none"
+            style={[styles.card, picked?.isLow && !aim ? styles.top : styles.bottom]}>
             {aim ? (
               <Panel main label={aim.pin ? 'Move the pin' : 'New pin'}>
                 <AppText>Move the map until the pin is on the right spot.</AppText>
@@ -208,7 +210,11 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
   const styles = useStyles(makeStyles);
   const { record, label, what, about, done } = facts;
   const gameId =
-    record.kind === 'place' ? record.place.gameId : record.kind === 'person' ? record.person.gameId : record.entry.gameId;
+    record.kind === 'place'
+      ? record.place.gameId
+      : record.kind === 'person'
+        ? record.person.gameId
+        : record.entry.gameId;
   const entries = useEntries(gameId) ?? [];
   const { toggle, failed } = useEntryActions(entries);
   const open = () => {

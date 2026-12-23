@@ -152,7 +152,11 @@ export function createMapRepository(db: Database, tools: RecordTools) {
       }),
 
     /** A new picture keeps the pins where they were. Returns what it was, for undo. */
-    edit: (id: string, name: string, picture?: Photo | string): Promise<{ name: string; pictureId: string }> =>
+    edit: (
+      id: string,
+      name: string,
+      picture?: Photo | string,
+    ): Promise<{ name: string; pictureId: string }> =>
       db.transaction(async (sql) => {
         const before = await mustRead(sql, id);
         const pictureId =

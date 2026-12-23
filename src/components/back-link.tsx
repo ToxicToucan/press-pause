@@ -7,9 +7,9 @@ import { useStripBack } from './strip-back';
 
 type Props = { onPress: () => void; tone?: keyof Theme['colors'] };
 
-/** On iPhone Duo it is also in the strip beside the page. */
+/** On iPhone Duo it is in the strip beside the page instead. */
 export function BackLink({ onPress, tone = 'link' }: Props) {
-  useStripBack(onPress);
+  if (useStripBack(onPress)) return null;
   return (
     <Pressable
       accessibilityRole="button"

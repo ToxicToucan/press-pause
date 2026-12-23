@@ -6,6 +6,7 @@ import { useJournal } from '@/state/journal-provider';
 import { AppText } from './app-text';
 import { BoxContext } from './box-context';
 import { Menu, type MenuItem } from './menu';
+import { TourSpot, useTourHold } from './tour-spot';
 import { useUndo } from './undo';
 
 /** How a box can be arranged among the others on its page. Leave out what it can't do. */
@@ -46,6 +47,7 @@ export function Box({
 }: Props) {
   const { settings } = useJournal();
   const offer = useUndo();
+  const tourHold = useTourHold();
   const [menu, setMenu] = useState<{ title: string; items: MenuItem[] } | null>(null);
   const isClosed = !folds && !isFull && closed.includes(id);
 
@@ -59,9 +61,7 @@ export function Box({
   const itemsFor = (title: string): MenuItem[] => [
     ...(onMove ? moves.map(({ label, to }) => ({ label, onPress: () => attempt(() => onMove(to)) })) : []),
     ...(folds ? [] : [{ label: isClosed ? 'Open' : 'Minimize', onPress: () => setClosed(!isClosed) }]),
-    ...(onFull
-      ? [{ label: isFull ? 'Back to its size' : 'Fill the screen', onPress: () => onFull(!isFull) }]
-      : []),
+    ...(onFull ? [{ label: isFull ? 'Back to its size' : 'Maximize', onPress: () => onFull(!isFull) }] : []),
     ...(onHide
       ? [
           {
@@ -87,9 +87,12 @@ export function Box({
         onClose: () => setClosed(true),
         isFull,
         onFull,
-        openMenu: (title, items) => setMenu({ title, items }),
+        openMenu: (title, items) => {
+          setMenu({ title, items });
+          tourHold();
+        },
       }}>
-      {children}
+      {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
       {menu && (
         <Menu
           title={menu.title}

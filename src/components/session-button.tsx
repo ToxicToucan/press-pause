@@ -14,6 +14,7 @@ import { openGame } from './game-card';
 import { PauseMark, StartMark } from './pause-mark';
 import { sessionWords } from './session-words';
 import { openTime, useSessionClock } from './timer';
+import { TourSpot } from './tour-spot';
 import { useUndo } from './undo';
 
 export const startSession = (id: string) => router.push({ pathname: '/game/[id]/start', params: { id } });
@@ -86,26 +87,30 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
   return (
     <>
       <View style={button}>
-        <Button
-          label={main.label}
-          accessibilityLabel={main.about}
-          small={small}
-          icon={(color) =>
-            isOn ? <PauseMark height={16} color={color} /> : <StartMark height={16} color={color} />
-          }
-          onPress={main.press}
-        />
+        <TourSpot step={['play', 'pause']} gameId={id}>
+          <Button
+            label={main.label}
+            accessibilityLabel={main.about}
+            small={small}
+            icon={(color) =>
+              isOn ? <PauseMark height={16} color={color} /> : <StartMark height={16} color={color} />
+            }
+            onPress={main.press}
+          />
+        </TourSpot>
       </View>
       {state !== 'none' && (
         <>
           <View style={button}>
-            <Button
-              label={sessionWords.end}
-              accessibilityLabel={`${sessionWords.end}. End the session of ${title}`}
-              kind="outline"
-              small={small}
-              onPress={() => void endSession(id)}
-            />
+            <TourSpot step="done" gameId={id}>
+              <Button
+                label={sessionWords.end}
+                accessibilityLabel={`${sessionWords.end}. End the session of ${title}`}
+                kind="outline"
+                small={small}
+                onPress={() => void endSession(id)}
+              />
+            </TourSpot>
           </View>
         </>
       )}

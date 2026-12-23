@@ -211,7 +211,9 @@ it('switches, adds and removes voices in the settings', async () => {
   await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'hugo', speed: 1 }));
   await press('Test the speed of Kitten Micro');
   expect(
-    await screen.findByText(/^Fast enough for this phone, up to 2×\. It starts after .+ for each second of speech\.$/),
+    await screen.findByText(
+      /^Fast enough for this phone, up to 2×\. It starts after .+ for each second of speech\.$/,
+    ),
   ).toBeTruthy();
   expect(made().at(-1)).toMatch(/^You found 17 of 20/);
   expect(screen.queryByText(/isn't on this phone/)).toBeNull();

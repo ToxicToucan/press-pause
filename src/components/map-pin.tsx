@@ -180,7 +180,9 @@ export function PinButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[facts.label, facts.what, facts.about, facts.done && 'Finished'].filter(Boolean).join('. ')}
+      accessibilityLabel={[facts.label, facts.what, facts.about, facts.done && 'Finished']
+        .filter(Boolean)
+        .join('. ')}
       accessibilityState={{ selected }}
       hitSlop={{ left: extra, right: extra, top: extra }}
       onPress={onPress}

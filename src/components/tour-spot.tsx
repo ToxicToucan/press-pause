@@ -1,0 +1,92 @@
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import type { TourStep } from '@/domain/tour';
+import { isStill } from '@/state/feel';
+import { useTheme } from '@/theme';
+
+export type Tour = {
+  step: TourStep;
+  gameId: string;
+  /** The tour put the made-up game there, so it offers to take it away again. */
+  added: boolean;
+};
+
+export const TourContext = createContext<{ tour: Tour | null; setTour: (tour: Tour | null) => void }>({
+  tour: null,
+  setTour: () => undefined,
+});
+
+/** Holds where the tour is. It isn't saved, so closing the app ends it. */
+export function TourProvider({ children }: PropsWithChildren) {
+  const [tour, setTour] = useState<Tour | null>(null);
+  const value = useMemo(() => ({ tour, setTour }), [tour]);
+  return <TourContext value={value}>{children}</TourContext>;
+}
+
+/** Tells the tour that the player held a box. */
+export function useTourHold() {
+  const { tour, setTour } = use(TourContext);
+  return () => {
+    if (tour?.step === 'hold') setTour({ ...tour, step: 'end' });
+  };
+}
+
+/** Draws a blinking outline around what a step is about. The page doesn't move for it. */
+export function TourSpot({
+  step,
+  gameId,
+  inside,
+  children,
+}: {
+  step: TourStep | TourStep[];
+  /** Only on this game's page. */
+  gameId?: string;
+  /** Inside the edge, for something with others right next to it. */
+  inside?: boolean;
+  children: ReactNode;
+}) {
+  const { tour } = use(TourContext);
+  const isHere = tour !== null && [step].flat().includes(tour.step) && (!gameId || gameId === tour.gameId);
+  return (
+    <View style={inside && styles.grow}>
+      {children}
+      {isHere && <Outline key={tour.step} inside={inside} />}
+    </View>
+  );
+}
+
+function Outline({ inside }: { inside?: boolean }) {
+  const { colors } = useTheme();
+  const [isOn, setIsOn] = useState(true);
+  useEffect(() => {
+    if (isStill()) return;
+    const timer = setInterval(() => setIsOn((on) => !on), 600);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View
+      pointerEvents="none"
+      testID="tour-spot"
+      style={[
+        styles.outline,
+        inside && styles.inside,
+        { borderColor: colors.text, opacity: isOn ? 1 : 0.25 },
+      ]}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  outline: { position: 'absolute', top: -5, left: -5, right: -5, bottom: -5, borderWidth: 3 },
+  inside: { top: 0, left: 0, right: 0, bottom: 0 },
+  grow: { flexGrow: 1 },
+});

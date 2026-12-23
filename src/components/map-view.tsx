@@ -46,11 +46,7 @@ function MapPicture({ photo, layout }: { photo: ShownPhoto; layout: MapLayout })
         width,
         height,
         transformOrigin: [0, 0, 0],
-        transform: [
-          { translateX: layout.left },
-          { translateY: layout.top },
-          { scale: layout.width / width },
-        ],
+        transform: [{ translateX: layout.left }, { translateY: layout.top }, { scale: layout.width / width }],
       }}
     />
   );
@@ -122,7 +118,10 @@ export function MapView(props: Props) {
     });
   }
 
-  const inBox = ({ x, y }: { x: number; y: number }) => ({ x: x - corner.current.x, y: y - corner.current.y });
+  const inBox = ({ x, y }: { x: number; y: number }) => ({
+    x: x - corner.current.x,
+    y: y - corner.current.y,
+  });
 
   function begin(event: GestureResponderEvent) {
     clearTimeout(timer.current);
@@ -216,8 +215,20 @@ export function MapView(props: Props) {
         })}
       {aiming && box && <PinMark x={box.width / 2} y={box.height / 2} icon="manage" selected />}
       <View style={styles.zoom}>
-        <Button label="+" kind="quiet" small accessibilityLabel="Zoom in" onPress={() => nudge(moves.in.by)} />
-        <Button label="-" kind="quiet" small accessibilityLabel="Zoom out" onPress={() => nudge(moves.out.by)} />
+        <Button
+          label="+"
+          kind="quiet"
+          small
+          accessibilityLabel="Zoom in"
+          onPress={() => nudge(moves.in.by)}
+        />
+        <Button
+          label="-"
+          kind="quiet"
+          small
+          accessibilityLabel="Zoom out"
+          onPress={() => nudge(moves.out.by)}
+        />
       </View>
     </View>
   );

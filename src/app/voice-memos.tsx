@@ -71,6 +71,7 @@ export default function VoiceMemosScreen() {
         <AppText selectable>{link}</AppText>
         <Button
           label="Copy the link"
+          kind="quiet"
           onPress={() => attempt(setStringAsync(link), 'Copied.', "That didn't copy. Hold the link instead.")}
         />
         {steps.map((step, index) => (

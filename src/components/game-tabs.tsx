@@ -12,6 +12,7 @@ import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 import { PixelEmoji } from './pixel-emoji';
 import { StripBack } from './strip-back';
 import { ActionBox, TabBox, tabGap, useTabLine } from './tab-box';
+import { TourSpot } from './tour-spot';
 
 /** One tab as it is drawn. `emoji` is set on the player's own. */
 export type ShownTab = { id: string; label: string; count: number; emoji?: string };
@@ -90,7 +91,14 @@ export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onB
                     scroller.current?.scrollTo({ y: end - height.current, animated: false });
                   }
                 }}>
-                <Tab tab={tab} selected={tab.id === open} onPress={() => onOpen(tab.id)} edge={edge} fixed />
+                <Tab
+                  tab={tab}
+                  gameId={gameId}
+                  selected={tab.id === open}
+                  onPress={() => onOpen(tab.id)}
+                  edge={edge}
+                  fixed
+                />
               </View>
               <View style={[line, { height: tabGap }]} />
             </Fragment>
@@ -130,7 +138,13 @@ export function TabRow({ gameId, shown, open, onOpen, onBack }: Props & { onBack
                   scroller.current?.scrollTo({ x: Math.max(0, nativeEvent.layout.x - 60), animated: false });
                 }
               }}>
-              <Tab tab={tab} selected={tab.id === open} onPress={() => onOpen(tab.id)} edge="bottom" />
+              <Tab
+                tab={tab}
+                gameId={gameId}
+                selected={tab.id === open}
+                onPress={() => onOpen(tab.id)}
+                edge="bottom"
+              />
             </View>
             <View style={[line, { width: tabGap }]} />
           </Fragment>
@@ -155,15 +169,25 @@ export function TabRow({ gameId, shown, open, onOpen, onBack }: Props & { onBack
 
 function Tab({
   tab: { id, label, count, emoji },
+  gameId,
   ...props
-}: Pick<ComponentProps<typeof TabBox>, 'selected' | 'onPress' | 'edge' | 'fixed'> & { tab: ShownTab }) {
-  return (
+}: Pick<ComponentProps<typeof TabBox>, 'selected' | 'onPress' | 'edge' | 'fixed'> & {
+  tab: ShownTab;
+  gameId: string;
+}) {
+  const box = (
     <TabBox
       {...props}
       icon={emoji ? (color) => <PixelEmoji emoji={emoji} color={color} /> : (id as TabId)}
       label={label}
       accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
     />
+  );
+  if (id !== 'notes') return box;
+  return (
+    <TourSpot step="write" gameId={gameId} inside>
+      {box}
+    </TourSpot>
   );
 }
 

@@ -47,6 +47,7 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     button: {
       minHeight: 46,
+      minWidth: 46,
       paddingHorizontal: space.md,
       paddingVertical: space.sm,
       borderWidth,

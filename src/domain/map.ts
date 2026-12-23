@@ -117,7 +117,10 @@ export function moveView(
 }
 
 /** The spot under a point of the screen, or null beside the map. */
-export function spotAt({ left, top, width, height }: MapLayout, point: { x: number; y: number }): Spot | null {
+export function spotAt(
+  { left, top, width, height }: MapLayout,
+  point: { x: number; y: number },
+): Spot | null {
   const spot = { x: (point.x - left) / width, y: (point.y - top) / height };
   return spot.x < 0 || spot.x > 1 || spot.y < 0 || spot.y > 1 ? null : spot;
 }

@@ -112,6 +112,6 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   await act(async () => app.unmount());
 
   await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Recipes 2' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Recipes, 2' })).toBeTruthy();
   await screen.unmount();
 });

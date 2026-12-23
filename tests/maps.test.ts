@@ -117,9 +117,9 @@ it('pins places, discoveries and characters, and finds them both ways', async ()
   const { id: other } = await journal.games.add({ title: 'Tidewatch' });
   expect(await journal.maps.list(other)).toEqual([]);
   const elsewhere = await journal.places.add(other, { name: 'Pier', parentId: null, notes: null });
-  await expect(
-    journal.maps.addPin(mapId, { x: 0, y: 0 }, { kind: 'place', id: elsewhere }),
-  ).rejects.toThrow('no longer here');
+  await expect(journal.maps.addPin(mapId, { x: 0, y: 0 }, { kind: 'place', id: elsewhere })).rejects.toThrow(
+    'no longer here',
+  );
   await expect(journal.maps.addPin(mapId, { x: NaN, y: 0 }, { kind: 'place', id: placeId })).rejects.toThrow(
     'Pick a spot',
   );

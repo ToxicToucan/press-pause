@@ -65,8 +65,8 @@ export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxP
   );
 }
 
-type ActionBoxProps = Pick<PressableProps, 'onPress' | 'accessibilityLabel'> & {
-  icon: TabIcon;
+type ActionBoxProps = Pick<PressableProps, 'onPress' | 'onLongPress' | 'accessibilityLabel'> & {
+  icon: TabIcon | ((color: string) => ReactNode);
   label: string;
   /** For one that changes the tabs themselves. */
   dashed?: boolean;
@@ -90,7 +90,7 @@ export function ActionBox({ icon, label, dashed, fixed, ...props }: ActionBoxPro
         dashed ? styles.dashed : styles.action,
         pressed && styles.pressed,
       ]}>
-      <TabGlyph name={icon} color={colors[tone]} />
+      {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
       <Label text={label} tone={tone} fixed={fixed} />
     </Pressable>
   );

@@ -1,3 +1,4 @@
+import { TourSpot } from '@/components/tour-spot';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -110,7 +111,9 @@ export default function LibraryScreen() {
               small
               onPress={() => settings.set('libraryView', isList ? 'covers' : 'list')}
             />
-            <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
+            <TourSpot step="library">
+              <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
+            </TourSpot>
           </View>
         )}
       </View>

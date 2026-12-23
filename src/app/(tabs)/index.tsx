@@ -22,6 +22,7 @@ import { Screen } from '@/components/screen';
 import { Shortcuts } from '@/components/shortcuts';
 import { StatusBadge } from '@/components/status-menu';
 import { Timer } from '@/components/timer';
+import { useStartTour } from '@/components/tour';
 import type { Game } from '@/domain/game';
 import { appInfo } from '@/config/app-info';
 import { canDictate } from '@/state/dictation';
@@ -109,6 +110,7 @@ export default function HomeScreen() {
   const { settings } = useJournal();
   const boxes = useHomeBoxes();
   const closed = useClosedBoxes();
+  const startTour = useStartTour();
   const [showHidden, setShowHidden] = useState(false);
   const [full, setFull] = useState<HomeBoxId | null>(null);
   const { scroller, remember, handlers } = useKeptPlace(full !== null);
@@ -126,6 +128,12 @@ export default function HomeScreen() {
           </AppText>
         </View>
         <Button label="Add a game" onPress={addGame} />
+        <Button
+          label="Show me around"
+          kind="quiet"
+          accessibilityHint="A short tour with a made-up game. You can stop it at any step."
+          onPress={() => void startTour()}
+        />
       </Screen>
     );
   }

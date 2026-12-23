@@ -96,7 +96,9 @@ it('O: uses the voice, speed and names that were picked, and leaves the notes al
   expect(await screen.findByText(/isn't on this phone/)).toBeTruthy();
   await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, one and a half' }));
   await fireEvent.press(await screen.findByRole('radio', { name: 'Ada' }));
-  await waitFor(() => expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', rate: voiceSpeeds.fast.phoneRate }));
+  await waitFor(() =>
+    expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', rate: voiceSpeeds.fast.phoneRate }),
+  );
   await fireEvent.changeText(await screen.findByLabelText('Name'), 'Nyx');
   await fireEvent.changeText(await screen.findByLabelText('Say it like'), 'Nicks');
   await press('Save and hear it');
@@ -106,7 +108,11 @@ it('O: uses the voice, speed and names that were picked, and leaves the notes al
   await waitFor(() => expect(said().at(-1)).toBe('To do.'));
   await finishSentence();
   expect(said().at(-1)).toBe('Find Nicks.');
-  expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', language: 'en-US', rate: voiceSpeeds.fast.phoneRate });
+  expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({
+    voice: 'a',
+    language: 'en-US',
+    rate: voiceSpeeds.fast.phoneRate,
+  });
   expect(screen.getByText('Find Nyx.')).toBeTruthy();
 
   // Another speed says the same line again, and doesn't go back to the start.

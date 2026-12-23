@@ -103,6 +103,8 @@ const makeStyles = (theme: Theme) =>
     row: { flexDirection: 'row', alignItems: 'flex-start' },
     input: {
       flex: 1,
+      // The browser gives a box a width of its own.
+      minWidth: 0,
       minHeight: 46,
       paddingHorizontal: space.md,
       paddingVertical: space.sm,

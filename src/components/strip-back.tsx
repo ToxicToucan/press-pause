@@ -45,7 +45,7 @@ export function StripBackPage({ children }: PropsWithChildren) {
   );
 }
 
-/** Puts `onPress` in the strip too, below the clock and in reach of the thumb. */
+/** Puts `onPress` in the strip, below the clock and in reach of the thumb. False where there is no strip. */
 export function useStripBack(onPress: () => void) {
   const set = use(StripBackContext);
   const isShown = useLayout().inClockStrip && set !== null;
@@ -58,6 +58,7 @@ export function useStripBack(onPress: () => void) {
     set(() => latest.current());
     return () => set(null);
   }, [isShown, set]);
+  return isShown;
 }
 
 const styles = StyleSheet.create({
