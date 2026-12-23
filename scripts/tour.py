@@ -435,23 +435,48 @@ def page_colors():
     # Only iOS shows that a small copy of a real photo can be read.
     link("game/id-1/picture", "Match cover")
     tap("Match cover")
-    expect("Match cover, on this game")
+    expect("Colors, on this game")
+    # Reading the photo starts when a page asks for its colors.
+    link("game/id-1", "Banner picture")
+    time.sleep(3)
     colors = [row["colors"] for row in journal("SELECT colors FROM pictures") if row["colors"]]
     print("colors:", colors)
-    link("game/id-1", "Banner picture")
     shot("21-page-colors")
     assert colors, "the colors of the photo were not read"
 
 
 def holding_a_box():
     link("", "Now playing")
-    hold(*middle(expect("Collections")))
-    expect("Collapse")
+    hold(*middle(expect("Now playing")))
+    expect("Minimize")
     shot("21-box-menu")
-    tap("Collapse")
+    tap("Minimize")
+    assert closed_boxes() == ["home.now"], f"closed: {closed_boxes()}"
+    # On a row the box still answers. With the first box closed, this one is on screen.
+    hold(*middle(expect("Paper Harbor")))
+    expect("Minimize")
+    tap("Minimize")
+    assert closed_boxes() == ["home.now", "home.games"], f"closed: {closed_boxes()}"
+    tap("Open Now playing")
+    tap("Open More games")
+    assert closed_boxes() == [], f"closed: {closed_boxes()}"
+    tap("Fill the screen with More games")
+    shot("21-full-box")
+    assert not find("Now playing"), "the other boxes are still there"
+    tap("Make More games smaller")
+    expect("Now playing")
+
+
+def voice_memo():
+    # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
+    link("memo?kind=mystery", "Which game?")
+    shot("21-memo")
+    link("", "Now playing")
+
+
+def closed_boxes():
     saved = journal("SELECT value FROM settings WHERE key = 'closedBoxes'")
-    assert saved and saved[0]["value"] == "home.journal", f"closed: {saved}"
-    tap("Your journal")
+    return [part for part in saved[0]["value"].split(",") if part] if saved else []
 
 
 def reminder():
@@ -572,6 +597,7 @@ check("Own tab", own_tab)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
+check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
