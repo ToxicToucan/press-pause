@@ -206,7 +206,7 @@ type CardProps = {
 /** What a pin stands for, and what can be done with it here. */
 function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardProps) {
   const styles = useStyles(makeStyles);
-  const { record, label, about, done } = facts;
+  const { record, label, what, about, done } = facts;
   const gameId =
     record.kind === 'place' ? record.place.gameId : record.kind === 'person' ? record.person.gameId : record.entry.gameId;
   const entries = useEntries(gameId) ?? [];
@@ -219,8 +219,11 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
   const entry =
     record.kind === 'entry' && record.entry.kind !== 'note' && !isFact(record.entry) ? record.entry : null;
   return (
-    <Panel main label={label.replace(/\s+/g, ' ')}>
-      <AppText variant="small">{[about, done && 'Finished'].filter(Boolean).join(' · ')}</AppText>
+    <Panel main label={what} note={done ? 'Finished' : undefined}>
+      <View>
+        <AppText numberOfLines={3}>{label}</AppText>
+        {about !== '' && <AppText variant="small">{about}</AppText>}
+      </View>
       <Problem text={failed ? "That didn't save. Try again." : problem} />
       <View style={styles.row}>
         <View style={styles.fill}>

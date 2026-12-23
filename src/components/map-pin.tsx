@@ -25,6 +25,8 @@ export type PinIcon = keyof typeof icons;
 /** What a pin says, taken from what it stands for. Hidden words were left out before they got here. */
 export type PinFacts = {
   label: string;
+  /** The kind of thing it is, such as a place or a locked door. */
+  what: string;
   about: string;
   icon: PinIcon;
   done: boolean;
@@ -51,7 +53,8 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     ).length;
     return {
       label: place.name,
-      about: joined(['Place', placePath(place.parentId, places), open > 0 && `${open} open`]),
+      what: 'Place',
+      about: joined([placePath(place.parentId, places), open > 0 && `${open} open`]),
       icon: place.hidden.includes('name') ? 'hidden' : 'place',
       done: false,
       record: { kind, place },
@@ -62,7 +65,8 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     if (!person) return null;
     return {
       label: person.name,
-      about: joined([person.kind === 'group' ? 'Group' : 'Character', person.status]),
+      what: person.kind === 'group' ? 'Group' : 'Character',
+      about: person.status ?? '',
       icon: person.hidden.includes('name') ? 'hidden' : 'person',
       done: false,
       record: { kind, person },
@@ -70,19 +74,16 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
   }
   const entry = entries.find((item) => item.id === id);
   if (!entry) return null;
-  const what = {
+  const kinds = {
     note: { word: 'Note', icon: 'journal' },
     todo: { word: 'To-do', icon: 'todo' },
     discovery: { word: 'Discovery', icon: groupOf(entry) ?? 'discovery' },
   } as const;
   return {
     label: entry.text,
-    about: joined([
-      entry.discoveryType ? discoveryTypes[entry.discoveryType] : what[entry.kind].word,
-      entry.needsReturn && !entry.doneAt && 'Go back',
-      entry.place,
-    ]),
-    icon: entry.hidden.includes('text') ? 'hidden' : what[entry.kind].icon,
+    what: entry.discoveryType ? discoveryTypes[entry.discoveryType] : kinds[entry.kind].word,
+    about: joined([entry.needsReturn && !entry.doneAt && 'Go back', entry.place]),
+    icon: entry.hidden.includes('text') ? 'hidden' : kinds[entry.kind].icon,
     done: Boolean(entry.doneAt),
     record: { kind, entry },
   };
@@ -179,7 +180,7 @@ export function PinButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[facts.label, facts.about, facts.done && 'Finished'].filter(Boolean).join('. ')}
+      accessibilityLabel={[facts.label, facts.what, facts.about, facts.done && 'Finished'].filter(Boolean).join('. ')}
       accessibilityState={{ selected }}
       hitSlop={{ left: extra, right: extra, top: extra }}
       onPress={onPress}

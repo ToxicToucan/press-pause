@@ -262,6 +262,6 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     area: { flex: 1, overflow: 'hidden', backgroundColor: colors.background },
     missing: { padding: space.lg },
-    zoom: { position: 'absolute', right: space.sm, top: space.sm, gap: space.sm, zIndex: 2 },
+    zoom: { position: 'absolute', right: space.sm, top: space.sm, width: 44, gap: space.sm, zIndex: 2 },
     peek: { borderWidth, borderColor: colors.line, backgroundColor: colors.background, overflow: 'hidden' },
   });

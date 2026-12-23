@@ -208,7 +208,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
                 <LinkRow
                   key={`${target.kind}/${target.id}`}
                   label={facts.label}
-                  about={facts.about}
+                  about={[facts.what, facts.about].filter(Boolean).join(' · ')}
                   onPress={() => run(() => finish(target, facts.label))}
                 />
               );
