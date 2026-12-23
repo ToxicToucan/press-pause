@@ -22,7 +22,7 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links, ownTabs, page] = await Promise.all([
+  const [entries, sessions, places, people, links, ownTabs, page, achievements] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
     journal.places.list(id),
@@ -30,6 +30,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.links.list(id),
     journal.ownTabs.list(id),
     journal.games.findNotes(id),
+    journal.achievements.list(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -85,6 +86,18 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   add('Codes, items and powers', open.facts.map(written));
   add('Notes', open.notes.map(written));
   add('Finished', open.finished.map(written));
+
+  add(
+    'My own achievements',
+    achievements
+      .filter(({ hidden }) => !hidden.includes('title'))
+      .map(({ title, notes, earnedOn }) =>
+        [
+          `- [${earnedOn ? 'x' : ' '}] ${line(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
+          ...(notes ? [`  ${line(notes)}`] : []),
+        ].join('\n'),
+      ),
+  );
 
   add(
     'Where I left off',

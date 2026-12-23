@@ -1,3 +1,4 @@
+import { createAchievementRepository, type AchievementRepository } from './achievements';
 import { createBackupRepository, type BackupRepository } from './backup';
 import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
@@ -32,6 +33,7 @@ export type Journal = {
   inbox: InboxRepository;
   photos: PhotoRepository;
   maps: MapRepository;
+  achievements: AchievementRepository;
   hidden: HiddenRepository;
   trash: TrashRepository;
   search: SearchRepository;
@@ -74,6 +76,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     inbox: createInboxRepository(db, tools, entries),
     photos: createPhotoRepository(db, tools),
     maps: createMapRepository(db, tools),
+    achievements: createAchievementRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     trash: createTrashRepository(db, tools),
     search: createSearchRepository(db),

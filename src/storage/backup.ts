@@ -31,6 +31,7 @@ const tables = [
   'photos',
   'maps',
   'pins',
+  'achievements',
   'sessions',
   'sittings',
   'sitting_goals',
@@ -136,6 +137,7 @@ const compared = {
   places: ['place', 'places'],
   photos: ['photo', 'photos'],
   maps: ['map', 'maps'],
+  achievements: ['achievement', 'achievements'],
   links: ['link', 'links'],
 } as const;
 

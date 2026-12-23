@@ -7,6 +7,7 @@ export const trashKinds = {
   session: 'Stopping point',
   photo: 'Photo',
   map: 'Map',
+  achievement: 'Achievement',
   link: 'Link',
   collection: 'Collection',
   copy: 'Copy of a game',

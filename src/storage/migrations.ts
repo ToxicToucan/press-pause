@@ -566,6 +566,28 @@ export const migrations: readonly string[] = [
   CREATE INDEX pins_by_entry ON pins (entry_id);
   CREATE INDEX pins_by_person ON pins (person_id);
   `,
+
+  `
+  -- Achievements the player made up. They never stand for one from a game or a store.
+  CREATE TABLE achievements (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    icon TEXT NOT NULL,
+    notes TEXT,
+    -- A day such as 2026-12-24, the way the player would say it. NULL until it is earned.
+    earned_on TEXT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX achievements_by_playthrough ON achievements (playthrough_id);
+  CREATE INDEX achievements_by_entry ON achievements (entry_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

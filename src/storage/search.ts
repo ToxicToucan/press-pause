@@ -45,6 +45,7 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
     notes: 'notes',
   },
   map: { title: 'name' },
+  achievement: { title: 'title', notes: 'notes' },
   link: { url: 'url', title: 'label' },
 };
 
@@ -133,6 +134,12 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     'map',
     `SELECT maps.id, maps.game_id, maps.name AS title, ${label('map', 'maps')}, maps.updated_at AS at
      FROM maps ${inPlay('maps')}`,
+  );
+  await add(
+    'achievement',
+    `SELECT achievements.id, achievements.game_id, achievements.title, ${label('achievement', 'achievements')},
+       achievements.updated_at AS at, achievements.notes
+     FROM achievements ${inPlay('achievements')}`,
   );
   await add(
     'link',

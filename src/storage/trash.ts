@@ -16,6 +16,7 @@ const tableOf: Record<TrashKind, string> = {
   session: 'sessions',
   photo: 'photos',
   map: 'maps',
+  achievement: 'achievements',
   link: 'links',
   collection: 'collections',
   copy: 'editions',
@@ -53,6 +54,7 @@ const queries: Record<TrashKind, string> = {
   session: ofGame('sessions', 'NULL'),
   photo: ofGame('photos', 'description'),
   map: ofGame('maps', 'name', "'map'"),
+  achievement: ofGame('achievements', 'achievements.title', "'achievement'"),
   link: ofGame('links', 'coalesce(label, url)'),
   collection: loose('collections', 'name'),
   copy: ofGame('editions', "coalesce(platform, 'Copy')"),
@@ -65,6 +67,7 @@ const titlePart: Partial<Record<TrashKind, string>> = {
   person: 'name',
   place: 'name',
   map: 'name',
+  achievement: 'title',
 };
 
 export function createTrashRepository(db: Database, { now }: RecordTools) {
@@ -123,7 +126,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     const forget = async (record: HideableKind, where: string) =>
       run(`DELETE FROM hidden_parts WHERE record = '${record}' AND record_id IN (${where})`);
 
-    if (kind === 'photo' || kind === 'link') {
+    if (kind === 'photo' || kind === 'link' || kind === 'achievement') {
       await forget(kind, '?');
     }
     if (kind === 'session') {
@@ -148,6 +151,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       const steps = await sql.all<{ id: string }>('SELECT id FROM entries WHERE parent_id = ?', id);
       for (const step of steps) await eraseRow(sql, 'entry', step.id);
       await run('DELETE FROM reminders WHERE entry_id = ?');
+      await run('UPDATE achievements SET entry_id = NULL WHERE entry_id = ?');
       await run('UPDATE reminders SET todo_id = NULL WHERE todo_id = ?');
       await run('UPDATE entries SET source_id = NULL WHERE source_id = ?');
       await run('DELETE FROM entry_people WHERE entry_id = ?');
@@ -201,6 +205,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'photos',
         'pins',
         'maps',
+        'achievements',
         'plays',
         'sittings',
         'sessions',

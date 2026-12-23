@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AchievementsTab } from '@/components/achievements';
 import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
 import { Box } from '@/components/box';
@@ -36,6 +37,7 @@ import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { Timer, useSessionClock } from '@/components/timer';
 import { useUndo } from '@/components/undo';
+import { isFindGroup } from '@/domain/finds';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useClosedBoxes,
@@ -191,6 +193,26 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     ['Added', formatDay(game.createdAt)],
   ].filter((detail): detail is [string, string] => Boolean(detail[1]));
 
+  // A tab turned off while it was open gives way to the journal.
+  const isShown = shownTabs.all.some((tab) => tab.id === picked);
+  const open = isShown || (picked === wanted && isTab(picked)) ? picked : 'journal';
+  const own = shownTabs.own.find((tab) => tab.id === open);
+  // One that is off still shows while a link has it open.
+  const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
+  const tabProps = {
+    shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
+    gameId: id,
+    open,
+    onOpen: (next: string) => {
+      at.current[open] = place();
+      if (full) {
+        remember(at.current[next] ?? 0);
+        setFull(null);
+      }
+      setPicked(next);
+    },
+  };
+
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
   const visible = arrangement.filter(({ shown }) => shown || showHidden).map((section) => section.id);
@@ -204,7 +226,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     photos: <PhotoList gameId={id} owner={wholeGame} />,
     links: <GameLinks gameId={id} />,
     stops: <RecapBox gameId={id} />,
-    rating: <Rating game={game} onChange={set} />,
+    rating: <Rating game={game} onChange={set} onAchievements={() => tabProps.onOpen('achievement')} />,
     status: (
       <Panel label="Status">
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
@@ -275,26 +297,6 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         </View>
       </Panel>
     ),
-  };
-
-  // A tab turned off while it was open gives way to the journal.
-  const isShown = shownTabs.all.some((tab) => tab.id === picked);
-  const open = isShown || (picked === wanted && isTab(picked)) ? picked : 'journal';
-  const own = shownTabs.own.find((tab) => tab.id === open);
-  // One that is off still shows while a link has it open.
-  const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
-  const tabProps = {
-    shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
-    gameId: id,
-    open,
-    onOpen: (next: string) => {
-      at.current[open] = place();
-      if (full) {
-        remember(at.current[next] ?? 0);
-        setFull(null);
-      }
-      setPicked(next);
-    },
   };
 
   const section = (part: SectionId) => (
@@ -458,8 +460,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         {open === 'notes' && <NotesPage gameId={id} />}
         {open === 'place' && <PlacesTab gameId={id} />}
         {open === 'person' && <PeopleTab gameId={id} />}
+        {open === 'achievement' && <AchievementsTab gameId={id} />}
         {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-        {isTab(open) && open !== 'journal' && open !== 'notes' && open !== 'place' && open !== 'person' && (
+        {(open === 'misc' || isFindGroup(open)) && (
           <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
         )}
         {/* The journal is long, so it stays ready behind the others and keeps its place. */}

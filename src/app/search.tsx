@@ -3,6 +3,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
+import { writeAchievement } from '@/components/achievements';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
@@ -24,6 +25,7 @@ const sections: [RecordKind, string][] = [
   ['person', 'Characters'],
   ['place', 'Places'],
   ['map', 'Maps'],
+  ['achievement', 'Achievements'],
   ['session', 'Stopping points'],
   ['link', 'Links'],
   ['collection', 'Collections'],
@@ -41,6 +43,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'person') openPerson(gameId, id);
   else if (kind === 'place') openPlace(gameId, id);
   else if (kind === 'map') openMap(gameId, id);
+  else if (kind === 'achievement') writeAchievement(gameId, id);
   else if (kind === 'session') writeStop(gameId, id);
   else if (texts[0]) void openBrowserAsync(texts[0]).catch(() => undefined);
   else router.push({ pathname: '/game/[id]/link', params: { id: gameId, link: id } });

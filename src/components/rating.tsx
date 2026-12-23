@@ -6,15 +6,16 @@ import { formatDate } from '@/domain/dates';
 import { describeStars, type Game, type GameStatus } from '@/domain/game';
 import { space, useTheme } from '@/theme';
 
+import { AchievementsLine } from './achievements';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 
-type Props = { game: Game; onChange: (change: Partial<GameStatus>) => void };
+type Props = { game: Game; onChange: (change: Partial<GameStatus>) => void; onAchievements: () => void };
 
 /** How far along the game is and what the player thinks of it. All of it is optional. */
-export function Rating({ game, onChange }: Props) {
+export function Rating({ game, onChange, onAchievements }: Props) {
   const { stars, story, overall, review, hidesProgress, finishedOn } = game;
   const bars = [
     ['Story', story],
@@ -72,6 +73,7 @@ export function Rating({ game, onChange }: Props) {
         accessibilityLabel="Change progress and review"
         onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
       />
+      <AchievementsLine game={game} onOpen={onAchievements} />
     </Panel>
   );
 }
