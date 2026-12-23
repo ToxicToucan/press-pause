@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { buzz, isStill } from '@/state/feel';
 
@@ -55,4 +55,43 @@ export function Pop({ value, children }: PropsWithChildren<{ value: string | boo
     pop.start();
   }, [value, size]);
   return <Animated.View style={{ transform: [{ scale: size }] }}>{children}</Animated.View>;
+}
+
+const stepMs = 40;
+const steps = 3;
+
+/** Opens and shuts in three jumps, like an old computer. Nothing moves when it first shows. */
+export function Snap({ open, children }: { open: boolean; children: ReactNode }) {
+  const goal = open ? steps : 0;
+  const [step, setStep] = useState(goal);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (step === goal) return;
+    const timer = setTimeout(
+      () => setStep(isStill() ? goal : step + Math.sign(goal - step)),
+      isStill() ? 0 : stepMs,
+    );
+    return () => clearTimeout(timer);
+  }, [step, goal]);
+  if (step === 0 && !open) return null;
+  return (
+    <View style={step < steps && { height: (height * step) / steps, overflow: 'hidden' }}>
+      <View onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>{children}</View>
+    </View>
+  );
+}
+
+/** A window that has just filled the page gets there in the same three jumps. */
+export function useGrowth(isFull: boolean) {
+  const size = useMovement(1);
+  useEffect(() => {
+    if (!isFull || isStill()) return;
+    size.setValue(0.88);
+    Animated.sequence(
+      [0.92, 0.96, 1].map((toValue) =>
+        Animated.timing(size, { toValue, duration: 0, delay: stepMs, useNativeDriver: true }),
+      ),
+    ).start();
+  }, [isFull, size]);
+  return { scale: size };
 }

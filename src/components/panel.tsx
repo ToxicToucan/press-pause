@@ -1,12 +1,14 @@
 import type { PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { buzz } from '@/state/feel';
 import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
-import { useHeld } from './feel';
+import { Snap, useGrowth, useHeld } from './feel';
 import type { MenuItem } from './menu';
+import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
 type Props = PropsWithChildren<{
   label: string;
@@ -25,7 +27,8 @@ type Props = PropsWithChildren<{
 /** A desktop window with a title bar. */
 export function Panel({ label, note, main, lined, menu, children, ...props }: Props) {
   const styles = useStyles(makeStyles);
-  const { titleBar, bevel } = useTheme();
+  const theme = useTheme();
+  const { titleBar, bevel } = theme;
   const box = useBox();
   // A closed box opens with a tap on its title.
   const fold = props.fold ?? (box?.isClosed ? { isOpen: false, onToggle: box.onOpen } : undefined);
@@ -36,15 +39,33 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const tone = main ? 'mainTitle' : quietLines ? 'text' : 'onHeader';
   // Covers the lines behind the words.
   const patch = (main || quietLines) && styles.mainTitle;
+  const isOpen = props.fold?.isOpen ?? !box?.isClosed;
+  const isFull = box?.isFull ?? false;
+  const growth = useGrowth(isFull);
+  const minimize = () => {
+    // Out of full size first, so what is minimized is seen among the others.
+    if (isFull) box?.onFull?.(false);
+    if (props.fold) props.fold.onToggle();
+    else if (box?.isClosed) box.onOpen();
+    else box?.onClose();
+  };
+  const maximize =
+    box?.onFull &&
+    (() => {
+      // A page with only the summary on it would be mostly empty.
+      if (!isFull && props.fold && !props.fold.isOpen) props.fold.onToggle();
+      box.onFull?.(!isFull);
+    });
   const Bar = fold || box ? Pressable : View;
   const Window = box ? Pressable : View;
   return (
-    <Animated.View style={[styles.outer, held.style]}>
+    <Animated.View
+      style={[styles.outer, isFull && styles.full, { transform: [...held.style.transform, growth] }]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
         // What is inside is read on its own. The title bar has the menu for VoiceOver.
         {...(openMenu && { accessible: false, onLongPress: held.hold })}
-        style={[styles.window, main && styles.mainBorder]}>
+        style={[styles.window, main && styles.mainBorder, isFull && styles.full]}>
         <Bar
           {...(openMenu && {
             accessibilityRole: 'header',
@@ -59,13 +80,16 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
             accessibilityState: { expanded: fold.isOpen },
             'aria-expanded': fold.isOpen,
             accessibilityLabel: note ? `${label}, ${note}` : label,
-            onPress: fold.onToggle,
+            onPress: () => {
+              if (box) buzz('tick');
+              fold.onToggle();
+            },
           })}
           style={[
             styles.titleBar,
             main && [styles.mainBorder, styles.mainTitleBar],
             quietLines && styles.mainTitleBar,
-            fold && styles.foldBar,
+            box && styles.boxBar,
           ]}>
           {striped && (
             // More stripes than fit, so large text still gets a full bar.
@@ -81,7 +105,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
             accessibilityRole={openMenu ? 'text' : 'header'}
             tone={tone}
             numberOfLines={1}
-            style={[styles.title, patch, fold && styles.foldTitle]}>
+            style={[styles.title, patch, box && styles.boxTitle]}>
             {label}
           </AppText>
           {note ? (
@@ -93,13 +117,25 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
               {note}
             </AppText>
           ) : null}
-          {fold && (
-            <AppText variant="label" tone={tone} style={patch}>
-              {fold.isOpen ? '-' : '+'}
-            </AppText>
-          )}
         </Bar>
-        {!box?.isClosed && (
+        {box && (
+          <WindowButtons
+            title={label}
+            ink={theme.colors[tone]}
+            fill={
+              main || quietLines
+                ? main && titleBar === 'solid'
+                  ? theme.colors.mainStripe
+                  : theme.colors.surface
+                : theme.colors.header
+            }
+            isClosed={!isOpen}
+            isFull={isFull}
+            onMinimize={minimize}
+            onMaximize={maximize}
+          />
+        )}
+        <Snap open={!box?.isClosed}>
           <InsideWindow value={true}>
             <BoxContext value={null}>
               <HoldContext value={held.hold}>
@@ -107,7 +143,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
               </HoldContext>
             </BoxContext>
           </InsideWindow>
-        )}
+        </Snap>
       </Window>
     </Animated.View>
   );
@@ -144,9 +180,9 @@ const makeStyles = (theme: Theme) => {
     stripes: { position: 'absolute', top: 1, left: 0, right: 0, gap: 3 },
     stripe: { height: 1, backgroundColor: colors.mainStripe },
     quietStripe: { backgroundColor: colors.textMuted },
-    // Tall enough to tap.
-    foldBar: { minHeight: 44 },
-    foldTitle: { marginRight: 'auto' },
+    full: { flexGrow: 1 },
+    boxBar: { minHeight: 34, paddingRight: windowButtonsRoom + 16 },
+    boxTitle: { marginRight: 'auto' },
     title: { flexShrink: 1 },
     mainTitle: { paddingHorizontal: titleBar === 'solid' ? 0 : space.sm, backgroundColor: mainFill },
     body: { padding: 12, gap: 10 },

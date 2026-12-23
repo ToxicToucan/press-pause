@@ -6,6 +6,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Dropdown } from '@/components/dropdown';
 import { GameCard, GameRow } from '@/components/game-card';
+import { Snap } from '@/components/feel';
 import { useGameMenu } from '@/components/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
 import type { Game } from '@/domain/game';
@@ -21,6 +22,7 @@ import {
   type LibrarySort,
 } from '@/domain/library';
 import {
+  useClosedBoxes,
   useCollections,
   useCoverGlow,
   useGames,
@@ -56,6 +58,7 @@ export default function LibraryScreen() {
   const theme = useTheme();
   const collections = useCollections();
   const menu = useGameMenu();
+  const closed = useClosedBoxes();
   const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
   const { columns, contentWidth, rail, twoPane } = useLayout();
@@ -63,11 +66,17 @@ export default function LibraryScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>('all');
-  if (!games || !view || !sort || glow === undefined || !collections) return <View style={styles.fill} />;
+  if (!games || !view || !sort || glow === undefined || !collections || !closed)
+    return <View style={styles.fill} />;
 
   const collectionId = collectionOf(filter);
   const shown = filter === 'upNext' ? upNext(games) : sortGames(filterGames(games, filter), sort);
   const isShared = ({ title }: Game) => games.filter((game) => game.title === title).length > 1;
+  const toggleShelf = (id: string) =>
+    settings.set(
+      'closedBoxes',
+      (closed.includes(id) ? closed.filter((other) => other !== id) : [...closed, id]).join(),
+    );
   const isList = view === 'list';
   const onShelves = !isList && filter === 'all' && sort !== 'title' && shown.length > 0;
   const bottom = insets.bottom + space.md;
@@ -140,7 +149,10 @@ export default function LibraryScreen() {
       )}
       {onShelves ? (
         <SectionList
-          sections={toShelves(shown).map((shelf) => ({ ...shelf, data: [shelf.games] }))}
+          sections={toShelves(shown).map((shelf) => ({
+            ...shelf,
+            data: [shelf.games],
+          }))}
           keyExtractor={(_, index) => String(index)}
           stickySectionHeadersEnabled
           contentContainerStyle={{ paddingBottom: bottom }}
@@ -150,6 +162,8 @@ export default function LibraryScreen() {
                 <ShelfHeading
                   state={state}
                   count={onShelf.length}
+                  isClosed={closed.includes(`library.${state}`)}
+                  onToggle={() => void toggleShelf(`library.${state}`)}
                   onSeeAll={
                     fitsOnShelf(onShelf.length, onShelfWidth, contentWidth)
                       ? undefined
@@ -159,15 +173,17 @@ export default function LibraryScreen() {
               </View>
             </View>
           )}
-          renderItem={({ item }) => (
+          renderItem={({ item, section: { state } }) => (
             <View style={styles.width}>
-              <GameShelf
-                games={item}
-                coverWidth={onShelfWidth}
-                sides={sides}
-                isShared={isShared}
-                onMenu={menu.open}
-              />
+              <Snap open={!closed.includes(`library.${state}`)}>
+                <GameShelf
+                  games={item}
+                  coverWidth={onShelfWidth}
+                  sides={sides}
+                  isShared={isShared}
+                  onMenu={menu.open}
+                />
+              </Snap>
             </View>
           )}
         />

@@ -89,6 +89,12 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 5. Tap Let's play! and I'm done. Each gives a double buzz.
 6. In More, turn Buzz off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
+8. Give a game a square cover, such as a PlayStation case. The whole picture shows, with a blurred copy above and below. Tap Change picture, then "Fit, move or zoom", and switch between Fit and Fill. Scroll a full Library: it stays smooth.
+9. The battery at the side no longer touches the Journal tab.
+10. Tap the small line at the end of a box's title bar: only the bar stays. The arrow opens it again. Close the app: it is remembered.
+11. Tap the small square. The box fills the page, and the same button puts it back at the same place. Try it with a session on, and with large text.
+12. In Library, close Playing with the button at the end of its line. Open it again.
+13. On a game's page, tap Back at the bottom of the strip with the clock. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 
 ### Build 30, changes after build 27
 

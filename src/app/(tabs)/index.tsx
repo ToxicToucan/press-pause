@@ -9,6 +9,7 @@ import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
+import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
@@ -105,6 +106,8 @@ export default function HomeScreen() {
   const boxes = useHomeBoxes();
   const closed = useClosedBoxes();
   const [showHidden, setShowHidden] = useState(false);
+  const [full, setFull] = useState<HomeBoxId | null>(null);
+  const { scroller, remember, handlers } = useKeptPlace(full !== null);
   const games = everyGame && filterGames(everyGame, 'all');
   if (!games || running === undefined || !open || !boxes || !closed) return <Screen />;
 
@@ -185,7 +188,7 @@ export default function HomeScreen() {
         note={String(queue.length)}
         menu={[{ label: 'Change the order', onPress: openQueue }]}>
         <View>
-          {queue.slice(0, 3).map((game) => (
+          {queue.slice(0, full === 'queue' ? undefined : 3).map((game) => (
             <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
           ))}
         </View>
@@ -198,7 +201,7 @@ export default function HomeScreen() {
     ),
     games: others.length > 0 && (
       <Panel label="More games" note={String(others.length)}>
-        {others.slice(0, 4).map((game) => (
+        {others.slice(0, full === 'games' ? undefined : 4).map((game) => (
           <LinkRow
             key={game.id}
             label={game.title}
@@ -236,12 +239,27 @@ export default function HomeScreen() {
       moves={movesFor(id, movable)}
       onMove={(to) => arrange(moveBox(boxes, id, to, movable))}
       isHidden={hidden.some((box) => box.id === id)}
-      onHide={(hide) => arrange(setShown(boxes, id, !hide))}>
+      onHide={(hide) => arrange(setShown(boxes, id, !hide))}
+      isFull={full === id}
+      onFull={(next) => setFull(next ? id : null)}>
       {parts[id]}
     </Box>
   );
+  if (full && visible.includes(full)) {
+    return (
+      <Screen key="full" wide>
+        {show(full)}
+      </Screen>
+    );
+  }
   return (
-    <Screen wide>
+    <Screen
+      wide
+      scroller={scroller}
+      onScroll={({ nativeEvent }) => {
+        remember(nativeEvent.contentOffset.y);
+      }}
+      {...handlers}>
       <View style={styles.brand}>
         <PauseMark />
         <AppText variant="control" style={styles.name}>

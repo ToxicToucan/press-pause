@@ -1,7 +1,7 @@
 import type { TabId } from '@/domain/tabs';
 
-/** Paths on an 11 by 10 grid, sharpest at 22 by 20. `manage` is the button that turns tabs on and off. */
-export const tabIcons: Record<TabId | 'manage', string> = {
+/** Paths on an 11 by 10 grid, sharpest at 22 by 20. `manage` is the button that turns tabs on and off, `back` the one below them. */
+export const tabIcons: Record<TabId | 'manage' | 'back', string> = {
   journal:
     'M1 0h9v1h-9zM0 1h2v1h-2zM10 1h1v1h-1zM0 2h2v1h-2zM3 2h5v1h-5zM10 2h1v1h-1zM0 3h2v1h-2zM10 3h1v1h-1zM0 4h2v1h-2zM3 4h5v1h-5zM10 4h1v1h-1zM0 5h2v1h-2zM10 5h1v1h-1zM0 6h2v1h-2zM3 6h3v1h-3zM10 6h1v1h-1zM0 7h2v1h-2zM10 7h1v1h-1zM0 8h2v1h-2zM10 8h1v1h-1zM1 9h9v1h-9z',
   misc: 'M1 1h4v1h-4zM6 1h4v1h-4zM1 2h4v1h-4zM6 2h4v1h-4zM1 3h4v1h-4zM6 3h4v1h-4zM1 4h4v1h-4zM6 4h4v1h-4zM1 6h4v1h-4zM6 6h4v1h-4zM1 7h4v1h-4zM6 7h4v1h-4zM1 8h4v1h-4zM6 8h4v1h-4zM1 9h4v1h-4zM6 9h4v1h-4z',
@@ -17,6 +17,7 @@ export const tabIcons: Record<TabId | 'manage', string> = {
   code: 'M3 0h2v1h-2zM7 0h2v1h-2zM3 1h2v1h-2zM7 1h2v1h-2zM1 2h10v1h-10zM1 3h10v1h-10zM2 4h2v1h-2zM6 4h2v1h-2zM2 5h2v1h-2zM6 5h2v1h-2zM0 6h10v1h-10zM0 7h10v1h-10zM1 8h2v1h-2zM5 8h2v1h-2zM1 9h2v1h-2zM5 9h2v1h-2z',
   power:
     'M6 0h3v1h-3zM5 1h3v1h-3zM4 2h3v1h-3zM3 3h3v1h-3zM2 4h7v1h-7zM1 5h7v1h-7zM4 6h3v1h-3zM3 7h3v1h-3zM2 8h3v1h-3zM2 9h1v1h-1z',
+  back: 'M0 4h1v2h-1zM1 3h1v4h-1zM2 2h1v6h-1zM3 1h1v8h-1zM4 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
 };

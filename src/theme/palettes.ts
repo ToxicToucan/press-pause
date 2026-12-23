@@ -792,6 +792,7 @@ export const themes = {
     statusBar: 'light',
     titleBar: 'striped',
     bevel: null,
+    windowButtons: 'solid',
     colors: {
       background: '#0055aa',
       surface: '#004a96',
@@ -844,6 +845,7 @@ export const themes = {
     statusBar: 'light',
     titleBar: 'striped',
     bevel: null,
+    windowButtons: 'typed',
     colors: {
       background: '#08110a',
       surface: '#0c1a0f',

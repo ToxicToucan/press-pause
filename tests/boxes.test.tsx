@@ -1,6 +1,7 @@
 import { impactAsync } from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { blankEntry } from '@/domain/entry';
 import { fromParts, moveBox, movesFor, setShown, toHomeBoxes } from '@/domain/boxes';
 import { openJournal } from '@/storage/journal';
 
@@ -65,11 +66,11 @@ it('unpins on Home, and hides, closes and moves boxes by holding them', async ()
   await waitFor(() => expect(screen.queryByText('Move up')).toBeNull());
   // Held on a row, it is still the box that answers, and the row's page stays shut.
   await hold('Collections');
-  expect(await screen.findByRole('button', { name: 'Collapse' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Minimize' })).toBeTruthy();
   expect(app.getPathname()).toBe('/');
   await press('Cancel');
   await hold('Your journal');
-  await press('Collapse');
+  await press('Minimize');
   await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
   await press('Your journal');
   expect(await screen.findByText('Collections')).toBeTruthy();
@@ -130,6 +131,48 @@ it('buzzes when something is held, unless that is turned off', async () => {
   await screen.findByText('Your journal');
   buzz.mockClear();
   await hold('Your journal');
-  expect(await screen.findByRole('button', { name: 'Collapse' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Minimize' })).toBeTruthy();
   expect(buzz).not.toHaveBeenCalled();
+});
+
+it('minimizes and fills the page from the title bar, and keeps what was minimized', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.entries.add({ ...blankEntry, gameId, kind: 'note', text: 'The bell rings twice' });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}` });
+  expect(await screen.findByText('The bell rings twice')).toBeTruthy();
+  await press('Fill the screen with Journal');
+  await waitFor(() => expect(screen.queryByText('Details')).toBeNull());
+  expect(screen.getByText('The bell rings twice')).toBeTruthy();
+  await press('Make Journal smaller');
+  expect(await screen.findByText('Details')).toBeTruthy();
+
+  // Minimizing a full box also brings the others back.
+  await press('Fill the screen with Journal');
+  await press('Minimize Journal');
+  expect(await screen.findByText('Details')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText('The bell rings twice')).toBeNull());
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.settings.get('closedBoxes')).toBe('game.journal');
+  await after.close();
+});
+
+it('closes one shelf in the library and leaves the others', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.games.add({ title: 'Glass Orchard' });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: '/library' });
+  await press('Minimize Playing');
+  await waitFor(() => expect(screen.queryByText('Tidewatch')).toBeNull());
+  expect(screen.getByText('Glass Orchard')).toBeTruthy();
+  await press('Open Playing');
+  expect(await screen.findByText('Tidewatch')).toBeTruthy();
+  await act(async () => app.unmount());
 });
