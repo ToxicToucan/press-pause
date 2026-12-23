@@ -1,7 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type Svg from 'react-native-svg';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
@@ -11,27 +9,12 @@ import { Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
+import { useDrawing } from '@/components/use-drawing';
 import { useMore } from '@/components/use-more';
 import { describePicture, pictureSize, YearCard } from '@/components/year-picture';
-import { ValidationError } from '@/domain/errors';
 import { describePlayTime } from '@/domain/session';
 import { yearPicture } from '@/domain/year-picture';
-import { sharePicture } from '@/state/backup-files';
 import { useGames, useJournal, usePlayedDays, useSampleGame, useYearLeftOut } from '@/state/journal-provider';
-
-/** The drawing as a PNG in base64. iOS draws it as big as it is on the page, so another size leaves white edges. */
-const toPng = (svg: Svg | null, size: { width: number; height: number }) =>
-  new Promise<string>((resolve, reject) => {
-    const fail = () => reject(new ValidationError("The picture couldn't be made. Try again."));
-    if (!svg) return fail();
-    // It never answers when the drawing is gone.
-    const waiting = setTimeout(fail, 10_000);
-    svg.toDataURL((data) => {
-      clearTimeout(waiting);
-      if (data) resolve(data.replace(/\s/g, ''));
-      else fail();
-    }, size);
-  });
 
 /** A picture of one year to share. The player sees all of it first and picks what is on it. */
 export default function YearScreen() {
@@ -42,8 +25,7 @@ export default function YearScreen() {
   const days = usePlayedDays();
   const sample = useSampleGame();
   const choices = useYearLeftOut();
-  const drawing = useRef<Svg>(null);
-  const drawn = useRef(pictureSize);
+  const { ref, onLayout, share } = useDrawing(pictureSize);
   const cut = useMore(8);
   const { saving, problem, run } = useSave();
   if (!all || !days || sample === undefined || !choices) return <Screen />;
@@ -78,19 +60,15 @@ export default function YearScreen() {
             accessible
             accessibilityRole="image"
             accessibilityLabel={describePicture(picture)}
-            onLayout={({ nativeEvent: { layout } }) => {
-              drawn.current = { width: Math.floor(layout.width), height: Math.floor(layout.height) };
-            }}
+            onLayout={onLayout}
             style={styles.picture}>
-            <YearCard ref={drawing} picture={picture} />
+            <YearCard ref={ref} picture={picture} />
           </View>
           <Problem text={problem} />
           <Button
             label="Share"
             disabled={saving || picture.rows.length === 0}
-            onPress={() =>
-              run(async () => sharePicture(`${year} in games`, await toPng(drawing.current, drawn.current)))
-            }
+            onPress={() => run(() => share(`${year} in games`))}
           />
           <AppText variant="small">
             Only what you see goes along, and only where you send it. Nothing you wrote is on it.

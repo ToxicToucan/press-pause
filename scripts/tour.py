@@ -812,27 +812,43 @@ def corners(picture):
     return {data[start + y * row + x * each :][:each].hex() for x, y in spots}
 
 
+def shared_picture(files, name):
+    """Taps Share and checks the PNG it hands over. Returns its width and height."""
+    shot(name)
+    tap("Share")
+    time.sleep(3)
+    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    shared = list(caches.glob(files))
+    shot(f"{name}-share")
+    assert shared, "no picture was made"
+    kept = out / f"{name}-shared.png"
+    shutil.copy(shared[0], kept)
+    data = shared[0].read_bytes()
+    size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
+    assert data[:4] == b"\x89PNG" and size[0] >= 600, f"it is {size}"
+    simctl("terminate", bundle)
+    launch()
+    colors = corners(kept)
+    # The outermost row can be a little see-through, but never empty.
+    assert all(int(color[-2:], 16) >= 0x80 for color in colors), f"the picture has empty edges: {colors}"
+    return size
+
+
 def picture_of_a_year():
     """What is shared has to be the picture on the page, in the app's own letters."""
     link("numbers", "Your numbers")
     tap("Make a picture of")
     expect("Glass Orchard, 1 h 35 min")
-    shot("28-year")
-    tap("Share")
-    time.sleep(3)
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
-    shared = list(caches.glob("* in games.png"))
-    shot("28-year-share")
-    assert shared, "no picture was made"
-    shutil.copy(shared[0], out / "28-year-shared.png")
-    data = shared[0].read_bytes()
-    size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
-    assert data[:4] == b"\x89PNG" and size[0] >= 600 and abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
-    simctl("terminate", bundle)
-    launch()
-    colors = corners(out / "28-year-shared.png")
-    # The outermost row can be a little see-through, but never empty.
-    assert all(int(color[-2:], 16) >= 0x80 for color in colors), f"the picture has empty edges: {colors}"
+    size = shared_picture("* in games.png", "28-year")
+    assert abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
+
+
+def picture_for_a_friend():
+    """The cover is a photo here when Picking a photo ran, and it has to be in the shared file too."""
+    link("game/id-1/share", "Say something (optional)")
+    expect("Now playing. Lantern Hollow")
+    size = shared_picture("Lantern Hollow*.png", "29-friend")
+    assert size[1] > size[0] * 0.8, f"it is {size}"
 
 
 def live_activity():
@@ -1071,6 +1087,7 @@ check("Own achievement", own_achievement)
 check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
+check("Picture for a friend", picture_for_a_friend)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 

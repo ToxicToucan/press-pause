@@ -11,6 +11,7 @@ import {
 
 import type { PageColors } from '@/domain/game';
 import { toHomeBoxes } from '@/domain/boxes';
+import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { isSame } from '@/domain/same';
 import { toLibrarySort } from '@/domain/library';
@@ -283,6 +284,11 @@ const savedLeftOut = async ({ settings }: Journal) => ({
 
 /** What the player keeps off the picture of a year. It stays off every year until they change it. */
 export const useYearLeftOut = () => useKept(savedLeftOut);
+
+const savedFriendParts = async ({ settings }: Journal) => toLeftOut(await settings.get('friendLeavesOut'));
+
+/** What the player keeps off a picture for a friend, whichever game it is about. */
+export const useFriendLeftOut = () => useKept(savedFriendParts);
 
 /** Every piece of play time that has a day, every day a game was finished, and the beaten games. */
 export const usePlayedDays = () => useJournalQuery(listDays);

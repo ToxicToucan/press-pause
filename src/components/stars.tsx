@@ -12,6 +12,10 @@ type Props = {
   about?: string;
 };
 
+/** How much of this star is lit, from 0 to 1. */
+export const filledOf = (value: number | null, star: number) =>
+  Math.max(0, Math.min(1, (value ?? 0) - star + 1));
+
 /** Five stars to tap. The same one again gives half, and once more clears it. */
 export function Stars({ value, onChange, about }: Props) {
   return (
@@ -30,7 +34,7 @@ export function Stars({ value, onChange, about }: Props) {
             onChange(value === star ? star - 0.5 : value === star - 0.5 ? null : star);
           }}
           style={styles.star}>
-          <Star filled={Math.max(0, Math.min(1, (value ?? 0) - star + 1))} />
+          <Star filled={filledOf(value, star)} />
         </Pressable>
       ))}
     </View>
@@ -51,7 +55,11 @@ const starRows = [
   [0, 2],
 ] as const;
 
-function Star({ filled }: { filled: number }) {
+/** How wide and high a star is, in its own squares. */
+export const starSize = { width: 11, height: 10 };
+
+/** One star as squares, to go inside a drawing. `filled` runs from 0 to 1. */
+export function StarSquares({ filled }: { filled: number }) {
   const { colors } = useTheme();
   const edge = filled * 11;
   // The last two rows are the two feet, so they are drawn twice.
@@ -63,28 +71,20 @@ function Star({ filled }: { filled: number }) {
           { x: 11 - x - width, y, width },
         ],
   );
-  return (
-    <Svg width={33} height={30} viewBox="0 0 11 10">
-      {parts.map(({ x, y, width }) => {
-        const lit = Math.max(0, Math.min(width, edge - x));
-        return [
-          <Rect
-            key={`${x}/${y}`}
-            x={x}
-            y={y}
-            width={width}
-            height={1.02}
-            fill={colors.line}
-            opacity={0.25}
-          />,
-          lit > 0 && (
-            <Rect key={`${x}/${y}/lit`} x={x} y={y} width={lit} height={1.02} fill={colors.accent} />
-          ),
-        ];
-      })}
-    </Svg>
-  );
+  return parts.map(({ x, y, width }) => {
+    const lit = Math.max(0, Math.min(width, edge - x));
+    return [
+      <Rect key={`${x}/${y}`} x={x} y={y} width={width} height={1.02} fill={colors.line} opacity={0.25} />,
+      lit > 0 && <Rect key={`${x}/${y}/lit`} x={x} y={y} width={lit} height={1.02} fill={colors.accent} />,
+    ];
+  });
 }
+
+const Star = ({ filled }: { filled: number }) => (
+  <Svg width={33} height={30} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
+    <StarSquares filled={filled} />
+  </Svg>
+);
 
 const styles = StyleSheet.create({
   stars: { flexDirection: 'row' },

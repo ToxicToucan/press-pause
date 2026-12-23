@@ -9,7 +9,7 @@ Last changed on December 23, 2026.
 - Everything you write, every photo and every hour stays on this iPhone. There is no account, and nobody else can read it, including the people who made this app.
 - The app has no ads, no tracking and no analytics.
 - If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.
-- A backup file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. A game shared as text leaves hidden parts out.
+- A backup file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. A game shared as text leaves hidden parts out. A picture of a game or a year has only what you see on it before you share it.
 
 ## When it uses the internet
 

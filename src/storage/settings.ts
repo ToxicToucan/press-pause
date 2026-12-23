@@ -23,6 +23,7 @@ type SettingKey =
   | 'easyText'
   | 'yearLeavesOut'
   | 'yearHidesTime'
+  | 'friendLeavesOut'
   | 'sampleGame'
   | 'sampleVersion';
 

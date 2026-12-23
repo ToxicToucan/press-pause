@@ -1,17 +1,17 @@
 import type { Ref } from 'react';
-import Svg, { G, Path, Rect, Text } from 'react-native-svg';
+import Svg, { G, Rect, Text } from 'react-native-svg';
 
-import { appInfo } from '@/config/app-info';
 import { describePlayTime } from '@/domain/session';
 import { describeHours, fitTitle, type YearPicture } from '@/domain/year-picture';
 import { useTheme } from '@/theme';
 
+import { pictureEdges, PictureWindow } from './picture-window';
+
 /** The units it is drawn in. On the page it can be larger or smaller. */
-export const pictureSize = { width: 360, height: 450 };
+export const pictureSize = { width: pictureEdges.width, height: 450 };
 
 const rowsShown = 5;
-const left = 34;
-const right = 326;
+const { left, right } = pictureEdges;
 
 /** Everything on it in words, for VoiceOver. */
 export function describePicture({ year, minutes, played, finished, rows }: YearPicture): string {
@@ -53,30 +53,10 @@ export function YearCard({ picture, ref }: { picture: YearPicture; ref: Ref<Svg>
     fontFamily: type.body.fontFamily,
     fontSize: type.body.fontSize,
   };
-  const patch = heading.length * 10.5 + 16;
   const more = rows.length - rowsShown;
   return (
     <Svg ref={ref} width="100%" height="100%" viewBox={`0 0 ${pictureSize.width} ${pictureSize.height}`}>
-      <Rect width={pictureSize.width} height={pictureSize.height} fill={colors.background} />
-      <Rect x={20} y={20} width={328} height={418} fill={colors.shadow} />
-      <Rect
-        x={17}
-        y={17}
-        width={326}
-        height={416}
-        fill={colors.surface}
-        stroke={colors.mainLine}
-        strokeWidth={2}
-      />
-      <Rect x={18} y={18} width={324} height={34} fill={colors.header} />
-      {[0, 1, 2, 3].map((line) => (
-        <Rect key={line} x={24} y={26 + line * 6} width={312} height={2} fill={colors.mainStripe} />
-      ))}
-      <Rect x={180 - patch / 2} y={18} width={patch} height={34} fill={colors.header} />
-      <Rect x={18} y={52} width={324} height={2} fill={colors.mainLine} />
-      <Text x={180} y={41} textAnchor="middle" fill={colors.mainTitle} {...title}>
-        {heading}
-      </Text>
+      <PictureWindow heading={heading} height={pictureSize.height} />
 
       {facts.map(([value, label], index) => (
         <G key={label}>
@@ -120,15 +100,6 @@ export function YearCard({ picture, ref }: { picture: YearPicture; ref: Ref<Svg>
           {`and ${more} more`}
         </Text>
       )}
-      <Text x={right} y={418} textAnchor="end" fill={colors.textMuted} {...title}>
-        {appInfo.name}
-      </Text>
-      {/* The same two bookmarks as PauseMark. */}
-      <Path
-        transform={`translate(${right - appInfo.name.length * 10.5 - 22} 405)`}
-        fill={colors.mark}
-        d="M0 0h6v16h-1v-1h-1v-1h-2v1h-1v1h-1zM8 0h6v16h-1v-1h-1v-1h-2v1h-1v1h-1z"
-      />
     </Svg>
   );
 }
