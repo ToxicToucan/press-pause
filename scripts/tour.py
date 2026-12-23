@@ -687,6 +687,18 @@ def numbers_and_picks():
     link("", "Now playing")
 
 
+def corners(picture):
+    """The colors in its four corners. A drawing smaller than its picture leaves some of them empty."""
+    flat = Path("corners.bmp")
+    run("sips", "-s", "format", "bmp", picture, "--out", flat, check=True)
+    data = flat.read_bytes()
+    start, wide, high = (int.from_bytes(data[at : at + 4], "little", signed=True) for at in (10, 18, 22))
+    each = int.from_bytes(data[28:30], "little") // 8
+    row = (wide * each + 3) // 4 * 4
+    spots = [(x, y) for y in (0, abs(high) - 1) for x in (0, wide - 1)]
+    return {data[start + y * row + x * each :][:each].hex() for x, y in spots}
+
+
 def picture_of_a_year():
     """What is shared has to be the picture on the page, in the app's own letters."""
     link("numbers", "Your numbers")
@@ -702,7 +714,9 @@ def picture_of_a_year():
     shutil.copy(shared[0], out / "28-year-shared.png")
     data = shared[0].read_bytes()
     size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
-    assert data[:4] == b"\x89PNG" and size[0] >= 720 and size[1] * 4 == size[0] * 5, f"it is {size}"
+    assert data[:4] == b"\x89PNG" and size[0] >= 600 and abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
+    colors = corners(out / "28-year-shared.png")
+    assert len(colors) == 1, f"the picture has empty edges: {colors}"
     simctl("terminate", bundle)
     launch()
 

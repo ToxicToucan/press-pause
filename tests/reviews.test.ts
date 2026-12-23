@@ -2,7 +2,7 @@ import type { Game } from '@/domain/game';
 import { addUp } from '@/domain/numbers';
 import { parseParts, partsToOffer, toParts } from '@/domain/review';
 import { search } from '@/domain/search';
-import { fitTitle, yearPicture } from '@/domain/year-picture';
+import { describeHours, fitTitle, yearPicture } from '@/domain/year-picture';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 
@@ -164,4 +164,16 @@ it('cuts long titles, counting wide letters twice', () => {
   expect(fitTitle('Short', 10)).toBe('Short');
   expect(fitTitle('A very long title', 10)).toBe('A very lo…');
   expect(fitTitle('ゼルダの伝説', 9)).toBe('ゼルダの…');
+});
+
+it('never says more time than was played', () => {
+  expect([45, 60, 95, 599, 600, 6779, 72_000].map(describeHours)).toEqual([
+    '45 min',
+    '1 h',
+    '1.5 h',
+    '9.9 h',
+    '10 h',
+    '112 h',
+    '1,200 h',
+  ]);
 });
