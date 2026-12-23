@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { buzz } from '@/state/feel';
 import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
+import { useLargeText } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
@@ -28,6 +29,8 @@ type Props = PropsWithChildren<{
 export function Panel({ label, note, main, lined, menu, children, ...props }: Props) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
+  // Large letters leave room for one of them, and the name matters more. VoiceOver says both.
+  const showsNote = !useLargeText() || (note?.length ?? 0) < 4;
   const { titleBar, bevel } = theme;
   const box = useBox();
   // A closed box opens with a tap on its title.
@@ -108,7 +111,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
             style={[styles.title, patch, box && styles.boxTitle]}>
             {label}
           </AppText>
-          {note ? (
+          {note && showsNote ? (
             <AppText
               variant="small"
               tone={striped ? 'text' : tone}

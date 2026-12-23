@@ -193,8 +193,12 @@ def picking_a_photo():
     for spot in [*photos[:1], (80, 330), (200, 450), (300, 260)]:
         ui("tap", *spot)
         # The picker takes a while to hand over the photo, and a second tap would land on the app.
-        if wait_for("Zoom in", 40) or not find("Collections"):
+        if wait_for("Fill", 40) or not find("Collections"):
             break
+    # A wide photo shows whole at first, on a blurred copy of itself.
+    expect("Fill")
+    shot("12-fit")
+    tap("Fill")
     expect("Zoom in")
     shot("12-crop")
     tap("Zoom in")
