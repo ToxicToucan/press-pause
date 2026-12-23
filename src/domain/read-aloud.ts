@@ -127,7 +127,7 @@ const plainLetters = (text: string) =>
  */
 export const canReadAloud = (text: string): boolean => {
   const plain = plainLetters(text);
-  // In two steps, because engines differ on a class that leaves out letters of either case.
+  // In two steps, because Hermes gets /[^\\P{L}a-z]/iu wrong and lets every letter through.
   return /[a-z\d]/i.test(plain) && !/\p{L}/u.test(plain.replace(/[a-z]/gi, ''));
 };
 
