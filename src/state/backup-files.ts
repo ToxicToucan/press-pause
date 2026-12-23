@@ -32,3 +32,24 @@ export async function pickBackupFile(): Promise<string | null> {
     if (file.exists) file.delete();
   }
 }
+
+/** The journal as it was before the last restore, kept in the app until the player drops it. */
+const safetyCopy = () => new File(Paths.document, 'before-restore.json');
+
+export const keepSafetyCopy = async (text: string): Promise<void> => {
+  const file = safetyCopy();
+  if (file.exists) file.delete();
+  await file.write(text);
+};
+
+export const readSafetyCopy = async (): Promise<string | null> => {
+  const file = safetyCopy();
+  return file.exists ? file.text() : null;
+};
+
+export const hasSafetyCopy = () => safetyCopy().exists;
+
+export function dropSafetyCopy(): void {
+  const file = safetyCopy();
+  if (file.exists) file.delete();
+}

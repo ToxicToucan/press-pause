@@ -101,6 +101,9 @@ it('leaves the journal alone when a file is damaged, foreign or newer', async ()
   const change = (edit: (file: ReturnType<typeof parseBackup>) => void) => {
     const file = parseBackup(text);
     edit(file);
+    // As an older version wrote it, so that this reaches the checks behind the hashes.
+    delete file.hashes;
+    file.formatVersion = 1;
     return JSON.stringify(file);
   };
   const bad = [
@@ -116,6 +119,62 @@ it('leaves the journal alone when a file is damaged, foreign or newer', async ()
   await expect(journal.backup.restore(change((file) => (file.schema = 999)))).rejects.toThrow(
     'newer version',
   );
+  expect(await everything(journal, gameId)).toEqual(now);
+  await journal.close();
+});
+
+it('notices a single changed letter or dot, and leaves the journal alone', async () => {
+  const { journal, gameId } = await filled();
+  await journal.games.setPhoto(gameId, 'cover', { data: 'QUJDREVG', width: 4, height: 3 });
+  const text = await journal.backup.create();
+  const now = await everything(journal, gameId);
+  for (const [from, to] of [
+    ['QUJDREVG', 'QUJDREVH'],
+    ['"Door"', '"Doom"'],
+    [/"entries":"[0-9a-f]/, '"entries":"x'],
+  ] as const) {
+    const damaged = text.replace(from, to);
+    expect(damaged).not.toBe(text);
+    await expect(journal.backup.preview(damaged)).rejects.toThrow('damaged');
+    await expect(journal.backup.restore(damaged)).rejects.toThrow('damaged');
+  }
+  const file = JSON.parse(text);
+  delete file.hashes.photos;
+  delete file.hashes.links;
+  file.hashes.games = undefined;
+  await expect(journal.backup.restore(JSON.stringify(file))).rejects.toThrow('damaged');
+  expect(await everything(journal, gameId)).toEqual(now);
+  await journal.close();
+});
+
+it('says what a restore would change before it does', async () => {
+  const { journal, gameId } = await filled();
+  const text = await journal.backup.create();
+  expect(await journal.backup.preview(text)).toMatchObject({ goes: null, comesBack: null, getsOlder: null });
+  await journal.games.add({ title: 'Added later' });
+  const [first] = await journal.entries.list(gameId);
+  await journal.entries.remove(first.id);
+  await journal.games.edit(gameId, { title: 'Renamed' });
+  expect(await journal.backup.preview(text)).toMatchObject({
+    goes: '1 game',
+    gamesThatGo: ['Added later'],
+    comesBack: '1 note or to-do',
+    getsOlder: '1 game',
+  });
+  await journal.close();
+});
+
+it('replaces nothing when the copy of the old journal can’t be kept', async () => {
+  const { journal, gameId } = await filled();
+  const text = await journal.backup.create();
+  await journal.games.add({ title: 'Added later' });
+  const now = await everything(journal, gameId);
+  const full = async () => Promise.reject(new Error('disk full'));
+  await expect(journal.backup.restore(text, full)).rejects.toThrow('disk full');
+  expect(await everything(journal, gameId)).toEqual(now);
+  let kept = '';
+  await journal.backup.restore(text, async (before) => void (kept = before));
+  await journal.backup.restore(kept);
   expect(await everything(journal, gameId)).toEqual(now);
   await journal.close();
 });

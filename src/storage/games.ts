@@ -25,6 +25,8 @@ import type { Database, Sql } from './database';
 export type RecordTools = {
   now: () => Date;
   newId: () => string;
+  /** A SHA-256 of the text, for telling a damaged backup from a whole one. */
+  digest: (text: string) => Promise<string>;
 };
 
 type CopyRow = {

@@ -18,6 +18,7 @@ it('writes the journal for the simulator tour', async () => {
     // Later records are newer, and ids are the same every time so links can use them.
     now: () => new Date(Date.now() + count),
     newId: () => `id-${++count}`,
+    digest: async () => '',
   });
   expect(await addSampleGame({ games, ...journal })).toBe('id-1');
   for (const [title, playState] of [

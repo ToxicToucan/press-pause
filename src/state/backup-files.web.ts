@@ -16,3 +16,18 @@ export async function pickBackupFile(): Promise<string | null> {
   if (picked.canceled) return null;
   return (await picked.assets[0].file?.text()) ?? null;
 }
+
+/** The browser preview only remembers it while the page is open. */
+let safetyCopy: string | null = null;
+
+export const keepSafetyCopy = async (text: string): Promise<void> => {
+  safetyCopy = text;
+};
+
+export const readSafetyCopy = async (): Promise<string | null> => safetyCopy;
+
+export const hasSafetyCopy = () => safetyCopy !== null;
+
+export function dropSafetyCopy(): void {
+  safetyCopy = null;
+}

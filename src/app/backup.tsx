@@ -10,11 +10,20 @@ import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { describeDay } from '@/domain/dates';
 import { NewerJournalError, ValidationError } from '@/domain/errors';
-import { pickBackupFile, shareFile } from '@/state/backup-files';
-import { useGames, useHiddenCount, useJournal } from '@/state/journal-provider';
-import { parseBackup, summarize, type BackupSummary } from '@/storage/backup';
+import {
+  dropSafetyCopy,
+  hasSafetyCopy,
+  keepSafetyCopy,
+  pickBackupFile,
+  readSafetyCopy,
+  shareFile,
+} from '@/state/backup-files';
+import { useHiddenCount, useJournal } from '@/state/journal-provider';
+import type { BackupPreview } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable';
 
+/** Shown in the window whose button was tapped, or it could be out of sight. */
+type Place = 'save' | 'share' | 'restore';
 type Message = { text: string; problem?: boolean };
 
 const today = () => {
@@ -24,22 +33,44 @@ const today = () => {
     .join('-');
 };
 
+/** What restoring would do to the journal as it is now. */
+function Changes({ preview }: { preview: BackupPreview }) {
+  const { goes, gamesThatGo, comesBack, getsOlder } = preview;
+  const named = gamesThatGo.slice(0, 5).join(', ');
+  const more = gamesThatGo.length - 5;
+  if (!goes && !comesBack && !getsOlder) return <AppText>It matches your journal.</AppText>;
+  return (
+    <>
+      {comesBack && <AppText>{`Comes back: ${comesBack}.`}</AppText>}
+      {getsOlder && <AppText>{`Changed since then, and goes back to how it was: ${getsOlder}.`}</AppText>}
+      {goes && (
+        <AppText tone="danger">
+          {`Isn't in the backup, so it goes: ${goes}.${named ? ` Games: ${named}${more > 0 ? ` and ${more} more` : ''}.` : ''}`}
+        </AppText>
+      )}
+      <AppText variant="small">Your journal as it is now stays on this phone as a copy.</AppText>
+    </>
+  );
+}
+
 export default function BackupScreen() {
   const journal = useJournal();
   const { backup } = journal;
   const hidden = useHiddenCount();
-  const games = useGames();
   const offerUndo = useUndo();
   const [message, setMessage] = useState<Message | null>(null);
-  const [chosen, setChosen] = useState<{ text: string; summary: BackupSummary } | null>(null);
+  const [place, setPlace] = useState<Place>('save');
+  const [chosen, setChosen] = useState<{ text: string; preview: BackupPreview } | null>(null);
+  const [hasEarlier, setHasEarlier] = useState(hasSafetyCopy);
   const [working, setWorking] = useState(false);
   const busy = useRef(false);
 
-  async function run(action: () => Promise<Message | null>, failure: string) {
+  async function run(where: Place, action: () => Promise<Message | null>, failure: string) {
     if (busy.current) return;
     busy.current = true;
     setWorking(true);
     setMessage(null);
+    setPlace(where);
     try {
       setMessage(await action());
     } catch (error) {
@@ -52,44 +83,87 @@ export default function BackupScreen() {
   }
 
   const save = () =>
-    run(async () => {
-      await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
-      return null;
-    }, "The backup file wasn't made. Your journal is fine. Try again.");
+    run(
+      'save',
+      async () => {
+        await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+        return null;
+      },
+      "The backup file wasn't made. Your journal is fine. Try again.",
+    );
 
   const shareReadable = () =>
-    run(async () => {
-      await shareFile(`journal-${today()}`, 'md', await readableCopy(journal));
-      return null;
-    }, "The file wasn't made. Your journal is fine. Try again.");
+    run(
+      'share',
+      async () => {
+        await shareFile(`journal-${today()}`, 'md', await readableCopy(journal));
+        return null;
+      },
+      "The file wasn't made. Your journal is fine. Try again.",
+    );
 
   const choose = () =>
-    run(async () => {
-      setChosen(null);
-      const text = await pickBackupFile();
-      if (text !== null) setChosen({ text, summary: summarize(parseBackup(text)) });
-      return null;
-    }, "That file couldn't be opened. Your journal hasn't changed.");
+    run(
+      'restore',
+      async () => {
+        setChosen(null);
+        const text = await pickBackupFile();
+        if (text !== null) setChosen({ text, preview: await backup.preview(text) });
+        return null;
+      },
+      "That file couldn't be opened. Your journal hasn't changed.",
+    );
 
   const restore = (text: string) =>
-    run(async () => {
-      const before = await backup.restore(text);
-      setChosen(null);
-      offerUndo('Restored the backup', () => backup.restore(before));
-      return { text: 'Done. Your journal is now the one from the backup.' };
-    }, "The backup wasn't restored. Your journal hasn't changed.");
+    run(
+      'restore',
+      async () => {
+        const before = await backup.restore(text, keepSafetyCopy);
+        setChosen(null);
+        setHasEarlier(true);
+        offerUndo('Restored the backup', () => backup.restore(before));
+        return { text: 'Done. Your journal is now the one from the backup.' };
+      },
+      "The backup wasn't restored. Your journal hasn't changed.",
+    );
+
+  const chooseEarlier = () =>
+    run(
+      'restore',
+      async () => {
+        const text = await readSafetyCopy();
+        if (text !== null) setChosen({ text, preview: await backup.preview(text) });
+        return null;
+      },
+      "That copy couldn't be opened. Your journal hasn't changed.",
+    );
+
+  const dropEarlier = () =>
+    run(
+      'restore',
+      async () => {
+        dropSafetyCopy();
+        setHasEarlier(false);
+        return null;
+      },
+      "That copy wasn't deleted. Try again.",
+    );
+
+  const messageIn = (where: Place) =>
+    message &&
+    place === where && (
+      <AppText tone={message.problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
+        {message.text}
+      </AppText>
+    );
 
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Backup</AppText>
-      {message && (
-        <AppText tone={message.problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
-          {message.text}
-        </AppText>
-      )}
 
       <Panel main label="Save a copy">
+        {messageIn('save')}
         <AppText>
           Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as
           iCloud Drive or your PC.
@@ -101,6 +175,7 @@ export default function BackupScreen() {
       </Panel>
 
       <Panel label="Share as text">
+        {messageIn('share')}
         <AppText>
           A file anyone can read, with your notes, characters, places and links. It leaves out photos and
           whatever you hid or deleted. It can&apos;t be restored from.
@@ -110,17 +185,16 @@ export default function BackupScreen() {
       </Panel>
 
       <Panel label="Restore">
+        {messageIn('restore')}
         {chosen ? (
           <>
-            <Row label="Made" value={describeDay(chosen.summary.createdAt)} />
-            <Row label="Games" value={String(chosen.summary.games)} />
-            <Row label="Notes, to-dos and discoveries" value={String(chosen.summary.entries)} />
-            <Row label="Stopping points" value={String(chosen.summary.sessions)} />
-            <AppText>
-              {games?.length
-                ? `This replaces everything in the app now, including ${games.length === 1 ? '1 game' : `${games.length} games`}.`
-                : 'Your journal is empty, so nothing gets replaced.'}
-            </AppText>
+            <AppText>The file is whole. Nothing has changed yet.</AppText>
+            <Row label="Made" value={describeDay(chosen.preview.createdAt)} />
+            <Row label="Games" value={String(chosen.preview.games)} />
+            <Row label="Notes, to-dos and discoveries" value={String(chosen.preview.entries)} />
+            <Row label="Stopping points" value={String(chosen.preview.sessions)} />
+            <Row label="Photos" value={String(chosen.preview.photos)} />
+            <Changes preview={chosen.preview} />
             <Button label="Replace my journal" disabled={working} onPress={() => restore(chosen.text)} />
             <Button label="Cancel" kind="quiet" disabled={working} onPress={() => setChosen(null)} />
           </>
@@ -131,6 +205,14 @@ export default function BackupScreen() {
           </>
         )}
       </Panel>
+
+      {hasEarlier && !chosen && (
+        <Panel label="Before the last restore">
+          <AppText>The journal you replaced is still on this phone, in case you want it back.</AppText>
+          <Button label="Look at it" kind="quiet" disabled={working} onPress={chooseEarlier} />
+          <Button label="Delete that copy" kind="quiet" disabled={working} onPress={dropEarlier} />
+        </Panel>
+      )}
     </Screen>
   );
 }

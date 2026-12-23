@@ -127,3 +127,9 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 4. Hide a photo. The list shows a plain square until you open it.
 5. Delete a note, a photo and a character. In More, open Deleted, restore one, and delete another forever.
 6. At the bottom of a game's page, tap "Share as text" and open the file. Nothing hidden is in it.
+
+### M1-24
+
+1. Save a backup file. Add a game, then choose that file. The page says the added game would go.
+2. Replace the journal, then swipe the app away and open it. Under "Before the last restore", tap "Look at it" and bring the added game back.
+3. Restore a file with photos in it. They all show.

@@ -237,6 +237,7 @@ it('turns places typed in build 10 into real ones, also from its backups', async
   const backup = JSON.parse(await journal.backup.create());
   const old = {
     ...backup,
+    formatVersion: 1,
     schema: 6,
     counts: { ...backup.counts, places: 0 },
     tables: {

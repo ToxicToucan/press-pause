@@ -1,4 +1,4 @@
-import { randomUUID } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import {
   createContext,
   use,
@@ -19,7 +19,11 @@ import { toThemeChoice } from '@/theme';
 const JournalContext = createContext<Journal | null>(null);
 
 const openOnDevice = async () =>
-  openJournal(await openExpoDriver(), { now: () => new Date(), newId: randomUUID });
+  openJournal(await openExpoDriver(), {
+    now: () => new Date(),
+    newId: randomUUID,
+    digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+  });
 
 type Props = PropsWithChildren<{
   open?: () => Promise<Journal>;

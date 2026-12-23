@@ -2,7 +2,7 @@ import { cropOf, moveCrop, photoCode, photoIdOf, placePhoto } from '@/domain/pic
 import { currentSitting, describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
 import { openJournal } from '@/storage/journal';
 
-import { useTemporaryJournalPath } from './helpers';
+import { useTemporaryJournalPath, digest } from './helpers';
 import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
@@ -11,7 +11,7 @@ const path = useTemporaryJournalPath();
 async function atNoon() {
   let time = Date.UTC(2026, 0, 1, 12);
   let count = 0;
-  const tools = { now: () => new Date(time), newId: () => `id-${++count}` };
+  const tools = { now: () => new Date(time), newId: () => `id-${++count}`, digest };
   let journal = await openJournal(openNodeDriver(path()), tools);
   const read = async (id: string) => {
     const found = await journal.playTime.find(id);

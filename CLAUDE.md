@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. M1-23 is built too, after build 21. The next task is M1-24. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. M1-23 and M1-24 are built too, after build 21. Next is the rest of M1-13 and M1-18, then M1-25. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -62,7 +62,7 @@ M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPho
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Rows only go when the player taps Delete forever, in `src/storage/trash.ts`. Add every new table there.
 - Hidden parts are taken out in `src/storage` by `readHider`, before a screen gets them. `src/domain/hidden.ts` names the parts. New text goes through it, in search too, and only `reveal` returns the whole thing. A form opens behind `HiddenGate`, or it would save the harmless name over the real one.
-- A backup is one JSON file of table rows, in `src/storage/backup.ts`. Add every new table to its list. Drafts stay out.
+- A backup is one JSON file of table rows, in `src/storage/backup.ts`. Add every new table to its list. Drafts stay out. Each table has a SHA-256, and the replaced journal is kept in `before-restore.json`.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch leaves out M2-27, M2-28 and M2-30. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
