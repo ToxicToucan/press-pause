@@ -1,12 +1,18 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { buzz } from '@/state/feel';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { Pop } from './feel';
 
 export function CheckBox({ checked }: { checked: boolean }) {
   const styles = useStyles(makeStyles);
-  return <View style={styles.box}>{checked && <View style={styles.mark} />}</View>;
+  return (
+    <Pop value={checked}>
+      <View style={styles.box}>{checked && <View style={styles.mark} />}</View>
+    </Pop>
+  );
 }
 
 /** A line in a list where any number can be picked. */
@@ -28,7 +34,10 @@ export function CheckRow({
       accessibilityLabel={about ? `${label}, ${about}` : label}
       accessibilityState={{ checked }}
       aria-checked={checked}
-      onPress={onPress}
+      onPress={() => {
+        if (!checked) buzz('tick');
+        onPress();
+      }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <CheckBox checked={checked} />
       <View style={styles.label}>

@@ -1,7 +1,7 @@
 import { setStringAsync } from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { describeClue, stages, usedFor, whatItNeeds } from '@/domain/clues';
 import { describeCount, fraction, nextReminder } from '@/domain/counter';
@@ -21,12 +21,14 @@ import {
 import { isFact, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
+import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
 import { CheckBox } from './check-row';
+import { useHeld } from './feel';
 import { Menu } from './menu';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
@@ -306,8 +308,9 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   const isCode = entry.discoveryType === 'code';
   const checklist = checklistOf(entry.steps);
   const open = () => writeEntry({ id: entry.gameId, entry: entry.id });
+  const held = useHeld(onHold);
   return (
-    <View style={[styles.row, first && styles.first]}>
+    <Animated.View style={[styles.row, first && styles.first, held.style]}>
       {entry.kind !== 'note' && !isFact(entry) && (
         <Check done={done} label={`${doneWord(entry)}: ${entry.text}`} onPress={onToggle} />
       )}
@@ -319,7 +322,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
           onAccessibilityAction={onHold}
           onPress={open}
-          onLongPress={onHold}
+          onLongPress={held.hold}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
           <AppText
             // A code is easier to copy by eye when every sign is as wide as the next.
@@ -379,7 +382,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           <AppText variant="control">...</AppText>
         </Pressable>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -411,7 +414,10 @@ function Check({ done, label, onPress }: { done: boolean; label: string; onPress
       accessibilityState={{ checked: done }}
       aria-checked={done}
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={() => {
+        if (!done) buzz('tick');
+        onPress();
+      }}
       style={styles.checkArea}>
       <CheckBox checked={done} />
     </Pressable>

@@ -9,6 +9,7 @@ import { useScreenInsets, type Beside } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { Button } from './button';
+import { Held } from './feel';
 import { useGameMenu } from './game-menu';
 import { StatusTag } from './status-tag';
 
@@ -72,26 +73,30 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
             renderItem={({ item: game }) => {
               const selected = game.id === open;
               return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${game.title}, ${playStates[game.playState]}`}
-                  accessibilityState={{ selected }}
-                  aria-selected={selected}
-                  accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
-                  onAccessibilityAction={() => menu.open(game)}
-                  onPress={() => !selected && onOpen(game.id)}
-                  onLongPress={() => menu.open(game)}
-                  style={({ pressed }) => [
-                    styles.game,
-                    { height },
-                    selected && styles.selected,
-                    pressed && styles.pressed,
-                  ]}>
-                  <StatusTag state={game.playState} size={26} />
-                  <AppText numberOfLines={2} tone={selected ? 'onSelected' : 'text'} style={styles.title}>
-                    {game.title}
-                  </AppText>
-                </Pressable>
+                <Held onHold={() => menu.open(game)}>
+                  {(hold) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${game.title}, ${playStates[game.playState]}`}
+                      accessibilityState={{ selected }}
+                      aria-selected={selected}
+                      accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
+                      onAccessibilityAction={() => menu.open(game)}
+                      onPress={() => !selected && onOpen(game.id)}
+                      onLongPress={hold}
+                      style={({ pressed }) => [
+                        styles.game,
+                        { height },
+                        selected && styles.selected,
+                        pressed && styles.pressed,
+                      ]}>
+                      <StatusTag state={game.playState} size={26} />
+                      <AppText numberOfLines={2} tone={selected ? 'onSelected' : 'text'} style={styles.title}>
+                        {game.title}
+                      </AppText>
+                    </Pressable>
+                  )}
+                </Held>
               );
             }}
           />

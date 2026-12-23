@@ -20,6 +20,7 @@ import { describeDay } from '@/domain/dates';
 import { sortEntries, type Entry } from '@/domain/entry';
 import { buildRecap } from '@/domain/recap';
 import { useDraft } from '@/state/drafts';
+import { buzz } from '@/state/feel';
 import {
   useEntries,
   useGame,
@@ -134,6 +135,7 @@ function GoalPicker({ gameId, isOpen, todos, lastGoals, onDraft, onStarted, ...p
         openTime(result.forgotten.gameId);
         return;
       }
+      buzz('done');
       await onStarted();
       if (result.paused) {
         const { gameId: other, title } = result.paused;

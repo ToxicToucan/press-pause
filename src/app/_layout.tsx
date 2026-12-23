@@ -20,7 +20,8 @@ import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
-import { JournalProvider, useEasyText, useSavedTheme } from '@/state/journal-provider';
+import { useFeel } from '@/state/feel';
+import { JournalProvider, useBuzz, useEasyText, useSavedTheme } from '@/state/journal-provider';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -63,6 +64,7 @@ function Navigation() {
   const choice = useSavedTheme();
   const phoneIsDark = useColorScheme() === 'dark';
   const easy = useEasyText();
+  useFeel(useBuzz());
   const theme = useMemo(
     () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
     [choice, phoneIsDark, easy],

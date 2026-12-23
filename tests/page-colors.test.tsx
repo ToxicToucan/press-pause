@@ -16,8 +16,12 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:cry
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
 const open = () => openJournal(openNodeDriver(path()), fakeTools());
-const colorOf = async (text: string) =>
-  StyleSheet.flatten((await screen.findAllByText(text)).at(-1)!.props.style).color as string;
+const colorNow = (text: string) =>
+  StyleSheet.flatten(screen.getAllByText(text).at(-1)!.props.style).color as string;
+const colorOf = async (text: string) => {
+  await screen.findAllByText(text);
+  return colorNow(text);
+};
 const pick = async (name: string) => fireEvent.press((await screen.findAllByRole('radio', { name })).at(-1)!);
 
 it('saves the colors of a photo with it, and reads damaged ones as none', async () => {
@@ -48,9 +52,11 @@ it("colors one game's page from its cover, over the setting, and can be undone",
   expect(await colorOf('Tidewatch')).toBe(plain);
   await fireEvent((await screen.findAllByLabelText('Banner picture')).at(-1)!, 'longPress');
   await pick('Match cover');
-  await waitFor(async () => expect(await colorOf('Tidewatch')).not.toBe(plain));
+  await screen.findAllByText('Tidewatch');
+  await waitFor(() => expect(colorNow('Tidewatch')).not.toBe(plain));
   await fireEvent.press((await screen.findAllByRole('button', { name: 'Undo' })).at(-1)!);
-  await waitFor(async () => expect(await colorOf('Tidewatch')).toBe(plain));
+  await screen.findAllByText('Tidewatch');
+  await waitFor(() => expect(colorNow('Tidewatch')).toBe(plain));
   await screen.unmount();
 
   // For every game, except one that says otherwise.
@@ -58,7 +64,8 @@ it("colors one game's page from its cover, over the setting, and can be undone",
   await again.settings.set('pageColors', 'cover');
   await again.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}/recap` });
-  await waitFor(async () => expect(await colorOf('Recap')).not.toBe(plain));
+  await screen.findAllByText('Recap');
+  await waitFor(() => expect(colorNow('Recap')).not.toBe(plain));
   await screen.unmount();
   const last = await open();
   await last.games.setPageColors(id, 'theme');

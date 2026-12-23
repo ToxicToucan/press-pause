@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import type { Game } from '@/domain/game';
@@ -17,6 +17,7 @@ import { Button } from './button';
 import { useCropMoves } from './crop-box';
 import { coverFor } from './cover-art';
 import { CroppedPhoto } from './cropped-photo';
+import { useHeld } from './feel';
 import { StatusBadge } from './status-menu';
 import { useUndo } from './undo';
 
@@ -68,14 +69,15 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
     if (next) save(next);
     onMoving(false);
   };
+  const held = useHeld(() => setMenuIsOpen(true));
   return (
-    <View
+    <Animated.View
       onLayout={({ nativeEvent: { layout } }) => {
         const width = Math.round(layout.width);
         const height = Math.round(layout.height);
         if (width !== size.width || height !== size.height) setMeasured({ width, height });
       }}
-      style={{ marginLeft: insets.left, marginRight: insets.right }}>
+      style={[{ marginLeft: insets.left, marginRight: insets.right }, held.style]}>
       <BannerPicture game={game} size={size} clock={clock} crop={isMoving ? crop : undefined} />
       {isMoving ? (
         <View {...moves} style={StyleSheet.absoluteFill} />
@@ -87,7 +89,7 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
           // VoiceOver's double tap opens the same choices.
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={() => setMenuIsOpen(true)}
-          onLongPress={() => setMenuIsOpen(true)}
+          onLongPress={held.hold}
           delayLongPress={350}
           style={StyleSheet.absoluteFill}
         />
@@ -129,7 +131,7 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
           onReset={photo && !isCentered(photo.crop) ? () => save(centered) : undefined}
         />
       )}
-    </View>
+    </Animated.View>
   );
 }
 

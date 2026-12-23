@@ -294,6 +294,11 @@ const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('
 /** Whether covers in the Library glow in the color of their play state. */
 export const useCoverGlow = () => useJournalQuery(savedCoverGlow);
 
+const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
+
+/** Whether the phone buzzes a little when something is held or ticked. */
+export const useBuzz = () => useJournalQuery(savedBuzz);
+
 const savedGameList = async (journal: Journal) => (await journal.settings.get('gameList')) !== 'off';
 
 /** Whether the library shows next to an open game, where there is room. */

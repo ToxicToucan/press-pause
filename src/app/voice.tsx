@@ -72,13 +72,13 @@ export default function VoiceScreen() {
         {voices.length === 0 ? (
           <AppText>
             This phone has no voices right now, so Listen shows the words instead. You can add one in the
-            iPhone&apos;s Settings, under Accessibility.
+            iPhone&apos;s Settings, under Accessibility, Read &amp; Speak, Voices.
           </AppText>
         ) : (
           <>
             <AppText variant="small">
               Tap one to hear it. These are the voices on your phone. You can add better ones in the
-              iPhone&apos;s Settings, under Accessibility.
+              iPhone&apos;s Settings, under Accessibility, Read &amp; Speak, Voices.
             </AppText>
             {choice.voiceId && !current && (
               <AppText>

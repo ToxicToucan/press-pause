@@ -16,6 +16,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { useHold } from './box-context';
+import { Pop } from './feel';
 import { PauseMark, StartMark } from './pause-mark';
 
 export const openTime = (id: string) => router.push({ pathname: '/game/[id]/time', params: { id } });
@@ -102,7 +103,9 @@ export function Timer({ gameId }: { gameId: string }) {
         {state !== 'none' && (
           <>
             <View style={styles.icon}>
-              <StateIcon state={state} />
+              <Pop value={state}>
+                <StateIcon state={state} />
+              </Pop>
             </View>
             {/* In the theme's own colors for on and off. */}
             <View style={[styles.state, isOn && styles.stateOn]}>

@@ -13,6 +13,7 @@ import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
 import {
   gamePictures,
+  useBuzz,
   useCoverGlow,
   useEasyText,
   useGamePicture,
@@ -37,6 +38,7 @@ export default function MoreScreen() {
   const picture = useGamePicture();
   const glow = useCoverGlow();
   const easy = useEasyText();
+  const buzz = useBuzz();
   const sample = useSampleGame();
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -97,6 +99,16 @@ export default function MoreScreen() {
           onPress={() => void journal.settings.set('easyText', easy ? 'off' : 'on')}
           style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
           <Row label="Easy-to-read text" value={easy === undefined ? '' : easy ? 'On' : 'Off'} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Buzz"
+          accessibilityHint="A light tap from the phone when you hold or tick something."
+          accessibilityState={{ checked: buzz }}
+          aria-checked={buzz}
+          onPress={() => void journal.settings.set('buzz', buzz ? 'off' : 'on')}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+          <Row label="Buzz" value={buzz === undefined ? '' : buzz ? 'On' : 'Off'} />
         </Pressable>
       </Panel>
 

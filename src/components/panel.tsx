@@ -1,10 +1,11 @@
 import type { PropsWithChildren } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
+import { useHeld } from './feel';
 import type { MenuItem } from './menu';
 
 type Props = PropsWithChildren<{
@@ -29,6 +30,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   // A closed box opens with a tap on its title.
   const fold = props.fold ?? (box?.isClosed ? { isOpen: false, onToggle: box.onOpen } : undefined);
   const openMenu = box ? () => box.openMenu(label, menu ?? []) : undefined;
+  const held = useHeld(openMenu);
   const quietLines = !main && lined && titleBar === 'striped';
   const striped = quietLines || (main && titleBar === 'striped');
   const tone = main ? 'mainTitle' : quietLines ? 'text' : 'onHeader';
@@ -37,11 +39,11 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const Bar = fold || box ? Pressable : View;
   const Window = box ? Pressable : View;
   return (
-    <View style={styles.outer}>
+    <Animated.View style={[styles.outer, held.style]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
         // What is inside is read on its own. The title bar has the menu for VoiceOver.
-        {...(openMenu && { accessible: false, onLongPress: openMenu })}
+        {...(openMenu && { accessible: false, onLongPress: held.hold })}
         style={[styles.window, main && styles.mainBorder]}>
         <Bar
           {...(openMenu && {
@@ -50,7 +52,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
             accessibilityHint: 'Hold for settings',
             accessibilityActions: [{ name: 'settings', label: 'Settings of this box' }],
             onAccessibilityAction: openMenu,
-            onLongPress: openMenu,
+            onLongPress: held.hold,
           })}
           {...(fold && {
             accessibilityRole: 'button',
@@ -100,14 +102,14 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
         {!box?.isClosed && (
           <InsideWindow value={true}>
             <BoxContext value={null}>
-              <HoldContext value={openMenu}>
+              <HoldContext value={held.hold}>
                 <View style={styles.body}>{children}</View>
               </HoldContext>
             </BoxContext>
           </InsideWindow>
         )}
       </Window>
-    </View>
+    </Animated.View>
   );
 }
 

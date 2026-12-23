@@ -56,7 +56,8 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - Collections, Up next (`queue_position`) and priority are three separate things. More than one copy of a game is more rows in `editions`.
 - `src/storage/search.ts` lists what can be found and `src/domain/search.ts` matches it. Add new kinds of text there.
 - `photos` rows point at `pictures` and say who or what they are about. A portrait is a picture code on `people`. Pictures nothing uses go when the app starts, so every new place that uses one must be added to `unusedPicture` and `readStored`. Lists use `usePhoto(code, 'small')`.
-- Boxes on Home and the game page sit in `Box`, so holding one opens its menu. Home's order is `homeBoxes` in settings, read by `src/domain/boxes.ts`, and closed ones are in `closedBoxes`. Every action behind a hold needs a VoiceOver action too.
+- Boxes on Home and the game page sit in `Box`, so holding one opens its menu. Home's order is `homeBoxes` in settings, read by `src/domain/boxes.ts`, and closed ones are in `closedBoxes`. Every action behind a hold needs a VoiceOver action too. Rows inside use `useHold`, or holding one opens the row.
+- Shakes, pops and buzzes are in `src/components/feel.tsx` and `src/state/feel.ts`. Every new hold uses `useHeld`. They follow Reduce Motion, and the buzz has its own switch in More.
 - What a discovery needs, its stage, clues and solution are columns on `entries`, read by `src/domain/clues.ts`. Linked items use `entry_discoveries`. A theory is always labeled as one, also in the recap and out loud.
 - Tabs the player makes are rows in `own_tabs`, and an entry in one has a `tab_id`. Their emoji are drawn from `assets/pixel-emoji`, in the theme's color.
 - Library shelves are one per play state. The glow is `theme.status` in `palettes.ts` and the one exception to no gradients. The game page shows a Banner, Backdrop or Both, set in More.
