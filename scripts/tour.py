@@ -117,6 +117,15 @@ def hide_keyboard():
     time.sleep(1)
 
 
+def write(text):
+    """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says what arrived."""
+    for piece in re.findall(r".{1,3}", text):
+        ui("text", piece)
+        time.sleep(0.3)
+    if not any(text in name for name, _ in elements()):
+        print(f"typed “{text}”, which is not what is on the screen")
+
+
 def hold(x, y):
     ui("tap", "--duration", 1, x, y)
     time.sleep(1)
@@ -183,7 +192,8 @@ def picking_a_photo():
     photos = [middle(frame) for name, frame in on if name.startswith("Photo,")]
     for spot in [*photos[:1], (80, 330), (200, 450), (300, 260)]:
         ui("tap", *spot)
-        if wait_for("Zoom in", 5):
+        # The picker takes a while to hand over the photo, and a second tap would land on the app.
+        if wait_for("Zoom in", 40) or not find("Collections"):
             break
     expect("Zoom in")
     shot("12-crop")
@@ -240,7 +250,8 @@ def browser_over_the_app():
     close = find("Done", on) or find("Close", on)
     # The browser is another process, so its buttons may not be listed. This is the cross.
     ui("tap", *(middle(close) if close else (418, 199)))
-    expect("Search web for a cover")
+    # Reading the screen can take a minute right after a big web page.
+    expect("Search web for a cover", 150)
 
 
 def looking_a_game_up():
@@ -339,7 +350,7 @@ def a_whole_session():
     expect("New goal")
     shot("21-start-session")
     tap("New goal")
-    ui("text", "Talk to the ferryman")
+    write("Talk to the ferryman")
     hide_keyboard()
     shot("21-goal")
     tap("Let's play!")
@@ -390,7 +401,7 @@ def tabs():
 def own_tab():
     link("game/id-1/tab-form", "Tab name")
     tap("Tab name")
-    ui("text", "Recipes")
+    write("Recipes")
     hide_keyboard()
     shot("21-new-tab")
     tap("Save")
@@ -407,7 +418,11 @@ def moving_the_banner():
     expect("Move picture")
     shot("21-banner-menu")
     tap("Move picture")
-    ui("swipe", "--duration", 0.6, 150, 60, 150, 120)
+    # The menu fades out over the picture first.
+    expect("The part of the photo that shows")
+    time.sleep(3)
+    ui("swipe", "--duration", 1, 150, 100, 150, 150)
+    time.sleep(1)
     shot("21-moving-banner")
     tap("Done")
     expect("Moved the picture")
@@ -416,9 +431,21 @@ def moving_the_banner():
     assert banner and banner.startswith("photo:"), "the new position was not saved"
 
 
+def page_colors():
+    # Only iOS shows that a small copy of a real photo can be read.
+    link("game/id-1/picture", "Match cover")
+    tap("Match cover")
+    expect("Match cover, on this game")
+    colors = [row["colors"] for row in journal("SELECT colors FROM pictures") if row["colors"]]
+    print("colors:", colors)
+    link("game/id-1", "Banner picture")
+    shot("21-page-colors")
+    assert colors, "the colors of the photo were not read"
+
+
 def holding_a_box():
     link("", "Now playing")
-    hold(*middle(expect("Your journal")))
+    hold(*middle(expect("Collections")))
     expect("Collapse")
     shot("21-box-menu")
     tap("Collapse")
@@ -543,6 +570,7 @@ check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Own tab", own_tab)
 check("Moving the banner", moving_the_banner)
+check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Reminder", reminder)
 check("Lists", lists)

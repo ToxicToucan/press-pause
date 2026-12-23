@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 
 type Props = {
   label: string;
@@ -16,6 +17,7 @@ type Props = {
 /** A small choice. Shown in reverse when it is on, like the current tab. */
 export function Chip({ label, selected, onPress, role, accessibilityLabel = label }: Props) {
   const styles = useStyles(makeStyles);
+  const hold = useHold();
   return (
     <Pressable
       accessibilityRole={role}
@@ -23,6 +25,7 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       aria-checked={selected}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      onLongPress={hold}
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
       <AppText variant="small" numberOfLines={2} tone={selected ? 'onSelected' : 'onSurfaceRaised'}>

@@ -9,6 +9,7 @@ import { useEntries } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 
 /** Opens the page for a new stopping point, or for an old one when `session` is set. */
 export const writeStop = (id: string, session?: string) =>
@@ -64,6 +65,7 @@ type RowProps = { session: Session; goalLines: string[]; first: boolean };
 function SessionRow({ session, goalLines, first }: RowProps) {
   const styles = useStyles(makeStyles);
   const about = describeWhen(session);
+  const hold = useHold();
   const [main, ...rest] = [
     session.place,
     session.doing,
@@ -78,6 +80,7 @@ function SessionRow({ session, goalLines, first }: RowProps) {
       accessibilityLabel={`${about}. ${[title, ...rest, ...goalLines].join('. ')}`}
       accessibilityHint="Opens it to edit"
       onPress={() => writeStop(session.gameId, session.id)}
+      onLongPress={hold}
       style={({ pressed }) => [styles.row, first && styles.first, pressed && styles.pressed]}>
       <AppText numberOfLines={2}>{title}</AppText>
       {rest.length > 0 && (

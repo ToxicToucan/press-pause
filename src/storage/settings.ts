@@ -16,6 +16,7 @@ type SettingKey =
   | 'voice'
   | 'voiceSpeed'
   | 'sayAs'
+  | 'buzz'
   | 'easyText'
   | 'sampleGame';
 

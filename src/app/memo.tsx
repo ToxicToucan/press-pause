@@ -30,6 +30,7 @@ import {
 } from '@/domain/memo';
 import type { OwnTab } from '@/domain/own-tab';
 import { useDraft } from '@/state/drafts';
+import { buzz } from '@/state/feel';
 import { fileCharacter, filePlace, type Filed } from '@/state/filing';
 import { useGames, useJournal, useOpenSessions, useRunningGame } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -276,6 +277,7 @@ function Talk({
     run(async () => {
       const { message, undo } = await file(journal, words);
       await onSaved();
+      buzz('done');
       offerUndo(message, undo);
       if (!another) return onClose();
       setWords(noWords);

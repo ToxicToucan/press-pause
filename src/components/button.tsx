@@ -4,6 +4,7 @@ import { StyleSheet, Pressable, type PressableProps } from 'react-native';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
@@ -18,18 +19,21 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 export function Button({ label, kind = 'primary', small, icon, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const hold = useHold();
   const tone = kind === 'primary' ? 'onAccent' : 'onSurfaceRaised';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
+      onLongPress={hold}
       {...rest}
       style={({ pressed }) => [
         styles.button,
         styles[kind],
         small && styles.small,
-        (pressed || disabled) && styles.dimmed,
+        disabled && styles.dimmed,
+        pressed && styles.pressed,
       ]}>
       {icon?.(colors[tone])}
       <AppText variant="control" tone={tone} style={[styles.label, small && styles.smallLabel]}>
@@ -56,6 +60,12 @@ const makeStyles = (theme: Theme) =>
     outline: { backgroundColor: theme.colors.surface, borderColor: theme.colors.accent },
     quiet: { backgroundColor: theme.colors.surfaceRaised },
     dimmed: { opacity: 0.55 },
+    // Goes in like a key on an old computer.
+    pressed: {
+      opacity: 0.8,
+      transform: [{ translateX: 2 }, { translateY: 2 }],
+      ...(theme.bevel && edges(theme, 'sunken', theme.colors.line)),
+    },
     small: { paddingHorizontal: space.sm },
     smallLabel: { fontSize: 15 },
     label: { textAlign: 'center', flexShrink: 1 },

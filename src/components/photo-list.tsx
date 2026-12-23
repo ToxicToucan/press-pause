@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { photosAbout, type GamePhoto, type PhotoOwner } from '@/domain/photo';
 import { photoCode, type Photo } from '@/domain/picture';
+import { Held } from './feel';
 import { useGame, useJournal, usePeople, usePhotos } from '@/state/journal-provider';
 import { pastePhoto, pickPhoto, usePhoto } from '@/state/photos';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
@@ -92,31 +93,34 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
       {photos.length > 0 && (
         <View style={styles.row}>
           {shown.map((photo, index) => (
-            <Pressable
-              key={photo.id}
-              accessibilityRole={ticked ? 'checkbox' : 'imagebutton'}
-              accessibilityState={ticked ? { checked: ticked.includes(photo.id) } : undefined}
-              aria-checked={ticked ? ticked.includes(photo.id) : undefined}
-              accessibilityLabel={
-                photo.description ?? `${photo.pictureId ? 'Photo' : 'Hidden photo'} ${index + 1}`
-              }
-              accessibilityHint={ticked ? undefined : 'Opens it. Hold it to pick several'}
-              onPress={() => (ticked ? toggle(photo) : open(photo))}
-              onLongPress={() => toggle(photo)}
-              style={({ pressed }) => pressed && styles.pressed}>
-              {photo.pictureId ? (
-                <Thumbnail code={photoCode(photo.pictureId)} size={84} />
-              ) : (
-                <View style={[styles.square, styles.locked]}>
-                  <AppText variant="small">Hidden</AppText>
-                </View>
+            <Held key={photo.id} onHold={() => toggle(photo)}>
+              {(hold) => (
+                <Pressable
+                  accessibilityRole={ticked ? 'checkbox' : 'imagebutton'}
+                  accessibilityState={ticked ? { checked: ticked.includes(photo.id) } : undefined}
+                  aria-checked={ticked ? ticked.includes(photo.id) : undefined}
+                  accessibilityLabel={
+                    photo.description ?? `${photo.pictureId ? 'Photo' : 'Hidden photo'} ${index + 1}`
+                  }
+                  accessibilityHint={ticked ? undefined : 'Opens it. Hold it to pick several'}
+                  onPress={() => (ticked ? toggle(photo) : open(photo))}
+                  onLongPress={hold}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                  {photo.pictureId ? (
+                    <Thumbnail code={photoCode(photo.pictureId)} size={84} />
+                  ) : (
+                    <View style={[styles.square, styles.locked]}>
+                      <AppText variant="small">Hidden</AppText>
+                    </View>
+                  )}
+                  {ticked && (
+                    <View style={styles.tick}>
+                      <CheckBox checked={ticked.includes(photo.id)} />
+                    </View>
+                  )}
+                </Pressable>
               )}
-              {ticked && (
-                <View style={styles.tick}>
-                  <CheckBox checked={ticked.includes(photo.id)} />
-                </View>
-              )}
-            </Pressable>
+            </Held>
           ))}
         </View>
       )}

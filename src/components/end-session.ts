@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
 import { isForgotten, runningPlay } from '@/domain/play-time';
+import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-provider';
 
 /**
@@ -22,6 +23,7 @@ export function useEndSession() {
     } catch {
       // Saving the page that opens next stops the timer too.
     }
+    buzz('done');
     router.push({
       pathname: '/game/[id]/stop',
       params: { id, ended: wasRunning ? 'running' : 'paused' },

@@ -13,7 +13,8 @@ const phoneVoices = async (): Promise<PhoneVoice[]> =>
     id: identifier,
     name,
     language,
-    better: quality === Speech.VoiceQuality.Enhanced,
+    // expo-speech calls Premium voices ordinary ones, but their names give them away.
+    better: quality === Speech.VoiceQuality.Enhanced || identifier.startsWith('com.apple.voice.premium'),
   }));
 
 /** Undefined while they load. Empty when the phone has none. */

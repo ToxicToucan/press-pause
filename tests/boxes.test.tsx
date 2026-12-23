@@ -1,3 +1,4 @@
+import { impactAsync } from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { fromParts, moveBox, movesFor, setShown, toHomeBoxes } from '@/domain/boxes';
@@ -9,6 +10,10 @@ import { openNodeDriver } from './node-driver';
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-haptics', () => ({
+  ...jest.requireActual('expo-haptics'),
+  impactAsync: jest.fn(async () => undefined),
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
@@ -58,6 +63,11 @@ it('unpins on Home, and hides, closes and moves boxes by holding them', async ()
   await hold('More games');
   await press('Move up');
   await waitFor(() => expect(screen.queryByText('Move up')).toBeNull());
+  // Held on a row, it is still the box that answers, and the row's page stays shut.
+  await hold('Collections');
+  expect(await screen.findByRole('button', { name: 'Collapse' })).toBeTruthy();
+  expect(app.getPathname()).toBe('/');
+  await press('Cancel');
   await hold('Your journal');
   await press('Collapse');
   await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
@@ -93,4 +103,33 @@ it('deletes several photos of a game at once', async () => {
   expect(await after.photos.list(gameId)).toHaveLength(1);
   expect(await after.trash.list()).toHaveLength(2);
   await after.close();
+});
+
+it('buzzes when something is held, unless that is turned off', async () => {
+  const journal = await open();
+  await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const buzz = jest.mocked(impactAsync);
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByText('Your journal');
+  buzz.mockClear();
+  await hold('Your journal');
+  expect(buzz).toHaveBeenCalledTimes(1);
+  await press('Cancel');
+
+  await act(async () => app.unmount());
+  await renderRouter('./src/app', { initialUrl: '/more' });
+  await fireEvent.press((await screen.findAllByRole('switch', { name: 'Buzz' })).at(-1)!);
+  await waitFor(() =>
+    expect(screen.getAllByRole('switch', { name: 'Buzz' }).at(-1)!.props.accessibilityState.checked).toBe(
+      false,
+    ),
+  );
+  await screen.unmount();
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByText('Your journal');
+  buzz.mockClear();
+  await hold('Your journal');
+  expect(await screen.findByRole('button', { name: 'Collapse' })).toBeTruthy();
+  expect(buzz).not.toHaveBeenCalled();
 });

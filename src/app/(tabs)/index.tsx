@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Box } from '@/components/box';
+import { useHold } from '@/components/box-context';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
@@ -19,6 +20,7 @@ import { Screen } from '@/components/screen';
 import { Shortcuts } from '@/components/shortcuts';
 import { StatusBadge } from '@/components/status-menu';
 import { Timer } from '@/components/timer';
+import type { Game } from '@/domain/game';
 import { appInfo } from '@/config/app-info';
 import { canDictate } from '@/state/dictation';
 import { fromParts, homeBoxes, moveBox, movesFor, setShown, type HomeBoxId } from '@/domain/boxes';
@@ -44,8 +46,33 @@ import { useLargeText } from '@/theme/layout';
 const openQueue = () => router.push('/up-next');
 const addGame = () => router.push('/add-game');
 
+/** The cover and title of the first game. */
+function LatestGame({ game }: { game: Game }) {
+  const largeText = useLargeText();
+  const hold = useHold();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${game.title}`}
+      onPress={() => openGame(game.id)}
+      onLongPress={hold}
+      style={({ pressed }) => [styles.latest, largeText && styles.stacked, pressed && styles.pressed]}>
+      <View style={styles.cover}>
+        <Cover game={game} />
+      </View>
+      <View style={!largeText && styles.latestTitle}>
+        <AppText variant="cardTitle" numberOfLines={5}>
+          {game.title}
+        </AppText>
+        <AppText variant="small">{describeGame(game)}</AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 /** The last stopping point in a line or two. It opens the rest. */
 function LeftOff({ gameId }: { gameId: string }) {
+  const hold = useHold();
   const session = latestSession(useSessions(gameId) ?? []);
   if (!session) return null;
   const { place, doing, nextStep } = session;
@@ -56,6 +83,7 @@ function LeftOff({ gameId }: { gameId: string }) {
       accessibilityRole="button"
       accessibilityLabel={`Where you left off. ${lines.join('. ')}`}
       onPress={() => openRecap(gameId)}
+      onLongPress={hold}
       style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
       <AppText variant="small">Where you left off</AppText>
       {lines.map((line) => (
@@ -68,7 +96,6 @@ function LeftOff({ gameId }: { gameId: string }) {
 }
 
 export default function HomeScreen() {
-  const largeText = useLargeText();
   const everyGame = useGames();
   const running = useRunningGame();
   const pinned = usePinned();
@@ -113,21 +140,7 @@ export default function HomeScreen() {
         label={playing.length > 0 ? 'Now playing' : 'Latest game'}
         note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}>
         <View style={styles.game}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${newest.title}`}
-            onPress={() => openGame(newest.id)}
-            style={({ pressed }) => [styles.latest, largeText && styles.stacked, pressed && styles.pressed]}>
-            <View style={styles.cover}>
-              <Cover game={newest} />
-            </View>
-            <View style={!largeText && styles.latestTitle}>
-              <AppText variant="cardTitle" numberOfLines={5}>
-                {newest.title}
-              </AppText>
-              <AppText variant="small">{describeGame(newest)}</AppText>
-            </View>
-          </Pressable>
+          <LatestGame game={newest} />
           <StatusBadge game={newest} />
         </View>
         <LeftOff gameId={newest.id} />

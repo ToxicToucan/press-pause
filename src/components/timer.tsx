@@ -15,6 +15,8 @@ import { usePlayTime } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
+import { useHold } from './box-context';
+import { Pop } from './feel';
 import { PauseMark, StartMark } from './pause-mark';
 
 export const openTime = (id: string) => router.push({ pathname: '/game/[id]/time', params: { id } });
@@ -79,6 +81,7 @@ const words = { playing: 'Playing', paused: 'Paused', forgotten: 'Still playing?
 
 /** Whether a session is on, its time and the total, in one line. Tap it to correct the time. */
 export function Timer({ gameId }: { gameId: string }) {
+  const hold = useHold();
   const styles = useStyles(makeStyles);
   const inside = use(InsideWindow);
   const session = useSessionClock(gameId);
@@ -89,6 +92,7 @@ export function Timer({ gameId }: { gameId: string }) {
   return (
     <InsideWindow value={inside || state !== 'none'}>
       <Pressable
+        onLongPress={hold}
         accessibilityRole="button"
         accessibilityLabel={
           state === 'none' ? `Total ${total}` : `${words[state]}. This session ${clock}. Total ${total}`
@@ -99,7 +103,9 @@ export function Timer({ gameId }: { gameId: string }) {
         {state !== 'none' && (
           <>
             <View style={styles.icon}>
-              <StateIcon state={state} />
+              <Pop value={state}>
+                <StateIcon state={state} />
+              </Pop>
             </View>
             {/* In the theme's own colors for on and off. */}
             <View style={[styles.state, isOn && styles.stateOn]}>

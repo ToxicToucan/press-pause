@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
+import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
 
@@ -66,12 +67,18 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
     playing: {
       label: sessionWords.pause,
       about: `${sessionWords.pause}. Pause the session of ${title}`,
-      press: () => attempt(pause(id)),
+      press: () => {
+        buzz('tick');
+        attempt(pause(id));
+      },
     },
     paused: {
       label: sessionWords.resume,
       about: `${sessionWords.resume}. Resume the session of ${title}`,
-      press: () => attempt(resume(id)),
+      press: () => {
+        buzz('tick');
+        attempt(resume(id));
+      },
     },
     forgotten: { label: 'Check time', about: `Check the time of ${title}`, press: () => openTime(id) },
   }[state];
