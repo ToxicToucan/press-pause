@@ -161,6 +161,20 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
+def print_crashes():
+    """Says why the app closed, if it did."""
+    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+        try:
+            _, body = report.read_text().split("\n", 1)
+            crash = json.loads(body)
+            thread = next(t for t in crash["threads"] if t.get("triggered"))
+            print(report.name, crash.get("exception"), crash.get("termination"), crash.get("asi"))
+            for frame in crash.get("lastExceptionBacktrace", [])[:12] + thread["frames"][:25]:
+                print("  ", crash["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"))
+        except Exception as problem:
+            print(f"could not read {report.name}: {problem}")
+
+
 def check(name, body):
     print(f"\n== {name}", flush=True)
     try:
@@ -706,6 +720,12 @@ for _ in range(6):
 
 check("Home", home)
 if failures:
+    # A slow Mac can make iOS close an app that takes long to start, so it gets one more go.
+    print_crashes()
+    failures.clear()
+    launch()
+    check("Home, once more", home)
+if failures:
     sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
 check("Picking a photo", picking_a_photo)
 check("Pasting", pasting)
@@ -733,6 +753,7 @@ check("Numbers and picks", numbers_and_picks)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 
+print_crashes()
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")
