@@ -31,7 +31,8 @@ jest.mock('@/state/microphone', () => {
       getSupportedLocales: jest.fn(async () => ({ locales: ['en-US'], installedLocales: ['en-US'] })),
       setAudioSessionActiveIOS: jest.fn(),
       start: jest.fn(() => send('start')),
-      stop: jest.fn(() => send('end')),
+      // It ends a moment after it is told to, as on a phone.
+      stop: jest.fn(() => void setTimeout(() => send('end'), 10)),
       abort: jest.fn(() => {
         send('error', { error: 'aborted' });
         send('end');
@@ -85,7 +86,7 @@ it('asks which game, listens, and files it in the tab that is tapped after', asy
   await say('Who lit the lamp?');
   await say(' Nobody', false);
   expect((await box('What you said')).props.value).toBe('Who lit the lamp? Nobody');
-  // The phone hears the end a moment after it is told to stop.
+  // The last words come after it is told to stop.
   mic.stop.mockImplementationOnce(() => {
     setTimeout(() => {
       send('result', { isFinal: true, results: [{ transcript: ' Nobody lives there.' }] });
@@ -117,7 +118,7 @@ it('starts from the menu of a game, and saves to the Journal without a kind', as
 
 it('keeps a memo that is closed without a kind, and can take it back', async () => {
   const [{ id }] = await fill(twoGames);
-  await go(`/game/${id}`);
+  const app = await go(`/game/${id}`);
   await press('Voice memo for Lantern Hollow');
   await listening();
   await say('Come back with rope', false);
@@ -130,7 +131,7 @@ it('keeps a memo that is closed without a kind, and can take it back', async () 
   await press('Voice memo for Lantern Hollow');
   await listening(2);
   await press('Close');
-  await waitFor(() => expect(screen).toHavePathname(`/game/${id}`));
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   expect(await written(id)).toEqual([]);
 });
 

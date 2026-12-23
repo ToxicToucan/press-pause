@@ -236,11 +236,15 @@ Needs our own build. Expo Go has no microphone buttons.
 4. Tap in the middle of a note, then the microphone. The words go in there.
 5. While it listens, type a letter. It stops, and your letter stays.
 6. In More, open Voice memos. Copy the link and make a shortcut with "Open URLs". Put it on the Action button.
-7. With the app closed, press it. Pick a game and a kind, talk and save. The memo is in that tab.
+7. With the app closed, press it. Pick a game, talk, then tap a kind. The memo is in that tab.
 8. Start a session, press it again. It doesn't ask for the game.
 9. Make a second shortcut for one kind, such as Mystery. With a session on, it listens straight away.
 10. Play music or the game's sound on the phone, make a memo, and check that the sound comes back.
 11. After a memo, tap Listen. The voice is as loud as before.
+12. In the Library, hold a game and tap Memo. It listens straight away. Keep talking and tap Mystery without stopping it first. The last word is there too.
+13. Do it again, and tap Close or swipe the page down without picking a kind. The memo is in the game's Journal, and Undo takes it out.
+14. Say a long memo and tap Character. Your words are under More about it, and it listens for the name. A memo of a few words becomes the name.
+15. Tap the microphone on a game's page, and on the bar at the bottom while a session is on.
 
 ### M2-63, better voices for Listen
 

@@ -131,7 +131,8 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
         await draft.clear();
         offerUndo(message, undo);
       };
-      const attempt = () => keep().catch(() => offerUndo("That didn't save", attempt, 'Try again'));
+      const attempt = (): Promise<void> =>
+        keep().catch(() => offerUndo("That didn't save", attempt, 'Try again'));
       void attempt();
     };
   });
@@ -169,7 +170,13 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
           kind={
             own.find(({ id }) => id === known)?.name ?? (isMemoKind(known) ? memoKinds[known] : undefined)
           }
-          question={isMemoKind(known) ? memoQuestions[known] : 'What do you want to remember?'}
+          question={
+            isMemoKind(known)
+              ? memoQuestions[known]
+              : known
+                ? 'What do you want to remember?'
+                : 'What happened?'
+          }
           named={known !== undefined && isNamed(known)}
           file={(to, said) => fileMemo(to, game, known ?? 'note', own, said)}
           onChangeKind={() => {
@@ -377,7 +384,8 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
 }
 
 const styles = StyleSheet.create({
-  kind: { flexGrow: 1, flexBasis: '45%' },
+  // One under the other where a pair would squeeze the icons.
+  kind: { flexGrow: 1, flexBasis: '45%', minWidth: 146 },
   answer: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   words: { flex: 1 },
 });

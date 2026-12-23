@@ -447,21 +447,19 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
           <Panes
             first={
               <>
-                <View style={styles.session}>
-                  <View style={[buttonRow, styles.sessionButtons]}>
-                    <SessionButtons small game={game} />
+                <View style={buttonRow}>
+                  <SessionButtons small game={game} />
+                </View>
+                {hidden.includes('stops') && (
+                  // Hiding the box leaves a way to what it held.
+                  <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
+                )}
+                <View style={styles.time}>
+                  <View style={styles.timer}>
+                    <Timer gameId={id} />
                   </View>
                   <MemoButton game={id} title={title} />
                 </View>
-                <View style={buttonRow}>
-                  {hidden.includes('stops') && (
-                    // Hiding the box leaves a way to what it held.
-                    <View style={styles.action}>
-                      <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
-                    </View>
-                  )}
-                </View>
-                <Timer gameId={id} />
                 {visible.map(section)}
                 {hidden.length > 0 && !showHidden && (
                   <Button
@@ -521,8 +519,8 @@ const styles = StyleSheet.create({
   },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
   action: { flexGrow: 1 },
-  session: { flexDirection: 'row', gap: space.sm },
-  sessionButtons: { flex: 1 },
+  time: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  timer: { flex: 1 },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
