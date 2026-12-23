@@ -157,6 +157,9 @@ def link(path, label):
         asked = find("Open", [e for e in on if e[0] == "Open"])
         # The question belongs to iOS, so it may not be listed. This is where it sits.
         ui("tap", *(middle(asked) if asked else (265, 345)))
+        # A slow Mac may still be opening the page, and another tap would land on it.
+        if wait_for(label, 6):
+            return
     expect(label)
 
 
@@ -1021,13 +1024,24 @@ def holding_a_box():
     link("", "Now playing")
     # Slow enough that the hold comes before the scroll, and then it is dragged below the next box.
     x, y = middle(expect("Now playing"))
-    ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
-    time.sleep(1)
+    hold = threading.Thread(target=ui, args=("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75))
+    hold.start()
+    # The message with Undo goes after six seconds, and idb can take longer than that to come back.
+    # So it is looked for while idb is still busy.
+    began, undo = time.time(), None
+    while not undo and time.time() - began < 45:
+        undo = find("Undo")
     shot("21-arranging")
+    print("Undo showed after", round(time.time() - began), "seconds, with the finger still busy:", hold.is_alive())
+    if undo:
+        ui("tap", *middle(undo))
+    hold.join()
+    time.sleep(1)
     saved = [row["value"] for row in journal("SELECT value FROM settings WHERE key = 'homeBoxes'")]
-    print("after the drag:", saved)
-    assert saved and not saved[0].startswith("now,"), "the box did not move"
-    tap("Undo")
+    print("after Undo:", saved)
+    assert undo, "no Undo after moving a box"
+    order = saved[0].split(",") if saved else []
+    assert order and order.index("now") < order.index("games"), "Undo did not put the box back"
     tap("Hide Now playing")
     expect("Stop hiding Now playing")
     shot("21-hidden-box")

@@ -39,7 +39,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 ## iPhone checks
 
-### After build 71
+### Build 74, changes after build 71
 
 1. Tap a box's title bar on Home and on a game. It closes, and another tap opens it. Two quick taps fill the page with it, and two more put it back. One tap shouldn't feel slow.
 2. Tap the X on a box. It goes at once, and the message offers Undo. The button at the end of the page shows it again, with a plus that keeps it.
@@ -112,12 +112,12 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
-### After build 71, a picture for a friend
+### Build 74, a picture for a friend
 
 1. On a beaten game, scroll to Progress and rating and tap Send to a friend. The picture says Finished! and has the cover, the title, your stars, the time, the day and the percentages. Things you never filled in are not on it, and have no switch.
 2. Type a message. It shows on the picture as you type. Turn Stars off: they leave the picture, and stay off when you open another game.
 3. Tap Share and send it to yourself in Messages. The cover is on it, it is sharp, in the same pixel letters, and has no white edges.
-4. Hold a game you are still playing and tap Send to a friend. It says Now playing.
+4. Hold a game you are still playing and tap Share. It says Now playing.
 5. Turn on Hide how far I am for a game. Its percentages are not on the picture.
 
 ### Build 71, changes after build 69
