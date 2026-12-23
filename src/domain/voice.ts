@@ -3,11 +3,16 @@ import { ValidationError } from './errors';
 /** A voice that is installed on this phone. */
 export type PhoneVoice = { id: string; name: string; language: string; better: boolean };
 
+/**
+ * How many times as fast, and the rate that makes the phone's voices talk at that speed. Apple's
+ * rate isn't a plain multiple: scripts/speech-rates.swift measured it. The keys are saved.
+ */
 export const voiceSpeeds = {
-  slow: { label: 'Slow', rate: 0.85 },
-  normal: { label: 'Normal', rate: 1 },
-  quicker: { label: 'Quicker', rate: 1.1 },
-  fast: { label: 'Fast', rate: 1.2 },
+  slow: { label: '0.75×', spoken: 'three quarters', times: 0.75, phoneRate: 0.65 },
+  normal: { label: '1×', spoken: 'normal', times: 1, phoneRate: 1 },
+  quicker: { label: '1.25×', spoken: 'one and a quarter', times: 1.25, phoneRate: 1.09 },
+  fast: { label: '1.5×', spoken: 'one and a half', times: 1.5, phoneRate: 1.17 },
+  fastest: { label: '2×', spoken: 'double', times: 2, phoneRate: 1.31 },
 } as const;
 export type VoiceSpeed = keyof typeof voiceSpeeds;
 

@@ -37,7 +37,7 @@
         {
           "photosPermission": "Lets you pick a photo as a game's cover.",
           "cameraPermission": "Lets you take a photo to use as a game's cover.",
-          "microphonePermission": false
+          "microphonePermission": "Lets you talk instead of typing. Your words are typed up on this iPhone, and no recording is kept."
         }
       ],
       [

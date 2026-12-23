@@ -127,6 +127,6 @@ export default function PhotosScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  check: { width: 40, minHeight: 56, justifyContent: 'center' },
+  check: { width: 44, minHeight: 56, justifyContent: 'center' },
   words: { flex: 1, paddingVertical: space.xs },
 });

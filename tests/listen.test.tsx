@@ -2,6 +2,7 @@ import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { voiceSpeeds } from '@/domain/voice';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -93,9 +94,9 @@ it('O: uses the voice, speed and names that were picked, and leaves the notes al
   await renderRouter('./src/app', { initialUrl: '/voice' });
 
   expect(await screen.findByText(/isn't on this phone/)).toBeTruthy();
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Fast' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, one and a half' }));
   await fireEvent.press(await screen.findByRole('radio', { name: 'Ada' }));
-  await waitFor(() => expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', rate: 1.2 }));
+  await waitFor(() => expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', rate: voiceSpeeds.fast.phoneRate }));
   await fireEvent.changeText(await screen.findByLabelText('Name'), 'Nyx');
   await fireEvent.changeText(await screen.findByLabelText('Say it like'), 'Nicks');
   await press('Save and hear it');
@@ -105,6 +106,17 @@ it('O: uses the voice, speed and names that were picked, and leaves the notes al
   await waitFor(() => expect(said().at(-1)).toBe('To do.'));
   await finishSentence();
   expect(said().at(-1)).toBe('Find Nicks.');
-  expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', language: 'en-US', rate: 1.2 });
+  expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', language: 'en-US', rate: voiceSpeeds.fast.phoneRate });
   expect(screen.getByText('Find Nyx.')).toBeTruthy();
+
+  // Another speed says the same line again, and doesn't go back to the start.
+  const before = speak.mock.calls.length;
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'Speed, double' })).at(-1)!);
+  await waitFor(() => expect(speak).toHaveBeenCalledTimes(before + 1));
+  expect(speak.mock.calls.at(-1)?.[0]).toBe('Find Nicks.');
+  expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ rate: voiceSpeeds.fastest.phoneRate });
+  // While paused it only changes for when it goes on.
+  await press('Pause');
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'Speed, normal' })).at(-1)!);
+  expect(speak).toHaveBeenCalledTimes(before + 1);
 });

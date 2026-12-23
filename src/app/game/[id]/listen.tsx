@@ -10,6 +10,7 @@ import { writeEntry } from '@/components/entries';
 import { Panel } from '@/components/panel';
 import { PauseMark, StartMark } from '@/components/pause-mark';
 import { Screen } from '@/components/screen';
+import { SpeedPicker } from '@/components/speed-picker';
 import { useVoiceOffer, VoiceOffer } from '@/components/voice-offer';
 import { buttonRow } from '@/components/session-button';
 import { writeStop } from '@/components/session-list';
@@ -132,6 +133,15 @@ export default function ListenScreen() {
             </View>
           )}
         </View>
+      )}
+      {offer === 'no' && statements.length > 0 && state !== 'unavailable' && (
+        <SpeedPicker
+          speed={voice.speed}
+          onPick={(speed) => {
+            narrator.changeSpeed(speed);
+            void settings.set('voiceSpeed', speed);
+          }}
+        />
       )}
       {isPreparing && (
         <AppText variant="small" accessibilityLiveRegion="polite">
