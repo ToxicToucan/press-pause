@@ -191,6 +191,9 @@ def check(name, body):
         failures.append(name)
         print(f"FAILED {problem}", flush=True)
         shot(f"failed-{re.sub(r'[^a-z]+', '-', name.lower())}")
+        # An open menu or share sheet would stop every check after this one.
+        simctl("terminate", bundle)
+        launch()
 
 
 def launch():
@@ -576,6 +579,12 @@ def notes_page():
     shot("21-notes-open")
     write("Bring the lamp")
     shot("21-notes-typing")
+    # More lines than fit above the keys. The one being written has to stay in sight.
+    for line in range(14):
+        ui("key", 40)
+        ui("text", str(line))
+    write("Last line")
+    shot("21-notes-long")
     # No Save button, and the app is closed right after the last letter.
     saved = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
     assert saved and "lamp" in (saved[0]["notes"] or ""), f"the notes were not saved: {saved}"

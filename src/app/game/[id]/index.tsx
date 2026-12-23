@@ -499,7 +499,12 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             </View>
           </>
         }>
-        {open === 'notes' && <NotesPage gameId={id} />}
+        {open === 'notes' && (
+          <NotesPage
+            gameId={id}
+            onScrollBy={(distance) => scroller.current?.scrollTo({ y: place() + distance, animated: true })}
+          />
+        )}
         {open === 'place' && <PlacesTab gameId={id} />}
         {open === 'person' && <PeopleTab gameId={id} />}
         {open === 'achievement' && <AchievementsTab gameId={id} />}
