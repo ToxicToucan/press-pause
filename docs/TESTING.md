@@ -99,7 +99,9 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
-## In the build after that
+### Build 55, changes after build 40
+
+Save a full backup first.
 
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In More, open Game page and pick Notes under Opens on. Games now start on that page.
@@ -107,7 +109,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
-7. Do 4 again with a downloaded voice. Note whether there are gaps between lines, or whether it stops after a while.
+7. Downloaded voices are off in this build. When they are back, do 4 again with one. Note whether there are gaps between lines, or whether it stops after a while.
 8. In More, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
 9. In More, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
 10. On Your numbers, tap Make a picture of the year. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.

@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 40 has all of it, with M2-26, M2-29, M2-61 and M2-63, so migrations 1 to 13 have shipped. M2-62 is built for the build after it. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 55 has all of it, with M2-26, M2-29, M2-30, M2-61, M2-62, M3-34, M3-36 and M3-40, so migrations 1 to 18 have shipped. The downloaded voices (M2-63) are off in it. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
