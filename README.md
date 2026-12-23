@@ -85,21 +85,21 @@ M0 to M2 lead to the first public release. Everything after that ships one piece
 
 All built.
 
-- [ ] Add games and sort your backlog
-- [ ] Save discoveries, objectives and notes offline
-- [ ] Write where you left off when you stop playing
-- [ ] Open **Recap** and know what to do next
+- [x] Add games and sort your backlog
+- [x] Save discoveries, objectives and notes offline
+- [x] Write where you left off when you stop playing
+- [x] Open **Recap** and know what to do next
 
 ### M1: Essentials
 
 All built.
 
 - [ ] Basic backup and restore, before anything else
-- [ ] Characters, groups, nicknames and locations
-- [ ] Counters, progress bars, checklists and reminders
-- [ ] Custom covers, portraits and screenshots
-- [ ] Search, star ratings, collections and wiki links
-- [ ] Color themes and a simple or advanced view
+- [x] Characters, groups, nicknames and locations
+- [x] Counters, progress bars, checklists and reminders
+- [x] Custom covers, portraits and screenshots
+- [x] Search, star ratings, collections and wiki links
+- [x] Color themes and a simple or advanced view
 - [ ] Spoiler controls and full backup with images
 
 ### M2: iPhone launch
@@ -107,10 +107,10 @@ All built.
 All built except the last item, which is under way.
 
 - [ ] Listen to your recap, including with the phone locked
-- [ ] Choose the voice and fix how names are pronounced
-- [ ] Speak a note instead of typing it
+- [x] Choose the voice and fix how names are pronounced
+- [x] Speak a note instead of typing it
 - [ ] Maps from your own screenshots, with pins
-- [ ] iPhone Duo, closed and open
+- [x] iPhone Duo, closed and open
 - [ ] Accessibility, privacy and App Store checks
 
 Soon after launch: a guided voice interview, and cover lookup for everyone. Custom achievements were planned for then too, and are already built.

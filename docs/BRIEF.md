@@ -197,23 +197,23 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — A fresh checkout starts using documented commands. Record which platforms actually ran.
   - **Evidence** — 2026-12-22 · Expo SDK 58, PR 1 · type check, lint and tests pass, a clean clone installs and starts · the sideloaded builds 2 and 6 run on the owner’s iPhone Duo, seen in their screenshots · the Windows launcher and Expo Go on the phone have not been run
 
-- [?] **M0-02 · Durable local storage**
+- [x] **M0-02 · Durable local storage**
   - **Needs** — M0-01
   - **Build** — Introduce stable IDs, schema migrations, transactions, foreign keys and separate game, edition and playthrough ownership. Create a run lazily on first journal action.
   - **Verify** — Persist two games, restart offline, migrate a seeded earlier database twice safely and exercise a failed write without losing prior data.
-  - **Evidence** — 2026-12-22 · tests/storage.test.ts · games survive a restart, a version 1 journal upgrades and reopens safely, a failed write rolls back, and a playthrough starts only on first journal use · on the owner’s iPhone Duo, four games survived installing build 6 over build 2 · airplane mode on the phone not checked yet, steps are in docs/TESTING.md
+  - **Evidence** — 2026-12-22 · tests/storage.test.ts · games survive a restart, a version 1 journal upgrades and reopens safely, a failed write rolls back, and a playthrough starts only on first journal use · on the owner’s iPhone Duo, four games survived installing build 6 over build 2 · 2026-12-23, the owner’s iPhone Duo: they tried “Save discoveries, objectives and notes with no internet” and said it works, without naming the build or each step
 
-- [?] **M0-03 · Manual game library**
+- [x] **M0-03 · Manual game library**
   - **Needs** — M0-02
   - **Build** — Add, edit, archive and reopen a game with only a title. Optional platform, release year, region, display title and local cover fallback. Warn on likely duplicates.
   - **Verify** — Two titles with the same name and different editions remain selectable. No remote service is contacted.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 4, tests/library.test.ts · add, edit, archive and reopen, optional details, genre pictures, a duplicate warning that still lets you save, and two games with the same title stay separate · also delete with undo and a Deleted games page · no network call in the app test · seen in Chromium, not on an iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 4, tests/library.test.ts · add, edit, archive and reopen, optional details, genre pictures, a duplicate warning that still lets you save, and two games with the same title stay separate · also delete with undo and a Deleted games page · no network call in the app test · 2026-12-23, the owner’s iPhone Duo: they tried “Add games and sort your backlog” and said it works, without naming the build or each step
 
-- [?] **M0-04 · Backlog essentials**
+- [x] **M0-04 · Backlog essentials**
   - **Needs** — M0-03
   - **Build** — Expose Started, Haven’t Started, Currently Playing, On Hold, Dropped, Beaten, Want to Buy, Want to Play and Favorites. Show counts and filter by status.
   - **Verify** — A beaten borrowed game remains on Want to Buy. A backlog-only player never has to create a journal.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/library.test.ts · six play states, Favorite, Want to play and Want to buy are separate, so a beaten borrowed game stays on Want to buy · filters show counts · nothing asks for a journal entry · seen in Chromium, not on an iPhone yet · a List button shows the Library without covers, and the choice is kept · hold a game or tap its ... for favorite, archive and delete
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/library.test.ts · six play states, Favorite, Want to play and Want to buy are separate, so a beaten borrowed game stays on Want to buy · filters show counts · nothing asks for a journal entry · seen in Chromium · a List button shows the Library without covers, and the choice is kept · hold a game or tap its ... for favorite, archive and delete · 2026-12-23, the owner’s iPhone Duo: they tried “Add games and sort your backlog” and said it works, without naming the build or each step
 
 - [?] **M0-05 · Simple dashboard and navigation**
   - **Needs** — M0-03
@@ -221,29 +221,29 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Switch games and return via Back. No entry leaks to the previous game. Empty sections stay unobtrusive.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · Home, Library, game page and quick writing · swipe between tabs and back · Places and Characters open from the game page and stay as small rows, instead of a separate drawer · tests show entries never leak between games · not checked on the iPhone yet
 
-- [?] **M0-06 · Quick discovery capture**
+- [x] **M0-06 · Quick discovery capture**
   - **Needs** — M0-05
   - **Build** — Save a single line from the game. Add optional location text, notes, type and return flag. Include edit, resolve, reopen and undo.
   - **Verify** — Save “Weird door near waterfall” in two taps plus typing. Resolve, undo, force close and verify the original wording survives.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 5, tests/entries.test.ts and tests/app.test.tsx · “Weird door near waterfall” saves in two taps plus typing, with optional place, notes, type and return flag · resolve, undo, edit and delete work, and the first wording survives a restart · seen in Chromium, not on an iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 5, tests/entries.test.ts and tests/app.test.tsx · “Weird door near waterfall” saves in two taps plus typing, with optional place, notes, type and return flag · resolve, undo, edit and delete work, and the first wording survives a restart · 2026-12-23, the owner’s iPhone Duo: they tried “Save discoveries, objectives and notes with no internet” and said it works, without naming the build or each step
 
-- [?] **M0-07 · Objectives and notes**
+- [x] **M0-07 · Objectives and notes**
   - **Needs** — M0-05
   - **Build** — Write a standalone note or checkbox objective with inline completion, edit, pin and undo. Turn a discovery into a linked task without losing the original.
   - **Verify** — Closing “Find the key” does not silently resolve the door. Reopening works after restart.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/entries.test.ts · notes and to-dos with inline completion, edit, pin and undo · finishing “Find the key” leaves the door open and says so · a note was typed and saved with real taps in the iPhone Duo simulator (run 51172220906) · build 10 sent to the owner, not checked on the phone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/entries.test.ts · notes and to-dos with inline completion, edit, pin and undo · finishing “Find the key” leaves the door open and says so · a note was typed and saved with real taps in the iPhone Duo simulator (run 51172220906) · build 10 sent to the owner · 2026-12-23, the owner’s iPhone Duo: they tried “Save discoveries, objectives and notes with no internet” and said it works, without naming the build or each step
 
-- [?] **M0-08 · Where I Left Off and End Session**
+- [x] **M0-08 · Where I Left Off and End Session**
   - **Needs** — M0-06, M0-07
   - **Build** — Save location, actions, accomplishments, next step and freeform text. Handle drafts, date, optional duration and history. Suppress duplicate submissions.
   - **Verify** — Two sessions remain distinct. Interrupt a third and recover the draft. Double tapping Save produces one snapshot.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 6, tests/sessions.test.ts · place, next step, what you were doing, what you got done, notes, day and play time · two sessions stay distinct, a double tap saves one, and a draft survives closing the app, checked by reloading in Chromium · not on an iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 6, tests/sessions.test.ts · place, next step, what you were doing, what you got done, notes, day and play time · two sessions stay distinct, a double tap saves one, and a draft survives closing the app, checked by reloading in Chromium · 2026-12-23, the owner’s iPhone Duo: they tried “Write where you left off when you stop playing” and said it works, without naming the build or each step
 
-- [?] **M0-09 · Local recap**
+- [x] **M0-09 · Local recap**
   - **Needs** — M0-08
   - **Build** — Use the deterministic rules in section 4. Produce ordered, cited statements from visible records that can later be narrated. Link to current records and show their dates. Offer a first-session fallback.
   - **Verify** — Run the five-step first-build demo in airplane mode. Completed tasks disappear from open work while historical notes remain.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · src/domain/recap.ts, tests/sessions.test.ts · the first build demo passes as a test: stopping point, open to-do and unresolved discovery show, finished ones leave, reopening brings them back · each line opens its record · seen in Chromium, airplane mode on an iPhone not checked yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · src/domain/recap.ts, tests/sessions.test.ts · the first build demo passes as a test: stopping point, open to-do and unresolved discovery show, finished ones leave, reopening brings them back · each line opens its record · seen in Chromium · 2026-12-23, the owner’s iPhone Duo: they tried “Open Recap and know what to do next” and said it works, without naming the build or each step
 
 - [?] **M0-10 · First build regression gate**
   - **Needs** — M0-04, M0-09
@@ -259,35 +259,35 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Export real M0 data, restore into an empty install and compare games, discoveries, objectives, notes and sessions. A damaged or newer-version file leaves the current journal unchanged.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/backup.test.ts · games, notes, to-dos, discoveries, stopping points, theme and deleted items restore into an empty journal and match · damaged, foreign and newer files change nothing · a restore can be undone · file saved and restored in Chromium · next is saving and restoring on an iPhone · places, characters, groups, counters and ratings are in the backup too
 
-- [?] **M1-11 · Locations and return lists**
+- [x] **M1-11 · Locations and return lists**
   - **Needs** — M0-10
   - **Build** — Promote location text to reusable areas with floors, rooms and backlinks. Allow new locations inline. Filter discoveries and people by area, status and unknown location.
   - **Verify** — Two East Halls under different floors stay distinct. Renaming one updates links and preserves notes. Reject circular parents.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts · typing “Castle > East Hall” makes both places · two East Halls on different floors stay apart, a new name shows everywhere, circles are refused · old typed places become real ones on upgrade · a Places page with open counts, things to go back for and discoveries without a place · not checked on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts · typing “Castle > East Hall” makes both places · two East Halls on different floors stay apart, a new name shows everywhere, circles are refused · old typed places become real ones on upgrade · a Places page with open counts, things to go back for and discoveries without a place · 2026-12-23, the owner’s iPhone Duo: they tried “Characters, groups, nicknames and locations” and said it works, without naming the build or each step
 
-- [?] **M1-12 · Characters, aliases and groups**
+- [x] **M1-12 · Characters, aliases and groups**
   - **Needs** — M1-11
   - **Build** — Create people, families, factions or unknown groups under a nickname. Add a primary name, aliases, description, affiliation, status, first and last encounters, memberships and arbitrary notes.
   - **Verify** — Find “Spider Faces” by nickname and official name after relaunch. Adding a member keeps group history intact.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts and tests/journey.test.tsx · people and groups with other names, description, side, status, first met, last seen, place and notes · “Spider Faces” is found by nickname and real name after a restart · people who left a group stay in its history · not checked on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts and tests/journey.test.tsx · people and groups with other names, description, side, status, first met, last seen, place and notes · “Spider Faces” is found by nickname and real name after a restart · people who left a group stay in its history · 2026-12-23, the owner’s iPhone Duo: they tried “Characters, groups, nicknames and locations” and said it works, without naming the build or each step
 
-- [?] **M1-13 · Shared character objectives**
+- [x] **M1-13 · Shared character objectives**
   - **Needs** — M1-12
   - **Build** — Attach any number of user-written goals to a person or group. Support multiple linked people, places and discoveries. Show the same record in the master list and recap.
   - **Verify** — Mark a goal complete on one character. All views update once. Unlinking a person leaves the underlying goal intact.
-  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · one goal can belong to any number of people and shows once per list, on their page, the game page and the recap · unlinking or deleting a person keeps the goal · schema 9, tests/goals.test.ts · a goal can also be about several places and discoveries, shows on each of their pages, and keeps those links while one of them is deleted · not on the iPhone yet
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · one goal can belong to any number of people and shows once per list, on their page, the game page and the recap · unlinking or deleting a person keeps the goal · schema 9, tests/goals.test.ts · a goal can also be about several places and discoveries, shows on each of their pages, and keeps those links while one of them is deleted · 2026-12-23, the owner’s iPhone Duo: they tried “Characters, groups, nicknames and locations” and said it works, without naming the build or each step
 
-- [?] **M1-14 · Editable counters and progress bars**
+- [x] **M1-14 · Editable counters and progress bars**
   - **Needs** — M1-13
   - **Build** — Implement exact entry, plus/minus, changeable target, optional label, unlimited mode, progress text, adjustable step, undo and auto-complete per section 4.
   - **Verify** — Change 17/? to 17/100, then 34/100, 34/50 and back to unknown. Confirm 34 survives. Test invalid, zero and over-target inputs.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/world.test.ts · 17/? to 17/100, 34/100, 34/50 and back to unknown keeps 34 · invalid, zero and past-the-total input · plus and minus, step, what is counted, finishing at the total, and undo · not checked on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/world.test.ts · 17/? to 17/100, 34/100, 34/50 and back to unknown keeps 34 · invalid, zero and past-the-total input · plus and minus, step, what is counted, finishing at the total, and undo · 2026-12-23, the owner’s iPhone Duo: they tried “Counters, progress bars, checklists and reminders” and said it works, without naming the build or each step
 
-- [?] **M1-15 · Milestones, checklists and pins**
+- [x] **M1-15 · Milestones, checklists and pins**
   - **Needs** — M1-14
   - **Build** — Add user-set thresholds, optional follow-up objectives, checklist rollup and inline updates from the dashboard. Keep reminders local in the journal by default.
   - **Verify** — Cross 20 from 17 in one edit. Show one “Return to Spider Faces” reminder. Complete two of three children and see 67% with a readable count.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/goals.test.ts, tests/journey.test.tsx · 17 to 21 in one edit adds one “Return to Spider Faces”, a correction and a second crossing add nothing, and undo takes the count, the reminder and the to-do back together · two of three steps shows “2 of 3, 67%” · checklists are one level deep, so they can’t loop · pinned entries of every game can be counted and ticked on Home · not checked on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/goals.test.ts, tests/journey.test.tsx · 17 to 21 in one edit adds one “Return to Spider Faces”, a correction and a second crossing add nothing, and undo takes the count, the reminder and the to-do back together · two of three steps shows “2 of 3, 67%” · checklists are one level deep, so they can’t loop · pinned entries of every game can be counted and ticked on Home · 2026-12-23, the owner’s iPhone Duo: they tried “Counters, progress bars, checklists and reminders” and said it works, without naming the build or each step
 
 - [?] **M1-16 · Manual game percentages**
   - **Needs** — M1-14
@@ -295,17 +295,17 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — A 47.3% game restarts at 47.3%. A beaten title can be 68% overall. Hidden values do not leak through accessible labels.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/collections.test.ts, tests/journey.test.tsx · story and overall percent are separate and take one decimal, so 47.3% is kept · bars, a 100% filter and sorting by percent · hidden progress stays out of the bars, labels, filter and sorting · not checked on the iPhone yet
 
-- [?] **M1-17 · Full backlog and collections**
+- [x] **M1-17 · Full backlog and collections**
   - **Needs** — M0-04, M0-10
   - **Build** — Add customizable categories, reorderable Up Next, priority, multi-platform copies, physical/digital format, access details, purchase intent, replay and archive filters. Allow batch categorization with undo.
   - **Verify** — Add one game to three collections, remove a category and confirm the game still exists. Reorder with buttons and persist.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/collections.test.ts · a game in three collections stays in the library when one is deleted · picking many games at once with undo · Up next moves with buttons and keeps its order after a restart · priority, replay, several copies, physical or digital and where a copy is · seen in Chromium at iPhone Duo sizes, not on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/collections.test.ts · a game in three collections stays in the library when one is deleted · picking many games at once with undo · Up next moves with buttons and keeps its order after a restart · priority, replay, several copies, physical or digital and where a copy is · seen in Chromium at iPhone Duo sizes · 2026-12-23, the owner’s iPhone Duo: they tried “Search, star ratings, collections and wiki links” and said it works, without naming the build or each step
 
-- [?] **M1-18 · Local art and attachments**
+- [x] **M1-18 · Local art and attachments**
   - **Needs** — M1-12
   - **Build** — Select, crop, replace and remove custom covers, portraits and screenshots. Use local attachment IDs, thumbnails and explicit storage cleanup. Include image descriptions.
   - **Verify** — Crop a screenshot into a group portrait. Deny photo access and confirm a text entry still saves. Missing image shows fallback. Deleting a reference preserves shared originals.
-  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · schema 8, tests/photos.test.ts, tests/play-time.test.ts · covers, banners and portraits from photos, the camera or a pasted picture, with crop · photos with descriptions on characters, places, entries and games · deleting a photo keeps a portrait cut from it, and a deleted photo stays until it is deleted forever · lists use a smaller copy made on the phone, which backups leave out · More, Photos lists pictures by size and clears out the ones picked, with Undo · seen in Chromium with two large photos, not on the iPhone yet
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · schema 8, tests/photos.test.ts, tests/play-time.test.ts · covers, banners and portraits from photos, the camera or a pasted picture, with crop · photos with descriptions on characters, places, entries and games · deleting a photo keeps a portrait cut from it, and a deleted photo stays until it is deleted forever · lists use a smaller copy made on the phone, which backups leave out · More, Photos lists pictures by size and clears out the ones picked, with Undo · seen in Chromium with two large photos · 2026-12-23, the owner’s iPhone Duo: they tried “Your own covers, portraits and screenshots” and said it works, without naming the build or each step
 
 - [?] **M1-71 · Play timer**
   - **Needs** — M0-08
@@ -319,11 +319,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Set a banner photo, move it, and see the same part closed, open and sideways. Change the cover and see the banner follow. Undo both.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/play-time.test.ts · one crop fills every banner shape without showing past the edge, the banner follows the cover until it has its own photo, and photos are in the backup · choosing, dragging and zooming seen in Chromium at iPhone Duo sizes, not on the iPhone yet
 
-- [?] **M1-19 · Search and quick inbox**
+- [x] **M1-19 · Search and quick inbox**
   - **Needs** — M1-11, M1-12, M1-17
   - **Build** — Search locally by nickname, text, title, alternate title, tags and location. Support an unfiled capture inbox and explicit move into a game. Keep source text.
   - **Verify** — Search accented and Japanese fixtures. Assign an inbox thought once. A note from another run is absent in game-scoped search.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/search.test.ts · finds titles, nicknames, places, notes, links and collections whatever the accents or letter width, Japanese included · leaves out deleted things and earlier playthroughs · an inbox thought moves into a game once, word for word, with undo · not checked on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/search.test.ts · finds titles, nicknames, places, notes, links and collections whatever the accents or letter width, Japanese included · leaves out deleted things and earlier playthroughs · an inbox thought moves into a game once, word for word, with undo · 2026-12-23, the owner’s iPhone Duo: they tried “Search, star ratings, collections and wiki links” and said it works, without naming the build or each step
 
 - [?] **M1-73 · Library shelves**
   - **Needs** — M1-17
@@ -337,23 +337,23 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Try all three with pixel art and with a photo, in a light and a dark theme.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · the owner asked for all three as a setting · all three seen in Chromium at iPhone Duo sizes with pixel art and a photo, not on the iPhone yet
 
-- [?] **M1-20 · Simple, Advanced and sidebar preferences**
+- [x] **M1-20 · Simple, Advanced and sidebar preferences**
   - **Needs** — M0-05, M1-13, M1-17
   - **Build** — Switch global and per-game visibility. Allow hide, reorder and pin. Keep short entry forms with More options and keyboard-safe saving. Include a theme choice covering the themes in docs/design/themes.json.
   - **Verify** — Hide Characters, complete a linked task from Overview, show Characters again and verify the same status. Nothing is destroyed or duplicated.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/sections.test.ts, tests/journey.test.tsx · each part of the game page can be hidden or moved, for every game or one, with Simple and Everything as shortcuts · hiding Characters, finishing their goal and showing them again changes nothing else · checked in a browser at iPhone Duo sizes · the themes and short entry forms came earlier · pinning is for entries, a part is moved to the top instead · Everything is the default until launch, so the owner sees what is new · the iPhone check is left
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/sections.test.ts, tests/journey.test.tsx · each part of the game page can be hidden or moved, for every game or one, with Simple and Everything as shortcuts · hiding Characters, finishing their goal and showing them again changes nothing else · checked in a browser at iPhone Duo sizes · the themes and short entry forms came earlier · pinning is for entries, a part is moved to the top instead · Everything is the default until launch, so the owner sees what is new · 2026-12-23, the owner’s iPhone Duo: they tried “Color themes, and the simple or advanced view” and said it works, without naming the build or each step
 
-- [?] **M1-21 · Personal star ratings and reviews**
+- [x] **M1-21 · Personal star ratings and reviews**
   - **Needs** — M1-17
   - **Build** — Allow unrated, half stars through five, clear rating, review text, dates and replay interest. Keep the overall score independent of future subratings.
   - **Verify** — Save 4.5 stars, edit the review, clear the stars, filter unrated games and verify the prose survives.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/journey.test.tsx, tests/collections.test.ts · half stars to five, clear, and a review that survives clearing · finish date, want to replay and a “Not rated” list · not checked on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/journey.test.tsx, tests/collections.test.ts · half stars to five, clear, and a review that survives clearing · finish date, want to replay and a “Not rated” list · 2026-12-23, the owner’s iPhone Duo: they tried “Search, star ratings, collections and wiki links” and said it works, without naming the build or each step
 
-- [?] **M1-22 · Direct wiki and guide links**
+- [x] **M1-22 · Direct wiki and guide links**
   - **Needs** — M1-12, M1-18
   - **Build** — Set per-game preferred and alternative resources, language, direct URLs and timestamped video references. Attach to a game, character, discovery, place or task. Open in the system browser.
   - **Verify** — Save a Fandom link with a neutral label. Confirm the right page opens and Back retains the entry. Reject unsafe URL schemes, handle offline and never fetch previews silently.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/links.test.ts · one main wiki per game, more links, guides and videos with a start time, on a game, character, place or entry · names can be looked up in the wiki · only http and https are accepted, and the app never fetches a page · pages open in a browser over the app, seen in Chromium, not on the iPhone yet
+  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 8, tests/links.test.ts · one main wiki per game, more links, guides and videos with a start time, on a game, character, place or entry · names can be looked up in the wiki · only http and https are accepted, and the app never fetches a page · pages open in a browser over the app, seen in Chromium · 2026-12-23, the owner’s iPhone Duo: they tried “Search, star ratings, collections and wiki links” and said it works, without naming the build or each step
 
 - [?] **M1-23 · Visibility and recovery boundaries**
   - **Needs** — M1-18, M1-19, M1-22
@@ -387,17 +387,17 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Run case N on a real phone. No automatic speaker spill, doubled speech, leaked titles or resumed stale notes. Document supported controls and device versions.
   - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/lock-screen.test.tsx with a made-up lock screen · keeps reading when the app goes to the background · play, pause, next and previous from the lock screen and headphones · a call or taken off headphones pauses it, and it stays paused · a sentence that was cut off never starts another · the lock screen says Recap and never the game · no real phone or headphones yet
 
-- [?] **M2-63 · Narrator selection and pronunciation**
+- [x] **M2-63 · Narrator selection and pronunciation**
   - **Needs** — M2-61
   - **Build** — List installed voices, preview a short sample, choose rate and locale and set optional pronunciations for aliases. Keep narration and Siri distinct. Remember preferences on device.
   - **Verify** — Run case O. A pronunciation override changes the audio only. Missing voice or unsupported locale offers an explained fallback. Test text size, VoiceOver and no mic permission.
-  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/voice.test.ts, tests/listen.test.tsx · installed voices by language, four speeds and a made-up sample · “Nyx” said as “Nicks” in the sound while the page and the note keep “Nyx” · a voice that was removed falls back to the phone’s choice and says so · no microphone is used · not heard on an iPhone yet · branch claude/project-thread-nfmzjm · tests/read-aloud.test.ts, tests/voice-download.test.tsx · the first tap on Listen offers Kokoro or Kitten Micro as a download, and the voice page adds, switches and removes them · unknown names and numbers are said, not skipped · a voice that fails hands over to the phone’s · 2026-12-23, iPhone 17 simulator, run 51338163341: both voices read a recap to the end in Listen, and a speech recognizer understood the words · speed there for each second of speech: Kitten Micro 0.33 s, Kokoro 1.31 s · not heard or timed on an iPhone yet
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/voice.test.ts, tests/listen.test.tsx · installed voices by language, four speeds and a made-up sample · “Nyx” said as “Nicks” in the sound while the page and the note keep “Nyx” · a voice that was removed falls back to the phone’s choice and says so · no microphone is used · branch claude/project-thread-nfmzjm · tests/read-aloud.test.ts, tests/voice-download.test.tsx · the first tap on Listen offers Kokoro or Kitten Micro as a download, and the voice page adds, switches and removes them · unknown names and numbers are said, not skipped · a voice that fails hands over to the phone’s · 2026-12-23, iPhone 17 simulator, run 51338163341: both voices read a recap to the end in Listen, and a speech recognizer understood the words · speed there for each second of speech: Kitten Micro 0.33 s, Kokoro 1.31 s · 2026-12-23, the owner’s iPhone Duo: they tried “Change the voice and fix how a name is said” and said it works, without naming the build or each step
 
-- [?] **M2-26 · Voice-first quick capture**
+- [x] **M2-26 · Voice-first quick capture**
   - **Needs** — M1-25
   - **Build** — Use device dictation or available speech recognition. Keep transcript editable before save. Allow stop, cancel, retry and typing. Use an obvious mic button plus optional hold shortcut.
   - **Verify** — Deny access, go offline, interrupt dictation and correct a misheard name. Confirm no empty entry or unintended audio retention.
-  - **Evidence** — 2026-12-23 · branch claude/project-thread-dlvmms · tests/dictation.test.ts, tests/memo.test.tsx with a made-up microphone · every text box has a microphone, except numbers, links and the emoji box · words show while talking, go in at the cursor and can be changed before Save · typed up on the phone only, no recording kept, and it says so when the phone can’t · permission refused, a call, leaving the app and silence keep the words · the voice memo page asks which game, and a shortcut can open it with gamejournal://memo · checked in a browser with a made-up microphone · the simulator build compiles and starts with the speech package · a microphone in the menu of a held game, on the game page and on the session bar listens straight away, and the kind is tapped after talking · closed without a kind, it is a note in the Journal with Undo · not tried on an iPhone yet
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-dlvmms · tests/dictation.test.ts, tests/memo.test.tsx with a made-up microphone · every text box has a microphone, except numbers, links and the emoji box · words show while talking, go in at the cursor and can be changed before Save · typed up on the phone only, no recording kept, and it says so when the phone can’t · permission refused, a call, leaving the app and silence keep the words · the voice memo page asks which game, and a shortcut can open it with gamejournal://memo · checked in a browser with a made-up microphone · the simulator build compiles and starts with the speech package · a microphone in the menu of a held game, on the game page and on the session bar listens straight away, and the kind is tapped after talking · closed without a kind, it is a note in the Journal with Undo · 2026-12-23, the owner’s iPhone Duo: they tried “Speak a note instead of typing it” and said it works, without naming the build or each step
 
 - [?] **M2-29 · Richer discoveries and items**
   - **Needs** — M1-25
@@ -405,11 +405,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — A crescent key and a door can be manually linked. Resolving the puzzle preserves the original theory and does not reveal other items.
   - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · schema 12, tests/clues.test.ts, tests/hidden.test.ts · a crescent key linked to a door shows on both · solving the door keeps the theory, and a hidden item’s name stays hidden in lists, search and the shared text · four stages, what it needs, facts, clues, theories and how it turned out · “Theory” is said and shown as one in the recap and Listen · priority is Pin to top, and set aside goes last and leaves the recap · walked through in a browser, not on an iPhone yet
 
-- [~] **M2-70 · iPhone Duo and other wide screens**
+- [x] **M2-70 · iPhone Duo and other wide screens**
   - **Needs** — M0-01
   - **Build** — Choose layouts from the space available, never the device model. Read left and right safe areas separately. Keep the open game, scroll position and unsaved text when the phone folds or unfolds. Show Library and the chosen game side by side when open. Build with the iOS 27.1 SDK or later, compare native tabs with the drawn tab bar, and keep the fold clear when half open.
   - **Verify** — Fold and unfold while typing, in both orientations and in Split View. Nothing is lost, hidden behind the status column or split by the fold. Record results from the iPhone Duo simulator or a real one.
-  - **Evidence** — 2026-12-22 · layout tests pass · on the owner’s iPhone Duo, build 27 shows the game’s tabs below the clock, and build 6 shows the tabs in the clock strip when closed and open sideways, seen in their screenshots · covers are sized to fit one page · 2026-12-23 · the library shows beside the open game on a wide screen and can be hidden, and folding keeps the game, its tab and the scroll position, by test and in a browser at the Duo’s sizes · next is fold and unfold while typing on the phone
+  - **Evidence** — 2026-12-22 · layout tests pass · on the owner’s iPhone Duo, build 27 shows the game’s tabs below the clock, and build 6 shows the tabs in the clock strip when closed and open sideways, seen in their screenshots · covers are sized to fit one page · 2026-12-23 · the library shows beside the open game on a wide screen and can be hidden, and folding keeps the game, its tab and the scroll position, by test and in a browser at the Duo’s sizes · 2026-12-23, the owner’s iPhone Duo: they tried “The Duo, closed and open” and said it works, without naming the build or each step
 
 - [~] **M2-31 · Onboarding and accessibility pass**
   - **Needs** — M2-26, M2-29, M2-62, M2-63, M2-70
@@ -925,3 +925,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Build 55, schema 18 | Made build 55 for the owner with everything since build 40, so schema 14 to 18 have shipped. The app closed at launch on the iPhone Duo simulator after the clock and lock screen parts went in. The clock part asked iOS for the strip inside a layout pass, and now asks once. The better voices are off, because they aren’t proven on iOS yet. A journal from build 30 opens with every value unchanged in an automated test. | Try it on the iPhone, starting with a full backup. |
 | 2026-12-23 | Relationship board, schema 19 | The owner asked for after-launch work to go on overnight. Connections are kept apart from where cards sit, so the list on a character’s page and the board are always the same. The board does not show who belongs to which group by itself, only strings the player makes. It opens from the top of the Characters tab. Tested with automated tests and in a browser, not on an iPhone. |
 | 2026-12-23 | Build 69, schema 19 | Made build 69 for the owner with everything since build 55: the board, the downloaded voices, quicker pages, Notes that stays above the keyboard, the Cereal Lane theme, and an icon for light and one for dark. Schema 19 has shipped. All 670 automated tests pass. The keyboard, the board and both voices passed on an iPhone Duo simulator, where Kokoro was slower than speech. Not checked on an iPhone. | Try it on the iPhone, starting with a full backup. |
+| 2026-12-23 | First tasks verified on an iPhone | The owner went through the roadmap’s built features on their iPhone Duo and said which ones work. The tasks behind those are verified. They judged each feature as a whole and didn’t report every step in Verify. Still to try: backup and restore, hidden spoilers, Listen with the phone locked, maps, playthroughs and the board. | Go through those on the next build. |
