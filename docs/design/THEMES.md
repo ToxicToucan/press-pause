@@ -44,7 +44,7 @@ Pictures: `themes.png` compares the first three and `popular-themes.png` the oth
 - A game page has one solid accent button, Start or Pause. Start session and End session are outlined. The open tab has a bar and a pointer besides its color.
 - A cover's border takes the color of its play state, with a soft glow behind it: 12 points wide at 55%. It's brighter while pressed.
 - In Midnight, red is only for deleting.
-- Cereal Lane follows the colors of Mitch's own Linux desktop: slate windows, cream text, amber, brick red, olive, dusty blue and rose. Amber is for the main window and buttons, dusty blue for links. Only the colors are used, no pictures.
+- Cereal Lane follows the colors of Mitch's own Linux desktop. Greens lead, in several shades from near black to pale gray-green, one for each layer: page, window, title bar, border and quiet text. Amber is for the main button and the open tab. Brick red, olive, dusty blue and rose are for statuses and covers. Its main title bar is solid green. Only the colors are used, no pictures.
 - `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
 - One Dark Pro leads with its blue so it doesn't look like Brown.
 
