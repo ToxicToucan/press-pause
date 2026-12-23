@@ -4,6 +4,10 @@ name: Simulator tour
 # Run it by hand, or add the "simulator-tour" label to a pull request.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Names of checks from tour.py, with commas between. Empty runs them all.
+        default: ''
   pull_request:
     types: [labeled]
 
@@ -63,6 +67,8 @@ jobs:
       - name: Write the made-up journal
         run: TOUR_JOURNAL="$RUNNER_TEMP/journal.db" npx jest --testMatch '<rootDir>/scripts/tour-journal.ts'
       - name: Tap through the app
+        env:
+          TOUR_ONLY: ${{ inputs.only }}
         run: python3 -u scripts/tour.py simulator-app/*.app "$RUNNER_TEMP/journal.db"
       # So the screens can be checked from the log, without downloading the artifact.
       - name: Print small copies of the screens
