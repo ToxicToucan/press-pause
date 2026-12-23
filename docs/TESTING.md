@@ -101,6 +101,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
 16. At the end of Listen, tap Voice, speed and names. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
 17. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
+18. Unfold the phone sideways and open a game. Your library is on the left. Tap another game, then fold and unfold. The same game, tab and place on the page are still there. Hide puts the list away and Show list brings it back.
 
 ### Changes after build 21
 

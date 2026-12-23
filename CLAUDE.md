@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 27 has all of it, so migrations 1 to 10 have shipped. M2-61 is built too. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 27 has all of it, so migrations 1 to 10 have shipped. M2-29, M2-61 and M2-63 are built too. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -43,6 +43,7 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - Theme colors in the app are in `src/theme/palettes.ts`, fonts and shapes in `style.ts`. Notes and lists use Fusion Pixel, at 16 or 20 only, or IBM Plex Mono when `easyText` is on. Take text sizes from `useTheme().type`. Saved theme IDs never change.
 - Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
 - On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` because those can be swiped, and `tab-bar.tsx` places itself outside the pager.
+- `besideFor` in `layout.ts` says when the library fits beside a game. `BesideList` then gives the page less room, so use `usePageSize`, never the window, for anything drawn on a game's page.
 - Set the status bar with the Stack option `statusBarStyle`. The `StatusBar` component is ignored on iPhone.
 - Notes, to-dos and discoveries are all rows in `entries`. `original_text` never changes. Finishing one never finishes a linked one.
 - Places are a tree in `places`. Typed text such as "Castle > East Hall" finds or makes them. People and groups are both rows in `people`, and leaving a group closes the membership instead of deleting it.

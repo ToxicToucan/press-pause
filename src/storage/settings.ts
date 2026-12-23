@@ -8,6 +8,7 @@ type SettingKey =
   | 'gameSections'
   | 'coverGlow'
   | 'recapOpen'
+  | 'gameList'
   | 'homeBoxes'
   | 'closedBoxes'
   | 'listenMode'

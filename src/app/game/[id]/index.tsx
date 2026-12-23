@@ -14,6 +14,7 @@ import { Fact } from '@/components/fact';
 import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
+import { LibraryColumn } from '@/components/library-column';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
@@ -37,7 +38,9 @@ import {
   useCollections,
   useCopies,
   useGame,
+  useGameList,
   useGamePicture,
+  useGames,
   useJournal,
   useSections,
 } from '@/state/journal-provider';
@@ -48,7 +51,7 @@ import { fromSections, sections, toSections, type Section, type SectionId } from
 import { isTab } from '@/domain/tabs';
 import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
-import { useLayout } from '@/theme/layout';
+import { BesideList, useBeside, useLayout } from '@/theme/layout';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
 
@@ -62,8 +65,43 @@ const fileName = (title: string) =>
     .trim()
     .slice(0, 60) || 'Game';
 
+type Params = { id: string; tab?: string };
+
+/** A game, with the library beside it where both fit, such as on an open iPhone Duo. */
 export default function GameScreen() {
-  const { id, tab: wanted } = useLocalSearchParams<{ id: string; tab?: string }>();
+  const { id, tab } = useLocalSearchParams<Params>();
+  const { settings } = useJournal();
+  const games = useGames();
+  const isOn = useGameList();
+  const room = useBeside();
+  const fits = room !== null && games !== undefined && games.length > 1;
+  const beside = fits && isOn ? room : null;
+  // The game stays in the same place either way, so folding the phone keeps what is open in it.
+  return (
+    <View style={[styles.beside, beside?.side === 'right' && styles.besideRight]}>
+      {beside && games && (
+        <LibraryColumn
+          games={games}
+          open={id}
+          beside={beside}
+          onOpen={(next) => router.setParams({ id: next, tab: undefined })}
+        />
+      )}
+      <View style={styles.fill}>
+        <BesideList value={beside}>
+          <GamePage
+            key={id}
+            id={id}
+            tab={tab}
+            onShowList={fits && isOn === false ? () => void settings.set('gameList', 'on') : undefined}
+          />
+        </BesideList>
+      </View>
+    </View>
+  );
+}
+
+function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () => void }) {
   const journal = useJournal();
   const { games } = journal;
   const collections = useCollections();
@@ -284,6 +322,15 @@ export default function GameScreen() {
                 </AppText>
               )}
             </View>
+            {onShowList && (
+              <Button
+                label="Show list"
+                accessibilityLabel="Show the list of games"
+                kind="quiet"
+                small
+                onPress={onShowList}
+              />
+            )}
           </View>
         </>
       }>
@@ -425,7 +472,9 @@ export default function GameScreen() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  fill: { flex: 1, overflow: 'hidden' },
+  beside: { flex: 1, flexDirection: 'row' },
+  besideRight: { flexDirection: 'row-reverse' },
   behind: { display: 'none' },
   top: {
     flexDirection: 'row',

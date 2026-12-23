@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import type { Game } from '@/domain/game';
@@ -7,7 +7,7 @@ import { centered, isCentered, moveCrop, photoCode, photoIdOf, type Crop, type S
 import { useJournal } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
-import { minTop, useLayout, useScreenInsets } from '@/theme/layout';
+import { minTop, useLayout, usePageSize, useScreenInsets } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { BackLink } from './back-link';
@@ -41,14 +41,14 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
   const [menuIsOpen, setMenuIsOpen] = useState(false);
   const [moved, setMoved] = useState<Crop | null>(null);
   const insets = useScreenInsets();
-  const window = useWindowDimensions();
+  const page = usePageSize();
   const { twoPane } = useLayout();
   const clock = useBannerClock();
   const styles = useStyles(makeStyles);
   const minHeight = clock ? Math.max(212, clock + 140) : twoPane ? 168 : 190;
   // Large text can make it taller than planned, so it is measured too.
   const [measured, setMeasured] = useState<Size>();
-  const size = measured ?? { width: window.width - insets.left - insets.right, height: minHeight };
+  const size = measured ?? { width: page.width - insets.left - insets.right, height: minHeight };
   const { id, cover, banner } = game;
   const code = banner ?? cover;
   const photo = usePhoto(code);

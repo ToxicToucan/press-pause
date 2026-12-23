@@ -2,7 +2,7 @@ import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/co
 import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
 import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
-import { layoutFor, type Layout } from '@/theme/layout';
+import { besideFor, layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
 
 describe('pictures', () => {
@@ -54,6 +54,17 @@ describe('layout', () => {
     ['iPhone Duo open, sideways', 951, 669, strip, 'right', { rail: 'right', twoPane: true, columns: 4 }],
   ])('%s', (_, width, height, insets, clockStrip, expected) => {
     expect(layoutFor({ width, height }, insets, clockStrip)).toMatchObject(expected);
+  });
+
+  it('puts the library beside a game only where both fit, across from the clock', () => {
+    expect(besideFor({ width: 951, height: 669 }, strip, 'right')).toEqual({ side: 'left', width: 240 });
+    expect(besideFor({ width: 951, height: 669 }, { left: 84, right: 0 }, 'left')).toEqual({
+      side: 'right',
+      width: 240,
+    });
+    expect(besideFor({ width: 669, height: 951 }, none, null)).toBeNull();
+    expect(besideFor({ width: 466, height: 678 }, strip, 'right')).toBeNull();
+    expect(besideFor({ width: 956, height: 440 }, notches, null)).toBeNull();
   });
 });
 

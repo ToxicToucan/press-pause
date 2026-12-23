@@ -287,6 +287,11 @@ const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('
 /** Whether covers in the Library glow in the color of their play state. */
 export const useCoverGlow = () => useJournalQuery(savedCoverGlow);
 
+const savedGameList = async (journal: Journal) => (await journal.settings.get('gameList')) !== 'off';
+
+/** Whether the library shows next to an open game, where there is room. */
+export const useGameList = () => useJournalQuery(savedGameList);
+
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
   return id ? journal.games.find(id) : null;
