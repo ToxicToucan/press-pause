@@ -13,6 +13,7 @@ import {
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { readHider } from './hidden';
 
 type PlaceRow = {
   id: string;
@@ -27,6 +28,7 @@ type PlaceRow = {
 const toPlace = (row: PlaceRow): Place => ({
   id: row.id,
   gameId: row.game_id,
+  hidden: [],
   name: row.name,
   parentId: row.parent_id,
   notes: row.notes,
@@ -34,7 +36,7 @@ const toPlace = (row: PlaceRow): Place => ({
   updatedAt: row.updated_at,
 });
 
-/** The places of the current playthrough. */
+/** The places of the current playthrough, hidden names included. Those never go to a screen. */
 export async function readPlaces(sql: Sql, gameId: string): Promise<Place[]> {
   const rows = await sql.all<PlaceRow>(
     `SELECT places.* FROM places
@@ -98,8 +100,10 @@ export async function resolvePlace(
       const [match] = exact.length === 1 ? exact : found;
       if (!match) continue;
       if (found.length > 1 && exact.length !== 1) {
+        const hider = await readHider(sql, owner.gameId);
+        const shown = places.map((place) => hider('place', place));
         throw new ValidationError(
-          `There's more than one ${match.name}: ${found.map(({ id }) => placePath(id, places)).join(', ')}. Pick one from the list.`,
+          `There's more than one ${match.name}: ${found.map(({ id }) => placePath(id, shown)).join(', ')}. Pick one from the list.`,
         );
       }
       parentId = match.id;
@@ -149,7 +153,15 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
     });
 
   return {
-    list: (gameId: string): Promise<Place[]> => db.read((sql) => readPlaces(sql, gameId)),
+    list: (gameId: string): Promise<Place[]> =>
+      db.read(async (sql) => {
+        const hider = await readHider(sql, gameId);
+        return (await readPlaces(sql, gameId)).map((place) => hider('place', place));
+      }),
+
+    /** With its hidden parts, once the player asks to see them. */
+    reveal: (gameId: string, id: string): Promise<Place | null> =>
+      db.read(async (sql) => (await readPlaces(sql, gameId)).find((place) => place.id === id) ?? null),
 
     add: (gameId: string, input: PlaceDetails): Promise<string> =>
       db.transaction(async (sql) => {

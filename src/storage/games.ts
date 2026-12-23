@@ -2,6 +2,7 @@ import {
   formats,
   genres,
   ownerships,
+  pageColors,
   parseCopy,
   parseGameDetails,
   playStates,
@@ -14,17 +15,22 @@ import {
   type GameStatus,
   type Genre,
   type Ownership,
+  type PageColors,
   type Playthrough,
   type PlayState,
   type Priority,
 } from '@/domain/game';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
+import { fromParts, toParts } from '@/domain/review';
 
 import type { Database, Sql } from './database';
+import { photosAndLinksToRuns } from './migrations';
 
 export type RecordTools = {
   now: () => Date;
   newId: () => string;
+  /** A SHA-256 of the text, for telling a damaged backup from a whole one. */
+  digest: (text: string) => Promise<string>;
 };
 
 type CopyRow = {
@@ -43,6 +49,8 @@ type GameRow = CopyRow & {
   genre: string | null;
   cover: string | null;
   banner: string | null;
+  cover_colors: string | null;
+  page_colors: string | null;
   play_state: string;
   wants_to_play: number;
   wants_to_buy: number;
@@ -50,6 +58,7 @@ type GameRow = CopyRow & {
   story: number | null;
   overall: number | null;
   stars: number | null;
+  part_stars: string | null;
   review: string | null;
   priority: string | null;
   wants_replay: number;
@@ -58,6 +67,7 @@ type GameRow = CopyRow & {
   queue_position: number | null;
   collection_ids: string | null;
   sections: string | null;
+  tabs: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -85,6 +95,8 @@ const toGame = (row: GameRow): Game => ({
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
   cover: row.cover,
   banner: row.banner,
+  coverColors: row.cover_colors,
+  pageColors: row.page_colors && row.page_colors in pageColors ? (row.page_colors as PageColors) : null,
   ...toCopy(row),
   playState: row.play_state in playStates ? (row.play_state as PlayState) : 'notStarted',
   wantsToPlay: row.wants_to_play === 1,
@@ -93,6 +105,7 @@ const toGame = (row: GameRow): Game => ({
   story: divide(row.story, 10),
   overall: divide(row.overall, 10),
   stars: divide(row.stars, 2),
+  partStars: toParts(row.part_stars),
   review: row.review,
   priority: row.priority && row.priority in priorities ? (row.priority as Priority) : null,
   wantsReplay: row.wants_replay === 1,
@@ -101,6 +114,7 @@ const toGame = (row: GameRow): Game => ({
   queuePosition: row.queue_position,
   collectionIds: row.collection_ids?.split(' ') ?? [],
   sections: row.sections,
+  tabs: row.tabs,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -108,6 +122,25 @@ const toGame = (row: GameRow): Game => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+/** Leaves out what belongs to a playthrough that was deleted. */
+export const notInDeletedRun = (table: string) =>
+  `${table}.playthrough_id NOT IN (SELECT id FROM playthroughs WHERE deleted_at IS NOT NULL)`;
+
+/** Only what a page may show of a photo or a link: nothing from another playthrough. */
+export const inCurrentRun = (table: string) => `(${table}.playthrough_id IS NULL OR EXISTS (
+  SELECT 1 FROM playthroughs WHERE id = ${table}.playthrough_id AND is_current = 1
+))`;
+
+/** The playthrough a new photo or link goes to. Null while the game has none. */
+export const currentRunOf = (gameId: string) =>
+  `(SELECT id FROM playthroughs WHERE game_id = ${gameId} AND is_current = 1 AND deleted_at IS NULL)`;
+
+/** Minutes the player added by hand in every playthrough but the current one. */
+export const otherExtraMinutes = (gameId: string) => `coalesce((
+  SELECT sum(extra_minutes) FROM playthroughs
+  WHERE game_id = ${gameId} AND is_current = 0 AND deleted_at IS NULL
+), 0)`;
 
 /** A game shows the details of its first edition until several can be managed. */
 const firstEdition = `(
@@ -121,28 +154,35 @@ const selectGames = `
     editions.platform, editions.region, editions.release_year, editions.ownership,
     editions.format, editions.store,
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
-    entries.story, entries.overall, entries.stars, entries.review,
+    entries.story, entries.overall, entries.stars, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections,
+    entries.sections, entries.tabs, entries.page_colors,
+    (
+      SELECT colors FROM pictures WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
+    ) AS cover_colors,
     (
       SELECT group_concat(collection_id, ' ') FROM collection_games
       JOIN collections ON collections.id = collection_id AND collections.deleted_at IS NULL
       WHERE collection_games.game_id = games.id
     ) AS collection_ids,
-    entries.extra_minutes
+    -- Every playthrough counts here, whichever one is current.
+    entries.extra_minutes + ${otherExtraMinutes('games.id')}
       + coalesce((
-          SELECT sum(minutes) FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
+          SELECT sum(minutes) FROM sessions
+          WHERE sessions.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('sessions')}
         ), 0)
       + coalesce((
           SELECT sum(julianday(ended_at) - julianday(started_at)) * 1440 FROM plays
           WHERE plays.game_id = games.id AND session_id IS NULL AND deleted_at IS NULL
+            AND ${notInDeletedRun('plays')}
         ), 0) + 0.001 AS play_minutes,
     (
       SELECT max(at) FROM (
-        SELECT max(played_at) AS at FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
+        SELECT max(played_at) AS at FROM sessions
+        WHERE sessions.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('sessions')}
         UNION ALL
         SELECT max(coalesce(ended_at, started_at)) FROM plays
-        WHERE plays.game_id = games.id AND deleted_at IS NULL
+        WHERE plays.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('plays')}
       )
     ) AS last_played_at
   FROM games
@@ -188,19 +228,21 @@ export async function ensurePlaythrough(
     at,
     at,
   );
+  await sql.exec(photosAndLinksToRuns);
   return playthrough;
 }
 
-/** Drops photos nothing uses any more. Deleted games and people still count, because they can come back. Run it before anything can be undone. */
+/** True for a picture no game, person, photo or map points at. Deleted ones still count, because they can come back. */
+export const unusedPicture = `
+  NOT EXISTS (
+    SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
+  ) AND NOT EXISTS (SELECT 1 FROM people WHERE instr(people.portrait, pictures.id) > 0)
+  AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id)
+  AND NOT EXISTS (SELECT 1 FROM maps WHERE maps.picture_id = pictures.id)`;
+
+/** Drops pictures nothing uses any more, such as an earlier cover. Run it before anything can be undone. */
 export const cleanUpPhotos = (db: Database): Promise<void> =>
-  db.quietTransaction((sql) =>
-    sql.run(
-      `DELETE FROM pictures WHERE NOT EXISTS (
-         SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
-       ) AND NOT EXISTS (SELECT 1 FROM people WHERE instr(people.portrait, pictures.id) > 0)
-       AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id AND photos.deleted_at IS NULL)`,
-    ),
-  );
+  db.quietTransaction((sql) => sql.run(`DELETE FROM pictures WHERE ${unusedPicture}`));
 
 export function createGameRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
@@ -408,6 +450,49 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         ),
       ),
 
+    /** The notes page of one game. Empty when nothing is on it. */
+    findNotes: (id: string): Promise<string> =>
+      db.read(async (sql) => {
+        const row = await sql.first<{ notes: string | null }>(
+          'SELECT notes FROM library_entries WHERE game_id = ?',
+          id,
+        );
+        return row?.notes ?? '';
+      }),
+
+    /** Called for every letter, so no screen hears of it. */
+    setNotes: (id: string, notes: string): Promise<void> =>
+      db.quietTransaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET notes = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          notes || null,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** Where the page of one game gets its colors. Null follows the setting. */
+    setPageColors: (id: string, colors: PageColors | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET page_colors = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          colors,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** The tabs turned on or off for one game. Null leaves it to the genre. */
+    setTabs: (id: string, tabs: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET tabs = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          tabs,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
     /** Which game this is in the lookup. */
     setLookup: (id: string, lookupId: string): Promise<void> =>
       db.transaction((sql) =>
@@ -432,7 +517,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
         await sql.run(
           `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
-             story = ?, overall = ?, stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
+             story = ?, overall = ?, stars = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
              finished_on = ?, archived_at = ?, updated_at = ?, version = version + 1
            WHERE game_id = ?`,
           next.playState,
@@ -442,6 +527,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           multiply(next.story, 10),
           multiply(next.overall, 10),
           multiply(next.stars, 2),
+          fromParts(next.partStars),
           next.review,
           next.priority,
           Number(next.wantsReplay),
@@ -481,20 +567,10 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         ),
       ),
 
-    /** Most recently deleted first. */
-    listDeleted: (): Promise<DeletedGame[]> =>
-      db.read((sql) =>
-        sql.all<DeletedGame>(
-          `SELECT id, title, deleted_at AS deletedAt FROM games
-           WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id`,
-        ),
-      ),
-
     /** Call this from the first journal action. Later calls return the same playthrough. */
     ensurePlaythrough: (gameId: string): Promise<Playthrough> =>
       db.transaction((sql) => ensurePlaythrough(sql, gameId, tools)),
   };
 }
 
-export type DeletedGame = { id: string; title: string; deletedAt: string };
 export type GameRepository = ReturnType<typeof createGameRepository>;

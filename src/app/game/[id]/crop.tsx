@@ -12,7 +12,15 @@ import { Panel } from '@/components/panel';
 import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
-import { moveCrop, mostZoom, photoCode, photoIdOf, type Crop } from '@/domain/picture';
+import {
+  moveCrop,
+  mostZoom,
+  photoCode,
+  photoIdOf,
+  showsWhole,
+  type Crop,
+  type Fitting,
+} from '@/domain/picture';
 import { useGame, useJournal, usePeople } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { space } from '@/theme';
@@ -44,6 +52,7 @@ export default function CropScreen() {
     use === 'portrait' ? portrait : isBanner ? (game?.banner ?? game?.cover ?? null) : (game?.cover ?? null);
   const saved = usePhoto(code);
   const [changed, setChanged] = useState<Crop | null>(null);
+  const [chosen, setChosen] = useState<Fitting>(null);
   const { saving, problem, run } = useSave();
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
   const photoId = photoIdOf(code);
@@ -57,12 +66,13 @@ export default function CropScreen() {
     );
   }
 
-  const photo = { ...saved, crop: changed ?? saved.crop };
   const size = isBanner
     ? bannerShapes[shape]
     : use === 'portrait'
       ? { width: 1, height: 1 }
       : { width: coverWidth, height: coverHeight };
+  const isWhole = use === 'cover' && showsWhole(saved, size, saved.crop, chosen ?? saved.fitting);
+  const photo = { ...saved, crop: changed ?? saved.crop, fitting: isWhole ? ('fit' as const) : null };
   const move = (by: Partial<{ x: number; y: number; scale: number }>) =>
     setChanged(moveCrop(photo, size, photo.crop, { x: 0, y: 0, scale: 1, ...by }));
   const { zoom } = photo.crop;
@@ -70,19 +80,32 @@ export default function CropScreen() {
     <FormScreen title={game.title} onCancel={close}>
       <Panel main label={{ banner: 'Banner', cover: 'Cover', portrait: 'Portrait' }[use]}>
         <View style={isBanner ? undefined : styles.cover}>
-          <CropBox photo={photo} aspectRatio={size.width / size.height} onChange={setChanged} onMove={move}>
+          <CropBox
+            photo={photo}
+            whole={isWhole}
+            aspectRatio={size.width / size.height}
+            onChange={setChanged}
+            onMove={move}>
             {isBanner && (
               <>
                 <View style={[styles.plate, styles.back]} />
-                <View style={[styles.plate, styles.timer]} />
+                <View style={[styles.plate, styles.status]} />
               </>
             )}
           </CropBox>
         </View>
+        {use === 'cover' && (
+          <Chips accessibilityRole="radiogroup">
+            <Chip role="radio" label="Fit" selected={isWhole} onPress={() => setChosen('fit')} />
+            <Chip role="radio" label="Fill" selected={!isWhole} onPress={() => setChosen('fill')} />
+          </Chips>
+        )}
         <AppText variant="small">
-          {isBanner
-            ? 'Drag to move it. Pinch to zoom. The boxes are where Back and the timer go.'
-            : 'Drag to move it. Pinch to zoom.'}
+          {isWhole
+            ? 'The whole picture shows, with a blurred copy around it.'
+            : isBanner
+              ? 'Drag to move it. Pinch to zoom. The boxes are where Back and the status go.'
+              : 'Drag to move it. Pinch to zoom.'}
         </AppText>
         {isBanner && (
           <Chips accessibilityRole="radiogroup">
@@ -97,32 +120,38 @@ export default function CropScreen() {
             ))}
           </Chips>
         )}
-        <View style={styles.zoom}>
-          <Button
-            label="-"
-            kind="quiet"
-            accessibilityLabel="Zoom out"
-            disabled={zoom <= 1}
-            onPress={() => move({ scale: 1 / 1.2 })}
-          />
-          <View style={styles.bar}>
-            <ProgressBar fraction={(zoom - 1) / (mostZoom - 1)} />
+        {!isWhole && (
+          <View style={styles.zoom}>
+            <Button
+              label="-"
+              kind="quiet"
+              accessibilityLabel="Zoom out"
+              disabled={zoom <= 1}
+              onPress={() => move({ scale: 1 / 1.2 })}
+            />
+            <View style={styles.bar}>
+              <ProgressBar fraction={(zoom - 1) / (mostZoom - 1)} />
+            </View>
+            <Button
+              label="+"
+              kind="quiet"
+              accessibilityLabel="Zoom in"
+              disabled={zoom >= mostZoom}
+              onPress={() => move({ scale: 1.2 })}
+            />
           </View>
-          <Button
-            label="+"
-            kind="quiet"
-            accessibilityLabel="Zoom in"
-            disabled={zoom >= mostZoom}
-            onPress={() => move({ scale: 1.2 })}
-          />
-        </View>
+        )}
         <Problem text={problem} />
         <Button
           label="Save"
           disabled={saving}
           onPress={() =>
             run(async () => {
-              const next = photoCode(photoId, photo.crop);
+              const next = photoCode(
+                photoId,
+                photo.crop,
+                use === 'cover' ? (isWhole ? 'fit' : 'fill') : null,
+              );
               await (use === 'portrait' && personId
                 ? journal.setPortrait(personId, next)
                 : games.setPictures(id, { [use]: next }));
@@ -145,6 +174,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.6)',
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
-  back: { left: '5%', top: '10%', width: '24%', height: '23%' },
-  timer: { right: '5%', bottom: '5%', width: '46%', height: '32%' },
+  back: { left: '5%', top: '12%', width: '8%', height: '17%' },
+  status: { right: '5%', top: '12%', width: '8%', height: '17%' },
 });

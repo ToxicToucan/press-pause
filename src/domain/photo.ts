@@ -4,6 +4,8 @@ export type PhotoOwner = { personId: string | null; placeId: string | null; entr
 export type GamePhoto = PhotoOwner & {
   id: string;
   gameId: string;
+  /** Parts the player hid, which the rest leaves out. */
+  hidden: string[];
   pictureId: string;
   /** What it shows, in the player's words. Read out in place of the picture. */
   description: string | null;
@@ -16,3 +18,23 @@ export const photosAbout = (photos: GamePhoto[], { personId, placeId, entryId }:
   photos.filter(
     (photo) => photo.personId === personId && photo.placeId === placeId && photo.entryId === entryId,
   );
+
+/** A picture that is in use somewhere, for the page about room. */
+export type StoredPicture = {
+  id: string;
+  bytes: number;
+  gameId: string;
+  /** What it is for. Only a photo can be deleted from a list. */
+  use: 'photo' | 'portrait' | 'cover' | 'banner' | 'map';
+  photoId: string | null;
+  mapId: string | null;
+  personId: string | null;
+  title: string;
+  about: string;
+  isHidden: boolean;
+  /** From a playthrough that isn't the current one, so nothing about it shows. */
+  inOtherRun: boolean;
+};
+
+export const describeSize = (bytes: number) =>
+  bytes < 100_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;

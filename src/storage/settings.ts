@@ -5,9 +5,26 @@ type SettingKey =
   | 'libraryView'
   | 'librarySort'
   | 'gamePicture'
+  | 'gameOpens'
+  | 'pageColors'
   | 'gameSections'
   | 'coverGlow'
-  | 'sampleGame';
+  | 'recapOpen'
+  | 'sessionQuestions'
+  | 'gameList'
+  | 'homeBoxes'
+  | 'closedBoxes'
+  | 'listenMode'
+  | 'voice'
+  | 'voiceSpeed'
+  | 'voiceOffer'
+  | 'sayAs'
+  | 'buzz'
+  | 'easyText'
+  | 'yearLeavesOut'
+  | 'yearHidesTime'
+  | 'sampleGame'
+  | 'sampleVersion';
 
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {
   return {

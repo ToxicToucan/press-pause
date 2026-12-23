@@ -7,16 +7,19 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
+import { HiddenNotice, HideButton } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
+import { OnTheMap } from '@/components/maps-box';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PhotoList } from '@/components/photo-list';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/world-links';
+import { placeIdsOf } from '@/domain/entry';
 import { isInside, placeChain, placePath } from '@/domain/place';
-import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function PlaceScreen() {
   const { id, place: placeId } = useLocalSearchParams<{ id: string; place: string }>();
@@ -25,13 +28,16 @@ export default function PlaceScreen() {
   const places = usePlaces(id);
   const entries = useEntries(id);
   const people = usePeople(id);
+  const saved = places?.find((item) => item.id === placeId);
+  const revealed = useRevealed('place', saved);
+  const { record: place } = revealed;
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   if (!game || !places || !entries || !people) return <Screen />;
 
   const back = <BackLink onPress={() => backTo(() => openPlaces(id))} />;
-  const place = places.find((item) => item.id === placeId);
-  if (!place) {
+  if (saved && place === undefined) return <Screen />;
+  if (!saved || !place) {
     return (
       <Screen>
         {back}
@@ -40,7 +46,7 @@ export default function PlaceScreen() {
     );
   }
 
-  const here = entries.filter((entry) => isInside(entry.placeId, place.id, places));
+  const here = entries.filter((entry) => placeIdsOf(entry).some((at) => isInside(at, place.id, places)));
   const rooms = places.filter(({ parentId }) => parentId === place.id);
   const locals = people.filter((person) => isInside(person.placeId, place.id, places));
 
@@ -48,7 +54,7 @@ export default function PlaceScreen() {
     setFailed(false);
     try {
       await journal.places.remove(placeId);
-      offerUndo(`Deleted ${place?.name}`, () => journal.places.restore(placeId));
+      offerUndo(`Deleted ${saved?.name}`, () => journal.places.restore(placeId));
       backTo(() => openPlaces(id));
     } catch {
       setFailed(true);
@@ -75,11 +81,13 @@ export default function PlaceScreen() {
         }
         second={
           <>
+            <HiddenNotice kind="place" record={saved} revealed={revealed} />
             {place.notes && (
               <Panel label="About">
                 <AppText>{place.notes}</AppText>
               </Panel>
             )}
+            <OnTheMap gameId={id} kind="place" id={place.id} />
             {rooms.length > 0 && (
               <Panel label="Inside">
                 {rooms.map((room) => (
@@ -108,9 +116,10 @@ export default function PlaceScreen() {
             <LinksAbout
               game={game}
               owner={{ personId: null, placeId: place.id, entryId: null }}
-              name={place.name}
+              name={saved.hidden.includes('name') && !revealed.isOpen ? undefined : place.name}
             />
             <Button label="Edit" kind="quiet" onPress={() => writePlace(id, { place: place.id })} />
+            <HideButton kind="place" record={saved} />
             <Button
               label="Delete place"
               kind="quiet"

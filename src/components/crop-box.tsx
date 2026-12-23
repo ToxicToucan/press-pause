@@ -1,5 +1,5 @@
 import { useRef, useState, type PropsWithChildren } from 'react';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { StyleSheet, View, type GestureResponderEvent, type ViewProps } from 'react-native';
 
 import { moveCrop, type Crop, type Size } from '@/domain/picture';
 import type { ShownPhoto } from '@/state/photos';
@@ -10,6 +10,8 @@ import { CroppedPhoto } from './cropped-photo';
 type Props = PropsWithChildren<{
   photo: ShownPhoto;
   aspectRatio: number;
+  /** The whole photo shows, so there is nothing to move. */
+  whole?: boolean;
   onChange: (crop: Crop) => void;
   /** For VoiceOver, which can't drag or pinch. In points of the box, or times larger. */
   onMove: (by: Partial<{ x: number; y: number; scale: number }>) => void;
@@ -36,10 +38,13 @@ function read({ nativeEvent: { touches } }: GestureResponderEvent) {
   };
 }
 
-/** Drag the photo with one finger, zoom it with two. */
-export function CropBox({ photo, aspectRatio, onChange, onMove, children }: Props) {
-  const styles = useStyles(makeStyles);
-  const [box, setBox] = useState<Size>({ width: 1, height: 1 });
+/** Lets a view drag its photo with one finger and zoom it with two. */
+export function useCropMoves(
+  photo: Size & { crop: Crop },
+  box: Size,
+  onChange: (crop: Crop) => void,
+  onMove: Props['onMove'],
+): ViewProps {
   const start = useRef<{ fingers: ReturnType<typeof read>; crop: Crop } | null>(null);
 
   function move(event: GestureResponderEvent) {
@@ -60,25 +65,36 @@ export function CropBox({ photo, aspectRatio, onChange, onMove, children }: Prop
     );
   }
 
+  return {
+    onStartShouldSetResponder: () => true,
+    onMoveShouldSetResponder: () => true,
+    onResponderTerminationRequest: () => false,
+    onResponderGrant: () => {
+      start.current = null;
+    },
+    onResponderMove: move,
+    accessible: true,
+    accessibilityRole: 'image',
+    accessibilityLabel: 'The part of the photo that shows',
+    accessibilityActions: Object.entries(moves).map(([name, { label }]) => ({ name, label })),
+    onAccessibilityAction: ({ nativeEvent: { actionName } }) =>
+      onMove(moves[actionName as keyof typeof moves]?.by ?? {}),
+  };
+}
+
+/** A photo to drag and zoom, in the shape it will have. */
+export function CropBox({ photo, aspectRatio, whole = false, onChange, onMove, children }: Props) {
+  const styles = useStyles(makeStyles);
+  const [box, setBox] = useState<Size>({ width: 1, height: 1 });
+  const moving = useCropMoves(photo, box, onChange, onMove);
   return (
     <View
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={() => {
-        start.current = null;
-      }}
-      onResponderMove={move}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="The part of the photo that shows"
-      accessibilityActions={Object.entries(moves).map(([name, { label }]) => ({ name, label }))}
-      onAccessibilityAction={({ nativeEvent: { actionName } }) =>
-        onMove(moves[actionName as keyof typeof moves]?.by ?? {})
-      }
+      {...(whole
+        ? { accessible: true, accessibilityRole: 'image', accessibilityLabel: 'The whole photo' }
+        : moving)}
       onLayout={(event) => setBox(event.nativeEvent.layout)}
       style={[styles.box, { aspectRatio }]}>
-      <CroppedPhoto photo={photo} />
+      <CroppedPhoto photo={photo} canFit={whole} />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {children}
       </View>

@@ -1,11 +1,22 @@
-import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
+import { Arrive } from './feel';
 
 type Undo = () => Promise<unknown>;
 type Offer = { message: string; undo: Undo; label: string };
@@ -17,11 +28,16 @@ export const useUndo = () => use(UndoContext);
 
 const shownFor = 10_000;
 const tabBarHeight = 64;
+/** The bar of a session that is on. */
+export const sessionBarHeight = 46;
 
-export function UndoProvider({ children }: PropsWithChildren) {
+/** `below` is something else that floats over the page. The offer goes above it. */
+export function UndoProvider({ children, below }: PropsWithChildren<{ below?: ReactNode }>) {
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { rail } = useLayout();
+  const running = useRunningGame();
+  const path = usePathname();
   const [offer, setOffer] = useState<Offer | null>(null);
 
   const show = useCallback((message: string, undo: Undo, label = 'Undo') => {
@@ -47,20 +63,25 @@ export function UndoProvider({ children }: PropsWithChildren) {
   return (
     <UndoContext value={show}>
       {children}
-      {offer && (
-        <View
-          pointerEvents="box-none"
-          style={[
-            styles.place,
-            {
-              bottom: insets.bottom + space.sm + (rail ? 0 : tabBarHeight),
-              paddingLeft: insets.left + space.md,
-              paddingRight: insets.right + space.md,
-            },
-          ]}>
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.place,
+          {
+            bottom:
+              insets.bottom +
+              space.sm +
+              (rail || path.startsWith('/game/') ? 0 : tabBarHeight) +
+              // The page of the game being played has no bar.
+              (running && path !== `/game/${running.gameId}` ? sessionBarHeight : 0),
+            paddingLeft: insets.left + space.md,
+            paddingRight: insets.right + space.md,
+          },
+        ]}>
+        {offer && (
           <InsideWindow value={true}>
-            <View style={styles.bar}>
-              <AppText tone="onSelected" numberOfLines={2} style={styles.message}>
+            <Arrive key={offer.message} from="below" style={styles.bar}>
+              <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
                 {offer.message}
               </AppText>
               <Pressable
@@ -71,17 +92,18 @@ export function UndoProvider({ children }: PropsWithChildren) {
                   {offer.label}
                 </AppText>
               </Pressable>
-            </View>
+            </Arrive>
           </InsideWindow>
-        </View>
-      )}
+        )}
+        {below}
+      </View>
     </UndoContext>
   );
 }
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    place: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+    place: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.sm },
     bar: {
       width: '100%',
       maxWidth: maxReadingWidth,

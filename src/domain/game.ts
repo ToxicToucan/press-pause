@@ -1,4 +1,9 @@
 import { ValidationError } from './errors';
+import type { PartRating } from './review';
+
+/** Where a game's page gets its colors. */
+export const pageColors = { theme: 'Theme', cover: 'Match cover' } as const;
+export type PageColors = keyof typeof pageColors;
 
 /** Saved values. Labels can change, these can't. */
 export const playStates = {
@@ -73,6 +78,8 @@ export type GameStatus = {
   overall: number | null;
   /** 0.5 to 5 in halves. */
   stars: number | null;
+  /** Stars for parts of it, such as Music. Empty when there are none. */
+  partStars: PartRating[];
   review: string | null;
   priority: Priority | null;
   wantsReplay: boolean;
@@ -89,11 +96,17 @@ export type Game = GameDetails &
     cover: string | null;
     /** A photo of its own for the banner. Without one, the banner follows the cover. */
     banner: string | null;
+    /** What a photo cover says about color, read by toCoverColors. Null until a page asks. */
+    coverColors: string | null;
+    /** Its own choice of page colors. Null follows the one for every game. */
+    pageColors: PageColors | null;
     /** Its place in Up Next, lowest first. Null when it isn't in there. */
     queuePosition: number | null;
     collectionIds: string[];
     /** Its own page arrangement, read by toSections. Null follows the one for every game. */
     sections: string | null;
+    /** The tabs the player turned on or off, as `src/domain/tabs.ts` saves them. */
+    tabs: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */

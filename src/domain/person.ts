@@ -26,6 +26,8 @@ export type PersonDetails = {
 export type Person = PersonDetails & {
   id: string;
   gameId: string;
+  /** Parts the player hid, which the rest leaves out. */
+  hidden: string[];
   /** A picture code, such as photo:<id>@x,y,zoom. */
   portrait: string | null;
   /** Groups they were in before. */

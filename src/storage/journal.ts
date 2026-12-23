@@ -1,31 +1,47 @@
+import { createAchievementRepository, type AchievementRepository } from './achievements';
 import { createBackupRepository, type BackupRepository } from './backup';
 import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
+import { createConnectionRepository, type ConnectionRepository } from './connections';
+import { createMapRepository, type MapRepository } from './maps';
 import { migrate } from './migrations';
+import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
+import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
+import { createReviewRepository, type ReviewRepository } from './reviews';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
+import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
   games: GameRepository;
+  playthroughs: PlaythroughRepository;
   entries: EntryRepository;
   places: PlaceRepository;
   people: PersonRepository;
+  ownTabs: OwnTabRepository;
   sessions: SessionRepository;
   playTime: PlayTimeRepository;
   links: LinkRepository;
   collections: CollectionRepository;
   inbox: InboxRepository;
   photos: PhotoRepository;
+  maps: MapRepository;
+  connections: ConnectionRepository;
+  achievements: AchievementRepository;
+  reviews: ReviewRepository;
+  hidden: HiddenRepository;
+  trash: TrashRepository;
   search: SearchRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
@@ -43,6 +59,8 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = FULL;
       PRAGMA foreign_keys = ON;
+      -- What is deleted for good gets written over, not only unlinked.
+      PRAGMA secure_delete = ON;
     `);
     await migrate(db);
     await cleanUpPhotos(db);
@@ -53,15 +71,23 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
   const entries = createEntryRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
+    playthroughs: createPlaythroughRepository(db, tools),
     entries,
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),
+    ownTabs: createOwnTabRepository(db, tools),
     sessions: createSessionRepository(db, tools),
-    playTime: createPlayTimeRepository(db, tools),
+    playTime: createPlayTimeRepository(db, tools, entries),
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),
     inbox: createInboxRepository(db, tools, entries),
     photos: createPhotoRepository(db, tools),
+    maps: createMapRepository(db, tools),
+    connections: createConnectionRepository(db, tools),
+    achievements: createAchievementRepository(db, tools),
+    reviews: createReviewRepository(db, tools),
+    hidden: createHiddenRepository(db, tools),
+    trash: createTrashRepository(db, tools),
     search: createSearchRepository(db),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),

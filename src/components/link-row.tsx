@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 
 type Props = {
   label: string;
@@ -17,11 +18,13 @@ type Props = {
 
 /** One line that opens another page. */
 export function LinkRow({ label, about, value, depth = 0, picture, onPress }: Props) {
+  const hold = useHold();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[label, about, value].filter(Boolean).join(', ')}
       onPress={onPress}
+      onLongPress={hold}
       style={({ pressed }) => [
         styles.row,
         { paddingLeft: Math.min(depth, 5) * space.lg },
@@ -42,7 +45,13 @@ export function LinkRow({ label, about, value, depth = 0, picture, onPress }: Pr
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  row: {
+    minHeight: 44,
+    paddingVertical: space.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
   words: { flex: 1 },
   pressed: { opacity: 0.6 },
 });

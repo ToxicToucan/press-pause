@@ -3,6 +3,26 @@ import { NewerJournalError } from '@/domain/errors';
 import type { Database, Sql } from './database';
 
 /**
+ * Before format 9 the timer had no sessions around it. One that is on, or was
+ * paused in the last four hours, becomes an open session with its short breaks.
+ */
+export const sittingsFromPlays = `
+  INSERT INTO sittings (id, game_id, playthrough_id, started_at, created_at, updated_at)
+    SELECT 'sitting-' || id, game_id, playthrough_id, started_at, started_at, started_at
+    FROM (
+      SELECT *, max(started_at) FROM plays
+      WHERE session_id IS NULL AND deleted_at IS NULL GROUP BY game_id
+    )
+    WHERE ended_at IS NULL OR julianday('now') - julianday(ended_at) < 4.0 / 24;
+  UPDATE plays SET sitting_id = (SELECT id FROM sittings WHERE sittings.game_id = plays.game_id)
+    WHERE session_id IS NULL AND deleted_at IS NULL AND EXISTS (
+      SELECT 1 FROM sittings WHERE sittings.game_id = plays.game_id AND (
+        plays.ended_at IS NULL OR julianday(plays.ended_at) > julianday(sittings.started_at) - 4.0 / 24
+      )
+    );
+`;
+
+/**
  * Turns place text typed before places existed into places. Also run after
  * restoring a backup that old.
  */
@@ -16,6 +36,21 @@ export const placesFromText = `
     WHERE places.playthrough_id = entries.playthrough_id AND lower(places.name) = lower(trim(entries.place))
   ) WHERE place_id IS NULL AND trim(place) <> '';
 `;
+
+/**
+ * Photos and links used to belong to a game alone. Each goes to the playthrough
+ * the game is on, or stays without one until the game has its first. Also run
+ * after restoring a backup from before that, and when a first playthrough starts.
+ */
+export const photosAndLinksToRuns = ['photos', 'links']
+  .map(
+    (table) => `
+  UPDATE ${table} SET playthrough_id = (
+    SELECT id FROM playthroughs
+    WHERE playthroughs.game_id = ${table}.game_id AND is_current = 1 AND deleted_at IS NULL
+  ) WHERE playthrough_id IS NULL;`,
+  )
+  .join('');
 
 /**
  * Position in this list is the schema version, starting at 1.
@@ -380,6 +415,291 @@ export const migrations: readonly string[] = [
   ALTER TABLE library_entries ADD COLUMN sections TEXT;
   ALTER TABLE editions ADD COLUMN format TEXT;
   ALTER TABLE editions ADD COLUMN store TEXT;
+  `,
+
+  `
+  -- What the player hid, such as a spoiler. src/domain/hidden.ts names the parts.
+  CREATE TABLE hidden_parts (
+    record TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    parts TEXT NOT NULL,
+    label TEXT,
+    -- The playthrough it was unlocked for. In another one it is hidden again.
+    shown_in TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (record, record_id)
+  ) STRICT;
+  CREATE INDEX hidden_parts_by_game ON hidden_parts (game_id);
+
+  -- A smaller copy for lists, made on the phone when one first needs it. Not in backups.
+  ALTER TABLE pictures ADD COLUMN small TEXT;
+
+  -- Places an entry is about besides entries.place_id, and discoveries besides entries.source_id.
+  CREATE TABLE entry_places (
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    place_id TEXT NOT NULL REFERENCES places (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, place_id)
+  ) STRICT;
+  CREATE INDEX entry_places_by_place ON entry_places (place_id);
+  CREATE TABLE entry_discoveries (
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    discovery_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, discovery_id)
+  ) STRICT;
+  CREATE INDEX entry_discoveries_by_discovery ON entry_discoveries (discovery_id);
+
+  -- From Start session until End session, however often the timer stops in between.
+  CREATE TABLE sittings (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    -- What was saved when it ended. Null while it is open, or when there was nothing to save.
+    session_id TEXT REFERENCES sessions (id) ON DELETE RESTRICT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE UNIQUE INDEX one_open_sitting ON sittings (game_id) WHERE ended_at IS NULL;
+  CREATE INDEX sittings_by_session ON sittings (session_id);
+  ALTER TABLE plays ADD COLUMN sitting_id TEXT REFERENCES sittings (id) ON DELETE RESTRICT;
+
+  -- The to-dos picked as goals for it.
+  CREATE TABLE sitting_goals (
+    sitting_id TEXT NOT NULL REFERENCES sittings (id) ON DELETE RESTRICT,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    PRIMARY KEY (sitting_id, entry_id)
+  ) STRICT;
+  CREATE INDEX sitting_goals_by_entry ON sitting_goals (entry_id);
+  ${sittingsFromPlays}
+
+  -- "Where I left off" is now the recap, above the journal. Pages the player put in their own order stay.
+  UPDATE settings SET value = CASE
+      WHEN value LIKE '%-stops%' THEN '-stops,' || replace(value, ',-stops', '')
+      ELSE 'stops,' || replace(value, ',stops', '')
+    END
+    WHERE key = 'gameSections'
+      AND replace(value, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
+  UPDATE library_entries SET sections = CASE
+      WHEN sections LIKE '%-stops%' THEN '-stops,' || replace(sections, ',-stops', '')
+      ELSE 'stops,' || replace(sections, ',stops', '')
+    END
+    WHERE replace(sections, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
+  `,
+
+  `
+  -- Tabs the player turned on or off for one game. Places and characters hidden on a page stay hidden.
+  ALTER TABLE library_entries ADD COLUMN tabs TEXT;
+  UPDATE library_entries SET tabs = CASE
+      WHEN sections NOT LIKE '%-people%' THEN '-place'
+      WHEN sections NOT LIKE '%-places%' THEN '-person'
+      ELSE '-place,-person'
+    END
+    WHERE sections LIKE '%-places%' OR sections LIKE '%-people%';
+  `,
+
+  `
+  -- Tabs the player made, each for one game.
+  CREATE TABLE own_tabs (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    emoji TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    version INTEGER NOT NULL DEFAULT 1
+  ) STRICT;
+  CREATE INDEX own_tabs_by_game ON own_tabs (game_id);
+  ALTER TABLE entries ADD COLUMN tab_id TEXT REFERENCES own_tabs (id) ON DELETE RESTRICT;
+  CREATE INDEX entries_by_tab ON entries (tab_id);
+  `,
+
+  `
+  -- What a discovery needs, what is known about it, and how it turned out.
+  ALTER TABLE entries ADD COLUMN stage TEXT;
+  ALTER TABLE entries ADD COLUMN needs TEXT;
+  -- A list of facts, clues and theories, in the order they were written.
+  ALTER TABLE entries ADD COLUMN clues TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE entries ADD COLUMN solution TEXT;
+  `,
+
+  `
+  -- The two colors that stand for a photo, worked out from it when a page asks.
+  ALTER TABLE pictures ADD COLUMN colors TEXT;
+  -- Whether one game's page follows the theme or its cover. NULL follows the setting.
+  ALTER TABLE library_entries ADD COLUMN page_colors TEXT;
+  `,
+
+  `
+  -- One page of free writing for each game, apart from everything in the journal.
+  ALTER TABLE library_entries ADD COLUMN notes TEXT;
+  -- Both are looked up by game for every game in the library.
+  CREATE INDEX sessions_by_game ON sessions (game_id);
+  CREATE INDEX entries_by_game ON entries (game_id, created_at DESC);
+  `,
+
+  `
+  -- A picture of a map, such as a screenshot. Each floor is a map of its own.
+  CREATE TABLE maps (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    -- Not a foreign key, for the same reason as in photos.
+    picture_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX maps_by_playthrough ON maps (playthrough_id);
+  -- x and y run from 0 to 1 across the whole picture, so they fit every size of it.
+  CREATE TABLE pins (
+    id TEXT PRIMARY KEY NOT NULL,
+    map_id TEXT NOT NULL REFERENCES maps (id) ON DELETE RESTRICT,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    x REAL NOT NULL CHECK (x BETWEEN 0 AND 1),
+    y REAL NOT NULL CHECK (y BETWEEN 0 AND 1),
+    place_id TEXT REFERENCES places (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    person_id TEXT REFERENCES people (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    CHECK ((place_id IS NOT NULL) + (entry_id IS NOT NULL) + (person_id IS NOT NULL) = 1)
+  ) STRICT;
+  CREATE INDEX pins_by_map ON pins (map_id);
+  CREATE INDEX pins_by_place ON pins (place_id);
+  CREATE INDEX pins_by_entry ON pins (entry_id);
+  CREATE INDEX pins_by_person ON pins (person_id);
+  `,
+
+  `
+  -- Achievements the player made up. They never stand for one from a game or a store.
+  CREATE TABLE achievements (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    icon TEXT NOT NULL,
+    notes TEXT,
+    -- A day such as 2026-12-24, the way the player would say it. NULL until it is earned.
+    earned_on TEXT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX achievements_by_playthrough ON achievements (playthrough_id);
+  CREATE INDEX achievements_by_entry ON achievements (entry_id);
+  `,
+
+  `
+  -- What kind of playthrough it is and what the player calls it. Null is the first one.
+  ALTER TABLE playthroughs ADD COLUMN kind TEXT;
+  ALTER TABLE playthroughs ADD COLUMN name TEXT;
+  -- Where it stands, kept here while another one is current. library_entries has it for the current one.
+  ALTER TABLE playthroughs ADD COLUMN play_state TEXT;
+  ALTER TABLE playthroughs ADD COLUMN story INTEGER CHECK (story BETWEEN 0 AND 1000);
+  ALTER TABLE playthroughs ADD COLUMN overall INTEGER CHECK (overall BETWEEN 0 AND 1000);
+  ALTER TABLE playthroughs ADD COLUMN stars INTEGER CHECK (stars BETWEEN 1 AND 10);
+  ALTER TABLE playthroughs ADD COLUMN review TEXT;
+  ALTER TABLE playthroughs ADD COLUMN finished_on TEXT;
+  ALTER TABLE playthroughs ADD COLUMN wants_replay INTEGER NOT NULL DEFAULT 0 CHECK (wants_replay IN (0, 1));
+  ALTER TABLE playthroughs ADD COLUMN extra_minutes INTEGER NOT NULL DEFAULT 0;
+
+  ALTER TABLE photos ADD COLUMN playthrough_id TEXT REFERENCES playthroughs (id) ON DELETE RESTRICT;
+  ALTER TABLE links ADD COLUMN playthrough_id TEXT REFERENCES playthroughs (id) ON DELETE RESTRICT;
+  ${photosAndLinksToRuns}
+  `,
+
+  `
+  -- What the player thought of a game at different times, next to library_entries.review.
+  CREATE TABLE reviews (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    -- A day such as 2026-12-24, as the player's calendar had it.
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX reviews_by_playthrough ON reviews (playthrough_id);
+  -- Stars for parts such as Music, as a list. Null means none.
+  ALTER TABLE library_entries ADD COLUMN part_stars TEXT;
+  ALTER TABLE playthroughs ADD COLUMN part_stars TEXT;
+  `,
+
+  `
+  -- What two characters or groups are to each other. Where their cards are is kept apart from it.
+  CREATE TABLE connections (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    from_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    to_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    kind TEXT NOT NULL,
+    label TEXT,
+    points INTEGER NOT NULL DEFAULT 0 CHECK (points IN (0, 1)),
+    certainty TEXT NOT NULL,
+    is_over INTEGER NOT NULL DEFAULT 0 CHECK (is_over IN (0, 1)),
+    color TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    CHECK (from_id <> to_id),
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX connections_by_playthrough ON connections (playthrough_id);
+  CREATE INDEX connections_by_from ON connections (from_id);
+  CREATE INDEX connections_by_to ON connections (to_id);
+  CREATE TABLE connection_entries (
+    connection_id TEXT NOT NULL REFERENCES connections (id) ON DELETE RESTRICT,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    PRIMARY KEY (connection_id, entry_id)
+  ) STRICT;
+  CREATE INDEX connection_entries_by_entry ON connection_entries (entry_id);
+  -- What was in the middle of the screen. No zoom means it was never moved.
+  CREATE TABLE boards (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    x REAL NOT NULL DEFAULT 0,
+    y REAL NOT NULL DEFAULT 0,
+    zoom REAL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX boards_by_playthrough ON boards (playthrough_id);
+  CREATE TABLE board_cards (
+    board_id TEXT NOT NULL REFERENCES boards (id) ON DELETE RESTRICT,
+    person_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    PRIMARY KEY (board_id, person_id)
+  ) STRICT;
+  CREATE INDEX board_cards_by_person ON board_cards (person_id);
   `,
 ];
 

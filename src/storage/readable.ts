@@ -1,0 +1,178 @@
+import { describeClue, stages, whatItNeeds } from '@/domain/clues';
+import { describeConnection } from '@/domain/connection';
+import { describeCount } from '@/domain/counter';
+import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
+import { playStates, type Game } from '@/domain/game';
+import { addressOf, nameOfLink } from '@/domain/link';
+import { placeChain, placePath, placeTree } from '@/domain/place';
+import { runTitle } from '@/domain/playthrough';
+import { thoughtKinds } from '@/domain/review';
+import { describePlayTime } from '@/domain/session';
+
+import type { Journal } from './journal';
+
+const line = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
+const day = (instant: string) => {
+  const date = new Date(instant);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+};
+
+/**
+ * One game as text to read or share. It only asks for what a screen may show, and
+ * leaves out anything whose name is hidden, so it doesn't say that it exists.
+ */
+async function readableGame(journal: Journal, game: Game): Promise<string> {
+  const { id } = game;
+  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs, thoughts, connections] =
+    await Promise.all([
+      journal.entries.list(id),
+      journal.sessions.list(id),
+      journal.places.list(id),
+      journal.people.list(id),
+      journal.links.list(id),
+      journal.ownTabs.list(id),
+      journal.games.findNotes(id),
+      journal.achievements.list(id),
+      journal.playthroughs.list(id),
+      journal.reviews.list(id),
+      journal.connections.list(id),
+    ]);
+  const placeOf = (placeId: string | null) =>
+    placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
+      ? null
+      : placePath(placeId, places);
+  const known = people.filter(({ hidden }) => !hidden.includes('name'));
+
+  const parts: string[] = [`# ${line(game.title)}`];
+  const add = (heading: string, lines: string[]) => {
+    if (lines.length > 0) parts.push(`## ${heading}\n\n${lines.join('\n')}`);
+  };
+  const facts = [
+    playStates[game.playState],
+    game.platform,
+    !game.hidesProgress && game.overall !== null && `${game.overall}% done`,
+    game.stars !== null && `${game.stars} of 5 stars`,
+    game.playMinutes > 0 && `${describePlayTime(game.playMinutes)} played`,
+  ].filter(Boolean);
+  parts.push(facts.join(' · '));
+  const current = runs.find(({ isCurrent }) => isCurrent);
+  if (current && runs.length > 1) {
+    parts.push(`Playthrough: ${line(runTitle(current, runs))}. Others aren't in this text.`);
+  }
+  if (game.partStars.length > 0) {
+    parts.push(game.partStars.map(({ name, stars }) => `${line(name)}: ${stars} of 5 stars`).join(' · '));
+  }
+  if (game.review) parts.push(game.review);
+  add(
+    'What I thought',
+    thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${line(text)}`),
+  );
+  if (page.trim()) parts.push(`## Notes page\n\n${page.trim()}`);
+
+  const written = (entry: Entry) => {
+    const about = [
+      ownTabs.find((tab) => tab.id === entry.tabId)?.name,
+      entry.discoveryType && discoveryTypes[entry.discoveryType],
+      entry.stage && !entry.doneAt && stages[entry.stage],
+      entry.counter.count !== null && describeCount(entry.counter),
+      ...known.filter((person) => entry.personIds.includes(person.id)).map(({ name }) => name),
+      ...placeIdsOf(entry).map(placeOf),
+      day(entry.createdAt),
+    ].filter(Boolean);
+    // An item with a hidden name isn't mentioned at all.
+    const needs = whatItNeeds(
+      entry,
+      entries.filter(({ hidden }) => !hidden.includes('text')),
+    );
+    const box = entry.kind === 'note' ? '' : entry.doneAt ? '[x] ' : '[ ] ';
+    return [
+      `- ${box}${line(entry.text)} (${about.join(', ')})`,
+      ...(entry.details ? [`  ${line(entry.details)}`] : []),
+      ...(needs ? [`  Needs: ${line(needs)}`] : []),
+      ...entry.clues.map((clue) => `  ${line(describeClue(clue))}`),
+      ...(entry.solution ? [`  It turned out: ${line(entry.solution)}`] : []),
+      ...entry.steps
+        .filter((step) => !entries.some((other) => other.id === step.id && other.hidden.includes('text')))
+        .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${line(step.text)}`),
+    ].join('\n');
+  };
+  const open = sortEntries(entries.filter(({ hidden }) => !hidden.includes('text')));
+  add('To do', open.todos.map(written));
+  add('Discoveries', open.discoveries.map(written));
+  add('Codes, items and powers', open.facts.map(written));
+  add('Notes', open.notes.map(written));
+  add('Finished', open.finished.map(written));
+
+  add(
+    'My own achievements',
+    achievements
+      .filter(({ hidden }) => !hidden.includes('title'))
+      .map(({ title, notes, earnedOn }) =>
+        [
+          `- [${earnedOn ? 'x' : ' '}] ${line(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
+          ...(notes ? [`  ${line(notes)}`] : []),
+        ].join('\n'),
+      ),
+  );
+
+  add(
+    'Where I left off',
+    sessions.flatMap(({ playedAt, place, doing, nextStep, accomplished, notes }) => {
+      const words = [place, doing, nextStep && `Next: ${nextStep}`, accomplished, notes]
+        .filter((text): text is string => Boolean(text))
+        .map(line);
+      return words.length > 0 ? [`- ${day(playedAt)}: ${words.join('. ')}`] : [];
+    }),
+  );
+  add(
+    'Characters',
+    known.map((person) => {
+      const about = [
+        ...[person.officialName, ...person.aliases].filter(Boolean),
+        person.status,
+        person.affiliation,
+        placeOf(person.placeId),
+        person.description,
+        person.notes,
+      ].filter((text): text is string => Boolean(text));
+      return `- **${line(person.name)}**${about.length > 0 ? `: ${about.map(line).join('. ')}` : ''}`;
+    }),
+  );
+  const nameOf = (personId: string) => known.find((person) => person.id === personId)?.name;
+  add(
+    'Connections',
+    connections.flatMap((connection) => {
+      const [from, to] = [nameOf(connection.fromId), nameOf(connection.toId)];
+      if (!from || !to || connection.hidden.includes('label')) return [];
+      const notes = connection.notes ? `. ${line(connection.notes)}` : '';
+      return [
+        `- ${line(from)} ${connection.points ? '→' : '–'} ${line(to)}: ${describeConnection(connection)}${notes}`,
+      ];
+    }),
+  );
+  add(
+    'Places',
+    placeTree(places)
+      .filter(({ place }) => placeOf(place.id))
+      .map(({ place }) => `- ${placeOf(place.id)}${place.notes ? `: ${line(place.notes)}` : ''}`),
+  );
+  add(
+    'Links',
+    links
+      .filter(({ hidden }) => hidden.length === 0)
+      .map((link) => `- [${nameOfLink(link)}](${addressOf(link)})`),
+  );
+  return parts.filter(Boolean).join('\n\n');
+}
+
+/** Every game, or one. Photos are left out, because this is only text. */
+export async function readableCopy(journal: Journal, gameId?: string): Promise<string> {
+  const games = (await journal.games.list())
+    .filter(({ id }) => !gameId || id === gameId)
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const texts: string[] = [];
+  for (const game of games) texts.push(await readableGame(journal, game));
+  return `${texts.join('\n\n---\n\n')}\n`;
+}

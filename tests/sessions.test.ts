@@ -1,5 +1,6 @@
+import { narrate } from '@/domain/narration';
 import { buildRecap } from '@/domain/recap';
-import { describePlayTime, parsePlayTime, type SessionDetails } from '@/domain/session';
+import { nothingNew, describePlayTime, parsePlayTime, type SessionDetails } from '@/domain/session';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -100,6 +101,41 @@ it('walks through the first build demo', async () => {
   expect(await recap()).toEqual({ stopped: ['The Falls'], next: ['Go behind the water'] });
   await journal.entries.setDone(door.id, false);
   expect((await recap()).here).toEqual(['Weird door near waterfall']);
+  await journal.close();
+});
+
+it('keeps the last real note in the recap after a session with nothing to say', async () => {
+  const { journal, gameId } = await withGame();
+  const text = { place: null, doing: null, nextStep: null, accomplished: null, notes: null, minutes: 20 };
+  const add = (id: string, day: number, part: object) =>
+    journal.sessions.add({ ...text, ...part, id, gameId, playedAt: `2026-12-0${day}T12:00:00.000Z` });
+  await add('quiet-1', 1, { notes: nothingNew });
+  expect(buildRecap(await journal.sessions.list(gameId), [])).toMatchObject({
+    session: null,
+    latest: { id: 'quiet-1' },
+    sections: [{ id: 'lately' }],
+  });
+
+  await add('real', 2, { place: 'The Falls', nextStep: 'Go behind the water' });
+  await add('quiet-2', 3, { notes: nothingNew });
+  await add('time-only', 4, {});
+  const sessions = await journal.sessions.list(gameId);
+  const { session, latest, sections } = buildRecap(sessions, []);
+  expect([session?.id, latest?.id]).toEqual(['real', 'quiet-2']);
+  expect(sections.map(({ lines }) => lines[0].text)).toEqual([
+    nothingNew,
+    'The Falls',
+    'Go behind the water',
+  ]);
+  expect(narrate('quick', sessions, []).map((line) => line.text)).toEqual([
+    'Last time: Played a bit, nothing noteworthy.',
+    'You stopped in The Falls.',
+    'Next: Go behind the water.',
+  ]);
+
+  await add('only-notes', 5, { notes: 'Found a door' });
+  const next = await journal.sessions.list(gameId);
+  expect(narrate('quick', next, []).map((line) => line.text)).toEqual(['What happened: Found a door.']);
   await journal.close();
 });
 

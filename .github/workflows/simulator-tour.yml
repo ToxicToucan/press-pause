@@ -1,0 +1,99 @@
+name: Simulator tour
+
+# Taps through the app on an iPhone Duo simulator and checks what it saved.
+# Run it by hand, or add the "simulator-tour" label to a pull request.
+# The "voice-tour" label only tries the downloaded voices, on an iPhone 17.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Names of checks from tour.py, with commas between. Empty runs them all.
+        default: ''
+      device:
+        description: Name of the simulator. Empty is iPhone Duo.
+        default: ''
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  # The label is in the name, so adding another one never stops a tour.
+  group: simulator-tour-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  tour:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'simulator-tour' || github.event.label.name == 'voice-tour'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      # The same app is not built twice, so fixing the tour itself is quick.
+      - id: built
+        uses: actions/cache/restore@v5
+        with:
+          path: simulator-app
+          key: simulator-app-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', 'patches/**', 'plugins/**', 'pods/**') }}
+      - name: Build for the simulator
+        if: steps.built.outputs.cache-hit != 'true'
+        env:
+          NODE_ENV: production
+        run: |
+          set -o pipefail
+          CI=1 npx expo prebuild --platform ios
+          cd ios
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
+          mkdir -p ../simulator-app
+          cp -R build/Build/Products/Release-iphonesimulator/*.app ../simulator-app/
+      # Kept now, because the usual way keeps nothing when a check fails.
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: simulator-app
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: Install idb
+        run: |
+          curl -fsSL --retry 3 -o idb.tar.gz https://github.com/facebook/idb/releases/download/v1.7.8/idb-companion.macos-arm64.tar.gz
+          echo '44369a2df0b62e3a1764de61bd09280999c7e9b27ea8f20bff1ea3a9db0302a2  idb.tar.gz' | shasum -a 256 -c -
+          mkdir -p "$RUNNER_TEMP/idb" && tar -xzf idb.tar.gz -C "$RUNNER_TEMP/idb"
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install --quiet fb-idb==1.7.7
+          dirname "$(find "$RUNNER_TEMP/idb" -name idb_companion -type f | head -1)" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Write the made-up journal
+        run: TOUR_JOURNAL="$RUNNER_TEMP/journal.db" npx jest --testMatch '<rootDir>/scripts/tour-journal.ts'
+      - name: Tap through the app
+        env:
+          TOUR_ONLY: ${{ inputs.only || (github.event.label.name == 'voice-tour' && 'Home,Better voices,Listen') || '' }}
+          TOUR_DEVICE: ${{ github.event.label.name == 'voice-tour' && 'iPhone 17' || inputs.device }}
+        run: python3 -u scripts/tour.py simulator-app/*.app "$RUNNER_TEMP/journal.db"
+      # So the screens can be checked from the log, without downloading the artifact.
+      - name: Print small copies of the screens
+        if: always()
+        run: |
+          for file in simulator-screens/*.png; do
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$file" --out small.jpg >/dev/null
+            echo "screen-start $(basename "$file" .png)"
+            base64 -i small.jpg | fold -w 1000
+            echo "screen-end"
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: simulator-tour
+          path: simulator-screens
+          retention-days: 14

@@ -1,35 +1,54 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { buzz } from '@/state/feel';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { Pop, useEarly } from './feel';
 
 export function CheckBox({ checked }: { checked: boolean }) {
   const styles = useStyles(makeStyles);
-  return <View style={styles.box}>{checked && <View style={styles.mark} />}</View>;
+  return (
+    <Pop value={checked}>
+      <View style={styles.box}>{checked && <View style={styles.mark} />}</View>
+    </Pop>
+  );
 }
 
 /** A line in a list where any number can be picked. */
 export function CheckRow({
   label,
-  checked,
+  about,
+  isLast,
   onPress,
+  ...saved
 }: {
   label: string;
+  about?: string;
   checked: boolean;
+  /** Ticking it finishes the whole list, which feels like more. */
+  isLast?: boolean;
   onPress: () => void;
 }) {
+  const [checked, tick] = useEarly(saved.checked);
   const styles = useStyles(makeStyles);
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityLabel={label}
+      accessibilityLabel={about ? `${label}, ${about}` : label}
       accessibilityState={{ checked }}
       aria-checked={checked}
-      onPress={onPress}
+      onPress={() => {
+        if (!checked) buzz(isLast ? 'done' : 'tick');
+        tick();
+        onPress();
+      }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <CheckBox checked={checked} />
-      <AppText style={styles.label}>{label}</AppText>
+      <View style={styles.label}>
+        <AppText>{label}</AppText>
+        {about && <AppText variant="small">{about}</AppText>}
+      </View>
     </Pressable>
   );
 }

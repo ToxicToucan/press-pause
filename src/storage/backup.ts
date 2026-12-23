@@ -1,11 +1,13 @@
 import { NewerJournalError, ValidationError } from '@/domain/errors';
 
 import type { Database, Sql, SqlValue } from './database';
-import { latestSchemaVersion, placesFromText } from './migrations';
+import type { RecordTools } from './games';
+import { latestSchemaVersion, photosAndLinksToRuns, placesFromText, sittingsFromPlays } from './migrations';
 
 /** Never the app's name, which can still change. */
 const formatName = 'game-journal-backup';
-const formatVersion = 1;
+/** Version 2 adds the hashes. */
+const formatVersion = 2;
 
 /** Parents before children, so links are valid as rows go in. Drafts stay on the phone. */
 const tables = [
@@ -19,18 +21,34 @@ const tables = [
   'places',
   'people',
   'memberships',
+  'own_tabs',
   'entries',
   'entry_people',
+  'entry_places',
+  'entry_discoveries',
   'reminders',
+  'connections',
+  'connection_entries',
+  'boards',
+  'board_cards',
   'thoughts',
   'photos',
+  'maps',
+  'pins',
+  'achievements',
+  'reviews',
   'sessions',
+  'sittings',
+  'sitting_goals',
   'plays',
   'links',
+  'hidden_parts',
   'settings',
 ] as const;
 type Table = (typeof tables)[number];
 type Row = Record<string, SqlValue>;
+
+type BackupTools = Pick<RecordTools, 'now' | 'digest'>;
 
 export type Backup = {
   format: typeof formatName;
@@ -39,6 +57,8 @@ export type Backup = {
   schema: number;
   createdAt: string;
   counts: Record<string, number>;
+  /** A SHA-256 of each table as it is written here. Missing in version 1. */
+  hashes?: Record<string, string>;
   tables: Record<Table, Row[]>;
 };
 
@@ -65,13 +85,13 @@ export function parseBackup(text: string): Backup {
     throw damaged();
   }
   if (!isRecord(file) || file.format !== formatName) throw damaged();
-  const { formatVersion: version, schema, createdAt, counts, tables: found } = file;
+  const { formatVersion: version, schema, createdAt, counts, hashes, tables: found } = file;
   if (typeof version !== 'number' || typeof schema !== 'number') throw damaged();
   if (version > formatVersion || schema > latestSchemaVersion) {
     throw new NewerJournalError('This backup was made by a newer version of the app. Update the app first.');
   }
   if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) throw damaged();
-  if (!isRecord(counts) || !isRecord(found)) throw damaged();
+  if (!isRecord(counts) || !isRecord(found) || (version >= 2 && !isRecord(hashes))) throw damaged();
 
   const checked = {} as Record<Table, Row[]>;
   for (const table of tables) {
@@ -86,8 +106,22 @@ export function parseBackup(text: string): Backup {
     schema,
     createdAt,
     counts: counts as Backup['counts'],
+    ...(isRecord(hashes) && { hashes: hashes as Backup['hashes'] }),
     tables: checked,
   };
+}
+
+/** Finds a change anywhere in the file, down to one letter or one dot of a photo. */
+async function openBackup(text: string, digest: RecordTools['digest']): Promise<Backup> {
+  const backup = parseBackup(text);
+  if (backup.formatVersion < 2) return backup;
+  for (const table of tables) {
+    const saved = backup.hashes?.[table];
+    // An older backup has no hash for a table that came later.
+    if (saved === undefined && backup.tables[table].length === 0) continue;
+    if (saved !== (await digest(JSON.stringify(backup.tables[table])))) throw damaged();
+  }
+  return backup;
 }
 
 const visible = (rows: Row[]) =>
@@ -100,15 +134,86 @@ export const summarize = ({ createdAt, tables: rows }: Backup): BackupSummary =>
   sessions: visible(rows.sessions).length,
 });
 
+const compared = {
+  games: ['game', 'games'],
+  entries: ['note or to-do', 'notes and to-dos'],
+  sessions: ['stopping point', 'stopping points'],
+  people: ['character', 'characters'],
+  places: ['place', 'places'],
+  connections: ['connection', 'connections'],
+  photos: ['photo', 'photos'],
+  maps: ['map', 'maps'],
+  achievements: ['achievement', 'achievements'],
+  reviews: ['set of thoughts', 'sets of thoughts'],
+  links: ['link', 'links'],
+} as const;
+
+/** What restoring would do to the journal as it is now, in words such as "2 games, 1 photo". */
+export type BackupPreview = BackupSummary & {
+  photos: number;
+  /** In the journal now and not in the backup, so these would go. */
+  goes: string | null;
+  /** The games among those. */
+  gamesThatGo: string[];
+  /** In the backup and not in the journal. */
+  comesBack: string | null;
+  /** Changed since the backup, so these would get their older version back. */
+  getsOlder: string | null;
+};
+
+async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
+  const [goes, comesBack, getsOlder]: string[][] = [[], [], []];
+  let gamesThatGo: string[] = [];
+  for (const table of Object.keys(compared) as (keyof typeof compared)[]) {
+    const now = await sql.all<Row>(
+      `SELECT id, updated_at${table === 'games' ? ', title' : ''} FROM ${table} WHERE deleted_at IS NULL`,
+    );
+    const then = new Map(visible(backup.tables[table]).map((row) => [row.id, row]));
+    const ids = new Set(now.map(({ id }) => id));
+    const count = (list: string[], number: number) => {
+      if (number > 0) list.push(`${number} ${compared[table][number === 1 ? 0 : 1]}`);
+    };
+    const missing = now.filter(({ id }) => !then.has(id));
+    if (table === 'games') gamesThatGo = missing.map(({ title }) => String(title));
+    count(goes, missing.length);
+    count(comesBack, [...then.keys()].filter((id) => !ids.has(id)).length);
+    count(
+      getsOlder,
+      now.filter(({ id, updated_at: at }) => String(at) > String(then.get(id)?.updated_at ?? at)).length,
+    );
+  }
+  const words = (list: string[]) => list.join(', ') || null;
+  return {
+    ...summarize(backup),
+    photos: visible(backup.tables.photos).length,
+    goes: words(goes),
+    gamesThatGo,
+    comesBack: words(comesBack),
+    getsOlder: words(getsOlder),
+  };
+}
+
 /** Everything as of one moment. Includes deleted records, which can still be brought back. */
-async function readAll(sql: Sql, createdAt: string): Promise<Backup> {
+async function readAll(sql: Sql, { now, digest }: BackupTools): Promise<Backup> {
   const rows = {} as Record<Table, Row[]>;
   const counts: Record<string, number> = {};
+  const hashes: Record<string, string> = {};
+  const createdAt = now().toISOString();
   for (const table of tables) {
-    rows[table] = await sql.all<Row>(`SELECT * FROM ${table} ORDER BY rowid`);
+    const columns = table === 'pictures' ? 'id, data, width, height, created_at' : '*';
+    rows[table] = await sql.all<Row>(`SELECT ${columns} FROM ${table} ORDER BY rowid`);
     counts[table] = rows[table].length;
+    hashes[table] = await digest(JSON.stringify(rows[table]));
   }
-  return { format: formatName, formatVersion, schema: latestSchemaVersion, createdAt, counts, tables: rows };
+  return {
+    format: formatName,
+    formatVersion,
+    schema: latestSchemaVersion,
+    createdAt,
+    counts,
+    hashes,
+    tables: rows,
+  };
 }
 
 async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
@@ -136,26 +241,37 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   }
   // Before format 7 a place was only text.
   if (backup.schema < 7) await sql.exec(placesFromText);
+  if (backup.schema < 9) await sql.exec(sittingsFromPlays);
+  // Before format 17 these had no playthrough. Later ones already say.
+  await sql.exec(photosAndLinksToRuns);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
 }
 
-export function createBackupRepository(db: Database, { now }: { now: () => Date }) {
+export function createBackupRepository(db: Database, tools: BackupTools) {
   return {
     /** The whole journal as text, ready to save as a file. */
     create: (): Promise<string> =>
-      db.quietTransaction(async (sql) => JSON.stringify(await readAll(sql, now().toISOString()))),
+      db.quietTransaction(async (sql) => JSON.stringify(await readAll(sql, tools))),
+
+    /** Checks the whole file and says what restoring it would change. Changes nothing. */
+    preview: async (text: string): Promise<BackupPreview> => {
+      const backup = await openBackup(text, tools.digest);
+      return db.read((sql) => compare(sql, backup));
+    },
 
     /**
      * Replaces the journal with a backup, completely or not at all. Returns the
-     * journal it replaced, so that can be undone.
+     * journal it replaced, so that can be undone. `keep` puts that somewhere safe
+     * first, and nothing is replaced if it can't.
      */
-    async restore(text: string): Promise<string> {
-      const backup = parseBackup(text);
+    async restore(text: string, keep?: (before: string) => Promise<void>): Promise<string> {
+      const backup = await openBackup(text, tools.digest);
       try {
         return await db.transaction(async (sql) => {
-          const before = await readAll(sql, now().toISOString());
+          const before = JSON.stringify(await readAll(sql, tools));
+          await keep?.(before);
           await replaceAll(sql, backup);
-          return JSON.stringify(before);
+          return before;
         });
       } catch (error) {
         // SQLite refuses values the journal could never hold.

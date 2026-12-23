@@ -5,55 +5,97 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 
 import { ValidationError } from '@/domain/errors';
-import { cropOf, photoIdOf, type Crop, type Photo, type Size } from '@/domain/picture';
+import {
+  cropOf,
+  fittingOf,
+  photoIdOf,
+  type Crop,
+  type Fitting,
+  type Photo,
+  type Size,
+} from '@/domain/picture';
+
+import type { Journal } from '@/storage/journal';
 
 import { useJournal } from './journal-provider';
 
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */
 const longestSide = 1200;
 
-export type ShownPhoto = Omit<Photo, 'data'> & { uri: string; crop: Crop };
+/** A map is looked at up close, so it keeps small letters readable. */
+export const mapSide = 2400;
 
-type Loaded = Omit<ShownPhoto, 'crop'>;
+export type ShownPhoto = Omit<Photo, 'data'> & { uri: string; crop: Crop; fitting: Fitting };
+
+type Loaded = Omit<ShownPhoto, 'crop' | 'fitting'>;
+
+/** For lists. Sharp on a cover, and about a tenth of the letters. */
+const smallSide = 480;
+
+type PhotoSize = 'full' | 'small';
 
 /** A saved photo never changes, so it is read once. The oldest go when there are many. */
-const kept = new Map<string, Loaded>();
-const mostKept = 60;
+const kept = { full: new Map<string, Loaded>(), small: new Map<string, Loaded>() };
+const mostKept = { full: 12, small: 200 };
+
+const toLoaded = ({ data, width, height }: Photo): Loaded => ({
+  uri: `data:image/jpeg;base64,${data}`,
+  width,
+  height,
+});
+
+/** Smaller copies are made one at a time, so a long shelf of new photos stays smooth. */
+let making: Promise<unknown> = Promise.resolve();
+
+async function loadSmall({ photos }: Journal, id: string): Promise<Loaded | null> {
+  const found = await photos.findSmall(id);
+  if (!found) return null;
+  if (found.isSmall || Math.max(found.width, found.height) <= smallSide) return toLoaded(found);
+  const made = making.then(async () => {
+    const { data } = await shrink({ ...toLoaded(found) }, smallSide);
+    await photos.saveSmall(id, data);
+    // The size stays that of the photo, because only its shape is used.
+    return toLoaded({ ...found, data });
+  });
+  making = made.catch(() => undefined);
+  // The photo itself is a fine stand-in when that fails.
+  return made.catch(() => toLoaded(found));
+}
+
+async function load(journal: Journal, id: string, size: PhotoSize): Promise<Loaded | null> {
+  if (size === 'small') return loadSmall(journal, id);
+  const found = await journal.games.findPhoto(id);
+  return found && toLoaded(found);
+}
 
 /** The photo in a picture code. `undefined` while loading, null when there is none. */
-export function usePhoto(code: string | null): ShownPhoto | null | undefined {
-  const { games } = useJournal();
+export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPhoto | null | undefined {
+  const journal = useJournal();
   const id = photoIdOf(code);
   const [loaded, setLoaded] = useState<{ id: string; photo: Loaded | null }>();
   useEffect(() => {
-    if (!id || kept.has(id)) return;
+    if (!id || kept[size].has(id)) return;
     let stopped = false;
-    games
-      .findPhoto(id)
+    load(journal, id, size)
       .catch(() => null)
-      .then((found) => {
-        const photo = found && {
-          uri: `data:image/jpeg;base64,${found.data}`,
-          width: found.width,
-          height: found.height,
-        };
+      .then((photo) => {
         if (photo) {
-          if (kept.size >= mostKept) kept.delete([...kept.keys()][0]);
-          kept.set(id, photo);
+          if (kept[size].size >= mostKept[size]) kept[size].delete([...kept[size].keys()][0]);
+          kept[size].set(id, photo);
         }
         if (!stopped) setLoaded({ id, photo });
       });
     return () => {
       stopped = true;
     };
-  }, [games, id]);
+  }, [journal, id, size]);
   if (!id) return null;
-  const photo = kept.get(id) ?? (loaded?.id === id ? loaded.photo : undefined);
-  return photo && { ...photo, crop: cropOf(code) };
+  const photo = kept[size].get(id) ?? (loaded?.id === id ? loaded.photo : undefined);
+  return photo && { ...photo, crop: cropOf(code), fitting: fittingOf(code) };
 }
 
 /** Opens the photo library or the camera. Null when the player backs out. Returns a small JPEG. */
-export async function pickPhoto(from: 'library' | 'camera'): Promise<Photo | null> {
+export async function pickPhoto(from: 'library' | 'camera', longest?: number): Promise<Photo | null> {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
     throw new ValidationError('The camera is off for this app. You can turn it on in the Settings app.');
   }
@@ -63,7 +105,7 @@ export async function pickPhoto(from: 'library' | 'camera'): Promise<Photo | nul
   });
   if (picked.canceled) return null;
 
-  return shrink(picked.assets[0]);
+  return shrink(picked.assets[0], longest);
 }
 
 /**
@@ -75,27 +117,29 @@ export async function searchForPicture(words: string): Promise<void> {
 }
 
 /** The picture the player copied. */
-export async function pastePhoto(): Promise<Photo> {
+export async function pastePhoto(longest?: number): Promise<Photo> {
   const copied = await getImageAsync({ format: 'jpeg', jpegQuality: 0.95 });
   if (!copied) {
     throw new ValidationError(
       'There is no picture to paste. Hold a picture on a web page and tap Copy first.',
     );
   }
-  return shrink({ uri: copied.data, ...copied.size });
+  return shrink({ uri: copied.data, ...copied.size }, longest);
 }
 
 /** A cover from the lookup, saved so that it shows without a connection. */
 export const downloadPhoto = (address: string): Promise<Photo> =>
   shrink({ uri: address, width: 0, height: 0 });
 
-async function shrink({ uri, width, height }: Size & { uri: string }): Promise<Photo> {
+/** A size of 0 means nobody knows it yet, as for a picture from the web. */
+async function shrink({ uri, width, height }: Size & { uri: string }, longest = longestSide): Promise<Photo> {
+  const fit = (size: Size) => (size.width > size.height ? { width: longest } : { height: longest });
+  const isBig = (size: Size) => Math.max(size.width, size.height) > longest;
   const context = ImageManipulator.manipulate(uri);
-  if (Math.max(width, height) > longestSide) {
-    context.resize(width > height ? { width: longestSide } : { height: longestSide });
-  }
+  if (isBig({ width, height })) context.resize(fit({ width, height }));
+  let image = await context.renderAsync();
+  if (isBig(image)) image = await ImageManipulator.manipulate(image).resize(fit(image)).renderAsync();
   // Saving it again also leaves out where and when it was taken.
-  const image = await context.renderAsync();
   const { base64 } = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!base64) throw new Error('The photo came back empty.');
   return { data: base64, width: image.width, height: image.height };

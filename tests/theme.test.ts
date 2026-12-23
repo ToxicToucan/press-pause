@@ -1,9 +1,10 @@
 import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/cover-art';
 import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
-import { resolveTheme, themes, toThemeChoice } from '@/theme';
-import { layoutFor, type Layout } from '@/theme/layout';
+import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
+import { besideFor, layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
+import { toneFor } from '@/theme/tone';
 
 describe('pictures', () => {
   const owner = (id: string, cover: string | null = null) => ({ id, genre: null, cover });
@@ -55,6 +56,17 @@ describe('layout', () => {
   ])('%s', (_, width, height, insets, clockStrip, expected) => {
     expect(layoutFor({ width, height }, insets, clockStrip)).toMatchObject(expected);
   });
+
+  it('puts the library beside a game only where both fit, across from the clock', () => {
+    expect(besideFor({ width: 951, height: 669 }, strip, 'right')).toEqual({ side: 'left', width: 240 });
+    expect(besideFor({ width: 951, height: 669 }, { left: 84, right: 0 }, 'left')).toEqual({
+      side: 'right',
+      width: 240,
+    });
+    expect(besideFor({ width: 669, height: 951 }, none, null)).toBeNull();
+    expect(besideFor({ width: 466, height: 678 }, strip, 'right')).toBeNull();
+    expect(besideFor({ width: 956, height: 440 }, notches, null)).toBeNull();
+  });
 });
 
 describe('library covers', () => {
@@ -62,10 +74,10 @@ describe('library covers', () => {
   const closed = { width: 342, height: 540, columns: 2 };
   const sideways = { width: 827, height: 530, columns: 4 };
   const shelf = (room: typeof closed, count: number, fontScale = 1) =>
-    shelfFor({ ...room, titles: Array(count).fill('Lantern Hollow'), fontScale });
+    shelfFor({ ...room, titles: Array(count).fill('Lantern Hollow'), fontScale, text: pixelText });
   const pageHeight = (room: typeof closed, count: number, fontScale = 1) => {
     const { columns, coverWidth, compact, titleLines } = shelf(room, count, fontScale);
-    const caption = 8 + fontScale * (compact ? 19 : 22 * titleLines + 19);
+    const caption = 8 + fontScale * (20 * (compact ? 1 : titleLines) + 20);
     return Math.ceil(count / columns) * ((coverWidth * 75) / 56 + caption + rowGap) - rowGap;
   };
 
@@ -90,12 +102,12 @@ describe('library covers', () => {
 
 it('follows the phone until a theme is picked', () => {
   expect(resolveTheme(toThemeChoice(null), false)).toBe(themes.beige);
-  expect(resolveTheme(toThemeChoice(null), true)).toBe(themes.brown);
+  expect(resolveTheme(toThemeChoice(null), true)).toBe(themes.midnight);
   expect(resolveTheme(toThemeChoice('brown'), false)).toBe(themes.brown);
   expect(toThemeChoice('removed-theme')).toBe('auto');
 });
 
-describe.each(Object.values(themes))('$name is readable', ({ colors, titleBar }) => {
+describe.each(Object.values(themes))('$name is readable', ({ name, colors, titleBar, bevel }) => {
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => {
       const value = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -111,6 +123,15 @@ describe.each(Object.values(themes))('$name is readable', ({ colors, titleBar })
   it('main title on its bar', () => {
     const bar = titleBar === 'solid' ? colors.mainStripe : colors.surface;
     expect(contrast(colors.mainTitle, bar)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('links and errors, in a window and on the desktop', () => {
+    for (const tone of ['link', 'danger', 'text', 'textMuted'] as const) {
+      const inWindow = colors[toneFor(tone, { inside: true, bevel })];
+      const onDesktop = colors[toneFor(tone, { inside: false, bevel })];
+      expect(contrast(inWindow, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(onDesktop, colors.background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it.each([
@@ -129,7 +150,9 @@ describe.each(Object.values(themes))('$name is readable', ({ colors, titleBar })
     ['onUnresolved', 'unresolved'],
     ['onSelected', 'selected'],
   ] as const)('%s on %s', (front, back) => {
-    // 4.5 is the WCAG AA minimum for normal text.
-    expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(4.5);
+    // 4.5 is the WCAG AA minimum for normal text. Muted text is drawn in thin pixel letters and needs
+    // more. White on this one's teal is 4.77, the most it can reach.
+    const least = front.endsWith('Muted') && !(name === themes.ninetyeight.name && back === 'background');
+    expect(contrast(colors[front], colors[back])).toBeGreaterThanOrEqual(least ? 5.5 : 4.5);
   });
 });

@@ -15,6 +15,7 @@ import { Chip, Chips } from './chip';
 import { Choices } from './choices';
 import { CopyFields, typedCopy } from './copy-fields';
 import { Field } from './field';
+import { SaveBelow } from './form-screen';
 import { describeGame, openGame } from './game-card';
 import { GameLookup } from './game-lookup';
 import { Panel } from './panel';
@@ -174,6 +175,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
                 setProblem(null);
               }}
             />
+            <SaveBelow problem={problem} disabled={saving || !title.trim()} onPress={save} />
           </Panel>
         ) : (
           <Button label="More details" kind="quiet" onPress={() => setShowMore(true)} />

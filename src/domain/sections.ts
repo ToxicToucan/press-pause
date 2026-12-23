@@ -1,17 +1,18 @@
-/** The parts of a game's page a player can hide or move. Hiding one never touches what is in it. */
+import { fromParts, toParts, type Part } from './boxes';
+
+/** The parts of a game's Journal tab a player can hide or move. Hiding one never touches what is in it. */
 export const sections = {
+  // Called stops because that is what it holds, and saved arrangements use the name.
+  stops: 'Recap',
   journal: 'Journal',
-  places: 'Places',
-  people: 'Characters',
   photos: 'Photos',
   links: 'Wiki and guides',
-  stops: 'Where I left off',
   rating: 'Progress and rating',
   status: 'Status',
 } as const;
 
 export type SectionId = keyof typeof sections;
-export type Section = { id: SectionId; shown: boolean };
+export type Section = Part<SectionId>;
 
 const everySection = Object.keys(sections) as SectionId[];
 
@@ -26,25 +27,16 @@ export const pageViews = {
 export type PageView = keyof typeof pageViews;
 
 /**
- * Reads what `fromSections` wrote, such as "journal,status,-people". Names it doesn't know are
- * dropped, and parts added to the app since are shown at the end, so nothing goes missing unseen.
+ * Everything written lands in the journal, so that always shows. Simple stays simple when the app gets a new part. Otherwise it shows, so nothing goes missing unseen.
  */
-export function toSections(saved: string | null): Section[] {
-  const listed = new Map<SectionId, Section>();
-  for (const part of saved?.split(',') ?? []) {
-    const id = part.replace(/^-/, '') as SectionId;
-    if (everySection.includes(id) && !listed.has(id)) {
-      listed.set(id, { id, shown: id === 'journal' || !part.startsWith('-') });
-    }
-  }
-  return [
-    ...listed.values(),
-    ...everySection.filter((id) => !listed.has(id)).map((id) => ({ id, shown: true })),
-  ];
-}
+export const toSections = (saved: string | null): Section[] =>
+  toParts(saved, everySection, (id, listed) => {
+    const isSimple =
+      simple.every((part) => listed.some((other) => other.id === part)) && viewOf(listed) === 'simple';
+    return !isSimple || pageViews.simple.shows(id);
+  }).map((section) => (section.id === 'journal' ? { ...section, shown: true } : section));
 
-export const fromSections = (list: readonly Section[]): string =>
-  list.map(({ id, shown }) => (shown ? id : `-${id}`)).join(',');
+export const fromSections = fromParts;
 
 /** Shows what the view has and keeps the order. */
 export const applyView = (list: readonly Section[], view: PageView): Section[] =>

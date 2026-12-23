@@ -1,14 +1,44 @@
 import { router } from 'expo-router';
 
-export const openPlaces = (id: string) => router.push({ pathname: '/game/[id]/places', params: { id } });
+import type { TabId } from '@/domain/tabs';
 
-export const openPeople = (id: string) => router.push({ pathname: '/game/[id]/people', params: { id } });
+/** A game's page with one of its tabs open. The player's own go by their id. */
+export const openTab = (id: string, tab: TabId | (string & {})) =>
+  router.push({ pathname: '/game/[id]', params: { id, tab } });
+
+export const openPlaces = (id: string) => openTab(id, 'place');
+
+export const openPeople = (id: string) => openTab(id, 'person');
 
 export const openPlace = (id: string, place: string) =>
   router.push({ pathname: '/game/[id]/place/[place]', params: { id, place } });
 
+/** A map, around one of its pins when that is given. */
+export const openMap = (id: string, map: string, pin?: string) =>
+  router.push({ pathname: '/game/[id]/map', params: { id, map, pin } });
+
+/** Edits `map`, or makes a new one, from `picture` when that is in the journal already. */
+export const writeMap = (id: string, params: { map?: string; picture?: string } = {}) =>
+  router.push({ pathname: '/game/[id]/map-form', params: { id, ...params } });
+
 export const openPerson = (id: string, person: string) =>
   router.push({ pathname: '/game/[id]/person/[person]', params: { id, person } });
+
+/** The board of who is what to whom. */
+export const openBoard = (id: string) => router.push({ pathname: '/game/[id]/board', params: { id } });
+
+/** The same as a list. */
+export const openConnections = (id: string) =>
+  router.push({ pathname: '/game/[id]/connections', params: { id } });
+
+/**
+ * Edits `connection`, or makes a new one, between `from` and `to` when those are known.
+ * The board has an Undo of its own, so coming from there no other one is offered.
+ */
+export const writeConnection = (
+  id: string,
+  params: { connection?: string; from?: string; to?: string; board?: 'yes' } = {},
+) => router.push({ pathname: '/game/[id]/connection', params: { id, ...params } });
 
 /** Edits `place`, or makes a new one inside `parent`. */
 export const writePlace = (id: string, params: { place?: string; parent?: string } = {}) =>
@@ -17,6 +47,17 @@ export const writePlace = (id: string, params: { place?: string; parent?: string
 /** Edits `person`, or adds someone new. */
 export const writePerson = (id: string, person?: string) =>
   router.push({ pathname: '/game/[id]/person-form', params: { id, person } });
+
+/** The playthroughs of a game. */
+export const openRuns = (id: string) => router.push({ pathname: '/game/[id]/runs', params: { id } });
+
+/** Edits `run`, or starts another playthrough. */
+export const writeRun = (id: string, run?: string) =>
+  router.push({ pathname: '/game/[id]/run-form', params: { id, run } });
+
+/** Edits what the player thought of a game on one day, or writes it down. */
+export const writeThought = (id: string, thought?: string) =>
+  router.push({ pathname: '/game/[id]/thoughts', params: { id, thought } });
 
 /** Back, or up to the page this one belongs under when it was opened directly. */
 export const backTo = (up: () => void) => (router.canGoBack() ? router.back() : up());

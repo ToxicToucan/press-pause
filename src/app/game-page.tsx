@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
+import { Chip, Chips } from '@/components/chip';
 import { LinkRow } from '@/components/link-row';
 import { PagePreview } from '@/components/page-preview';
 import { Panel } from '@/components/panel';
@@ -11,11 +12,14 @@ import { Screen } from '@/components/screen';
 import { pageViews, viewOf } from '@/domain/sections';
 import {
   gamePictures,
+  gameStarts,
   useGamePicture,
+  useGameStart,
   useGames,
   useJournal,
   useSections,
   type GamePicture,
+  type GameStart,
 } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 
@@ -26,16 +30,17 @@ export default function GamePageScreen() {
   const { settings } = useJournal();
   const games = useGames();
   const current = useGamePicture();
+  const start = useGameStart();
   const arrangement = useSections();
   const styles = useStyles(makeStyles);
   const [failed, setFailed] = useState(false);
-  if (!games || !current || !arrangement) return <Screen />;
+  if (!games || !current || !start || !arrangement) return <Screen />;
   const view = viewOf(arrangement);
 
-  async function choose(picture: GamePicture) {
+  async function save(...setting: Parameters<typeof settings.set>) {
     setFailed(false);
     try {
-      await settings.set('gamePicture', picture);
+      await settings.set(...setting);
     } catch {
       setFailed(true);
     }
@@ -57,7 +62,7 @@ export default function GamePageScreen() {
                 accessibilityLabel={gamePictures[picture]}
                 accessibilityState={{ checked: selected }}
                 aria-checked={selected}
-                onPress={() => void choose(picture)}
+                onPress={() => void save('gamePicture', picture)}
                 style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
                 <PagePreview game={games[0] ?? example} picture={picture} selected={selected} />
                 <View style={[styles.name, selected && styles.selected]}>
@@ -76,6 +81,22 @@ export default function GamePageScreen() {
         </View>
         <AppText variant="small">
           Banner runs across the top. Backdrop fills the page behind your notes. This is for every game.
+        </AppText>
+      </Panel>
+      <Panel label="Opens on">
+        <Chips accessibilityRole="radiogroup">
+          {(Object.keys(gameStarts) as GameStart[]).map((name) => (
+            <Chip
+              key={name}
+              role="radio"
+              label={gameStarts[name]}
+              selected={name === start}
+              onPress={() => void save('gameOpens', name)}
+            />
+          ))}
+        </Chips>
+        <AppText variant="small">
+          Notes is one blank page for each game. Pick it if you only want a backlog with a place to write.
         </AppText>
       </Panel>
       <Panel label="Parts of the page">

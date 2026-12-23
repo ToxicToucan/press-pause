@@ -2,9 +2,9 @@
 
 Decided by Mitch on 22 December 2026: one layout, called Desktop, with windows and pixel headings. A theme changes the colors. Ninety-Eight also has beveled edges and a solid title bar.
 
-- Sixteen themes: Beige, Brown and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
-- `themes.json` has every color for all sixteen and is the source to copy from.
-- Default, agreed by Mitch: Beige when the phone is in light mode, Brown in dark mode. The player can also pick one theme to use all the time.
+- Nineteen themes: Beige, Brown, Midnight, Cereal Lane, Poster and One Dark Pro, nine popular editor themes (Dracula, SynthWave ’84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine and Solarized Light) and four old computer looks (Ninety-Eight, One-Bit, Blue Disk and Phosphor).
+- `themes.json` has every color for all nineteen and is the source to copy from.
+- Default: Beige when the phone is in light mode, Midnight in dark mode, picked by Mitch on 23 December 2026. It was Brown before. The player can also pick one theme to use all the time.
 - Retired: the lavender look, the Warm terminal boxed layout, the editor layout and the gray-brown dark version. Brown is Warm terminal's colors on the Desktop layout.
 
 Pictures: `themes.png` compares the first three and `popular-themes.png` the other nine. `beige.png`, `brown.png`, `one-dark-pro.png`, `dracula.png` and `iphone-duo.png` show more screens. `mockups.js` draws them and holds the exact sizes, in iPhone points. To-dos, the counter and filters are concepts for later tasks.
@@ -39,6 +39,14 @@ Pictures: `themes.png` compares the first three and `popular-themes.png` the oth
 | danger | #8c2413 | #ff927c | #f0929a |
 
 - `header` is a window title bar. `surfaceRaised` is a quiet button. `main...` colors are for the one main window on a screen. `mark` is the logo.
+- `panelLine` is for ordinary windows, lines inside them and closed tabs. `line` is for buttons, menus and checkboxes. The table shows `line` only.
+- Recap has title bar lines too, in `textMuted`. Other ordinary windows have a plain bar.
+- A game page has one solid accent button, Start or Pause. Start session and End session are outlined. The open tab has a bar and a pointer besides its color.
+- A cover's border takes the color of its play state, with a soft glow behind it: 12 points wide at 55%. It's brighter while pressed.
+- In Midnight, red is only for deleting.
+- Cereal Lane follows Mitch's own Linux desktop: slate windows on a green page, like the windows on the wallpaper there. Buttons are a lighter slate on a deep green shadow. The wall's pale plaster is on the main window's frame and picked chips, and a muted gold is on the main button and the open tab. Text is warm white. `openTab: 'filled'` fills the open tab and makes the others slate, like the sidebar there. Some text is lighter than the original so it reads. Statuses use the palette of Mitch's terminal. Only the colors are used, never the picture.
+- Poster is neo-brutalist: `heavy` draws 3 point borders and a 5 point shadow under windows, in black on flat bright colors. Mitch picked these colors on 23 December 2026.
+- Buttons, chips and pickers are raised in most themes: `keys` gives them an edge and a hard shadow, 3 points deep, or 2 under chips and the small icon buttons. A pressed one drops onto its shadow. Ninety-Eight keeps its beveled edges and Phosphor stays flat, like a terminal. Midnight is too dark for a black shadow, so its buttons keep a light edge and the shadow is a deep blue. Tabs are never raised.
 - `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
 - One Dark Pro leads with its blue so it doesn't look like Brown.
 
@@ -64,13 +72,16 @@ Colors come from each project's own files, except that some window shades are ou
 ## Type
 
 - Departure Mono for titles, window titles, buttons, tabs and counters. Its pixels are sharpest at multiples of 11 points.
-- IBM Plex Sans 400 and 600 for notes, lists and everything longer than a few words.
-- Both use the SIL Open Font License. Neither has Japanese, so let iOS use its system font for that.
-- Body 15 on 22, small 13, window title 16.5, screen title 33. Keep text scaling with the iPhone setting.
+- Fusion Pixel 12 for notes, captions, lists, menus and text fields, picked by Mitch on 23 December 2026. Every pixel is sharp at 16 and 20 on an iPhone, so body is 16 on 23 and small is 16 on 20 in the muted color. Never use 13, 14 or 15 with it. It has no bold.
+- IBM Plex Mono takes its place when “Easy-to-read text” is on in More: body 15 on 22, small 13 on 19.
+- Fusion Pixel's strokes are thin, so muted text needs 5.5 to 1. White on Ninety-Eight's teal is 4.77, the most it can reach.
+- All three use the SIL Open Font License. Fusion Pixel has Japanese. The font file ships unchanged, because its name is reserved.
+- Window title 16.5, screen title 33. Keep text scaling with the iPhone setting.
 
 ## Shape
 
 - Windows: 2 point border, square corners, solid 3 point shadow down and right with no blur. The main window has a striped title bar.
+- Raised buttons in a row keep at least 6 points between them, so a shadow never touches the next one.
 - Buttons 46 high, 44 at the smallest. Screen margin 20, 18 between windows, 12 inside them.
 - The selected tab is a filled block. No gradients and no rounded corners. The one exception is the glow behind covers in the Library, which can be turned off.
 

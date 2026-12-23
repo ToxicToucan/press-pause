@@ -9,20 +9,23 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Entries, writeEntry, type WriteParams } from './entries';
 import { Panel } from './panel';
+import { JournalGoals } from './session-goals';
 
 const kinds = [
-  ['discovery', '+ Discovery'],
-  ['todo', '+ To-do'],
-  ['note', '+ Note'],
+  { label: '+ Discovery', kind: 'discovery' },
+  { label: '+ To-do', kind: 'todo' },
+  { label: '+ Note', kind: 'note' },
+  { label: '+ Checklist', kind: 'todo', shape: 'checklist' },
+  { label: '+ Counter', kind: 'todo', shape: 'counter' },
 ] as const;
 
 /** Buttons that start a new entry, already linked to a person or place. */
-export function WriteButtons(params: Omit<WriteParams, 'kind'>) {
+export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape' | 'find'>) {
   return (
     <View style={styles.actions}>
-      {kinds.map(([kind, label]) => (
-        <View key={kind} style={styles.action}>
-          <Button label={label} kind="quiet" small onPress={() => writeEntry({ ...params, kind })} />
+      {kinds.map(({ label, ...what }) => (
+        <View key={label} style={styles.action}>
+          <Button label={label} kind="quiet" small onPress={() => writeEntry({ ...params, ...what })} />
         </View>
       ))}
     </View>
@@ -36,6 +39,7 @@ export function EntryList({ game }: { game: Game }) {
   if (!entries || !people) return null;
   return (
     <Panel main label="Journal" note={entries.length > 0 ? String(entries.length) : undefined}>
+      <JournalGoals gameId={game.id} entries={entries} />
       <WriteButtons id={game.id} />
       {entries.length > 5 && (
         <Button

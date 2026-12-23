@@ -6,97 +6,123 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: the first build is being tested.** You can sort your backlog into shelves and collections, write notes, to-dos, checklists and discoveries, keep track of places, characters and counts, add photos, save wikis, search all of it, time how long you play, and open **Where Was I?** to see where you stopped. It all stays on the phone. You can save everything to a backup file and restore it. See [how to run it](#run-it-on-your-iphone).
+> **Status: built and being tested.** Everything in the pictures is in the app today and is being tried out, build by build, on an iPhone Duo. It isn't on the App Store yet. The next steps are fixing what gets in the way during real play, then the App Store checks. See [how to run it](#run-it-on-your-iphone).
 
-[The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Run it](#run-it-on-your-iphone) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
+[The app](#the-app) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Features](#what-it-does) · [Roadmap](#roadmap) · [Run it](#run-it-on-your-iphone) · [Project files](#project-files)
 
-## The app so far
-
-<p align="center">
-  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers that glow green or yellow. A game page has a banner of its cover with a running play timer, then a to-do, a discovery and a note. Where was I? shows where the player stopped and what comes next.">
-</p>
-
-These are real screens, captured in a browser at iPhone size. The games are made up. Use your own photo as a cover, or one of 52 pixel art scenes.
-
-## Where it is going
+## The app
 
 <p align="center">
-  <img src="docs/images/concepts.png" alt="Three design concepts. Where was I shows the last stopping point, two next steps and an unsolved locked door. Quick note has the words Weird door near the waterfall. A page for Spider Faces has a count of 17 gold spiders, a reminder at 20 and a to-do list.">
+  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows the game being played, where the player left off and a Let's play button. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers. A game page has a banner, a row of tabs with pixel icons, a Recap box and a Journal box. Recap lists where the player stopped, what comes next, what is still to do and what is unresolved.">
 </p>
 
-These three are design concepts, not screenshots.
+Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were.
+
+<p align="center">
+  <img src="docs/images/app-more.png" alt="Four more screens. Places shows a map with two pins. A board joins five cards with labeled strings such as Wants revenge, Leads and Old friends. Achievements has one to earn and one earned. Notes is a blank page to type on.">
+</p>
+
+Add only what suits the game. A map with pins, a board of who knows who, achievements you make up, or one blank page.
+
+These are real screens, captured in a browser at iPhone size. The games are made up. Lantern Hollow is the sample game, which you can add from the app, tour and delete.
 
 ## Themes
 
 <p align="center">
-  <img src="docs/images/themes.png" alt="The same window in sixteen color themes: Beige, Brown, One Dark Pro, Dracula, SynthWave 84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine, Solarized Light, Ninety-Eight, One-Bit, Blue Disk and Phosphor.">
+  <img src="docs/images/themes.png" alt="The Home page in nineteen color themes: Midnight, Beige, Brown, Cereal Lane, Poster, One Dark Pro, Dracula, SynthWave 84, Catppuccin, Tokyo Night, Gruvbox, Nord, Monokai, Rosé Pine, Solarized Light, Ninety-Eight, One-Bit, Blue Disk and Phosphor.">
 </p>
 
-One retro layout, sixteen themes. Press Pause is Beige by day and Brown by night unless you pick another. Ten are based on popular code editor themes, and the last four on old computers. [All the colors](docs/design/THEMES.md)
+One retro layout, nineteen themes. Press Pause is Beige by day and Midnight by night unless you pick another. Ten are based on popular code editor themes, four on old computers, and Poster is the loud one. [All the colors](docs/design/THEMES.md)
 
 ## iPhone Duo
 
 <p align="center">
-  <img src="docs/images/iphone-duo.png" alt="Design concept of Press Pause on iPhone Duo in brown and in beige. Closed, it shows one column. Open, it shows the library on the left and the chosen game on the right.">
+  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home fills one column with the menu down the right side. Open, the library is on the left, the chosen game is in the middle and its tabs run down the right side.">
 </p>
 
-Closed, you get one column. Open, your library sits beside the game you picked. This is a design concept. The layouts already adapt to the space available, and testing on a Duo comes later.
+Closed, you get one column, with the menu in the strip beside the camera. Open, your library sits next to the game you picked. These are real screens too, captured in a browser at the Duo's sizes.
 
-## Planned features
+## What it does
 
-- **Where Was I?** One tap shows where you stopped, what to do next, and what you hadn't solved.
-- **Quick notes while you play.** Type "weird door" and save. No names, categories or forms needed.
-- **People, places and objectives.** Use your own nicknames. The same objective shows up everywhere it matters.
-- **Counters.** Track 17 gold spiders with or without knowing the total, and get a reminder at 20.
-- **Backlog.** Sort what you're playing, what you've beaten, and what you want to buy or play. You never have to write a journal to use it.
-- **Listen.** Hear your recap read aloud while the game loads.
-- **No spoilers by default.** The recap uses only what you wrote or chose to reveal.
-- **Sixteen themes.** From warm brown to a green-screen terminal.
-- **iPhone Duo.** Your library and your game side by side when it's open.
-- **Your notes stay yours.** Works offline with no account, with backup and restore.
+**Remember**
+
+- **Recap.** Where you stopped, what to do next and what you hadn't solved, from your own notes.
+- **Listen.** Hear the recap while the game loads, with the phone's voice or a better one you can download.
+- **Quick notes.** Type "weird door" and save. Every text box has a microphone if you'd rather talk.
+
+**Keep track**
+
+- **To-dos, checklists and counters.** Count 17 gold spiders and get a reminder at 20.
+- **Characters and places.** Use your own nicknames. The same to-do shows up everywhere it matters.
+- **Maps.** Turn a screenshot into a map and pin what you find.
+- **Board.** Drag characters around and draw strings between them.
+- **Achievements.** Make your own, with a pixel icon.
+- **Playthroughs.** Start again with a clean journal and keep the old one.
+
+**Sort your backlog**
+
+- **Library.** Shelves, collections, an Up next list, star ratings and reviews. You never have to write a journal to use it.
+- **Play time.** Time each session, and see your hours by game, month and year.
+- **What should I play?** Picks something from your backlog and says why.
+
+**Yours**
+
+- **No spoilers.** The recap uses only what you wrote or chose to reveal, and you can hide any part of a note.
+- **Your pictures.** Use a photo as a cover, or one of 52 pixel art scenes.
+- **On your phone.** No account and no tracking. Your notes work offline, with a backup file you can save and restore.
 
 ## Roadmap
 
 <p align="center">
-  <img src="docs/images/roadmap.png" alt="Roadmap in six stages: M0 first build, which is in progress, M1 essentials, M2 iPhone launch, M3 deeper journal, M4 connections, and M5 more platforms.">
+  <img src="docs/images/roadmap.png" alt="Roadmap in six stages: M0 first build and M1 essentials, which are in testing, M2 iPhone launch, M3 deeper journal, M4 connections, and M5 more platforms.">
 </p>
 
 M0 to M2 lead to the first public release. Everything after that ships one piece at a time.
 
+**Built** means it is in the app and passes its tests. A box gets its tick once it has also been checked on a real iPhone.
+
 ### M0: First build
 
-- [ ] Add games and sort your backlog
-- [ ] Save discoveries, objectives and notes offline
-- [ ] Write where you left off when you stop playing
-- [ ] Open **Where Was I?** and get a useful recap
+All built.
+
+- [x] Add games and sort your backlog
+- [x] Save discoveries, objectives and notes offline
+- [x] Write where you left off when you stop playing
+- [x] Open **Recap** and know what to do next
 
 ### M1: Essentials
 
+All built.
+
 - [ ] Basic backup and restore, before anything else
-- [ ] Characters, groups, nicknames and locations
-- [ ] Counters, progress bars, checklists and reminders
-- [ ] Custom covers, portraits and screenshots
-- [ ] Search, star ratings, collections and wiki links
-- [ ] Color themes and a simple or advanced view
+- [x] Characters, groups, nicknames and locations
+- [x] Counters, progress bars, checklists and reminders
+- [x] Custom covers, portraits and screenshots
+- [x] Search, star ratings, collections and wiki links
+- [x] Color themes and a simple or advanced view
 - [ ] Spoiler controls and full backup with images
 
 ### M2: iPhone launch
 
+All built except the last item, which is under way.
+
 - [ ] Listen to your recap, including with the phone locked
-- [ ] Choose the voice and fix how names are pronounced
-- [ ] Speak a note instead of typing it
-- [ ] iPhone Duo, closed and open
+- [x] Choose the voice and fix how names are pronounced
+- [x] Speak a note instead of typing it
+- [ ] Maps from your own screenshots, with pins
+- [x] iPhone Duo, closed and open
 - [ ] Accessibility, privacy and App Store checks
 
-Soon after launch: a guided voice interview, cover lookup and custom achievements.
+Soon after launch: a guided voice interview, and cover lookup for everyone. Custom achievements were planned for then too, and are already built.
 
 ### M3: Deeper journal
 
-- [ ] Separate journals for replays
-- [ ] Relationship board with strings between characters
-- [ ] Maps with pins, and maps you draw yourself
+- [ ] Separate journals for replays (built)
+- [ ] Relationship board with strings between characters (built)
+- [ ] Maps you draw yourself
 - [ ] Siri and Shortcuts
-- [ ] Statistics, review history and longer recaps
+- [ ] Statistics and review history (partly built)
+- [ ] Longer recaps
 
 ### M4: Connections
 

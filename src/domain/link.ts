@@ -20,6 +20,8 @@ export type Link = LinkDetails &
   LinkOwner & {
     id: string;
     gameId: string;
+    /** Parts the player hid, which the rest leaves out. */
+    hidden: string[];
     /** The wiki that names are looked up in. One per game at most. */
     isMain: boolean;
   };

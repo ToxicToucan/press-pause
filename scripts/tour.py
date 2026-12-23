@@ -1,0 +1,1080 @@
+"""Taps through the built app on an iPhone Duo simulator and checks what it saved.
+
+    python3 scripts/tour.py path/to/PressPause.app journal.db
+
+TOUR_ONLY="Maps,Tabs" leaves out every other check, for working on a few of them.
+
+It needs idb, which .github/workflows/simulator-tour.yml installs. Each check
+starts from a link of its own, so one that fails does not stop the rest.
+Screens go to simulator-screens. Pages with other people's pictures on them
+are never kept, because the logs and files of a public repository are public.
+"""
+
+import base64
+import json
+import os
+import plistlib
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+app, seed = Path(sys.argv[1]), Path(sys.argv[2])
+out = Path("simulator-screens")
+out.mkdir(exist_ok=True)
+bundle = plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"]
+failures: list[str] = []
+only = [name.strip() for name in os.environ.get("TOUR_ONLY", "").split(",") if name.strip()]
+
+
+def run(*command, timeout=60, check=False, text=None):
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=timeout, input=text)
+    except subprocess.TimeoutExpired:
+        print("timed out:", *command[:5])
+        return ""
+    if done.returncode and check:
+        raise RuntimeError(f"{' '.join(map(str, command[:5]))}: {done.stderr[-600:]}")
+    if done.returncode:
+        print("failed:", *command[:5], done.stderr[-300:].strip(), flush=True)
+    return done.stdout
+
+
+# An app that closes on the Duo alone doesn't have to hold up a check of something else.
+model = os.environ.get("TOUR_DEVICE") or "iPhone Duo"
+
+
+def find_phone():
+    listed = json.loads(run("xcrun", "simctl", "list", "devices", "available", "-j", check=True))
+    phones = [d for group in listed["devices"].values() for d in group if d["name"] == model]
+    return phones[-1]["udid"]
+
+
+udid = find_phone()
+
+
+def simctl(action, *rest, **options):
+    return run("xcrun", "simctl", action, udid, *rest, **options)
+
+
+def ui(*command, timeout=60):
+    return run("idb", "ui", *map(str, command), "--udid", udid, timeout=timeout)
+
+
+def elements():
+    """What VoiceOver would find on the screen, in reading order."""
+    said = ui("describe-all")
+    try:
+        found = json.loads(said[said.index("[") :])
+    except ValueError:
+        return []
+    return [(e.get("AXLabel") or "", e["frame"]) for e in found if e.get("AXLabel")]
+
+
+def find(label, on=None):
+    on = elements() if on is None else on
+    for matches in (str.__eq__, str.startswith, str.__contains__):
+        hits = [frame for name, frame in on if matches(name, label)]
+        if hits:
+            return hits[-1]
+    return None
+
+
+def middle(frame):
+    return int(frame["x"] + frame["width"] / 2), int(frame["y"] + frame["height"] / 2)
+
+
+def wait_for(label, seconds=8):
+    end = time.time() + seconds
+    while time.time() < end:
+        if frame := find(label):
+            return frame
+        time.sleep(0.5)
+    return None
+
+
+def expect(label, seconds=8):
+    frame = wait_for(label, seconds)
+    if not frame:
+        raise AssertionError(f"“{label}” never showed. On screen: {[name for name, _ in elements()][:30]}")
+    return frame
+
+
+def tap(label, seconds=6):
+    """Scrolls down to the label when it is below the screen."""
+    expect(label, seconds)
+    for _ in range(24):
+        x, y = middle(find(label) or expect(label))
+        if 40 < y < 645:
+            ui("tap", x, y)
+            time.sleep(1.2)
+            return
+        lower, upper = (500, 260) if y >= 645 else (260, 500)
+        ui("swipe", "--duration", 0.4, 372, lower, 372, upper)
+        time.sleep(0.6)
+    raise AssertionError(f"“{label}” would not scroll onto the screen")
+
+
+def hide_keyboard():
+    """Pulls the page down over the keys, which is how a player puts them away."""
+    if find("Continue"):  # iOS explains sliding to type the first time.
+        tap("Continue")
+    ui("swipe", "--duration", 0.4, 150, 330, 150, 655)
+    time.sleep(1)
+
+
+def write(text):
+    """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says what arrived."""
+    for piece in re.findall(r".{1,3}", text):
+        ui("text", piece)
+        time.sleep(0.3)
+    if not any(text in name for name, _ in elements()):
+        print(f"typed “{text}”, which is not what is on the screen")
+
+
+def hold(x, y):
+    ui("tap", "--duration", 1, x, y)
+    time.sleep(1)
+
+
+def shot(name):
+    simctl("io", "screenshot", *(["--display=1"] if model == "iPhone Duo" else []), str(out / f"{name}.png"))
+
+
+def link(path, label):
+    """Opens a page by its address. iOS asks first, at least once."""
+    simctl("openurl", f"gamejournal://{path}")
+    for _ in range(4):
+        time.sleep(1.5)
+        on = elements()
+        if find(label, on):
+            return
+        asked = find("Open", [e for e in on if e[0] == "Open"])
+        # The question belongs to iOS, so it may not be listed. This is where it sits.
+        ui("tap", *(middle(asked) if asked else (265, 345)))
+    expect(label)
+
+
+def journal(query, *values):
+    """Reads the app's own file."""
+    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
+        db.row_factory = sqlite3.Row
+        return [dict(row) for row in db.execute(query, values)]
+
+
+def game():
+    return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
+
+
+def print_crashes():
+    """Says why the app closed, if it did."""
+    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+        try:
+            _, body = report.read_text().split("\n", 1)
+            crash = json.loads(body)
+            thread = next(t for t in crash["threads"] if t.get("triggered"))
+            print(report.name, crash.get("exception"), crash.get("termination"), crash.get("asi"))
+            for frame in crash.get("lastExceptionBacktrace", [])[:12] + thread["frames"][:25]:
+                print("  ", crash["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"))
+        except Exception as problem:
+            print(f"could not read {report.name}: {problem}")
+
+
+def check(name, body):
+    if only and name not in only and "Home" not in name:
+        return
+    print(f"\n== {name}", flush=True)
+    try:
+        body()
+        print("ok", flush=True)
+    except Exception as problem:  # Every check gets its turn.
+        failures.append(name)
+        print(f"FAILED {problem}", flush=True)
+        shot(f"failed-{re.sub(r'[^a-z]+', '-', name.lower())}")
+        # An open menu or share sheet would stop every check after this one.
+        simctl("terminate", bundle)
+        launch()
+
+
+def launch():
+    simctl("launch", bundle, check=True, timeout=180)
+    time.sleep(3)
+
+
+def home():
+    expect("Open Lantern Hollow (sample)", 40)
+    shot("10-home")
+
+
+def icon():
+    """The opening screen and the icon in both modes, to look at."""
+    for mode in ("light", "dark"):
+        simctl("terminate", bundle)
+        simctl("ui", "appearance", mode)
+        time.sleep(3)
+        simctl("launch", bundle, check=True, timeout=180)
+        for number in range(3):
+            shot(f"10-opening-{mode}-{number}")
+        ui("button", "HOME")
+        time.sleep(3)
+        shot(f"10-icon-{mode}")
+    launch()
+
+
+def picking_a_photo():
+    link("game/id-1/picture", "Photos for the cover")
+    tap("Photos for the cover")
+    time.sleep(4)
+    shot("11-picker")
+    on = elements()
+    print("in the picker:", [(name, middle(frame)) for name, frame in on][:25])
+    photos = [middle(frame) for name, frame in on if name.startswith("Photo,")]
+    for spot in [*photos[:1], (80, 330), (200, 450), (300, 260)]:
+        ui("tap", *spot)
+        # The picker takes a while to hand over the photo, and a second tap would land on the app.
+        if wait_for("Fill", 40) or not find("Collections"):
+            break
+    # A wide photo shows whole at first, on a blurred copy of itself.
+    expect("Fill")
+    shot("12-fit")
+    tap("Fill")
+    expect("Zoom in")
+    shot("12-crop")
+    tap("Zoom in")
+    ui("swipe", "--duration", 0.5, 150, 220, 210, 260)
+    time.sleep(1)
+    shot("13-cropped")
+    tap("Save")
+    time.sleep(2)
+    cover = game()["cover"]
+    print("cover:", cover)
+    assert cover and re.match(r"photo:[^@]+@", cover), "the cover was not saved with its crop"
+    size = journal("SELECT width, height, length(data) AS bytes FROM pictures")[-1]
+    print("picture:", size)
+    assert max(size["width"], size["height"]) <= 1200, "the photo was not made smaller"
+    link("game/id-1", "Choose tabs")
+    shot("14-photo-on-game")
+
+
+def pasting():
+    before = game()["banner"]
+    link("game/id-1/picture", "Paste for the banner")
+    picture = Path("assets/images/icon.png").resolve()
+    run("osascript", "-e", f'set the clipboard to (read (POSIX file "{picture}") as «class PNGf»)', check=True)
+    run("xcrun", "simctl", "pbsync", "host", udid, check=True)
+    tap("Paste for the banner")
+    time.sleep(2)
+    shot("15-paste-question")
+    if find("There is no picture to paste"):
+        print("NOT CHECKED: the simulator has no picture on its clipboard.", simctl("pbinfo")[:300])
+        return
+    if frame := find("Allow Paste"):
+        ui("tap", *middle(frame))
+    elif not find("Zoom in"):
+        # iOS's own question again, with Allow under Don't Allow.
+        print("on screen:", [name for name, _ in elements()][:20])
+        for spot in [(191, 400), (265, 365), (191, 365)]:
+            ui("tap", *spot)
+            if wait_for("Zoom in", 3):
+                break
+    expect("Zoom in")
+    shot("16-paste-crop")
+    tap("Save")
+    time.sleep(2)
+    assert game()["banner"] not in (None, before), "the banner was not saved"
+
+
+def browser_over_the_app():
+    # The page shows other people's pictures, so it is checked and not kept.
+    link("game/id-1/picture", "Search web for a cover")
+    tap("Search web for a cover")
+    time.sleep(6)
+    on = elements()
+    close = find("Done", on) or find("Close", on)
+    # The browser is another process, so its buttons may not be listed. This is the cross.
+    ui("tap", *(middle(close) if close else (418, 199)))
+    # Reading the screen can take a minute right after a big web page.
+    expect("Search web for a cover", 150)
+
+
+def looking_a_game_up():
+    # SuperTux is free software, art included, so its cover can be shown.
+    link("add-game", "Game title")
+    tap("Game title")
+    ui("text", "SuperTux")
+    hide_keyboard()
+    tap("Look it up")
+    expect("SuperTux, ", 20)
+    time.sleep(3)
+    shot("17-lookup")
+    tap("SuperTux, ")
+    tap("Save")
+    expect("Choose tabs", 15)
+    for _ in range(60):
+        found = journal("SELECT * FROM games WHERE lookup_id IS NOT NULL")
+        if found and found[0]["cover"]:
+            break
+        time.sleep(1)
+    assert found, "it was saved without its lookup"
+    print("saved:", found[0]["lookup_id"], found[0]["cover"], journal("SELECT url FROM links"))
+    assert found[0]["cover"], "the cover did not download"
+    print("picture:", journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at")[-1])
+    time.sleep(2)
+    shot("18-lookup-on-game")
+
+
+def session_seconds():
+    said = next(name for name, _ in elements() if "This session " in name)
+    hours, minutes, seconds = map(int, re.search(r"(\d+):(\d+):(\d+)", said).groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
+def timer():
+    link("game/id-1", "Start a session of")
+    tap("Start a session of")
+    expect("New goal")
+    tap("Let's play!")
+    expect("Pause the session of")
+    started = time.time()
+    ui("button", "LOCK")
+    time.sleep(3)
+    shot("19-locked")
+    time.sleep(20)
+    ui("button", "LOCK")
+    time.sleep(1)
+    ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
+    launch()
+    expect("This session ")
+    shown, real = session_seconds(), time.time() - started
+    print(f"after locking: shows {shown} s, really {real:.0f} s")
+    assert abs(shown - real) < 6, "the timer lost time while the phone was locked"
+    simctl("terminate", bundle)
+    time.sleep(15)
+    launch()
+    expect("This session ", 20)
+    shown, real = session_seconds(), time.time() - started
+    print(f"after closing the app: shows {shown} s, really {real:.0f} s")
+    assert abs(shown - real) < 8, "the timer lost time while the app was closed"
+    shot("20-timer-after-restart")
+    link("library", "Session on, ")
+    shot("20-session-bar")
+    link("game/id-1", "Choose tabs")
+    tap("Pause the session of")
+    time.sleep(1)
+    shot("21-paused")
+    assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
+
+
+class Ears:
+    """Keeps every sound file a downloaded voice makes. The app deletes each one after playing it."""
+
+    def __init__(self):
+        self.home = Path(simctl("get_app_container", bundle, "data").strip())
+        self.sounds: dict[str, bytes] = {}
+        self.begun = time.time()
+        self.is_done = False
+        threading.Thread(target=self.listen, daemon=True).start()
+
+    def listen(self):
+        while not self.is_done:
+            for file in self.home.glob("Library/Caches/**/line-*.wav"):
+                try:
+                    sound = file.read_bytes()
+                except OSError:
+                    continue
+                if len(sound) > len(self.sounds.get(file.name, b"")):
+                    if file.name not in self.sounds:
+                        print(f"  {time.time() - self.begun:.0f} s: {file.name} was made")
+                    self.sounds[file.name] = sound
+            time.sleep(0.1)
+
+
+def saved_settings():
+    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
+        return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
+
+
+def where_it_waits():
+    """Prints what each part of the app is doing, to find the one that holds up the rest."""
+    app_id = run("pgrep", "-x", app.stem).split()
+    if app_id:
+        said = run("sample", app_id[-1], "2", "-mayDie", timeout=90)
+        print(said[said.find("Call graph") :].split("Total number in stack")[0][:60000])
+
+
+def hear(name, start):
+    """Runs `start`, follows the page until the recap ends, and prints a sound file so it can be checked."""
+    ears = Ears()
+    start()
+    before, end, has_looked = None, time.time() + 300, False
+    while time.time() < end:
+        page = [said for said, _ in elements()]
+        now = [said for said in page if re.search(r"^Getting|MB of|^Pause$|^Play|didn.t finish|can.t read aloud", said)]
+        if now != before:
+            print(f"  {time.time() - ears.begun:.0f} s: {now}", flush=True)
+            before = now
+        if "Play again" in now:
+            break
+        if not has_looked and time.time() - ears.begun > 20 and any("voice ready" in said for said in now):
+            has_looked = True
+            where_it_waits()
+        time.sleep(0.5)
+    time.sleep(1)
+    ears.is_done = True
+    print("  saved:", saved_settings())
+    if ears.sounds:
+        longest = max(ears.sounds.values(), key=len)
+        print(f"sound-start {name.replace(' ', '-')}\n{base64.b64encode(longest).decode()}\nsound-end")
+    # The phone's voice steps in when the other one can't talk, and then only the log says why.
+    logged = simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", 'subsystem == "com.facebook.react.log"', timeout=120)
+    print(logged[-2500:])
+    return bool(ears.sounds)
+
+
+def time_voice(name):
+    link("voice", "Better voices")
+    tap(f"Test the speed of {name}")
+    end = time.time() + 120
+    while time.time() < end and not (result := [said for said, _ in elements() if "each second of speech" in said or "The reason" in said]):
+        time.sleep(1)
+    print(name, result)
+    assert "each second" in " ".join(result), f"{name} could not be timed"
+
+
+def better_voices():
+    """Gets both voices from where the app gets them, and has each read the recap to the end."""
+    link("game/id-1/listen?play=yes", "Want a better voice?")
+    shot("23-voice-offer")
+    spoke = {"Kitten Micro, right after the download": hear("Kitten Micro", lambda: tap("Kitten Micro"))}
+    spoke["Kitten Micro, again"] = hear("Kitten Micro again", lambda: tap("Play again"))
+    time_voice("Kitten Micro")
+    shot("23-voices")
+    tap("Download Kokoro")
+    expect("Remove Kokoro", 240)
+    link("game/id-1/listen?play=yes", "Full recap")
+
+    def play():
+        # A page that was still open does not start by itself.
+        for again in {name for name, _ in elements()} & {"Play", "Play again"}:
+            tap(again)
+        tap("Speed, one and a half")
+        shot("23-kokoro")
+
+    spoke["Kokoro"] = hear("Kokoro", play)
+    time_voice("Kokoro")
+    tap("Remove Kokoro")
+    tap("Remove Kitten Micro")
+    expect("Download Kitten Micro")
+    assert all(spoke.values()), f"some never spoke: {spoke}"
+
+
+def listening():
+    link("game/id-1/listen?play=yes", "Full recap")
+    if find("Not now"):  # The question about a better voice, if it was not answered yet.
+        tap("Not now")
+    time.sleep(1)
+    shot("22-listen")
+    if find("This phone can't read aloud"):
+        print("NOT CHECKED: this simulator has no voice.")
+        return
+    # It goes on while another app is open.
+    simctl("launch", "com.apple.Preferences")
+    time.sleep(3)
+    launch()
+    time.sleep(2)
+    shot("22-listen-back")
+    if find("Go on"):
+        tap("Go on")
+    expect("Play again", 120)
+
+
+def a_whole_session():
+    # The timer check leaves one open, but it may not have run.
+    if not journal("SELECT * FROM sittings WHERE game_id = 'id-1' AND ended_at IS NULL"):
+        link("game/id-1", "Start a session of")
+        tap("Start a session of")
+        expect("New goal")
+        tap("Let's play!")
+    link("game/id-1", "End the session of")
+    tap("End the session of")
+    expect("No notes")
+    tap("No notes")
+    expect("Start a session of")
+    tap("Start a session of")
+    expect("New goal")
+    shot("21-start-session")
+    tap("New goal")
+    write("Talk to the ferryman")
+    hide_keyboard()
+    shot("21-goal")
+    tap("Let's play!")
+    expect("Pause the session of")
+    tap("End the session of")
+    expect("No notes")
+    tap("Talk to the ferryman")
+    shot("21-end-session")
+    tap("No notes")
+    expect("Start a session of")
+    assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
+    assert not journal("SELECT * FROM sittings WHERE ended_at IS NULL"), "the session is still open"
+    goal = journal("SELECT done_at FROM entries WHERE text = 'Talk to the ferryman'")
+    assert goal and goal[0]["done_at"], "the goal was not saved and ticked"
+
+
+def filing_a_find():
+    link("game/id-1/write?kind=discovery&find=code", "Discovery text")
+    tap("Discovery text")
+    ui("text", "MOON-88")
+    hide_keyboard()
+    tap("Save")
+    link("game/id-1?tab=code", "Copy MOON-88")
+    tap("Copy MOON-88")
+    end = time.time() + 20
+    while "MOON-88" not in (copied := simctl("pbpaste")) and time.time() < end:
+        time.sleep(1)
+    assert "MOON-88" in copied, "the code was not copied"
+    shot("21-codes")
+    found = journal("SELECT discovery_type FROM entries WHERE text = 'MOON-88'")
+    assert found and found[0]["discovery_type"] == "code", "the code was not filed"
+
+
+def tabs():
+    link("game/id-1/tabs", "Puzzles")
+    tap("Puzzles")
+    shot("21-choose-tabs")
+    link("game/id-1?tab=misc", "Choose tabs")
+    shot("21-tabs")
+    column = {name: frame for name, frame in elements() if name.startswith(("Journal", "Powers", "Choose tabs"))}
+    print("tabs:", column)
+    saved = journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
+    assert saved == "puzzle", f"the choice is {saved}"
+    tap("Characters, 2")
+    expect("+ Character or group")
+    tap("Places, ")
+    expect("+ Place")
+    shot("21-places")
+
+
+def drag(start, end):
+    ui("swipe", "--duration", 1, *start, *end)
+    time.sleep(1.5)
+
+
+def board():
+    link("game/id-1?tab=person", "Connect them on a board")
+    tap("Connect them on a board")
+    tap("Put everyone on the board")
+    watch = middle(expect("Night Watch. Group"))
+    faces = middle(expect("Spider Faces"))
+    shot("60-board")
+    drag(middle(expect("Connect Night Watch")), faces)
+    expect("What are they?")
+    shot("61-new-connection")
+    tap("Enemy")
+    tap("Save")
+    expect("Night Watch and Spider Faces: Enemy")
+    [string] = journal("SELECT kind, certainty FROM connections WHERE game_id = 'id-1' AND deleted_at IS NULL")
+    assert string == {"kind": "enemy", "certainty": "known"}, string
+
+    def spot():
+        [card] = journal(
+            "SELECT card.x, card.y FROM board_cards card JOIN people ON people.id = card.person_id"
+            " WHERE people.name = 'Night Watch'"
+        )
+        return card["x"], card["y"]
+
+    before = spot()
+    drag(watch, (watch[0] + 40, watch[1] + 90))
+    x, y = middle(expect("Night Watch. Group"))
+    moved = spot()
+    print(f"the card went from {before} to {moved}, and from {watch} to {(x, y)} on the screen")
+    assert moved != before, "dragging a card did not move it"
+    assert abs(x - watch[0] - 40) < 12 and abs(y - watch[1] - 90) < 12, "the card is not where the finger left it"
+    shot("62-moved-card")
+    tap("Undo")
+    assert spot() == before, "Undo did not put the card back"
+    tap("Zoom in")
+    tap("Night Watch. Group")
+    expect("Take off")
+    shot("63-card-window")
+
+
+map_size = (2400, 1800)  # The largest a map is saved at.
+
+
+def add_a_map(file):
+    """Puts a map in the journal before the app opens it, because the photo picker can't be told which picture."""
+    picture = out.parent / "map.jpg"
+    width, height = map(str, map_size)
+    made = ["-z", height, width, "-s", "format", "jpeg", "docs/images/app.png", "--out", str(picture)]
+    run("sips", *made, check=True)
+    data = base64.b64encode(picture.read_bytes()).decode()
+    picture.unlink()
+    now = "2026-01-01T00:00:00.000Z"
+    with sqlite3.connect(file) as db:
+        [run_id] = db.execute("SELECT id FROM playthroughs WHERE game_id = 'id-1'").fetchone()
+        db.execute(
+            "INSERT INTO pictures (id, data, width, height, created_at) VALUES ('tour-picture', ?, ?, ?, ?)",
+            (data, *map_size, now),
+        )
+        db.execute(
+            "INSERT INTO maps (id, game_id, playthrough_id, name, picture_id, created_at, updated_at)"
+            " VALUES ('tour-map', 'id-1', ?, 'Cellar', 'tour-picture', ?, ?)",
+            (run_id, now, now),
+        )
+    db.close()
+
+
+def saved_pin(text):
+    rows = journal("SELECT x, y FROM pins JOIN entries ON entries.id = entry_id WHERE text = ?", text)
+    assert rows, f"the pin for “{text}” was not saved"
+    return rows[0]["x"], rows[0]["y"]
+
+
+def maps():
+    link("game/id-1?tab=place", "Cellar, ")
+    shot("33-maps-box")
+    link("game/id-1/map?map=tour-map", "Map: Cellar")
+    time.sleep(2)
+    shot("33-map")
+    for _ in range(3):  # Until all of it shows, so where it is can be worked out.
+        tap("Zoom out")
+    page = expect("Map: Cellar")
+    center = page["x"] + page["width"] / 2, page["y"] + page["height"] / 2
+    fit = min(page["width"] / map_size[0], page["height"] / map_size[1])
+    size = [side * fit for side in map_size]
+
+    def on_screen(spot, zoom=1.0):
+        return [center[i] + (spot[i] - 0.5) * size[i] * zoom for i in (0, 1)]
+
+    def lands_on(text, spot, zoom=1.0):
+        frame = expect(text)
+        tip = frame["x"] + frame["width"] / 2, frame["y"] + frame["height"]
+        wanted = on_screen(spot, zoom)
+        print(f"{text}: tip at {tip}, should be at {wanted}")
+        assert all(abs(tip[i] - wanted[i]) < 4 for i in (0, 1)), "the pin is drawn somewhere else"
+
+    held = [round(at) for at in on_screen((0.3, 0.6))]
+    hold(*held)
+    expect("What's here?")
+    write("Moon on the gate")
+    shot("33-new-pin")
+    hide_keyboard()
+    tap("Save")
+    expect("Map: Cellar")
+    spot = saved_pin("Moon on the gate")
+    print("held at (0.3, 0.6), saved at", spot)
+    assert abs(spot[0] - 0.3) < 0.015 and abs(spot[1] - 0.6) < 0.015, "the pin was saved somewhere else"
+    lands_on("Moon on the gate. ", spot)
+    tap("Zoom in")
+    lands_on("Moon on the gate. ", spot, 1.5)
+    shot("33-pinned")
+    # The other way: the map moves and the pin stays in the middle.
+    tap("+ Pin")
+    x, y = map(round, center)
+    ui("swipe", "--duration", 0.6, x, y - 60, x + 60, y - 60)
+    time.sleep(1)
+    shot("33-aiming")
+    tap("Put it here")
+    expect("What's here?")
+    write("Loose stone")
+    hide_keyboard()
+    tap("Save")
+    expect("Map: Cellar")
+    spot = saved_pin("Loose stone")
+    wanted = 0.5 - 60 / (size[0] * 1.5)
+    print("moved to", (wanted, 0.5), "saved at", spot)
+    assert abs(spot[0] - wanted) < 0.03 and abs(spot[1] - 0.5) < 0.03, "the map did not follow the finger"
+    tap("Moon on the gate. ")
+    expect("Open Moon on the gate")
+    shot("33-pin-window")
+    tap("Remove the pin")
+    time.sleep(1)
+    gone = journal("SELECT deleted_at FROM pins ORDER BY created_at")[0]["deleted_at"]
+    assert gone, "the pin is still there"
+    assert journal("SELECT * FROM entries WHERE text = 'Moon on the gate' AND deleted_at IS NULL"), "its text went too"
+
+
+def own_tab():
+    link("game/id-1/tab-form", "Tab name")
+    tap("Tab name")
+    write("Recipes")
+    hide_keyboard()
+    shot("21-new-tab")
+    tap("Save")
+    expect("Change this tab")
+    shot("21-own-tab")
+    saved = journal("SELECT name, emoji FROM own_tabs")
+    assert saved and saved[0]["name"] == "Recipes", "the tab was not saved"
+
+
+def notes_page():
+    link("game/id-1?tab=notes", "Saved as you type.")
+    print("on the page:", [(name, frame) for name, frame in elements() if "Notes" in name or "Write" in name])
+    ui("tap", 190, 440)
+    time.sleep(4)
+    shot("21-notes-open")
+    write("Bring the lamp")
+    shot("21-notes-typing")
+    # More lines than fit above the keys. The one being written has to stay in sight.
+    for line in range(14):
+        ui("key", 40)
+        ui("text", str(line))
+    write("Last line")
+    shot("21-notes-long")
+    # No Save button, and the app is closed right after the last letter.
+    saved = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    assert saved and "lamp" in (saved[0]["notes"] or ""), f"the notes were not saved: {saved}"
+    simctl("terminate", bundle)
+    launch()
+    link("game/id-1?tab=notes", "Saved as you type.")
+    shot("21-notes")
+    link("", "Now playing")
+
+
+def more_about_a_game():
+    """The menu closes and a page opens at the same moment, which iOS can refuse."""
+    link("game/id-1", "Journal")
+    tap("More for ")
+    shot("25-more-menu")
+    tap("Another copy")
+    expect("Platform")
+    shot("25-copy")
+    link("game/id-1", "Journal")
+    tap("More for ")
+    tap("Change picture")
+    expect("Search web")
+
+
+def own_achievement():
+    link("game/id-1/achievement-form", "What do you want to pull off?")
+    if not find("shift"):  # The field takes the keyboard by itself.
+        tap("What do you want to pull off?")
+    write("No lamp")
+    hide_keyboard()
+    shot("26-new-achievement")
+    tap("Save")
+    link("game/id-1?tab=achievement", "Earn ")
+    tap("Earn ")
+    shot("26-achievements")
+    saved = journal("SELECT title, earned_on FROM achievements")
+    assert saved and saved[0]["earned_on"], f"it was not earned: {saved}"
+
+
+def playthroughs():
+    """A replay starts empty, and going back shows everything again."""
+    query = "SELECT id FROM playthroughs WHERE game_id = 'id-1' AND is_current = 1"
+    first = journal(query)[0]["id"]
+    link("game/id-1/runs", "Start another")
+    if find("I'm done") or find("I’m done"):
+        print("a session is still open:", [name for name, _ in elements()][:20])
+    tap("Start another")
+    expect("What kind")
+    shot("27-new-run")
+    tap("Start")
+    expect("Journal")
+    shot("27-replay")
+    assert journal(query)[0]["id"] != first, "the replay did not start"
+    link("game/id-1/runs", "Start another")
+    shot("27-runs")
+    tap("First playthrough")
+    tap("Open this one")
+    time.sleep(1)
+    assert journal(query)[0]["id"] == first, "the first playthrough did not come back"
+
+
+def numbers_and_picks():
+    link("numbers", "Your numbers")
+    expect("Most played")
+    shot("28-numbers")
+    link("pick", "What should I play?")
+    shot("28-pick")
+    link("credits", "Credits")
+    shot("28-credits")
+    link("", "Search your journal")
+
+
+def corners(picture):
+    """The colors in its four corners. A drawing smaller than its picture leaves some of them empty."""
+    flat = Path("corners.bmp")
+    run("sips", "-s", "format", "bmp", picture, "--out", flat, check=True)
+    data = flat.read_bytes()
+    start, wide, high = (int.from_bytes(data[at : at + 4], "little", signed=True) for at in (10, 18, 22))
+    each = int.from_bytes(data[28:30], "little") // 8
+    row = (wide * each + 3) // 4 * 4
+    spots = [(x, y) for y in (0, abs(high) - 1) for x in (0, wide - 1)]
+    return {data[start + y * row + x * each :][:each].hex() for x, y in spots}
+
+
+def picture_of_a_year():
+    """What is shared has to be the picture on the page, in the app's own letters."""
+    link("numbers", "Your numbers")
+    tap("Make a picture of")
+    expect("Glass Orchard, 1 h 35 min")
+    shot("28-year")
+    tap("Share")
+    time.sleep(3)
+    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    shared = list(caches.glob("* in games.png"))
+    shot("28-year-share")
+    assert shared, "no picture was made"
+    shutil.copy(shared[0], out / "28-year-shared.png")
+    data = shared[0].read_bytes()
+    size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
+    assert data[:4] == b"\x89PNG" and size[0] >= 600 and abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
+    simctl("terminate", bundle)
+    launch()
+    colors = corners(out / "28-year-shared.png")
+    # The outermost row can be a little see-through, but never empty.
+    assert all(int(color[-2:], 16) >= 0x80 for color in colors), f"the picture has empty edges: {colors}"
+
+
+def live_activity():
+    """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
+    link("game/id-1", "Journal")
+    before = expect("Journal")["y"]
+    simctl("launch", "com.apple.mobiletimer")
+    time.sleep(4)
+    if find("Continue"):
+        tap("Continue")
+    tap("Timers")
+    shot("28-clock-app")
+    tap("Start")
+    time.sleep(2)
+    link("game/id-1", "Journal")
+    time.sleep(2)
+    after = expect("Journal")["y"]
+    shot("28-live-activity")
+    print(f"the first tab went from {before} to {after}")
+    assert after > before + 40, "the tabs stayed under the clock"
+
+
+def moving_the_banner():
+    # The photo check gave this game a photo.
+    link("game/id-1", "Banner picture")
+    hold(150, 110)
+    expect("Move picture")
+    shot("21-banner-menu")
+    tap("Move picture")
+    # The menu fades out over the picture first.
+    expect("The part of the photo that shows")
+    time.sleep(3)
+    ui("swipe", "--duration", 1, 150, 100, 150, 150)
+    time.sleep(1)
+    shot("21-moving-banner")
+    tap("Done")
+    time.sleep(3)
+    banner = game()["banner"]
+    print("banner:", banner)
+    assert banner and banner.startswith("photo:"), "the new position was not saved"
+
+
+def page_colors():
+    # Only iOS shows that a small copy of a real photo can be read.
+    link("game/id-1/picture", "Match cover")
+    tap("Match cover")
+    expect("Colors, on this game")
+    # Reading the photo starts when a page asks for its colors.
+    link("game/id-1", "Banner picture")
+    started = time.time()
+    colors = []
+    while not colors and time.time() - started < 60:
+        time.sleep(1)
+        colors = [row["colors"] for row in journal("SELECT colors FROM pictures") if row["colors"]]
+    print(f"colors after {time.time() - started:.0f} s:", colors)
+    if not colors:
+        print("cover:", game()["cover"], journal("SELECT page_colors FROM library_entries WHERE game_id = 'id-1'"))
+    time.sleep(1)
+    shot("21-page-colors")
+    assert colors, "the colors of the photo were not read"
+
+
+def holding_a_box():
+    link("", "Now playing")
+    hold(*middle(expect("Now playing")))
+    expect("Minimize")
+    shot("21-box-menu")
+    tap("Minimize")
+    assert closed_boxes() == ["home.now"], f"closed: {closed_boxes()}"
+    # On a row the box still answers. With the first box closed, this one is on screen.
+    hold(*middle(expect("Paper Harbor")))
+    expect("Minimize")
+    tap("Minimize")
+    assert closed_boxes() == ["home.now", "home.games"], f"closed: {closed_boxes()}"
+    tap("Open Now playing")
+    tap("Open More games")
+    assert closed_boxes() == [], f"closed: {closed_boxes()}"
+    tap("Fill the screen with More games")
+    shot("21-full-box")
+    assert not find("Now playing"), "the other boxes are still there"
+    tap("Make More games smaller")
+    expect("Now playing")
+
+
+def voice_memo():
+    # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
+    link("memo?kind=mystery", "Which game?")
+    shot("21-memo")
+    link("", "Now playing")
+
+
+def closed_boxes():
+    saved = journal("SELECT value FROM settings WHERE key = 'closedBoxes'")
+    return [part for part in saved[0]["value"].split(",") if part] if saved else []
+
+
+def reminder():
+    link("game/id-1", "Add 1 to Bring gold spiders")
+    for _ in range(3):
+        tap("Add 1 to Bring gold spiders")
+    shot("22-reminder")
+    assert journal("SELECT * FROM reminders WHERE reached_at IS NOT NULL"), "the reminder never fired"
+    assert journal("SELECT * FROM entries WHERE text = 'Return to Spider Faces' AND deleted_at IS NULL")
+
+
+def lists():
+    link("library", "Show, ")
+    time.sleep(1)
+    shot("23-library")
+    tap("Show, ")
+    shot("24-library-menu")
+    # Outside the list. VoiceOver stays inside it, so nothing there has a name.
+    ui("tap", 330, 600)
+    time.sleep(1)
+    assert not find("Not rated, "), "the list is still open"
+    link("search", "Search")
+    ui("text", "ferryman")
+    time.sleep(1)
+    shot("25-search")
+    link("inbox", "Quick thought")
+    tap("Quick thought")
+    ui("text", "The bell rings twice")
+    hide_keyboard()
+    tap("Save")
+    time.sleep(1)
+    shot("26-inbox")
+    assert journal("SELECT * FROM thoughts"), "the thought was not saved"
+
+
+def long_press():
+    link("library", "Show, ")
+    card = middle(expect("Lantern Hollow (sample)"))
+    ui("tap", "--duration", 1, *card)
+    time.sleep(1)
+    shot("26-long-press")
+    # Tapping it would ask for the microphone, which nobody can answer here.
+    expect("Voice memo for Lantern Hollow (sample)")
+    tap("On hold")
+    expect("Lantern Hollow (sample): On hold")
+    state = journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
+    assert state == "onHold", f"the status is {state}"
+
+
+def page_arrangement():
+    link("game-page", "Backdrop")
+    tap("Backdrop")
+    link("game/id-1", "Choose tabs")
+    time.sleep(1)
+    shot("27-backdrop")
+    link("sections?game=id-1", "Same as every game")
+    tap("Photos")
+    shot("28-arrange")
+    assert "-photos" in journal("SELECT sections FROM library_entries WHERE game_id = 'id-1'")[0]["sections"]
+
+
+def large_text_and_light():
+    simctl("ui", "content_size", "accessibility-large")
+    for name, path, label in [
+        ("29-large-home", "", "Inbox"),
+        ("30-large-library", "library", "Show, "),
+        ("31-large-game", "game/id-1", "Choose tabs"),
+    ]:
+        link(path, label)
+        time.sleep(1.5)
+        shot(name)
+    simctl("ui", "content_size", "large")
+    simctl("ui", "appearance", "light")
+    link("library", "Show, ")
+    time.sleep(1.5)
+    shot("32-light-library")
+
+
+assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"
+simctl("bootstatus", "-b", timeout=300)
+# A busy Mac is slow at first, and a step that times out would be left out without a word.
+for _ in range(10):
+    if simctl("spawn", "launchctl", "print", "system", timeout=60).strip():
+        break
+    time.sleep(15)
+simctl("ui", "appearance", "dark", timeout=180)
+# Skips the page about sliding to type, which covers the first keyboard.
+simctl("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true", timeout=180)
+simctl("install", str(app), timeout=400, check=True)
+for _ in range(5):
+    folder = simctl("get_app_container", bundle, "data", timeout=180).strip()
+    if folder:
+        break
+    time.sleep(10)
+assert folder, "the simulator never said where the app keeps its files"
+data = Path(folder)
+(data / "Documents/SQLite").mkdir(parents=True, exist_ok=True)
+shutil.copy(seed, data / "Documents/SQLite/journal.db")
+add_a_map(data / "Documents/SQLite/journal.db")
+launch()
+
+# A simulator that has just started can take minutes to say what is on its screen.
+for _ in range(6):
+    if ui("describe-all", timeout=150).strip().startswith("["):
+        break
+    time.sleep(10)
+
+check("Home", home)
+if failures:
+    # A slow Mac can make iOS close an app that takes long to start, so it gets one more go.
+    print_crashes()
+    failures.clear()
+    launch()
+    check("Home, once more", home)
+if failures:
+    sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
+check("Icon", icon)
+check("Picking a photo", picking_a_photo)
+check("Pasting", pasting)
+check("Browser", browser_over_the_app)
+check("Lookup", looking_a_game_up)
+check("Timer", timer)
+check("A whole session", a_whole_session)
+check("Better voices", better_voices)
+check("Listen", listening)
+check("Filing a find", filing_a_find)
+check("Tabs", tabs)
+check("Maps", maps)
+check("Board", board)
+check("Own tab", own_tab)
+check("Notes page", notes_page)
+check("Moving the banner", moving_the_banner)
+check("Page colors", page_colors)
+check("Holding a box", holding_a_box)
+check("Voice memo", voice_memo)
+check("Reminder", reminder)
+check("Lists", lists)
+check("Long press", long_press)
+check("Page arrangement", page_arrangement)
+check("More about a game", more_about_a_game)
+check("Own achievement", own_achievement)
+check("Playthroughs", playthroughs)
+check("Numbers and picks", numbers_and_picks)
+check("Picture of a year", picture_of_a_year)
+check("Large text and light mode", large_text_and_light)
+check("Live activity", live_activity)
+
+print_crashes()
+if failures:
+    sys.exit(f"::error::Failed: {', '.join(failures)}")
+print("\nEverything passed.")

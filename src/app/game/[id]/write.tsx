@@ -1,30 +1,56 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { EntryForm, newDraft, toDraft, type EntryDraft } from '@/components/entry-form';
+import {
+  EntryForm,
+  newDraft,
+  shapeDraft,
+  toDraft,
+  type EntryDraft,
+  type FiledAs,
+} from '@/components/entry-form';
+import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { describeReached, type WriteParams } from '@/components/entries';
+import type { EntryDetails } from '@/domain/entry';
+import { isFindGroup } from '@/domain/finds';
 import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
-import { useEntry, useGame, useJournal, usePlaces } from '@/state/journal-provider';
+import { fileCharacter, filePlace } from '@/state/filing';
+import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
-  const { id, kind = 'note', entry: entryId, source: sourceId, person, place } = params;
-  const { entries } = useJournal();
+  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape, find, tab } = params;
+  const journal = useJournal();
+  const { entries } = journal;
   const game = useGame(id);
   const places = usePlaces(id);
-  const entry = useEntry(entryId ?? '');
+  const people = usePeople(id);
+  const saved = useEntry(entryId ?? '');
+  const revealed = useRevealed('entry', saved);
+  const { record: entry } = revealed;
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, entryId, sourceId, person, place].filter(Boolean).join('/'),
+    ['write', id, entryId, sourceId, person, place, find, tab].filter(Boolean).join('/'),
   );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
-  if (!game || !places || entry === undefined || source === undefined || draft.saved === undefined) {
+  if (
+    !game ||
+    !places ||
+    !people ||
+    entry === undefined ||
+    source === undefined ||
+    draft.saved === undefined
+  ) {
     return <Screen />;
+  }
+
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return <HiddenGate title={game.title} kind="entry" record={saved} revealed={revealed} onCancel={close} />;
   }
 
   const shared = {
@@ -71,15 +97,25 @@ export default function WriteScreen() {
     personIds: person ? [person] : (source?.personIds ?? []),
     placeId: place ?? source?.placeId ?? null,
     place: placePath(place ?? source?.placeId ?? null, places),
+    ...(isFindGroup(find) && { discoveryType: find }),
+    tabId: tab ?? null,
   };
+
+  async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {
+    const file = filedAs === 'character' ? fileCharacter : filePlace;
+    const { message, undo } = await file(journal, id, { name: text, about: details, place: where, placeId });
+    offerUndo(message, undo);
+  }
+
   return (
     <EntryForm
       {...shared}
       source={source}
       // An older build may have saved a draft with fewer parts.
-      draft={{ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }}
-      onSave={async (savedKind, details, another) => {
-        await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
+      draft={shapeDraft({ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }, shape)}
+      onSave={async (savedKind, details, another, filedAs) => {
+        if (filedAs) await fileElsewhere(filedAs, details);
+        else await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
         await draft.clear();
         if (!another) close();
       }}

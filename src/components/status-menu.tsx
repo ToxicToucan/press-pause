@@ -1,0 +1,80 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+
+import { playStates, type Game, type PlayState } from '@/domain/game';
+import { useJournal } from '@/state/journal-provider';
+
+import { Chip, Chips } from './chip';
+import { Menu } from './menu';
+import { StatusTag } from './status-tag';
+import { useUndo } from './undo';
+
+type ChoicesProps = { value: PlayState; onChange: (state: PlayState) => void };
+
+export function StatusChoices({ value, onChange }: ChoicesProps) {
+  return (
+    <Chips accessibilityRole="radiogroup">
+      {(Object.keys(playStates) as PlayState[]).map((state) => (
+        <Chip
+          key={state}
+          role="radio"
+          label={playStates[state]}
+          selected={value === state}
+          onPress={() => onChange(state)}
+        />
+      ))}
+    </Chips>
+  );
+}
+
+/** Saves a new play state and offers the old one back. */
+export function useStatusChange() {
+  const { games } = useJournal();
+  const offerUndo = useUndo();
+  return async ({ id, title, playState: before }: Game, playState: PlayState) => {
+    if (playState === before) return;
+    await games.setStatus(id, { playState });
+    offerUndo(`${title}: ${playStates[playState]}`, () => games.setStatus(id, { playState: before }));
+  };
+}
+
+/** A small shape for how far along a game is. Tap it to change that. */
+export function StatusBadge({ game }: { game: Game }) {
+  const change = useStatusChange();
+  const offer = useUndo();
+  const [isOpen, setIsOpen] = useState(false);
+  const { playState } = game;
+
+  async function pick(next: PlayState) {
+    setIsOpen(false);
+    try {
+      await change(game, next);
+    } catch {
+      offer("That didn't save", () => change(game, next), 'Try again');
+    }
+  }
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Status, ${playStates[playState]}`}
+        accessibilityHint="Changes how far along this game is"
+        onPress={() => setIsOpen(true)}
+        style={({ pressed }) => [styles.badge, pressed && styles.pressed]}>
+        <StatusTag state={playState} size={30} />
+      </Pressable>
+      {isOpen && (
+        <Menu title={game.title} onClose={() => setIsOpen(false)}>
+          <StatusChoices value={playState} onChange={(next) => void pick(next)} />
+        </Menu>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Small to look at, full size to tap.
+  badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
+});

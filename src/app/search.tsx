@@ -3,6 +3,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
+import { writeAchievement } from '@/components/achievements';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
@@ -14,7 +15,7 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { writeStop } from '@/components/session-list';
-import { openPerson, openPlace } from '@/components/world-links';
+import { openMap, openPerson, openPlace, writeConnection, writeThought } from '@/components/world-links';
 import { search, type RecordKind, type SearchHit } from '@/domain/search';
 import { useGames, useSearchRecords } from '@/state/journal-provider';
 
@@ -23,6 +24,10 @@ const sections: [RecordKind, string][] = [
   ['entry', 'Journal'],
   ['person', 'Characters'],
   ['place', 'Places'],
+  ['map', 'Maps'],
+  ['connection', 'Connections'],
+  ['achievement', 'Achievements'],
+  ['review', 'Thoughts'],
   ['session', 'Stopping points'],
   ['link', 'Links'],
   ['collection', 'Collections'],
@@ -39,8 +44,13 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'entry') writeEntry({ id: gameId, entry: id });
   else if (kind === 'person') openPerson(gameId, id);
   else if (kind === 'place') openPlace(gameId, id);
+  else if (kind === 'map') openMap(gameId, id);
+  else if (kind === 'connection') writeConnection(gameId, { connection: id });
+  else if (kind === 'achievement') writeAchievement(gameId, id);
+  else if (kind === 'review') writeThought(gameId, id);
   else if (kind === 'session') writeStop(gameId, id);
   else if (texts[0]) void openBrowserAsync(texts[0]).catch(() => undefined);
+  else router.push({ pathname: '/game/[id]/link', params: { id: gameId, link: id } });
 }
 
 /** Looks through the whole journal, or one game's part of it. */

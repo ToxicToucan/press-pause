@@ -6,7 +6,11 @@
   "statusBar": "dark",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#26221c",
+    "shadow": "#26221c"
+   }
   },
   "colors": {
    "background": "#cbc3ae",
@@ -15,6 +19,7 @@
    "tabBar": "#e0d9c7",
    "surfaceRaised": "#f3eee1",
    "line": "#26221c",
+   "panelLine": "#797365",
    "shadow": "#26221c",
    "mainLine": "#26221c",
    "mainStripe": "#26221c",
@@ -34,7 +39,7 @@
    "link": "#26221c",
    "danger": "#8c2413",
    "onBackground": "#26221c",
-   "onBackgroundMuted": "#4f493d",
+   "onBackgroundMuted": "#494438",
    "onHeader": "#26221c",
    "onTabBar": "#26221c",
    "onSurfaceRaised": "#26221c"
@@ -73,7 +78,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#0b0906",
+    "shadow": "#0b0906"
+   }
   },
   "colors": {
    "background": "#1d1914",
@@ -82,6 +91,7 @@
    "tabBar": "#2a231a",
    "surfaceRaised": "#3b3022",
    "line": "#7a6646",
+   "panelLine": "#5a4b34",
    "shadow": "#0b0906",
    "mainLine": "#f2a93b",
    "mainStripe": "#f2a93b",
@@ -134,13 +144,236 @@
   }
  },
  {
+  "id": "midnight",
+  "name": "Midnight",
+  "scheme": "dark",
+  "statusBar": "light",
+  "style": {
+   "titleBar": "striped",
+   "bevel": null,
+   "keys": {
+    "edge": "#777790",
+    "shadow": "#3b5270"
+   }
+  },
+  "colors": {
+   "background": "#15151c",
+   "surface": "#202029",
+   "header": "#2c2c38",
+   "tabBar": "#202029",
+   "surfaceRaised": "#2c2c38",
+   "line": "#777790",
+   "panelLine": "#505061",
+   "shadow": "#08080c",
+   "mainLine": "#777790",
+   "mainStripe": "#91bded",
+   "mainTitle": "#91bded",
+   "text": "#e8e6f0",
+   "textMuted": "#adabbd",
+   "accent": "#91bded",
+   "onAccent": "#15151c",
+   "mark": "#91bded",
+   "done": "#9ccf6a",
+   "unresolved": "#f0c94f",
+   "onUnresolved": "#15151c",
+   "selected": "#e8e6f0",
+   "onSelected": "#15151c",
+   "box": "#15151c",
+   "boxLine": "#adabbd",
+   "link": "#91bded",
+   "danger": "#ff8a80",
+   "onBackground": "#e8e6f0",
+   "onBackgroundMuted": "#adabbd",
+   "onHeader": "#e8e6f0",
+   "onTabBar": "#e8e6f0",
+   "onSurfaceRaised": "#e8e6f0"
+  },
+  "covers": {
+   "door": [
+    "#231c2a",
+    "#8e4b3a",
+    "#f0b068",
+    "#101016"
+   ],
+   "light": [
+    "#1b2733",
+    "#5a7f8f",
+    "#efe3c0",
+    "#101218"
+   ],
+   "peaks": [
+    "#2f1f30",
+    "#a8566a",
+    "#f3c9a0",
+    "#14101a"
+   ],
+   "trees": [
+    "#1d2826",
+    "#6f8a58",
+    "#ecdc9a",
+    "#101413"
+   ]
+  }
+ },
+ {
+  "id": "cereallane",
+  "name": "Cereal Lane",
+  "scheme": "dark",
+  "statusBar": "light",
+  "style": {
+   "titleBar": "solid",
+   "bevel": null,
+   "openTab": "filled",
+   "keys": {
+    "edge": "#18221e",
+    "shadow": "#18221e"
+   }
+  },
+  "colors": {
+   "background": "#2e443d",
+   "surface": "#323a3d",
+   "header": "#495259",
+   "tabBar": "#31383b",
+   "surfaceRaised": "#465157",
+   "line": "#627a6e",
+   "panelLine": "#68796f",
+   "shadow": "#1c2723",
+   "mainLine": "#cdcfc8",
+   "mainStripe": "#495259",
+   "mainTitle": "#e8e0d3",
+   "text": "#dfd7ca",
+   "textMuted": "#b5b5ae",
+   "accent": "#a5926a",
+   "onAccent": "#161916",
+   "mark": "#cdcfc8",
+   "done": "#a9b98f",
+   "unresolved": "#d88781",
+   "onUnresolved": "#161916",
+   "selected": "#cdcfc8",
+   "onSelected": "#222622",
+   "box": "#252b2e",
+   "boxLine": "#98a29b",
+   "link": "#c3cdb6",
+   "danger": "#e8a39c",
+   "onBackground": "#e4ddd0",
+   "onBackgroundMuted": "#bfc4b9",
+   "onHeader": "#e8e0d3",
+   "onTabBar": "#d9d1c5",
+   "onSurfaceRaised": "#ece5d9"
+  },
+  "covers": {
+   "door": [
+    "#222622",
+    "#8f554d",
+    "#d4b26f",
+    "#161916"
+   ],
+   "light": [
+    "#445e51",
+    "#6f818b",
+    "#cdcfc8",
+    "#222622"
+   ],
+   "peaks": [
+    "#445e51",
+    "#6f818b",
+    "#d4b26f",
+    "#222622"
+   ],
+   "trees": [
+    "#2e443d",
+    "#6a816e",
+    "#cdcfc8",
+    "#222622"
+   ]
+  }
+ },
+ {
+  "id": "poster",
+  "name": "Poster",
+  "scheme": "light",
+  "statusBar": "dark",
+  "style": {
+   "titleBar": "solid",
+   "bevel": null,
+   "openTab": "filled",
+   "keys": {
+    "edge": "#111111",
+    "shadow": "#111111"
+   },
+   "heavy": true
+  },
+  "colors": {
+   "background": "#fff0cf",
+   "surface": "#ffffff",
+   "header": "#9fd8ff",
+   "tabBar": "#ffffff",
+   "surfaceRaised": "#ffffff",
+   "line": "#111111",
+   "panelLine": "#111111",
+   "shadow": "#111111",
+   "mainLine": "#111111",
+   "mainStripe": "#ffd02e",
+   "mainTitle": "#111111",
+   "text": "#111111",
+   "textMuted": "#4a4a4a",
+   "accent": "#ff7350",
+   "onAccent": "#111111",
+   "mark": "#111111",
+   "done": "#0f6b34",
+   "unresolved": "#ffd02e",
+   "onUnresolved": "#111111",
+   "selected": "#111111",
+   "onSelected": "#ffffff",
+   "box": "#ffffff",
+   "boxLine": "#111111",
+   "link": "#111111",
+   "danger": "#b00020",
+   "onBackground": "#111111",
+   "onBackgroundMuted": "#4a4436",
+   "onHeader": "#111111",
+   "onTabBar": "#111111",
+   "onSurfaceRaised": "#111111"
+  },
+  "covers": {
+   "door": [
+    "#d6452a",
+    "#ff7350",
+    "#ffd02e",
+    "#111111"
+   ],
+   "light": [
+    "#2f7fc4",
+    "#9fd8ff",
+    "#ffe98a",
+    "#111111"
+   ],
+   "peaks": [
+    "#ff7350",
+    "#ffb84d",
+    "#fff0cf",
+    "#111111"
+   ],
+   "trees": [
+    "#1f9a5c",
+    "#8fe0a8",
+    "#ffe98a",
+    "#111111"
+   ]
+  }
+ },
+ {
   "id": "onedark",
   "name": "One Dark Pro",
   "scheme": "dark",
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#181a1f",
+    "shadow": "#181a1f"
+   }
   },
   "colors": {
    "background": "#282c34",
@@ -149,6 +382,7 @@
    "tabBar": "#21252b",
    "surfaceRaised": "#3b414d",
    "line": "#5c6475",
+   "panelLine": "#4a515f",
    "shadow": "#181a1f",
    "mainLine": "#61afef",
    "mainStripe": "#61afef",
@@ -207,7 +441,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#121318",
+    "shadow": "#121318"
+   }
   },
   "colors": {
    "background": "#282a36",
@@ -216,12 +454,13 @@
    "tabBar": "#21222c",
    "surfaceRaised": "#44475a",
    "line": "#6272a4",
+   "panelLine": "#505a7e",
    "shadow": "#121318",
    "mainLine": "#bd93f9",
    "mainStripe": "#bd93f9",
    "mainTitle": "#bd93f9",
    "text": "#f8f8f2",
-   "textMuted": "#98a2c0",
+   "textMuted": "#a9b1c9",
    "accent": "#bd93f9",
    "onAccent": "#21222c",
    "mark": "#bd93f9",
@@ -274,7 +513,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#140f1a",
+    "shadow": "#140f1a"
+   }
   },
   "colors": {
    "background": "#262335",
@@ -283,6 +526,7 @@
    "tabBar": "#241b2f",
    "surfaceRaised": "#463465",
    "line": "#7a5bb0",
+   "panelLine": "#5d4887",
    "shadow": "#140f1a",
    "mainLine": "#ff7edb",
    "mainStripe": "#ff7edb",
@@ -341,7 +585,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#0d0d14",
+    "shadow": "#0d0d14"
+   }
   },
   "colors": {
    "background": "#1e1e2e",
@@ -350,6 +598,7 @@
    "tabBar": "#181825",
    "surfaceRaised": "#45475a",
    "line": "#6c7086",
+   "panelLine": "#54576c",
    "shadow": "#0d0d14",
    "mainLine": "#cba6f7",
    "mainStripe": "#cba6f7",
@@ -408,7 +657,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#0c0c11",
+    "shadow": "#0c0c11"
+   }
   },
   "colors": {
    "background": "#1a1b26",
@@ -417,6 +670,7 @@
    "tabBar": "#16161e",
    "surfaceRaised": "#343a55",
    "line": "#565f89",
+   "panelLine": "#42496a",
    "shadow": "#0c0c11",
    "mainLine": "#7aa2f7",
    "mainStripe": "#7aa2f7",
@@ -475,7 +729,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#101212",
+    "shadow": "#101212"
+   }
   },
   "colors": {
    "background": "#282828",
@@ -484,12 +742,13 @@
    "tabBar": "#1d2021",
    "surfaceRaised": "#504945",
    "line": "#7c6f64",
+   "panelLine": "#625952",
    "shadow": "#101212",
    "mainLine": "#fe8019",
    "mainStripe": "#fe8019",
    "mainTitle": "#fe8019",
    "text": "#ebdbb2",
-   "textMuted": "#bdae93",
+   "textMuted": "#c0b195",
    "accent": "#fe8019",
    "onAccent": "#1d2021",
    "mark": "#fe8019",
@@ -542,7 +801,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#181a20",
+    "shadow": "#181a20"
+   }
   },
   "colors": {
    "background": "#2e3440",
@@ -551,6 +814,7 @@
    "tabBar": "#2b303b",
    "surfaceRaised": "#4c566a",
    "line": "#6d7a94",
+   "panelLine": "#59647a",
    "shadow": "#181a20",
    "mainLine": "#88c0d0",
    "mainStripe": "#88c0d0",
@@ -609,7 +873,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#11110f",
+    "shadow": "#11110f"
+   }
   },
   "colors": {
    "background": "#272822",
@@ -618,6 +886,7 @@
    "tabBar": "#1e1f1c",
    "surfaceRaised": "#49483e",
    "line": "#75715e",
+   "panelLine": "#5b594b",
    "shadow": "#11110f",
    "mainLine": "#f972a0",
    "mainStripe": "#f972a0",
@@ -676,7 +945,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#111019",
+    "shadow": "#111019"
+   }
   },
   "colors": {
    "background": "#191724",
@@ -685,12 +958,13 @@
    "tabBar": "#1f1d2e",
    "surfaceRaised": "#403d52",
    "line": "#6e6a86",
+   "panelLine": "#514e68",
    "shadow": "#111019",
    "mainLine": "#ebbcba",
    "mainStripe": "#ebbcba",
    "mainTitle": "#ebbcba",
    "text": "#e0def4",
-   "textMuted": "#908caa",
+   "textMuted": "#9d99b6",
    "accent": "#ebbcba",
    "onAccent": "#16141f",
    "mark": "#ebbcba",
@@ -704,7 +978,7 @@
    "link": "#ebbcba",
    "danger": "#eb6f92",
    "onBackground": "#e0def4",
-   "onBackgroundMuted": "#908caa",
+   "onBackgroundMuted": "#928eab",
    "onHeader": "#e0def4",
    "onTabBar": "#e0def4",
    "onSurfaceRaised": "#e0def4"
@@ -743,7 +1017,11 @@
   "statusBar": "dark",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#586e75",
+    "shadow": "#586e75"
+   }
   },
   "colors": {
    "background": "#eee8d5",
@@ -752,12 +1030,13 @@
    "tabBar": "#ddd6c1",
    "surfaceRaised": "#fdf6e3",
    "line": "#586e75",
+   "panelLine": "#a3aba5",
    "shadow": "#586e75",
    "mainLine": "#586e75",
    "mainStripe": "#586e75",
    "mainTitle": "#073642",
    "text": "#073642",
-   "textMuted": "#556c73",
+   "textMuted": "#4d676e",
    "accent": "#1d74ad",
    "onAccent": "#fdf6e3",
    "mark": "#1d74ad",
@@ -771,7 +1050,7 @@
    "link": "#073642",
    "danger": "#c23231",
    "onBackground": "#073642",
-   "onBackgroundMuted": "#556c73",
+   "onBackgroundMuted": "#425f67",
    "onHeader": "#073642",
    "onTabBar": "#073642",
    "onSurfaceRaised": "#073642"
@@ -822,6 +1101,7 @@
    "tabBar": "#c0c0c0",
    "surfaceRaised": "#c0c0c0",
    "line": "#808080",
+   "panelLine": "#808080",
    "shadow": "#008080",
    "mainLine": "#808080",
    "mainStripe": "#000080",
@@ -841,7 +1121,7 @@
    "link": "#ffffff",
    "danger": "#8b0000",
    "onBackground": "#ffffff",
-   "onBackgroundMuted": "#f0ffff",
+   "onBackgroundMuted": "#ffffff",
    "onHeader": "#ffffff",
    "onTabBar": "#000000",
    "onSurfaceRaised": "#000000"
@@ -880,7 +1160,11 @@
   "statusBar": "dark",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#000000",
+    "shadow": "#000000"
+   }
   },
   "colors": {
    "background": "#dcdcdc",
@@ -889,6 +1173,7 @@
    "tabBar": "#ffffff",
    "surfaceRaised": "#ffffff",
    "line": "#000000",
+   "panelLine": "#000000",
    "shadow": "#000000",
    "mainLine": "#000000",
    "mainStripe": "#000000",
@@ -947,7 +1232,11 @@
   "statusBar": "light",
   "style": {
    "titleBar": "striped",
-   "bevel": null
+   "bevel": null,
+   "keys": {
+    "edge": "#ffffff",
+    "shadow": "#000022"
+   }
   },
   "colors": {
    "background": "#0055aa",
@@ -956,6 +1245,7 @@
    "tabBar": "#003a78",
    "surfaceRaised": "#003a78",
    "line": "#ffffff",
+   "panelLine": "#99b7d5",
    "shadow": "#000022",
    "mainLine": "#ff8800",
    "mainStripe": "#ff8800",
@@ -976,7 +1266,7 @@
    "danger": "#ffc78a",
    "onHeader": "#0055aa",
    "onBackground": "#ffffff",
-   "onBackgroundMuted": "#c4dcf4",
+   "onBackgroundMuted": "#cfe2f6",
    "onTabBar": "#ffffff",
    "onSurfaceRaised": "#ffffff"
   },
@@ -1023,6 +1313,7 @@
    "tabBar": "#0c1a0f",
    "surfaceRaised": "#14381d",
    "line": "#2f8a45",
+   "panelLine": "#215d2f",
    "shadow": "#030704",
    "mainLine": "#5dff84",
    "mainStripe": "#5dff84",

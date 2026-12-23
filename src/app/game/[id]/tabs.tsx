@@ -1,0 +1,90 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { CheckRow } from '@/components/check-row';
+import { useGameTabs } from '@/components/game-tabs';
+import { LinkRow } from '@/components/link-row';
+import { writeTab } from '@/components/own-tab';
+import { Panel } from '@/components/panel';
+import { PixelEmoji } from '@/components/pixel-emoji';
+import { Screen } from '@/components/screen';
+import { backTo } from '@/components/world-links';
+import { fromTabChoices, tabIds, tabs, toTabChoices, type TabChoices } from '@/domain/tabs';
+import { useGame, useJournal } from '@/state/journal-provider';
+import { useTheme } from '@/theme';
+
+/** The player's own tabs for one game, and which of the built-in ones are on. */
+export default function TabsScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { games } = useJournal();
+  const { colors } = useTheme();
+  const game = useGame(id);
+  const shown = useGameTabs(game);
+  const [failed, setFailed] = useState(false);
+  if (!game || !shown) return <Screen />;
+
+  async function save(choices: TabChoices) {
+    setFailed(false);
+    try {
+      await games.setTabs(id, fromTabChoices(choices));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <Screen>
+      <BackLink onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))} />
+      <View>
+        <AppText variant="screenTitle">Tabs</AppText>
+        <AppText variant="small">{game.title}</AppText>
+      </View>
+      <Panel main label="Your own tabs" note={shown.own.length > 0 ? String(shown.own.length) : undefined}>
+        {shown.own.length > 0 && (
+          <View>
+            {shown.own.map((tab) => (
+              <LinkRow
+                key={tab.id}
+                label={tab.name}
+                picture={<PixelEmoji emoji={tab.emoji} color={colors.text} />}
+                onPress={() => writeTab(id, tab.id)}
+              />
+            ))}
+          </View>
+        )}
+        <Button label="+ New tab" onPress={() => writeTab(id)} />
+      </Panel>
+      <Panel label="Built-in tabs">
+        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+        <View>
+          {tabIds
+            .filter((tab) => tab !== 'journal')
+            .map((tab) => {
+              const checked = shown.ids.includes(tab);
+              const count = shown.counts[tab];
+              return (
+                <CheckRow
+                  key={tab}
+                  label={tabs[tab]}
+                  about={count > 0 ? `${count} saved` : undefined}
+                  checked={checked}
+                  onPress={() => void save({ ...toTabChoices(game.tabs), [tab]: !checked })}
+                />
+              );
+            })}
+        </View>
+        {game.tabs && (
+          <Button label="Use the usual tabs for its genre" kind="quiet" onPress={() => void save({})} />
+        )}
+        <AppText variant="small">
+          Turning a tab off keeps everything in it. Discoveries stay in Journal too. A tab you haven&apos;t
+          turned off comes on when you save something in it.
+        </AppText>
+      </Panel>
+    </Screen>
+  );
+}

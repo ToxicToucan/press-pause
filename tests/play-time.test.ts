@@ -1,8 +1,8 @@
-import { cropOf, moveCrop, photoCode, photoIdOf, placePhoto } from '@/domain/picture';
-import { currentSitting, describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
+import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
+import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
 import { openJournal } from '@/storage/journal';
 
-import { useTemporaryJournalPath } from './helpers';
+import { useTemporaryJournalPath, digest } from './helpers';
 import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
@@ -11,7 +11,7 @@ const path = useTemporaryJournalPath();
 async function atNoon() {
   let time = Date.UTC(2026, 0, 1, 12);
   let count = 0;
-  const tools = { now: () => new Date(time), newId: () => `id-${++count}` };
+  const tools = { now: () => new Date(time), newId: () => `id-${++count}`, digest };
   let journal = await openJournal(openNodeDriver(path()), tools);
   const read = async (id: string) => {
     const found = await journal.playTime.find(id);
@@ -34,7 +34,7 @@ async function atNoon() {
 
 const stop = { place: 'Mill', doing: null, nextStep: null, accomplished: null, notes: null };
 
-it('keeps counting while the app is closed, and adds up around short breaks', async () => {
+it('keeps counting while the app is closed, and one session through every break', async () => {
   const t = await atNoon();
   const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
   await t.journal.playTime.start(id);
@@ -50,12 +50,18 @@ it('keeps counting while the app is closed, and adds up around short breaks', as
   t.wait(15);
   await t.journal.playTime.pause(id);
   expect(await t.read(id)).toEqual([45, 45]);
-  // The next day is a new session, on top of the same total.
+  // Only End session ends it, so the next day is still the same one.
   t.wait(20 * 60);
-  expect(await t.read(id)).toEqual([0, 45]);
+  expect(await t.read(id)).toEqual([45, 45]);
   await t.journal.playTime.start(id);
   t.wait(5);
-  expect(await t.read(id)).toEqual([5, 50]);
+  expect(await t.read(id)).toEqual([50, 50]);
+  await t.journal.playTime.end(id);
+  expect(await t.journal.playTime.running()).toBeNull();
+  expect(await t.read(id)).toEqual([0, 50]);
+  await t.journal.playTime.start(id);
+  t.wait(5);
+  expect(await t.read(id)).toEqual([5, 55]);
   await t.journal.close();
 });
 
@@ -65,7 +71,7 @@ it('moves the time to the stopping point once, and never counts it twice', async
   await t.journal.playTime.start(id);
   t.wait(42);
   expect(await t.journal.playTime.sittingMinutes(id)).toBe(42);
-  const session = { ...stop, id: 's', gameId: id, playedAt: t.now(), minutes: 40, timed: true };
+  const session = { ...stop, id: 's', gameId: id, playedAt: t.now(), minutes: 40, ends: true };
   await t.journal.sessions.add(session);
   expect(await t.read(id)).toEqual([0, 40]);
   expect(await t.journal.playTime.running()).toBeNull();
@@ -74,11 +80,70 @@ it('moves the time to the stopping point once, and never counts it twice', async
   await t.journal.sessions.remove('s');
   expect(await t.read(id)).toEqual([0, 0]);
   await t.journal.sessions.restore('s');
-  // Without minutes on it, the time stays with the timer.
+  // Without minutes on it, the time stays in the total.
   await t.journal.playTime.start(id);
   t.wait(7);
   await t.journal.sessions.add({ ...session, id: 's2', minutes: null });
-  expect(await t.read(id)).toEqual([7, 57]);
+  expect(await t.read(id)).toEqual([0, 57]);
+  await t.journal.close();
+});
+
+it('keeps goals as to-dos, and offers what is left of them next time', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  const other = await t.journal.games.add({ title: 'Tidewatch' });
+  const mine = await t.journal.entries.add({ gameId: id, kind: 'todo', text: 'Light the lanterns' });
+  const theirs = await t.journal.entries.add({ gameId: other.id, kind: 'todo', text: 'Sail' });
+  await t.journal.playTime.start(id, { picked: [mine.id, theirs.id], added: ['Find the ferryman'] });
+  const { goalIds } = (await t.journal.playTime.find(id)).sitting!;
+  expect(goalIds).toHaveLength(2);
+  expect(goalIds[0]).toBe(mine.id);
+  expect((await t.journal.entries.find(goalIds[1]))?.text).toBe('Find the ferryman');
+  await t.journal.entries.setDone(mine.id, true);
+  t.wait(30);
+  await t.journal.sessions.add({ ...stop, id: 's', gameId: id, playedAt: t.now(), minutes: 30, ends: true });
+  const [session] = await t.journal.sessions.list(id);
+  expect([...session.goalIds].sort()).toEqual([...goalIds].sort());
+  expect(await t.journal.playTime.lastGoals(id)).toEqual(goalIds);
+
+  // Nothing that is erased for good leaves a goal or a session behind.
+  await t.journal.entries.remove(mine.id);
+  await t.journal.trash.erase('entry', mine.id);
+  expect(await t.journal.playTime.lastGoals(id)).toEqual([goalIds[1]]);
+  await t.journal.sessions.remove('s');
+  await t.journal.trash.erase('session', 's');
+  await t.journal.games.remove(id);
+  await t.journal.trash.erase('game', id);
+  expect(JSON.parse(await t.journal.backup.create()).tables).toMatchObject({
+    sittings: [],
+    sitting_goals: [],
+    plays: [],
+  });
+  await t.journal.close();
+});
+
+it('keeps an open session and its goals through a backup', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  await t.journal.playTime.start(id, { picked: [], added: ['Find the ferryman'] });
+  t.wait(10);
+  await t.journal.playTime.pause(id);
+  const before = await t.journal.playTime.find(id);
+  const file = await t.journal.backup.create();
+  await t.journal.playTime.end(id);
+  await t.journal.backup.restore(file, async () => undefined);
+  expect(await t.journal.playTime.find(id)).toEqual(before);
+  await t.journal.close();
+});
+
+it('leaves the session open when a note is written along the way', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  await t.journal.playTime.start(id);
+  t.wait(12);
+  await t.journal.sessions.add({ ...stop, id: 's', gameId: id, playedAt: t.now(), minutes: null });
+  t.wait(3);
+  expect(await t.read(id)).toEqual([15, 15]);
   await t.journal.close();
 });
 
@@ -92,6 +157,7 @@ it('runs one game at a time', async () => {
   t.wait(3);
   expect(await t.read(a.id)).toEqual([10, 10]);
   expect(await t.read(b.id)).toEqual([3, 3]);
+  expect(await t.journal.playTime.openGames()).toEqual([b.id, a.id]);
   await t.journal.games.remove(b.id);
   expect(await t.journal.playTime.running()).toBeNull();
   expect(await t.journal.playTime.start(a.id)).toEqual({ started: true, paused: null });
@@ -133,10 +199,10 @@ it('can be corrected by hand, running or not', async () => {
 });
 
 it('never shows negative time when the clock was turned back', () => {
-  const play = { id: 'a', startedAt: '2026-01-01T12:00:00.000Z', endedAt: null, confirmedAt: null };
-  const now = Date.UTC(2026, 0, 1, 11);
-  expect(currentSitting([play], now)).toEqual([play]);
-  expect(sittingLength({ plays: [play], otherMinutes: 0 }, now)).toBe(0);
+  const startedAt = '2026-01-01T12:00:00.000Z';
+  const plays = [{ id: 'a', startedAt, endedAt: null, confirmedAt: null, sittingId: 's' }];
+  const time = { plays, otherMinutes: 0, sitting: { id: 's', goalIds: [] } };
+  expect(sittingLength(time, Date.UTC(2026, 0, 1, 11))).toBe(0);
   expect(describeClock(3_729_999)).toBe('1:02:09');
 });
 
@@ -207,4 +273,24 @@ it('moves with the finger and stops at the edges', () => {
   expect(after.left - before.left).toBeCloseTo(10);
   expect(after.top - before.top).toBeCloseTo(-5);
   expect(moveCrop(size, box, start, { x: 9999, y: -9999, scale: 0.01 })).toMatchObject({ x: 0, zoom: 1 });
+});
+
+it('shows a square cover whole, unless the player filled the frame', () => {
+  const frame = { width: 56, height: 75 };
+  const whole = (width: number, height: number, code = photoCode('p')) =>
+    showsWhole({ width, height }, frame, cropOf(code), fittingOf(code));
+  expect(whole(500, 500)).toBe(true);
+  expect(whole(700, 500)).toBe(true);
+  // DVD cases and lookup covers are close enough to fill it.
+  expect(whole(600, 840)).toBe(false);
+  expect(whole(600, 800)).toBe(false);
+  // Moved before this existed.
+  expect(whole(500, 500, 'photo:p@0.2,0.5,1')).toBe(false);
+
+  const middle = { x: 0.5, y: 0.5, zoom: 1 };
+  expect(whole(500, 500, photoCode('p', middle, 'fill'))).toBe(false);
+  const fit = photoCode('p', middle, 'fit');
+  expect(whole(600, 800, fit)).toBe(true);
+  expect(photoIdOf(fit)).toBe('p');
+  expect(cropOf(fit)).toEqual(middle);
 });

@@ -10,27 +10,38 @@ import {
   type Counter,
   type TypedReminder,
 } from '@/domain/counter';
+import { clueKinds, stages, type ClueKind } from '@/domain/clues';
 import {
   blankEntry,
   discoveryTypes,
+  type DiscoveryType,
   entryKinds,
   type Entry,
   type EntryDetails,
   type EntryKind,
 } from '@/domain/entry';
+import { findGroupIds, findGroups, groupOfType } from '@/domain/finds';
+import { placePath, placeTree } from '@/domain/place';
+import type { OwnTab } from '@/domain/own-tab';
+import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Choices } from './choices';
+import type { WriteParams } from './entries';
 import { Field } from './field';
-import { FormScreen, Problem, useSave } from './form-screen';
+import { HideButton } from './hidden';
+import { FormScreen, Problem, SaveBelow, useSave } from './form-screen';
 import { LinksAbout } from './links';
+import { OnTheMap } from './maps-box';
 import { Panel } from './panel';
+import { PickField } from './pick-field';
 import { PeopleField } from './people-field';
 import { PhotoList } from './photo-list';
 import { PlaceField } from './place-field';
+import { buttonRow } from './session-button';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */
 export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
@@ -42,6 +53,8 @@ export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
   unit: string;
   autoFinish: boolean;
   reminders: TypedReminder[];
+  /** Set when a discovery is really a new place or character. */
+  filedAs?: FiledAs;
   /** A to-do counts, has steps, or does neither. */
   hasSteps: boolean;
 };
@@ -57,15 +70,60 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
   autoFinish,
 });
 
+/** The other lists a discovery can go to instead. */
+export type FiledAs = 'place' | 'character';
+
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
   const { counter, reminders: _, ...details } = { ...blankEntry, ...start };
   return { ...details, kind, reminders: [], hasSteps: false, ...counterText(counter), autoFinish: true };
 }
 
+/** Turns a new to-do into a checklist or a counter, and keeps steps already typed. */
+export function shapeDraft(draft: EntryDraft, shape: WriteParams['shape']): EntryDraft {
+  if (shape === 'counter') return { ...draft, counts: true, hasSteps: false };
+  if (shape !== 'checklist') return draft;
+  const steps = draft.steps.length > 0 ? draft.steps : [blankStep];
+  return { ...draft, counts: false, hasSteps: true, steps };
+}
+
 export function toDraft(entry: Entry): EntryDraft {
-  const { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned, kind, counter } =
-    entry;
-  const parts = { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned, kind };
+  const {
+    text,
+    details,
+    place,
+    placeId,
+    otherPlaceIds,
+    discoveryIds,
+    personIds,
+    discoveryType,
+    tabId,
+    needsReturn,
+    stage,
+    needs,
+    clues,
+    solution,
+    pinned,
+    kind,
+    counter,
+  } = entry;
+  const parts = {
+    text,
+    details,
+    place,
+    placeId,
+    otherPlaceIds,
+    discoveryIds,
+    personIds,
+    discoveryType,
+    tabId,
+    needsReturn,
+    stage,
+    needs,
+    clues,
+    solution,
+    pinned,
+    kind,
+  };
   const hasSteps = entry.steps.length > 0;
   return {
     ...parts,
@@ -113,7 +171,7 @@ type Props = {
   source?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
   onCancel: () => void;
-  onSave: (kind: EntryKind, details: EntryDetails, another: boolean) => Promise<void>;
+  onSave: (kind: EntryKind, details: EntryDetails, another: boolean, filedAs?: FiledAs) => Promise<void>;
   onDelete?: () => Promise<void>;
   onMakeTodo?: () => void;
 };
@@ -135,6 +193,7 @@ export function EntryForm(props: Props) {
   );
   const [savedOne, setSavedOne] = useState(false);
   const { saving, problem, run, clearProblem } = useSave();
+  const ownTabs = useOwnTabs(gameId) ?? [];
 
   function change(part: Partial<EntryDraft>) {
     const next = { ...draft, ...part };
@@ -146,17 +205,58 @@ export function EntryForm(props: Props) {
 
   const save = (another: boolean) =>
     run(async () => {
-      const { kind, text, details, place, placeId, personIds, discoveryType, needsReturn, pinned } = draft;
-      const parts = { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned };
-      await onSave(kind, { ...parts, ...readGoal(draft) }, another);
+      const {
+        kind,
+        text,
+        details,
+        place,
+        placeId,
+        otherPlaceIds,
+        discoveryIds,
+        personIds,
+        discoveryType,
+        needsReturn,
+        stage,
+        needs,
+        clues,
+        solution,
+        pinned,
+      } = draft;
+      // A draft can remember a tab that was deleted since.
+      const tabId = ownTabs.some(({ id }) => id === draft.tabId) ? draft.tabId : null;
+      const parts = {
+        text,
+        details,
+        place,
+        placeId,
+        otherPlaceIds,
+        discoveryIds,
+        personIds,
+        discoveryType,
+        tabId,
+        needsReturn,
+        stage,
+        needs,
+        clues,
+        solution,
+        pinned,
+      };
+      await onSave(
+        kind,
+        { ...parts, ...readGoal(draft) },
+        another,
+        kind === 'discovery' ? draft.filedAs : undefined,
+      );
       if (!another) return;
       // The next find is usually in the same place.
-      setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId }));
+      setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId, tabId }));
       setSavedOne(true);
       input.current?.focus();
     });
 
   const { kind } = draft;
+  const filedAs = kind === 'discovery' ? draft.filedAs : undefined;
+  const isCode = kind === 'discovery' && draft.discoveryType === 'code';
   const empty = !draft.text.trim();
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
@@ -180,13 +280,27 @@ export function EntryForm(props: Props) {
           label={`${entryKinds[kind]} text`}
           hideLabel
           autoFocus={!entry}
-          autoCorrect
-          autoCapitalize="sentences"
+          autoCorrect={!isCode}
+          autoCapitalize={isCode ? 'none' : 'sentences'}
           placeholder={prompts[kind]}
           lines={kind === 'note' ? 6 : 3}
           value={draft.text}
           onChangeText={(text) => change({ text })}
         />
+        {kind === 'discovery' && (
+          <FindPicker
+            draft={draft}
+            // Only something new can become a place or a character.
+            canLeave={!entry && isPlain(draft)}
+            ownTabs={ownTabs}
+            change={change}
+          />
+        )}
+        {kind !== 'discovery' && !entry?.parentId && ownTabs.length > 0 && (
+          <Chips>
+            <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+          </Chips>
+        )}
         {kind === 'todo' && (
           <Chips>
             <Chip
@@ -230,7 +344,7 @@ export function EntryForm(props: Props) {
         )}
       </Panel>
 
-      {showMore ? (
+      {filedAs ? null : showMore ? (
         <Panel label="Details">
           <PlaceField
             gameId={gameId}
@@ -238,12 +352,21 @@ export function EntryForm(props: Props) {
             placeId={draft.placeId}
             onChange={(value) => change(value)}
           />
+          <OtherPlaces gameId={gameId} draft={draft} change={change} />
           <PeopleField
             gameId={gameId}
             personIds={draft.personIds}
             onChange={(personIds) => change({ personIds })}
           />
-          {kind !== 'note' && (
+          {kind === 'todo' && (
+            <DiscoveriesField
+              gameId={gameId}
+              sourceId={entry?.sourceId ?? source?.id ?? null}
+              draft={draft}
+              change={change}
+            />
+          )}
+          {kind !== 'note' && draft.discoveryType !== 'code' && (
             <Field
               label="More about it"
               autoCorrect
@@ -255,8 +378,8 @@ export function EntryForm(props: Props) {
           )}
           {kind === 'discovery' && (
             <Choices
-              label="Type"
-              options={discoveryTypes}
+              label="Or something else"
+              options={otherTypes}
               value={draft.discoveryType}
               onChange={(discoveryType) => change({ discoveryType })}
             />
@@ -280,11 +403,17 @@ export function EntryForm(props: Props) {
           {entry && entry.originalText !== entry.text && (
             <AppText variant="small">{`First written as “${entry.originalText}”`}</AppText>
           )}
+          <SaveBelow problem={problem} disabled={saving || empty} onPress={() => save(false)} />
         </Panel>
       ) : (
         <Button label="Add place, people and more" kind="quiet" onPress={() => setShowMore(true)} />
       )}
 
+      {showMore && !filedAs && kind === 'discovery' && !hasIt.includes(draft.discoveryType) && (
+        <WhatYouKnow gameId={gameId} entry={entry} draft={draft} change={change} />
+      )}
+
+      {entry && <OnTheMap gameId={gameId} kind="entry" id={entry.id} />}
       {entry && <PhotoList gameId={gameId} owner={{ personId: null, placeId: null, entryId: entry.id }} />}
       {entry && (
         <LinksAbout
@@ -293,12 +422,243 @@ export function EntryForm(props: Props) {
         />
       )}
       {onMakeTodo && <Button label="Make a to-do from this" kind="quiet" onPress={onMakeTodo} />}
+      {entry && <HideButton kind="entry" record={entry} />}
       {onDelete && <Button label="Delete" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />}
     </FormScreen>
   );
 }
 
+/** True when nothing is filled in that a place or a character has no room for. */
+const isPlain = (draft: EntryDraft) =>
+  draft.personIds.length === 0 &&
+  draft.discoveryIds.length === 0 &&
+  draft.otherPlaceIds.length === 0 &&
+  (!draft.place || Boolean(draft.placeId)) &&
+  !draft.pinned &&
+  !draft.needsReturn &&
+  !draft.stage &&
+  !draft.needs &&
+  !draft.solution &&
+  draft.clues.length === 0;
+
+/** Types that have no section of their own. */
+const otherTypes = Object.fromEntries(
+  Object.entries(discoveryTypes).filter(([type]) => !findGroupIds.some((id) => id === type)),
+) as Record<DiscoveryType, string>;
+
+type FindProps = {
+  draft: EntryDraft;
+  canLeave: boolean;
+  ownTabs: OwnTab[];
+  change: (part: Partial<EntryDraft>) => void;
+};
+
+/** The player's own tabs, one of which can hold it. */
+function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave'>) {
+  const { discoveryType } = draft;
+  return ownTabs.map(({ id, name }) => {
+    const selected = !draft.filedAs && draft.tabId === id;
+    return (
+      <Chip
+        key={id}
+        role="checkbox"
+        label={name}
+        accessibilityLabel={`${name} tab`}
+        selected={selected}
+        onPress={() =>
+          change({
+            tabId: selected ? null : id,
+            filedAs: undefined,
+            // It is in one tab at a time.
+            discoveryType: groupOfType(discoveryType) ? null : discoveryType,
+          })
+        }
+      />
+    );
+  });
+}
+
+/** Where to file a discovery. Tapping nothing leaves it unsorted. */
+function FindPicker({ draft, canLeave, ownTabs, change }: FindProps) {
+  const { filedAs, discoveryType } = draft;
+  const group = filedAs || draft.tabId ? null : groupOfType(discoveryType);
+  return (
+    <>
+      <AppText variant="small">File it under, if you like</AppText>
+      <Chips>
+        {(canLeave || filedAs) &&
+          (['place', 'character'] as const).map((id) => (
+            <Chip
+              key={id}
+              role="checkbox"
+              label={id === 'place' ? 'Place' : 'Character'}
+              selected={filedAs === id}
+              onPress={() =>
+                change({ filedAs: filedAs === id ? undefined : id, discoveryType: null, tabId: null })
+              }
+            />
+          ))}
+        {findGroupIds.map((id) => (
+          <Chip
+            key={id}
+            role="checkbox"
+            label={findGroups[id].label}
+            selected={group === id}
+            onPress={() =>
+              change({ filedAs: undefined, discoveryType: group === id ? null : id, tabId: null })
+            }
+          />
+        ))}
+        <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+      </Chips>
+      {group === 'code' && (
+        <Field
+          label="What it's for"
+          placeholder="The safe in the library"
+          autoCorrect
+          autoCapitalize="sentences"
+          value={draft.details ?? ''}
+          onChangeText={(details) => change({ details })}
+        />
+      )}
+      {filedAs && (
+        <AppText variant="small">
+          {filedAs === 'place' ? 'It goes to Places by this name.' : 'They go to Characters by this name.'}
+        </AppText>
+      )}
+    </>
+  );
+}
+
 type GoalProps = { draft: EntryDraft; entry?: Entry; change: (part: Partial<EntryDraft>) => void };
+
+type LinkProps = {
+  gameId: string;
+  draft: EntryDraft;
+  change: (part: Partial<EntryDraft>) => void;
+};
+
+function OtherPlaces({ gameId, draft, change }: LinkProps) {
+  const places = usePlaces(gameId) ?? [];
+  if (!draft.place && draft.otherPlaceIds.length === 0) return null;
+  return (
+    <PickField
+      label="Other places"
+      add="Add another place"
+      options={placeTree(places)
+        .filter(({ place }) => place.id !== draft.placeId)
+        .map(({ place }) => ({ id: place.id, name: placePath(place.id, places) ?? place.name }))}
+      picked={draft.otherPlaceIds}
+      onChange={(otherPlaceIds) => change({ otherPlaceIds })}
+    />
+  );
+}
+
+function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
+  const entries = useEntries(gameId) ?? [];
+  return (
+    <PickField
+      label={sourceId ? 'Other discoveries' : 'Discoveries'}
+      add={sourceId ? 'Link another discovery' : 'Link a discovery'}
+      options={entries
+        .filter(
+          ({ id, kind, doneAt }) =>
+            kind === 'discovery' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
+        )
+        .map(({ id, text }) => ({ id, name: text }))}
+      picked={draft.discoveryIds}
+      onChange={(discoveryIds) => change({ discoveryIds })}
+    />
+  );
+}
+
+/** The player already has these, so there is nothing to work out. */
+const hasIt: (DiscoveryType | null)[] = ['code', 'item', 'power'];
+
+/** What a discovery needs, what is known or guessed about it, and how it turned out. */
+function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Entry }) {
+  const entries = useEntries(gameId) ?? [];
+  const { clues } = draft;
+  // Things the player has come first.
+  const items = entries
+    .filter(({ id, kind }) => kind === 'discovery' && id !== entry?.id)
+    .sort((a, b) => Number(hasIt.includes(b.discoveryType)) - Number(hasIt.includes(a.discoveryType)));
+  return (
+    <Panel label="What you know">
+      <Choices
+        label="Where it stands"
+        options={stages}
+        value={draft.stage}
+        onChange={(stage) => change({ stage })}
+      />
+      <Field
+        label="What it needs"
+        placeholder="A key shaped like the moon"
+        autoCorrect
+        autoCapitalize="sentences"
+        value={draft.needs ?? ''}
+        onChangeText={(needs) => change({ needs })}
+      />
+      <PickField
+        label="Things you found that go with it"
+        add="Link something you found"
+        options={items.map(({ id, text }) => ({ id, name: text }))}
+        picked={draft.discoveryIds}
+        onChange={(discoveryIds) => change({ discoveryIds })}
+      />
+      {clues.map((clue, index) => (
+        <View key={index} style={styles.line}>
+          <View style={styles.number}>
+            <Field
+              label={clueKinds[clue.kind]}
+              placeholder={cluePrompts[clue.kind]}
+              autoCorrect
+              autoCapitalize="sentences"
+              autoFocus={index === clues.length - 1 && !clue.text}
+              lines={2}
+              value={clue.text}
+              onChangeText={(text) => change({ clues: replaceAt(clues, index, { ...clue, text }) })}
+            />
+          </View>
+          <Button
+            label="×"
+            kind="quiet"
+            accessibilityLabel={`Remove ${clueKinds[clue.kind].toLowerCase()} ${index + 1}`}
+            onPress={() => change({ clues: replaceAt(clues, index, null) })}
+          />
+        </View>
+      ))}
+      <View style={buttonRow}>
+        {(Object.keys(clueKinds) as ClueKind[]).map((kind) => (
+          <View key={kind} style={styles.add}>
+            <Button
+              label={`+ ${clueKinds[kind]}`}
+              kind="quiet"
+              small
+              onPress={() => change({ clues: [...clues, { kind, text: '' }] })}
+            />
+          </View>
+        ))}
+      </View>
+      {(entry?.doneAt || draft.solution) && (
+        <Field
+          label="How it turned out"
+          autoCorrect
+          autoCapitalize="sentences"
+          lines={2}
+          value={draft.solution ?? ''}
+          onChangeText={(solution) => change({ solution })}
+        />
+      )}
+    </Panel>
+  );
+}
+
+const cluePrompts: Record<ClueKind, string> = {
+  fact: 'What you know for sure',
+  clue: 'What you saw or heard',
+  theory: 'What you think is going on',
+};
 
 const blankStep = { id: null, text: '', optional: false };
 
@@ -478,4 +838,5 @@ const styles = StyleSheet.create({
   number: { flex: 1 },
   line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   at: { width: 104 },
+  add: { flexGrow: 1 },
 });

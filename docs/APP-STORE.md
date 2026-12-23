@@ -1,0 +1,139 @@
+# App Store draft
+
+Everything here is a draft. Nothing has been sent to Apple. Submitting is Mitch's decision and needs the Apple Developer Program, which costs money. Sizes and limits were read from Apple's pages on 23 December 2026, so check them again before submitting.
+
+## Name
+
+```
+Press Pause – Game Journal
+```
+
+## Subtitle
+
+```
+Video Game Tracker & Backlog
+```
+
+## Promotional text
+
+```
+Come back to any game and know where you left off. Notes, to-dos, places, clues and a timer, all on your iPhone, with no account.
+```
+
+## Keywords
+
+```
+notes,diary,log,playtime,completion,checklist,library,collection,walkthrough,rpg,quest,timer,retro
+```
+
+## Description
+
+```
+You put a game down for a month. Now you're standing in a castle with a key, and no idea what it opens.
+
+Press Pause remembers for you. Write down what you were doing, what you found and what you want to try next. When you come back, the recap puts it in front of you, in your own words.
+
+WHILE YOU PLAY
+• Tap Let's play! to see where you were, pick a goal or two and start a timer.
+• Tap Press Pause when life gets in the way, and I'm done when you stop. A note at the end is up to you.
+• Talk instead of typing. Your iPhone types it up, and no recording is kept.
+
+A PAGE FOR EVERY GAME
+• Notes, to-dos, checklists and counters.
+• Places, characters, codes, items, mysteries, powers and puzzles, each in a tab of its own. Make your own tabs too.
+• Link a clue to a door, a door to a key, and a key to the person who has it.
+• Pin your notes on a map you add yourself.
+• Or skip all that and use the one blank Notes page.
+
+A LIBRARY THAT SAYS WHERE THINGS STAND
+• Shelves for what you're playing, what's on hold, what's next and what's finished.
+• Covers and banners from your own photos.
+• Hours, stars, progress, collections and an Up next list.
+
+NO SPOILERS, NOT EVEN YOUR OWN
+• Hide a name, a note or a picture until you want to see it.
+
+YOURS
+• No account, no ads and no tracking. Your journal stays on your iPhone.
+• Works offline. Only looking a game up, opening links and downloading a voice need internet.
+• Back up everything to one file, whenever you like.
+
+LOOKS LIKE AN OLD COMPUTER
+• Seventeen themes, from beige plastic to midnight, in light and dark.
+```
+
+## Links
+
+| What | Where |
+|---|---|
+| Privacy policy | `docs/PRIVACY.md` on GitHub, as long as the repo is public |
+| Support | GitHub issues, or an email address Mitch picks |
+
+If the repo goes private again, both pages need another home first. Apple checks that they open.
+
+## Categories and rating
+
+- First category Entertainment, second category Productivity. Games is for games only.
+- Age rating: every question about violence, language, gambling and so on is No. The app has no chat, no ads and no content made by others. Two answers need care. Links open in Apple's own browser over the app, and the player can write anything, but nobody else sees it.
+
+## App privacy answers
+
+- Does the app collect data? The title typed for "Look it up" goes to our server, only to answer that one search, and is not kept. Apple doesn't count data as collected when it is used only to answer a request right then. So the draft answer is **Data Not Collected**. Read Apple's definition again with the finished server before answering.
+- Tracking: No.
+- Encryption: only what iOS has built in. `usesNonExemptEncryption` is already false in `app.json`.
+
+## Where the app connects
+
+| Where | When | What is sent |
+|---|---|---|
+| `press-pause-lookup.presspausejournal.workers.dev` | "Look it up" is tapped | The title in the box |
+| `images.igdb.com` | A cover from the lookup is shown | A request for that picture |
+| `huggingface.co` and its file servers | A better voice is downloaded | A request for that file |
+| Any web page | A link or a search is tapped | Whatever that page asks a browser for |
+
+There are no analytics or crash reports, and the app writes nothing from the journal to the iPhone's log.
+
+## Notes for Apple's reviewer
+
+```
+No account or sign-in is needed.
+
+1. Open the app, tap More, then "Add a sample game". It makes a made-up game with notes, a map, connected characters and a recap. "Show me around" on its page starts a short tour.
+2. On the game's page, tap Let's play!, then Press Pause, then I'm done.
+3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
+4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
+5. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
+```
+
+## Screenshots
+
+Apple asks for these today:
+
+| Screen | Size | Needed |
+|---|---|---|
+| iPhone, medium | 1206 × 2622 or 1179 × 2556 | Yes |
+| iPad 13-inch | 2064 × 2752 or 2048 × 2732 | Yes, while `supportsTablet` is true |
+| iPhone Duo, outer | 1398 × 2034 | From April 2027 |
+| iPhone Duo, inner | 2007 × 2853 or 2853 × 2007 | From April 2027 |
+
+Use made-up games and covers we drew ourselves. A real game's cover needs permission from its owner. Take them from the finished build, because the screens still change.
+
+## Before submitting
+
+- [ ] Mitch says go, joins the Apple Developer Program and accepts its terms.
+- [ ] Mitch has IGDB's partnership, or the lookup is turned off with an empty `lookupUrl`.
+- [ ] Mitch settles the name. A web search found no game journal called Press Pause. No trademark search has been done.
+- [ ] iPad: test the app on one, or set `supportsTablet` to false. It has only been laid out for iPhone.
+- [ ] The privacy and support links open for someone who is signed out.
+- [ ] Run `scripts/credits.py`, so More, Credits lists every package.
+- [ ] Every open line in `docs/TESTING.md` is checked on a real iPhone, with VoiceOver and with large text.
+- [ ] The build is made with Mitch's signing, and has the same bundle ID.
+- [ ] A backup from the last test build opens in it.
+- [ ] Screenshots are taken from that build.
+
+## Known issues
+
+- A recap is only as good as the notes. It never fills in what is missing.
+- Everything is in English.
+- A backup is a file the player has to save. There is no sync between devices.
+- Without a downloaded voice, how Listen sounds depends on the voices on the iPhone.

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
+import { HiddenGate } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { PlaceField } from '@/components/place-field';
 import { Screen } from '@/components/screen';
@@ -12,7 +13,7 @@ import { backTo, openPeople } from '@/components/world-links';
 import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/person';
 import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
 /** Other names are one line each while typing. */
 type PersonDraft = Omit<PersonDetails, 'aliases'> & { aliases: string; place: string | null };
@@ -23,11 +24,19 @@ export default function PersonFormScreen() {
   const game = useGame(id);
   const people = usePeople(id);
   const places = usePlaces(id);
+  const saved = people?.find((item) => item.id === personId);
+  const revealed = useRevealed('person', saved);
+  const { record: person } = revealed;
   const draft = useDraft<PersonDraft>(['person', id, personId].filter(Boolean).join('/'));
   const close = () => backTo(() => openPeople(id));
   if (!game || !people || !places || draft.saved === undefined) return <Screen />;
 
-  const person = people.find((item) => item.id === personId);
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return (
+      <HiddenGate title={game.title} kind="person" record={saved} revealed={revealed} onCancel={close} />
+    );
+  }
+  if (saved && !person) return <Screen />;
   const { aliases, ...details } = person ?? blankPerson;
   const start = { ...details, aliases: aliases.join('\n'), place: placePath(details.placeId, places) };
   return (
@@ -163,6 +172,11 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
           {text('firstMet', 'First met', 'By the well, at night')}
           {text('lastSeen', 'Last seen', '')}
           {text('notes', 'Notes', '', 4)}
+          <SaveBelow
+            problem={problem}
+            disabled={saving || !draft.name.trim()}
+            onPress={() => run(() => onSave(draft))}
+          />
         </Panel>
       ) : (
         <Button label="Add names, place and more" kind="quiet" onPress={() => setShowMore(true)} />

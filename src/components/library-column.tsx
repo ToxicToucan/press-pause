@@ -1,0 +1,133 @@
+import { useMemo, useRef } from 'react';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { playStates, type Game } from '@/domain/game';
+import { filterGames, sortGames } from '@/domain/library';
+import { useJournal, useLibrarySort } from '@/state/journal-provider';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { useScreenInsets, type Beside } from '@/theme/layout';
+
+import { AppText, InsideWindow } from './app-text';
+import { Button } from './button';
+import { Held } from './feel';
+import { useGameMenu } from './game-menu';
+import { StatusTag } from './status-tag';
+
+const row = 64;
+
+type Props = { games: Game[]; open: string; beside: Beside; onOpen: (id: string) => void };
+
+/** The library next to the open game, where there is room for both. */
+export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: Props) {
+  const styles = useStyles(makeStyles);
+  const insets = useScreenInsets();
+  const { settings } = useJournal();
+  const sort = useLibrarySort();
+  const menu = useGameMenu();
+  const { fontScale } = useWindowDimensions();
+  const height = Math.round(row * Math.max(1, fontScale));
+  const shown = useMemo(() => (sort ? sortGames(filterGames(games, 'all'), sort) : []), [games, sort]);
+  // Only where it starts. Tapping a game here must not move the list under the finger.
+  const list = useRef<FlatList<Game>>(null);
+  const hasStarted = useRef(false);
+  const showOpenGame = () => {
+    if (hasStarted.current) return;
+    hasStarted.current = true;
+    const above = shown.findIndex(({ id }) => id === open) - 1;
+    if (above > 0) list.current?.scrollToOffset({ offset: above * height, animated: false });
+  };
+  return (
+    <View
+      style={[
+        styles.column,
+        side === 'left' ? styles.onLeft : styles.onRight,
+        {
+          width,
+          paddingTop: insets.top + space.md,
+          [side === 'left' ? 'paddingLeft' : 'paddingRight']: insets[side],
+        },
+      ]}>
+      <View style={styles.header}>
+        <AppText variant="control" accessibilityRole="header">
+          Library
+        </AppText>
+        <Button
+          label="Hide"
+          accessibilityLabel="Hide the list of games"
+          kind="quiet"
+          small
+          onPress={() => void settings.set('gameList', 'off')}
+        />
+      </View>
+      {menu.failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      {sort && (
+        <InsideWindow value={true}>
+          <FlatList
+            ref={list}
+            data={shown}
+            extraData={open}
+            keyExtractor={({ id }) => id}
+            onContentSizeChange={showOpenGame}
+            getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
+            contentContainerStyle={{ paddingBottom: insets.bottom + space.md }}
+            renderItem={({ item: game }) => {
+              const selected = game.id === open;
+              return (
+                <Held onHold={() => menu.open(game)}>
+                  {(hold) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${game.title}, ${playStates[game.playState]}`}
+                      accessibilityState={{ selected }}
+                      aria-selected={selected}
+                      accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
+                      onAccessibilityAction={() => menu.open(game)}
+                      onPress={() => !selected && onOpen(game.id)}
+                      onLongPress={hold}
+                      style={({ pressed }) => [
+                        styles.game,
+                        { height },
+                        selected && styles.selected,
+                        pressed && styles.pressed,
+                      ]}>
+                      <StatusTag state={game.playState} size={26} />
+                      <AppText numberOfLines={2} tone={selected ? 'onSelected' : 'text'} style={styles.title}>
+                        {game.title}
+                      </AppText>
+                    </Pressable>
+                  )}
+                </Held>
+              );
+            }}
+          />
+        </InsideWindow>
+      )}
+      {menu.menu}
+    </View>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    column: { borderColor: colors.line, backgroundColor: colors.surface },
+    onLeft: { borderRightWidth: borderWidth },
+    onRight: { borderLeftWidth: borderWidth },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: space.md,
+      paddingBottom: space.sm,
+    },
+    game: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingHorizontal: space.md,
+      borderTopWidth: borderWidth,
+      borderColor: colors.panelLine,
+    },
+    selected: { backgroundColor: colors.selected },
+    pressed: { opacity: 0.6 },
+    title: { flex: 1 },
+  });

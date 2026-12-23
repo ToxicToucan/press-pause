@@ -1,8 +1,15 @@
 import { Pressable } from 'react-native';
 
-import { AppText } from './app-text';
+import type { Theme } from '@/theme';
 
-export function BackLink({ onPress }: { onPress: () => void }) {
+import { AppText } from './app-text';
+import { useStripBack } from './strip-back';
+
+type Props = { onPress: () => void; tone?: keyof Theme['colors'] };
+
+/** On iPhone Duo it is in the strip beside the page instead. */
+export function BackLink({ onPress, tone = 'link' }: Props) {
+  if (useStripBack(onPress)) return null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -10,7 +17,7 @@ export function BackLink({ onPress }: { onPress: () => void }) {
       hitSlop={12}
       onPress={onPress}
       style={{ alignSelf: 'flex-start' }}>
-      <AppText variant="control" tone="link">
+      <AppText variant="control" tone={tone}>
         &lt; Back
       </AppText>
     </Pressable>

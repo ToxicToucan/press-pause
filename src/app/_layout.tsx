@@ -1,5 +1,5 @@
-import { IBMPlexSans_400Regular } from '@expo-google-fonts/ibm-plex-sans/400Regular';
-import { IBMPlexSans_600SemiBold } from '@expo-google-fonts/ibm-plex-sans/600SemiBold';
+import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
+import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
 import { useFonts } from 'expo-font';
 import {
   DarkTheme,
@@ -9,15 +9,24 @@ import {
   ThemeProvider,
   type ErrorBoundaryProps,
 } from 'expo-router';
+import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
+import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 
+import { ClockStripProvider } from '@/components/clock-strip';
 import { ErrorScreen } from '@/components/error-screen';
+import { InPageColors } from '@/components/page-colors';
+import { AboveSessionBar } from '@/components/session-bar';
+import { StripBackPage } from '@/components/strip-back';
+import { TourCard } from '@/components/tour';
+import { TourProvider } from '@/components/tour-spot';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
-import { JournalProvider, useSavedTheme } from '@/state/journal-provider';
-import { resolveTheme, ThemeContext } from '@/theme';
+import { useFeel } from '@/state/feel';
+import { JournalProvider, useBuzz, useEasyText, useSavedTheme } from '@/state/journal-provider';
+import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -58,9 +67,14 @@ function renderOpenError(error: Error, retry: () => void) {
 function Navigation() {
   const choice = useSavedTheme();
   const phoneIsDark = useColorScheme() === 'dark';
-  if (!choice) return null;
+  const easy = useEasyText();
+  useFeel(useBuzz());
+  const theme = useMemo(
+    () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
+    [choice, phoneIsDark, easy],
+  );
+  if (!theme || easy === undefined) return null;
 
-  const theme = resolveTheme(choice, phoneIsDark);
   const { colors } = theme;
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -77,8 +91,33 @@ function Navigation() {
   return (
     <ThemeContext value={theme}>
       <ThemeProvider value={navigationTheme}>
-        <UndoProvider>
+        <UndoProvider below={<TourCard at="bottom" />}>
           <Stack
+            // A modal covers the page and its bar.
+            screenLayout={({ children, options, route }) => {
+              const { id } = (route.params ?? {}) as { id?: string };
+              const isGame = route.name === 'game/[id]/index';
+              // The game's own page does this itself, because the list beside it keeps the theme.
+              const page =
+                id && !isGame && route.name.startsWith('game/[id]/') ? (
+                  <InPageColors gameId={id}>
+                    <StripBackPage>{children}</StripBackPage>
+                  </InPageColors>
+                ) : isGame || route.name === '(tabs)' ? (
+                  children
+                ) : (
+                  <StripBackPage>{children}</StripBackPage>
+                );
+              return options.presentation === 'modal' ? (
+                page
+              ) : (
+                <AboveSessionBar
+                  // This page shows the clock itself.
+                  hiddenFor={isGame ? id : undefined}>
+                  {page}
+                </AboveSessionBar>
+              );
+            }}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: colors.background },
@@ -91,33 +130,56 @@ function Navigation() {
             <Stack.Screen name="game/[id]/index" />
             <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/tab-form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/start" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/recap" />
+            <Stack.Screen name="game/[id]/listen" />
+            <Stack.Screen name="voice" />
             <Stack.Screen name="game/[id]/rating" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/thoughts" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/picture" options={{ presentation: 'modal' }} />
             {/* Dragging the picture down must not close the page. */}
             <Stack.Screen name="game/[id]/crop" options={{ presentation: 'modal', gestureEnabled: false }} />
             <Stack.Screen name="game/[id]/time" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="game/[id]/places" />
             <Stack.Screen name="game/[id]/place/[place]" />
+            <Stack.Screen name="game/[id]/map" />
+            <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/board" />
+            <Stack.Screen name="game/[id]/connections" />
+            <Stack.Screen name="game/[id]/connection" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/achievement-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="game/[id]/people" />
             <Stack.Screen name="game/[id]/person/[person]" />
+            <Stack.Screen name="game/[id]/tabs" />
             <Stack.Screen name="game/[id]/person-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/link" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/hide" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/runs" />
+            <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="search" />
             <Stack.Screen name="inbox" />
+            <Stack.Screen name="memo" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="voice-memos" />
             <Stack.Screen name="collections" />
             <Stack.Screen name="collection" options={{ presentation: 'modal' }} />
             <Stack.Screen name="up-next" />
             <Stack.Screen name="deleted" />
+            <Stack.Screen name="photos" />
             <Stack.Screen name="backup" />
             <Stack.Screen name="colors" />
             <Stack.Screen name="game-page" />
+            <Stack.Screen name="credits" />
+            <Stack.Screen name="numbers" />
+            <Stack.Screen name="year" />
+            <Stack.Screen name="pick" />
+            <Stack.Screen name="privacy" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>
+          <TourCard at="top" />
         </UndoProvider>
       </ThemeProvider>
     </ThemeContext>
@@ -127,15 +189,20 @@ function Navigation() {
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     DepartureMono_400Regular,
-    IBMPlexSans_400Regular,
-    IBMPlexSans_600SemiBold,
+    FusionPixel12_Regular,
+    IBMPlexMono_400Regular,
+    IBMPlexMono_600SemiBold,
   });
   // The splash screen covers this. If a font fails, the system font takes over.
   if (!fontsLoaded && !fontError) return null;
 
   return (
     <JournalProvider renderError={renderOpenError} onSettled={hideSplash}>
-      <Navigation />
+      <ClockStripProvider>
+        <TourProvider>
+          <Navigation />
+        </TourProvider>
+      </ClockStripProvider>
     </JournalProvider>
   );
 }

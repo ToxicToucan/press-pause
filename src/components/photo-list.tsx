@@ -4,21 +4,24 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { photosAbout, type GamePhoto, type PhotoOwner } from '@/domain/photo';
 import { photoCode, type Photo } from '@/domain/picture';
-import { useJournal, usePhotos } from '@/state/journal-provider';
+import { Held } from './feel';
+import { useGame, useJournal, usePeople, usePhotos } from '@/state/journal-provider';
 import { pastePhoto, pickPhoto, usePhoto } from '@/state/photos';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { CheckBox } from './check-row';
 import { CroppedPhoto } from './cropped-photo';
 import { Problem, useSave } from './form-screen';
 import { Panel } from './panel';
 import { useUndo } from './undo';
+import { useMore } from './use-more';
 
 /** A square cut from a picture. Empty when the picture is gone. */
 export function Thumbnail({ code, size }: { code: string; size: number }) {
   const styles = useStyles(makeStyles);
-  const photo = usePhoto(code);
+  const photo = usePhoto(code, 'small');
   return (
     <View accessible={false} style={[styles.square, { width: size, height: size }]}>
       {photo && <CroppedPhoto photo={photo} />}
@@ -35,7 +38,7 @@ const shownAtFirst = 6;
 const ways = [
   ['Photos', 'Add from your photos', () => pickPhoto('library')],
   ['Camera', 'Take a photo', () => pickPhoto('camera')],
-  ['Paste', 'Paste a picture', pastePhoto],
+  ['Paste', 'Paste a picture', () => pastePhoto()],
 ] as const;
 
 /** The photos about one thing, and the buttons that add to them. */
@@ -45,10 +48,14 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
   const every = usePhotos(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
-  const [showAll, setShowAll] = useState(false);
+  /** The ids that are ticked. Null when the player isn't picking any. */
+  const [ticked, setTicked] = useState<string[] | null>(null);
+  const game = useGame(gameId);
+  const people = usePeople(gameId);
+  const cut = useMore(shownAtFirst);
   if (!every) return null;
   const photos = photosAbout(every, owner);
-  const shown = showAll ? photos : photos.slice(0, shownAtFirst);
+  const { shown, moreLabel, showMore } = cut(photos);
 
   const add = (get: () => Promise<Photo | null>) =>
     run(async () => {
@@ -57,30 +64,89 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
       const id = await journal.add(gameId, owner, photo);
       offerUndo('Added the photo', () => journal.remove(id));
     });
+  const picked = photos.filter(({ id }) => ticked?.includes(id));
+  const toggle = ({ id }: GamePhoto) =>
+    setTicked((now) => (now?.includes(id) ? now.filter((other) => other !== id) : [...(now ?? []), id]));
+  const remove = () =>
+    run(async () => {
+      const ids = picked.map(({ id }) => id);
+      const codes = [game?.cover, game?.banner, ...(people ?? []).map(({ portrait }) => portrait)];
+      const stays = picked.some(
+        ({ pictureId }) => pictureId && codes.some((code) => code?.includes(pictureId)),
+      );
+      await journal.removeAll(ids);
+      setTicked(null);
+      offerUndo(
+        `${ids.length === 1 ? 'Deleted 1 photo' : `Deleted ${ids.length} photos`}${
+          stays ? '. The cover, banner or portrait made from it stays' : ''
+        }`,
+        () => journal.restoreAll(ids),
+      );
+    });
   const open = ({ id }: GamePhoto) =>
     router.push({ pathname: '/game/[id]/photo', params: { id: gameId, photo: id } });
 
   return (
-    <Panel label="Photos" note={photos.length > 0 ? String(photos.length) : undefined}>
+    <Panel
+      label="Photos"
+      note={photos.length > 0 ? String(photos.length) : undefined}
+      menu={photos.length > 0 ? [{ label: 'Select photos', onPress: () => setTicked([]) }] : []}>
       {photos.length > 0 && (
         <View style={styles.row}>
           {shown.map((photo, index) => (
-            <Pressable
-              key={photo.id}
-              accessibilityRole="imagebutton"
-              accessibilityLabel={photo.description ?? `Photo ${index + 1}`}
-              accessibilityHint="Opens it"
-              onPress={() => open(photo)}
-              style={({ pressed }) => pressed && styles.pressed}>
-              <Thumbnail code={photoCode(photo.pictureId)} size={84} />
-            </Pressable>
+            <Held key={photo.id} onHold={() => toggle(photo)}>
+              {(hold) => (
+                <Pressable
+                  accessibilityRole={ticked ? 'checkbox' : 'imagebutton'}
+                  accessibilityState={ticked ? { checked: ticked.includes(photo.id) } : undefined}
+                  aria-checked={ticked ? ticked.includes(photo.id) : undefined}
+                  accessibilityLabel={
+                    photo.description ?? `${photo.pictureId ? 'Photo' : 'Hidden photo'} ${index + 1}`
+                  }
+                  accessibilityHint={ticked ? undefined : 'Opens it. Hold it to pick several'}
+                  onPress={() => (ticked ? toggle(photo) : open(photo))}
+                  onLongPress={hold}
+                  style={({ pressed }) => pressed && styles.pressed}>
+                  {photo.pictureId ? (
+                    <Thumbnail code={photoCode(photo.pictureId)} size={84} />
+                  ) : (
+                    <View style={[styles.square, styles.locked]}>
+                      <AppText variant="small">Hidden</AppText>
+                    </View>
+                  )}
+                  {ticked && (
+                    <View style={styles.tick}>
+                      <CheckBox checked={ticked.includes(photo.id)} />
+                    </View>
+                  )}
+                </Pressable>
+              )}
+            </Held>
           ))}
         </View>
       )}
-      {shown.length < photos.length && (
-        <Button label={`Show all ${photos.length}`} kind="quiet" onPress={() => setShowAll(true)} />
+      {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
+      {ticked && (
+        <>
+          <AppText variant="small">
+            They go to Deleted, where you can bring them back. Your iPhone&apos;s Photos app is not touched.
+          </AppText>
+          <View style={styles.row}>
+            <View style={styles.way}>
+              <Button
+                label={picked.length > 1 ? `Delete ${picked.length} photos` : 'Delete photo'}
+                small
+                disabled={saving || picked.length === 0}
+                onPress={remove}
+              />
+            </View>
+            <View style={styles.way}>
+              <Button label="Cancel" kind="quiet" small onPress={() => setTicked(null)} />
+            </View>
+          </View>
+        </>
       )}
-      <View style={styles.row}>
+      <View style={[styles.row, ticked && styles.away]}>
         {ways.map(([label, name, get]) => (
           <View key={label} style={styles.way}>
             <Button
@@ -93,6 +159,17 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
             />
           </View>
         ))}
+        {photos.length > 0 && (
+          <View style={styles.way}>
+            <Button
+              label="Select"
+              kind="quiet"
+              small
+              accessibilityLabel="Select photos to delete"
+              onPress={() => setTicked([])}
+            />
+          </View>
+        )}
       </View>
       {saving && (
         <AppText variant="small" accessibilityLiveRegion="polite">
@@ -107,8 +184,11 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     square: { borderWidth, borderColor: colors.line, backgroundColor: colors.box, overflow: 'hidden' },
+    locked: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center' },
     gone: { padding: space.xs },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     way: { flexGrow: 1 },
+    away: { display: 'none' },
+    tick: { position: 'absolute', top: space.xs, left: space.xs },
     pressed: { opacity: 0.6 },
   });

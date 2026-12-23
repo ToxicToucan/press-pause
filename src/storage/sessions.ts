@@ -2,7 +2,8 @@ import { parseSessionDetails, type Session, type SessionDetails } from '@/domain
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
-import { claimSitting } from './play-time';
+import { readHider } from './hidden';
+import { endSitting } from './play-time';
 
 type SessionRow = {
   id: string;
@@ -16,11 +17,15 @@ type SessionRow = {
   minutes: number | null;
   created_at: string;
   updated_at: string;
+  /** Ids with commas between them. */
+  goals: string | null;
 };
 
 const toSession = (row: SessionRow): Session => ({
   id: row.id,
   gameId: row.game_id,
+  hidden: [],
+  goalIds: row.goals?.split(',') ?? [],
   place: row.place,
   doing: row.doing,
   nextStep: row.next_step,
@@ -34,7 +39,10 @@ const toSession = (row: SessionRow): Session => ({
 
 /** Only the current playthrough, like entries. */
 const selectSessions = `
-  SELECT sessions.* FROM sessions
+  SELECT sessions.*, (
+    SELECT group_concat(entry_id) FROM sitting_goals
+    JOIN sittings ON sittings.id = sitting_goals.sitting_id WHERE sittings.session_id = sessions.id
+  ) AS goals FROM sessions
   JOIN games ON games.id = sessions.game_id AND games.deleted_at IS NULL
   JOIN playthroughs ON playthroughs.id = sessions.playthrough_id AND playthroughs.is_current = 1
   WHERE sessions.deleted_at IS NULL`;
@@ -68,10 +76,18 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
            ORDER BY sessions.played_at DESC, sessions.created_at DESC, sessions.id`,
           gameId,
         );
-        return rows.map(toSession);
+        const hider = await readHider(sql, gameId);
+        return rows.map((row) => hider('session', toSession(row)));
       }),
 
     find: (id: string): Promise<Session | null> =>
+      db.read(async (sql) => {
+        const row = await sql.first<SessionRow>(`${selectSessions} AND sessions.id = ?`, id);
+        return row && (await readHider(sql, row.game_id))('session', toSession(row));
+      }),
+
+    /** With its hidden parts, once the player asks to see them. */
+    reveal: (id: string): Promise<Session | null> =>
       db.read(async (sql) => {
         const row = await sql.first<SessionRow>(`${selectSessions} AND sessions.id = ?`, id);
         return row && toSession(row);
@@ -80,8 +96,8 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
     /** For a page that is about to save. Saving the same id twice keeps one session. */
     newId,
 
-    /** `timed` when it ends what the timer is counting, so that time moves to the stopping point. */
-    add(input: SessionDetails & { id: string; gameId: string; timed?: boolean }): Promise<Session> {
+    /** `ends` when it closes the open session, so that time moves to the stopping point. */
+    add(input: SessionDetails & { id: string; gameId: string; ends?: boolean }): Promise<Session> {
       return db.transaction(async (sql) => {
         const details = parseSessionDetails(input);
         const playthrough = await ensurePlaythrough(sql, input.gameId, tools);
@@ -104,7 +120,8 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
-        if (input.timed) await claimSitting(sql, { ...input, minutes: details.minutes }, now());
+        if (input.ends)
+          await endSitting(sql, input.gameId, now(), { id: input.id, minutes: details.minutes });
         return mustRead(sql, input.id);
       });
     },

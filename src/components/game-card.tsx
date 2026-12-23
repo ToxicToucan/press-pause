@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
 import { describeStars, playStates, type Game } from '@/domain/game';
@@ -8,6 +8,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
+import { useHeld } from './feel';
 import { StatusTag } from './status-tag';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
@@ -26,7 +27,7 @@ export function describeGame(game: Game): string {
 const menuActions = [{ name: 'menu', label: 'More actions' }];
 
 /** The cover in the light of its play state. Haven't started stays dark. */
-function GlowingCover({ game, tag }: { game: Game; tag: boolean }) {
+function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; pressed: boolean }) {
   const { dark, status, colors } = useTheme();
   const glows = useCoverGlow();
   const { playState } = game;
@@ -35,9 +36,14 @@ function GlowingCover({ game, tag }: { game: Game; tag: boolean }) {
     <View
       style={{
         backgroundColor: colors.background,
-        boxShadow: fill ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}` : undefined,
+        // Brighter under a finger. 8c is 55%.
+        boxShadow: !fill
+          ? undefined
+          : pressed
+            ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}`
+            : `0 0 12px 1px ${fill}8c`,
       }}>
-      <Cover game={game} />
+      <Cover game={game} outline={fill ?? undefined} />
       {tag && (
         <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
           <StatusTag state={playState} />
@@ -59,37 +65,46 @@ type Props = {
 };
 
 export function GameCard({ game, compact, titleLines, shared, onShelf, onMenu }: Props) {
+  const { caption } = useTheme();
+  const held = useHeld(onMenu);
   const about = onShelf
     ? [game.platform, game.releaseYear].filter(Boolean).join(' · ')
     : [playStates[game.playState], game.platform].filter(Boolean).join(' · ');
   const title = compact && shared && game.platform ? `${game.platform} · ${game.title}` : game.title;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${game.title}, ${describeGame(game)}`}
-      accessibilityHint="Opens this game"
-      accessibilityActions={menuActions}
-      onAccessibilityAction={onMenu}
-      onPress={() => openGame(game.id)}
-      onLongPress={onMenu}
-      style={({ pressed }) => [{ gap: space.sm }, pressed && { opacity: 0.7 }]}>
-      <GlowingCover game={game} tag={!onShelf} />
-      <View>
-        <AppText variant={compact ? 'small' : 'body'} tone="text" bold numberOfLines={titleLines}>
-          {title}
-        </AppText>
-        {about !== '' && (
-          <AppText variant="small" numberOfLines={1}>
-            {about}
-          </AppText>
+    <Animated.View style={held.style}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${game.title}, ${describeGame(game)}`}
+        accessibilityHint="Opens this game"
+        accessibilityActions={menuActions}
+        onAccessibilityAction={onMenu}
+        onPress={() => openGame(game.id)}
+        onLongPress={held.hold}
+        style={{ gap: space.sm }}>
+        {({ pressed }) => (
+          <>
+            <GlowingCover game={game} tag={!onShelf} pressed={pressed} />
+            <View>
+              <AppText style={caption} numberOfLines={titleLines}>
+                {title}
+              </AppText>
+              {about !== '' && (
+                <AppText variant="small" numberOfLines={1}>
+                  {about}
+                </AppText>
+              )}
+            </View>
+          </>
         )}
-      </View>
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 /** One line of the list view, for finding a game by name. */
 export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
+  const held = useHeld(onMenu);
   const styles = useStyles(makeStyles);
   const about = [
     game.favorite && 'Favorite',
@@ -101,13 +116,13 @@ export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
     .join(' · ');
   return (
     <InsideWindow value={true}>
-      <View style={styles.row}>
+      <Animated.View style={[styles.row, held.style]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${game.title}, ${about}`}
           accessibilityHint="Opens this game"
           onPress={() => openGame(game.id)}
-          onLongPress={onMenu}
+          onLongPress={held.hold}
           style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
           <AppText bold numberOfLines={2}>
             {game.title}
@@ -123,7 +138,7 @@ export function GameRow({ game, onMenu }: { game: Game; onMenu: () => void }) {
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
           <AppText variant="control">...</AppText>
         </Pressable>
-      </View>
+      </Animated.View>
     </InsideWindow>
   );
 }
@@ -134,7 +149,7 @@ const makeStyles = ({ colors }: Theme) =>
       flex: 1,
       flexDirection: 'row',
       borderWidth,
-      borderColor: colors.line,
+      borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
     open: {

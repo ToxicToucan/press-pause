@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { builtInCovers, defaultCover } from '@/components/cover-art';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { PageColorChoices } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
@@ -89,9 +90,9 @@ export default function PictureScreen() {
         </View>
         {photoIdOf(use === 'banner' ? (banner ?? cover) : cover) && (
           <Button
-            label="Move and zoom"
+            label={use === 'cover' ? 'Fit, move or zoom' : 'Move and zoom'}
             kind="quiet"
-            accessibilityLabel={`Move and zoom the ${use}`}
+            accessibilityLabel={use === 'cover' ? 'Fit, move or zoom the cover' : 'Move and zoom the banner'}
             disabled={saving}
             onPress={() => openCrop(use)}
           />
@@ -146,6 +147,9 @@ export default function PictureScreen() {
             }
           />
         )}
+      </Panel>
+      <Panel label="Page colors">
+        <PageColorChoices game={game} />
       </Panel>
       <Panel label="Built-in pictures">
         <View style={styles.grid}>

@@ -5,9 +5,20 @@ export type Play = {
   endedAt: string | null;
   /** The last time the player said they were still playing. */
   confirmedAt: string | null;
+  /** The session it belongs to. Null for time from before there were sessions. */
+  sittingId: string | null;
+};
+
+/** A session that has been started and not ended. Pausing the timer leaves it open. */
+export type Sitting = {
+  id: string;
+  /** To-dos picked as goals for it. */
+  goalIds: string[];
 };
 
 export type PlayTime = {
+  /** Null until the player starts a session, and again once it ends. */
+  sitting: Sitting | null;
   /** Stretches that no stopping point has claimed yet, oldest first. */
   plays: Play[];
   /** Minutes from stopping points, plus or minus the player's own correction. */
@@ -15,8 +26,6 @@ export type PlayTime = {
 };
 
 const hour = 3_600_000;
-/** A longer break than this starts a new sitting. */
-const longestBreak = 4 * hour;
 /** After this long without a word, the app asks before it counts the time. */
 const askAfter = 6 * hour;
 
@@ -26,22 +35,13 @@ const at = (instant: string) => new Date(instant).getTime();
 export const lengthOf = (play: Play, now: number) =>
   Math.max(0, (play.endedAt ? at(play.endedAt) : now) - at(play.startedAt));
 
-/** The stretches of this sitting. A short break to eat doesn't start a new one. */
-export function currentSitting(plays: Play[], now: number): Play[] {
-  let from = plays.length;
-  let next = now;
-  while (from > 0) {
-    const play = plays[from - 1];
-    if (play.endedAt && next - at(play.endedAt) > longestBreak) break;
-    next = at(play.startedAt);
-    from--;
-  }
-  return plays.slice(from);
-}
+/** The stretches of the open session, breaks of any length left out. */
+export const sittingPlays = ({ plays, sitting }: Pick<PlayTime, 'plays' | 'sitting'>): Play[] =>
+  sitting ? plays.filter(({ sittingId }) => sittingId === sitting.id) : [];
 
 const sum = (plays: Play[], now: number) => plays.reduce((total, play) => total + lengthOf(play, now), 0);
 
-export const sittingLength = ({ plays }: PlayTime, now: number) => sum(currentSitting(plays, now), now);
+export const sittingLength = (time: PlayTime, now: number) => sum(sittingPlays(time), now);
 
 export const totalLength = ({ plays, otherMinutes }: PlayTime, now: number) =>
   Math.max(0, sum(plays, now) + otherMinutes * 60_000);
@@ -50,7 +50,7 @@ export const runningPlay = ({ plays }: Pick<PlayTime, 'plays'>) =>
   plays.find(({ endedAt }) => !endedAt) ?? null;
 
 /** Left on for so long that it was probably not all playing. */
-export const isForgotten = (play: Play, now: number) =>
+export const isForgotten = (play: Omit<Play, 'sittingId'>, now: number) =>
   !play.endedAt && now - Math.max(at(play.startedAt), at(play.confirmedAt ?? play.startedAt)) > askAfter;
 
 export const toMinutes = (milliseconds: number) => Math.floor(milliseconds / 60_000);

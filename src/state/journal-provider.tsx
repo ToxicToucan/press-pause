@@ -1,4 +1,4 @@
-import { randomUUID } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import {
   createContext,
   use,
@@ -9,16 +9,27 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { PageColors } from '@/domain/game';
+import { toHomeBoxes } from '@/domain/boxes';
+import type { HideableKind, HideableRecords } from '@/domain/hidden';
+import { isSame } from '@/domain/same';
 import { toLibrarySort } from '@/domain/library';
+import { toListenMode } from '@/domain/narration';
+import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
 import { openExpoDriver } from '@/storage/expo-driver';
+import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
 
 const JournalContext = createContext<Journal | null>(null);
 
 const openOnDevice = async () =>
-  openJournal(await openExpoDriver(), { now: () => new Date(), newId: randomUUID });
+  openJournal(await openExpoDriver(), {
+    now: () => new Date(),
+    newId: randomUUID,
+    digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+  });
 
 type Props = PropsWithChildren<{
   open?: () => Promise<Journal>;
@@ -69,13 +80,33 @@ export function useJournal(): Journal {
   return journal;
 }
 
+type Known = Map<unknown, unknown>;
+const knownOf = new WeakMap<Journal, Known>();
+
+/** The last answers of a journal. A save empties it, so what is in it is never out of date. */
+function knownAnswers(journal: Journal): Known {
+  let known = knownOf.get(journal);
+  if (!known) {
+    const answers: Known = new Map();
+    journal.onChange(() => answers.clear());
+    knownOf.set(journal, answers);
+    known = answers;
+  }
+  return known;
+}
+
 /**
  * Runs a query and runs it again after every save. `undefined` means loading.
  * A failed read is thrown to the nearest error screen. Memoize `query`.
+ * With a `key`, the answer is there at once on the next page that asks. Leave the key out when
+ * the answer depends on the time, on what is hidden, or on something saved with `quietTransaction`.
  */
-function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefined {
+function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?: unknown): T | undefined {
   const journal = useJournal();
-  const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown }>();
+  const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown } | undefined>(() => {
+    const known = knownAnswers(journal);
+    return key !== undefined && known.has(key) ? { query, value: known.get(key) as T } : undefined;
+  });
 
   useEffect(() => {
     let latest = 0;
@@ -84,7 +115,16 @@ function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefi
       const request = ++latest;
       const isCurrent = () => !stopped && request === latest;
       query(journal).then(
-        (value) => isCurrent() && setState({ query, value }),
+        (value) => {
+          if (!isCurrent()) return;
+          if (key !== undefined) knownAnswers(journal).set(key, value);
+          // A save changes little, so most of the page has nothing to draw again.
+          setState((before) =>
+            before && before.query === query && !before.error && isSame(before.value, value)
+              ? before
+              : { query, value },
+          );
+        },
         (error: unknown) => isCurrent() && setState({ query, error }),
       );
     };
@@ -94,7 +134,7 @@ function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefi
       stopped = true;
       unsubscribe();
     };
-  }, [journal, query]);
+  }, [journal, query, key]);
 
   // Ignore a result that belongs to the previous game.
   if (state?.query !== query) return undefined;
@@ -102,50 +142,164 @@ function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefi
   return state.value;
 }
 
+/** For a query that never changes, which is its own key. */
+const useKept = <T,>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query);
+
 const listGames = (journal: Journal) => journal.games.list();
 
-export const useGames = () => useJournalQuery(listGames);
+export const useGames = () => useKept(listGames);
 
-const listDeletedGames = (journal: Journal) => journal.games.listDeleted();
+const listTrash = (journal: Journal) => journal.trash.list();
 
-export const useDeletedGames = () => useJournalQuery(listDeletedGames);
+/** Everything deleted that can still come back. */
+export const useTrash = () => useJournalQuery(listTrash);
+
+const countHidden = (journal: Journal) => journal.hidden.count();
+
+export const useHiddenCount = () => useJournalQuery(countHidden);
+
+/** What is hidden about one thing. Null when nothing ever was. */
+export const useHidden = (kind: HideableKind, id: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.hidden.find(kind, id), [kind, id]));
+
+const reveal: {
+  [K in HideableKind]: (journal: Journal, record: HideableRecords[K]) => Promise<HideableRecords[K] | null>;
+} = {
+  entry: ({ entries }, { id }) => entries.reveal(id),
+  person: ({ people }, { gameId, id }) => people.reveal(gameId, id),
+  place: ({ places }, { gameId, id }) => places.reveal(gameId, id),
+  session: ({ sessions }, { id }) => sessions.reveal(id),
+  photo: ({ photos }, { id }) => photos.reveal(id),
+  map: ({ maps }, { id }) => maps.reveal(id),
+  connection: ({ connections }, { id }) => connections.reveal(id),
+  achievement: ({ achievements }, { id }) => achievements.reveal(id),
+  link: ({ links }, { id }) => links.reveal(id),
+};
+
+/**
+ * A record that can show its hidden parts while this page is open. Nothing hidden
+ * is read before the player asks. Leaving the page hides it again.
+ */
+export function useRevealed<K extends HideableKind>(kind: K, record: HideableRecords[K] | null | undefined) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [id, gameId] = [record?.id, record?.gameId];
+  // Hiding something else about it closes it again.
+  const key = `${id}/${record?.hidden.join()}`;
+  const isOpen = id !== undefined && open === key;
+  const whole = useJournalQuery(
+    useCallback(
+      async (journal: Journal) =>
+        isOpen ? reveal[kind](journal, { id, gameId } as HideableRecords[K]) : null,
+      [isOpen, kind, id, gameId],
+    ),
+  );
+  return {
+    /** `undefined` for the moment it takes to read the rest. */
+    record: isOpen && record && record.hidden.length > 0 ? whole : record,
+    isOpen,
+    show: () => setOpen(key),
+    hideAgain: () => setOpen(null),
+  };
+}
+
+export type Revealed<K extends HideableKind> = ReturnType<typeof useRevealed<K>>;
 
 export const useEntries = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]),
+    `entries/${gameId}`,
+  );
 
-export const usePinned = () =>
-  useJournalQuery(useCallback((journal: Journal) => journal.entries.listPinned(), []));
+const listPinned = (journal: Journal) => journal.entries.listPinned();
+
+export const usePinned = () => useKept(listPinned);
 
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
 
 export const usePlaces = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.places.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.places.list(gameId), [gameId]),
+    `places/${gameId}`,
+  );
 
 export const usePeople = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.people.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.people.list(gameId), [gameId]),
+    `people/${gameId}`,
+  );
+
+export const useOwnTabs = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.ownTabs.list(gameId), [gameId]),
+    `ownTabs/${gameId}`,
+  );
+
+/** Tabs the player made for other games. */
+export const useTabIdeas = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.ownTabs.fromOtherGames(gameId), [gameId]));
 
 export const useSessions = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]),
+    `sessions/${gameId}`,
+  );
 
 export const useSession = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.sessions.find(id), [id]));
 
 export const usePlayTime = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.playTime.find(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.playTime.find(gameId), [gameId]),
+    `playTime/${gameId}`,
+  );
 
 /** Read again after every save only, so a form keeps the time it opened with. */
 export const useSittingMinutes = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.playTime.sittingMinutes(gameId), [gameId]));
 
+/** What the last session that ended set out to do. */
+export const useLastGoals = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.playTime.lastGoals(gameId), [gameId]),
+    `lastGoals/${gameId}`,
+  );
+
+const openGames = (journal: Journal) => journal.playTime.openGames();
+
+/** The ids of games with a session that hasn't ended, newest first. */
+export const useOpenSessions = () => useKept(openGames);
+
+const listDays = async ({ playTime }: Journal) => ({
+  spent: await playTime.listSpent(),
+  finishes: await playTime.listFinished(),
+  beaten: await playTime.listBeaten(),
+});
+
+const savedLeftOut = async ({ settings }: Journal) => ({
+  games: ((await settings.get('yearLeavesOut')) ?? '').split(',').filter(Boolean),
+  time: (await settings.get('yearHidesTime')) === 'yes',
+});
+
+/** What the player keeps off the picture of a year. It stays off every year until they change it. */
+export const useYearLeftOut = () => useKept(savedLeftOut);
+
+/** Every piece of play time that has a day, every day a game was finished, and the beaten games. */
+export const usePlayedDays = () => useJournalQuery(listDays);
+
 const runningGame = (journal: Journal) => journal.playTime.running();
 
 /** The one game whose timer is on. */
-export const useRunningGame = () => useJournalQuery(runningGame);
+export const useRunningGame = () => useKept(runningGame);
 
 const savedTheme = async (journal: Journal) => toThemeChoice(await journal.settings.get('theme'));
 
-export const useSavedTheme = () => useJournalQuery(savedTheme);
+export const useSavedTheme = () => useKept(savedTheme);
+
+const savedEasyText = async (journal: Journal) => (await journal.settings.get('easyText')) === 'on';
+
+/** Whether notes and lists use the plainer font. */
+export const useEasyText = () => useKept(savedEasyText);
 
 /** Covers, or a plain list. */
 export type LibraryView = 'covers' | 'list';
@@ -153,11 +307,11 @@ export type LibraryView = 'covers' | 'list';
 const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
   (await journal.settings.get('libraryView')) === 'list' ? 'list' : 'covers';
 
-export const useLibraryView = () => useJournalQuery(savedLibraryView);
+export const useLibraryView = () => useKept(savedLibraryView);
 
 const savedLibrarySort = async (journal: Journal) => toLibrarySort(await journal.settings.get('librarySort'));
 
-export const useLibrarySort = () => useJournalQuery(savedLibrarySort);
+export const useLibrarySort = () => useKept(savedLibrarySort);
 
 /** How a game's picture shows on its page. */
 export const gamePictures = { banner: 'Banner', backdrop: 'Backdrop', both: 'Both' } as const;
@@ -168,28 +322,106 @@ const savedGamePicture = async (journal: Journal): Promise<GamePicture> => {
   return saved !== null && saved in gamePictures ? (saved as GamePicture) : 'banner';
 };
 
-export const useGamePicture = () => useJournalQuery(savedGamePicture);
+/** The tab a game's page starts on. */
+export const gameStarts = { journal: 'Journal', notes: 'Notes' } as const;
+export type GameStart = keyof typeof gameStarts;
+
+const savedGameStart = async (journal: Journal): Promise<GameStart> =>
+  (await journal.settings.get('gameOpens')) === 'notes' ? 'notes' : 'journal';
+
+export const useGameStart = () => useKept(savedGameStart);
+
+export const useGamePicture = () => useKept(savedGamePicture);
+
+const savedPageColors = async (journal: Journal): Promise<PageColors> =>
+  (await journal.settings.get('pageColors')) === 'cover' ? 'cover' : 'theme';
+
+/** Where every game's page gets its colors, unless a game has its own choice. */
+export const usePageColors = () => useKept(savedPageColors);
 
 const savedSections = async (journal: Journal) => toSections(await journal.settings.get('gameSections'));
 
 /** The parts of a game's page, for every game that has no arrangement of its own. */
-export const useSections = () => useJournalQuery(savedSections);
+export const useSections = () => useKept(savedSections);
+
+const savedHomeBoxes = async (journal: Journal) => toHomeBoxes(await journal.settings.get('homeBoxes'));
+
+/** The boxes on Home, in the player's order. */
+export const useHomeBoxes = () => useKept(savedHomeBoxes);
+
+const savedClosedBoxes = async (journal: Journal) =>
+  ((await journal.settings.get('closedBoxes')) ?? '').split(',').filter(Boolean);
+
+/** The boxes that were left closed, such as "game.photos". */
+export const useClosedBoxes = () => useKept(savedClosedBoxes);
+
+const savedListenMode = async (journal: Journal) => toListenMode(await journal.settings.get('listenMode'));
+
+/**
+ * The answer about a better voice comes with the choice, and is read first. On its own it could arrive
+ * before the new voice, and Listen would start with the old one.
+ */
+const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice & { wasOffered: boolean }> => ({
+  wasOffered: (await settings.get('voiceOffer')) === 'done',
+  voiceId: (await settings.get('voice')) || null,
+  speed: toVoiceSpeed(await settings.get('voiceSpeed')),
+  sayAs: toSayAs(await settings.get('sayAs')),
+});
+
+/** The voice Listen uses, its speed, how to say some words, and whether a better voice was offered. */
+export const useVoiceChoice = () => useKept(savedVoiceChoice);
+
+/** What Listen reads. */
+export const useListenMode = () => useKept(savedListenMode);
+
+const savedRecapOpen = async (journal: Journal) => (await journal.settings.get('recapOpen')) === 'yes';
+
+/** Whether the recap on a game's page was left open. */
+export const useRecapOpen = () => useKept(savedRecapOpen);
+
+const savedSessionQuestions = (journal: Journal) => journal.settings.get('sessionQuestions');
+
+/** Which extra questions each game gets when a session ends. See session-questions.ts. */
+export const useSessionQuestions = () => useKept(savedSessionQuestions);
 
 const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
 
 /** Whether covers in the Library glow in the color of their play state. */
-export const useCoverGlow = () => useJournalQuery(savedCoverGlow);
+export const useCoverGlow = () => useKept(savedCoverGlow);
+
+const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
+
+/** Whether the phone buzzes a little when something is held or ticked. */
+export const useBuzz = () => useKept(savedBuzz);
+
+const savedGameList = async (journal: Journal) => (await journal.settings.get('gameList')) !== 'off';
+
+/** Whether the library shows next to an open game, where there is room. */
+export const useGameList = () => useKept(savedGameList);
 
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
-  return id ? journal.games.find(id) : null;
+  const game = id && (await journal.games.find(id));
+  if (!game) return null;
+  const isOld = Number((await journal.settings.get('sampleVersion')) ?? 1) < sampleVersion;
+  return { ...game, isOld };
 };
 
-/** The made-up game from the More page, while it is in the library. */
-export const useSampleGame = () => useJournalQuery(sampleGame);
+/** The made-up game from the More page, while it is in the library. An old one lacks the newest examples. */
+export const useSampleGame = () => useKept(sampleGame);
+
+/** Every playthrough of a game, oldest first. */
+export const useRuns = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.playthroughs.list(gameId), [gameId]),
+    `runs/${gameId}`,
+  );
 
 export const useGame = (id: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.games.find(id), [id]),
+    `game/${id}`,
+  );
 
 const searchRecords = (journal: Journal) => journal.search.records();
 
@@ -197,22 +429,65 @@ const searchRecords = (journal: Journal) => journal.search.records();
 export const useSearchRecords = () => useJournalQuery(searchRecords);
 
 export const usePhotos = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.photos.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.photos.list(gameId), [gameId]),
+    `photos/${gameId}`,
+  );
+
+export const useMaps = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.maps.list(gameId), [gameId]),
+    `maps/${gameId}`,
+  );
+
+/** `opened` is someone whose hidden connections the player asked to see. */
+export const useConnections = (gameId: string, opened?: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.connections.list(gameId, opened), [gameId, opened]),
+  );
+
+/** Whose cards are on the board, and where. */
+export const useBoard = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.connections.board(gameId), [gameId]));
+
+/** The player's own achievements in this playthrough. */
+export const useAchievements = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.achievements.list(gameId), [gameId]),
+    `achievements/${gameId}`,
+  );
+
+/** What the player thought of the game at different times, in this playthrough. */
+export const useThoughts = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.reviews.list(gameId), [gameId]),
+    `reviews/${gameId}`,
+  );
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 
 export const usePhotoRoom = () => useJournalQuery(photoRoom);
 
+const storedPictures = (journal: Journal) => journal.photos.stored();
+
+export const useStoredPictures = () => useJournalQuery(storedPictures);
+
 const listThoughts = (journal: Journal) => journal.inbox.list();
 
-export const useInbox = () => useJournalQuery(listThoughts);
+export const useInbox = () => useKept(listThoughts);
 
 const listCollections = (journal: Journal) => journal.collections.list();
 
-export const useCollections = () => useJournalQuery(listCollections);
+export const useCollections = () => useKept(listCollections);
 
 export const useCopies = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.games.listCopies(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.games.listCopies(gameId), [gameId]),
+    `copies/${gameId}`,
+  );
 
 export const useLinks = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.links.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.links.list(gameId), [gameId]),
+    `links/${gameId}`,
+  );

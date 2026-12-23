@@ -4,7 +4,8 @@ name: iPhone build
 # on an ordinary push. Pick a task in the Actions tab, or add a label with the
 # same name to a pull request:
 #   build-ipa        builds the unsigned IPA on a Mac
-#   publish-ipa      puts the newest IPA from this branch on the Releases page, no Mac needed
+#   publish-ipa      puts the newest IPA from this branch in a draft release, no Mac needed.
+#                    Only people who can write to the repo see a draft.
 #   simulator-check  starts the app in the iPhone and iPhone Duo simulators
 on:
   workflow_dispatch:
@@ -65,6 +66,11 @@ jobs:
           # A standalone app has to carry its own code, or it can't start offline.
           test -s "$inside/main.jsbundle"
           read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$inside/Info.plist"; }
+          # Without its reason, iOS closes the app the moment it asks for one of these.
+          for reason in Microphone SpeechRecognition Camera PhotoLibrary; do
+            read_plist "NS${reason}UsageDescription"
+          done
+          read_plist UIBackgroundModes | grep -q audio
           version=$(read_plist CFBundleShortVersionString)
           build=$(read_plist CFBundleVersion)
           ipa="PressPause-$version-$build-unsigned.ipa"
@@ -75,7 +81,8 @@ jobs:
         with:
           name: ipa
           path: PressPause-*-unsigned.ipa
-          retention-days: 14
+          # Anyone signed in to GitHub can download this while the repo is public.
+          retention-days: 1
 
   publish:
     if: inputs.task == 'publish-ipa' || github.event.label.name == 'publish-ipa'
@@ -89,7 +96,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
-      - name: Publish the newest IPA from this branch
+      - name: Put the newest IPA from this branch in a draft release
         run: |
           # Forks can use the same branch name, so only take builds made from this repo.
           read -r run commit < <(gh api "repos/$GH_REPO/actions/artifacts?name=ipa&per_page=100" |
@@ -104,10 +111,10 @@ jobs:
           build=${name##*-}
           # The tag goes on the default branch. GitHub refuses to let a workflow tag a
           # commit that changes workflow files, so the notes name the commit instead.
-          gh release create "v$version-build.$build" "ipa/$file" --prerelease \
+          gh release create "v$version-build.$build" "ipa/$file" --draft --prerelease \
             --title "Test build $version ($build)" \
             --notes "Unsigned test build from commit $commit. Your sideloading tool signs it when it installs. Install new builds over the old one: deleting the app deletes the journal, so save a backup file from More first."
-          echo "::notice title=Release::$(gh release view "v$version-build.$build" --json url -q .url)"
+          echo "::notice title=Release::Draft for build $build"
 
   simulator:
     if: inputs.task == 'simulator-check' || github.event.label.name == 'simulator-check'

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { Game } from '@/domain/game';
 import type { Size } from '@/domain/picture';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';
+import { usePageSize } from '@/theme/layout';
 
 import { backdropArt, backdropFade, backdropShades, type BackdropArt } from './backdrop-art';
 import { coverFor } from './cover-art';
@@ -17,7 +18,7 @@ const bleed = 20;
 
 type Props = {
   game: Pick<Game, 'id' | 'genre' | 'cover' | 'banner'>;
-  /** The whole screen unless given. */
+  /** The whole page unless given. */
   size?: Size;
   /** Starts softly under the banner instead of filling the screen. */
   underBanner?: boolean;
@@ -25,8 +26,8 @@ type Props = {
 
 /** The game's picture behind the page, in shades of one theme color. */
 export function GameBackdrop({ game, size, underBanner = false }: Props) {
-  const window = useWindowDimensions();
-  const { width, height } = size ?? window;
+  const page = usePageSize();
+  const { width, height } = size ?? page;
   const code = game.banner ?? game.cover;
   const photo = usePhoto(code);
   if (photo === undefined) return null;

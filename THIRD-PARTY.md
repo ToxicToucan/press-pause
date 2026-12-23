@@ -5,7 +5,33 @@
 ## Fonts
 
 - **Departure Mono**, copyright 2022–2024 Helena Zhang. SIL Open Font License 1.1, in [assets/fonts/DepartureMono-LICENSE.txt](assets/fonts/DepartureMono-LICENSE.txt). The font files are in this repo.
-- **IBM Plex Sans**, copyright 2017 IBM Corp. with Reserved Font Name "Plex". [SIL Open Font License 1.1](https://github.com/IBM/plex/blob/master/LICENSE.txt). It is installed as a package and included in the built app.
+- **Fusion Pixel**, 12px proportional, version 2026.02.27, copyright 2022 TakWolf with Reserved Font Name "Fusion Pixel". SIL Open Font License 1.1, in [assets/fonts/fusion-pixel/OFL.txt](assets/fonts/fusion-pixel/OFL.txt). The font file is in this repo, unchanged. It is built from Ark Pixel, Cubic 11 and Galmuri, whose licenses are in the same folder.
+- **IBM Plex Mono**, copyright 2017 IBM Corp. with Reserved Font Name "Plex". [SIL Open Font License 1.1](https://github.com/IBM/plex/blob/master/LICENSE.txt). It is installed as a package and included in the built app.
+
+## Pixel emoji
+
+- **GNU Unifont** 15.1.01, by Roman Czyborra, Paul Hardy and other contributors. Used under the SIL Open Font License 1.1, in [assets/pixel-emoji/OFL.txt](assets/pixel-emoji/OFL.txt). `assets/pixel-emoji/emoji.json` has the shapes of its emoji, unchanged and in another file format. The app draws them in the color of the theme.
+
+## Code inside the app
+
+- **jpeg-js** 0.4.4, copyright 2014 Eugene Ware. BSD 3-Clause License. It reads the colors of a small copy of a cover. Its decoder is from the notmasteryet/jpgjs project, copyright 2011 notmasteryet, Apache License 2.0. It is installed as a package and included in the built app.
+
+- **ONNX Runtime** 1.24.3, copyright Microsoft Corporation. MIT License, below. It runs the voices Listen can download. `patches/` has a small change to its React Native package.
+
+## Voices in Listen
+
+These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
+
+- **CMU Pronouncing Dictionary**, copyright 1993-2015 Carnegie Mellon University, says how English words sound. Its license, in the BSD style, is in [assets/voices/CMUDICT-LICENSE.txt](assets/voices/CMUDICT-LICENSE.txt). The first way to say each word is kept.
+- **g2p_en**, by Kyubyong Park and Jongseok Park. Apache License 2.0. Its small network guesses how names sound. Its numbers are stored in fewer bits.
+- **The speakers' styles** of Kokoro and Kitten TTS, stored in fewer bits. The same licenses as the voices below.
+
+The player can download one of these from Hugging Face. They are not in this repo or in the app.
+
+- **Kokoro-82M** 1.0, by hexgrad, converted by the sherpa-onnx project. Apache License 2.0.
+- **Kitten TTS Micro** 0.8, by KittenML, converted by the sherpa-onnx project. Apache License 2.0. Version 2 has another license and is not used.
+
+The Apache License 2.0 is in [assets/voices/APACHE-2.0.txt](assets/voices/APACHE-2.0.txt).
 
 ## Theme colors
 
@@ -32,4 +58,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Packages
 
-The npm packages in `package-lock.json` and `server/package-lock.json` are downloaded when you install, and each has its own license. The built app includes some of them. A credits screen in the app has to list those before the App Store release.
+The npm packages in `package-lock.json` and `server/package-lock.json` are downloaded when you install, and each has its own license. The built app includes some of them. More, Credits in the app lists those with their license texts. `scripts/credits.py` makes that list, so run it after adding a package.

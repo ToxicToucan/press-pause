@@ -1,0 +1,23 @@
+name: Voice files
+
+# The voices for Listen come from Hugging Face. This checks that they are still there
+# and still the same. Run it by hand, or with the voice-files label.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Voice files
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'voice-files'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check-voice-files.py

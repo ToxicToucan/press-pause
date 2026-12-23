@@ -1,11 +1,13 @@
 import type { CoverPalette } from '@/components/cover-art';
 import type { PlayState } from '@/domain/game';
 
+import type { TextStyles } from './style';
+
 /**
- * A theme changes colors and how edges are drawn. Every theme uses the same
+ * A palette changes colors and how edges are drawn. Every one uses the same
  * Desktop layout, fonts and sizes, which live in style.ts.
  */
-export type Theme = {
+export type Palette = {
   name: string;
   /** Sets the keyboard and system controls. */
   dark: boolean;
@@ -15,6 +17,14 @@ export type Theme = {
   titleBar: 'striped' | 'solid';
   /** Raised edges in place of a line border and shadow. */
   bevel: { light: string; dark: string } | null;
+  /** How a window's own buttons look. Left out for a plain outline. Raised edges draw them raised. */
+  windowButtons?: 'solid' | 'typed';
+  /** Fills the open tab of a dark theme, among tabs in `tabBar`. Left out for an outline. */
+  openTab?: 'filled';
+  /** Raised buttons: a border and a hard shadow. A pressed button drops onto it. Left out for flat ones. */
+  keys?: { edge: string; shadow: string };
+  /** Thicker lines around windows and buttons, and a deeper shadow under windows. */
+  heavy?: true;
   colors: {
     background: string;
     /** Inside a window. */
@@ -24,7 +34,10 @@ export type Theme = {
     tabBar: string;
     /** Quiet buttons. */
     surfaceRaised: string;
+    /** Buttons, menus and checkboxes. */
     line: string;
+    /** Ordinary windows, lines inside them and closed tabs. */
+    panelLine: string;
     shadow: string;
     /** Border, title stripes and title of the main window. */
     mainLine: string;
@@ -61,3 +74,6 @@ export type Theme = {
   /** Four colors per scene: shade, middle, light, silhouette. */
   covers: Record<CoverPalette, readonly [string, string, string, string]>;
 };
+
+/** What screens draw with: the colors in use and the fonts the player reads best. */
+export type Theme = Palette & TextStyles;

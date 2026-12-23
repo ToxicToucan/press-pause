@@ -9,7 +9,14 @@ import { space } from './style';
 const maxReadingWidth = 640;
 const maxContentWidth = 1100;
 const railWidth = 132;
+const listWidth = 240;
 const minTop = 20;
+/** What the clock, signal and battery take at the top of the strip on a closed iPhone Duo, until iOS says. */
+const usualClockHeight = 176;
+
+/** Where the strip is free from. See ClockStripProvider. */
+export const ClockHeight = createContext(usualClockHeight);
+export const useClockHeight = () => use(ClockHeight);
 
 export type Layout = {
   /**
@@ -48,16 +55,53 @@ export function layoutFor(
   };
 }
 
-export { maxContentWidth, maxReadingWidth, minTop };
+/** A list that takes one side of a page, and the page then uses the rest. */
+export type Beside = { side: 'left' | 'right'; width: number };
+
+/** Where the library fits next to a game, or null where the game needs all the room. */
+export function besideFor(
+  window: { width: number; height: number },
+  insets: { left: number; right: number },
+  clockStrip: 'left' | 'right' | null,
+): Beside | null {
+  if (window.height < 500 || window.width - insets.left - insets.right < 800) return null;
+  // Across from the clock, whose strip belongs to the game's tabs.
+  const side = clockStrip === 'left' ? 'right' : 'left';
+  return { side, width: listWidth + insets[side] };
+}
+
+/** Set around a page that has a list beside it. */
+export const BesideList = createContext<Beside | null>(null);
+
+export { usualClockHeight, maxContentWidth, maxReadingWidth, minTop };
 
 /** Accessibility text sizes. Rows with a picture beside words stack at these. */
 export const useLargeText = () => useWindowDimensions().fontScale >= 1.6;
 
-export function useLayout(): Layout {
-  const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+function useClockStrip() {
   const edge = useVerticalBarEdgeIOS();
-  return layoutFor(window, insets, edge && (edge === 'leading' ? 'left' : 'right'));
+  return edge && (edge === 'leading' ? 'left' : 'right');
+}
+
+export function useBeside(): Beside | null {
+  return besideFor(useWindowDimensions(), useSafeAreaInsets(), useClockStrip());
+}
+
+/** The size of the page: the window, less a list beside it. */
+export function usePageSize() {
+  const { width, height } = useWindowDimensions();
+  return { width: width - (use(BesideList)?.width ?? 0), height };
+}
+
+export function useLayout(): Layout {
+  const page = usePageSize();
+  const insets = useSafeAreaInsets();
+  const clockStrip = useClockStrip();
+  const beside = use(BesideList);
+  if (!beside) return layoutFor(page, insets, clockStrip);
+  const layout = layoutFor(page, { ...insets, [beside.side]: 0 }, clockStrip);
+  // Three columns need more room than two before they read well.
+  return { ...layout, twoPane: layout.contentWidth >= 680 };
 }
 
 /** How much of the window tabs down the side take, 0 when they run along the bottom. */
@@ -74,7 +118,11 @@ export const TabbedScreen = createContext(false);
 export function useScreenInsets(): EdgeInsets {
   const insets = useSafeAreaInsets();
   const { rail } = useLayout();
-  const covered = use(TabbedScreen) ? { [rail ?? 'bottom']: 0 } : {};
+  const beside = use(BesideList);
+  const covered = {
+    ...(use(TabbedScreen) && { [rail ?? 'bottom']: 0 }),
+    ...(beside && { [beside.side]: 0 }),
+  };
   // iPhone Duo reports nothing at the top when the clock moves to the side, but
   // its rounded corners still make a title up there look cut off.
   return { ...insets, top: Math.max(insets.top, minTop), ...covered };

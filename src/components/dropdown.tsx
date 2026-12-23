@@ -3,7 +3,18 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
+import { buzz } from '@/state/feel';
+import {
+  borderWidth,
+  edges,
+  keyDepth,
+  keyDown,
+  keyUp,
+  space,
+  useStyles,
+  useTheme,
+  type Theme,
+} from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 
@@ -53,7 +64,11 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
         accessibilityHint="Opens a list to pick from"
         accessibilityState={{ expanded: open }}
         onPress={show}
-        style={({ pressed }) => [styles.button, open && styles.selected, pressed && styles.pressed]}>
+        style={({ pressed }) => [
+          styles.button,
+          open && styles.selected,
+          pressed && [styles.pressed, styles.down],
+        ]}>
         <AppText variant="small" tone={open ? 'onSelected' : 'onSurfaceRaised'} numberOfLines={1}>
           {label}
         </AppText>
@@ -87,6 +102,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
           <InsideWindow value={true}>
             <View
               accessibilityViewIsModal
+              onAccessibilityEscape={close}
               style={[
                 styles.list,
                 {
@@ -110,7 +126,9 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
                       aria-checked={selected}
                       onPress={() => {
                         close();
-                        if (!selected) onChange(id);
+                        if (selected) return;
+                        buzz('pick');
+                        onChange(id);
                       }}
                       style={({ pressed }) => [
                         styles.option,
@@ -141,19 +159,22 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     button: {
       flexGrow: 1,
-      flexBasis: 150,
+      // The longer choice gets more of the row.
+      flexBasis: 'auto',
+      flexShrink: 1,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.sm,
+      gap: 6,
       paddingHorizontal: 10,
       borderWidth,
-      ...edges(theme, 'raised', theme.colors.line),
+      ...keyUp(theme, keyDepth),
       backgroundColor: theme.colors.surfaceRaised,
     },
-    value: { flex: 1 },
+    down: keyDown(theme, keyDepth),
+    value: { flexGrow: 1, flexShrink: 1 },
     selected: { backgroundColor: theme.colors.selected },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
     list: {
       position: 'absolute',
       borderWidth,

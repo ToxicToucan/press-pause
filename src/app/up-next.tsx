@@ -10,6 +10,7 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useMore } from '@/components/use-more';
 import type { Game } from '@/domain/game';
 import { filterGames, moveBy, sortGames, upNext } from '@/domain/library';
 import { useGames, useJournal } from '@/state/journal-provider';
@@ -23,7 +24,7 @@ export default function UpNextScreen() {
   const games = useGames();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const cut = useMore(shownAtFirst);
   if (!games) return <Screen />;
 
   const queue = upNext(games);
@@ -32,6 +33,7 @@ export default function UpNextScreen() {
     filterGames(games, 'all').filter(({ id }) => !order.includes(id)),
     'priority',
   );
+  const { shown, moreLabel, showMore } = cut(others);
   const attempt = (action: Promise<unknown>) => {
     setFailed(false);
     return action.catch(() => setFailed(true));
@@ -86,7 +88,7 @@ export default function UpNextScreen() {
       </Panel>
       {others.length > 0 && (
         <Panel label="Add a game" note={String(others.length)}>
-          {(showAll ? others : others.slice(0, shownAtFirst)).map((game) => (
+          {shown.map((game) => (
             <View key={game.id} style={styles.row}>
               <View style={styles.name}>
                 <AppText>{game.title}</AppText>
@@ -101,9 +103,7 @@ export default function UpNextScreen() {
               />
             </View>
           ))}
-          {!showAll && others.length > shownAtFirst && (
-            <Button label={`Show all ${others.length}`} kind="quiet" onPress={() => setShowAll(true)} />
-          )}
+          {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
         </Panel>
       )}
     </Screen>
@@ -111,6 +111,6 @@ export default function UpNextScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { flex: 1 },
 });

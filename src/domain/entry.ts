@@ -1,5 +1,7 @@
+import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from './errors';
+import { isFact } from './finds';
 
 /** Saved values. Labels can change, these can't. */
 export const entryKinds = {
@@ -25,6 +27,9 @@ export const discoveryTypes = {
   mechanic: 'Mechanic',
   mystery: 'Mystery',
   secret: 'Secret',
+  code: 'Code',
+  item: 'Item',
+  power: 'Power',
 } as const;
 export type DiscoveryType = keyof typeof discoveryTypes;
 
@@ -36,9 +41,22 @@ export type EntryDetails = {
   place: string | null;
   /** The place that was picked. Null when it was typed instead. */
   placeId: string | null;
+  /** Everywhere else it is about. */
+  otherPlaceIds: string[];
+  /** Discoveries a to-do is about, besides the one it was made from. For a discovery, the items it needs. */
+  discoveryIds: string[];
   personIds: string[];
   discoveryType: DiscoveryType | null;
+  /** The player's own tab it is filed in. */
+  tabId: string | null;
   needsReturn: boolean;
+  /** How far along a discovery is. */
+  stage: Stage | null;
+  /** What a discovery needs, such as a key. Items it needs are in `discoveryIds`. */
+  needs: string | null;
+  clues: Clue[];
+  /** How it turned out. The theories stay as they were. */
+  solution: string | null;
   pinned: boolean;
   /** Only to-dos count. */
   counter: Counter;
@@ -62,6 +80,8 @@ export type Progress = {
 export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
   Progress & {
     steps: Step[];
+    /** Parts the player hid, which the rest leaves out. */
+    hidden: string[];
     /** The checklist this is a step of. */
     parentId: string | null;
     optional: boolean;
@@ -79,6 +99,7 @@ export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
 const maxTextLength = 10_000;
 const maxDetailsLength = 20_000;
 const maxPlaceLength = 500;
+const maxClueLength = 2_000;
 
 function limited(input: string | null | undefined, name: string, limit: number): string {
   const text = input?.trim() ?? '';
@@ -99,9 +120,18 @@ export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   details: limited(input.details, 'notes', maxDetailsLength) || null,
   place: limited(input.place, 'place', maxPlaceLength) || null,
   placeId: input.placeId,
+  otherPlaceIds: input.otherPlaceIds,
+  discoveryIds: input.discoveryIds,
   personIds: input.personIds,
   discoveryType: input.discoveryType,
+  tabId: input.tabId,
   needsReturn: input.needsReturn,
+  stage: input.stage,
+  needs: limited(input.needs, 'words', maxPlaceLength) || null,
+  clues: input.clues
+    .map((clue) => ({ kind: clue.kind, text: limited(clue.text, 'words', maxClueLength) }))
+    .filter(({ text }) => text),
+  solution: limited(input.solution, 'words', maxDetailsLength) || null,
   pinned: input.pinned,
   counter: input.counter,
   reminders: input.reminders,
@@ -115,9 +145,16 @@ export const blankEntry: EntryDetails = {
   details: null,
   place: null,
   placeId: null,
+  otherPlaceIds: [],
+  discoveryIds: [],
   personIds: [],
   discoveryType: null,
+  tabId: null,
   needsReturn: false,
+  stage: null,
+  needs: null,
+  clues: [],
+  solution: null,
   pinned: false,
   counter: noCounter,
   reminders: [],
@@ -140,16 +177,23 @@ export function checklistOf(steps: Pick<Step, 'optional' | 'doneAt'>[]) {
 export const describeChecklist = ({ done, total, fraction }: NonNullable<ReturnType<typeof checklistOf>>) =>
   `${done} of ${total}, ${Math.round(fraction * 100)}%`;
 
-/** Pinned first, then newest. Finished ones are listed apart, last finished first. */
+/** Pinned first, then newest, and what was set aside last. Finished ones are listed apart, last finished first. */
 export function sortEntries(every: Entry[]) {
   const entries = topLevel(every);
   const open = entries
     .filter(({ doneAt }) => !doneAt)
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
+    .sort(
+      (a, b) =>
+        Number(b.pinned) - Number(a.pinned) ||
+        Number(a.stage === 'aside') - Number(b.stage === 'aside') ||
+        b.createdAt.localeCompare(a.createdAt),
+    );
   const of = (kind: EntryKind) => open.filter((entry) => entry.kind === kind);
   return {
     todos: of('todo'),
-    discoveries: of('discovery'),
+    discoveries: of('discovery').filter((entry) => !isFact(entry)),
+    /** Codes, items and powers, which leave nothing open. */
+    facts: open.filter(isFact),
     notes: of('note'),
     finished: entries
       .filter(({ doneAt }) => doneAt)
@@ -157,12 +201,22 @@ export function sortEntries(every: Entry[]) {
   };
 }
 
+/** True when a to-do is about this discovery. */
+export const isFrom = ({ sourceId, discoveryIds }: Pick<Entry, 'sourceId' | 'discoveryIds'>, id: string) =>
+  sourceId === id || discoveryIds.includes(id);
+
+/** Every place it is about, the main one first. */
+export const placeIdsOf = ({ placeId, otherPlaceIds }: Pick<Entry, 'placeId' | 'otherPlaceIds'>) =>
+  placeId ? [placeId, ...otherPlaceIds.filter((id) => id !== placeId)] : otherPlaceIds;
+
 /**
  * Entries that share a lead with this one and are still open. Finishing one
  * never finishes these by itself, the player decides.
  */
 export function openRelatives(entry: Entry, entries: Entry[]): Entry[] {
+  // An item a door needs isn't something left to do.
+  const isItem = (other: Entry) => entry.kind === 'discovery' && other.kind === 'discovery';
   return entries.filter(
-    (other) => !other.doneAt && (other.id === entry.sourceId || other.sourceId === entry.id),
+    (other) => !other.doneAt && !isItem(other) && (isFrom(entry, other.id) || isFrom(other, entry.id)),
   );
 }

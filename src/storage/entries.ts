@@ -10,11 +10,14 @@ import {
   type EntryKind,
   type Progress,
 } from '@/domain/entry';
+import { toClues, toStage } from '@/domain/clues';
 import { ValidationError } from '@/domain/errors';
 import { placePath } from '@/domain/place';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { readHider, saveHidden } from './hidden';
+import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
 import { readPlaces, resolvePlace } from './places';
 
@@ -28,7 +31,12 @@ type EntryRow = {
   details: string | null;
   place_id: string | null;
   discovery_type: string | null;
+  tab_id: string | null;
   needs_return: number;
+  stage: string | null;
+  needs: string | null;
+  clues: string;
+  solution: string | null;
   pinned: number;
   source_id: string | null;
   parent_id: string | null;
@@ -69,10 +77,17 @@ const toEntry = (row: EntryRow): Entry => ({
   details: row.details,
   placeId: row.place_id,
   place: null,
+  otherPlaceIds: [],
+  discoveryIds: [],
   personIds: [],
   discoveryType:
     row.discovery_type && row.discovery_type in discoveryTypes ? (row.discovery_type as DiscoveryType) : null,
+  tabId: row.tab_id,
   needsReturn: row.needs_return === 1,
+  stage: toStage(row.stage),
+  needs: row.needs,
+  clues: toClues(row.clues),
+  solution: row.solution,
   pinned: row.pinned === 1,
   counter: {
     count: row.count,
@@ -84,6 +99,7 @@ const toEntry = (row: EntryRow): Entry => ({
   finishedItself: row.finished_itself === 1,
   reminders: [],
   steps: [],
+  hidden: [],
   parentId: row.parent_id,
   optional: row.optional === 1,
   sourceId: row.source_id,
@@ -91,6 +107,10 @@ const toEntry = (row: EntryRow): Entry => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+/** Stage, needs, clues and solution, in the order both queries use. Only a discovery has them. */
+const discoveryParts = (kind: EntryKind, { stage, needs, clues, solution }: EntryDetails) =>
+  kind === 'discovery' ? [stage, needs, JSON.stringify(clues), solution] : [null, null, '[]', null];
 
 export type NewEntry = Partial<EntryDetails> & {
   gameId: string;
@@ -108,13 +128,64 @@ const selectEntries = `
     SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
   )`;
 
+/** For screens. A step goes along when its checklist hides the steps. */
+async function withoutHidden(sql: Sql, entries: Entry[], gameId?: string): Promise<Entry[]> {
+  const hider = await readHider(sql, gameId);
+  const locked = (id: string) => hider.hides('entry', id, 'steps');
+  return entries
+    .filter(({ parentId }) => !parentId || !locked(parentId))
+    .map((entry) => {
+      const shown = hider('entry', entry);
+      // A step can be hidden by itself. Its checklist then counts as having hidden steps.
+      const lockedStep = ({ id }: { id: string }) => hider.hides('entry', id, 'text');
+      if (!shown.steps.some(lockedStep)) return shown;
+      return {
+        ...shown,
+        hidden: [...shown.hidden, 'steps'],
+        steps: shown.steps.map((step) =>
+          lockedStep(step)
+            ? { ...step, text: hider('entry', { ...entry, ...step, kind: 'todo' }).text }
+            : step,
+        ),
+      };
+    });
+}
+
+/** Looking through every link for every entry gets slow in a long journal. */
+function groupBy<T>(rows: T[], idOf: (row: T) => string | null): (id: string) => T[] {
+  const groups = new Map<string | null, T[]>();
+  for (const row of rows) {
+    const group = groups.get(idOf(row));
+    if (group) group.push(row);
+    else groups.set(idOf(row), [row]);
+  }
+  return (id) => groups.get(id) ?? [];
+}
+
 /** Adds the names of places and the people, leaving out any that were deleted. */
 async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<Entry[]> {
-  const places = await readPlaces(sql, gameId);
+  const hider = await readHider(sql, gameId);
+  const places = (await readPlaces(sql, gameId)).map((place) => hider('place', place));
   const links = await sql.all<{ entry_id: string; person_id: string }>(
     `SELECT entry_people.* FROM entry_people
      JOIN people ON people.id = entry_people.person_id AND people.deleted_at IS NULL
      WHERE people.game_id = ? ORDER BY people.name COLLATE NOCASE, people.id`,
+    gameId,
+  );
+  const others = await sql.all<{ entry_id: string; place_id: string }>(
+    `SELECT entry_places.* FROM entry_places
+     JOIN places ON places.id = entry_places.place_id AND places.deleted_at IS NULL
+     WHERE places.game_id = ? ORDER BY places.created_at, places.id`,
+    gameId,
+  );
+  const discoveries = await sql.all<{ entry_id: string; discovery_id: string }>(
+    `SELECT entry_discoveries.* FROM entry_discoveries
+     JOIN entries ON entries.id = entry_discoveries.discovery_id AND entries.deleted_at IS NULL
+     WHERE entries.game_id = ? ORDER BY entries.created_at, entries.id`,
+    gameId,
+  );
+  const tabs = await sql.all<{ id: string }>(
+    'SELECT id FROM own_tabs WHERE game_id = ? AND deleted_at IS NULL',
     gameId,
   );
   const steps = await sql.all<EntryRow>(
@@ -127,22 +198,28 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
      WHERE entries.game_id = ? AND reminders.deleted_at IS NULL ORDER BY at_count, reminders.id`,
     gameId,
   );
+  const linksOf = groupBy(links, (link) => link.entry_id);
+  const othersOf = groupBy(others, (link) => link.entry_id);
+  const discoveriesOf = groupBy(discoveries, (link) => link.entry_id);
+  const stepsOf = groupBy(steps, (step) => step.parent_id);
+  const remindersOf = groupBy(reminders, (reminder) => reminder.entry_id);
   return rows.map((row) => {
     const place = placePath(row.place_id, places);
     return {
       ...toEntry(row),
       place,
       placeId: place && row.place_id,
-      steps: steps
-        .filter(({ parent_id: parent }) => parent === row.id)
-        .map((step) => ({
-          id: step.id,
-          text: step.text,
-          optional: step.optional === 1,
-          doneAt: step.done_at,
-        })),
-      reminders: reminders.filter(({ entry_id: entry }) => entry === row.id).map(toReminder),
-      personIds: links.filter((link) => link.entry_id === row.id).map((link) => link.person_id),
+      tabId: tabs.some(({ id }) => id === row.tab_id) ? row.tab_id : null,
+      otherPlaceIds: othersOf(row.id).map((link) => link.place_id),
+      discoveryIds: discoveriesOf(row.id).map((link) => link.discovery_id),
+      steps: stepsOf(row.id).map((step) => ({
+        id: step.id,
+        text: step.text,
+        optional: step.optional === 1,
+        doneAt: step.done_at,
+      })),
+      reminders: remindersOf(row.id).map(toReminder),
+      personIds: linksOf(row.id).map((link) => link.person_id),
     };
   });
 }
@@ -161,6 +238,12 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     return entry;
   };
 
+  /** What a save gives back to the screen that asked for it. */
+  const mustShow = async (sql: Sql, id: string): Promise<Entry> => {
+    const entry = await mustRead(sql, id);
+    return (await readHider(sql, entry.gameId))('entry', entry);
+  };
+
   async function savePeople(sql: Sql, gameId: string, id: string, personIds: string[]) {
     await checkPeople(sql, gameId, personIds);
     // Someone who was deleted keeps the link, so restoring them brings it back.
@@ -171,6 +254,38 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     );
     for (const personId of new Set(personIds)) {
       await sql.run('INSERT INTO entry_people (entry_id, person_id) VALUES (?, ?)', id, personId);
+    }
+  }
+
+  /** What was deleted keeps its link here too. */
+  async function saveLinks(
+    sql: Sql,
+    { id, gameId, kind }: Pick<Entry, 'id' | 'gameId' | 'kind'>,
+    { otherPlaceIds, discoveryIds }: Pick<EntryDetails, 'otherPlaceIds' | 'discoveryIds'>,
+  ) {
+    const places = new Set((await readPlaces(sql, gameId)).map((place) => place.id));
+    if (!otherPlaceIds.every((placeId) => places.has(placeId))) {
+      throw new ValidationError('A place picked here is no longer in this game.');
+    }
+    await sql.run(
+      `DELETE FROM entry_places WHERE entry_id = ?
+       AND place_id IN (SELECT id FROM places WHERE deleted_at IS NULL)`,
+      id,
+    );
+    for (const placeId of new Set(otherPlaceIds)) {
+      await sql.run('INSERT INTO entry_places (entry_id, place_id) VALUES (?, ?)', id, placeId);
+    }
+    await sql.run(
+      `DELETE FROM entry_discoveries WHERE entry_id = ?
+       AND discovery_id IN (SELECT id FROM entries WHERE deleted_at IS NULL)`,
+      id,
+    );
+    for (const discoveryId of kind === 'note' ? [] : new Set(discoveryIds)) {
+      const found = await read(sql, discoveryId);
+      if (found?.kind !== 'discovery' || found.gameId !== gameId || found.id === id) {
+        throw new ValidationError('A discovery picked here is no longer in this game.');
+      }
+      await sql.run('INSERT INTO entry_discoveries (entry_id, discovery_id) VALUES (?, ?)', id, discoveryId);
     }
   }
 
@@ -320,6 +435,12 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         const owner = { gameId, playthroughId };
         todoId = await insertTodo(sql, owner, { text: reminder.text, placeId, pinned: true, sourceId: id });
         await savePeople(sql, gameId, todoId, personIds);
+        // Reaching the count says that something is next, not what.
+        const { hidden } = await mustShow(sql, id);
+        if (hidden.includes('steps')) {
+          const parts = ['text', ...hidden.filter((part) => part === 'place' || part === 'people')];
+          await saveHidden(sql, { gameId, kind: 'entry', id: todoId, at }, { parts, label: null });
+        }
       }
       await sql.run(
         'UPDATE reminders SET reached_at = ?, todo_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
@@ -388,13 +509,14 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       throw new Error('A to-do can only come from the same game.');
     }
     const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
+    await checkOwnTab(sql, gameId, details.tabId);
     const at = now().toISOString();
     const id = newId();
     await sql.run(
       `INSERT INTO entries
-             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type,
-              needs_return, pinned, source_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type, tab_id,
+              needs_return, stage, needs, clues, solution, pinned, source_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       gameId,
       playthrough.id,
@@ -405,13 +527,16 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       details.place,
       placeId,
       details.discoveryType,
+      details.tabId,
       Number(details.needsReturn),
+      ...discoveryParts(kind, details),
       Number(details.pinned),
       input.sourceId ?? null,
       at,
       at,
     );
     await savePeople(sql, gameId, id, details.personIds);
+    await saveLinks(sql, { id, gameId, kind }, details);
     if (kind === 'todo') {
       const blank = { counter: blankEntry.counter, doneAt: null, finishedItself: false, reminders: [] };
       await saveProgress(sql, id, progressAfter(blank, details.counter));
@@ -428,10 +553,17 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           `${selectEntries} AND entries.game_id = ? ORDER BY entries.created_at DESC, entries.id`,
           gameId,
         );
-        return withLinks(sql, gameId, rows);
+        return withoutHidden(sql, await withLinks(sql, gameId, rows), gameId);
       }),
 
-    find: (id: string): Promise<Entry | null> => db.read((sql) => read(sql, id)),
+    find: (id: string): Promise<Entry | null> =>
+      db.read(async (sql) => {
+        const entry = await read(sql, id);
+        return entry && ((await withoutHidden(sql, [entry], entry.gameId))[0] ?? null);
+      }),
+
+    /** With its hidden parts, once the player asks to see them. */
+    reveal: (id: string): Promise<Entry | null> => db.read((sql) => read(sql, id)),
 
     /** For adding one as part of a larger save. */
     addIn: insert,
@@ -448,21 +580,25 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         }
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
         const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, next);
+        await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
           `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
-             needs_return = ?, pinned = ?, updated_at = ?, version = version + 1
+             tab_id = ?, needs_return = ?, stage = ?, needs = ?, clues = ?, solution = ?, pinned = ?, updated_at = ?, version = version + 1
            WHERE id = ?`,
           next.text,
           next.details,
           next.place,
           placeId,
           next.discoveryType,
+          next.tabId,
           Number(next.needsReturn),
+          ...discoveryParts(entry.kind, next),
           Number(next.pinned),
           now().toISOString(),
           id,
         );
         await savePeople(sql, gameId, id, next.personIds);
+        await saveLinks(sql, entry, next);
         if (entry.kind === 'todo') {
           await saveProgress(sql, id, progressAfter(entry, next.counter));
           await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, entry.steps, next.steps);
@@ -477,7 +613,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           await reach(sql, id, entry.counter.count);
           await followSteps(sql, id);
         }
-        return mustRead(sql, id);
+        return mustShow(sql, id);
       });
     },
 
@@ -492,26 +628,32 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           reminders,
         });
         await followSteps(sql, parentId);
-        return mustRead(sql, id);
+        return mustShow(sql, id);
       }),
 
     /** Adds to the count, never below 0. Fast taps all count, because each one reads the latest. */
-    addToCount: (id: string, amount: number): Promise<{ before: Progress; after: Entry }> =>
+    addToCount: (id: string, amount: number): Promise<{ before: Entry; after: Entry }> =>
       db.transaction(async (sql) => {
         const before = await mustRead(sql, id);
+        const shown = await mustShow(sql, id);
         const { count } = before.counter;
         if (count === null) throw new ValidationError('This isn’t a counter.');
         const counter = { ...before.counter, count: Math.max(0, count + amount) };
         await saveProgress(sql, id, progressAfter(before, counter));
         await reach(sql, id, count);
         await followSteps(sql, before.parentId);
-        return { before, after: await mustRead(sql, id) };
+        return { before: shown, after: await mustShow(sql, id) };
       }),
 
     /** Puts count, target, completion and reminders back together, for undo. */
-    putBack: (id: string, before: Progress): Promise<void> =>
+    putBack: (id: string, before: Progress & { hidden?: string[] }): Promise<void> =>
       db.transaction(async (sql) => {
-        await saveProgress(sql, id, before);
+        const { target, unit } = (await mustRead(sql, id)).counter;
+        // A screen that wasn't told the total can't put it back, and didn't change it.
+        const counter = before.hidden?.includes('target')
+          ? { ...before.counter, target, unit }
+          : before.counter;
+        await saveProgress(sql, id, { ...before, counter });
         const at = now().toISOString();
         for (const { id: reminderId } of before.reminders.filter(({ reachedAt }) => !reachedAt)) {
           await sql.run(
@@ -553,8 +695,19 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           );
         }
         const order = rows.map(({ id }) => id);
-        return entries.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        return (await withoutHidden(sql, entries)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       }),
+
+    /** Keeps it at the top of its lists and on Home, or lets it go back to its place. */
+    setPinned: (id: string, pinned: boolean): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE entries SET pinned = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          Number(pinned),
+          now().toISOString(),
+          id,
+        ),
+      ),
 
     remove: (id: string) => setDeleted(id, true),
     restore: (id: string) => setDeleted(id, false),

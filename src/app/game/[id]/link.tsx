@@ -8,15 +8,24 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Choices } from '@/components/choices';
 import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
+import { HiddenGate, HideButton } from '@/components/hidden';
 import type { LinkParams } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
-import { describeStart, linkKinds, parseLink, parseUrl, webSearch, type LinkKind } from '@/domain/link';
+import {
+  describeStart,
+  linkKinds,
+  parseLink,
+  parseUrl,
+  webSearch,
+  type Link,
+  type LinkKind,
+} from '@/domain/link';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useLinks } from '@/state/journal-provider';
+import { useGame, useJournal, useLinks, useRevealed } from '@/state/journal-provider';
 
 type Draft = {
   kind: LinkKind;
@@ -32,12 +41,18 @@ export default function LinkScreen() {
   const journal = useJournal();
   const game = useGame(id);
   const links = useLinks(id);
+  const saved = links?.find((item) => item.id === linkId);
+  const revealed = useRevealed('link', saved);
+  const { record: link } = revealed;
   const offerUndo = useUndo();
   const draft = useDraft<Draft>(['link', id, linkId, person, place, entry].filter(Boolean).join('/'));
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
   if (!game || !links || draft.saved === undefined) return <Screen />;
 
-  const link = links.find((item) => item.id === linkId);
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return <HiddenGate title={game.title} kind="link" record={saved} revealed={revealed} onCancel={close} />;
+  }
+  if (saved && !link) return <Screen />;
   const isAbout = Boolean(person || place || entry);
   const start: Draft = {
     kind: link?.kind ?? 'wiki',
@@ -51,6 +66,7 @@ export default function LinkScreen() {
     <LinkForm
       key={linkId}
       title={game.title}
+      link={link}
       start={draft.saved ?? start}
       search={isAbout || link ? null : `${game.title} wiki`}
       canBeMain={!isAbout && !link?.personId && !link?.placeId && !link?.entryId}
@@ -71,13 +87,14 @@ export default function LinkScreen() {
         close();
       }}
       onDelete={
-        link &&
-        (async () => {
-          await journal.links.remove(link.id);
-          await draft.clear();
-          offerUndo('Deleted the link', () => journal.links.restore(link.id));
-          close();
-        })
+        link
+          ? async () => {
+              await journal.links.remove(link.id);
+              await draft.clear();
+              offerUndo('Deleted the link', () => journal.links.restore(link.id));
+              close();
+            }
+          : undefined
       }
     />
   );
@@ -85,6 +102,8 @@ export default function LinkScreen() {
 
 type Props = {
   title: string;
+  /** Left out when adding a new one. */
+  link?: Link | null;
   start: Draft;
   /** What to search the web for, when there is no page yet. */
   search: string | null;
@@ -95,7 +114,7 @@ type Props = {
   onDelete?: () => Promise<void>;
 };
 
-function LinkForm({ title, start, search, canBeMain, onDraft, onCancel, onSave, onDelete }: Props) {
+function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, onSave, onDelete }: Props) {
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
   function change(part: Partial<Draft>) {
@@ -184,7 +203,13 @@ function LinkForm({ title, start, search, canBeMain, onDraft, onCancel, onSave, 
             <AppText variant="small">Characters and places get looked up in the main wiki.</AppText>
           </>
         )}
+        <SaveBelow
+          problem={problem}
+          disabled={saving || !draft.url.trim()}
+          onPress={() => run(() => onSave(draft))}
+        />
       </Panel>
+      {link && <HideButton kind="link" record={link} />}
       {onDelete && (
         <Button label="Delete link" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />
       )}

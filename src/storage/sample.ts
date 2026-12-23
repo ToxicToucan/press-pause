@@ -1,20 +1,54 @@
-import { blankEntry } from '@/domain/entry';
+import { blankAchievement } from '@/domain/achievement';
+import { blankConnection } from '@/domain/connection';
+import { today } from '@/domain/dates';
+import { blankEntry, type EntryDetails } from '@/domain/entry';
+import type { Game } from '@/domain/game';
 import { blankPerson } from '@/domain/person';
 
 import type { Journal } from './journal';
+import { sampleMap } from './sample-map';
+
+/** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
+export const sampleVersion = 2;
+
+const sampleTitle = 'Lantern Hollow (sample)';
 
 /**
  * A made-up game to look around in. Written through the same calls as the
  * player's own notes, and remembered by id so removing it touches nothing else.
  */
-export async function addSampleGame({
+export async function addSampleGame(journal: Journal): Promise<string> {
+  const gameId = await addSampleBasics(journal);
+  await addSampleExtras(journal, gameId);
+  // Last, so one that was cut short counts as an old one.
+  await journal.settings.set('sampleVersion', String(sampleVersion));
+  return gameId;
+}
+
+/**
+ * Adds today's sample game next to an older one. The player may have written in the old one,
+ * so it stays as a game like any other, with a name that tells them apart.
+ */
+export async function renewSampleGame(journal: Journal, old: Game): Promise<string> {
+  const gameId = await addSampleGame(journal);
+  if (old.title === sampleTitle) {
+    await journal.games.edit(old.id, { ...old, title: 'Lantern Hollow (old sample)' });
+  }
+  // Its made-up time was never part of the player's year.
+  const leftOut = (await journal.settings.get('yearLeavesOut')) ?? '';
+  await journal.settings.set('yearLeavesOut', [leftOut, old.id].filter(Boolean).join(','));
+  return gameId;
+}
+
+/** The first notes in it. The simulator tour starts from these alone: see scripts/tour-journal.ts. */
+export async function addSampleBasics({
   games,
   entries,
   people,
   sessions,
   settings,
 }: Journal): Promise<string> {
-  const { id: gameId } = await games.add({ title: 'Lantern Hollow (sample)', genre: 'mystery' });
+  const { id: gameId } = await games.add({ title: sampleTitle, genre: 'mystery' });
   await settings.set('sampleGame', gameId);
   await games.setStatus(gameId, { playState: 'playing', favorite: true, story: 40, overall: 27.5 });
 
@@ -32,12 +66,24 @@ export async function addSampleGame({
 
   const add = (details: Partial<typeof blankEntry> & { kind: 'note' | 'todo' | 'discovery'; text: string }) =>
     entries.add({ ...blankEntry, ...details, gameId });
+  const handle = await add({
+    kind: 'discovery',
+    text: 'Bronze door handle',
+    discoveryType: 'item',
+    place: 'Docks',
+  });
   const door = await add({
     kind: 'discovery',
     text: 'Door behind the waterfall with no handle',
     discoveryType: 'lockedDoor',
     place: 'Castle > East Hall',
     needsReturn: true,
+    stage: 'ready',
+    discoveryIds: [handle.id],
+    clues: [
+      { kind: 'fact', text: 'It only shows when the water stops' },
+      { kind: 'theory', text: 'The ferryman took the handle' },
+    ],
   });
   await add({
     kind: 'discovery',
@@ -45,6 +91,14 @@ export async function addSampleGame({
     discoveryType: 'symbol',
     place: 'Castle > East Hall',
   });
+  await add({
+    kind: 'discovery',
+    text: '4-1-7-2',
+    details: 'The gate under the mill',
+    discoveryType: 'code',
+    place: 'Mill > Cellar',
+  });
+  await add({ kind: 'discovery', text: 'Double jump', discoveryType: 'power' });
   await add({
     kind: 'note',
     text: 'The ferryman only talks after the second bell',
@@ -63,7 +117,6 @@ export async function addSampleGame({
     personIds: [spiderFaces],
     counter: { count: 17, target: null, step: 1, unit: 'gold spiders', autoFinish: true },
     reminders: [{ id: null, at: 20, text: 'Return to Spider Faces' }],
-    pinned: true,
   });
   await add({
     kind: 'todo',
@@ -83,4 +136,141 @@ export async function addSampleGame({
     id: sessions.newId(),
   });
   return gameId;
+}
+
+const daysAgo = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return date;
+};
+
+/**
+ * One small example of each newer feature. A feature that keeps something with a game gets one
+ * here too, and `sampleVersion` goes up. tests/sample.test.ts names the ones that are missing.
+ */
+async function addSampleExtras(journal: Journal, gameId: string): Promise<void> {
+  const { games, entries, people, places, sessions, connections, maps, achievements } = journal;
+  const add = (details: Partial<EntryDetails> & { kind: 'note' | 'todo' | 'discovery'; text: string }) =>
+    entries.add({ ...blankEntry, ...details, gameId });
+  const known = await entries.list(gameId);
+  const entryNamed = (start: string) => known.find(({ text }) => text.startsWith(start))!.id;
+  const door = entryNamed('Door behind');
+
+  const orla = await people.add(gameId, {
+    ...blankPerson,
+    name: 'Captain Orla',
+    description: 'Never takes her left glove off',
+    status: 'Hiding something',
+    place: 'Castle',
+  });
+  const ferryman = await people.add(gameId, {
+    ...blankPerson,
+    name: 'The ferryman',
+    officialName: 'Tam Reed',
+    status: 'Helpful, for a coin',
+    place: 'Docks',
+  });
+  const lamplighter = await people.add(gameId, {
+    ...blankPerson,
+    name: 'The lamplighter',
+    status: 'Missing since the storm',
+  });
+  const everyone = await people.list(gameId);
+  const personNamed = (wanted: string) => everyone.find(({ name }) => name === wanted)!.id;
+  const watch = personNamed('Night Watch');
+  const spiderFaces = personNamed('Spider Faces');
+
+  for (const [personId, x, y] of [
+    [watch, 0, -195],
+    [spiderFaces, -120, 0],
+    [orla, 120, 0],
+    [lamplighter, -120, 195],
+    [ferryman, 120, 195],
+  ] as const) {
+    await connections.moveCard(gameId, personId, { x, y });
+  }
+  const connect = (details: Partial<typeof blankConnection>) =>
+    connections.add(gameId, { ...blankConnection, ...details });
+  await connect({
+    fromId: spiderFaces,
+    toId: watch,
+    kind: 'enemy',
+    label: 'Wants revenge',
+    points: true,
+  });
+  await connect({ fromId: orla, toId: watch, kind: 'member', label: 'Leads', points: true });
+  await connect({
+    fromId: spiderFaces,
+    toId: orla,
+    kind: 'family',
+    label: 'Sisters',
+    certainty: 'theory',
+    notes: 'They hum the same song.',
+  });
+  await connect({ fromId: orla, toId: ferryman, kind: 'suspects', points: true, entryIds: [door] });
+  await connect({ fromId: lamplighter, toId: ferryman, kind: 'ally', label: 'Old friends' });
+
+  const map = await maps.add(gameId, 'Lantern Hollow', sampleMap);
+  const docks = (await places.list(gameId)).find(({ name }) => name === 'Docks')!;
+  await maps.addPin(map, { x: 0.71, y: 0.3 }, { kind: 'entry', id: door });
+  await maps.addPin(map, { x: 0.44, y: 0.78 }, { kind: 'place', id: docks.id });
+
+  await games.setNotes(
+    gameId,
+    'The lanterns go out one at a time. Mill first, then the docks.\n\nPlay this one with headphones.',
+  );
+  await achievements.add(gameId, { ...blankAchievement, title: 'Got into the castle', earnedOn: today() });
+  await achievements.add(gameId, {
+    ...blankAchievement,
+    title: 'Best spider catcher in town',
+    icon: '🕷',
+    entryId: entryNamed('Bring gold spiders'),
+  });
+
+  const recipes = await journal.ownTabs.save(gameId, null, { name: 'Recipes', emoji: '🥣' });
+  await add({ kind: 'note', text: 'Moon soup: pumpkin, salt, river mint', tabId: recipes });
+
+  const secret = await add({
+    kind: 'discovery',
+    text: 'Captain Orla put out the lanterns herself',
+    place: 'Castle',
+    otherPlaceIds: [docks.id],
+  });
+  await journal.hidden.set(gameId, 'entry', secret.id, {
+    parts: ['text'],
+    label: 'Who put out the lanterns',
+  });
+
+  await games.setStatus(gameId, {
+    stars: 4,
+    partStars: [
+      { name: 'Music', stars: 5 },
+      { name: 'Story', stars: 4 },
+    ],
+  });
+  await journal.reviews.add(gameId, {
+    kind: 'first',
+    text: 'Spooky, but cozy. I walked around for ten minutes just looking at the lamps.',
+    day: today(daysAgo(6)),
+  });
+  await sessions.add({
+    place: 'Docks',
+    doing: 'Trying to get the ferryman to talk',
+    nextStep: 'Wait for the second bell',
+    accomplished: 'Lit the lantern at the mill',
+    notes: null,
+    playedAt: daysAgo(2).toISOString(),
+    minutes: 30,
+    gameId,
+    id: sessions.newId(),
+  });
+
+  // The first playthrough is the one that opens.
+  const { before } = await journal.playthroughs.start(gameId, {
+    kind: 'challenge',
+    name: 'No lanterns',
+    keepLinks: true,
+  });
+  await add({ kind: 'todo', text: 'Reach the castle without lighting a lantern' });
+  await journal.playthroughs.switchTo(before);
 }

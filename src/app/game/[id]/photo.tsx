@@ -6,22 +6,28 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { HiddenGate, HideButton } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
 import type { GamePhoto } from '@/domain/photo';
 import { photoCode } from '@/domain/picture';
-import { useGame, useJournal, usePeople, usePhotos } from '@/state/journal-provider';
+import { useGame, useJournal, usePeople, usePhotos, useRevealed } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 
 export default function PhotoScreen() {
   const { id, photo: photoId } = useLocalSearchParams<{ id: string; photo: string }>();
   const game = useGame(id);
   const photos = usePhotos(id);
-  const photo = photos?.find((item) => item.id === photoId);
+  const saved = photos?.find((item) => item.id === photoId);
+  const revealed = useRevealed('photo', saved);
+  const { record: photo } = revealed;
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
-  if (!game || !photos) return <Screen />;
+  if (!game || !photos || (saved && photo === undefined)) return <Screen />;
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return <HiddenGate title={game.title} kind="photo" record={saved} revealed={revealed} onCancel={close} />;
+  }
   return (
     <FormScreen title={game.title} onCancel={close}>
       {photo ? (
@@ -85,8 +91,7 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
           disabled={saving}
           onPress={() =>
             run(async () => {
-              const before = person.portrait;
-              await journal.setPortrait(person.id, code);
+              const before = await journal.setPortrait(person.id, code);
               offerUndo('Changed the portrait', () => journal.setPortrait(person.id, before));
               router.replace({
                 pathname: '/game/[id]/crop',
@@ -111,6 +116,17 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
           }
         />
       )}
+      {shown && (
+        <Button
+          label="Use as a map"
+          kind="quiet"
+          disabled={saving}
+          onPress={() =>
+            router.replace({ pathname: '/game/[id]/map-form', params: { id: gameId, picture: pictureId } })
+          }
+        />
+      )}
+      <HideButton kind="photo" record={photo} />
       <Button
         label="Delete photo"
         kind="quiet"

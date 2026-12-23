@@ -6,7 +6,8 @@ import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
-import { useJournal, useSavedTheme } from '@/state/journal-provider';
+import { SwitchRow } from '@/components/switch-row';
+import { useJournal, usePageColors, useSavedTheme } from '@/state/journal-provider';
 import { borderWidth, choiceName, resolveTheme, space, themeIds, useTheme, type ThemeChoice } from '@/theme';
 
 const choices: readonly ThemeChoice[] = ['auto', ...themeIds];
@@ -14,14 +15,15 @@ const choices: readonly ThemeChoice[] = ['auto', ...themeIds];
 export default function ColorsScreen() {
   const journal = useJournal();
   const current = useSavedTheme();
+  const pageColors = usePageColors();
   const { colors } = useTheme();
   const phoneIsDark = useColorScheme() === 'dark';
   const [failed, setFailed] = useState(false);
 
-  async function choose(choice: ThemeChoice) {
+  async function save(...setting: Parameters<typeof journal.settings.set>) {
     setFailed(false);
     try {
-      await journal.settings.set('theme', choice);
+      await journal.settings.set(...setting);
     } catch {
       setFailed(true);
     }
@@ -31,8 +33,19 @@ export default function ColorsScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Colors</AppText>
-      <Panel label="Pick one">
-        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+      <Panel label="Game pages">
+        <SwitchRow
+          label="Match cover"
+          on={pageColors && pageColors === 'cover'}
+          onChange={(on) => void save('pageColors', on ? 'cover' : 'theme')}
+        />
+        <AppText variant="small">
+          Colors each game&apos;s page from its own cover, in place of the theme. For one game only, hold its
+          banner or tap its cover under Details.
+        </AppText>
+      </Panel>
+      <Panel label="Theme">
         <View accessibilityRole="radiogroup">
           {choices.map((choice) => {
             const name = choiceName(choice);
@@ -45,7 +58,7 @@ export default function ColorsScreen() {
                 accessibilityLabel={name}
                 accessibilityState={{ checked: selected }}
                 aria-checked={selected}
-                onPress={() => void choose(choice)}
+                onPress={() => void save('theme', choice)}
                 style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
                 <View style={[styles.swatch, { borderColor: colors.boxLine }]}>
                   {[preview.background, preview.surface, preview.text, preview.accent].map((color, index) => (
@@ -60,7 +73,7 @@ export default function ColorsScreen() {
             );
           })}
         </View>
-        <AppText variant="small">Match phone uses Beige in light mode and Brown in dark mode.</AppText>
+        <AppText variant="small">Match phone uses Beige in light mode and Midnight in dark mode.</AppText>
       </Panel>
       <Panel label="Credits">
         <AppText variant="small">
@@ -69,7 +82,8 @@ export default function ColorsScreen() {
           are original approximations. None of the makers are connected with this app.
         </AppText>
         <AppText variant="small">
-          Fonts: Departure Mono by Helena Zhang and IBM Plex Sans by IBM, under the SIL Open Font License.
+          Fonts: Departure Mono by Helena Zhang, Fusion Pixel by TakWolf and IBM Plex Mono by IBM, under the
+          SIL Open Font License.
         </AppText>
       </Panel>
     </Screen>

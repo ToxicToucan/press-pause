@@ -4,7 +4,7 @@
 
 ## The goal
 
-Put a game down for months, open the journal, and know what to do next in your own words. **Where Was I?** is the screen that has to work. Everything else either feeds it or waits.
+Put a game down for months, open the journal, and know what to do next in your own words. **Recap** is the screen that has to work. Everything else either feeds it or waits.
 
 ## Milestones
 
@@ -12,7 +12,7 @@ Put a game down for months, open the journal, and know what to do next in your o
 |---|---:|---|
 | M0, first usable build | 10 | You can add a game, save a discovery and a stopping point, close the app, and get a useful recap, all offline |
 | M1, essential features | 20 | Basic backup comes first, then characters, counters, progress, backlog and full backup work together |
-| M2, first public iPhone release | 9, plus 3 after launch | Listen and voice capture work and the release checks pass |
+| M2, first public iPhone release | 9, plus 3 after launch and M3-36, maps with pins | Listen and voice capture work and the release checks pass |
 | M3, deeper journal | 12 | Boards, maps, replays and Siri ship one at a time |
 | M4, optional connections | 12 | Outside services are added one at a time, each with permission |
 | M5, expansion | 8 | Android, desktop, sync and paid features are each justified first |
@@ -26,7 +26,7 @@ Four working sessions, each ending in something you can open on your phone.
 | 1 | M0-01, M0-02 | Open the app on your iPhone. Data survives a restart |
 | 2 | M0-03, M0-04, M0-05 | Add games, set their status, and move around the app |
 | 3 | M0-06, M0-07 | Save a discovery in two taps plus typing, and add objectives and notes |
-| 4 | M0-08, M0-09, M0-10 | Write where you left off and open Where Was I? |
+| 4 | M0-08, M0-09, M0-10 | Write where you left off and open Recap |
 
 After session 4, use it on whatever you are playing. What annoys you decides what gets fixed before M1.
 
@@ -49,7 +49,7 @@ Mitch chose a smaller first launch on 22 December 2026. It has 39 tasks, countin
 | A basic backup is the first task after M0 (M1-69) | You will have real notes by then. Moving from Expo Go to our own build also starts with empty storage, so the notes need a way across |
 | The guided voice interview (M2-27) comes after launch | Simple dictation (M2-26) covers the main need with much less work |
 | Catalog search and cover lookup (M2-28) come after launch | They depend on another company's permission. You can type a title and add your own cover |
-| Custom achievements (M2-30) come after launch | Objectives and counters already cover most of it |
+| Custom achievements (M2-30) come after launch | Objectives and counters already cover most of it. Built early, on 23 December 2026, and the launch doesn't wait for it |
 
 The complete backup with images (M1-24) stays in M1. The three later tasks keep their numbers and sit under "After launch" in the brief.
 
@@ -65,9 +65,9 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 |---|---|
 | Writing notes mid-game is a chore, so the recap ends up empty | Using M0 on a real game |
 | Speech stops when the phone locks. [One developer reports this](https://developer.apple.com/forums/thread/849627) | A small test at the start of Listen (M2-61), before the rest is built |
-| Expo's Siri library is still alpha | The start of M3-43. Launch does not depend on it |
+| Expo's Siri library is still alpha, checked again on 23 December 2026 | The start of M3-43. Launch does not depend on it. Until then a shortcut opens the voice memo page with a link, which needs no native code of ours |
 | [Checkpointr](https://checkpointr.com/) and [Checkpoint](https://apps.apple.com/us/app/checkpoint-game-progress-log/id6766421117) already save "where you left off" notes. See [the competitor research](research/COMPETITORS.md) | Linked discoveries, spoiler safety, offline use and the recap have to be clearly better |
 
 ## Next step
 
-Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then spoiler boundaries (M1-23) and the full backup check (M1-24).
+Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then the private beta gate (M1-25).

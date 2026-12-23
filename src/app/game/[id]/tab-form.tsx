@@ -1,0 +1,125 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { EmojiField } from '@/components/emoji-field';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { Panel } from '@/components/panel';
+import { PixelEmoji } from '@/components/pixel-emoji';
+import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
+import { backTo } from '@/components/world-links';
+import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/own-tab';
+import { useGame, useJournal, useOwnTabs, useTabIdeas } from '@/state/journal-provider';
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+
+const suggestions = Array.from('🗝⚔🛡💀🏆🗺💎🔥⭐❤👾🧙🐉🎵🌙💣🔮🧭🧪👻💰🔨🏹📖🎣🍄🕷👑🎯📷🐟🍳');
+
+/** Makes a tab for one game, or changes one: a name and an emoji. */
+export default function TabFormScreen() {
+  const { id, tab: tabId } = useLocalSearchParams<{ id: string; tab?: string }>();
+  const game = useGame(id);
+  const own = useOwnTabs(id);
+  const ideas = useTabIdeas(id);
+  if (!game || !own || !ideas) return <Screen />;
+  const tab = own.find((other) => other.id === tabId);
+  return <TabForm key={tab?.id} gameId={id} gameTitle={game.title} tab={tab} ideas={ideas} />;
+}
+
+type Props = { gameId: string; gameTitle: string; tab?: OwnTab; ideas: OwnTabDetails[] };
+
+function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
+  const { ownTabs } = useJournal();
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const offerUndo = useUndo();
+  const { saving, problem, run, clearProblem } = useSave();
+  const [name, setName] = useState(tab?.name ?? '');
+  const [emoji, setEmoji] = useState(tab?.emoji ?? suggestions[0]);
+  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id: gameId } }));
+
+  const pick = (next: string) => {
+    setEmoji(next);
+    clearProblem();
+  };
+  const save = (details: OwnTabDetails) =>
+    run(async () => {
+      const saved = await ownTabs.save(gameId, tab?.id ?? null, details);
+      if (tab) close();
+      // A new tab opens right away.
+      else router.dismissTo({ pathname: '/game/[id]', params: { id: gameId, tab: saved } });
+    });
+  const remove = (old: OwnTab) =>
+    run(async () => {
+      await ownTabs.remove(old.id);
+      offerUndo(`Deleted the ${old.name} tab`, () => ownTabs.restore(old.id));
+      close();
+    });
+
+  return (
+    <FormScreen title={gameTitle} onCancel={close}>
+      <Panel main label={tab ? 'Change tab' : 'New tab'}>
+        <Field
+          label="Tab name"
+          autoFocus={!tab}
+          autoCapitalize="sentences"
+          placeholder="Recipes, Theories, Builds"
+          maxLength={longestTabName}
+          value={name}
+          onChangeText={(text) => {
+            setName(text);
+            clearProblem();
+          }}
+        />
+        <EmojiField label="Emoji" value={emoji} suggestions={suggestions} onChange={pick} />
+        <Problem text={problem} />
+        <Button label="Save" disabled={saving || !name.trim()} onPress={() => save({ name, emoji })} />
+      </Panel>
+      {!tab && ideas.length > 0 && (
+        <Panel label="From your other games">
+          <View style={styles.grid}>
+            {ideas.map((idea) => (
+              <Pressable
+                key={idea.name}
+                accessibilityRole="button"
+                accessibilityLabel={`Add the ${idea.name} tab here too`}
+                disabled={saving}
+                onPress={() => save(idea)}
+                style={({ pressed }) => [styles.choice, styles.idea, pressed && styles.pressed]}>
+                <PixelEmoji emoji={idea.emoji} color={colors.onSurfaceRaised} />
+                <AppText variant="control" tone="onSurfaceRaised">
+                  {idea.name}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
+        </Panel>
+      )}
+      {tab && (
+        <>
+          <Button label="Delete this tab" kind="quiet" disabled={saving} onPress={() => remove(tab)} />
+          <AppText variant="small">What you filed in it stays in Journal.</AppText>
+        </>
+      )}
+    </FormScreen>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+    choice: {
+      minWidth: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth,
+      borderColor: colors.panelLine,
+      backgroundColor: colors.surfaceRaised,
+    },
+    idea: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md },
+    pressed: { opacity: 0.6 },
+  });

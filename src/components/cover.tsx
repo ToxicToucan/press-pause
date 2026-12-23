@@ -10,9 +10,16 @@ import { coverArt, coverFor } from './cover-art';
 import { coverHeight, coverWidth } from './cover-scenes';
 
 /** The player's photo, or pixel art standing in for box art. Decorative, so always show the title next to it. */
-export function Cover({ game }: { game: Pick<Game, 'id' | 'genre' | 'cover'> }) {
+export function Cover({
+  game,
+  outline,
+}: {
+  game: Pick<Game, 'id' | 'genre' | 'cover'>;
+  /** A border color in place of the usual one. */
+  outline?: string;
+}) {
   const theme = useTheme();
-  const photo = usePhoto(game.cover);
+  const photo = usePhoto(game.cover, 'small');
   const { covers, colors } = theme;
   const { scene, palette: paletteName, mirrored } = coverFor(game);
   const palette = covers[paletteName];
@@ -24,11 +31,11 @@ export function Cover({ game }: { game: Pick<Game, 'id' | 'genre' | 'cover'> }) 
         width: '100%',
         aspectRatio: coverWidth / coverHeight,
         borderWidth,
-        ...edges(theme, 'sunken', colors.line),
+        ...(outline ? { borderColor: outline } : edges(theme, 'sunken', colors.line)),
         overflow: 'hidden',
       }}>
       {photo ? (
-        <CroppedPhoto photo={photo} />
+        <CroppedPhoto photo={photo} canFit />
       ) : photo === undefined ? null : (
         <Svg
           width="100%"

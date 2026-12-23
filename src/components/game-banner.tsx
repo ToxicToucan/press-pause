@@ -1,19 +1,25 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import type { Game } from '@/domain/game';
-import type { Size } from '@/domain/picture';
+import { centered, isCentered, moveCrop, photoCode, photoIdOf, type Crop, type Size } from '@/domain/picture';
+import { useJournal } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
-import { minTop, useLayout, useScreenInsets } from '@/theme/layout';
+import { minTop, useLayout, usePageSize, useScreenInsets } from '@/theme/layout';
 
-import { InsideWindow } from './app-text';
-import { BackLink } from './back-link';
+import { AppText, InsideWindow } from './app-text';
+import { BannerMenu } from './banner-menu';
 import { bannerArt, bannerOverlay, type BannerOverlay } from './banner-art';
+import { Button } from './button';
+import { useCropMoves } from './crop-box';
 import { coverFor } from './cover-art';
 import { CroppedPhoto } from './cropped-photo';
-import { Timer } from './timer';
+import { useHeld } from './feel';
+import { StatusBadge } from './status-menu';
+import { TabGlyph } from './tab-box';
+import { useUndo } from './undo';
 
 /** The height of the clock when the banner runs under it, or 0 when it is somewhere else. */
 export function useBannerClock(): number {
@@ -21,52 +27,131 @@ export function useBannerClock(): number {
   return top > minTop ? top : 0;
 }
 
-/** The game's picture across the top, with the way back and the timer in front of it. */
-export function GameBanner({ game, onBack }: { game: Game; onBack: () => void }) {
+type BannerProps = {
+  game: Game;
+  onBack: () => void;
+  /** The picture is being moved, so nothing else on the page should. */
+  isMoving: boolean;
+  onMoving: (isMoving: boolean) => void;
+};
+
+/** The game's picture across the top, with the way back and the status in front. Hold it to change it. */
+export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
+  const { games } = useJournal();
+  const offerUndo = useUndo();
+  const [menuIsOpen, setMenuIsOpen] = useState(false);
+  const [moved, setMoved] = useState<Crop | null>(null);
   const insets = useScreenInsets();
-  const window = useWindowDimensions();
+  const page = usePageSize();
   const { twoPane } = useLayout();
   const clock = useBannerClock();
   const styles = useStyles(makeStyles);
   const minHeight = clock ? Math.max(212, clock + 140) : twoPane ? 168 : 190;
   // Large text can make it taller than planned, so it is measured too.
   const [measured, setMeasured] = useState<Size>();
-  const size = measured ?? { width: window.width - insets.left - insets.right, height: minHeight };
+  const size = measured ?? { width: page.width - insets.left - insets.right, height: minHeight };
+  const { id, cover, banner } = game;
+  const code = banner ?? cover;
+  const photo = usePhoto(code);
+  const photoId = photo ? photoIdOf(code) : null;
+  const crop = moved ?? photo?.crop ?? centered;
+  const moves = useCropMoves({ ...(photo ?? size), crop }, size, setMoved, (by) =>
+    setMoved(moveCrop(photo ?? size, size, crop, { x: 0, y: 0, scale: 1, ...by })),
+  );
+  const save = (next: Crop) => {
+    if (!photoId) return;
+    games.setPictures(id, { banner: photoCode(photoId, next) }).then(
+      () => offerUndo('Moved the picture', () => games.setPictures(id, { banner })),
+      () => offerUndo("That didn't save", async () => save(next), 'Try again'),
+    );
+  };
+  const finish = (next: Crop | null) => {
+    if (next) save(next);
+    onMoving(false);
+  };
+  const held = useHeld(() => setMenuIsOpen(true));
   return (
-    <View
+    <Animated.View
       onLayout={({ nativeEvent: { layout } }) => {
         const width = Math.round(layout.width);
         const height = Math.round(layout.height);
         if (width !== size.width || height !== size.height) setMeasured({ width, height });
       }}
-      style={{ marginLeft: insets.left, marginRight: insets.right }}>
-      <BannerPicture game={game} size={size} clock={clock} />
-      <View style={[styles.front, { minHeight, paddingTop: insets.top + (clock ? space.xs : 0) }]}>
-        <BackPlate onPress={onBack} />
-        <TimerPlate gameId={game.id} />
+      style={[{ marginLeft: insets.left, marginRight: insets.right }, held.style]}>
+      <BannerPicture game={game} size={size} clock={clock} crop={isMoving ? crop : undefined} />
+      {isMoving ? (
+        <View {...moves} style={StyleSheet.absoluteFill} />
+      ) : (
+        <Pressable
+          accessibilityRole="imagebutton"
+          accessibilityLabel="Banner picture"
+          accessibilityHint="Hold it to move or change it"
+          // VoiceOver's double tap opens the same choices.
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={() => setMenuIsOpen(true)}
+          onLongPress={held.hold}
+          delayLongPress={350}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      <View
+        pointerEvents="box-none"
+        style={[styles.front, { minHeight, paddingTop: insets.top + (clock ? space.xs : 0) }]}>
+        {isMoving ? (
+          <>
+            <View pointerEvents="none" style={[styles.plate, styles.hint]}>
+              <InsideWindow value={true}>
+                <AppText variant="small">Drag to move, pinch to zoom</AppText>
+              </InsideWindow>
+            </View>
+            <View style={styles.choices}>
+              <Button label="Cancel" kind="quiet" small onPress={() => finish(null)} />
+              <Button label="Done" small onPress={() => finish(moved)} />
+            </View>
+          </>
+        ) : (
+          <View pointerEvents="box-none" style={styles.top}>
+            <BackPlate onPress={onBack} />
+            <StatusBadge game={game} />
+          </View>
+        )}
       </View>
-    </View>
+      {menuIsOpen && (
+        <BannerMenu
+          game={game}
+          onClose={() => setMenuIsOpen(false)}
+          onMove={
+            photoId
+              ? () => {
+                  setMoved(null);
+                  onMoving(true);
+                }
+              : undefined
+          }
+          onReset={photo && !isCentered(photo.crop) ? () => save(centered) : undefined}
+        />
+      )}
+    </Animated.View>
   );
 }
 
-/** The way back, readable on any picture. */
+/** Small to look at, full size to tap, like the status on the other side. The strip on iPhone Duo has its own. */
 export function BackPlate({ onPress }: { onPress: () => void }) {
+  const { colors, bevel } = useTheme();
   const styles = useStyles(makeStyles);
+  const { inClockStrip } = useLayout();
+  // Keeps the status on its side.
+  if (inClockStrip) return <View />;
   return (
-    <View style={[styles.plate, styles.back]}>
-      <BackLink onPress={onPress} />
-    </View>
-  );
-}
-
-export function TimerPlate({ gameId }: { gameId: string }) {
-  const styles = useStyles(makeStyles);
-  return (
-    <InsideWindow value={true}>
-      <View style={[styles.plate, styles.timer]}>
-        <Timer gameId={gameId} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <View style={[styles.plate, styles.arrow]}>
+        <TabGlyph name="back" color={bevel ? colors.onSurfaceRaised : colors.link} />
       </View>
-    </InsideWindow>
+    </Pressable>
   );
 }
 
@@ -74,10 +159,12 @@ type PictureProps = {
   game: Pick<Game, 'id' | 'genre' | 'cover' | 'banner'>;
   size: Size;
   clock: number;
+  /** Shows this part of the photo instead of the saved one. */
+  crop?: Crop;
 };
 
 /** Fills its parent. */
-export function BannerPicture({ game, size: { width, height }, clock }: PictureProps) {
+export function BannerPicture({ game, size: { width, height }, clock, crop }: PictureProps) {
   const { covers, colors } = useTheme();
   const { id, genre } = game;
   const code = game.banner ?? game.cover;
@@ -92,7 +179,7 @@ export function BannerPicture({ game, size: { width, height }, clock }: PictureP
   const overlay = useMemo(() => art ?? bannerOverlay(width, height, clock), [art, width, height, clock]);
   return (
     <View accessible={false} pointerEvents="none" style={[StyleSheet.absoluteFill, styles.art]}>
-      {photo && <CroppedPhoto photo={photo} />}
+      {photo && <CroppedPhoto photo={crop ? { ...photo, crop } : photo} />}
       <Cells overlay={overlay}>
         {art && <Rect width={art.columns} height={art.rows} fill={palette[art.base]} />}
         {art?.layers.map(({ shade, path }) => (
@@ -135,12 +222,10 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surface,
       ...edges(theme, 'raised', theme.colors.line),
     },
-    back: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
-    timer: {
-      alignSelf: 'flex-end',
-      maxWidth: '100%',
-      padding: 6,
-      paddingRight: space.md,
-      ...edges(theme, 'raised', theme.colors.mainLine),
-    },
+    back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    arrow: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+    pressed: { opacity: 0.8, transform: [{ translateX: 2 }, { translateY: 2 }] },
+    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    hint: { alignSelf: 'center', paddingHorizontal: space.md, paddingVertical: space.xs },
+    choices: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },
   });

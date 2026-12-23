@@ -17,16 +17,19 @@ import { useGame, useJournal, usePlayTime } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 export default function TimeScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `ending` comes from End session, which goes on to the note after this.
+  const { id, ending } = useLocalSearchParams<{ id: string; ending?: string }>();
   const game = useGame(id);
   const time = usePlayTime(id);
   if (!game || !time) return <Screen />;
-  return <TimeForm id={id} title={game.title} time={time} />;
+  return <TimeForm id={id} title={game.title} time={time} ending={Boolean(ending)} />;
 }
 
 type Typed = { hours: string; minutes: string };
 
-function TimeForm({ id, title, time }: { id: string; title: string; time: PlayTime }) {
+type FormProps = { id: string; title: string; time: PlayTime; ending: boolean };
+
+function TimeForm({ id, title, time, ending }: FormProps) {
   const { playTime } = useJournal();
   const { saving, problem, run, clearProblem } = useSave();
   // What it was when the page opened. A running timer keeps counting behind it.
@@ -56,7 +59,8 @@ function TimeForm({ id, title, time }: { id: string; title: string; time: PlayTi
       }
       if (minutes !== null) await playTime.setSitting(id, minutes);
       if (all !== null) await playTime.setTotal(id, all);
-      close();
+      if (ending) router.replace({ pathname: '/game/[id]/stop', params: { id, ended: 'paused' } });
+      else close();
     });
 
   const fields = (name: string, value: Typed, onChange: (value: Typed) => void) => (

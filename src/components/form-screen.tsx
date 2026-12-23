@@ -5,14 +5,21 @@ import { ValidationError } from '@/domain/errors';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
+import { Button } from './button';
 import { Screen } from './screen';
 
-/** A page for writing: Cancel at the top, and room for the keyboard. */
+/** A page for writing: a way out at the top, and room for the keyboard. */
 export function FormScreen({
   title,
+  cancel = 'Cancel',
   onCancel,
   children,
-}: PropsWithChildren<{ title: string; onCancel: () => void }>) {
+}: PropsWithChildren<{
+  title: string;
+  /** Another word for it, where leaving keeps what was written. */
+  cancel?: string;
+  onCancel: () => void;
+}>) {
   const { colors } = useTheme();
   return (
     <KeyboardAvoidingView
@@ -21,7 +28,7 @@ export function FormScreen({
       <Screen>
         <View style={styles.top}>
           <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
-            <AppText tone="link">Cancel</AppText>
+            <AppText tone="link">{cancel}</AppText>
           </Pressable>
           <AppText variant="small" numberOfLines={1} style={styles.title}>
             {title}
@@ -68,6 +75,17 @@ export function Problem({ text }: { text: string | null }) {
     <AppText variant="small" tone="danger" accessibilityLiveRegion="polite">
       {text}
     </AppText>
+  );
+}
+
+/** A second Save under a long form, so nobody scrolls back up for the first one. */
+export function SaveBelow(props: { problem: string | null; disabled: boolean; onPress: () => void }) {
+  const { problem, ...button } = props;
+  return (
+    <>
+      <Problem text={problem} />
+      <Button {...button} label="Save" accessibilityLabel="Save, with these details" kind="outline" />
+    </>
   );
 }
 

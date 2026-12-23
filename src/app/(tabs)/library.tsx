@@ -1,11 +1,20 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { TourSpot } from '@/components/tour-spot';
+import { router, useScrollToTop } from 'expo-router';
+import { useRef, useState } from 'react';
+import {
+  FlatList,
+  SectionList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Dropdown } from '@/components/dropdown';
 import { GameCard, GameRow } from '@/components/game-card';
+import { Snap } from '@/components/feel';
 import { useGameMenu } from '@/components/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
 import type { Game } from '@/domain/game';
@@ -20,7 +29,9 @@ import {
   type LibraryFilter,
   type LibrarySort,
 } from '@/domain/library';
+import { pickSources } from '@/domain/pick';
 import {
+  useClosedBoxes,
   useCollections,
   useCoverGlow,
   useGames,
@@ -28,7 +39,7 @@ import {
   useLibrarySort,
   useLibraryView,
 } from '@/state/journal-provider';
-import { space, useStyles, type Theme } from '@/theme';
+import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
@@ -53,8 +64,10 @@ export default function LibraryScreen() {
   const view = useLibraryView();
   const sort = useLibrarySort();
   const glow = useCoverGlow();
+  const theme = useTheme();
   const collections = useCollections();
   const menu = useGameMenu();
+  const closed = useClosedBoxes();
   const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
   const { columns, contentWidth, rail, twoPane } = useLayout();
@@ -62,11 +75,20 @@ export default function LibraryScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>('all');
-  if (!games || !view || !sort || glow === undefined || !collections) return <View style={styles.fill} />;
+  // Tapping Library again goes back to the top.
+  const scroller = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroller);
+  if (!games || !view || !sort || glow === undefined || !collections || !closed)
+    return <View style={styles.fill} />;
 
   const collectionId = collectionOf(filter);
   const shown = filter === 'upNext' ? upNext(games) : sortGames(filterGames(games, filter), sort);
   const isShared = ({ title }: Game) => games.filter((game) => game.title === title).length > 1;
+  const toggleShelf = (id: string) =>
+    settings.set(
+      'closedBoxes',
+      (closed.includes(id) ? closed.filter((other) => other !== id) : [...closed, id]).join(),
+    );
   const isList = view === 'list';
   const onShelves = !isList && filter === 'all' && sort !== 'title' && shown.length > 0;
   const bottom = insets.bottom + space.md;
@@ -77,6 +99,7 @@ export default function LibraryScreen() {
     columns,
     titles: shown.map((game) => game.title),
     fontScale,
+    text: theme,
   });
   const onShelfWidth = Math.round((twoPane ? 124 : 92) * Math.min(1.5, Math.max(1, fontScale)));
 
@@ -99,7 +122,9 @@ export default function LibraryScreen() {
               small
               onPress={() => settings.set('libraryView', isList ? 'covers' : 'list')}
             />
-            <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
+            <TourSpot step="library">
+              <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
+            </TourSpot>
           </View>
         )}
       </View>
@@ -125,6 +150,15 @@ export default function LibraryScreen() {
           {filter === 'upNext' && (
             <Button label="Reorder" kind="quiet" small onPress={() => router.push('/up-next')} />
           )}
+          {filter in pickSources && (
+            <Button
+              label="Pick one"
+              accessibilityLabel="Pick one for me"
+              kind="quiet"
+              small
+              onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}
+            />
+          )}
           {collectionId && (
             <Button
               label="Edit"
@@ -138,7 +172,13 @@ export default function LibraryScreen() {
       )}
       {onShelves ? (
         <SectionList
-          sections={toShelves(shown).map((shelf) => ({ ...shelf, data: [shelf.games] }))}
+          ref={(list) => {
+            scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
+          }}
+          sections={toShelves(shown).map((shelf) => ({
+            ...shelf,
+            data: [shelf.games],
+          }))}
           keyExtractor={(_, index) => String(index)}
           stickySectionHeadersEnabled
           contentContainerStyle={{ paddingBottom: bottom }}
@@ -148,6 +188,8 @@ export default function LibraryScreen() {
                 <ShelfHeading
                   state={state}
                   count={onShelf.length}
+                  isClosed={closed.includes(`library.${state}`)}
+                  onToggle={() => void toggleShelf(`library.${state}`)}
                   onSeeAll={
                     fitsOnShelf(onShelf.length, onShelfWidth, contentWidth)
                       ? undefined
@@ -157,20 +199,25 @@ export default function LibraryScreen() {
               </View>
             </View>
           )}
-          renderItem={({ item }) => (
+          renderItem={({ item, section: { state } }) => (
             <View style={styles.width}>
-              <GameShelf
-                games={item}
-                coverWidth={onShelfWidth}
-                sides={sides}
-                isShared={isShared}
-                onMenu={menu.open}
-              />
+              <Snap open={!closed.includes(`library.${state}`)}>
+                <GameShelf
+                  games={item}
+                  coverWidth={onShelfWidth}
+                  sides={sides}
+                  isShared={isShared}
+                  onMenu={menu.open}
+                />
+              </Snap>
             </View>
           )}
         />
       ) : (
         <FlatList
+          ref={(list) => {
+            scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
+          }}
           onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
           contentContainerStyle={[
             styles.width,
