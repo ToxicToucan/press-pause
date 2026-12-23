@@ -343,3 +343,14 @@ Save a full backup first.
 7. Tap Tabs and turn Achievements off. The tab and the button in Progress and rating are gone. Turn it on again.
 8. Set the phone's text to its largest size. Earn sits below the words and nothing is cut off.
 9. Turn on VoiceOver. Every achievement reads its name, notes and how far it is, and More actions opens the menu.
+
+### M3-75, export to Obsidian
+
+1. In More, open Export to Obsidian and tap Choose your vault. Pick your vault's own folder, under Obsidian in iCloud Drive or On My iPhone.
+2. Open Obsidian. There is a Press Pause folder with a Press Pause note in it. Tap a game, then a character. Every link opens a note, and photos show.
+3. Open the graph in Obsidian. Characters, places and discoveries hang together by game.
+4. Something you hid in the app isn't anywhere in the folder. Search the vault for it.
+5. Write a line in a character's note in Obsidian. Change something else in the app and export again. Your line is still there.
+6. Now change that same character in the app and export again. The note is new, and yours is next to it with "(my changes)" in its name.
+7. Rename a place in the app and export again. The old note is gone and the new one is there.
+8. Tap Make a ZIP, send it to your PC and unpack it inside a vault there.

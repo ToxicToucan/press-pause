@@ -507,6 +507,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Attach a URL from another app without losing a draft. Check exported records for broken links, attribution and spoiler leaks.
   - **Evidence** — Pending
 
+- [?] **M3-75 · Export to Obsidian**
+  - **Needs** — M1-22, M1-23
+  - **Build** — Put the visible journal in an Obsidian vault as one folder of linked notes: a page for every game, character, place, discovery and map, with photos, or as a ZIP for a computer. Exporting again brings the folder up to date.
+  - **Verify** — Every link leads to a note in the folder. Hidden and deleted parts leave no trace. A note changed in the vault is never overwritten or removed.
+  - **Evidence** — 2026-12-23 · Jest · Every link and picture in the exported sample game leads to a file, hidden words and names are nowhere in it, a second export writes only what changed, and notes changed in the vault stay or are kept next to the new one. tests/obsidian.test.ts, tests/obsidian-screen.test.tsx · Left: opening the folder in Obsidian, and an iPhone. Only the current playthrough goes along.
+
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
   - **Build** — Add character, personal story and retrospective modes, chapters, section jump, saved resume point and accurate 15-second skip in both directions when supported. Keep timed playback distinct from sentence navigation.
@@ -927,3 +933,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Build 69, schema 19 | Made build 69 for the owner with everything since build 55: the board, the downloaded voices, quicker pages, Notes that stays above the keyboard, the Cereal Lane theme, and an icon for light and one for dark. Schema 19 has shipped. All 670 automated tests pass. The keyboard, the board and both voices passed on an iPhone Duo simulator, where Kokoro was slower than speech. Not checked on an iPhone. | Try it on the iPhone, starting with a full backup. |
 | 2026-12-23 | First tasks verified on an iPhone | The owner went through the roadmap’s built features on their iPhone Duo and said which ones work. The tasks behind those are verified. They judged each feature as a whole and didn’t report every step in Verify. Still to try: backup and restore, hidden spoilers, Listen with the phone locked, maps, playthroughs and the board. | Go through those on the next build. |
 | 2026-12-23 | Build 71, schema 19 | Made build 71 for the owner: raised buttons in most themes, the Poster theme, new Cereal Lane buttons, a fuller sample game with a tour on its own page, and Match cover next to the themes. Nothing in how the journal is stored changed. All 690 automated tests pass. Not checked on an iPhone. | Try it on the iPhone, starting with a full backup. |
+| 2026-12-23 | Export to Obsidian | The owner asked for Obsidian and for one folder with the app’s name in the vault. It is an export, not a plugin inside Obsidian. The app remembers what it wrote in a small file in that folder, so it can tell the owner’s changes from its own. | Try it with a real vault. |

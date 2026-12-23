@@ -92,6 +92,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Rows only go when the player taps Delete forever, in `src/storage/trash.ts`. Add every new table there.
 - Hidden parts are taken out in `src/storage` by `readHider`, before a screen gets them. `src/domain/hidden.ts` names the parts. New text goes through it, in search too, and only `reveal` returns the whole thing. A form opens behind `HiddenGate`, or it would save the harmless name over the real one.
 - A backup is one JSON file of table rows, in `src/storage/backup.ts`. Add every new table to its list. Drafts stay out. Each table has a SHA-256, and the replaced journal is kept in `before-restore.json`.
+- Export to Obsidian is `/obsidian`. `src/storage/obsidian.ts` writes the notes from what screens may show, so hidden things leave no trace, and the same journal always gives the same files. `src/storage/folder-sync.ts` keeps a fingerprint of each file in `.journal-export.json` in that folder, and never overwrites or removes a note the player changed there. Give a new kind of record a note or a line there too. The folder has the app's name because Mitch asked for it.
 - Keep the app name in configuration. Do not build it into storage keys, backup formats or record IDs.
 - The first launch doesn't wait for M2-27, M2-28 and M2-30. M2-30 is built already. M1-69, basic backup, comes straight after M0.
 - App Store title "Press Pause – Game Journal", subtitle "Video Game Tracker & Backlog". Both are provisional.
