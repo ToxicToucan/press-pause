@@ -211,6 +211,19 @@ def home():
     shot("10-home")
 
 
+def icon():
+    """The opening screen and the icon, to look at."""
+    simctl("terminate", bundle)
+    time.sleep(1)
+    simctl("launch", bundle, check=True, timeout=180)
+    for number in range(3):
+        shot(f"10-opening-{number}")
+    ui("button", "HOME")
+    time.sleep(3)
+    shot("10-icon")
+    launch()
+
+
 def picking_a_photo():
     link("game/id-1/picture", "Photos for the cover")
     tap("Photos for the cover")
@@ -1017,6 +1030,7 @@ if failures:
     check("Home, once more", home)
 if failures:
     sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
+check("Icon", icon)
 check("Picking a photo", picking_a_photo)
 check("Pasting", pasting)
 check("Browser", browser_over_the_app)
