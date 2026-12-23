@@ -18,6 +18,7 @@ import { useLinks } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 import { Button } from './button';
 import { Panel } from './panel';
 
@@ -47,6 +48,7 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
   const name = nameOfLink(link);
   const edit = () => writeLink({ id: link.gameId, link: link.id });
   const isHidden = link.hidden.includes('url');
+  const hold = useHold();
   const about = [
     link.isMain ? 'Main wiki' : linkKinds[link.kind],
     isHidden ? 'hidden' : link.label && siteOf(link.url),
@@ -62,6 +64,7 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
         accessibilityLabel={`${name}, ${about}`}
         accessibilityHint={isHidden ? 'Asks before showing it' : 'Opens the page in a browser'}
         onPress={isHidden ? edit : () => onOpen(addressOf(link))}
+        onLongPress={hold}
         style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
         <AppText bold={link.isMain} numberOfLines={2}>
           {name}

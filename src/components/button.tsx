@@ -4,6 +4,7 @@ import { StyleSheet, Pressable, type PressableProps } from 'react-native';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
@@ -18,12 +19,14 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 export function Button({ label, kind = 'primary', small, icon, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const hold = useHold();
   const tone = kind === 'primary' ? 'onAccent' : 'onSurfaceRaised';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
+      onLongPress={hold}
       {...rest}
       style={({ pressed }) => [
         styles.button,

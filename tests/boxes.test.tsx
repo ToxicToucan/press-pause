@@ -58,6 +58,11 @@ it('unpins on Home, and hides, closes and moves boxes by holding them', async ()
   await hold('More games');
   await press('Move up');
   await waitFor(() => expect(screen.queryByText('Move up')).toBeNull());
+  // Held on a row, it is still the box that answers, and the row's page stays shut.
+  await hold('Collections');
+  expect(await screen.findByRole('button', { name: 'Collapse' })).toBeTruthy();
+  expect(app.getPathname()).toBe('/');
+  await press('Cancel');
   await hold('Your journal');
   await press('Collapse');
   await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());

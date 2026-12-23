@@ -84,6 +84,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 1. In More, open Game page and pick Match cover. Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
 2. Hold the banner of one game and pick Theme. Only that game goes back.
+3. Hold a box on one of its rows or buttons, on Home and on a game's page. The box's menu opens, and the row's own page doesn't.
 
 ### Build 30, changes after build 27
 

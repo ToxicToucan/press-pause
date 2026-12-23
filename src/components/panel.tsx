@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
-import { BoxContext, useBox } from './box-context';
+import { BoxContext, HoldContext, useBox } from './box-context';
 import type { MenuItem } from './menu';
 
 type Props = PropsWithChildren<{
@@ -100,7 +100,9 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
         {!box?.isClosed && (
           <InsideWindow value={true}>
             <BoxContext value={null}>
-              <View style={styles.body}>{children}</View>
+              <HoldContext value={openMenu}>
+                <View style={styles.body}>{children}</View>
+              </HoldContext>
             </BoxContext>
           </InsideWindow>
         )}

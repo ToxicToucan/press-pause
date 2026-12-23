@@ -5,6 +5,7 @@ import { buildRecap, summarize } from '@/domain/recap';
 import { useEntries, useJournal, useRecapOpen, useSessions } from '@/state/journal-provider';
 
 import { AppText } from './app-text';
+import { useHold } from './box-context';
 import { Button } from './button';
 import { Panel } from './panel';
 import { RecapLines } from './recap';
@@ -36,13 +37,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
   const summary = session ? summarize(session) : 'No note yet';
   return (
     <Panel lined label="Recap" note={session ? describeWhen(session) : undefined} fold={{ isOpen, onToggle }}>
-      {!isOpen && (
-        <Pressable accessible={false} onPress={onToggle}>
-          <AppText numberOfLines={1} tone={session ? 'text' : 'textMuted'}>
-            {summary}
-          </AppText>
-        </Pressable>
-      )}
+      {!isOpen && <Summary text={summary} muted={!session} onPress={onToggle} />}
       {isOpen && (
         <>
           <RecapLines gameId={gameId} sections={sections} />
@@ -75,5 +70,19 @@ export function RecapBox({ gameId }: { gameId: string }) {
         </>
       )}
     </Panel>
+  );
+}
+
+type SummaryProps = { text: string; muted: boolean; onPress: () => void };
+
+/** The title bar opens the box for VoiceOver, so this only takes a finger. */
+function Summary({ text, muted, onPress }: SummaryProps) {
+  const hold = useHold();
+  return (
+    <Pressable accessible={false} onPress={onPress} onLongPress={hold}>
+      <AppText numberOfLines={1} tone={muted ? 'textMuted' : 'text'}>
+        {text}
+      </AppText>
+    </Pressable>
   );
 }
