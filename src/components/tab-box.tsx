@@ -13,6 +13,9 @@ export type Edge = 'top' | 'bottom' | 'left' | 'right';
 /** Between one tab and the next. The line runs on through it. */
 export const tabGap = 4;
 
+/** From here on a name is a little too wide for the strip beside the clock. */
+const longLabel = 12;
+
 /** The line that the page and its tabs share. */
 export function useTabLine(edge: Edge) {
   const styles = useStyles(makeStyles);
@@ -111,7 +114,7 @@ function Label({ text, tone, fixed }: { text: string; tone: keyof Theme['colors'
       numberOfLines={1}
       // The strip has no room to grow. Holding a tab there shows its name large.
       maxFontSizeMultiplier={fixed ? 1 : 1.4}
-      style={styles.label}>
+      style={[styles.label, fixed && text.length >= longLabel && styles.longLabel]}>
       {text}
     </AppText>
   );
@@ -154,4 +157,5 @@ const makeStyles = ({ colors, bevel }: Theme) =>
     action: { height: 48, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
     pressed: { opacity: 0.6 },
     label: { fontSize: 11, lineHeight: 13 },
+    longLabel: { fontSize: 10 },
   });

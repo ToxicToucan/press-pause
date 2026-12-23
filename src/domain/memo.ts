@@ -18,7 +18,7 @@ export const memoKinds = {
   puzzle: 'Puzzle',
   code: 'Code',
   power: 'Power',
-} as const satisfies Record<'note' | 'todo' | Exclude<TabId, 'journal' | 'notes'>, string>;
+} as const satisfies Record<'note' | 'todo' | Exclude<TabId, 'journal' | 'notes' | 'achievement'>, string>;
 
 export type MemoKind = keyof typeof memoKinds;
 

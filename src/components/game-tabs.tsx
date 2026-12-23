@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-nat
 import type { Game } from '@/domain/game';
 import type { OwnTab } from '@/domain/own-tab';
 import { countTabs, isTabOn, tabIds, tabs, toTabChoices, type TabCounts, type TabId } from '@/domain/tabs';
-import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
+import { useAchievements, useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
@@ -39,8 +39,9 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
   const places = usePlaces(id);
   const people = usePeople(id);
   const own = useOwnTabs(id);
-  if (!game || !entries || !places || !people || !own) return null;
-  const counts = countTabs(entries, places.length, people.length);
+  const achievements = useAchievements(id);
+  if (!game || !entries || !places || !people || !own || !achievements) return null;
+  const counts = countTabs(entries, places.length, people.length, achievements.length);
   const choices = toTabChoices(game.tabs);
   const ids = tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts));
   const mine = own.map(({ id: tab, name, emoji }) => ({

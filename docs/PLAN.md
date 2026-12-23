@@ -49,7 +49,7 @@ Mitch chose a smaller first launch on 22 December 2026. It has 39 tasks, countin
 | A basic backup is the first task after M0 (M1-69) | You will have real notes by then. Moving from Expo Go to our own build also starts with empty storage, so the notes need a way across |
 | The guided voice interview (M2-27) comes after launch | Simple dictation (M2-26) covers the main need with much less work |
 | Catalog search and cover lookup (M2-28) come after launch | They depend on another company's permission. You can type a title and add your own cover |
-| Custom achievements (M2-30) come after launch | Objectives and counters already cover most of it |
+| Custom achievements (M2-30) come after launch | Objectives and counters already cover most of it. Built early, on 23 December 2026, and the launch doesn't wait for it |
 
 The complete backup with images (M1-24) stays in M1. The three later tasks keep their numbers and sit under "After launch" in the brief.
 

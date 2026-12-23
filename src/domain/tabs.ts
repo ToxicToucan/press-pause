@@ -16,6 +16,8 @@ export const tabs = {
   puzzle: 'Puzzles',
   code: 'Codes',
   power: 'Powers',
+  /** The player's own goals. Off until there is one, because the strip on a closed iPhone Duo is full. */
+  achievement: 'Achievements',
 } as const;
 
 export type TabId = keyof typeof tabs;
@@ -62,7 +64,7 @@ export const fromTabChoices = (choices: TabChoices): string | null =>
 
 export type TabCounts = Record<TabId, number>;
 
-export function countTabs(entries: Entry[], places: number, people: number): TabCounts {
+export function countTabs(entries: Entry[], places: number, people: number, achievements: number): TabCounts {
   const finds = (group: ReturnType<typeof groupOf>) =>
     entries.filter(
       (entry) => entry.kind === 'discovery' && !entry.parentId && !entry.tabId && groupOf(entry) === group,
@@ -73,6 +75,7 @@ export function countTabs(entries: Entry[], places: number, people: number): Tab
     misc: finds(null),
     place: places,
     person: people,
+    achievement: achievements,
     ...(Object.fromEntries(findGroupIds.map((id) => [id, finds(id)])) as Record<
       (typeof findGroupIds)[number],
       number

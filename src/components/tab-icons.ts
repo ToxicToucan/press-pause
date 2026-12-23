@@ -22,6 +22,8 @@ export const tabIcons: Record<TabIcon, string> = {
   code: 'M3 0h2v1h-2zM7 0h2v1h-2zM3 1h2v1h-2zM7 1h2v1h-2zM1 2h10v1h-10zM1 3h10v1h-10zM2 4h2v1h-2zM6 4h2v1h-2zM2 5h2v1h-2zM6 5h2v1h-2zM0 6h10v1h-10zM0 7h10v1h-10zM1 8h2v1h-2zM5 8h2v1h-2zM1 9h2v1h-2zM5 9h2v1h-2z',
   power:
     'M6 0h3v1h-3zM5 1h3v1h-3zM4 2h3v1h-3zM3 3h3v1h-3zM2 4h7v1h-7zM1 5h7v1h-7zM4 6h3v1h-3zM3 7h3v1h-3zM2 8h3v1h-3zM2 9h1v1h-1z',
+  achievement:
+    'M2 0h7v1h-7zM0 1h11v1h-11zM0 2h1v1h-1zM2 2h7v1h-7zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h7v1h-7zM10 3h1v1h-1zM1 4h9v1h-9zM3 5h5v1h-5zM4 6h3v1h-3zM5 7h1v1h-1zM4 8h3v1h-3zM2 9h7v1h-7z',
   back: 'M0 4h1v2h-1zM1 3h1v4h-1zM2 2h1v6h-1zM3 1h1v8h-1zM4 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',

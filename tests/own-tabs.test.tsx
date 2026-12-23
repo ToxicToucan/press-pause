@@ -51,7 +51,7 @@ it('holds any kind of entry, and gives them back when the tab goes', async () =>
   const herb = await entries.add({ gameId, kind: 'discovery', text: 'Odd herb', tabId });
   await expect(entries.add({ gameId: otherId, kind: 'note', text: 'Stew', tabId })).rejects.toThrow('tab');
   // It is in that tab instead of Misc.
-  expect(countTabs(await entries.list(gameId), 0, 0)).toMatchObject({ journal: 2, misc: 0 });
+  expect(countTabs(await entries.list(gameId), 0, 0, 0)).toMatchObject({ journal: 2, misc: 0 });
   await entries.edit(herb.id, { ...herb, text: 'Bitter herb' });
 
   const file = await journal.backup.create();

@@ -275,3 +275,15 @@ Our own build only. Expo Go keeps the phone's voice.
 10. Hide the name of a discovery that has a pin. The map shows only the harmless name.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
+
+### M2-30, custom achievements
+
+1. Open a game and scroll to Progress and rating. Tap + Achievement, name it, pick an icon and save. The page opens on a new Achievements tab.
+2. On a closed iPhone Duo, the tab's name fits in the strip under the clock.
+3. Tap Earn. The phone buzzes, the icon fills with color and it moves to Earned with today's date. Tap Undo, then Earn again.
+4. Tap one to open it, then tap + To-do or counter and link a counter. Its count shows in the list.
+5. Finish that counter in Journal. The achievement says Ready to earn and is not earned by itself.
+6. Hold an achievement. Earn or Not earned yet, Open and Delete are there. Delete it, then Undo.
+7. Tap Tabs and turn Achievements off. The tab and the button in Progress and rating are gone. Turn it on again.
+8. Set the phone's text to its largest size. Earn sits below the words and nothing is cut off.
+9. Turn on VoiceOver. Every achievement reads its name, notes and how far it is, and More actions opens the menu.
