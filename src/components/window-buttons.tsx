@@ -1,0 +1,137 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { buzz } from '@/state/feel';
+import { borderWidth, edges, useTheme } from '@/theme';
+
+/** Pixel drawings on a 7 by 7 grid, sharpest at 14. */
+const glyphs = {
+  minimize: 'M0 5h7v2h-7z',
+  open: 'M0 1h1v1h1v1h1v1h1v-1h1v-1h1v-1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z',
+  maximize: 'M0 0h7v2h-7zM0 2h1v5h-1zM6 2h1v5h-1zM1 6h5v1h-5z',
+  restore: 'M2 0h5v5h-1v-4h-3v1h-1zM0 2h5v2h-5zM0 4h1v3h-1zM4 4h1v3h-1zM1 6h3v1h-3z',
+};
+
+/** Phosphor's own, on an 11 by 11 grid with the brackets. */
+const typed = {
+  brackets: 'M0 0h3v1h-2v9h2v1h-3zM8 0h3v11h-3v-1h2v-9h-2z',
+  minimize: 'M3 7h5v1h-5z',
+  open: 'M3 4h1v1h1v1h1v-1h1v-1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1z',
+  maximize: 'M3 3h5v1h-5zM3 4h1v4h-1zM7 4h1v4h-1zM4 7h3v1h-3z',
+  restore: 'M5 3h3v3h-1v-2h-2zM3 5h3v1h-3zM3 6h1v2h-1zM5 6h1v2h-1zM4 7h1v1h-1z',
+};
+
+type Glyph = keyof typeof glyphs;
+
+/** What a window shows of its buttons: ink on a fill, both already readable together. */
+type Look = { ink: string; fill: string };
+
+const buttonSize = 22;
+const touch = 44;
+const gap = 6;
+/** Keeps a title bar's words clear of the buttons. */
+export const windowButtonsRoom = buttonSize * 2 + gap;
+
+function Drawing({ glyph, ink, fill }: Look & { glyph: Glyph }) {
+  const theme = useTheme();
+  const { colors, bevel, windowButtons } = theme;
+  if (windowButtons === 'typed') {
+    return (
+      <View style={{ backgroundColor: fill }}>
+        <Svg width={buttonSize} height={buttonSize} viewBox="0 0 11 11">
+          <Path fill={ink} d={typed.brackets + typed[glyph]} />
+        </Svg>
+      </View>
+    );
+  }
+  const solid = windowButtons === 'solid';
+  const color = bevel ? colors.onSurfaceRaised : solid ? fill : ink;
+  return (
+    <View
+      style={[
+        styles.box,
+        edges(theme, 'raised', solid ? ink : colors.line),
+        { backgroundColor: bevel ? colors.surfaceRaised : solid ? ink : fill },
+      ]}>
+      <Svg width={14} height={14} viewBox="0 0 7 7">
+        <Path fill={color} d={glyphs[glyph]} />
+      </Svg>
+    </View>
+  );
+}
+
+type ButtonProps = Look & { glyph: Glyph; label: string; onPress: () => void };
+
+/** Looks small and takes a whole fingertip. */
+export function MinimizeButton({ side, ...props }: ButtonProps & { side?: 'left' | 'right' }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={() => {
+        buzz('tick');
+        props.onPress();
+      }}
+      style={({ pressed }) => [
+        styles.touch,
+        side === 'left' && styles.left,
+        side === 'right' && styles.right,
+        pressed && styles.pressed,
+      ]}>
+      <Drawing glyph={props.glyph} ink={props.ink} fill={props.fill} />
+    </Pressable>
+  );
+}
+
+type Props = Look & {
+  title: string;
+  isClosed: boolean;
+  isFull: boolean;
+  onMinimize: () => void;
+  onMaximize?: () => void;
+};
+
+/** Over the right end of a title bar, reaching a little past it so the bar can stay thin. */
+export function WindowButtons({ title, isClosed, isFull, onMinimize, onMaximize, ...look }: Props) {
+  return (
+    <View style={styles.row} pointerEvents="box-none">
+      <MinimizeButton
+        {...look}
+        side="left"
+        glyph={isClosed ? 'open' : 'minimize'}
+        label={isClosed ? `Open ${title}` : `Minimize ${title}`}
+        onPress={onMinimize}
+      />
+      {onMaximize && (
+        <MinimizeButton
+          {...look}
+          side="right"
+          glyph={isFull ? 'restore' : 'maximize'}
+          label={isFull ? `Make ${title} smaller` : `Fill the screen with ${title}`}
+          onPress={onMaximize}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { position: 'absolute', top: -5, right: -11, flexDirection: 'row' },
+  touch: {
+    width: touch,
+    height: touch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // The two sit close together, and the room to miss is on the outside.
+  left: { alignItems: 'flex-end', paddingRight: gap / 2 },
+  right: { alignItems: 'flex-start', paddingLeft: gap / 2 },
+  box: {
+    width: buttonSize,
+    height: buttonSize,
+    borderWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.8, transform: [{ translateX: 2 }, { translateY: 2 }] },
+});

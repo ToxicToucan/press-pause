@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
@@ -15,6 +15,7 @@ import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
+import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
@@ -31,7 +32,7 @@ import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
-import { Timer } from '@/components/timer';
+import { Timer, useSessionClock } from '@/components/timer';
 import { useUndo } from '@/components/undo';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
@@ -121,13 +122,15 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     setAsked(wanted);
     setPicked(wanted ?? 'journal');
   }
-  const scroller = useRef<ScrollViewInstance>(null);
+  const session = useSessionClock(id);
+  /** The one box that fills the page, if any. */
+  const [full, setFull] = useState<SectionId | 'details' | null>(null);
+  const { scroller, place, remember, handlers } = useKeptPlace(full !== null);
   const at = useRef<Record<string, number>>({});
-  const scrolledTo = useRef(0);
   // Each tab keeps its own place.
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ y: at.current[picked] ?? 0, animated: false });
-  }, [picked]);
+  }, [picked, scroller]);
   const { statusBar } = useTheme();
   const clock = useBannerClock();
   const picture = useGamePicture();
@@ -279,197 +282,216 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     gameId: id,
     open,
     onOpen: (next: string) => {
-      at.current[open] = scrolledTo.current;
+      at.current[open] = place();
+      if (full) {
+        remember(at.current[next] ?? 0);
+        setFull(null);
+      }
       setPicked(next);
     },
   };
 
-  const page = (
-    <Screen
-      wide
-      scroller={scroller}
-      tabs={!inClockStrip && <TabRow {...tabProps} />}
-      locked={isMoving}
-      banner={
-        hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
-      }
-      backdrop={!hasBanner && <GameBackdrop game={game} />}
-      under={picture === 'both' && <GameBackdrop game={game} underBanner />}
-      onScroll={({ nativeEvent }) => {
-        scrolledTo.current = nativeEvent.contentOffset.y;
-        setPastBanner(nativeEvent.contentOffset.y > 90);
-      }}
-      top={
-        <>
-          {/* The picture is dark behind the clock, whatever the theme. */}
-          <Stack.Screen
-            options={{
-              statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
-              // Dragging the picture sideways must not go back.
-              gestureEnabled: !isMoving,
-            }}
-          />
-          {!hasBanner && (
-            <View style={styles.top}>
-              <BackPlate onPress={goBack} />
-              <StatusBadge game={game} />
-            </View>
-          )}
-          <View style={styles.top}>
-            <View style={styles.title}>
-              <AppText variant="screenTitle">{game.title}</AppText>
-              {game.archivedAt && (
-                // Muted text would be hard to read on the backdrop.
-                <AppText variant="small" tone="onBackground">
-                  Archived. Hidden from Home and Library.
-                </AppText>
-              )}
-            </View>
-            {onShowList && (
-              <Button
-                label="Show list"
-                accessibilityLabel="Show the list of games"
-                kind="quiet"
-                small
-                onPress={onShowList}
-              />
-            )}
+  const section = (part: SectionId) => (
+    <Box
+      key={part}
+      id={`game.${part}`}
+      closed={closed}
+      folds={part === 'stops'}
+      about={game.sections === null ? 'On every game' : 'Only on this game'}
+      moves={movesFor(part, visible)}
+      onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
+      isHidden={hidden.includes(part)}
+      onHide={part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))}
+      isFull={full === part}
+      onFull={(next) => setFull(next ? part : null)}>
+      {parts[part]}
+    </Box>
+  );
+  const aboutBox = (
+    <Box
+      id="game.details"
+      closed={closed}
+      isFull={full === 'details'}
+      onFull={(next) => setFull(next ? 'details' : null)}>
+      <Panel
+        label="Details"
+        menu={[
+          {
+            label: 'Edit',
+            onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }),
+          },
+          { label: 'Change picture', onPress: () => changePicture(id) },
+        ]}>
+        <View style={styles.details}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change the picture"
+            onPress={() => changePicture(id)}
+            style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
+            <Cover game={game} />
+          </Pressable>
+          <View style={styles.facts}>
+            {details.map(([label, value]) => (
+              <Fact key={label} label={label} value={value} />
+            ))}
           </View>
-        </>
-      }>
-      {open === 'place' && <PlacesTab gameId={id} />}
-      {open === 'person' && <PeopleTab gameId={id} />}
-      {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-      {isTab(open) && open !== 'journal' && open !== 'place' && open !== 'person' && (
-        <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
-      )}
-      {/* The journal is long, so it stays ready behind the others and keeps its place. */}
-      <View style={open !== 'journal' && styles.behind}>
-        <Panes
-          first={
-            <>
-              <View style={buttonRow}>
-                <SessionButtons small game={game} />
-                {hidden.includes('stops') && (
-                  // Hiding the box leaves a way to what it held.
-                  <View style={styles.action}>
-                    <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
-                  </View>
-                )}
-              </View>
-              <Timer gameId={id} />
-              {visible.map((part) => (
-                <Box
-                  key={part}
-                  id={`game.${part}`}
-                  closed={closed}
-                  folds={part === 'stops'}
-                  about={game.sections === null ? 'On every game' : 'Only on this game'}
-                  moves={movesFor(part, visible)}
-                  onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
-                  isHidden={hidden.includes(part)}
-                  onHide={
-                    part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))
-                  }>
-                  {parts[part]}
-                </Box>
-              ))}
-              {hidden.length > 0 && !showHidden && (
-                <Button
-                  label={`Show ${hidden.length} hidden`}
-                  kind="quiet"
-                  accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
-                  onPress={() => setShowHidden(true)}
-                />
-              )}
-              <Button
-                label="Arrange this page"
-                kind="quiet"
-                onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
+        </View>
+        {copies && copies.length > 1 && (
+          <View>
+            <AppText variant="small">Other copies</AppText>
+            {copies.slice(1).map((copy) => (
+              <LinkRow
+                key={copy.id}
+                label={describeCopy(copy) || 'Nothing written yet'}
+                onPress={() => openCopy(copy.id)}
               />
-            </>
-          }
-          second={
-            <>
-              <Box id="game.details" closed={closed}>
-                <Panel
-                  label="Details"
-                  menu={[
-                    {
-                      label: 'Edit',
-                      onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }),
-                    },
-                    { label: 'Change picture', onPress: () => changePicture(id) },
-                  ]}>
-                  <View style={styles.details}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Change the picture"
-                      onPress={() => changePicture(id)}
-                      style={({ pressed }) => [styles.cover, pressed && { opacity: 0.6 }]}>
-                      <Cover game={game} />
-                    </Pressable>
-                    <View style={styles.facts}>
-                      {details.map(([label, value]) => (
-                        <Fact key={label} label={label} value={value} />
-                      ))}
-                    </View>
-                  </View>
-                  {copies && copies.length > 1 && (
-                    <View>
-                      <AppText variant="small">Other copies</AppText>
-                      {copies.slice(1).map((copy) => (
-                        <LinkRow
-                          key={copy.id}
-                          label={describeCopy(copy) || 'Nothing written yet'}
-                          onPress={() => openCopy(copy.id)}
-                        />
-                      ))}
-                    </View>
-                  )}
-                  <WikiButton gameId={id} />
-                  <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
-                  <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
-                  <Button
-                    label="Share as text"
-                    kind="quiet"
-                    accessibilityHint="Makes a file without anything you hid."
-                    onPress={() =>
-                      attempt(
-                        readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)),
-                      )
-                    }
-                  />
-                  <Button
-                    label="Edit"
-                    kind="quiet"
-                    accessibilityLabel={`Edit ${game.title}`}
-                    onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
-                  />
-                </Panel>
-              </Box>
-              <Button
-                label={game.archivedAt ? 'Bring back from archive' : 'Archive'}
-                kind="quiet"
-                onPress={() => set({ archived: !game.archivedAt })}
-              />
-              <Button
-                label="Delete game"
-                kind="quiet"
-                accessibilityHint="Moves the game and its notes to Deleted games. You can undo it."
-                onPress={remove}
-              />
-            </>
+            ))}
+          </View>
+        )}
+        <WikiButton gameId={id} />
+        <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
+        <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
+        <Button
+          label="Share as text"
+          kind="quiet"
+          accessibilityHint="Makes a file without anything you hid."
+          onPress={() =>
+            attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
           }
         />
-      </View>
-    </Screen>
+        <Button
+          label="Edit"
+          kind="quiet"
+          accessibilityLabel={`Edit ${game.title}`}
+          onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+        />
+      </Panel>
+    </Box>
   );
+
+  const page =
+    full && open === 'journal' && (full === 'details' || visible.includes(full)) ? (
+      <Screen key="full" wide>
+        <Stack.Screen options={{ statusBarStyle: statusBar }} />
+        {session && session.state !== 'none' && <Timer gameId={id} />}
+        {full === 'details' ? aboutBox : section(full)}
+      </Screen>
+    ) : (
+      <Screen
+        wide
+        {...handlers}
+        scroller={scroller}
+        tabs={!inClockStrip && <TabRow {...tabProps} />}
+        locked={isMoving}
+        banner={
+          hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
+        }
+        backdrop={!hasBanner && <GameBackdrop game={game} />}
+        under={picture === 'both' && <GameBackdrop game={game} underBanner />}
+        onScroll={({ nativeEvent }) => {
+          remember(nativeEvent.contentOffset.y);
+          setPastBanner(nativeEvent.contentOffset.y > 90);
+        }}
+        top={
+          <>
+            {/* The picture is dark behind the clock, whatever the theme. */}
+            <Stack.Screen
+              options={{
+                statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
+                // Dragging the picture sideways must not go back.
+                gestureEnabled: !isMoving,
+              }}
+            />
+            {!hasBanner && (
+              <View style={styles.top}>
+                <BackPlate onPress={goBack} />
+                <StatusBadge game={game} />
+              </View>
+            )}
+            <View style={styles.top}>
+              <View style={styles.title}>
+                <AppText variant="screenTitle">{game.title}</AppText>
+                {game.archivedAt && (
+                  // Muted text would be hard to read on the backdrop.
+                  <AppText variant="small" tone="onBackground">
+                    Archived. Hidden from Home and Library.
+                  </AppText>
+                )}
+              </View>
+              {onShowList && (
+                <Button
+                  label="Show list"
+                  accessibilityLabel="Show the list of games"
+                  kind="quiet"
+                  small
+                  onPress={onShowList}
+                />
+              )}
+            </View>
+          </>
+        }>
+        {open === 'place' && <PlacesTab gameId={id} />}
+        {open === 'person' && <PeopleTab gameId={id} />}
+        {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
+        {isTab(open) && open !== 'journal' && open !== 'place' && open !== 'person' && (
+          <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
+        )}
+        {/* The journal is long, so it stays ready behind the others and keeps its place. */}
+        <View style={open !== 'journal' && styles.behind}>
+          <Panes
+            first={
+              <>
+                <View style={buttonRow}>
+                  <SessionButtons small game={game} />
+                  {hidden.includes('stops') && (
+                    // Hiding the box leaves a way to what it held.
+                    <View style={styles.action}>
+                      <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
+                    </View>
+                  )}
+                </View>
+                <Timer gameId={id} />
+                {visible.map(section)}
+                {hidden.length > 0 && !showHidden && (
+                  <Button
+                    label={`Show ${hidden.length} hidden`}
+                    kind="quiet"
+                    accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
+                    onPress={() => setShowHidden(true)}
+                  />
+                )}
+                <Button
+                  label="Arrange this page"
+                  kind="quiet"
+                  onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
+                />
+              </>
+            }
+            second={
+              <>
+                {aboutBox}
+                <Button
+                  label={game.archivedAt ? 'Bring back from archive' : 'Archive'}
+                  kind="quiet"
+                  onPress={() => set({ archived: !game.archivedAt })}
+                />
+                <Button
+                  label="Delete game"
+                  kind="quiet"
+                  accessibilityHint="Moves the game and its notes to Deleted games. You can undo it."
+                  onPress={remove}
+                />
+              </>
+            }
+          />
+        </View>
+      </Screen>
+    );
   if (!inClockStrip) return page;
   return (
     <View style={styles.fill}>
       {page}
-      <TabColumn {...tabProps} />
+      <TabColumn {...tabProps} onBack={full ? () => setFull(null) : goBack} />
     </View>
   );
 }

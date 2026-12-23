@@ -5,6 +5,11 @@ import type { MenuItem } from './menu';
 export type BoxControls = {
   isClosed: boolean;
   onOpen: () => void;
+  onClose: () => void;
+  /** This is the only box on the page, at full size. */
+  isFull: boolean;
+  /** Left out where the box can't fill the page. */
+  onFull?: (full: boolean) => void;
   /** `items` are what only this box can do. They come first. */
   openMenu: (title: string, items: MenuItem[]) => void;
 };

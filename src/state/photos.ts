@@ -5,7 +5,15 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 
 import { ValidationError } from '@/domain/errors';
-import { cropOf, photoIdOf, type Crop, type Photo, type Size } from '@/domain/picture';
+import {
+  cropOf,
+  fittingOf,
+  photoIdOf,
+  type Crop,
+  type Fitting,
+  type Photo,
+  type Size,
+} from '@/domain/picture';
 
 import type { Journal } from '@/storage/journal';
 
@@ -14,9 +22,9 @@ import { useJournal } from './journal-provider';
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */
 const longestSide = 1200;
 
-export type ShownPhoto = Omit<Photo, 'data'> & { uri: string; crop: Crop };
+export type ShownPhoto = Omit<Photo, 'data'> & { uri: string; crop: Crop; fitting: Fitting };
 
-type Loaded = Omit<ShownPhoto, 'crop'>;
+type Loaded = Omit<ShownPhoto, 'crop' | 'fitting'>;
 
 /** For lists. Sharp on a cover, and about a tenth of the letters. */
 const smallSide = 480;
@@ -80,7 +88,7 @@ export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPh
   }, [journal, id, size]);
   if (!id) return null;
   const photo = kept[size].get(id) ?? (loaded?.id === id ? loaded.photo : undefined);
-  return photo && { ...photo, crop: cropOf(code) };
+  return photo && { ...photo, crop: cropOf(code), fitting: fittingOf(code) };
 }
 
 /** Opens the photo library or the camera. Null when the player backs out. Returns a small JPEG. */

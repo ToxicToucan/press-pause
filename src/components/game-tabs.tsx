@@ -62,8 +62,9 @@ type Props = {
 const gap = 4;
 
 /** Down the strip that holds the clock on iPhone Duo, below it. */
-export function TabColumn({ gameId, shown, open, onOpen }: Props) {
+export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onBack: () => void }) {
   const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useScreenInsets();
   const { rail } = useLayout();
   const side = rail ?? 'right';
@@ -86,6 +87,19 @@ export function TabColumn({ gameId, shown, open, onOpen }: Props) {
         </View>
         <View style={[line, styles.rest]} />
       </ScrollView>
+      {/* Stays by the thumb however long the page and the tabs are. */}
+      <View style={[line, styles.foot, { paddingBottom: insets.bottom + space.sm }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          accessibilityShowsLargeContentViewer
+          accessibilityLargeContentTitle="Back"
+          onPress={onBack}
+          style={({ pressed }) => [styles.tab, styles.fixed, styles.back, pressed && styles.pressed]}>
+          <Icon name="back" color={colors.background} />
+          <Label text="Back" tone="background" fixed />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -255,6 +269,9 @@ const makeStyles = ({ colors, bevel }: Theme) =>
     openInLight: { backgroundColor: colors.accent },
     openInColumn: { borderLeftWidth: 0, borderRightWidth: 0 },
     openInRow: { borderBottomWidth: 0 },
+    foot: { paddingTop: space.sm },
+    // Filled the other way round, so it doesn't pass for a tab.
+    back: { height: 48, borderColor: colors.onBackground, backgroundColor: colors.onBackground },
     manage: { backgroundColor: 'transparent', borderStyle: 'dashed' },
     pressed: { opacity: 0.6 },
     label: { fontSize: 11, lineHeight: 13 },

@@ -35,7 +35,7 @@ export function Cover({
         overflow: 'hidden',
       }}>
       {photo ? (
-        <CroppedPhoto photo={photo} />
+        <CroppedPhoto photo={photo} canFit />
       ) : photo === undefined ? null : (
         <Svg
           width="100%"

@@ -23,10 +23,14 @@ const checkCrop = ({ x, y, zoom }: Crop): Crop => ({
 
 const prefix = 'photo:';
 
-/** What is saved for a game's cover or banner, such as "photo:1f0c@0.5,0.25,1.5". */
-export function photoCode(id: string, crop: Crop = centered): string {
+/** Fit shows the whole photo with a blurred copy around it. Fill crops it. Null picks by its shape. */
+export type Fitting = 'fit' | 'fill' | null;
+
+/** What is saved for a game's cover or banner, such as "photo:1f0c@0.5,0.25,1.5" or, with a fitting, "…,1.5,fit". */
+export function photoCode(id: string, crop: Crop = centered, fitting: Fitting = null): string {
   const { x, y, zoom } = checkCrop(crop);
-  return `${prefix}${id}@${[x, y, zoom].map((value) => Number(value.toFixed(4))).join(',')}`;
+  const numbers = [x, y, zoom].map((value) => Number(value.toFixed(4)));
+  return `${prefix}${id}@${[...numbers, ...(fitting ? [fitting] : [])].join(',')}`;
 }
 
 /** Null when the code is a built-in picture. */
@@ -36,6 +40,21 @@ export const photoIdOf = (code: string | null) =>
 export function cropOf(code: string | null): Crop {
   const [x, y, zoom] = (code?.split('@')[1] ?? '').split(',').map((part) => (part ? Number(part) : NaN));
   return checkCrop({ x: x ?? NaN, y: y ?? NaN, zoom: zoom ?? NaN });
+}
+
+export function fittingOf(code: string | null): Fitting {
+  const last = code?.split('@')[1]?.split(',')[3];
+  return last === 'fit' || last === 'fill' ? last : null;
+}
+
+/** Filling a frame may cut off this much of a photo before the whole of it shows instead. */
+const mostCut = 0.15;
+
+/** Whether the whole photo shows. A photo the player moved or zoomed keeps filling its frame. */
+export function showsWhole(photo: Size, box: Size, crop: Crop, fitting: Fitting): boolean {
+  if (fitting) return fitting === 'fit';
+  const [one, other] = [photo.width / photo.height, box.width / box.height];
+  return isCentered(crop) && 1 - Math.min(one / other, other / one) > mostCut;
 }
 
 /** Where the whole photo goes so that the chosen part fills the box. */
