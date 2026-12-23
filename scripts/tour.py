@@ -1019,10 +1019,10 @@ def holding_a_box():
     began, undo = time.time(), None
     while not undo and time.time() - began < 45:
         undo = find("Undo")
-    shot("21-arranging")
-    print("Undo showed after", round(time.time() - began), "seconds, with the finger still busy:", hold.is_alive())
     if undo:
         ui("tap", *middle(undo))
+    print("Undo tapped after", round(time.time() - began, 1), "seconds, with the finger still busy:", hold.is_alive())
+    shot("21-arranging")
     hold.join()
     time.sleep(1)
     saved = [row["value"] for row in journal("SELECT value FROM settings WHERE key = 'homeBoxes'")]
