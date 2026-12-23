@@ -25,7 +25,23 @@ test('the exact title comes first, then the best known, and add-ons are left out
     { id: 2, name: 'The Legend of Zelda', total_rating_count: 500 },
     { id: 6 },
   ]);
-  assert.deepEqual(ids, [5, 4, 2, 1]);
+  assert.deepEqual(ids, [5, 2, 4, 1]);
+});
+
+test('a well-known game comes before mods that start with its name', () => {
+  const ids = rankMatches('Ocarina of Time', [
+    { id: 1, name: 'Ocarina of Time Redux', game_type: 5, total_rating_count: 3 },
+    { id: 2, name: 'The Legend of Zelda: Ocarina of Time', total_rating_count: 2000 },
+  ]);
+  assert.deepEqual(ids, [2, 1]);
+});
+
+test('an exact title in another language counts as exact', () => {
+  const ids = rankMatches('悪魔城ドラキュラ', [
+    { id: 1, name: 'Sequel', total_rating_count: 900, alternative_names: [{ name: '悪魔城ドラキュラX' }] },
+    { id: 2, name: 'Original', total_rating_count: 50, game_localizations: [{ name: '悪魔城ドラキュラ' }] },
+  ]);
+  assert.deepEqual(ids, [2, 1]);
 });
 
 test('at most 20 results', () => {
@@ -35,7 +51,10 @@ test('at most 20 results', () => {
 
 test('one genre is chosen from several', () => {
   assert.equal(pickGenre([31, 8], [1, 19]), 'platformer');
-  assert.equal(pickGenre([5, 31], [19]), 'horror');
+  assert.equal(pickGenre([5, 31], [19, 21]), 'horror');
+  assert.equal(pickGenre([5], [1, 19]), 'shooter');
+  assert.equal(pickGenre([9, 31], [1]), 'adventure');
+  assert.equal(pickGenre([9, 31], [43]), 'puzzle');
   assert.equal(pickGenre([31], [1]), 'adventure');
   assert.equal(pickGenre([], [18]), 'scifi');
   assert.equal(pickGenre([7]), null);

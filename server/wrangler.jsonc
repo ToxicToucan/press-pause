@@ -9,6 +9,14 @@
   "durable_objects": {
     "bindings": [{ "name": "LOOKUP", "class_name": "LookupObject" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LookupObject"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LookupObject"] }],
+  // Cloudflare makes a separate test copy for each pull request and fails without this block.
+  // Test copies have their own storage and no Twitch keys, so they answer "not_ready".
+  "previews": {
+    "observability": { "enabled": false },
+    "durable_objects": {
+      "bindings": [{ "name": "LOOKUP", "class_name": "LookupObject" }]
+    }
+  }
   // IGDB_CLIENT_ID and IGDB_CLIENT_SECRET are set as secrets in the dashboard, never here.
 }

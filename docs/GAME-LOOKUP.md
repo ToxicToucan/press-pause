@@ -1,6 +1,6 @@
 # Game lookup
 
-The player types a game's name, taps the right one, and the cover, genre, year and platform fill in. This is task M2-28. The server in `server/` is built and tested with made-up games. It has not talked to the real IGDB yet, because that needs Mitch's keys. The app does not use it yet.
+The player types a game's name, taps the right one, and the cover, genre, year and platform fill in. This is task M2-28. The server in `server/` is online at `https://press-pause-lookup.presspausejournal.workers.dev` and answers from the real IGDB. Every merge to `main` updates it. The app does not use it yet.
 
 ## How it works
 
@@ -33,7 +33,7 @@ If anything fails, the player keeps typing by hand and gets the pixel art. The I
 
 The values above are an example, not real IGDB data. `server/src/format.ts` is the exact format.
 
-- There are at most 20 results: the exact title first, then titles that start with it, then the best known. Add-ons, packs, updates and special editions are left out. Mods, fan translations and remakes stay.
+- There are at most 20 results: the exact title first, then titles that contain it, best known first. Mods come after the games they change. Add-ons, packs, updates and special editions are left out. Mods, fan translations and remakes stay.
 - `year`, `genre`, `cover`, a release's `year` and each link can be null. `results` and `releases` can be empty.
 - `releases` has each platform once with its earliest year. When there are several, let the player pick.
 - `genre` is one of the app's own genre keys.
@@ -65,7 +65,7 @@ In the `server` folder, `npm ci` once, then `npm run sample`. It answers at `htt
 
 ## Set it up (Mitch, once, on the PC)
 
-Do this after the server's pull request is merged. Never paste the secret into a chat, a file or GitHub.
+This was done on 22 December 2026. It stays here in case it has to be done again. Never paste the secret into a chat, a file or GitHub.
 
 **1. Get the Twitch keys**
 
@@ -83,21 +83,24 @@ Do this after the server's pull request is merged. Never paste the secret into a
    - API token: **Create new token**, with any name. This is Cloudflare's own, not the Twitch key
    - Deploy command: leave it as `npx wrangler deploy`
    - Builds for other branches: off
-4. Press **Save and Deploy**. If it asks for a `workers.dev` name, pick any.
+4. Press **Save and Deploy**.
+5. On **Workers & Pages**, change **Your subdomain** to something neutral. The first one is made from your email name. A new address takes about 5 minutes to work.
 
 **3. Add the keys**
 
 1. Open the new Worker, then **Settings**, then **Variables and Secrets**, then **Add**.
-2. Add two entries with the type **Secret**: `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`.
+2. Add two entries. The keys are `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET`, and the values come from Twitch. Tick **Secret** on both, or the next update erases them.
 3. Press **Deploy**.
 4. Open the Worker's `workers.dev` address. It should say "Press Pause game lookup is ready."
 
-Send that address in the project chat. It is not a secret.
+## Checked against the real IGDB, 22 December 2026
 
-Cloudflare and Twitch may word their buttons slightly differently. These steps come from their documentation, not from doing it.
+- 30 games typed by their usual names, from Tetris to Panzer Dragoon Saga: the right game came first every time, all 30 had a cover listed, 30 had a Wikipedia link, and 25 had a wiki link. The list leans toward known games, so expect less for obscure ones.
+- New searches took about 0.6 seconds, and Japanese ones about 1.6.
+- Punctuation, missing accents and Roman numerals work: "NieR:Automata", "Pokemon Emerald", "Final Fantasy 6".
+- Not checked: whether the cover pictures load on the iPhone.
 
 ## Still to do
 
-- With keys: search for real games, including old, Japanese and regional ones, and check the matches, covers and genres.
-- With keys: count how many games have a wiki link.
+- The lookup screens in the app.
 - Before anyone but Mitch uses it: apply for IGDB's [free commercial partnership](https://www.igdb.com/partners). IGDB counts an app that intends to earn money as commercial.
