@@ -16,6 +16,10 @@ export const writeStop = (id: string, session?: string) =>
 
 export const openRecap = (id: string) => router.push({ pathname: '/game/[id]/recap', params: { id } });
 
+/** Opens Listen and starts reading, in the way picked last time. */
+export const openListen = (id: string) =>
+  router.push({ pathname: '/game/[id]/listen', params: { id, play: 'yes' } });
+
 const shownAtFirst = 3;
 
 type ListProps = { gameId: string; sessions: Session[] };

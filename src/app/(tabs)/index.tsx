@@ -13,7 +13,7 @@ import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
 import { buttonRow, SessionButtons } from '@/components/session-button';
-import { openRecap } from '@/components/session-list';
+import { openListen, openRecap } from '@/components/session-list';
 import { Screen } from '@/components/screen';
 import { Shortcuts } from '@/components/shortcuts';
 import { StatusBadge } from '@/components/status-menu';
@@ -141,6 +141,15 @@ export default function HomeScreen() {
               small
               accessibilityLabel={`Recap of ${newest.title}`}
               onPress={() => openRecap(newest.id)}
+            />
+          </View>
+          <View style={styles.action}>
+            <Button
+              label="Listen"
+              kind="quiet"
+              small
+              accessibilityLabel={`Listen to the recap of ${newest.title}`}
+              onPress={() => openListen(newest.id)}
             />
           </View>
           <View style={styles.action}>

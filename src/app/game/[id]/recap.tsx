@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
 import { RecapLines } from '@/components/recap';
 import { Screen } from '@/components/screen';
-import { SessionRows, writeStop } from '@/components/session-list';
+import { openListen, SessionRows, writeStop } from '@/components/session-list';
 import { describeDay } from '@/domain/dates';
 import { buildRecap } from '@/domain/recap';
 import { useEntries, useGame, usePlaces, useSessions } from '@/state/journal-provider';
@@ -49,6 +49,7 @@ export default function RecapScreen() {
           label={session ? 'Your notes' : 'So far'}
           note={session ? describeDay(session.playedAt) : undefined}>
           <RecapLines gameId={id} sections={sections} />
+          <Button label="Listen" kind="outline" onPress={() => openListen(id)} />
         </Panel>
       )}
       {others.length > 0 && (

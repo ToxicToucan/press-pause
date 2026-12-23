@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { use, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   describeClock,
@@ -15,7 +15,7 @@ import { useCoverGlow, usePlayTime } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
-import { PauseMark } from './pause-mark';
+import { PauseMark, StartMark } from './pause-mark';
 
 export const openTime = (id: string) => router.push({ pathname: '/game/[id]/time', params: { id } });
 
@@ -48,57 +48,46 @@ export function useSessionClock(gameId: string) {
   return {
     state,
     clock: describeClock(sittingLength(time, now)),
-    /** On for one second and off for the next. */
-    isLit: Math.floor(now / 1000) % 2 === 0,
     total: describePlayTime(toMinutes(totalLength(time, now))),
   };
 }
 
-let reducesMotion = false;
-const watchMotion = (changed: () => void) => {
-  const set = (next: boolean) => {
-    if (next === reducesMotion) return;
-    reducesMotion = next;
-    changed();
-  };
-  AccessibilityInfo.isReduceMotionEnabled().then(set, () => undefined);
-  const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', set);
-  return () => listener.remove();
-};
-
-/** The light of a session that is on. It blinks with the clock, or stays lit with Reduce Motion. */
-export function SessionLight({ isLit, color }: { isLit: boolean; color: string }) {
-  const steady = useSyncExternalStore(watchMotion, () => reducesMotion);
+/**
+ * Playing in green or paused in yellow, the colors the Library uses. The sign is drawn in ink on its
+ * color, so it is easy to see in every theme. The glow follows the setting for covers.
+ */
+export function StateIcon({ state }: { state: Exclude<SessionState, 'none'> }) {
+  const { colors, status } = useTheme();
+  const glows = useCoverGlow();
+  const { fill, ink } = state === 'paused' ? status.onHold : status.playing;
   return (
     <View
       style={{
-        width: 10,
-        height: 10,
+        width: 26,
+        height: 26,
+        alignItems: 'center',
+        justifyContent: 'center',
         borderWidth,
-        borderColor: color,
-        backgroundColor: isLit || steady ? color : 'transparent',
-      }}
-    />
+        borderColor: colors.line,
+        backgroundColor: fill,
+        boxShadow: glows ? `0 0 8px 1px ${fill}99` : undefined,
+      }}>
+      {state === 'paused' ? <PauseMark height={16} color={ink} /> : <StartMark height={16} color={ink} />}
+    </View>
   );
 }
 
-const words = { playing: 'Session on', paused: 'Paused', forgotten: 'Still playing?' };
+const words = { playing: 'Playing', paused: 'Paused', forgotten: 'Still playing?' };
 
 /** Whether a session is on, its time and the total, in one line. Tap it to correct the time. */
 export function Timer({ gameId }: { gameId: string }) {
   const styles = useStyles(makeStyles);
-  const { colors, status } = useTheme();
-  const glows = useCoverGlow();
   const inside = use(InsideWindow);
   const session = useSessionClock(gameId);
   if (!session) return <View style={styles.empty} />;
 
-  const { state, clock, total, isLit } = session;
+  const { state, clock, total } = session;
   const isOn = state === 'playing' || state === 'forgotten';
-  // The strip is in the theme's own colors, so it says the same with the glow turned off.
-  const tone = isOn ? 'onAccent' : 'onHeader';
-  // The colors the Library has for Playing and On hold. The words say the same.
-  const frame = isOn ? status.playing.fill : state === 'paused' ? status.onHold.fill : null;
   return (
     <InsideWindow value={inside || state !== 'none'}>
       <Pressable
@@ -108,23 +97,19 @@ export function Timer({ gameId }: { gameId: string }) {
         }
         accessibilityHint="Opens it to correct the time"
         onPress={() => openTime(gameId)}
-        style={({ pressed }) => [
-          styles.timer,
-          state !== 'none' && styles.framed,
-          frame && { borderColor: frame, boxShadow: glows ? `0 0 12px 1px ${frame}8c` : undefined },
-          pressed && styles.pressed,
-        ]}>
+        style={({ pressed }) => [styles.timer, state !== 'none' && styles.framed, pressed && styles.pressed]}>
         {state !== 'none' && (
-          <View style={[styles.state, isOn && styles.stateOn]}>
-            {isOn ? (
-              <SessionLight isLit={isLit} color={colors[tone]} />
-            ) : (
-              <PauseMark height={12} color={colors[tone]} />
-            )}
-            <AppText variant="small" bold tone={tone} numberOfLines={1}>
-              {words[state]}
-            </AppText>
-          </View>
+          <>
+            <View style={styles.icon}>
+              <StateIcon state={state} />
+            </View>
+            {/* In the theme's own colors for on and off. */}
+            <View style={[styles.state, isOn && styles.stateOn]}>
+              <AppText variant="small" bold tone={isOn ? 'onAccent' : 'onHeader'} numberOfLines={1}>
+                {words[state]}
+              </AppText>
+            </View>
+          </>
         )}
         <View style={[styles.times, state === 'none' && styles.alone]}>
           {state !== 'none' && (
@@ -148,11 +133,10 @@ const makeStyles = ({ colors }: Theme) =>
       minHeight: 44,
       flexDirection: 'row',
     },
-    framed: { borderWidth, backgroundColor: colors.surface },
+    framed: { borderWidth, borderColor: colors.line, backgroundColor: colors.surface },
+    icon: { justifyContent: 'center', paddingHorizontal: space.sm },
     state: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
+      justifyContent: 'center',
       paddingHorizontal: space.sm,
       backgroundColor: colors.header,
     },

@@ -10,6 +10,7 @@ import { openGame } from './game-card';
 import { Menu } from './menu';
 import { startSession } from './session-button';
 import { openRecap } from './session-list';
+import { sessionWords } from './session-words';
 import { StatusChoices, useStatusChange } from './status-menu';
 import { useUndo } from './undo';
 
@@ -44,8 +45,8 @@ export function useGameMenu() {
       { label: 'Recap', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
       open?.includes(id)
-        ? { label: 'End session', onPress: () => void endSession(id) }
-        : { label: 'Start session', onPress: () => startSession(id) },
+        ? { label: sessionWords.end, onPress: () => void endSession(id) }
+        : { label: sessionWords.start, onPress: () => startSession(id) },
       {
         label: archived ? 'Bring back' : 'Archive',
         onPress: () =>

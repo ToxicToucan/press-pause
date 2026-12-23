@@ -63,7 +63,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 ### M0-08 and M0-09
 
-1. Open a game, tap End session, write where you are and save.
+1. Open a game, tap I'm done, write where you are and save.
 2. Start another one, type a few words, then swipe the app away without saving. Open the page again. The words are still there.
 3. Tap "Recap" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
 4. Tap a line. It opens where you wrote it.
@@ -84,9 +84,9 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the clock and fit, and pixel text, Midnight, a banner photo, the timer and Recap look right. These came after it.
 
-1. Tap Start session. The Start session page opens first. Tap Start playing. The timer under the buttons says "Session on", its light blinks and its border glows green.
+1. Tap Let's play! Your recap and goals open first. Tap Let's play! again. The timer under the buttons says Playing, and its small icon is green with a light glow.
 2. Go to Library. A bar at the bottom has the game and its time. Tap it to go back, or tap its pause sign.
-3. Tap Pause session. The timer says Paused with a yellow glow, and the button says Resume session. In More, turn the glow off. The words and the strip still say it.
+3. Tap Press Pause. The timer says Paused with a yellow icon, and the button says Unpause. In More, turn the glow off. The words and the icon still say it. With large text the two buttons go under each other.
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
@@ -94,7 +94,11 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 8. On Home, tap ... on something Pinned and tap Unpin. It stays in the game.
 9. Hold a photo in Photos, tick another and delete both. Undo. They are still in the iPhone's Photos app.
 10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
-11. With Reduce Motion on, the light stays lit instead of blinking.
+11. Turn silent mode off and Airplane Mode on. On Home, tap Listen. The phone reads where you stopped, what's next and a goal, and marks the sentence it is on.
+12. Tap Pause, then Go on. It starts that sentence again. Try Full recap, To-dos and Discoveries. Tap a sentence to open where you wrote it.
+13. While it reads, lock the phone. It stops. Unlock it and tap Go on.
+14. Hide a to-do's total, then listen to To-dos. The total isn't said.
+15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
 
 ### Changes after build 21
 
@@ -104,10 +108,10 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 4. On a game's page, tap through the tabs. On a closed iPhone Duo they sit under the clock. Unfold it and they become a row under the title that stays on top as you scroll. Journal comes back where you left it.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
 6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
-7. Tap Start session on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Start playing. The timer is on.
-8. Pause the session, close the app, come back later and tap Resume session. It's still the same session, even the next day.
-9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
-10. Tap Start session again. The goal you didn't finish is at the top.
+7. Tap Let's play! on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Let's play! The timer is on.
+8. Pause the session, close the app, come back later and tap Unpause. It's still the same session, even the next day.
+9. Tap I'm done. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
+10. Tap Let's play! again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
 12. Tap + Discovery, type a code, tap Code and save. A Codes tab appears with it in large letters. Tap Copy and paste it somewhere.
 13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
@@ -140,7 +144,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 
 1. Open a game. The banner matches its cover. Open the phone upright: the banner runs under the clock and you can still read the time.
 2. Start a session, lock the phone for a few minutes, come back. The time is right. Swipe the app away and open it: still right.
-3. Tap End session. The time is filled in under "More about this session". Save. The total stays the same.
+3. Tap I'm done. The time is filled in under "More about this session". Save. The total stays the same.
 4. Tap the time and put your real hours in Total.
 5. Start another game. The first one pauses.
 6. Tap the cover in Details, then "Photos". Drag and pinch it, then Save. Undo brings the old picture back.

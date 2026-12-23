@@ -10,6 +10,7 @@ type SettingKey =
   | 'recapOpen'
   | 'homeBoxes'
   | 'closedBoxes'
+  | 'listenMode'
   | 'easyText'
   | 'sampleGame';
 

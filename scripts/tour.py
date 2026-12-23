@@ -279,7 +279,7 @@ def timer():
     link("game/id-1", "Start a session of")
     tap("Start a session of")
     expect("New goal")
-    tap("Start playing")
+    tap("Let's play!")
     expect("Pause the session of")
     started = time.time()
     ui("button", "LOCK")
@@ -311,6 +311,23 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
+def listening():
+    link("game/id-1/listen?play=yes", "Full recap")
+    time.sleep(1)
+    shot("22-listen")
+    if find("This phone can't read aloud"):
+        print("NOT CHECKED: this simulator has no voice.")
+        return
+    # Leaving the app pauses it. Coming back must say so, and it goes on from there.
+    simctl("launch", "com.apple.Preferences")
+    time.sleep(3)
+    launch()
+    time.sleep(2)
+    shot("22-listen-back")
+    tap("Go on" if find("Go on") else "Play")
+    expect("Play again", 60)
+
+
 def a_whole_session():
     # The timer check left one open.
     link("game/id-1", "End the session of")
@@ -325,7 +342,7 @@ def a_whole_session():
     ui("text", "Talk to the ferryman")
     hide_keyboard()
     shot("21-goal")
-    tap("Start playing")
+    tap("Let's play!")
     expect("Pause the session of")
     tap("End the session of")
     expect("Skip the note")
@@ -510,6 +527,7 @@ check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
+check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Own tab", own_tab)

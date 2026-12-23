@@ -375,11 +375,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
 
 ### M2 · P1 · First public iPhone release
 
-- [ ] **M2-61 · Listen to the recap offline**
+- [?] **M2-61 · Listen to the recap offline**
   - **Needs** — M1-25
   - **Build** — Add Listen to the dashboard and recap. Use the same visible statements as the text recap. Offer quick, standard, objectives-only and discoveries-only playback with local speech and a transcript. No key, partnership or microphone required.
   - **Verify** — Run case M. On a supported phone with an installed voice, hear the 17-token fixture in airplane mode. Confirm zero network requests, links to sources and no hidden terms. Missing voice falls back to text.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/narration.test.ts, tests/listen.test.tsx · case M with 17 spiders says “3 more until your reminder”, and a hidden total and reminder text are never said · four ways to listen, the words on the page, a tap on a sentence opens its record · pausing, going on, an edit or another choice never leaves two voices · no voice shows the words · speech comes from the phone and the page makes no request · not heard on an iPhone yet, in airplane mode or otherwise
 
 - [ ] **M2-62 · Background listening and privacy**
   - **Needs** — M2-61
@@ -910,3 +910,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Pixel text, Midnight | The owner picked Fusion Pixel for notes and lists and liked a plainer font as an option, so More has “Easy-to-read text”. The owner also picked Midnight, a blue-black theme, as the dark default in place of Brown. Every theme got quieter window lines, outlined session buttons and a softer glow. Muted colors in seven themes got more contrast for the thinner letters. Checked in a browser, not on an iPhone. |
 | 2026-12-23 | Beta gate, build 27 | Sent build 27 to the owner with everything since build 21, so schema 9 and 10 have shipped. Ran cases A to F as automated tests for M1-25. Test builds now go to a draft release instead of the public page. | Case A to F on the iPhone, then M2-61. |
 | 2026-12-23 | Feedback on build 27, schema 11 | Build 27 runs on the owner’s iPhone Duo, seen in their screenshots: tabs fit below the clock, and pixel text, Midnight, a banner photo and the timer look right. At their request: tabs of their own with a pixel emoji in the theme’s color, one session button with End session beside it, a timer that glows green or yellow, a bar on other pages while a session is on, goals inside the Journal box, the status as a small shape in the banner, Wiki in Details, a banner to hold and move, boxes to hold for moving, collapsing and hiding, Unpin on Home and deleting several photos at once. Tested with automated tests and in a browser, not on an iPhone. | Check it on the simulator, then M2-61. |
+| 2026-12-23 | Button words, Listen | The owner chose the words “Let’s play!”, “Press Pause”, “Unpause” and “I’m done”, and asked for two buttons of one width and no glow around the timer. Only its small icon is green or yellow now. Listen reads the recap aloud with the phone’s own voice, with every word on the page. It pauses when the app leaves the screen, and sound while locked is M2-62. Tested with automated tests and in a browser, not on an iPhone. | Hear it on the iPhone in airplane mode, then M2-26. |

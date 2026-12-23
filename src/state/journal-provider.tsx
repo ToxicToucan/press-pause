@@ -12,6 +12,7 @@ import {
 import { toHomeBoxes } from '@/domain/boxes';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { toLibrarySort } from '@/domain/library';
+import { toListenMode } from '@/domain/narration';
 import { toSections } from '@/domain/sections';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -260,6 +261,11 @@ const savedClosedBoxes = async (journal: Journal) =>
 
 /** The boxes that were left closed, such as "game.photos". */
 export const useClosedBoxes = () => useJournalQuery(savedClosedBoxes);
+
+const savedListenMode = async (journal: Journal) => toListenMode(await journal.settings.get('listenMode'));
+
+/** What Listen reads. */
+export const useListenMode = () => useJournalQuery(savedListenMode);
 
 const savedRecapOpen = async (journal: Journal) => (await journal.settings.get('recapOpen')) === 'yes';
 

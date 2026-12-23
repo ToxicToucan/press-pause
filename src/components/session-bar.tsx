@@ -10,21 +10,22 @@ import { AppText } from './app-text';
 import { openGame } from './game-card';
 import { PauseMark } from './pause-mark';
 import { usePauseSession } from './session-button';
-import { openTime, SessionLight, useSessionClock } from './timer';
+import { sessionWords } from './session-words';
+import { openTime, StateIcon, useSessionClock } from './timer';
 import { sessionBarHeight, useUndo } from './undo';
 
 /** Says that a session is on, on pages without its clock. Tap it to go to the game. */
 function SessionBar({ gameId, title }: { gameId: string; title: string }) {
   const styles = useStyles(makeStyles);
-  const { colors, status } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const offer = useUndo();
   const session = useSessionClock(gameId);
   const { pause, resume } = usePauseSession();
-  if (!session) return null;
+  if (!session || session.state === 'none') return null;
 
-  const { state, clock, isLit } = session;
+  const { state, clock } = session;
   const forgotten = state === 'forgotten';
   const page = `/game/${gameId}`;
   const open = () =>
@@ -38,7 +39,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
       return;
     }
     pause(gameId).then(
-      () => offer(`Paused ${title}`, () => resume(gameId), 'Resume'),
+      () => offer(`Paused ${title}`, () => resume(gameId), sessionWords.resume),
       () => offer("That didn't save", () => pause(gameId), 'Try again'),
     );
   };
@@ -47,7 +48,6 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
       style={[
         styles.bar,
         {
-          borderColor: status.playing.fill,
           paddingBottom: insets.bottom,
           paddingLeft: insets.left,
           paddingRight: insets.right,
@@ -59,7 +59,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
         accessibilityHint="Opens the game"
         onPress={open}
         style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-        <SessionLight isLit={isLit} color={status.playing.fill} />
+        <StateIcon state={state} />
         <AppText variant="small" tone="text" numberOfLines={1} style={styles.title}>
           {title}
         </AppText>
@@ -105,6 +105,7 @@ const makeStyles = ({ colors }: Theme) =>
     bar: {
       flexDirection: 'row',
       borderTopWidth: borderWidth,
+      borderColor: colors.line,
       backgroundColor: colors.surface,
     },
     open: {

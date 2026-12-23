@@ -13,6 +13,7 @@ import { RecapLines } from '@/components/recap';
 import { SessionGoals } from '@/components/session-goals';
 import { Screen } from '@/components/screen';
 import { openRecap } from '@/components/session-list';
+import { sessionWords } from '@/components/session-words';
 import { openTime } from '@/components/timer';
 import { useUndo } from '@/components/undo';
 import { describeDay } from '@/domain/dates';
@@ -198,7 +199,7 @@ function GoalPicker({ gameId, isOpen, todos, lastGoals, onDraft, onStarted, ...p
       </Panel>
       <Problem text={problem} />
       <Button
-        label={isOpen ? 'Save goals' : saving ? 'Starting' : 'Start playing'}
+        label={isOpen ? 'Save goals' : saving ? 'Starting' : sessionWords.start}
         disabled={saving || (isOpen && picked.length === 0 && withTyped.length === 0)}
         onPress={start}
       />

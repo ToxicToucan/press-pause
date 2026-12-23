@@ -69,20 +69,20 @@ it('goes through a whole evening of playing and is all there after a restart', a
 
   // Stopping for tonight.
   // A session with one new goal and one from the journal.
-  await press('Start a session of Lantern Hollow');
+  await press(/Start a session of Lantern Hollow/);
   await type('New goal', 'Talk to Spider Faces');
   await press('Add another goal');
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Bring gold spiders' })).at(-1)!);
-  await press('Start playing');
+  await press("Let's play!");
   await back();
-  await press('Pause the session of Lantern Hollow');
-  await press('Resume the session of Lantern Hollow');
+  await press(/Pause the session of Lantern Hollow/);
+  await press(/Resume the session of Lantern Hollow/);
   // Goals can still be added while it is open.
   await press('Add a goal for this session');
   await type('New goal', 'Count the lanterns');
   await press('Save goals');
   await back();
-  await press('End the session of Lantern Hollow');
+  await press(/End the session of Lantern Hollow/);
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Talk to Spider Faces' })).at(-1)!);
   expect(await screen.findByText('1 of 3')).toBeTruthy();
   await type("What's next?", 'Ask the ferryman');
@@ -378,17 +378,17 @@ it('ends a session with or without a note, and still remembers the last note', a
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
-  await press('End the session of Tidewatch');
+  await press(/End the session of Tidewatch/);
   expect(await screen.findByText('You played 45 min. Leave yourself a note?')).toBeTruthy();
   await press('Cancel');
   await back();
   expect(await screen.findByText('Paused the session')).toBeTruthy();
   await press('Keep playing');
   expect(
-    (await screen.findAllByRole('button', { name: 'Pause the session of Tidewatch' })).length,
+    (await screen.findAllByRole('button', { name: /Pause the session of Tidewatch/ })).length,
   ).toBeGreaterThan(0);
 
-  await press('End the session of Tidewatch');
+  await press(/End the session of Tidewatch/);
   await press('Skip the note');
   await back();
   // Closed, the recap is the last note in one line. Open, it has every session.
@@ -419,7 +419,7 @@ it('asks how long it was when a session ends hours after the timer started', asy
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await press('End the session of Tidewatch');
+  await press(/End the session of Tidewatch/);
   await type('This session, hours', '1');
   await press('Save');
   expect(await screen.findByText('You played 1 h. Leave yourself a note?')).toBeTruthy();

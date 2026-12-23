@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
 import { useJournal } from '@/state/journal-provider';
@@ -11,6 +11,7 @@ import { Button } from './button';
 import { useEndSession } from './end-session';
 import { openGame } from './game-card';
 import { PauseMark, StartMark } from './pause-mark';
+import { sessionWords } from './session-words';
 import { openTime, useSessionClock } from './timer';
 import { useUndo } from './undo';
 
@@ -37,14 +38,17 @@ export function usePauseSession() {
 type Props = { game: Pick<Game, 'id' | 'title'>; small?: boolean };
 
 /**
- * One button that goes from Start to Pause to Resume. End session sits beside it
- * while a session is open.
+ * One button that goes from Let's play to Press Pause to Unpause. I'm done sits beside it while a
+ * session is open. VoiceOver says which session.
  */
 export function SessionButtons({ game: { id, title }, small }: Props) {
   const session = useSessionClock(id);
   const { pause, resume } = usePauseSession();
   const endSession = useEndSession();
   const [failed, setFailed] = useState(false);
+  // With large text they go under each other, so the words stay on one line.
+  const large = useWindowDimensions().fontScale > 1.2;
+  const button = [styles.button, large && styles.wide];
   if (!session) return null;
 
   const attempt = (save: Promise<unknown>) => {
@@ -54,23 +58,27 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
   const { state } = session;
   const main = {
     // The last note and the goals come first. The timer starts from there.
-    none: { label: 'Start session', about: `Start a session of ${title}`, press: () => startSession(id) },
+    none: {
+      label: sessionWords.start,
+      about: `${sessionWords.start} Start a session of ${title}`,
+      press: () => startSession(id),
+    },
     playing: {
-      label: 'Pause session',
-      about: `Pause the session of ${title}`,
+      label: sessionWords.pause,
+      about: `${sessionWords.pause}. Pause the session of ${title}`,
       press: () => attempt(pause(id)),
     },
     paused: {
-      label: 'Resume session',
-      about: `Resume the session of ${title}`,
+      label: sessionWords.resume,
+      about: `${sessionWords.resume}. Resume the session of ${title}`,
       press: () => attempt(resume(id)),
     },
-    forgotten: { label: 'Check the time', about: `Check the time of ${title}`, press: () => openTime(id) },
+    forgotten: { label: 'Check time', about: `Check the time of ${title}`, press: () => openTime(id) },
   }[state];
   const isOn = state === 'playing' || state === 'forgotten';
   return (
     <>
-      <View style={styles.button}>
+      <View style={button}>
         <Button
           label={main.label}
           accessibilityLabel={main.about}
@@ -83,10 +91,10 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
       </View>
       {state !== 'none' && (
         <>
-          <View style={styles.button}>
+          <View style={button}>
             <Button
-              label="End session"
-              accessibilityLabel={`End the session of ${title}`}
+              label={sessionWords.end}
+              accessibilityLabel={`${sessionWords.end}. End the session of ${title}`}
               kind="outline"
               small={small}
               onPress={() => void endSession(id)}
@@ -109,6 +117,8 @@ export const buttonRow = StyleSheet.create({
 }).row;
 
 const styles = StyleSheet.create({
-  button: { flexGrow: 1 },
+  // The same width whatever the words are.
+  button: { flexGrow: 1, flexBasis: '40%' },
+  wide: { flexBasis: '100%' },
   problem: { flexBasis: '100%' },
 });
