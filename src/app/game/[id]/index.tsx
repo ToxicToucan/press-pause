@@ -31,12 +31,14 @@ import { PhotoList } from '@/components/photo-list';
 import { PlacesTab } from '@/components/places-tab';
 import { Rating } from '@/components/rating';
 import { RecapBox } from '@/components/recap-box';
+import { RunRow } from '@/components/run-row';
 import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { Timer, useSessionClock } from '@/components/timer';
 import { useUndo } from '@/components/undo';
+import { openRuns, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
@@ -49,6 +51,7 @@ import {
   useGameStart,
   useGames,
   useJournal,
+  useRuns,
   useSections,
 } from '@/state/journal-provider';
 import { shareFile } from '@/state/backup-files';
@@ -115,6 +118,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const { games } = journal;
   const collections = useCollections();
   const copies = useCopies(id);
+  const runs = useRuns(id);
   const game = useGame(id);
   const offerUndo = useUndo();
   const { inClockStrip } = useLayout();
@@ -138,6 +142,16 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ y: at.current[picked] ?? 0, animated: false });
   }, [picked, scroller]);
+  // Another playthrough is a different journal, so it starts at the top.
+  const run = runs?.find(({ isCurrent }) => isCurrent)?.id;
+  const lastRun = useRef(run);
+  useLayoutEffect(() => {
+    if (lastRun.current && run && lastRun.current !== run) {
+      at.current = {};
+      scroller.current?.scrollTo({ y: 0, animated: false });
+    }
+    if (run) lastRun.current = run;
+  }, [run, scroller]);
   const { statusBar } = useTheme();
   const clock = useBannerClock();
   const picture = useGamePicture();
@@ -389,6 +403,19 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
           <View style={styles.pair}>
             <Button label="Add another copy" kind="quiet" small onPress={() => openCopy()} />
           </View>
+          <View style={styles.pair}>
+            {runs && runs.length > 1 ? (
+              <Button label="Playthroughs" kind="quiet" small onPress={() => openRuns(id)} />
+            ) : (
+              <Button
+                label="Another playthrough"
+                kind="quiet"
+                small
+                accessibilityHint="Starts an empty journal and keeps this one."
+                onPress={() => writeRun(id)}
+              />
+            )}
+          </View>
         </View>
       </Panel>
     </Box>
@@ -483,6 +510,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                   </View>
                   <MemoButton game={id} title={title} />
                 </View>
+                <RunRow gameId={id} />
                 {visible.map(section)}
                 {hidden.length > 0 && !showHidden && (
                   <Button

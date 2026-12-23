@@ -453,11 +453,11 @@ The owner moved these three tasks out of the first public release on 22 December
 
 ### M3 · P2 · Deeper journal
 
-- [ ] **M3-34 · Multiple playthroughs**
+- [?] **M3-34 · Multiple playthroughs**
   - **Needs** — M1-25
   - **Build** — Add first run, replay, NG+, mod and challenge labels. Allow opt-in reuse of safe setup, never another run’s solutions by default.
   - **Verify** — Start a blind replay with no prior hints, portrait spoilers or counters. Switching back restores the original run.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-uteo3j · tests/playthroughs.test.ts, tests/playthroughs-screen.test.tsx · first, replay, New Game+, modded and challenge, each with a name if wanted · a new one starts with no entries, characters, places, maps, achievements, photos, links, progress, review or half-written pages, and search, Deleted and Photos name nothing from another one · switching back gives the first one exactly as it was · links for the whole game come along only when asked, as copies · an open session has to end first · play time adds up over all of them · undo, Deleted and backups · a journal from build 40 upgrades with every row unchanged · seen in a browser at phone size and wide · left: an iPhone, with a real journal
 
 - [ ] **M3-35 · Drag-string relationship board**
   - **Needs** — M1-12, M1-23, M3-34
@@ -921,3 +921,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Notes page, locked phone, live timers | The owner asked for a blank page of notes for each game, and sent a screen where another app's timer pushed the clock over the first tabs. Every game now has a Notes tab that saves each letter, and games can open on it. The tabs follow the clock down. Listen goes on while the phone is locked. Build 40 was checked before it was sent: its file lacked the reason for the microphone, which was added by hand, and the build now fails when one is missing. Automated tests and a browser only. | Try all three on the iPhone. |
 | 2026-12-23 | Maps with pins, schema 15 | The owner chose maps for the first release, so M3-36 now counts toward it and keeps its number. It no longer needs M3-34, because every map already belongs to one playthrough. Maps sit at the top of the Places tab, so games without one get no extra tab. Drawing maps (M3-37) stays after launch. Tested with automated tests and in a browser, not on an iPhone. | Try a real screenshot as a map on the iPhone. |
 | 2026-12-23 | Custom achievements, schema 16 | The owner asked for features from after the launch to go on overnight, so M2-30 is built early. Players make up their own, apart from official ones. The tab stays away until there is one, because the strip on a closed iPhone Duo is full, and + Achievement sits in Progress and rating. Finishing a linked to-do never earns one by itself. Tested with automated tests and in a browser, not on an iPhone. | Try one on the iPhone. |
+| 2026-12-23 | Multiple playthroughs, schema 17 | The owner asked for after-launch work to go on overnight. A game with one playthrough only gets one more button under Details. The Notes page, favorites, cover and tabs belong to the game and stay the same in every playthrough. Stars carry over and can then differ. Tested with automated tests and in a browser, not on an iPhone. | Start a replay of a real game on the iPhone and go back. |

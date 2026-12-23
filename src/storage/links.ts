@@ -1,7 +1,7 @@
 import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/link';
 
 import type { Database, Sql } from './database';
-import type { RecordTools } from './games';
+import { currentRunOf, inCurrentRun, type RecordTools } from './games';
 import { readHider } from './hidden';
 
 type LinkRow = {
@@ -34,12 +34,12 @@ const toLink = (row: LinkRow): Link => ({
 });
 
 export function createLinkRepository(db: Database, { now, newId }: RecordTools) {
-  /** One main wiki per game, so the one before steps down. */
+  /** One main wiki per playthrough, so the one before steps down. */
   async function setMain(sql: Sql, gameId: string, id: string, isMain: boolean) {
     const at = now().toISOString();
     await sql.run(
       `UPDATE links SET is_main = 0, updated_at = ?, version = version + 1
-       WHERE game_id = ? AND is_main = 1 AND (? = 1 OR id = ?)`,
+       WHERE game_id = ? AND is_main = 1 AND (? = 1 OR id = ?) AND ${inCurrentRun('links')}`,
       at,
       gameId,
       Number(isMain),
@@ -53,7 +53,7 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
     list: (gameId: string): Promise<Link[]> =>
       db.read(async (sql) => {
         const rows = await sql.all<LinkRow>(
-          `SELECT * FROM links WHERE game_id = ? AND deleted_at IS NULL
+          `SELECT * FROM links WHERE game_id = ? AND deleted_at IS NULL AND ${inCurrentRun('links')}
            ORDER BY is_main DESC, created_at, id`,
           gameId,
         );
@@ -64,7 +64,10 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
     /** With its address, once the player asks to see it. */
     reveal: (id: string): Promise<Link | null> =>
       db.read(async (sql) => {
-        const row = await sql.first<LinkRow>('SELECT * FROM links WHERE id = ? AND deleted_at IS NULL', id);
+        const row = await sql.first<LinkRow>(
+          `SELECT * FROM links WHERE id = ? AND deleted_at IS NULL AND ${inCurrentRun('links')}`,
+          id,
+        );
         return row && toLink(row);
       }),
 
@@ -74,7 +77,8 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
         const at = now().toISOString();
         await sql.run(
           `INSERT INTO links (id, game_id, person_id, place_id, entry_id, kind, url, label, language, start,
-             created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             created_at, updated_at, playthrough_id)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ${currentRunOf('?2')})`,
           id,
           gameId,
           owner.personId,
@@ -85,7 +89,6 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
           details.label,
           details.language,
           details.start,
-          at,
           at,
         );
         if (isMain) await setMain(sql, gameId, id, true);
@@ -126,6 +129,7 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
           `UPDATE links SET deleted_at = NULL, updated_at = ?1, version = version + 1,
              is_main = is_main AND NOT EXISTS (
                SELECT 1 FROM links AS other WHERE other.game_id = links.game_id AND other.is_main = 1
+                 AND other.playthrough_id IS links.playthrough_id
                  AND other.deleted_at IS NULL AND other.id <> links.id
              )
            WHERE id = ?2`,

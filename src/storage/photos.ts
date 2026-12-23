@@ -4,7 +4,7 @@ import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/photo';
 import type { Photo } from '@/domain/picture';
 
 import type { Database, Sql } from './database';
-import { unusedPicture, type RecordTools } from './games';
+import { currentRunOf, inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
 import { readHider } from './hidden';
 
 const longestDescription = 1_000;
@@ -12,7 +12,7 @@ const longestDescription = 1_000;
 const selectPhotos = `
   SELECT id, game_id AS gameId, person_id AS personId, place_id AS placeId, entry_id AS entryId,
     picture_id AS pictureId, description, created_at AS createdAt
-  FROM photos WHERE deleted_at IS NULL`;
+  FROM photos WHERE deleted_at IS NULL AND ${inCurrentRun('photos')}`;
 
 type UseRow = {
   id: string;
@@ -26,12 +26,22 @@ type UseRow = {
   words: string | null;
   kind: string | null;
   use: StoredPicture['use'];
+  other_run: number;
 };
 
-const usesAs = (use: StoredPicture['use'], from: string, on: string, columns: string) => `
+/** Who may see it: a cover shows in every playthrough, the rest only in its own. */
+const usesAs = (
+  use: StoredPicture['use'],
+  from: string,
+  on: string,
+  columns: string,
+  table?: 'people' | 'maps' | 'photos',
+) => `
   SELECT pictures.id, length(pictures.data) + coalesce(length(pictures.small), 0) AS bytes,
-    games.id AS game_id, games.title AS game_title, ${columns}, '${use}' AS use
-  FROM pictures ${from} WHERE games.deleted_at IS NULL AND ${on}`;
+    games.id AS game_id, games.title AS game_title, ${columns}, '${use}' AS use,
+    ${table ? `NOT ${inCurrentRun(table)}` : '0'} AS other_run
+  FROM pictures ${from} WHERE games.deleted_at IS NULL AND ${on}
+    ${table ? `AND (${table}.playthrough_id IS NULL OR ${notInDeletedRun(table)})` : ''}`;
 
 async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> {
   const none = 'NULL AS photo_id, NULL AS person_id, NULL AS map_id, NULL AS words, NULL AS kind';
@@ -44,18 +54,21 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
         'JOIN people ON instr(people.portrait, pictures.id) > 0 JOIN games ON games.id = people.game_id',
         'people.deleted_at IS NULL',
         'NULL AS photo_id, people.id AS person_id, NULL AS map_id, people.name AS words, people.kind AS kind',
+        'people',
       ),
       usesAs(
         'map',
         'JOIN maps ON maps.picture_id = pictures.id JOIN games ON games.id = maps.game_id',
         'maps.deleted_at IS NULL',
         'NULL AS photo_id, NULL AS person_id, maps.id AS map_id, maps.name AS words, NULL AS kind',
+        'maps',
       ),
       usesAs(
         'photo',
         'JOIN photos ON photos.picture_id = pictures.id JOIN games ON games.id = photos.game_id',
         'photos.deleted_at IS NULL',
         'photos.id AS photo_id, NULL AS person_id, NULL AS map_id, photos.description AS words, NULL AS kind',
+        'photos',
       ),
     ].join(' UNION ALL '),
   );
@@ -78,9 +91,28 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
     const kind = row.photo_id ? 'photo' : row.map_id ? 'map' : 'person';
     const wordsHidden = owner !== null && hider.hides(kind, owner, row.photo_id ? 'description' : 'name');
     const isHidden = owner !== null && hider.hides(kind, owner, row.person_id ? 'portrait' : 'picture');
-    if (known) {
+    // Its own playthrough says more about it than another one could.
+    if (known && !known.inOtherRun) {
+      // Seen in this playthrough already, so another one has nothing left to give away.
+      if (row.other_run) continue;
       // Hidden in one place is hidden here, because one picture stands for all of them.
       known.isHidden ||= isHidden;
+      continue;
+    }
+    if (row.other_run) {
+      pictures.set(row.id, {
+        id: row.id,
+        bytes: row.bytes,
+        gameId: row.game_id,
+        use: row.use,
+        photoId: row.photo_id,
+        personId: row.person_id,
+        mapId: row.map_id,
+        title: name,
+        about: `Another playthrough · ${row.game_title}`,
+        isHidden: true,
+        inOtherRun: true,
+      });
       continue;
     }
     const label = labels.find(({ record_id: id }) => id === owner)?.label ?? null;
@@ -102,6 +134,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
       title: words ?? (isHidden ? 'Hidden photo' : name),
       about: words ? `${name} · ${row.game_title}` : row.game_title,
       isHidden,
+      inOtherRun: false,
     });
   }
   const all = await sql.first<{ bytes: number }>(
@@ -160,15 +193,14 @@ export function createPhotoRepository(db: Database, { now, newId }: RecordTools)
           at,
         );
         await sql.run(
-          `INSERT INTO photos (id, game_id, person_id, place_id, entry_id, picture_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO photos (id, game_id, person_id, place_id, entry_id, picture_id, created_at, updated_at,
+             playthrough_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ${currentRunOf('?2')})`,
           id,
           gameId,
           owner.personId,
           owner.placeId,
           owner.entryId,
           pictureId,
-          at,
           at,
         );
         return id;

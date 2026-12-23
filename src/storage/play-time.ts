@@ -11,7 +11,13 @@ import {
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';
-import { ensurePlaythrough, type RecordTools } from './games';
+import {
+  currentRunOf,
+  ensurePlaythrough,
+  notInDeletedRun,
+  otherExtraMinutes,
+  type RecordTools,
+} from './games';
 
 export type RunningGame = { gameId: string; title: string };
 
@@ -48,11 +54,15 @@ export async function readPlayTime(sql: Sql, gameId: string): Promise<PlayTime> 
   const plays = await sql.all<Play>(
     `SELECT id, started_at AS startedAt, ended_at AS endedAt, confirmed_at AS confirmedAt,
        sitting_id AS sittingId FROM plays
-     WHERE game_id = ? AND session_id IS NULL AND deleted_at IS NULL ORDER BY started_at, id`,
+     WHERE game_id = ? AND session_id IS NULL AND deleted_at IS NULL AND ${notInDeletedRun('plays')}
+     ORDER BY started_at, id`,
     gameId,
   );
   const other = await sql.first<{ minutes: number }>(
-    `SELECT coalesce((SELECT sum(minutes) FROM sessions WHERE game_id = ?1 AND deleted_at IS NULL), 0)
+    `SELECT coalesce((
+         SELECT sum(minutes) FROM sessions
+         WHERE game_id = ?1 AND deleted_at IS NULL AND ${notInDeletedRun('sessions')}
+       ), 0) + ${otherExtraMinutes('?1')}
        + coalesce((SELECT extra_minutes FROM library_entries WHERE game_id = ?1), 0) AS minutes`,
     gameId,
   );
@@ -174,11 +184,12 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         ).map(({ id }) => id),
       ),
 
-    /** The goals of the last session that ended, to offer what is left of them again. */
+    /** The goals of the last session that ended in this playthrough, to offer what is left of them again. */
     lastGoals: (gameId: string): Promise<string[]> =>
       db.read(async (sql) => {
         const last = await sql.first<{ id: string }>(
-          `SELECT id FROM sittings WHERE game_id = ? AND ended_at IS NOT NULL
+          `SELECT id FROM sittings WHERE game_id = ?1 AND ended_at IS NOT NULL
+             AND playthrough_id = ${currentRunOf('?1')}
              AND EXISTS (SELECT 1 FROM sitting_goals WHERE sitting_id = sittings.id)
            ORDER BY ended_at DESC LIMIT 1`,
           gameId,

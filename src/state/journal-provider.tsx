@@ -333,6 +333,10 @@ const sampleGame = async (journal: Journal) => {
 /** The made-up game from the More page, while it is in the library. */
 export const useSampleGame = () => useJournalQuery(sampleGame);
 
+/** Every playthrough of a game, oldest first. */
+export const useRuns = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.playthroughs.list(gameId), [gameId]));
+
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));
 

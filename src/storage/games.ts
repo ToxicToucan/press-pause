@@ -23,6 +23,7 @@ import {
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 
 import type { Database, Sql } from './database';
+import { photosAndLinksToRuns } from './migrations';
 
 export type RecordTools = {
   now: () => Date;
@@ -119,6 +120,25 @@ const toGame = (row: GameRow): Game => ({
   updatedAt: row.updated_at,
 });
 
+/** Leaves out what belongs to a playthrough that was deleted. */
+export const notInDeletedRun = (table: string) =>
+  `${table}.playthrough_id NOT IN (SELECT id FROM playthroughs WHERE deleted_at IS NOT NULL)`;
+
+/** Only what a page may show of a photo or a link: nothing from another playthrough. */
+export const inCurrentRun = (table: string) => `(${table}.playthrough_id IS NULL OR EXISTS (
+  SELECT 1 FROM playthroughs WHERE id = ${table}.playthrough_id AND is_current = 1
+))`;
+
+/** The playthrough a new photo or link goes to. Null while the game has none. */
+export const currentRunOf = (gameId: string) =>
+  `(SELECT id FROM playthroughs WHERE game_id = ${gameId} AND is_current = 1 AND deleted_at IS NULL)`;
+
+/** Minutes the player added by hand in every playthrough but the current one. */
+export const otherExtraMinutes = (gameId: string) => `coalesce((
+  SELECT sum(extra_minutes) FROM playthroughs
+  WHERE game_id = ${gameId} AND is_current = 0 AND deleted_at IS NULL
+), 0)`;
+
 /** A game shows the details of its first edition until several can be managed. */
 const firstEdition = `(
   SELECT id FROM editions WHERE game_id = games.id AND deleted_at IS NULL ORDER BY created_at, id LIMIT 1
@@ -142,20 +162,24 @@ const selectGames = `
       JOIN collections ON collections.id = collection_id AND collections.deleted_at IS NULL
       WHERE collection_games.game_id = games.id
     ) AS collection_ids,
-    entries.extra_minutes
+    -- Every playthrough counts here, whichever one is current.
+    entries.extra_minutes + ${otherExtraMinutes('games.id')}
       + coalesce((
-          SELECT sum(minutes) FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
+          SELECT sum(minutes) FROM sessions
+          WHERE sessions.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('sessions')}
         ), 0)
       + coalesce((
           SELECT sum(julianday(ended_at) - julianday(started_at)) * 1440 FROM plays
           WHERE plays.game_id = games.id AND session_id IS NULL AND deleted_at IS NULL
+            AND ${notInDeletedRun('plays')}
         ), 0) + 0.001 AS play_minutes,
     (
       SELECT max(at) FROM (
-        SELECT max(played_at) AS at FROM sessions WHERE sessions.game_id = games.id AND deleted_at IS NULL
+        SELECT max(played_at) AS at FROM sessions
+        WHERE sessions.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('sessions')}
         UNION ALL
         SELECT max(coalesce(ended_at, started_at)) FROM plays
-        WHERE plays.game_id = games.id AND deleted_at IS NULL
+        WHERE plays.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('plays')}
       )
     ) AS last_played_at
   FROM games
@@ -201,6 +225,7 @@ export async function ensurePlaythrough(
     at,
     at,
   );
+  await sql.exec(photosAndLinksToRuns);
   return playthrough;
 }
 
