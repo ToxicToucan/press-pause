@@ -19,6 +19,7 @@ import { openRecap } from './session-list';
 import { sessionWords } from './session-words';
 import { StatusChoices, useStatusChange } from './status-menu';
 import { useUndo } from './undo';
+import { sendToFriend } from './world-links';
 
 /** The actions for a game in a list. Show `menu` on the page and call `open` from each game. */
 export function useGameMenu() {
@@ -55,6 +56,7 @@ export function useGameMenu() {
       open?.includes(id)
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => startSession(id) },
+      { label: 'Share', onPress: () => sendToFriend(id) },
       {
         label: archived ? 'Bring back' : 'Archive',
         onPress: () =>

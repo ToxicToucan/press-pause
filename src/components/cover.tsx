@@ -9,21 +9,38 @@ import { CroppedPhoto } from './cropped-photo';
 import { coverArt, coverFor } from './cover-art';
 import { coverHeight, coverWidth } from './cover-scenes';
 
+type CoverOwner = Pick<Game, 'id' | 'genre' | 'cover'>;
+
+/** The pixel art of a game's cover, to go inside a drawing. It is `coverWidth` by `coverHeight`. */
+export function CoverScene({ game }: { game: CoverOwner }) {
+  const { covers } = useTheme();
+  const { scene, palette: paletteName, mirrored } = coverFor(game);
+  const palette = covers[paletteName];
+  const { base, layers } = coverArt(scene);
+  return (
+    <>
+      <Rect width={coverWidth} height={coverHeight} fill={palette[base]} />
+      <G transform={mirrored ? `translate(${coverWidth} 0) scale(-1 1)` : undefined}>
+        {layers.map(({ shade, path }) => (
+          <Path key={shade} d={path} fill={palette[shade]} />
+        ))}
+      </G>
+    </>
+  );
+}
+
 /** The player's photo, or pixel art standing in for box art. Decorative, so always show the title next to it. */
 export function Cover({
   game,
   outline,
 }: {
-  game: Pick<Game, 'id' | 'genre' | 'cover'>;
+  game: CoverOwner;
   /** A border color in place of the usual one. */
   outline?: string;
 }) {
   const theme = useTheme();
   const photo = usePhoto(game.cover, 'small');
-  const { covers, colors } = theme;
-  const { scene, palette: paletteName, mirrored } = coverFor(game);
-  const palette = covers[paletteName];
-  const { base, layers } = coverArt(scene);
+  const { colors } = theme;
   return (
     <View
       accessible={false}
@@ -42,12 +59,7 @@ export function Cover({
           height="100%"
           preserveAspectRatio="xMidYMid slice"
           viewBox={`0 0 ${coverWidth} ${coverHeight}`}>
-          <Rect width={coverWidth} height={coverHeight} fill={palette[base]} />
-          <G transform={mirrored ? `translate(${coverWidth} 0) scale(-1 1)` : undefined}>
-            {layers.map(({ shade, path }) => (
-              <Path key={shade} d={path} fill={palette[shade]} />
-            ))}
-          </G>
+          <CoverScene game={game} />
         </Svg>
       )}
     </View>

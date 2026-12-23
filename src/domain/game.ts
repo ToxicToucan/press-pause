@@ -45,7 +45,11 @@ export type Ownership = keyof typeof ownerships;
 export const formats = { physical: 'Physical', digital: 'Digital' } as const;
 export type Format = keyof typeof formats;
 
-export const priorities = { high: 'High', medium: 'Medium', low: 'Low' } as const;
+export const priorities = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+} as const;
 export type Priority = keyof typeof priorities;
 
 /** One way the player has a game. A game shows its first copy, and can have more. */
@@ -193,6 +197,13 @@ export const parseCopy = (input: Partial<CopyDetails>): CopyDetails => ({
   format: input.format ?? null,
   store: parseOptional(input.store, 'store', maxDetailLength),
 });
+
+/** The title without anything a file name can't have. */
+export const fileName = (title: string) =>
+  title
+    .replace(/[\\/:*?"<>|\s]+/g, ' ')
+    .trim()
+    .slice(0, 60) || 'Game';
 
 export const describeCopy = ({ platform, region, releaseYear, ownership, format, store }: CopyDetails) =>
   [platform, format && formats[format], store, ownership && ownerships[ownership], region, releaseYear]

@@ -41,9 +41,9 @@ import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { Timer, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { useUndo } from '@/components/undo';
-import { openRuns, writeRun } from '@/components/world-links';
+import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
-import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
+import { describeCopy, fileName, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useClosedBoxes,
   useCollections,
@@ -71,13 +71,6 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/libr
 
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-
-/** The title without anything a file name can't have. */
-const fileName = (title: string) =>
-  title
-    .replace(/[\\/:*?"<>|\s]+/g, ' ')
-    .trim()
-    .slice(0, 60) || 'Game';
 
 type Params = { id: string; tab?: string };
 
@@ -424,7 +417,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               kind="quiet"
               small
               accessibilityLabel={`More for ${game.title}`}
-              accessibilityHint="Picture, copies, playthroughs, archive and delete"
+              accessibilityHint="Picture, sending it to a friend, copies, playthroughs, archive and delete"
               onPress={() => setShowMore(true)}
             />
           </View>
@@ -435,6 +428,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             onClose={() => setShowMore(false)}
             items={[
               { label: 'Change picture', onPress: () => changePicture(id) },
+              { label: 'Send to a friend', onPress: () => sendToFriend(id) },
               { label: 'Another copy', onPress: () => openCopy() },
               runs && runs.length > 1
                 ? { label: 'Playthroughs', onPress: () => openRuns(id) }

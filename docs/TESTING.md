@@ -99,6 +99,14 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
+### After build 71, a picture for a friend
+
+1. On a beaten game, scroll to Progress and rating and tap Send to a friend. The picture says Finished! and has the cover, the title, your stars, the time, the day and the percentages. Things you never filled in are not on it, and have no switch.
+2. Type a message. It shows on the picture as you type. Turn Stars off: they leave the picture, and stay off when you open another game.
+3. Tap Share and send it to yourself in Messages. The cover is on it, it is sharp, in the same pixel letters, and has no white edges.
+4. Hold a game you are still playing and tap Share. It says Now playing.
+5. Turn on Hide how far I am for a game. Its percentages are not on the picture.
+
 ### Build 71, changes after build 69
 
 1. In More, open Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.

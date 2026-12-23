@@ -75,10 +75,13 @@ const widthOf = (letter: string) =>
     ? 2
     : 1;
 
+/** How much room text takes, in ordinary letters. */
+export const textWidth = (text: string) => Array.from(text).reduce((sum, letter) => sum + widthOf(letter), 0);
+
 /** Cuts a title to what fits on one line, because a picture can't wrap. */
 export function fitTitle(title: string, room: number): string {
   const letters = Array.from(title.replace(/\s+/g, ' ').trim());
-  if (letters.reduce((sum, letter) => sum + widthOf(letter), 0) <= room) return letters.join('');
+  if (textWidth(letters.join('')) <= room) return letters.join('');
   let used = 1;
   let text = '';
   for (const letter of letters) {

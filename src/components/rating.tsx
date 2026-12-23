@@ -15,7 +15,7 @@ import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { Stars } from './stars';
-import { writeThought } from './world-links';
+import { sendToFriend, writeThought } from './world-links';
 
 type Props = {
   game: Game;
@@ -96,6 +96,15 @@ export function Rating({ game, onChange, onAchievements }: Props) {
         </View>
         <View style={styles.action}>
           <Button label="+ Thoughts" kind="quiet" small onPress={() => writeThought(game.id)} />
+        </View>
+        <View style={styles.action}>
+          <Button
+            label="Send to a friend"
+            kind="quiet"
+            small
+            accessibilityHint="Makes a picture of how far you are. You see it first."
+            onPress={() => sendToFriend(game.id)}
+          />
         </View>
         <AchievementsLine game={game} onOpen={onAchievements} />
       </View>

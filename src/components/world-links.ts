@@ -55,6 +55,9 @@ export const openRuns = (id: string) => router.push({ pathname: '/game/[id]/runs
 export const writeRun = (id: string, run?: string) =>
   router.push({ pathname: '/game/[id]/run-form', params: { id, run } });
 
+/** A picture of how far a game is, to send to a friend. */
+export const sendToFriend = (id: string) => router.push({ pathname: '/game/[id]/share', params: { id } });
+
 /** Edits what the player thought of a game on one day, or writes it down. */
 export const writeThought = (id: string, thought?: string) =>
   router.push({ pathname: '/game/[id]/thoughts', params: { id, thought } });
