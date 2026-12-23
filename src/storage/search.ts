@@ -143,6 +143,11 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
      FROM achievements ${inPlay('achievements')}`,
   );
   await add(
+    'review',
+    `SELECT reviews.id, reviews.game_id, reviews.text AS title, reviews.updated_at AS at
+     FROM reviews ${inPlay('reviews')}`,
+  );
+  await add(
     'link',
     `SELECT links.id, links.game_id, links.label AS title, ${label('link', 'links')}, links.updated_at AS at, links.url
      FROM links JOIN games ON games.id = links.game_id AND games.deleted_at IS NULL

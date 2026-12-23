@@ -622,6 +622,28 @@ export const migrations: readonly string[] = [
   ALTER TABLE links ADD COLUMN playthrough_id TEXT REFERENCES playthroughs (id) ON DELETE RESTRICT;
   ${photosAndLinksToRuns}
   `,
+
+  `
+  -- What the player thought of a game at different times, next to library_entries.review.
+  CREATE TABLE reviews (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    -- A day such as 2026-12-24, as the player's calendar had it.
+    day TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX reviews_by_playthrough ON reviews (playthrough_id);
+  -- Stars for parts such as Music, as a list. Null means none.
+  ALTER TABLE library_entries ADD COLUMN part_stars TEXT;
+  ALTER TABLE playthroughs ADD COLUMN part_stars TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

@@ -21,6 +21,8 @@ type SettingKey =
   | 'sayAs'
   | 'buzz'
   | 'easyText'
+  | 'yearLeavesOut'
+  | 'yearHidesTime'
   | 'sampleGame';
 
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {

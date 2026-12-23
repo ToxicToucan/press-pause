@@ -137,6 +137,7 @@ function Navigation() {
             <Stack.Screen name="game/[id]/listen" />
             <Stack.Screen name="voice" />
             <Stack.Screen name="game/[id]/rating" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/thoughts" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/picture" options={{ presentation: 'modal' }} />
             {/* Dragging the picture down must not close the page. */}
             <Stack.Screen name="game/[id]/crop" options={{ presentation: 'modal', gestureEnabled: false }} />
@@ -170,6 +171,7 @@ function Navigation() {
             <Stack.Screen name="game-page" />
             <Stack.Screen name="credits" />
             <Stack.Screen name="numbers" />
+            <Stack.Screen name="year" />
             <Stack.Screen name="pick" />
             <Stack.Screen name="privacy" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />

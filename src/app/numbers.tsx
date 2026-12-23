@@ -30,10 +30,16 @@ export default function NumbersScreen() {
   if (!games || !days) return <Screen />;
 
   const years = yearsIn(days.spent, days.finishes);
-  const { minutes, most, when, undated, unknown, finished } = addUp(games, days.spent, days.finishes, year);
+  const { minutes, most, played, when, undated, unknown, finished } = addUp(
+    games,
+    days.spent,
+    days.finishes,
+    year,
+  );
   const top = cutMost(most);
   const done = cutFinished(finished);
-  const beaten = filterGames(games, 'beaten').length;
+  const beaten = filterGames(games, 'all').filter(({ id }) => days.beaten.includes(id)).length;
+  const picture = year ?? years.at(0);
   const isEmpty = minutes === 0 && finished.length === 0;
 
   return (
@@ -57,7 +63,7 @@ export default function NumbersScreen() {
       <Panel main label={year === null ? 'All time' : String(year)}>
         <View style={styles.facts}>
           <Fact label="Played" value={minutes > 0 ? describePlayTime(minutes) : 'No time yet'} />
-          <Fact label="Games played" value={String(most.length)} />
+          <Fact label="Games played" value={String(played)} />
           {year === null ? (
             <>
               <Fact label="In your library" value={String(filterGames(games, 'all').length)} />
@@ -80,6 +86,14 @@ export default function NumbersScreen() {
           </AppText>
         )}
       </Panel>
+
+      {picture !== undefined && (
+        <Button
+          label={`Make a picture of ${picture}`}
+          kind="quiet"
+          onPress={() => router.push({ pathname: '/year', params: { year: String(picture) } })}
+        />
+      )}
 
       {most.length > 0 && (
         <Panel label="Most played">

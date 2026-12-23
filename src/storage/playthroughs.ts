@@ -14,6 +14,7 @@ const kept = [
   'story',
   'overall',
   'stars',
+  'part_stars',
   'review',
   'finished_on',
   'wants_replay',
@@ -181,9 +182,10 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
         const id = newId();
         const at = now().toISOString();
         await sql.run(
-          `INSERT INTO playthroughs (id, game_id, edition_id, is_current, kind, name, play_state, stars,
+          `INSERT INTO playthroughs (id, game_id, edition_id, is_current, kind, name, play_state, stars, part_stars,
              started_at, created_at, updated_at)
            VALUES (?1, ?2, ?3, 0, ?4, ?5, 'playing', (SELECT stars FROM library_entries WHERE game_id = ?2),
+             (SELECT part_stars FROM library_entries WHERE game_id = ?2),
              ?6, ?6, ?6)`,
           id,
           gameId,

@@ -9,6 +9,7 @@ export const trashKinds = {
   photo: 'Photo',
   map: 'Map',
   achievement: 'Achievement',
+  review: 'Thoughts',
   link: 'Link',
   collection: 'Collection',
   copy: 'Copy of a game',

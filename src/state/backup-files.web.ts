@@ -11,6 +11,13 @@ export async function shareFile(name: string, kind: 'json' | 'md', text: string)
   URL.revokeObjectURL(link.href);
 }
 
+export async function sharePicture(name: string, data: string): Promise<void> {
+  const link = document.createElement('a');
+  link.href = `data:image/png;base64,${data}`;
+  link.download = `${name}.png`;
+  link.click();
+}
+
 export async function pickBackupFile(): Promise<string | null> {
   const picked = await getDocumentAsync({ type: '*/*' });
   if (picked.canceled) return null;
