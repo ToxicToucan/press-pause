@@ -513,6 +513,13 @@ export const migrations: readonly string[] = [
   ALTER TABLE entries ADD COLUMN clues TEXT NOT NULL DEFAULT '[]';
   ALTER TABLE entries ADD COLUMN solution TEXT;
   `,
+
+  `
+  -- The two colors that stand for a photo, worked out from it when a page asks.
+  ALTER TABLE pictures ADD COLUMN colors TEXT;
+  -- Whether one game's page follows the theme or its cover. NULL follows the setting.
+  ALTER TABLE library_entries ADD COLUMN page_colors TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

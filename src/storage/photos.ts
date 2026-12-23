@@ -198,6 +198,10 @@ export function createPhotoRepository(db: Database, { now, newId }: RecordTools)
     saveSmall: (pictureId: string, data: string): Promise<void> =>
       db.quietTransaction((sql) => sql.run('UPDATE pictures SET small = ? WHERE id = ?', data, pictureId)),
 
+    /** Not quiet, because a page waiting for its colors changes when they are here. */
+    saveColors: (pictureId: string, colors: string): Promise<void> =>
+      db.transaction((sql) => sql.run('UPDATE pictures SET colors = ? WHERE id = ?', colors, pictureId)),
+
     /** Every picture in use, largest first, and how much the deleted ones still take. */
     stored: (): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> => db.read(readStored),
 

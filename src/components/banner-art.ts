@@ -103,6 +103,7 @@ export function bannerArt(
   return {
     ...overlay,
     base,
+    totals,
     layers: [0, 1, 2, 3]
       .filter((shade) => shade !== base)
       .map((shade) => ({ shade, path: trace(columns, rows, (x, y) => shadeAt(x, y) === shade) }))

@@ -22,6 +22,8 @@ export type CoverPick = { scene: SceneName; palette: CoverPalette; mirrored: boo
 export type CoverArt = {
   /** The most common shade. Paint the whole cover with it first. */
   base: number;
+  /** How many squares each shade fills. */
+  totals: number[];
   /** One SVG path for each other shade. */
   layers: { shade: number; path: string }[];
 };
@@ -59,6 +61,7 @@ function draw(scene: Scene, W: number, H: number): CoverArt {
   });
   return {
     base,
+    totals,
     layers: paths.map((path, shade) => ({ shade, path })).filter((layer) => layer.path),
   };
 }

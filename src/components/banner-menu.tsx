@@ -6,6 +6,7 @@ import { gamePictures, useGamePicture, useJournal, type GamePicture } from '@/st
 import { AppText } from './app-text';
 import { Chip, Chips } from './chip';
 import { Menu } from './menu';
+import { PageColorChoices } from './page-colors';
 import { useUndo } from './undo';
 
 export const changePicture = (id: string) => router.push({ pathname: '/game/[id]/picture', params: { id } });
@@ -19,7 +20,8 @@ type Props = {
 };
 
 /** What can be done with the picture at the top of a game's page. */
-export function BannerMenu({ game: { id, title }, onClose, onMove, onReset }: Props) {
+export function BannerMenu({ game, onClose, onMove, onReset }: Props) {
+  const { id, title } = game;
   const { settings } = useJournal();
   const picture = useGamePicture();
   const offer = useUndo();
@@ -54,6 +56,7 @@ export function BannerMenu({ game: { id, title }, onClose, onMove, onReset }: Pr
           />
         ))}
       </Chips>
+      <PageColorChoices game={game} onPick={onClose} />
     </Menu>
   );
 }

@@ -60,6 +60,7 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - What a discovery needs, its stage, clues and solution are columns on `entries`, read by `src/domain/clues.ts`. Linked items use `entry_discoveries`. A theory is always labeled as one, also in the recap and out loud.
 - Tabs the player makes are rows in `own_tabs`, and an entry in one has a `tab_id`. Their emoji are drawn from `assets/pixel-emoji`, in the theme's color.
 - Library shelves are one per play state. The glow is `theme.status` in `palettes.ts` and the one exception to no gradients. The game page shows a Banner, Backdrop or Both, set in More.
+- A game's page can take its colors from the cover, off by default (`pageColors` in settings, `library_entries.page_colors` for one game). `src/theme/cover-colors.ts` has the rules, and `InPageColors` wraps every route under `/game/[id]`. A photo's two colors are kept in `pictures.colors` and left out of backups, because they can be read again.
 - Parts of the game page's Journal tab can be hidden or moved, for all games (`gameSections` in settings) or one (`library_entries.sections`). Both are read by `src/domain/sections.ts`. Add new parts there.
 - Links open in a browser over the app. The app never reads a wiki page.
 - Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.

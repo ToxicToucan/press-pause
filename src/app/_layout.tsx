@@ -16,6 +16,7 @@ import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
 
 import { ErrorScreen } from '@/components/error-screen';
+import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
@@ -87,19 +88,26 @@ function Navigation() {
         <UndoProvider>
           <Stack
             // A modal covers the page and its bar.
-            screenLayout={({ children, options, route }) =>
-              options.presentation === 'modal' ? (
-                children
+            screenLayout={({ children, options, route }) => {
+              const { id } = (route.params ?? {}) as { id?: string };
+              const isGame = route.name === 'game/[id]/index';
+              // The game's own page does this itself, because the list beside it keeps the theme.
+              const page =
+                id && !isGame && route.name.startsWith('game/[id]/') ? (
+                  <InPageColors gameId={id}>{children}</InPageColors>
+                ) : (
+                  children
+                );
+              return options.presentation === 'modal' ? (
+                page
               ) : (
                 <AboveSessionBar
                   // This page shows the clock itself.
-                  hiddenFor={
-                    route.name === 'game/[id]/index' ? (route.params as { id?: string })?.id : undefined
-                  }>
-                  {children}
+                  hiddenFor={isGame ? id : undefined}>
+                  {page}
                 </AboveSessionBar>
-              )
-            }
+              );
+            }}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: colors.background },

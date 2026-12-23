@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { builtInCovers, defaultCover } from '@/components/cover-art';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { PageColorChoices } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
@@ -146,6 +147,9 @@ export default function PictureScreen() {
             }
           />
         )}
+      </Panel>
+      <Panel label="Page colors">
+        <PageColorChoices game={game} />
       </Panel>
       <Panel label="Built-in pictures">
         <View style={styles.grid}>
