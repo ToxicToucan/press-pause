@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
+import { buzz } from '@/state/feel';
 import { describeStars } from '@/domain/game';
 import { useTheme } from '@/theme';
 
@@ -24,7 +25,10 @@ export function Stars({ value, onChange, about }: Props) {
           accessibilityState={{
             selected: value !== null && Math.ceil(value) === star,
           }}
-          onPress={() => onChange(value === star ? star - 0.5 : value === star - 0.5 ? null : star)}
+          onPress={() => {
+            buzz('pick');
+            onChange(value === star ? star - 0.5 : value === star - 0.5 ? null : star);
+          }}
           style={styles.star}>
           <Star filled={Math.max(0, Math.min(1, (value ?? 0) - star + 1))} />
         </Pressable>

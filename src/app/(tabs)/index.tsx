@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -122,8 +122,9 @@ export default function HomeScreen() {
   const [showHidden, setShowHidden] = useState(false);
   const [full, setFull] = useState<HomeBoxId | null>(null);
   const { scroller, remember, handlers } = useKeptPlace(full !== null);
+  useScrollToTop(scroller);
   const games = everyGame && filterGames(everyGame, 'all');
-  if (!games || running === undefined || !open || !boxes || !closed) return <Screen />;
+  if (!games || running === undefined || !open || !boxes || !closed) return <Screen scroller={scroller} />;
 
   if (games.length === 0) {
     return (

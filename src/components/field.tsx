@@ -147,5 +147,5 @@ const makeStyles = (theme: Theme) =>
     // The last line stays clear of the microphone.
     aboveCorner: { paddingBottom: 50 },
     micOn: { backgroundColor: theme.colors.accent },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
   });

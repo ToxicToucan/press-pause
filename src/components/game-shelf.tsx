@@ -80,6 +80,8 @@ export function GameShelf({ games, coverWidth, sides, isShared, onMenu }: Props)
   return (
     <FlatList
       horizontal
+      // Tapping the clock scrolls the page, not this.
+      scrollsToTop={false}
       data={games}
       keyExtractor={({ id }) => id}
       showsHorizontalScrollIndicator={false}

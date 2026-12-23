@@ -100,13 +100,13 @@ export function Timer({ gameId }: { gameId: string }) {
         accessibilityHint="Opens it to correct the time"
         onPress={() => openTime(gameId)}
         style={({ pressed }) => [styles.timer, state !== 'none' && styles.framed, pressed && styles.pressed]}>
+        <View style={state !== 'none' && styles.icon}>
+          <Pop value={state} behind="none">
+            {state !== 'none' && <StateIcon state={state} />}
+          </Pop>
+        </View>
         {state !== 'none' && (
           <>
-            <View style={styles.icon}>
-              <Pop value={state}>
-                <StateIcon state={state} />
-              </Pop>
-            </View>
             {/* In the theme's own colors for on and off. */}
             <View style={[styles.state, isOn && styles.stateOn]}>
               <AppText variant="small" bold tone={isOn ? 'onAccent' : 'onHeader'} numberOfLines={1}>

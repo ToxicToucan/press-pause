@@ -28,6 +28,7 @@ function GoalRows({ goals, all }: { goals: Entry[]; all: Entry[] }) {
             key={goal.id}
             label={goal.text}
             checked={Boolean(goal.doneAt)}
+            isLast={goals.every(({ id, doneAt }) => doneAt || id === goal.id)}
             onPress={() => void toggle(goal)}
           />
         ))}

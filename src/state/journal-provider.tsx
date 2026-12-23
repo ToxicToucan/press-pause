@@ -12,6 +12,7 @@ import {
 import type { PageColors } from '@/domain/game';
 import { toHomeBoxes } from '@/domain/boxes';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
+import { isSame } from '@/domain/same';
 import { toLibrarySort } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
@@ -78,13 +79,33 @@ export function useJournal(): Journal {
   return journal;
 }
 
+type Known = Map<unknown, unknown>;
+const knownOf = new WeakMap<Journal, Known>();
+
+/** The last answers of a journal. A save empties it, so what is in it is never out of date. */
+function knownAnswers(journal: Journal): Known {
+  let known = knownOf.get(journal);
+  if (!known) {
+    const answers: Known = new Map();
+    journal.onChange(() => answers.clear());
+    knownOf.set(journal, answers);
+    known = answers;
+  }
+  return known;
+}
+
 /**
  * Runs a query and runs it again after every save. `undefined` means loading.
  * A failed read is thrown to the nearest error screen. Memoize `query`.
+ * With a `key`, the answer is there at once on the next page that asks. Leave the key out when
+ * the answer depends on the time, on what is hidden, or on something saved with `quietTransaction`.
  */
-function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefined {
+function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?: unknown): T | undefined {
   const journal = useJournal();
-  const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown }>();
+  const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown } | undefined>(() => {
+    const known = knownAnswers(journal);
+    return key !== undefined && known.has(key) ? { query, value: known.get(key) as T } : undefined;
+  });
 
   useEffect(() => {
     let latest = 0;
@@ -93,7 +114,16 @@ function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefi
       const request = ++latest;
       const isCurrent = () => !stopped && request === latest;
       query(journal).then(
-        (value) => isCurrent() && setState({ query, value }),
+        (value) => {
+          if (!isCurrent()) return;
+          if (key !== undefined) knownAnswers(journal).set(key, value);
+          // A save changes little, so most of the page has nothing to draw again.
+          setState((before) =>
+            before && before.query === query && !before.error && isSame(before.value, value)
+              ? before
+              : { query, value },
+          );
+        },
         (error: unknown) => isCurrent() && setState({ query, error }),
       );
     };
@@ -103,7 +133,7 @@ function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefi
       stopped = true;
       unsubscribe();
     };
-  }, [journal, query]);
+  }, [journal, query, key]);
 
   // Ignore a result that belongs to the previous game.
   if (state?.query !== query) return undefined;
@@ -111,9 +141,12 @@ function useJournalQuery<T>(query: (journal: Journal) => Promise<T>): T | undefi
   return state.value;
 }
 
+/** For a query that never changes, which is its own key. */
+const useKept = <T,>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query);
+
 const listGames = (journal: Journal) => journal.games.list();
 
-export const useGames = () => useJournalQuery(listGames);
+export const useGames = () => useKept(listGames);
 
 const listTrash = (journal: Journal) => journal.trash.list();
 
@@ -170,35 +203,54 @@ export function useRevealed<K extends HideableKind>(kind: K, record: HideableRec
 export type Revealed<K extends HideableKind> = ReturnType<typeof useRevealed<K>>;
 
 export const useEntries = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]),
+    `entries/${gameId}`,
+  );
 
-export const usePinned = () =>
-  useJournalQuery(useCallback((journal: Journal) => journal.entries.listPinned(), []));
+const listPinned = (journal: Journal) => journal.entries.listPinned();
+
+export const usePinned = () => useKept(listPinned);
 
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
 
 export const usePlaces = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.places.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.places.list(gameId), [gameId]),
+    `places/${gameId}`,
+  );
 
 export const usePeople = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.people.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.people.list(gameId), [gameId]),
+    `people/${gameId}`,
+  );
 
 export const useOwnTabs = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.ownTabs.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.ownTabs.list(gameId), [gameId]),
+    `ownTabs/${gameId}`,
+  );
 
 /** Tabs the player made for other games. */
 export const useTabIdeas = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.ownTabs.fromOtherGames(gameId), [gameId]));
 
 export const useSessions = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.sessions.list(gameId), [gameId]),
+    `sessions/${gameId}`,
+  );
 
 export const useSession = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.sessions.find(id), [id]));
 
 export const usePlayTime = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.playTime.find(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.playTime.find(gameId), [gameId]),
+    `playTime/${gameId}`,
+  );
 
 /** Read again after every save only, so a form keeps the time it opened with. */
 export const useSittingMinutes = (gameId: string) =>
@@ -206,12 +258,15 @@ export const useSittingMinutes = (gameId: string) =>
 
 /** What the last session that ended set out to do. */
 export const useLastGoals = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.playTime.lastGoals(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.playTime.lastGoals(gameId), [gameId]),
+    `lastGoals/${gameId}`,
+  );
 
 const openGames = (journal: Journal) => journal.playTime.openGames();
 
 /** The ids of games with a session that hasn't ended, newest first. */
-export const useOpenSessions = () => useJournalQuery(openGames);
+export const useOpenSessions = () => useKept(openGames);
 
 const listDays = async ({ playTime }: Journal) => ({
   spent: await playTime.listSpent(),
@@ -225,7 +280,7 @@ const savedLeftOut = async ({ settings }: Journal) => ({
 });
 
 /** What the player keeps off the picture of a year. It stays off every year until they change it. */
-export const useYearLeftOut = () => useJournalQuery(savedLeftOut);
+export const useYearLeftOut = () => useKept(savedLeftOut);
 
 /** Every piece of play time that has a day, every day a game was finished, and the beaten games. */
 export const usePlayedDays = () => useJournalQuery(listDays);
@@ -233,16 +288,16 @@ export const usePlayedDays = () => useJournalQuery(listDays);
 const runningGame = (journal: Journal) => journal.playTime.running();
 
 /** The one game whose timer is on. */
-export const useRunningGame = () => useJournalQuery(runningGame);
+export const useRunningGame = () => useKept(runningGame);
 
 const savedTheme = async (journal: Journal) => toThemeChoice(await journal.settings.get('theme'));
 
-export const useSavedTheme = () => useJournalQuery(savedTheme);
+export const useSavedTheme = () => useKept(savedTheme);
 
 const savedEasyText = async (journal: Journal) => (await journal.settings.get('easyText')) === 'on';
 
 /** Whether notes and lists use the plainer font. */
-export const useEasyText = () => useJournalQuery(savedEasyText);
+export const useEasyText = () => useKept(savedEasyText);
 
 /** Covers, or a plain list. */
 export type LibraryView = 'covers' | 'list';
@@ -250,11 +305,11 @@ export type LibraryView = 'covers' | 'list';
 const savedLibraryView = async (journal: Journal): Promise<LibraryView> =>
   (await journal.settings.get('libraryView')) === 'list' ? 'list' : 'covers';
 
-export const useLibraryView = () => useJournalQuery(savedLibraryView);
+export const useLibraryView = () => useKept(savedLibraryView);
 
 const savedLibrarySort = async (journal: Journal) => toLibrarySort(await journal.settings.get('librarySort'));
 
-export const useLibrarySort = () => useJournalQuery(savedLibrarySort);
+export const useLibrarySort = () => useKept(savedLibrarySort);
 
 /** How a game's picture shows on its page. */
 export const gamePictures = { banner: 'Banner', backdrop: 'Backdrop', both: 'Both' } as const;
@@ -272,31 +327,31 @@ export type GameStart = keyof typeof gameStarts;
 const savedGameStart = async (journal: Journal): Promise<GameStart> =>
   (await journal.settings.get('gameOpens')) === 'notes' ? 'notes' : 'journal';
 
-export const useGameStart = () => useJournalQuery(savedGameStart);
+export const useGameStart = () => useKept(savedGameStart);
 
-export const useGamePicture = () => useJournalQuery(savedGamePicture);
+export const useGamePicture = () => useKept(savedGamePicture);
 
 const savedPageColors = async (journal: Journal): Promise<PageColors> =>
   (await journal.settings.get('pageColors')) === 'cover' ? 'cover' : 'theme';
 
 /** Where every game's page gets its colors, unless a game has its own choice. */
-export const usePageColors = () => useJournalQuery(savedPageColors);
+export const usePageColors = () => useKept(savedPageColors);
 
 const savedSections = async (journal: Journal) => toSections(await journal.settings.get('gameSections'));
 
 /** The parts of a game's page, for every game that has no arrangement of its own. */
-export const useSections = () => useJournalQuery(savedSections);
+export const useSections = () => useKept(savedSections);
 
 const savedHomeBoxes = async (journal: Journal) => toHomeBoxes(await journal.settings.get('homeBoxes'));
 
 /** The boxes on Home, in the player's order. */
-export const useHomeBoxes = () => useJournalQuery(savedHomeBoxes);
+export const useHomeBoxes = () => useKept(savedHomeBoxes);
 
 const savedClosedBoxes = async (journal: Journal) =>
   ((await journal.settings.get('closedBoxes')) ?? '').split(',').filter(Boolean);
 
 /** The boxes that were left closed, such as "game.photos". */
-export const useClosedBoxes = () => useJournalQuery(savedClosedBoxes);
+export const useClosedBoxes = () => useKept(savedClosedBoxes);
 
 const savedListenMode = async (journal: Journal) => toListenMode(await journal.settings.get('listenMode'));
 
@@ -307,40 +362,40 @@ const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice> => 
 });
 
 /** The voice Listen uses, its speed, and how to say some words. */
-export const useVoiceChoice = () => useJournalQuery(savedVoiceChoice);
+export const useVoiceChoice = () => useKept(savedVoiceChoice);
 
 const savedVoiceOffer = async (journal: Journal) => (await journal.settings.get('voiceOffer')) === 'done';
 
 /** Whether the player has said yes or no to downloading a better voice. */
-export const useVoiceOfferDone = () => useJournalQuery(savedVoiceOffer);
+export const useVoiceOfferDone = () => useKept(savedVoiceOffer);
 
 /** What Listen reads. */
-export const useListenMode = () => useJournalQuery(savedListenMode);
+export const useListenMode = () => useKept(savedListenMode);
 
 const savedRecapOpen = async (journal: Journal) => (await journal.settings.get('recapOpen')) === 'yes';
 
 /** Whether the recap on a game's page was left open. */
-export const useRecapOpen = () => useJournalQuery(savedRecapOpen);
+export const useRecapOpen = () => useKept(savedRecapOpen);
 
 const savedSessionQuestions = (journal: Journal) => journal.settings.get('sessionQuestions');
 
 /** Which extra questions each game gets when a session ends. See session-questions.ts. */
-export const useSessionQuestions = () => useJournalQuery(savedSessionQuestions);
+export const useSessionQuestions = () => useKept(savedSessionQuestions);
 
 const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
 
 /** Whether covers in the Library glow in the color of their play state. */
-export const useCoverGlow = () => useJournalQuery(savedCoverGlow);
+export const useCoverGlow = () => useKept(savedCoverGlow);
 
 const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
 
 /** Whether the phone buzzes a little when something is held or ticked. */
-export const useBuzz = () => useJournalQuery(savedBuzz);
+export const useBuzz = () => useKept(savedBuzz);
 
 const savedGameList = async (journal: Journal) => (await journal.settings.get('gameList')) !== 'off';
 
 /** Whether the library shows next to an open game, where there is room. */
-export const useGameList = () => useJournalQuery(savedGameList);
+export const useGameList = () => useKept(savedGameList);
 
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
@@ -348,14 +403,20 @@ const sampleGame = async (journal: Journal) => {
 };
 
 /** The made-up game from the More page, while it is in the library. */
-export const useSampleGame = () => useJournalQuery(sampleGame);
+export const useSampleGame = () => useKept(sampleGame);
 
 /** Every playthrough of a game, oldest first. */
 export const useRuns = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.playthroughs.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.playthroughs.list(gameId), [gameId]),
+    `runs/${gameId}`,
+  );
 
 export const useGame = (id: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.games.find(id), [id]),
+    `game/${id}`,
+  );
 
 const searchRecords = (journal: Journal) => journal.search.records();
 
@@ -363,18 +424,30 @@ const searchRecords = (journal: Journal) => journal.search.records();
 export const useSearchRecords = () => useJournalQuery(searchRecords);
 
 export const usePhotos = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.photos.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.photos.list(gameId), [gameId]),
+    `photos/${gameId}`,
+  );
 
 export const useMaps = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.maps.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.maps.list(gameId), [gameId]),
+    `maps/${gameId}`,
+  );
 
 /** The player's own achievements in this playthrough. */
 export const useAchievements = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.achievements.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.achievements.list(gameId), [gameId]),
+    `achievements/${gameId}`,
+  );
 
 /** What the player thought of the game at different times, in this playthrough. */
 export const useThoughts = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.reviews.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.reviews.list(gameId), [gameId]),
+    `reviews/${gameId}`,
+  );
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 
@@ -386,14 +459,20 @@ export const useStoredPictures = () => useJournalQuery(storedPictures);
 
 const listThoughts = (journal: Journal) => journal.inbox.list();
 
-export const useInbox = () => useJournalQuery(listThoughts);
+export const useInbox = () => useKept(listThoughts);
 
 const listCollections = (journal: Journal) => journal.collections.list();
 
-export const useCollections = () => useJournalQuery(listCollections);
+export const useCollections = () => useKept(listCollections);
 
 export const useCopies = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.games.listCopies(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.games.listCopies(gameId), [gameId]),
+    `copies/${gameId}`,
+  );
 
 export const useLinks = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.links.list(gameId), [gameId]));
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.links.list(gameId), [gameId]),
+    `links/${gameId}`,
+  );

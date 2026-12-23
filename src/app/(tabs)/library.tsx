@@ -1,7 +1,14 @@
 import { TourSpot } from '@/components/tour-spot';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useScrollToTop } from 'expo-router';
+import { useRef, useState } from 'react';
+import {
+  FlatList,
+  SectionList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -68,6 +75,9 @@ export default function LibraryScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>('all');
+  // Tapping Library again goes back to the top.
+  const scroller = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroller);
   if (!games || !view || !sort || glow === undefined || !collections || !closed)
     return <View style={styles.fill} />;
 
@@ -162,6 +172,9 @@ export default function LibraryScreen() {
       )}
       {onShelves ? (
         <SectionList
+          ref={(list) => {
+            scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
+          }}
           sections={toShelves(shown).map((shelf) => ({
             ...shelf,
             data: [shelf.games],
@@ -202,6 +215,9 @@ export default function LibraryScreen() {
         />
       ) : (
         <FlatList
+          ref={(list) => {
+            scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
+          }}
           onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
           contentContainerStyle={[
             styles.width,

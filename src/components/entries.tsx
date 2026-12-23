@@ -28,7 +28,7 @@ import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { CheckBox } from './check-row';
-import { useHeld } from './feel';
+import { useEarly, useHeld, useLingering } from './feel';
 import { Menu } from './menu';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
@@ -109,8 +109,10 @@ export function useEntryActions(all: Entry[]) {
 
   const count = (entry: Entry, amount: number) =>
     attempt(async () => {
+      buzz('pick');
       const { before, after } = await journal.addToCount(entry.id, amount);
       const moved = Boolean(before.doneAt) !== Boolean(after.doneAt);
+      if (after.doneAt && moved) buzz('done');
       const messages = [
         moved && `${after.doneAt ? 'Finished' : 'Reopened'} “${shorten(entry.text)}”`,
         describeReached(before, after),
@@ -177,14 +179,18 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
   const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(all);
-  const { todos, discoveries, facts, notes, finished } = sortEntries(entries);
+  // What was just ticked stays in its place long enough to be seen.
+  const lingering = useLingering(all);
+  const { todos, discoveries, facts, notes, finished } = sortEntries(
+    entries.map((entry) => (lingering.includes(entry.id) ? { ...entry, doneAt: null } : entry)),
+  );
 
   const section = (label: string, list: Entry[]) =>
     list.length > 0 && (
       <Section
         key={label}
         label={doneName ? undefined : label}
-        entries={list}
+        entries={list.map((entry) => entries.find(({ id }) => id === entry.id) ?? entry)}
         all={all}
         people={people}
         onToggle={toggle}
@@ -406,7 +412,8 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function Check({ done, label, onPress }: { done: boolean; label: string; onPress: () => void }) {
+function Check({ done: saved, label, onPress }: { done: boolean; label: string; onPress: () => void }) {
+  const [done, tick] = useEarly(saved);
   const styles = useStyles(makeStyles);
   return (
     <Pressable
@@ -416,6 +423,7 @@ function Check({ done, label, onPress }: { done: boolean; label: string; onPress
       accessibilityLabel={label}
       onPress={() => {
         if (!done) buzz('tick');
+        tick();
         onPress();
       }}
       style={styles.checkArea}>
