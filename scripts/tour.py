@@ -978,12 +978,23 @@ def print_island_log():
     """What iOS says about the timer, for when it doesn't show."""
     rule = 'process == "SpringBoard" AND eventMessage CONTAINS "gamejournal" AND eventMessage CONTAINS[c] "activit"'
     said = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", rule, timeout=120)
-    for line in said.splitlines()[-40:]:
-        print("  ", line[:300])
+    print("the Island shows the timer as:", sorted(set(re.findall(r"layoutMode = (\w+)", said))))
+
+
+def shot_with_island(name):
+    """A screenshot from simctl leaves the Island out, so this photographs the Simulator's own window too."""
+    shot(name)
+    window = out / f"{name}-window.png"
+    simctl("io", "screenshot", "--display=1", "--mask=black", str(out / f"{name}-masked.png"))
+    run("screencapture", "-x", str(window))
 
 
 def outside_the_app():
     """The timer in the Island and on the Lock Screen, and the widget."""
+    run("open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", udid)
+    ui("button", "HOME")
+    time.sleep(8)
+    shot_with_island("40-island-before")
     link("game/id-1", "Start a session of")
     tap("Start a session of")
     expect("New goal")
@@ -1011,11 +1022,11 @@ def outside_the_app():
     shot("40-lock-screen-allowed")
     ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
     time.sleep(6)
-    shot("40-island-allowed")
+    shot_with_island("40-island-allowed")
     # Holding the Island opens it.
     hold(417, 90)
     time.sleep(1)
-    shot("40-island-open")
+    shot_with_island("40-island-open")
     ui("tap", 100, 400)
     print_island_log()
     link("game/id-1", "Pause the session of")
@@ -1024,7 +1035,7 @@ def outside_the_app():
     assert not shared_with_the_widget()["clock"]["isRunning"], "the widget was not told about the pause"
     ui("button", "HOME")
     time.sleep(4)
-    shot("41-island-paused")
+    shot_with_island("41-island-paused")
     add_the_widget()
     link("game/id-1", "End the session of")
     tap("End the session of")
@@ -1033,12 +1044,15 @@ def outside_the_app():
     assert not shared_with_the_widget().get("clock"), "the widget still has a session"
     ui("button", "HOME")
     time.sleep(4)
-    shot("43-after-the-session")
+    shot_with_island("43-after-the-session")
 
 
 def add_the_widget():
-    hold(230, 560)
-    time.sleep(1)
+    # A slow Mac misses a short hold.
+    for _ in range(4):
+        ui("tap", "--duration", 2, 230, 560)
+        if wait_for("Edit", 4):
+            break
     shot("42-editing")
     tap("Edit")
     tap("Add Widget")
