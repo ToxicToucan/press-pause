@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -11,6 +11,7 @@ import {
   type SessionText,
   toTimeFields,
 } from '@/domain/session';
+import { extraQuestions, type ExtraQuestion } from '@/domain/session-questions';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
@@ -51,6 +52,10 @@ type Props = {
   onSave: (id: string, details: SessionDetails) => Promise<void>;
   /** Set after End session. Ends one too short to keep. */
   onSkip?: () => Promise<void>;
+  /** Set after End session. The timer goes on. */
+  onKeepPlaying?: () => Promise<void>;
+  /** The extra ones to ask right away. */
+  questions: ExtraQuestion[];
   /** What the player set out to do, to tick off. */
   goals?: ReactNode;
   onDelete?: () => Promise<void>;
@@ -72,12 +77,19 @@ export function SessionForm({
   onCancel,
   onSave,
   onSkip,
+  onKeepPlaying,
   goals,
   onDelete,
   ...props
 }: Props) {
   const [draft, setDraft] = useState(props.draft);
-  const [showMore, setShowMore] = useState(Boolean(session) || Boolean(props.draft.fromTimer));
+  // What was typed before the app closed is never behind a button.
+  const [isWriting, setIsWriting] = useState(!isBlankSession(props.draft));
+  const [asked, setAsked] = useState(
+    extraQuestions.filter(
+      (question) => props.questions.includes(question) || (question !== 'time' && props.draft[question]),
+    ),
+  );
   const { saving, problem, run, clearProblem } = useSave();
 
   function change(part: Partial<SessionDraft>) {
@@ -108,17 +120,37 @@ export function SessionForm({
     />
   );
 
-  return (
-    <FormScreen title={gameTitle} onCancel={onCancel}>
-      {goals}
-      <Panel main label={onSkip ? 'Session ended' : 'Where I left off'}>
-        {onSkip && (
-          <AppText>
-            {hasTime
-              ? `You played ${describePlayTime(Number(draft.hours) * 60 + Number(draft.minutes))}. Leave yourself a note?`
-              : 'Leave yourself a note?'}
-          </AppText>
+  const played = Number(draft.hours) * 60 + Number(draft.minutes);
+  const noNotes = hasTime ? () => save({ notes: nothingNew }) : () => run(async () => onSkip?.());
+
+  if (onSkip && !isWriting) {
+    return (
+      <FormScreen title={gameTitle} onCancel={onCancel}>
+        <Panel main label="Done for now?">
+          {hasTime && <AppText>{`You played ${describePlayTime(played)}.`}</AppText>}
+          {/* The same size and look, because neither is the better answer. */}
+          <Button
+            label="No notes"
+            accessibilityHint={hasTime ? `Saves "${nothingNew}"` : undefined}
+            kind="outline"
+            disabled={saving}
+            onPress={noNotes}
+          />
+          <Button label="Session notes" kind="outline" disabled={saving} onPress={() => setIsWriting(true)} />
+          <Problem text={problem} />
+        </Panel>
+        {goals}
+        {onKeepPlaying && (
+          <Button label="Keep playing" kind="quiet" disabled={saving} onPress={() => run(onKeepPlaying)} />
         )}
+      </FormScreen>
+    );
+  }
+
+  const extras: Record<ExtraQuestion, { add: string; field: ReactNode }> = {
+    place: {
+      add: 'Place',
+      field: (
         <PlaceField
           gameId={gameId}
           label="Where are you?"
@@ -127,30 +159,20 @@ export function SessionForm({
           placeId={null}
           onChange={({ place }) => change({ place })}
         />
-        {text('nextStep', "What's next?", 'Find a way behind the water', 2)}
-        {text('doing', 'What were you doing?', 'Looking for the ferryman', 2)}
-        <Problem text={problem} />
-        <Button
-          label={saving ? 'Saving' : 'Save'}
-          disabled={saving || (isBlankSession(draft) && !isTimeOnly)}
-          onPress={() => save()}
-        />
-        {onSkip && isBlankSession(draft) && (
-          <Button
-            label="No notes"
-            accessibilityHint={hasTime ? `Saves "${nothingNew}"` : undefined}
-            kind="quiet"
-            disabled={saving}
-            onPress={hasTime ? () => save({ notes: nothingNew }) : () => run(onSkip)}
-          />
-        )}
-        <AppText variant="small">Fill in as much or as little as you like.</AppText>
-      </Panel>
-
-      {showMore ? (
-        <Panel label="More about this session">
-          {text('accomplished', 'What did you get done?', 'Beat the second boss', 2)}
-          {text('notes', 'Anything else', 'Whatever you want to remember', 4)}
+      ),
+    },
+    doing: {
+      add: 'Doing',
+      field: text('doing', 'What were you doing?', 'Looking for the ferryman', 2),
+    },
+    accomplished: {
+      add: 'Got done',
+      field: text('accomplished', 'What did you get done?', 'Beat the second boss', 2),
+    },
+    time: {
+      add: 'Day and time',
+      field: (
+        <>
           <View style={styles.group}>
             <AppText variant="small">Played</AppText>
             <Chips accessibilityRole="radiogroup">
@@ -188,9 +210,50 @@ export function SessionForm({
               />
             </View>
           </View>
-        </Panel>
-      ) : (
-        <Button label="Add more" kind="quiet" onPress={() => setShowMore(true)} />
+        </>
+      ),
+    },
+  };
+  const rest = extraQuestions.filter((question) => !asked.includes(question));
+
+  return (
+    <FormScreen title={gameTitle} onCancel={onCancel}>
+      {goals}
+      <Panel main label="Session notes" note={hasTime ? describePlayTime(played) : undefined}>
+        {text('notes', 'What happened?', 'Found a door behind the falls', 3)}
+        {text('nextStep', "What's next?", 'Ask the ferryman about it', 2)}
+        {asked.map((question) => (
+          <Fragment key={question}>{extras[question].field}</Fragment>
+        ))}
+        <Problem text={problem} />
+        <Button
+          label={saving ? 'Saving' : 'Save'}
+          disabled={saving || (isBlankSession(draft) && !isTimeOnly && !onSkip)}
+          // Nothing here has to be filled in.
+          onPress={onSkip && isBlankSession(draft) ? noNotes : () => save()}
+        />
+      </Panel>
+
+      {rest.length > 0 && (
+        <View style={styles.group}>
+          <AppText variant="small" tone="onBackgroundMuted">
+            Add more, if you like
+          </AppText>
+          <View style={styles.more}>
+            {rest.map((question) => (
+              <Button
+                key={question}
+                label={`+ ${extras[question].add}`}
+                accessibilityLabel={`Add ${extras[question].add.toLowerCase()}`}
+                kind="quiet"
+                small
+                onPress={() =>
+                  setAsked(extraQuestions.filter((one) => one === question || asked.includes(one)))
+                }
+              />
+            ))}
+          </View>
+        </View>
       )}
       {session && <HideButton kind="session" record={session} />}
       {onDelete && <Button label="Delete" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />}
@@ -202,4 +265,5 @@ const styles = StyleSheet.create({
   group: { gap: space.xs },
   time: { flexDirection: 'row', gap: space.md },
   half: { flex: 1 },
+  more: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

@@ -132,6 +132,10 @@ it('keeps the last real note in the recap after a session with nothing to say', 
     'You stopped in The Falls.',
     'Next: Go behind the water.',
   ]);
+
+  await add('only-notes', 5, { notes: 'Found a door' });
+  const next = await journal.sessions.list(gameId);
+  expect(narrate('quick', next, []).map((line) => line.text)).toEqual(['What happened: Found a door.']);
   await journal.close();
 });
 

@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { rememberQuestions, toQuestions } from '@/domain/session-questions';
 import { openJournal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
 
@@ -83,6 +84,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   await press('Save goals');
   await back();
   await press(/End the session of Lantern Hollow/);
+  await press('Session notes');
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Talk to Spider Faces' })).at(-1)!);
   expect(await screen.findByText('1 of 3')).toBeTruthy();
   await type("What's next?", 'Ask the ferryman');
@@ -379,7 +381,7 @@ it('ends a session with or without a note, and still remembers the last note', a
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await press(/End the session of Tidewatch/);
-  expect(await screen.findByText('You played 45 min. Leave yourself a note?')).toBeTruthy();
+  expect(await screen.findByText('You played 45 min.')).toBeTruthy();
   await press('Cancel');
   await back();
   expect(await screen.findByText('Paused the session')).toBeTruthy();
@@ -422,10 +424,48 @@ it('asks how long it was when a session ends hours after the timer started', asy
   await press(/End the session of Tidewatch/);
   await type('This session, hours', '1');
   await press('Save');
-  expect(await screen.findByText('You played 1 h. Leave yourself a note?')).toBeTruthy();
+  expect(await screen.findByText('You played 1 h.')).toBeTruthy();
   await act(async () => app.unmount());
 
   const after = await open();
   expect(await after.playTime.running()).toBeNull();
+  await after.close();
+});
+
+it('opens a short page for session notes, and asks again for what was used last time', async () => {
+  const earlier = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+  const journal = await openJournal(openNodeDriver(path()), { ...fakeTools(), now: () => earlier(45) });
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const other = await journal.games.add({ title: 'Glass Orchard' });
+  await journal.playTime.start(id);
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  await press(/End the session of Tidewatch/);
+  expect(await screen.findByRole('button', { name: 'No notes' })).toBeTruthy();
+  expect(screen.queryByLabelText('What happened?')).toBeNull();
+  await press('Keep playing');
+  await back();
+
+  await press(/End the session of Tidewatch/);
+  await press('Session notes');
+  expect(screen.queryByLabelText('Where are you?')).toBeNull();
+  await fireEvent.changeText(await screen.findByLabelText('What happened?'), 'Found a door');
+  await press('Add place');
+  await fireEvent.changeText(await screen.findByLabelText('Where are you?'), 'Pier');
+  await press('Save');
+  await back();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  const [session] = await after.sessions.list(id);
+  expect(session).toMatchObject({ notes: 'Found a door', place: 'Pier', minutes: 45 });
+  const saved = await after.settings.get('sessionQuestions');
+  expect(toQuestions(saved, id)).toEqual(['place']);
+  expect(toQuestions(saved, other.id)).toEqual([]);
+  // Left empty the next time, it goes back under the buttons.
+  expect(toQuestions(rememberQuestions(saved, id, { ...session, place: null }), id)).toEqual([]);
+  expect(toQuestions('not json', id)).toEqual([]);
   await after.close();
 });

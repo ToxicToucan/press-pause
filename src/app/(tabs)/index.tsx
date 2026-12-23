@@ -76,8 +76,9 @@ function LeftOff({ gameId }: { gameId: string }) {
   const hold = useHold();
   const session = latestSession(useSessions(gameId) ?? []);
   if (!session) return null;
-  const { place, doing, nextStep } = session;
-  const lines = [[place, doing].filter(Boolean).join(': '), nextStep && `Next: ${nextStep}`].filter(Boolean);
+  const { place, doing, nextStep, notes } = session;
+  const where = [place, doing].filter(Boolean).join(': ');
+  const lines = [where || notes, nextStep && `Next: ${nextStep}`].filter(Boolean);
   if (lines.length === 0) return null;
   return (
     <Pressable

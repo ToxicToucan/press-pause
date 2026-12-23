@@ -134,8 +134,11 @@ export function narrate(
     ...from('stopped', (text) => sentence(`You stopped in ${spoken(text)}`)),
     ...from('next', (text) => sentence(`Next: ${text}`)),
   ];
+  const happened = from('notes', (text) => sentence(`What happened: ${text}`));
   const lately = from('lately', (text) => sentence(`Last time: ${text}`));
   if (mode === 'quick') {
+    // Without a place, what happened says best where the story is.
+    if (!start.some(({ id }) => id.endsWith('/stopped'))) start.unshift(...happened);
     const goal = nearest ?? (start.length < 2 ? todos[0] : undefined);
     return [...lately, ...start, ...(goal ? [fromEntry(sayTodo)(goal)] : [])];
   }
@@ -159,6 +162,6 @@ export function narrate(
     ...listed('here', tell),
     ...listed('elsewhere', tell),
     ...from('accomplished', (text) => sentence(`You got done: ${text}`)),
-    ...from('notes', (text) => sentence(`You also wrote: ${text}`)),
+    ...happened,
   ];
 }
