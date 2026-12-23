@@ -511,7 +511,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M1-22, M1-23
   - **Build** — Put the visible journal in an Obsidian vault as one folder of linked notes: a page for every game, character, place, discovery and map, with photos, or as a ZIP for a computer. Exporting again brings the folder up to date.
   - **Verify** — Every link leads to a note in the folder. Hidden and deleted parts leave no trace. A note changed in the vault is never overwritten or removed.
-  - **Evidence** — 2026-12-23 · Jest · Every link and picture in the exported sample game leads to a file, hidden words and names are nowhere in it, a second export writes only what changed, and notes changed in the vault stay or are kept next to the new one. tests/obsidian.test.ts, tests/obsidian-screen.test.tsx · Left: opening the folder in Obsidian, and an iPhone. Only the current playthrough goes along.
+  - **Evidence** — 2026-12-23 · Jest · Every link and picture in the exported sample game leads to a file, hidden words and names are nowhere in it, a second export writes only what changed, and notes changed in the vault stay or are kept next to the new one. tests/obsidian.test.ts, tests/obsidian-screen.test.tsx · 2026-12-23 · iPhone Duo simulator · Picked a folder in Files, wrote 22 notes and the photos, and a second export changed nothing and kept a note that was edited in between. The ZIP opens. scripts/tour.py, run 51453836710 · Left: opening the folder in Obsidian, and a real iPhone. Only the current playthrough goes along.
 
 - [?] **M3-76 · Excel export and import**
   - **Needs** — M1-17, M1-22, M1-23
