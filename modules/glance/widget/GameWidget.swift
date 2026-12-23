@@ -128,7 +128,9 @@ struct GameView: View {
     } else {
       VStack(alignment: .leading, spacing: 10) {
         PixelMark(isPaused: true).fill(color(colors.accent)).frame(width: 28, height: 32)
-        Text("Open \(appName) to see your game here.").font(.system(size: 13))
+        // Without a shared folder opening the app changes nothing here, so it is only a way in.
+        Text(SharedFolder.url == nil ? "Open \(appName)" : "Open \(appName) to see your game here.")
+          .font(.system(size: 13))
       }
     }
   }

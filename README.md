@@ -69,6 +69,7 @@ Closed, you get one column, with the menu in the strip beside the camera. Open, 
 
 - **No spoilers.** The recap uses only what you wrote or chose to reveal, and you can hide any part of a note.
 - **Your pictures.** Use a photo as a cover, or one of 52 pixel art scenes.
+- **At a glance.** The session timer in the Dynamic Island, and a Home Screen widget with your current game and what's next.
 - **Excel, both ways.** Export your games and notes to a spreadsheet, or bring in a list you already have.
 - **On your phone.** No account and no tracking. Your notes work offline, with a backup file you can save and restore.
 

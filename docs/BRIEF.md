@@ -519,6 +519,18 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Change a few games in Excel on a PC while the same games change in the app, then import. Only the cells changed in Excel come in. Import a list twice with no duplicate games. Hidden text never reaches the file.
   - **Evidence** — 2026-12-23 · Jest · Files made by the app, LibreOffice and openpyxl read back the same, and a list with other headings and scores out of 10 comes in. The first import adds, fills in what is empty and never deletes; the second finds nothing to add. tests/spreadsheet.test.ts, tests/spreadsheet-screen.test.tsx · Left: Excel itself, and the share sheet and file picker on an iPhone
 
+- [?] **M3-80 · Session timer in the Island**
+  - **Needs** — M1-71, M1-23
+  - **Build** — Show the open session's time in the Dynamic Island and on the Lock Screen while it runs. Press Pause stops it there too, and I'm done takes it away. The Lock Screen leaves out the game's name unless the player turns it on.
+  - **Verify** — Start, leave the app, lock the phone and come back: the time is the same everywhere. Pause and see it stand still. Swipe it away and it stays away until the next start.
+  - **Evidence** — 2026-12-23 · Jest · The app hands over one fixed moment to count from, a standing time while paused and nothing after the session. tests/glance.test.ts, tests/outside.test.tsx · Left: a real iPhone
+
+- [?] **M3-81 · Home Screen widget**
+  - **Needs** — M3-80
+  - **Build** — A small and a medium widget with the current game, its cover, the session's time and what's next, in the player's own words and theme. Tapping it opens the game.
+  - **Verify** — Change what's next, pause, and switch games: the widget follows. Hide what's next: it is gone from the widget. Without a shared folder the widget only opens the app.
+  - **Evidence** — 2026-12-23 · Jest · What's next comes from the last stopping point, else the first open to-do, else where the player stopped. Hidden words are nowhere in it. tests/glance.test.ts · Left: a real iPhone, and whether the owner's signing tool gives the widget a shared folder
+
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
   - **Build** — Add character, personal story and retrospective modes, chapters, section jump, saved resume point and accurate 15-second skip in both directions when supported. Keep timed playback distinct from sentence navigation.
@@ -942,3 +954,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Export to Obsidian | The owner asked for Obsidian and for one folder with the app’s name in the vault. It is an export, not a plugin inside Obsidian. The app remembers what it wrote in a small file in that folder, so it can tell the owner’s changes from its own. | Try it with a real vault. |
 | 2026-12-23 | Excel export and import | The owner asked for it. Added M3-76. ID 75 is for the Obsidian export and 77 for the friend update, made at the same time. Only the Games sheet is read back. The other sheets are for reading. A hidden copy of the Games sheet tells changes made in Excel from changes made in the app since the export. The storage format did not change. | Try a file in Excel on the PC and bring it back on the iPhone. |
 | 2026-12-23 | Boxes that move, and copies on the phone | The owner asked for an X on boxes, a tap and a double tap on the title bar, boxes that wobble and can be dragged instead of a menu, options under a box pulled to the left, no more swiping between the main pages, and messages that can be swiped away. Details became a box like the others. The owner also asked for automatic backups that keep about five. The app makes one a day when something changed and one before the storage format changes, and stores each photo once for all of them. The storage format did not change. | Try the gestures and restore a copy on the iPhone. |
+| 2026-12-23 | Timer in the Island, and a widget | The owner asked for both. Added M3-80 and M3-81. ID 78 is for the Face ID lock and 79 for Report a problem, made at the same time. Pausing means Press Pause in the app: leaving the app keeps the time going. Both live in one widget extension, written in Swift. A sideloading tool may give the shared folder another name or none, so the app reads the name from its own signature. The storage format did not change. | Install it with RyukSign and see whether the widget shows the game. |
