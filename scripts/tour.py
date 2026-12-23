@@ -495,7 +495,12 @@ def listening():
 
 
 def a_whole_session():
-    # The timer check left one open.
+    # The timer check leaves one open, but it may not have run.
+    if not journal("SELECT * FROM sittings WHERE game_id = 'id-1' AND ended_at IS NULL"):
+        link("game/id-1", "Start a session of")
+        tap("Start a session of")
+        expect("New goal")
+        tap("Let's play!")
     link("game/id-1", "End the session of")
     tap("End the session of")
     expect("No notes")
@@ -877,9 +882,15 @@ def page_colors():
     expect("Colors, on this game")
     # Reading the photo starts when a page asks for its colors.
     link("game/id-1", "Banner picture")
-    time.sleep(3)
-    colors = [row["colors"] for row in journal("SELECT colors FROM pictures") if row["colors"]]
-    print("colors:", colors)
+    started = time.time()
+    colors = []
+    while not colors and time.time() - started < 60:
+        time.sleep(1)
+        colors = [row["colors"] for row in journal("SELECT colors FROM pictures") if row["colors"]]
+    print(f"colors after {time.time() - started:.0f} s:", colors)
+    if not colors:
+        print("cover:", game()["cover"], journal("SELECT page_colors FROM library_entries WHERE game_id = 'id-1'"))
+    time.sleep(1)
     shot("21-page-colors")
     assert colors, "the colors of the photo were not read"
 

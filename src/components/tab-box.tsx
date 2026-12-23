@@ -22,6 +22,9 @@ export function useTabLine(edge: Edge) {
   return styles[edge];
 }
 
+/** Light themes always fill the open tab. The page's own color is too close to the other tabs there. */
+const isFilled = ({ dark, openTab }: Theme) => !dark || openTab === 'filled';
+
 type TabBoxProps = Pick<PressableProps, 'onPress' | 'accessibilityLabel'> & {
   icon: TabIcon | ((color: string) => ReactNode);
   label: string;
@@ -34,9 +37,11 @@ type TabBoxProps = Pick<PressableProps, 'onPress' | 'accessibilityLabel'> & {
 /** A tab with its icon over its name: a page of the app or a part of a game. */
 export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxProps) {
   const styles = useStyles(makeStyles);
-  const { colors, dark, bevel } = useTheme();
-  const closed = bevel ? 'onSurfaceRaised' : 'onBackgroundMuted';
-  const tone = selected ? (dark ? 'mainTitle' : 'onAccent') : closed;
+  const theme = useTheme();
+  const { colors, bevel, openTab } = theme;
+  const filled = isFilled(theme);
+  const closed = bevel ? 'onSurfaceRaised' : openTab === 'filled' ? 'onTabBar' : 'onBackgroundMuted';
+  const tone = selected ? (filled ? 'onAccent' : 'mainTitle') : closed;
   return (
     <Pressable
       {...props}
@@ -48,7 +53,7 @@ export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxP
       style={({ pressed }) => [
         styles.tab,
         fixed && styles.fixed,
-        selected && [styles.open, !dark && styles.openInLight, styles[`${edge}Open`]],
+        selected && [styles.open, filled && styles.filled, styles[`${edge}Open`]],
         pressed && styles.pressed,
       ]}>
       {selected && (
@@ -58,7 +63,7 @@ export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxP
       <View>
         {selected && (
           <Svg width={8} height={14} viewBox="0 0 4 7" style={styles.pointer}>
-            <Path fill={dark ? colors.accent : colors.onAccent} d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" />
+            <Path fill={filled ? colors.onAccent : colors.accent} d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" />
           </Svg>
         )}
         {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
@@ -120,7 +125,7 @@ function Label({ text, tone, fixed }: { text: string; tone: keyof Theme['colors'
   );
 }
 
-const makeStyles = ({ colors, bevel }: Theme) =>
+const makeStyles = ({ colors, bevel, openTab }: Theme) =>
   StyleSheet.create({
     top: { borderTopWidth: borderWidth, borderColor: colors.accent },
     bottom: { borderBottomWidth: borderWidth, borderColor: colors.accent },
@@ -136,12 +141,15 @@ const makeStyles = ({ colors, bevel }: Theme) =>
       paddingVertical: space.xs,
       borderWidth,
       borderColor: colors.panelLine,
-      backgroundColor: bevel ? colors.surfaceRaised : colors.background,
+      backgroundColor: bevel
+        ? colors.surfaceRaised
+        : openTab === 'filled'
+          ? colors.tabBar
+          : colors.background,
     },
     fixed: { height: 44, minHeight: 44, paddingHorizontal: 0, paddingVertical: 0 },
     open: { borderColor: colors.accent },
-    // The page's own color is too close to the other tabs in light themes.
-    openInLight: { backgroundColor: colors.accent },
+    filled: { backgroundColor: colors.accent },
     // Down a side it runs off the screen too.
     leftOpen: { borderLeftWidth: 0, borderRightWidth: 0 },
     rightOpen: { borderLeftWidth: 0, borderRightWidth: 0 },

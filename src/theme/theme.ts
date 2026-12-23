@@ -19,6 +19,8 @@ export type Palette = {
   bevel: { light: string; dark: string } | null;
   /** How a window's own buttons look. Left out for a plain outline. Raised edges draw them raised. */
   windowButtons?: 'solid' | 'typed';
+  /** Fills the open tab of a dark theme, among tabs in `tabBar`. Left out for an outline. */
+  openTab?: 'filled';
   colors: {
     background: string;
     /** Inside a window. */
