@@ -13,6 +13,8 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   hideLabel?: boolean;
   large?: boolean;
   lines?: number;
+  /** Exactly this tall. Longer text then scrolls inside the box. */
+  height?: number;
   /** False for a box where talking makes no sense. Numbers and links never have a microphone. */
   mic?: boolean;
   /** Starts listening as soon as the box appears. */
@@ -78,7 +80,7 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
 
 type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { beside?: ReactNode; below?: ReactNode };
 
-function Box({ label, hideLabel, large, lines, beside, below, ...rest }: BoxProps) {
+function Box({ label, hideLabel, large, lines, height, beside, below, ...rest }: BoxProps) {
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
   return (
@@ -97,6 +99,7 @@ function Box({ label, hideLabel, large, lines, beside, below, ...rest }: BoxProp
             styles.input,
             large && styles.large,
             lines ? { minHeight: lines * type.body.lineHeight + space.md, textAlignVertical: 'top' } : null,
+            height !== undefined && { minHeight: 0, height },
             beside && isTall(lines) ? styles.aboveCorner : null,
           ]}
         />
@@ -144,5 +147,5 @@ const makeStyles = (theme: Theme) =>
     // The last line stays clear of the microphone.
     aboveCorner: { paddingBottom: 50 },
     micOn: { backgroundColor: theme.colors.accent },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
   });

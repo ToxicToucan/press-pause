@@ -123,6 +123,8 @@ export function TabRow({ gameId, shown, open, onOpen, onBack }: Props & { onBack
     <ScrollView
       ref={scroller}
       horizontal
+      // Tapping the clock scrolls the page, not this.
+      scrollsToTop={false}
       // Out to the edge of the screen, so a tab that is cut off shows there are more.
       style={[onBack && styles.fill, styles.bleed]}
       showsHorizontalScrollIndicator={false}

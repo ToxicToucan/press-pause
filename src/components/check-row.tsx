@@ -4,7 +4,7 @@ import { buzz } from '@/state/feel';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
-import { Pop } from './feel';
+import { Pop, useEarly } from './feel';
 
 export function CheckBox({ checked }: { checked: boolean }) {
   const styles = useStyles(makeStyles);
@@ -19,14 +19,18 @@ export function CheckBox({ checked }: { checked: boolean }) {
 export function CheckRow({
   label,
   about,
-  checked,
+  isLast,
   onPress,
+  ...saved
 }: {
   label: string;
   about?: string;
   checked: boolean;
+  /** Ticking it finishes the whole list, which feels like more. */
+  isLast?: boolean;
   onPress: () => void;
 }) {
+  const [checked, tick] = useEarly(saved.checked);
   const styles = useStyles(makeStyles);
   return (
     <Pressable
@@ -35,7 +39,8 @@ export function CheckRow({
       accessibilityState={{ checked }}
       aria-checked={checked}
       onPress={() => {
-        if (!checked) buzz('tick');
+        if (!checked) buzz(isLast ? 'done' : 'tick');
+        tick();
         onPress();
       }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>

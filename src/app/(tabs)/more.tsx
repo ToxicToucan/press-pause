@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -42,6 +42,8 @@ const Line = (props: { label: string; value: string }) => (
 );
 
 export default function MoreScreen() {
+  const scroller = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroller);
   const games = useGames();
   const deleted = useTrash();
   const room = usePhotoRoom();
@@ -81,7 +83,7 @@ export default function MoreScreen() {
     void attempt(() => journal.settings.set(setting, on ? 'on' : 'off'));
 
   return (
-    <Screen>
+    <Screen scroller={scroller}>
       <AppText variant="screenTitle">More</AppText>
 
       <Panel label="Look">

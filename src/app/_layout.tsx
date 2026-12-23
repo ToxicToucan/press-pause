@@ -146,6 +146,9 @@ function Navigation() {
             <Stack.Screen name="game/[id]/map" />
             <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/board" />
+            <Stack.Screen name="game/[id]/connections" />
+            <Stack.Screen name="game/[id]/connection" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/achievement-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/person/[person]" />

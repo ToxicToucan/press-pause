@@ -1,4 +1,10 @@
-import { ImpactFeedbackStyle, impactAsync, NotificationFeedbackType, notificationAsync } from 'expo-haptics';
+import {
+  ImpactFeedbackStyle,
+  impactAsync,
+  NotificationFeedbackType,
+  notificationAsync,
+  selectionAsync,
+} from 'expo-haptics';
 import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -8,9 +14,11 @@ const now = { buzzes: true, isStill: false };
 const buzzes = {
   /** Something was held and its options open. */
   hold: () => impactAsync(ImpactFeedbackStyle.Medium),
+  /** A number went up or down, or one choice took the place of another. The lightest there is. */
+  pick: () => selectionAsync(),
   /** Something was ticked, paused or gone on with. */
   tick: () => impactAsync(ImpactFeedbackStyle.Light),
-  /** A session began or ended. */
+  /** A session began or ended, or the last goal was reached. */
   done: () => notificationAsync(NotificationFeedbackType.Success),
 };
 

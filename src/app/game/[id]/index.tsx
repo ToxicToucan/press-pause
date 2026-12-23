@@ -56,6 +56,7 @@ import {
   useSections,
 } from '@/state/journal-provider';
 import { shareFile } from '@/state/backup-files';
+import { isStill } from '@/state/feel';
 import { wholeGame } from '@/domain/photo';
 import { moveBox, movesFor, setShown } from '@/domain/boxes';
 import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/sections';
@@ -221,6 +222,11 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     gameId: id,
     open,
     onOpen: (next: string) => {
+      if (next === open && !full) {
+        // The open tab again, as in other apps: back to the top.
+        scroller.current?.scrollTo({ y: 0, animated: !isStill() });
+        return;
+      }
       at.current[open] = place();
       if (full) {
         remember(at.current[next] ?? 0);
@@ -499,7 +505,12 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             </View>
           </>
         }>
-        {open === 'notes' && <NotesPage gameId={id} />}
+        {open === 'notes' && (
+          <NotesPage
+            gameId={id}
+            onScrollBy={(distance) => scroller.current?.scrollTo({ y: place() + distance, animated: true })}
+          />
+        )}
         {open === 'place' && <PlacesTab gameId={id} />}
         {open === 'person' && <PeopleTab gameId={id} />}
         {open === 'achievement' && <AchievementsTab gameId={id} />}

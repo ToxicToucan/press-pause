@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { buzz } from '@/state/feel';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
@@ -111,7 +112,9 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
                       aria-checked={selected}
                       onPress={() => {
                         close();
-                        if (!selected) onChange(id);
+                        if (selected) return;
+                        buzz('pick');
+                        onChange(id);
                       }}
                       style={({ pressed }) => [
                         styles.option,
@@ -156,7 +159,7 @@ const makeStyles = (theme: Theme) =>
     },
     value: { flexGrow: 1, flexShrink: 1 },
     selected: { backgroundColor: theme.colors.selected },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
     list: {
       position: 'absolute',
       borderWidth,

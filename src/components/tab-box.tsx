@@ -155,7 +155,7 @@ const makeStyles = ({ colors, bevel }: Theme) =>
     pointer: { position: 'absolute', left: -14, top: 3 },
     dashed: { backgroundColor: 'transparent', borderStyle: 'dashed' },
     action: { height: 48, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
     label: { fontSize: 11, lineHeight: 13 },
     longLabel: { fontSize: 10 },
   });

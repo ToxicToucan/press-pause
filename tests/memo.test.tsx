@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { AppState } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import { microphone } from '@/state/microphone';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -47,6 +47,8 @@ const say = (transcript: string, isFinal = true) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // The Undo bar still moving at the end of one test gets in the way of the next.
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   mockOpen.mockImplementation(async () => openNodeDriver(path()));
 });
 

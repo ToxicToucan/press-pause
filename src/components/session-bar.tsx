@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { canDictate } from '@/state/dictation';
+import { buzz } from '@/state/feel';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
@@ -41,6 +42,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
       openTime(gameId);
       return;
     }
+    buzz('tick');
     pause(gameId).then(
       () => offer(`Paused ${title}`, () => resume(gameId), sessionWords.resume),
       () => offer("That didn't save", () => pause(gameId), 'Try again'),

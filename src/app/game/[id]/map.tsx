@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { CanvasBar } from '@/components/canvas-bar';
 import { Chip } from '@/components/chip';
 import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
 import { Problem, useSave } from '@/components/form-screen';
@@ -13,13 +14,12 @@ import { usePinFacts, type ShownPin } from '@/components/map-pin';
 import { MapView } from '@/components/map-view';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
-import { useStripBack } from '@/components/strip-back';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
 import { isFact } from '@/domain/finds';
 import type { GameMap, MapView as Where, Spot } from '@/domain/map';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
 export default function MapScreen() {
@@ -61,10 +61,8 @@ function MapPage({ map, others, startPin }: { map: GameMap; others: GameMap[]; s
   const find = usePinFacts(gameId);
   const offerUndo = useUndo();
   const { problem, run } = useSave();
-  // Beside the clock on iPhone Duo, Back is in the strip and the map needs the room.
   const { inClockStrip } = useLayout();
   const back = () => backTo(() => openPlaces(gameId));
-  useStripBack(back);
   const [view, setView] = useState<Where>();
   const [picked, setPicked] = useState<{ id: string; isLow: boolean } | null>(
     startPin ? { id: startPin, isLow: false } : null,
@@ -123,24 +121,18 @@ function MapPage({ map, others, startPin }: { map: GameMap; others: GameMap[]; s
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Dragging the map sideways must not go back. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
-      <View style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
-        <View style={styles.row}>
-          {inClockStrip ? title : <BackLink onPress={back} />}
-          <View style={styles.buttons}>
-            <Button label="Edit" kind="quiet" small onPress={() => writeMap(gameId, { map: id })} />
-            <Button
-              label="+ Pin"
-              small
-              disabled={Boolean(aim)}
-              onPress={() => {
-                setPicked(null);
-                setAim({ pin: null });
-              }}
-            />
-          </View>
-        </View>
-        {!inClockStrip && title}
-      </View>
+      <CanvasBar title={title} onBack={back}>
+        <Button label="Edit" kind="quiet" small onPress={() => writeMap(gameId, { map: id })} />
+        <Button
+          label="+ Pin"
+          small
+          disabled={Boolean(aim)}
+          onPress={() => {
+            setPicked(null);
+            setAim({ pin: null });
+          }}
+        />
+      </CanvasBar>
       <View style={styles.map}>
         <MapView
           pictureId={map.pictureId}
@@ -271,15 +263,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.background },
-    bar: {
-      paddingHorizontal: space.md,
-      paddingBottom: space.sm,
-      gap: space.sm,
-      borderBottomWidth: borderWidth,
-      borderColor: colors.mainLine,
-    },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    buttons: { flexDirection: 'row', gap: space.sm, marginLeft: 'auto' },
     fill: { flex: 1 },
     map: { flex: 1 },
     card: { position: 'absolute', left: space.md, right: space.md, maxWidth: maxReadingWidth, zIndex: 3 },

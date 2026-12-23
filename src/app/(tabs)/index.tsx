@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -122,8 +122,9 @@ export default function HomeScreen() {
   const [showHidden, setShowHidden] = useState(false);
   const [full, setFull] = useState<HomeBoxId | null>(null);
   const { scroller, remember, handlers } = useKeptPlace(full !== null);
+  useScrollToTop(scroller);
   const games = everyGame && filterGames(everyGame, 'all');
-  if (!games || running === undefined || !open || !boxes || !closed) return <Screen />;
+  if (!games || running === undefined || !open || !boxes || !closed) return <Screen scroller={scroller} />;
 
   if (games.length === 0) {
     return (
@@ -335,7 +336,8 @@ const styles = StyleSheet.create({
   welcome: { flex: 1, justifyContent: 'center', gap: space.lg },
   // Buttons move to the next line when large text leaves no room.
   brand: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  name: { flexGrow: 1, flexShrink: 1 },
+  // With large text iOS squeezes the name to one letter a line instead of moving the buttons down.
+  name: { flexGrow: 1, flexShrink: 1, minWidth: '35%' },
   latest: { flex: 1, flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
   stacked: { flexDirection: 'column' },

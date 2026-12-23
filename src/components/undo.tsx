@@ -16,6 +16,7 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
+import { Arrive } from './feel';
 
 type Undo = () => Promise<unknown>;
 type Offer = { message: string; undo: Undo; label: string };
@@ -79,7 +80,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         ]}>
         {offer && (
           <InsideWindow value={true}>
-            <View style={styles.bar}>
+            <Arrive key={offer.message} from="below" style={styles.bar}>
               <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
                 {offer.message}
               </AppText>
@@ -91,7 +92,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
                   {offer.label}
                 </AppText>
               </Pressable>
-            </View>
+            </Arrive>
           </InsideWindow>
         )}
         {below}

@@ -644,6 +644,63 @@ export const migrations: readonly string[] = [
   ALTER TABLE library_entries ADD COLUMN part_stars TEXT;
   ALTER TABLE playthroughs ADD COLUMN part_stars TEXT;
   `,
+
+  `
+  -- What two characters or groups are to each other. Where their cards are is kept apart from it.
+  CREATE TABLE connections (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    from_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    to_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    kind TEXT NOT NULL,
+    label TEXT,
+    points INTEGER NOT NULL DEFAULT 0 CHECK (points IN (0, 1)),
+    certainty TEXT NOT NULL,
+    is_over INTEGER NOT NULL DEFAULT 0 CHECK (is_over IN (0, 1)),
+    color TEXT,
+    notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    CHECK (from_id <> to_id),
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX connections_by_playthrough ON connections (playthrough_id);
+  CREATE INDEX connections_by_from ON connections (from_id);
+  CREATE INDEX connections_by_to ON connections (to_id);
+  CREATE TABLE connection_entries (
+    connection_id TEXT NOT NULL REFERENCES connections (id) ON DELETE RESTRICT,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    PRIMARY KEY (connection_id, entry_id)
+  ) STRICT;
+  CREATE INDEX connection_entries_by_entry ON connection_entries (entry_id);
+  -- What was in the middle of the screen. No zoom means it was never moved.
+  CREATE TABLE boards (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    x REAL NOT NULL DEFAULT 0,
+    y REAL NOT NULL DEFAULT 0,
+    zoom REAL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX boards_by_playthrough ON boards (playthrough_id);
+  CREATE TABLE board_cards (
+    board_id TEXT NOT NULL REFERENCES boards (id) ON DELETE RESTRICT,
+    person_id TEXT NOT NULL REFERENCES people (id) ON DELETE RESTRICT,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    PRIMARY KEY (board_id, person_id)
+  ) STRICT;
+  CREATE INDEX board_cards_by_person ON board_cards (person_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

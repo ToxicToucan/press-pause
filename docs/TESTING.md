@@ -99,7 +99,21 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
-## In the build after that
+### Changes after build 55
+
+Save a full backup first. The relationship board has its own list below, under M3-35.
+
+1. Open a game's Notes and write until the page is longer than the screen. The line you are writing stays above the keyboard, with the phone folded and unfolded.
+2. Open a game, go back and open it again. The page is filled in at once, with no blank moment.
+3. Tick a to-do. The tick shows at once, and the line stays a moment before it moves away.
+4. Open a menu and pick something that opens a page, such as More under Details, then Change picture. The page opens.
+5. Tap the tab you are already on, then the clock. Both go back to the top of the page.
+6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz off in More: there are none.
+7. Make a voice memo, tap Save and say another, and talk again. Both are kept.
+
+### Build 55, changes after build 40
+
+Save a full backup first.
 
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In More, open Game page and pick Notes under Opens on. Games now start on that page.
@@ -107,7 +121,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
-7. Do 4 again with a downloaded voice. Note whether there are gaps between lines, or whether it stops after a while.
+7. Downloaded voices are off in this build. When they are back, do 4 again with one. Note whether there are gaps between lines, or whether it stops after a while.
 8. In More, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
 9. In More, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
 10. On Your numbers, tap Make a picture of the year. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
@@ -294,6 +308,18 @@ Save a full backup first.
 10. Hide the name of a discovery that has a pin. The map shows only the harmless name.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
+
+### M3-35, the relationship board
+
+1. Open a game with at least three characters, go to Characters and tap Connect them on a board, then Everyone.
+2. Drag a card. It follows the finger and stays there. Drag the empty space to look around, and pinch to zoom. All shows every card.
+3. Drag from the small square under a card to another card. Pick what they are to each other and save. Then make a second one by tapping the square and then a card.
+4. Make one that is only a theory, and one that isn't true anymore. They look different from what you know.
+5. Tap Undo and Redo a few times. Close the app from the app switcher and open the board again. It looks the same.
+6. Open a character. Connections lists the same strings, and changing one there changes the board.
+7. Hide a character's name, or a whole connection. The board, the list and Search say nothing about it.
+8. Fold and unfold with a card's window open.
+9. With VoiceOver on, connect two characters and move a card with the buttons.
 
 ### M2-30, custom achievements
 

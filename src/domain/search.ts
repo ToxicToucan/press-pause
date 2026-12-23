@@ -6,6 +6,7 @@ export type RecordKind =
   | 'person'
   | 'place'
   | 'map'
+  | 'connection'
   | 'achievement'
   | 'review'
   | 'session'

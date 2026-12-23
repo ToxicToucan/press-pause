@@ -39,21 +39,33 @@ export function Held({ onHold, style, children }: HeldProps) {
   return <Animated.View style={[style, held.style]}>{children(held.hold ?? onHold)}</Animated.View>;
 }
 
-/** Pops when `value` changes, never when it first shows. */
-export function Pop({ value, children }: PropsWithChildren<{ value: string | boolean }>) {
+/** Time for a page on top to get out of the way. */
+const pageCloses = 450;
+
+/**
+ * Pops when `value` changes, never when it first shows. A change from `behind` waits a moment,
+ * because it happens under a page that is still closing.
+ */
+export function Pop({
+  value,
+  behind,
+  children,
+}: PropsWithChildren<{ value: string | boolean; behind?: string }>) {
   const size = useMovement(1);
   const before = useRef(value);
   useEffect(() => {
     if (before.current === value) return;
+    const wait = before.current === behind ? pageCloses : 0;
     before.current = value;
     if (isStill()) return;
     const pop = Animated.sequence([
+      Animated.delay(wait),
       Animated.timing(size, { toValue: 1.3, duration: 70, useNativeDriver: true }),
       Animated.timing(size, { toValue: 0.92, duration: 70, useNativeDriver: true }),
       Animated.timing(size, { toValue: 1, duration: 70, useNativeDriver: true }),
     ]);
     pop.start();
-  }, [value, size]);
+  }, [value, behind, size]);
   return <Animated.View style={{ transform: [{ scale: size }] }}>{children}</Animated.View>;
 }
 
@@ -79,6 +91,74 @@ export function Snap({ open, children }: { open: boolean; children: ReactNode })
       <View onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>{children}</View>
     </View>
   );
+}
+
+/** Something that shows up over the page: it takes its place in three jumps. */
+export function Arrive({
+  from,
+  style,
+  children,
+}: {
+  from: 'small' | 'below';
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const [start] = useState(() => (isStill() ? 1 : 0));
+  const there = useMovement(start);
+  useEffect(() => {
+    if (start === 1) return;
+    const jumps = Animated.sequence(
+      [0.4, 0.75, 1].map((toValue) =>
+        Animated.timing(there, { toValue, duration: 0, delay: stepMs, useNativeDriver: true }),
+      ),
+    );
+    jumps.start();
+    return () => jumps.stop();
+  }, [start, there]);
+  const move =
+    from === 'small'
+      ? { scale: there.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }
+      : { translateY: there.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) };
+  return <Animated.View style={[style, { transform: [move] }]}>{children}</Animated.View>;
+}
+
+/** Longer than any save takes. */
+const saveTakes = 1000;
+
+/**
+ * Shows a tick as soon as it is tapped, while the save is still going. The saved value takes over
+ * when it comes, or when the save failed and it never does.
+ */
+export function useEarly(saved: boolean): [boolean, () => void] {
+  const [early, setEarly] = useState<{ saved: boolean } | null>(null);
+  useEffect(() => {
+    if (!early) return;
+    const timer = setTimeout(() => setEarly(null), saveTakes);
+    return () => clearTimeout(timer);
+  }, [early]);
+  return [early && early.saved === saved ? !saved : saved, () => setEarly({ saved })];
+}
+
+/** Long enough to see what was ticked. */
+const staysMs = 450;
+
+/** Ids of what was finished just now. A list keeps them where they were for a moment. */
+export function useLingering(items: { id: string; doneAt: string | null }[]): string[] {
+  const [before, setBefore] = useState(items);
+  const [staying, setStaying] = useState<string[]>([]);
+  if (before !== items) {
+    setBefore(items);
+    const finished = items.filter(
+      ({ id, doneAt }) => doneAt && before.some((old) => old.id === id && !old.doneAt),
+    );
+    if (finished.length > 0 && !isStill()) setStaying(finished.map(({ id }) => id));
+  }
+  useEffect(() => {
+    if (staying.length === 0) return;
+    const timer = setTimeout(() => setStaying([]), staysMs);
+    return () => clearTimeout(timer);
+  }, [staying]);
+  return staying;
 }
 
 /** A window that has just filled the page gets there in the same three jumps. */

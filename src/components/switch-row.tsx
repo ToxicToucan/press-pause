@@ -5,6 +5,7 @@ import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { CheckBox } from './check-row';
+import { useEarly } from './feel';
 
 type Props = {
   label: string;
@@ -15,7 +16,9 @@ type Props = {
 };
 
 /** A setting that is on or off. */
-export function SwitchRow({ label, hint, on, onChange }: Props) {
+export function SwitchRow({ label, hint, on: saved, onChange }: Props) {
+  const [early, flip] = useEarly(saved ?? false);
+  const on = saved === undefined ? undefined : early;
   return (
     <Pressable
       accessibilityRole="switch"
@@ -25,6 +28,7 @@ export function SwitchRow({ label, hint, on, onChange }: Props) {
       aria-checked={on}
       onPress={() => {
         buzz('tick');
+        flip();
         onChange(!on);
       }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '@/theme';
 
 import { Button } from './button';
+import { Arrive } from './feel';
 import { Panel } from './panel';
 
 export type MenuItem = { label: string; onPress: () => void };
@@ -23,7 +24,8 @@ export function Menu({ title, children, items = [], onClose }: Props) {
   return (
     <Modal
       transparent
-      animationType="fade"
+      // It opens and closes at once, so what was picked never waits for it.
+      animationType="none"
       onRequestClose={onClose}
       supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']}>
       <Pressable accessible={false} onPress={onClose} style={styles.shade} />
@@ -41,27 +43,29 @@ export function Menu({ title, children, items = [], onClose }: Props) {
         <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.menu}>
           {/* Scrolls when large text makes it taller than the screen. */}
           <ScrollView bounces={false} style={styles.scroll}>
-            <Panel main label={title}>
-              {children}
-              {items.length > 0 && (
-                <View style={styles.items}>
-                  {items.map(({ label, onPress }) => (
-                    <View key={label} style={styles.item}>
-                      <Button
-                        label={label}
-                        kind="quiet"
-                        small
-                        onPress={() => {
-                          onClose();
-                          onPress();
-                        }}
-                      />
-                    </View>
-                  ))}
-                </View>
-              )}
-              <Button label="Cancel" kind="quiet" onPress={onClose} />
-            </Panel>
+            <Arrive from="small">
+              <Panel main label={title}>
+                {children}
+                {items.length > 0 && (
+                  <View style={styles.items}>
+                    {items.map(({ label, onPress }) => (
+                      <View key={label} style={styles.item}>
+                        <Button
+                          label={label}
+                          kind="quiet"
+                          small
+                          onPress={() => {
+                            onClose();
+                            onPress();
+                          }}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                )}
+                <Button label="Cancel" kind="quiet" onPress={onClose} />
+              </Panel>
+            </Arrive>
           </ScrollView>
         </View>
       </View>

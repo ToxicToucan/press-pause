@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 
+import { buzz } from '@/state/feel';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
@@ -24,7 +25,10 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       accessibilityState={{ checked: selected }}
       aria-checked={selected}
       accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
+      onPress={() => {
+        buzz('pick');
+        onPress();
+      }}
       onLongPress={hold}
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
@@ -53,5 +57,5 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.surfaceRaised,
     },
     selected: { backgroundColor: colors.selected },
-    pressed: { opacity: 0.6 },
+    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
   });

@@ -1,16 +1,17 @@
 import { useState } from 'react';
 
 import { AppText } from './app-text';
+import { BoardBox } from './connections';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
 import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { Thumbnail } from './photo-list';
-import { openPerson, writePerson } from './world-links';
+import { openBoard, openPerson, writePerson } from './world-links';
 import { namesOf, searchPeople } from '@/domain/person';
 import { placePath } from '@/domain/place';
-import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { useBoard, useEntries, usePeople, usePlaces } from '@/state/journal-provider';
 
 const filters = { all: 'All', person: 'People', group: 'Groups' } as const;
 type Filter = keyof typeof filters;
@@ -20,9 +21,10 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   const people = usePeople(id);
   const places = usePlaces(id);
   const entries = useEntries(id);
+  const board = useBoard(id);
   const [typed, setTyped] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  if (!people || !places || !entries) return null;
+  if (!people || !places || !entries || !board) return null;
 
   const shown = searchPeople(people, typed).filter(({ kind }) => filter === 'all' || kind === filter);
   const goalsFor = (personId: string) => {
@@ -33,6 +35,7 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   };
   return (
     <>
+      <BoardBox gameId={id} />
       {people.length > 0 && (
         <>
           <Field
@@ -56,6 +59,9 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
       )}
       <Panel main label="Characters" note={people.length > 0 ? String(shown.length) : undefined}>
         <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
+        {people.length > 1 && board.cards.length === 0 && (
+          <Button label="Connect them on a board" kind="quiet" onPress={() => openBoard(id)} />
+        )}
         {people.length === 0 && (
           <AppText tone="textMuted">
             Add anyone worth remembering. A nickname like Spider Faces is fine until you learn their name.

@@ -15,7 +15,7 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { writeStop } from '@/components/session-list';
-import { openMap, openPerson, openPlace, writeThought } from '@/components/world-links';
+import { openMap, openPerson, openPlace, writeConnection, writeThought } from '@/components/world-links';
 import { search, type RecordKind, type SearchHit } from '@/domain/search';
 import { useGames, useSearchRecords } from '@/state/journal-provider';
 
@@ -25,6 +25,7 @@ const sections: [RecordKind, string][] = [
   ['person', 'Characters'],
   ['place', 'Places'],
   ['map', 'Maps'],
+  ['connection', 'Connections'],
   ['achievement', 'Achievements'],
   ['review', 'Thoughts'],
   ['session', 'Stopping points'],
@@ -44,6 +45,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'person') openPerson(gameId, id);
   else if (kind === 'place') openPlace(gameId, id);
   else if (kind === 'map') openMap(gameId, id);
+  else if (kind === 'connection') writeConnection(gameId, { connection: id });
   else if (kind === 'achievement') writeAchievement(gameId, id);
   else if (kind === 'review') writeThought(gameId, id);
   else if (kind === 'session') writeStop(gameId, id);
