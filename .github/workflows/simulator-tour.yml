@@ -36,7 +36,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: simulator-app
-          key: simulator-app-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json') }}
+          key: simulator-app-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', 'patches/**', 'plugins/**', 'pods/**') }}
       - name: Build for the simulator
         if: steps.built.outputs.cache-hit != 'true'
         env:

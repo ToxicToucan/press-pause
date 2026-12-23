@@ -1,0 +1,84 @@
+diff --git a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+index 8155f92..b846d94 100644
+--- a/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
++++ b/node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+@@ -1,49 +1,38 @@
+ // Copyright (c) Microsoft Corporation. All rights reserved.
+ // Licensed under the MIT License.
+ 
++// Changed for Press Pause. React Native 0.88 no longer has RCTCxxBridge, so React Native
++// hands over the runtime itself. See https://github.com/microsoft/onnxruntime/issues/34593
++
+ #import "OnnxruntimeModule.h"
+ #include "JsiMain.h"
+ 
+ #import <Foundation/Foundation.h>
+-#import <React/RCTBridge+Private.h>
+-#import <React/RCTUtils.h>
++#import <React/RCTLog.h>
+ #import <ReactCommon/RCTTurboModule.h>
++#import <ReactCommon/RCTTurboModuleWithJSIBindings.h>
+ #import <jsi/jsi.h>
+ 
+-@implementation OnnxruntimeModule
++@interface OnnxruntimeModule () <RCTTurboModule, RCTTurboModuleWithJSIBindings>
++@end
+ 
+-@synthesize bridge = _bridge;
++@implementation OnnxruntimeModule
+ 
+ static std::shared_ptr<onnxruntimejsi::Env> env;
+ 
+ RCT_EXPORT_MODULE(Onnxruntime)
+ 
+-- (void)setBridge:(RCTBridge*)bridge {
+-  _bridge = bridge;
++- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
++    (const facebook::react::ObjCTurboModule::InitParams &)params {
++  return std::make_shared<facebook::react::ObjCTurboModule>(params);
+ }
+ 
+-/**
+- * React native binding API to install onnxruntime JSI API
+- */
+-RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
+-  @try {
+-    RCTCxxBridge* cxxBridge = (RCTCxxBridge*)_bridge;
+-    if (cxxBridge == nil) {
+-      return @false;
+-    }
+-
+-    auto jsiRuntime = (facebook::jsi::Runtime*)cxxBridge.runtime;
+-    if (jsiRuntime == nil) {
+-      return @false;
+-    }
+-    auto& runtime = *jsiRuntime;
+-    auto jsiInvoker = _bridge.jsCallInvoker;
+-
+-    env = onnxruntimejsi::install(runtime, jsiInvoker);
+-
+-    return @true;
+-  } @catch (...) {
+-    return @false;
++- (void)installJSIBindingsWithRuntime:(facebook::jsi::Runtime &)runtime
++                          callInvoker:(const std::shared_ptr<facebook::react::CallInvoker> &)callInvoker {
++  try {
++    env = onnxruntimejsi::install(runtime, callInvoker);
++  } catch (const std::exception &error) {
++    RCTLogError(@"ONNX Runtime could not start: %s", error.what());
+   }
+ }
+ 
+diff --git a/node_modules/onnxruntime-react-native/lib/binding.ts b/node_modules/onnxruntime-react-native/lib/binding.ts
+index f5963a0..4354fda 100644
+--- a/node_modules/onnxruntime-react-native/lib/binding.ts
++++ b/node_modules/onnxruntime-react-native/lib/binding.ts
+@@ -11,7 +11,7 @@ declare global {
+ }
+ 
+ if (typeof globalThis.OrtApi === 'undefined') {
+-  Module.install();
++  Module?.install?.();
+ }
+ 
+ export const OrtApi =

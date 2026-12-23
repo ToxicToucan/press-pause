@@ -5,6 +5,9 @@ import { AppState } from 'react-native';
 import type { Statement } from '@/domain/narration';
 import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice } from '@/domain/voice';
 
+import { listenControls, lockScreenTitle, type ListenCommand } from './lock-screen';
+import { downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
+
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
 /** Voices live on the phone, so nothing is sent anywhere. */
@@ -40,20 +43,38 @@ export function usePhoneVoices(): PhoneVoice[] | undefined {
   return voices;
 }
 
-type Say = (text: string, events?: Pick<Speech.SpeechOptions, 'onDone' | 'onError'>) => void;
+type Events = { onStart?: () => void; onDone?: () => void; onError?: () => void };
+/** The next text lets a downloaded voice get ready for it. */
+type Say = (text: string, events?: Events, next?: string) => void;
 
 /** A way to say things as the player likes it. Null when the phone has no voice. */
 async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | null> {
   const voices = await phoneVoices();
-  if (voices.length === 0) return null;
+  const { rate } = voiceSpeeds[speed];
+  const downloaded = downloadedSpeaker(voiceId, rate);
+  if (voices.length === 0 && !downloaded) return null;
   // One that was removed from the phone would fail, so the phone picks another.
   const voice = voices.find(({ id }) => id === voiceId);
-  const options = {
-    language: voice?.language ?? usualLanguage,
-    voice: voice?.id,
-    rate: voiceSpeeds[speed].rate,
+  const options = { language: voice?.language ?? usualLanguage, voice: voice?.id, rate };
+  return (text, events, next) => {
+    const words = toSpeech(text, sayAs);
+    // The phone's voice steps in for other alphabets, and when the downloaded one fails.
+    const usePhone = () =>
+      voices.length > 0 ? Speech.speak(words, { ...options, ...events }) : events?.onError?.();
+    if (!downloaded?.canSay(words)) return usePhone();
+    downloaded.say(words, { ...events, onError: usePhone }, next && toSpeech(next, sayAs));
   };
-  return (text, events) => Speech.speak(toSpeech(text, sayAs), { ...options, ...events });
+}
+
+async function hush() {
+  stopDownloadedVoice();
+  await Speech.stop();
+}
+
+/** Quiet, and off the lock screen. */
+async function end() {
+  await hush();
+  await listenControls?.stopped().catch(() => undefined);
 }
 
 /** The newest one wins, however fast voices are tapped. */
@@ -61,13 +82,14 @@ let latest = 0;
 
 export async function sayOnce(text: string, choice: VoiceChoice): Promise<void> {
   const mine = ++latest;
-  await Speech.stop();
+  await hush();
   const say = await speaker(choice);
   if (mine === latest) say?.(text);
 }
 
 export function stopTalking() {
   latest += 1;
+  putVoiceAway();
   void Speech.stop();
 }
 
@@ -78,15 +100,18 @@ export function stopTalking() {
 export function useNarrator(statements: Statement[], choice: VoiceChoice | undefined) {
   const [state, setState] = useState<NarratorState>('idle');
   const [index, setIndex] = useState(0);
+  const [isPreparing, setPreparing] = useState(false);
+  /** The same as the state, for the lock screen, which can ask while the page isn't drawn. */
+  const now = useRef({ index: 0, isPlaying: false });
   // Each start gets a number, so a late answer from an old one is ignored.
   const run = useRef(0);
   const words = statements.map(({ id, text }) => `${id} ${text}`).join('\n');
 
   const stop = useCallback(() => {
     run.current += 1;
-    setState((now) => (now === 'unavailable' ? now : 'idle'));
+    setState((before) => (before === 'unavailable' ? before : 'idle'));
     setIndex(0);
-    void Speech.stop();
+    void end();
   }, []);
 
   const [spoken, setSpoken] = useState(words);
@@ -98,34 +123,53 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   useEffect(
     () => () => {
       run.current += 1;
-      void Speech.stop();
+      void end();
     },
     [words],
   );
+  useEffect(() => putVoiceAway, []);
 
   const speak = async (from: number) => {
     if (!choice) return;
     const mine = ++run.current;
     const isCurrent = () => run.current === mine;
     setState('playing');
+    setPreparing(true);
     setIndex(from);
-    const fail = () => {
-      if (isCurrent()) setState('unavailable');
+    now.current = { index: from, isPlaying: true };
+    const finish = (next: 'finished' | 'unavailable') => {
+      if (!isCurrent()) return;
+      now.current.isPlaying = false;
+      setState(next);
+      void end();
     };
+    const fail = () => finish('unavailable');
     const say = (at: number, speech: Say) => {
       if (!isCurrent()) return;
       if (at >= statements.length) {
-        setState('finished');
+        finish('finished');
         setIndex(0);
         return;
       }
       setIndex(at);
-      speech(statements[at].text, { onDone: () => say(at + 1, speech), onError: fail });
+      now.current.index = at;
+      speech(
+        statements[at].text,
+        {
+          onStart: () => isCurrent() && setPreparing(false),
+          onDone: () => say(at + 1, speech),
+          onError: fail,
+        },
+        statements[at + 1]?.text,
+      );
     };
     try {
-      await Speech.stop();
+      await hush();
       const speech = await speaker(choice);
       if (!speech) return fail();
+      if (!isCurrent()) return;
+      // Without the lock screen it still reads, as long as the app is open.
+      await listenControls?.playing(lockScreenTitle).catch(() => undefined);
       say(from, speech);
     } catch {
       fail();
@@ -133,25 +177,58 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   };
 
   const pause = useCallback(() => {
-    setState((now) => (now === 'playing' ? 'paused' : now));
-    void Speech.pause();
+    setState((before) => (before === 'playing' ? 'paused' : before));
+    now.current.isPlaying = false;
+    // Going on starts the sentence again, so there is nothing to keep. iOS would go on by itself after a call
+    // if the sentence were only paused.
+    run.current += 1;
+    void hush();
+    void listenControls?.paused(lockScreenTitle).catch(() => undefined);
   }, []);
 
-  // iOS cuts the voice off when the app goes to the background, so the page says paused.
+  /** By this many lines, from the one it is on. */
+  const skip = (by: number) => {
+    const to = Math.max(0, now.current.index + by);
+    if (to < statements.length) void speak(to);
+  };
+
+  const obey = (command: ListenCommand) => {
+    if (command === 'next') skip(1);
+    else if (command === 'previous') skip(-1);
+    else if (command === 'pause' || (command === 'toggle' && now.current.isPlaying)) pause();
+    else if (!now.current.isPlaying) void speak(now.current.index);
+  };
+  const latestObey = useRef(obey);
   useEffect(() => {
+    latestObey.current = obey;
+  });
+  useEffect(() => {
+    const listener = listenControls?.addListener('onCommand', ({ command }) => latestObey.current(command));
+    return () => listener?.remove();
+  }, []);
+
+  // Without the lock screen, iOS cuts the voice off when the app goes to the background, so the page says paused.
+  useEffect(() => {
+    if (listenControls) return;
     const listener = AppState.addEventListener('change', (next) => {
-      if (next === 'background') pause();
+      if (next !== 'background') return;
+      pause();
+      putVoiceAway();
     });
     return () => listener.remove();
   }, [pause]);
 
   return {
     state,
+    /** True while a voice gets ready to talk, which can take a moment the first time. */
+    isPreparing: state === 'playing' && isPreparing,
     index,
     play: () => void speak(0),
     pause,
     /** From the start of the sentence it stopped in, which is easier to follow than half of it. */
     resume: () => void speak(index),
+    next: index + 1 < statements.length ? () => skip(1) : undefined,
+    previous: () => skip(-1),
     stop,
   };
 }

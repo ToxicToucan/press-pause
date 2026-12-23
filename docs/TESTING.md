@@ -104,6 +104,10 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In More, open Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
+4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
+5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
+6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
+7. Do 4 again with a downloaded voice. Note whether there are gaps between lines, or whether it stops after a while.
 
 ### Build 30, changes after build 27
 
@@ -237,3 +241,17 @@ Needs our own build. Expo Go has no microphone buttons.
 9. Make a second shortcut for one kind, such as Mystery. With a session on, it listens straight away.
 10. Play music or the game's sound on the phone, make a memo, and check that the sound comes back.
 11. After a memo, tap Listen. The voice is as loud as before.
+
+### M2-63, better voices for Listen
+
+Our own build only. Expo Go keeps the phone's voice.
+
+1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Kitten Micro. It downloads 41 MB, then starts reading by itself.
+2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
+3. Tap Voice, speed and names. Under Kitten Micro, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
+4. Download Kokoro on the same page, 114 MB. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
+5. Try both speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
+6. Turn Airplane Mode on and listen again. It still works.
+7. Listen to a long recap. Note if the phone gets hot or the app closes.
+8. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
+9. After listening, use the microphone in a text box. It still types what you say.
