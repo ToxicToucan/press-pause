@@ -10,6 +10,8 @@ import { CroppedPhoto } from './cropped-photo';
 type Props = PropsWithChildren<{
   photo: ShownPhoto;
   aspectRatio: number;
+  /** The whole photo shows, so there is nothing to move. */
+  whole?: boolean;
   onChange: (crop: Crop) => void;
   /** For VoiceOver, which can't drag or pinch. In points of the box, or times larger. */
   onMove: (by: Partial<{ x: number; y: number; scale: number }>) => void;
@@ -81,16 +83,18 @@ export function useCropMoves(
 }
 
 /** A photo to drag and zoom, in the shape it will have. */
-export function CropBox({ photo, aspectRatio, onChange, onMove, children }: Props) {
+export function CropBox({ photo, aspectRatio, whole = false, onChange, onMove, children }: Props) {
   const styles = useStyles(makeStyles);
   const [box, setBox] = useState<Size>({ width: 1, height: 1 });
   const moving = useCropMoves(photo, box, onChange, onMove);
   return (
     <View
-      {...moving}
+      {...(whole
+        ? { accessible: true, accessibilityRole: 'image', accessibilityLabel: 'The whole photo' }
+        : moving)}
       onLayout={(event) => setBox(event.nativeEvent.layout)}
       style={[styles.box, { aspectRatio }]}>
-      <CroppedPhoto photo={photo} />
+      <CroppedPhoto photo={photo} canFit={whole} />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {children}
       </View>
