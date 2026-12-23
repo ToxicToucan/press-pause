@@ -1,6 +1,6 @@
 """Builds the small files in assets/voices that the downloadable voices need.
 
-words.txt      CMU Pronouncing Dictionary, public domain, first way to say each word.
+words.txt      CMU Pronouncing Dictionary, BSD style license, first way to say each word.
 letters.bin    g2p_en's network for words that aren't in it, Apache-2.0, stored in 8 bits.
 <voice>.bin    the sound of each speaker, from the voices' own files, stored in 16 bits.
 

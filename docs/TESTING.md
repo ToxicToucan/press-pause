@@ -231,3 +231,17 @@ Needs our own build. Expo Go has no microphone buttons.
 9. Make a second shortcut for one kind, such as Mystery. With a session on, it listens straight away.
 10. Play music or the game's sound on the phone, make a memo, and check that the sound comes back.
 11. After a memo, tap Listen. The voice is as loud as before.
+
+### M2-63, better voices for Listen
+
+Our own build only. Expo Go keeps the phone's voice.
+
+1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Kitten Micro. It downloads 41 MB, then starts reading by itself.
+2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
+3. Tap Voice, speed and names. Under Kitten Micro is a line such as "On this phone, it took 2.0 seconds to get 5.0 seconds of speech ready." Take a screenshot. If the first number is bigger, it can't keep up.
+4. Download Kokoro on the same page, 114 MB. Listen to a recap with it and take the same screenshot.
+5. Try both speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
+6. Turn Airplane Mode on and listen again. It still works.
+7. Listen to a long recap. Note if the phone gets hot or the app closes.
+8. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
+9. After listening, use the microphone in a text box. It still types what you say.
