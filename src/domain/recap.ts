@@ -1,6 +1,6 @@
 import { describeCount, nextReminder } from './counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
-import { pathSeparator, sameName } from './place';
+import { pathSeparator, placePath, sameName, type Place } from './place';
 import type { Session } from './session';
 
 /**
@@ -60,7 +60,7 @@ function howFar({ counter, steps, reminders }: Entry): string | undefined {
   return checklist ? describeChecklist(checklist) : undefined;
 }
 
-export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
+export function buildRecap(sessions: Session[], entries: Entry[], places: Place[] = []): Recap {
   const session = latestSession(sessions);
   const { todos, discoveries, notes } = sortEntries(entries);
   const sections: RecapSection[] = [];
@@ -104,7 +104,11 @@ export function buildRecap(sessions: Session[], entries: Entry[]): Recap {
   fromSession('next', 'Next', session?.nextStep ?? null);
   fromSession('doing', 'You were doing', session?.doing ?? null);
   add('todos', 'Still to do', fromEntries(todos));
-  const here = discoveries.filter(({ place }) => isThere(place, session?.place ?? null));
+  const stoppedAt = session?.place ?? null;
+  const here = discoveries.filter(
+    ({ place, otherPlaceIds }) =>
+      isThere(place, stoppedAt) || otherPlaceIds.some((id) => isThere(placePath(id, places), stoppedAt)),
+  );
   add('here', 'Unresolved here', fromEntries(here));
   add(
     'elsewhere',

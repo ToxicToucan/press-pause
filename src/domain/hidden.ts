@@ -19,6 +19,7 @@ export const hideableParts = {
     target: 'What it counts, and the total',
     place: 'Place',
     people: 'Who it’s about',
+    links: 'The discoveries it’s linked to',
   },
   person: {
     name: 'Names',
@@ -110,8 +111,9 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
       reminders: entry.reminders.map((reminder) => ({ ...reminder, text: null })),
     }),
     ...(hides('target') && { counter: { ...entry.counter, target: null, unit: null } }),
-    ...(hides('place') && { place: null, placeId: null }),
+    ...(hides('place') && { place: null, placeId: null, otherPlaceIds: [] }),
     ...(hides('people') && { personIds: [] }),
+    ...(hides('links') && { sourceId: null, discoveryIds: [] }),
   }),
   person: (person, hides, label) => ({
     ...person,

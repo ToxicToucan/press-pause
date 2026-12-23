@@ -70,4 +70,4 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## Next step
 
-Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then the rest of M1-13 and M1-18, and the private beta gate (M1-25).
+Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then the rest of M1-18, and the private beta gate (M1-25).

@@ -56,6 +56,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     at: place.updatedAt,
   }));
 
+  const elsewhere = await sql.all<{ entry_id: string; place_id: string }>('SELECT * FROM entry_places');
   const add = async (kind: SearchRecord['kind'], query: string) => {
     for (const row of await sql.all<Texts>(query)) {
       const id = row.id!;
@@ -75,7 +76,13 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
           (kind === 'link' && row.url && !hider.hides('link', id, 'label') ? siteOf(row.url) : null) ??
           nameWhenHidden((what ?? kind) as Parameters<typeof nameWhenHidden>[0], label ?? null),
         at: at!,
-        texts: [...words, placePath(placeId ?? null, places)],
+        texts: [
+          ...words,
+          placePath(placeId ?? null, places),
+          ...(kind === 'entry' && !hider.hides('entry', id, 'place')
+            ? elsewhere.filter((link) => link.entry_id === id).map((link) => placePath(link.place_id, places))
+            : []),
+        ],
       });
     }
   };

@@ -136,6 +136,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('UPDATE reminders SET todo_id = NULL WHERE todo_id = ?');
       await run('UPDATE entries SET source_id = NULL WHERE source_id = ?');
       await run('DELETE FROM entry_people WHERE entry_id = ?');
+      await run('DELETE FROM entry_places WHERE entry_id = ?');
+      await run('DELETE FROM entry_discoveries WHERE ? IN (entry_id, discovery_id)');
       // The inbox keeps the same words it was made from.
       await run('DELETE FROM thoughts WHERE entry_id = ?');
     }
@@ -150,6 +152,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         id,
       );
       await run('UPDATE entries SET place_id = NULL, place = NULL WHERE place_id = ?');
+      await run('DELETE FROM entry_places WHERE place_id = ?');
       await run('UPDATE people SET place_id = NULL WHERE place_id = ?');
     }
     if (kind === 'copy') {
@@ -170,7 +173,9 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('UPDATE entries SET source_id = NULL, parent_id = NULL WHERE game_id = ?');
       await run('UPDATE places SET parent_id = NULL WHERE game_id = ?');
       await run(`DELETE FROM reminders WHERE entry_id IN (${entries})`);
-      await run(`DELETE FROM entry_people WHERE entry_id IN (${entries})`);
+      for (const table of ['entry_people', 'entry_places', 'entry_discoveries']) {
+        await run(`DELETE FROM ${table} WHERE entry_id IN (${entries})`);
+      }
       await run(`DELETE FROM thoughts WHERE entry_id IN (${entries})`);
       await run('DELETE FROM memberships WHERE person_id IN (SELECT id FROM people WHERE game_id = ?)');
       for (const table of [

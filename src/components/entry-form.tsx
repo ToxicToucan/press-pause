@@ -18,6 +18,8 @@ import {
   type EntryDetails,
   type EntryKind,
 } from '@/domain/entry';
+import { placePath, placeTree } from '@/domain/place';
+import { useEntries, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
@@ -29,6 +31,7 @@ import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { LinksAbout } from './links';
 import { Panel } from './panel';
+import { PickField } from './pick-field';
 import { PeopleField } from './people-field';
 import { PhotoList } from './photo-list';
 import { PlaceField } from './place-field';
@@ -64,9 +67,33 @@ export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): En
 }
 
 export function toDraft(entry: Entry): EntryDraft {
-  const { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned, kind, counter } =
-    entry;
-  const parts = { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned, kind };
+  const {
+    text,
+    details,
+    place,
+    placeId,
+    otherPlaceIds,
+    discoveryIds,
+    personIds,
+    discoveryType,
+    needsReturn,
+    pinned,
+    kind,
+    counter,
+  } = entry;
+  const parts = {
+    text,
+    details,
+    place,
+    placeId,
+    otherPlaceIds,
+    discoveryIds,
+    personIds,
+    discoveryType,
+    needsReturn,
+    pinned,
+    kind,
+  };
   const hasSteps = entry.steps.length > 0;
   return {
     ...parts,
@@ -147,8 +174,31 @@ export function EntryForm(props: Props) {
 
   const save = (another: boolean) =>
     run(async () => {
-      const { kind, text, details, place, placeId, personIds, discoveryType, needsReturn, pinned } = draft;
-      const parts = { text, details, place, placeId, personIds, discoveryType, needsReturn, pinned };
+      const {
+        kind,
+        text,
+        details,
+        place,
+        placeId,
+        otherPlaceIds,
+        discoveryIds,
+        personIds,
+        discoveryType,
+        needsReturn,
+        pinned,
+      } = draft;
+      const parts = {
+        text,
+        details,
+        place,
+        placeId,
+        otherPlaceIds,
+        discoveryIds,
+        personIds,
+        discoveryType,
+        needsReturn,
+        pinned,
+      };
       await onSave(kind, { ...parts, ...readGoal(draft) }, another);
       if (!another) return;
       // The next find is usually in the same place.
@@ -239,11 +289,20 @@ export function EntryForm(props: Props) {
             placeId={draft.placeId}
             onChange={(value) => change(value)}
           />
+          <OtherPlaces gameId={gameId} draft={draft} change={change} />
           <PeopleField
             gameId={gameId}
             personIds={draft.personIds}
             onChange={(personIds) => change({ personIds })}
           />
+          {kind === 'todo' && (
+            <DiscoveriesField
+              gameId={gameId}
+              sourceId={entry?.sourceId ?? source?.id ?? null}
+              draft={draft}
+              change={change}
+            />
+          )}
           {kind !== 'note' && (
             <Field
               label="More about it"
@@ -301,6 +360,46 @@ export function EntryForm(props: Props) {
 }
 
 type GoalProps = { draft: EntryDraft; entry?: Entry; change: (part: Partial<EntryDraft>) => void };
+
+type LinkProps = {
+  gameId: string;
+  draft: EntryDraft;
+  change: (part: Partial<EntryDraft>) => void;
+};
+
+function OtherPlaces({ gameId, draft, change }: LinkProps) {
+  const places = usePlaces(gameId) ?? [];
+  if (!draft.place && draft.otherPlaceIds.length === 0) return null;
+  return (
+    <PickField
+      label="Other places"
+      add="Add another place"
+      options={placeTree(places)
+        .filter(({ place }) => place.id !== draft.placeId)
+        .map(({ place }) => ({ id: place.id, name: placePath(place.id, places) ?? place.name }))}
+      picked={draft.otherPlaceIds}
+      onChange={(otherPlaceIds) => change({ otherPlaceIds })}
+    />
+  );
+}
+
+function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
+  const entries = useEntries(gameId) ?? [];
+  return (
+    <PickField
+      label={sourceId ? 'Other discoveries' : 'Discoveries'}
+      add={sourceId ? 'Link another discovery' : 'Link a discovery'}
+      options={entries
+        .filter(
+          ({ id, kind, doneAt }) =>
+            kind === 'discovery' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
+        )
+        .map(({ id, text }) => ({ id, name: text }))}
+      picked={draft.discoveryIds}
+      onChange={(discoveryIds) => change({ discoveryIds })}
+    />
+  );
+}
 
 const blankStep = { id: null, text: '', optional: false };
 

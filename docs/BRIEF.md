@@ -271,11 +271,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Find “Spider Faces” by nickname and official name after relaunch. Adding a member keeps group history intact.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 7, tests/world.test.ts and tests/journey.test.tsx · people and groups with other names, description, side, status, first met, last seen, place and notes · “Spider Faces” is found by nickname and real name after a restart · people who left a group stay in its history · not checked on the iPhone yet
 
-- [~] **M1-13 · Shared character objectives**
+- [?] **M1-13 · Shared character objectives**
   - **Needs** — M1-12
   - **Build** — Attach any number of user-written goals to a person or group. Support multiple linked people, places and discoveries. Show the same record in the master list and recap.
   - **Verify** — Mark a goal complete on one character. All views update once. Unlinking a person leaves the underlying goal intact.
-  - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · one goal can belong to any number of people and shows once per list, on their page, the game page and the recap · unlinking or deleting a person keeps the goal · left: more than one place or discovery per goal
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · one goal can belong to any number of people and shows once per list, on their page, the game page and the recap · unlinking or deleting a person keeps the goal · schema 9, tests/goals.test.ts · a goal can also be about several places and discoveries, shows on each of their pages, and keeps those links while one of them is deleted · not on the iPhone yet
 
 - [?] **M1-14 · Editable counters and progress bars**
   - **Needs** — M1-13

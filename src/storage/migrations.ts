@@ -398,6 +398,20 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (record, record_id)
   ) STRICT;
   CREATE INDEX hidden_parts_by_game ON hidden_parts (game_id);
+
+  -- Places an entry is about besides entries.place_id, and discoveries besides entries.source_id.
+  CREATE TABLE entry_places (
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    place_id TEXT NOT NULL REFERENCES places (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, place_id)
+  ) STRICT;
+  CREATE INDEX entry_places_by_place ON entry_places (place_id);
+  CREATE TABLE entry_discoveries (
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    discovery_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    PRIMARY KEY (entry_id, discovery_id)
+  ) STRICT;
+  CREATE INDEX entry_discoveries_by_discovery ON entry_discoveries (discovery_id);
   `,
 ];
 

@@ -9,6 +9,7 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { backTo, openPlace, writePlace } from '@/components/world-links';
+import { placeIdsOf } from '@/domain/entry';
 import { isInside, placeTree } from '@/domain/place';
 import { useEntries, useGame, usePeople, usePlaces } from '@/state/journal-provider';
 
@@ -22,7 +23,7 @@ export default function PlacesScreen() {
 
   const open = entries.filter(({ kind, doneAt }) => kind !== 'note' && !doneAt);
   const goBack = open.filter(({ needsReturn }) => needsReturn);
-  const lost = open.filter(({ kind, placeId }) => kind === 'discovery' && !placeId);
+  const lost = open.filter((entry) => entry.kind === 'discovery' && placeIdsOf(entry).length === 0);
   const leads = (count: number) => (count > 0 ? `${count} open` : undefined);
   return (
     <Screen>
@@ -49,7 +50,10 @@ export default function PlacesScreen() {
                 key={place.id}
                 label={place.name}
                 depth={depth}
-                value={leads(open.filter(({ placeId }) => isInside(placeId, place.id, places)).length)}
+                value={leads(
+                  open.filter((entry) => placeIdsOf(entry).some((at) => isInside(at, place.id, places)))
+                    .length,
+                )}
                 onPress={() => openPlace(id, place.id)}
               />
             ))}

@@ -1,5 +1,5 @@
 import { describeCount } from '@/domain/counter';
-import { discoveryTypes, sortEntries, type Entry } from '@/domain/entry';
+import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { playStates, type Game } from '@/domain/game';
 import { addressOf, nameOfLink } from '@/domain/link';
 import { placeChain, placePath, placeTree } from '@/domain/place';
@@ -53,7 +53,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       entry.discoveryType && discoveryTypes[entry.discoveryType],
       entry.counter.count !== null && describeCount(entry.counter),
       ...known.filter((person) => entry.personIds.includes(person.id)).map(({ name }) => name),
-      placeOf(entry.placeId),
+      ...placeIdsOf(entry).map(placeOf),
       day(entry.createdAt),
     ].filter(Boolean);
     const box = entry.kind === 'note' ? '' : entry.doneAt ? '[x] ' : '[ ] ';

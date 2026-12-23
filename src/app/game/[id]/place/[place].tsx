@@ -16,6 +16,7 @@ import { PhotoList } from '@/components/photo-list';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/world-links';
+import { placeIdsOf } from '@/domain/entry';
 import { isInside, placeChain, placePath } from '@/domain/place';
 import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
@@ -44,7 +45,7 @@ export default function PlaceScreen() {
     );
   }
 
-  const here = entries.filter((entry) => isInside(entry.placeId, place.id, places));
+  const here = entries.filter((entry) => placeIdsOf(entry).some((at) => isInside(at, place.id, places)));
   const rooms = places.filter(({ parentId }) => parentId === place.id);
   const locals = people.filter((person) => isInside(person.placeId, place.id, places));
 

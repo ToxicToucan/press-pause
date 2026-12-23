@@ -1,6 +1,6 @@
 import { describeReached } from '@/components/entries';
 import { crossed, noCounter } from '@/domain/counter';
-import { checklistOf, describeChecklist, sortEntries } from '@/domain/entry';
+import { checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/entry';
 import { buildRecap } from '@/domain/recap';
 import { ValidationError } from '@/domain/errors';
 import { openJournal } from '@/storage/journal';
@@ -171,4 +171,81 @@ it('lists what is pinned from every game, without finished ones', async () => {
   await entries.add({ gameId: other.id, kind: 'note', text: 'Second', pinned: true });
   await entries.add({ gameId, kind: 'note', text: 'Loose' });
   expect((await entries.listPinned()).map(({ text }) => text).sort()).toEqual(['First', 'Second']);
+});
+
+describe('a goal about several places and discoveries', () => {
+  async function several() {
+    const { journal, gameId, entries } = await start();
+    const at = (name: string) => journal.places.add(gameId, { name, parentId: null, notes: null });
+    const [mill, docks, tower] = [await at('Mill'), await at('Docks'), await at('Tower')];
+    const found = (text: string) => entries.add({ gameId, kind: 'discovery', text });
+    const [red, blue] = [await found('Red gem'), await found('Blue gem')];
+    const goal = await entries.add({
+      gameId,
+      kind: 'todo',
+      text: 'Fit the gems',
+      placeId: mill,
+      otherPlaceIds: [docks, tower],
+      sourceId: red.id,
+      discoveryIds: [blue.id],
+    });
+    return { journal, gameId, entries, goal, mill, docks, tower, red, blue };
+  }
+
+  it('keeps every link, also while something is deleted', async () => {
+    const { journal, entries, goal, mill, docks, tower, red, blue } = await several();
+    expect(placeIdsOf(goal)).toEqual([mill, docks, tower]);
+    const all = await entries.list(goal.gameId);
+    expect(
+      openRelatives(goal, all)
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual([red.id, blue.id].sort());
+    expect(openRelatives(blue, all).map(({ id }) => id)).toEqual([goal.id]);
+
+    await journal.places.remove(docks);
+    await entries.remove(blue.id);
+    const less = (await entries.find(goal.id))!;
+    expect(less).toMatchObject({ otherPlaceIds: [tower], discoveryIds: [] });
+    // Saving without them in sight doesn't cut them loose.
+    await entries.edit(goal.id, less);
+    await journal.trash.restore('place', docks);
+    await journal.trash.restore('entry', blue.id);
+    expect(await entries.find(goal.id)).toMatchObject({
+      otherPlaceIds: [docks, tower],
+      discoveryIds: [blue.id],
+    });
+    await entries.edit(goal.id, { ...less, otherPlaceIds: [], discoveryIds: [] });
+    expect(await entries.find(goal.id)).toMatchObject({ otherPlaceIds: [], discoveryIds: [] });
+  });
+
+  it('finds it by any of its places, hides them all, and erases them one by one', async () => {
+    const { journal, gameId, entries, goal, docks, blue } = await several();
+    const texts = async () => (await journal.search.records()).find(({ id }) => id === goal.id)!.texts;
+    expect(await texts()).toEqual(expect.arrayContaining(['Mill', 'Docks', 'Tower']));
+    const text = await journal.backup.create();
+    await journal.hidden.set(gameId, 'entry', goal.id, { parts: ['place', 'links'], label: null });
+    expect(await texts()).not.toEqual(expect.arrayContaining(['Docks']));
+    expect(await entries.find(goal.id)).toMatchObject({
+      otherPlaceIds: [],
+      discoveryIds: [],
+      sourceId: null,
+    });
+    await journal.places.remove(docks);
+    await entries.remove(blue.id);
+    await journal.trash.eraseAll();
+    expect(await entries.reveal(goal.id)).toMatchObject({ otherPlaceIds: [expect.any(String)] });
+    await journal.backup.restore(text);
+    expect(await entries.find(goal.id)).toEqual(goal);
+  });
+
+  it('refuses a place or discovery from another game', async () => {
+    const { journal, entries, goal } = await several();
+    const other = await journal.games.add({ title: 'Other' });
+    const place = await journal.places.add(other.id, { name: 'Far', parentId: null, notes: null });
+    const { id } = await entries.add({ gameId: other.id, kind: 'discovery', text: 'Far' });
+    await expect(entries.edit(goal.id, { ...goal, otherPlaceIds: [place] })).rejects.toThrow('no longer');
+    await expect(entries.edit(goal.id, { ...goal, discoveryIds: [id] })).rejects.toThrow('no longer');
+    expect(await entries.find(goal.id)).toMatchObject({ otherPlaceIds: goal.otherPlaceIds });
+  });
 });

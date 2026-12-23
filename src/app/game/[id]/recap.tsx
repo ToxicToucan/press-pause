@@ -10,7 +10,7 @@ import { Screen } from '@/components/screen';
 import { writeStop } from '@/components/session-list';
 import { describeDay } from '@/domain/dates';
 import { buildRecap, type RecapLine } from '@/domain/recap';
-import { useEntries, useGame, useSessions } from '@/state/journal-provider';
+import { useEntries, useGame, usePlaces, useSessions } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 export default function RecapScreen() {
@@ -18,10 +18,11 @@ export default function RecapScreen() {
   const game = useGame(id);
   const sessions = useSessions(id);
   const entries = useEntries(id);
+  const places = usePlaces(id);
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
-  if (!game || !sessions || !entries) return <Screen />;
+  if (!game || !sessions || !places || !entries) return <Screen />;
 
-  const { session, sections } = buildRecap(sessions, entries);
+  const { session, sections } = buildRecap(sessions, entries, places);
   const open = ({ source }: RecapLine) =>
     source.kind === 'session' ? writeStop(id, source.id) : writeEntry({ id, entry: source.id });
 

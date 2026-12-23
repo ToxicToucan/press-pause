@@ -70,6 +70,8 @@ const toEntry = (row: EntryRow): Entry => ({
   details: row.details,
   placeId: row.place_id,
   place: null,
+  otherPlaceIds: [],
+  discoveryIds: [],
   personIds: [],
   discoveryType:
     row.discovery_type && row.discovery_type in discoveryTypes ? (row.discovery_type as DiscoveryType) : null,
@@ -143,6 +145,18 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
      WHERE people.game_id = ? ORDER BY people.name COLLATE NOCASE, people.id`,
     gameId,
   );
+  const others = await sql.all<{ entry_id: string; place_id: string }>(
+    `SELECT entry_places.* FROM entry_places
+     JOIN places ON places.id = entry_places.place_id AND places.deleted_at IS NULL
+     WHERE places.game_id = ? ORDER BY places.created_at, places.id`,
+    gameId,
+  );
+  const discoveries = await sql.all<{ entry_id: string; discovery_id: string }>(
+    `SELECT entry_discoveries.* FROM entry_discoveries
+     JOIN entries ON entries.id = entry_discoveries.discovery_id AND entries.deleted_at IS NULL
+     WHERE entries.game_id = ? ORDER BY entries.created_at, entries.id`,
+    gameId,
+  );
   const steps = await sql.all<EntryRow>(
     `SELECT * FROM entries WHERE game_id = ? AND parent_id IS NOT NULL AND deleted_at IS NULL
      ORDER BY position, created_at, id`,
@@ -159,6 +173,8 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
       ...toEntry(row),
       place,
       placeId: place && row.place_id,
+      otherPlaceIds: others.filter((link) => link.entry_id === row.id).map((link) => link.place_id),
+      discoveryIds: discoveries.filter((link) => link.entry_id === row.id).map((link) => link.discovery_id),
       steps: steps
         .filter(({ parent_id: parent }) => parent === row.id)
         .map((step) => ({
@@ -203,6 +219,38 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     );
     for (const personId of new Set(personIds)) {
       await sql.run('INSERT INTO entry_people (entry_id, person_id) VALUES (?, ?)', id, personId);
+    }
+  }
+
+  /** What was deleted keeps its link here too. */
+  async function saveLinks(
+    sql: Sql,
+    { id, gameId, kind }: Pick<Entry, 'id' | 'gameId' | 'kind'>,
+    { otherPlaceIds, discoveryIds }: Pick<EntryDetails, 'otherPlaceIds' | 'discoveryIds'>,
+  ) {
+    const places = new Set((await readPlaces(sql, gameId)).map((place) => place.id));
+    if (!otherPlaceIds.every((placeId) => places.has(placeId))) {
+      throw new ValidationError('A place picked here is no longer in this game.');
+    }
+    await sql.run(
+      `DELETE FROM entry_places WHERE entry_id = ?
+       AND place_id IN (SELECT id FROM places WHERE deleted_at IS NULL)`,
+      id,
+    );
+    for (const placeId of new Set(otherPlaceIds)) {
+      await sql.run('INSERT INTO entry_places (entry_id, place_id) VALUES (?, ?)', id, placeId);
+    }
+    await sql.run(
+      `DELETE FROM entry_discoveries WHERE entry_id = ?
+       AND discovery_id IN (SELECT id FROM entries WHERE deleted_at IS NULL)`,
+      id,
+    );
+    for (const discoveryId of kind === 'todo' ? new Set(discoveryIds) : []) {
+      const found = await read(sql, discoveryId);
+      if (found?.kind !== 'discovery' || found.gameId !== gameId) {
+        throw new ValidationError('A discovery picked here is no longer in this game.');
+      }
+      await sql.run('INSERT INTO entry_discoveries (entry_id, discovery_id) VALUES (?, ?)', id, discoveryId);
     }
   }
 
@@ -450,6 +498,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       at,
     );
     await savePeople(sql, gameId, id, details.personIds);
+    await saveLinks(sql, { id, gameId, kind }, details);
     if (kind === 'todo') {
       const blank = { counter: blankEntry.counter, doneAt: null, finishedItself: false, reminders: [] };
       await saveProgress(sql, id, progressAfter(blank, details.counter));
@@ -508,6 +557,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           id,
         );
         await savePeople(sql, gameId, id, next.personIds);
+        await saveLinks(sql, entry, next);
         if (entry.kind === 'todo') {
           await saveProgress(sql, id, progressAfter(entry, next.counter));
           await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, entry.steps, next.steps);

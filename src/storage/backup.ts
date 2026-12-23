@@ -23,6 +23,8 @@ const tables = [
   'memberships',
   'entries',
   'entry_people',
+  'entry_places',
+  'entry_discoveries',
   'reminders',
   'thoughts',
   'photos',

@@ -36,6 +36,10 @@ export type EntryDetails = {
   place: string | null;
   /** The place that was picked. Null when it was typed instead. */
   placeId: string | null;
+  /** Everywhere else it is about. */
+  otherPlaceIds: string[];
+  /** Discoveries a to-do is about, besides the one it was made from. */
+  discoveryIds: string[];
   personIds: string[];
   discoveryType: DiscoveryType | null;
   needsReturn: boolean;
@@ -101,6 +105,8 @@ export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   details: limited(input.details, 'notes', maxDetailsLength) || null,
   place: limited(input.place, 'place', maxPlaceLength) || null,
   placeId: input.placeId,
+  otherPlaceIds: input.otherPlaceIds,
+  discoveryIds: input.discoveryIds,
   personIds: input.personIds,
   discoveryType: input.discoveryType,
   needsReturn: input.needsReturn,
@@ -117,6 +123,8 @@ export const blankEntry: EntryDetails = {
   details: null,
   place: null,
   placeId: null,
+  otherPlaceIds: [],
+  discoveryIds: [],
   personIds: [],
   discoveryType: null,
   needsReturn: false,
@@ -159,12 +167,18 @@ export function sortEntries(every: Entry[]) {
   };
 }
 
+/** True when a to-do is about this discovery. */
+export const isFrom = ({ sourceId, discoveryIds }: Pick<Entry, 'sourceId' | 'discoveryIds'>, id: string) =>
+  sourceId === id || discoveryIds.includes(id);
+
+/** Every place it is about, the main one first. */
+export const placeIdsOf = ({ placeId, otherPlaceIds }: Pick<Entry, 'placeId' | 'otherPlaceIds'>) =>
+  placeId ? [placeId, ...otherPlaceIds.filter((id) => id !== placeId)] : otherPlaceIds;
+
 /**
  * Entries that share a lead with this one and are still open. Finishing one
  * never finishes these by itself, the player decides.
  */
 export function openRelatives(entry: Entry, entries: Entry[]): Entry[] {
-  return entries.filter(
-    (other) => !other.doneAt && (other.id === entry.sourceId || other.sourceId === entry.id),
-  );
+  return entries.filter((other) => !other.doneAt && (isFrom(entry, other.id) || isFrom(other, entry.id)));
 }

@@ -8,6 +8,7 @@ import {
   checklistOf,
   describeChecklist,
   discoveryTypes,
+  isFrom,
   openRelatives,
   sortEntries,
   type Entry,
@@ -180,7 +181,7 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep }: Sec
           key={entry.id}
           entry={entry}
           first={index === 0}
-          source={all.find(({ id }) => id === entry.sourceId)}
+          sources={all.filter(({ id }) => isFrom(entry, id))}
           names={people.filter(({ id }) => entry.personIds.includes(id)).map(({ name }) => name)}
           onToggle={() => onToggle(entry)}
           onCount={(amount) => onCount(entry, amount)}
@@ -199,7 +200,8 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep }: Sec
 type RowProps = {
   entry: Entry;
   first: boolean;
-  source?: Entry;
+  /** The discoveries it is about. */
+  sources?: Entry[];
   /** Said first when entries of several games are shown together. */
   gameTitle?: string;
   names: string[];
@@ -208,7 +210,7 @@ type RowProps = {
   onStep: (step: Step) => void;
 };
 
-function EntryRow({ entry, first, source, gameTitle, names, onToggle, onCount, onStep }: RowProps) {
+function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCount, onStep }: RowProps) {
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
   const about = [
@@ -219,7 +221,9 @@ function EntryRow({ entry, first, source, gameTitle, names, onToggle, onCount, o
     ...names,
     entry.place,
     entry.hidden.length > 0 && 'Something hidden',
-    source && `From “${shorten(source.text)}”`,
+    entry.otherPlaceIds.length > 0 &&
+      `${entry.otherPlaceIds.length} other ${entry.otherPlaceIds.length === 1 ? 'place' : 'places'}`,
+    ...sources.map(({ text }) => `From “${shorten(text)}”`),
     describeDay(entry.createdAt),
   ]
     .filter(Boolean)

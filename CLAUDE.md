@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. M1-23 and M1-24 are built too, after build 21. Next is the rest of M1-13 and M1-18, then M1-25. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPhone check in `docs/TESTING.md`, except the rest of M1-13 and M1-18. M1-23 and M1-24 are built too, after build 21. So is the rest of M1-13. Next is the rest of M1-18, then M1-25. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
