@@ -184,6 +184,7 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
 it('goes on with the phone’s voice when the downloaded one fails', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   await journal.settings.set('voice', 'kitten:hugo');
+  await journal.settings.set('voiceOffer', 'done');
   await journal.close();
   mockMake.mockRejectedValue(new Error('no memory'));
   const view = await openListen();

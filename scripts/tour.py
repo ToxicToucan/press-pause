@@ -94,6 +94,11 @@ def expect(label, seconds=8):
     return frame
 
 
+def expect_text(label):
+    expect(label)
+    return next(name for name, _ in elements() if label in name)
+
+
 def tap(label, seconds=6):
     """Scrolls down to the label when it is below the screen."""
     expect(label, seconds)
@@ -322,8 +327,37 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
+def said_it_all(name):
+    """Waits until the downloaded voice has read the whole recap, then prints how quick it was."""
+    expect("Play again", 240)
+    link("voice", "Better voices")
+    line = expect_text("On this phone, it took")
+    print(f"{name}: {line}")
+
+
+def better_voices():
+    """Gets both voices from where the app gets them, and has each read the recap to the end."""
+    link("game/id-1/listen?play=yes", "Want a better voice?")
+    shot("23-voice-offer")
+    tap("Kitten Micro")
+    said_it_all("Kitten Micro")
+    shot("23-voices")
+    tap("Download Kokoro")
+    expect("Remove Kokoro", 240)
+    link("game/id-1/listen?play=yes", "Full recap")
+    # A page that was still open does not start by itself.
+    for again in {name for name, _ in elements()} & {"Play", "Play again"}:
+        tap(again)
+    said_it_all("Kokoro")
+    tap("Remove Kokoro")
+    tap("Remove Kitten Micro")
+    expect("Download Kitten Micro")
+
+
 def listening():
     link("game/id-1/listen?play=yes", "Full recap")
+    if find("Not now"):  # The question about a better voice, if it was not answered yet.
+        tap("Not now")
     time.sleep(1)
     shot("22-listen")
     if find("This phone can't read aloud"):
@@ -590,6 +624,7 @@ check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
+check("Better voices", better_voices)
 check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
