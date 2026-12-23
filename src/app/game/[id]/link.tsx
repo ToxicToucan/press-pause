@@ -8,7 +8,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Choices } from '@/components/choices';
 import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
 import { HiddenGate, HideButton } from '@/components/hidden';
 import type { LinkParams } from '@/components/links';
 import { Panel } from '@/components/panel';
@@ -203,6 +203,11 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
             <AppText variant="small">Characters and places get looked up in the main wiki.</AppText>
           </>
         )}
+        <SaveBelow
+          problem={problem}
+          disabled={saving || !draft.url.trim()}
+          onPress={() => run(() => onSave(draft))}
+        />
       </Panel>
       {link && <HideButton kind="link" record={link} />}
       {onDelete && (

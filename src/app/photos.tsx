@@ -14,7 +14,7 @@ import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { useMore } from '@/components/use-more';
-import { openMap, openPerson } from '@/components/world-links';
+import { openMap, openPerson, openRuns } from '@/components/world-links';
 import { describeSize, type StoredPicture } from '@/domain/photo';
 import { photoCode } from '@/domain/picture';
 import { useJournal, useStoredPictures } from '@/state/journal-provider';
@@ -22,8 +22,10 @@ import { space } from '@/theme';
 
 const shownAtFirst = 30;
 
-function open({ gameId, use, photoId, personId, mapId }: StoredPicture) {
-  if (use === 'photo' && photoId) {
+function open({ gameId, use, photoId, personId, mapId, inOtherRun }: StoredPicture) {
+  // Its page only opens in its own playthrough.
+  if (inOtherRun) openRuns(gameId);
+  else if (use === 'photo' && photoId) {
     router.push({ pathname: '/game/[id]/photo', params: { id: gameId, photo: photoId } });
   } else if (use === 'portrait' && personId) openPerson(gameId, personId);
   else if (mapId) openMap(gameId, mapId);

@@ -121,6 +121,7 @@ export function WikiButton({ gameId }: { gameId: string }) {
       <Button
         label={wiki ? 'Wiki' : 'Find wiki'}
         kind="quiet"
+        small
         accessibilityHint={wiki ? 'Opens your main wiki in a browser' : undefined}
         onPress={() => (wiki ? browser.open(addressOf(wiki)) : writeLink({ id: gameId }))}
       />

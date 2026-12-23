@@ -137,6 +137,7 @@ const reveal: {
   session: ({ sessions }, { id }) => sessions.reveal(id),
   photo: ({ photos }, { id }) => photos.reveal(id),
   map: ({ maps }, { id }) => maps.reveal(id),
+  achievement: ({ achievements }, { id }) => achievements.reveal(id),
   link: ({ links }, { id }) => links.reveal(id),
 };
 
@@ -211,6 +212,14 @@ const openGames = (journal: Journal) => journal.playTime.openGames();
 
 /** The ids of games with a session that hasn't ended, newest first. */
 export const useOpenSessions = () => useJournalQuery(openGames);
+
+const listDays = async ({ playTime }: Journal) => ({
+  spent: await playTime.listSpent(),
+  finishes: await playTime.listFinished(),
+});
+
+/** Every piece of play time that has a day, and every day a game was finished. */
+export const usePlayedDays = () => useJournalQuery(listDays);
 
 const runningGame = (journal: Journal) => journal.playTime.running();
 
@@ -332,6 +341,10 @@ const sampleGame = async (journal: Journal) => {
 /** The made-up game from the More page, while it is in the library. */
 export const useSampleGame = () => useJournalQuery(sampleGame);
 
+/** Every playthrough of a game, oldest first. */
+export const useRuns = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.playthroughs.list(gameId), [gameId]));
+
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));
 
@@ -345,6 +358,10 @@ export const usePhotos = (gameId: string) =>
 
 export const useMaps = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.maps.list(gameId), [gameId]));
+
+/** The player's own achievements in this playthrough. */
+export const useAchievements = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.achievements.list(gameId), [gameId]));
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 

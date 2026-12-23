@@ -1,5 +1,6 @@
 export const trashKinds = {
   game: 'Game',
+  run: 'Playthrough',
   entry: 'Entry',
   person: 'Character',
   place: 'Place',
@@ -7,6 +8,7 @@ export const trashKinds = {
   session: 'Stopping point',
   photo: 'Photo',
   map: 'Map',
+  achievement: 'Achievement',
   link: 'Link',
   collection: 'Collection',
   copy: 'Copy of a game',

@@ -32,6 +32,8 @@ export type StoredPicture = {
   title: string;
   about: string;
   isHidden: boolean;
+  /** From a playthrough that isn't the current one, so nothing about it shows. */
+  inOtherRun: boolean;
 };
 
 export const describeSize = (bytes: number) =>

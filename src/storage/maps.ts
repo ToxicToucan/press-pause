@@ -9,6 +9,7 @@ import { readHider, type Hider } from './hidden';
 type MapRow = {
   id: string;
   game_id: string;
+  playthrough_id: string;
   name: string;
   picture_id: string;
   created_at: string;
@@ -50,7 +51,7 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
          EXISTS (SELECT 1 FROM places WHERE id = pins.place_id AND deleted_at IS NULL)
          OR EXISTS (SELECT 1 FROM people WHERE id = pins.person_id AND deleted_at IS NULL)
          OR EXISTS (SELECT 1 FROM entries WHERE id = pins.entry_id AND deleted_at IS NULL)
-       ) ORDER BY pins.created_at, pins.id`,
+       ) ORDER BY pins.created_at, pins.rowid`,
       map.id,
     );
     const pins = rows
@@ -180,9 +181,9 @@ export function createMapRepository(db: Database, tools: RecordTools) {
         const map = await mustRead(sql, mapId);
         const { x, y } = parseSpot(at);
         const target = await sql.first(
-          `SELECT 1 FROM ${tableOf[kind]} WHERE id = ? AND game_id = ? AND deleted_at IS NULL`,
+          `SELECT 1 FROM ${tableOf[kind]} WHERE id = ? AND playthrough_id = ? AND deleted_at IS NULL`,
           targetId,
-          map.game_id,
+          map.playthrough_id,
         );
         if (!target) throw new ValidationError('That is no longer here. Pick something else.');
         const id = newId();

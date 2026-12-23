@@ -411,23 +411,23 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Fold and unfold while typing, in both orientations and in Split View. Nothing is lost, hidden behind the status column or split by the fold. Record results from the iPhone Duo simulator or a real one.
   - **Evidence** — 2026-12-22 · layout tests pass · on the owner’s iPhone Duo, build 27 shows the game’s tabs below the clock, and build 6 shows the tabs in the clock strip when closed and open sideways, seen in their screenshots · covers are sized to fit one page · 2026-12-23 · the library shows beside the open game on a wide screen and can be hidden, and folding keeps the game, its tab and the scroll position, by test and in a browser at the Duo’s sizes · next is fold and unfold while typing on the phone
 
-- [ ] **M2-31 · Onboarding and accessibility pass**
+- [~] **M2-31 · Onboarding and accessibility pass**
   - **Needs** — M2-26, M2-29, M2-62, M2-63, M2-70
   - **Build** — Test the first-run experience, dark and high-contrast states, VoiceOver order, text scaling, keyboard, touch alternatives, reduced motion and destructive confirmations.
   - **Verify** — Complete a discovery, counter edit and recovery without relying on color, dragging or speech. Record time and friction for the first-run targets.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest and a desktop browser · A first-time tour is built. A script opened every page at iPhone size: every control has a name and is at least 44 points tall or has a larger touch area, no page is wider than the screen, and every hold has a button or VoiceOver action too. Color contrast of every theme is tested · Still open: VoiceOver order, a keyboard and the timed first run on a real iPhone.
 
-- [ ] **M2-32 · Privacy, reliability and performance**
+- [~] **M2-32 · Privacy, reliability and performance**
   - **Needs** — M2-31
   - **Build** — Audit local permissions, backup exclusions, network calls, storage limits, logs and deletion. Paginate galleries. Test synthetic large libraries, migration from beta and interruption during save.
   - **Verify** — Document representative device measurements, network destinations and failure outcomes. Confirm no keys, private screenshots, transcripts or hidden names appear in diagnostics.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest, Node and a desktop browser · With 600 made-up games, reading the library list in Node went from 121 ms to 8 ms, and long lists and photos load 100 at a time. The app has no log lines, analytics or crash reports. docs/APP-STORE.md lists every place it connects to, and tests cover hidden names, interrupted saves, damaged backups and updates from older journals · Still open: speed, storage and airplane mode on a real iPhone.
 
-- [ ] **M2-33 · iPhone release gate**
+- [~] **M2-33 · iPhone release gate**
   - **Needs** — M2-32
   - **Build** — Run the release checklist below. Prepare original screenshots, store text, reviewer steps and a fallback demo that needs no external credentials. Keep actual submission owner-controlled.
   - **Verify** — Record the naming review, audio cases M–O, a release candidate build, real device results, support and privacy links, known issues, permissions evidence and explicit go/no-go. Submission is a separate decision.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Drafts only, nothing sent · docs/APP-STORE.md has the store text, reviewer steps, privacy answers and a list of what is left. docs/PRIVACY.md and Credits are in the app, and tests keep them right · Blocked on the owner: Apple Developer Program, IGDB partnership, the name, and real-iPhone results. Screenshots wait for the finished build.
 
 #### After launch
 
@@ -445,19 +445,19 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Test similar regional titles, missing cover, no match, timeout and rate limit. A refresh never replaces custom art. Record authorization and attribution before enabling a real provider.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · tests/lookup.test.ts · the owner’s lookup server is live and the app is connected to it · a real search in a browser filled in the title, platforms, year and wiki · no match and failure messages, and nothing the player wrote is replaced · a cover that can’t load leaves the pixel art · left: covers on the iPhone, and IGDB’s commercial partnership before anyone but the owner uses it
 
-- [ ] **M2-30 · Basic custom achievements**
+- [?] **M2-30 · Basic custom achievements**
   - **Needs** — M1-15, M1-25
   - **Build** — Allow title, icon, notes, manual earn date, playthrough and linked counter or task. Keep private goals separate from official unlocks.
   - **Verify** — Earn, undo and re-earn a manual achievement. It affects only the chosen playthrough and never reports an external unlock.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · built early, the launch doesn’t depend on it · branch claude/project-thread-majonz · schema 16, tests/achievements.test.ts, tests/achievements-screen.test.tsx · name, pixel icon, notes, a day and one linked to-do or counter · earn, undo and earn again · each playthrough has its own list · a finished to-do makes one ready and never earns it · backup, Deleted, search, hidden parts and the readable copy · nothing is read from or sent to a store or console · seen in a browser in two themes, on normal, closed Duo and open Duo sizes · left: a try on an iPhone
 
 ### M3 · P2 · Deeper journal
 
-- [ ] **M3-34 · Multiple playthroughs**
+- [?] **M3-34 · Multiple playthroughs**
   - **Needs** — M1-25
   - **Build** — Add first run, replay, NG+, mod and challenge labels. Allow opt-in reuse of safe setup, never another run’s solutions by default.
   - **Verify** — Start a blind replay with no prior hints, portrait spoilers or counters. Switching back restores the original run.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-uteo3j · tests/playthroughs.test.ts, tests/playthroughs-screen.test.tsx · first, replay, New Game+, modded and challenge, each with a name if wanted · a new one starts with no entries, characters, places, maps, achievements, photos, links, progress, review or half-written pages, and search, Deleted and Photos name nothing from another one · switching back gives the first one exactly as it was · links for the whole game come along only when asked, as copies · an open session has to end first · play time adds up over all of them · undo, Deleted and backups · a journal from build 40, and a full one written by build 30's own code, upgrade with every earlier value unchanged, and a build 30 backup restores to the same journal (tests/build-30.test.ts) · seen in a browser at phone size and wide · left: an iPhone, with a real journal
 
 - [ ] **M3-35 · Drag-string relationship board**
   - **Needs** — M1-12, M1-23, M3-34
@@ -483,17 +483,17 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Run the 55% example, empty category, hidden goal and duplicate link tests. Remove a target and confirm the estimate visibly updates.
   - **Evidence** — Pending
 
-- [ ] **M3-39 · Custom layouts and smart collections**
+- [~] **M3-39 · Custom layouts and smart collections**
   - **Needs** — M1-17, M1-20, M3-38
   - **Build** — Save home layouts, genre presets and rule-based filters. Include local What Should I Play Next? using filters, random selection and a reason.
   - **Verify** — Select unstarted owned horror games and exclude archived titles. Empty sets explain what to change. Saved rules refresh after an edit.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest and a desktop browser · Only What should I play? is built: a pick by chance from games not started, on hold, up next or to replay, by genre and platform, with the reason. tests/numbers.test.ts · Left: saved layouts, genre presets and rule-based collections.
 
-- [ ] **M3-40 · Review history and statistics**
+- [~] **M3-40 · Review history and statistics**
   - **Needs** — M1-21, M3-34, M3-38
   - **Build** — Add first impressions, mid-game thoughts, completion and retrospective reviews, custom subratings, charts, year review and shareable visible summaries.
   - **Verify** — A replay review leaves the original rating intact. Distinguish missing duration from zero. Hidden entries never appear in a shared card.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest and a desktop browser · Only Your numbers is built: time by game, month and year, and what was finished, over every playthrough. Missing time is named and never counted as 0. tests/numbers.test.ts · Left: reviews over time, custom subratings, year review and sharing.
 
 - [ ] **M3-41 · Advanced board and investigation tools**
   - **Needs** — M3-35, M2-29
@@ -920,3 +920,5 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Better voices for Listen | The owner found the phone’s default voice poor and asked for an optional download, offered on the first tap, with a choice between Kokoro and Kitten Micro. Both are free to use in a paid app. They come from Hugging Face, and nothing from the journal is sent. The app works out how words sound by itself, because the usual word lists have a license that doesn’t fit. | Time both voices on the iPhone. |
 | 2026-12-23 | Notes page, locked phone, live timers | The owner asked for a blank page of notes for each game, and sent a screen where another app's timer pushed the clock over the first tabs. Every game now has a Notes tab that saves each letter, and games can open on it. The tabs follow the clock down. Listen goes on while the phone is locked. Build 40 was checked before it was sent: its file lacked the reason for the microphone, which was added by hand, and the build now fails when one is missing. Automated tests and a browser only. | Try all three on the iPhone. |
 | 2026-12-23 | Maps with pins, schema 15 | The owner chose maps for the first release, so M3-36 now counts toward it and keeps its number. It no longer needs M3-34, because every map already belongs to one playthrough. Maps sit at the top of the Places tab, so games without one get no extra tab. Drawing maps (M3-37) stays after launch. Tested with automated tests and in a browser, not on an iPhone. | Try a real screenshot as a map on the iPhone. |
+| 2026-12-23 | Custom achievements, schema 16 | The owner asked for features from after the launch to go on overnight, so M2-30 is built early. Players make up their own, apart from official ones. The tab stays away until there is one, because the strip on a closed iPhone Duo is full, and + Achievement sits in Progress and rating. Finishing a linked to-do never earns one by itself. Tested with automated tests and in a browser, not on an iPhone. | Try one on the iPhone. |
+| 2026-12-23 | Multiple playthroughs, schema 17 | The owner asked for after-launch work to go on overnight. A game with one playthrough only gets one more button under Details. The Notes page, favorites, cover and tabs belong to the game and stay the same in every playthrough. Stars carry over and can then differ. Tested with automated tests and in a browser, not on an iPhone. | Start a replay of a real game on the iPhone and go back. |

@@ -145,6 +145,7 @@ function Navigation() {
             <Stack.Screen name="game/[id]/map" />
             <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/achievement-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/person/[person]" />
             <Stack.Screen name="game/[id]/tabs" />
@@ -153,6 +154,8 @@ function Navigation() {
             <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/hide" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/runs" />
+            <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="search" />
             <Stack.Screen name="inbox" />
             <Stack.Screen name="memo" options={{ presentation: 'modal' }} />
@@ -165,6 +168,10 @@ function Navigation() {
             <Stack.Screen name="backup" />
             <Stack.Screen name="colors" />
             <Stack.Screen name="game-page" />
+            <Stack.Screen name="credits" />
+            <Stack.Screen name="numbers" />
+            <Stack.Screen name="pick" />
+            <Stack.Screen name="privacy" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>
           <TourCard at="top" />

@@ -1,7 +1,7 @@
 import { countTabs, fromTabChoices, isTabOn, tabIds, toTabChoices } from '@/domain/tabs';
 import { genres, type Genre } from '@/domain/game';
 
-const none = countTabs([], 0, 0);
+const none = countTabs([], 0, 0, 0);
 const on = (genre: Genre | null, saved: string | null = null, counts = none) =>
   tabIds.filter((id) => isTabOn(id, genre, toTabChoices(saved), counts));
 

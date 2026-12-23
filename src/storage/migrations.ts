@@ -38,6 +38,21 @@ export const placesFromText = `
 `;
 
 /**
+ * Photos and links used to belong to a game alone. Each goes to the playthrough
+ * the game is on, or stays without one until the game has its first. Also run
+ * after restoring a backup from before that, and when a first playthrough starts.
+ */
+export const photosAndLinksToRuns = ['photos', 'links']
+  .map(
+    (table) => `
+  UPDATE ${table} SET playthrough_id = (
+    SELECT id FROM playthroughs
+    WHERE playthroughs.game_id = ${table}.game_id AND is_current = 1 AND deleted_at IS NULL
+  ) WHERE playthrough_id IS NULL;`,
+  )
+  .join('');
+
+/**
  * Position in this list is the schema version, starting at 1.
  * Never edit or reorder a migration that has been on a phone. Add a new one.
  */
@@ -565,6 +580,47 @@ export const migrations: readonly string[] = [
   CREATE INDEX pins_by_place ON pins (place_id);
   CREATE INDEX pins_by_entry ON pins (entry_id);
   CREATE INDEX pins_by_person ON pins (person_id);
+  `,
+
+  `
+  -- Achievements the player made up. They never stand for one from a game or a store.
+  CREATE TABLE achievements (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    icon TEXT NOT NULL,
+    notes TEXT,
+    -- A day such as 2026-12-24, the way the player would say it. NULL until it is earned.
+    earned_on TEXT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX achievements_by_playthrough ON achievements (playthrough_id);
+  CREATE INDEX achievements_by_entry ON achievements (entry_id);
+  `,
+
+  `
+  -- What kind of playthrough it is and what the player calls it. Null is the first one.
+  ALTER TABLE playthroughs ADD COLUMN kind TEXT;
+  ALTER TABLE playthroughs ADD COLUMN name TEXT;
+  -- Where it stands, kept here while another one is current. library_entries has it for the current one.
+  ALTER TABLE playthroughs ADD COLUMN play_state TEXT;
+  ALTER TABLE playthroughs ADD COLUMN story INTEGER CHECK (story BETWEEN 0 AND 1000);
+  ALTER TABLE playthroughs ADD COLUMN overall INTEGER CHECK (overall BETWEEN 0 AND 1000);
+  ALTER TABLE playthroughs ADD COLUMN stars INTEGER CHECK (stars BETWEEN 1 AND 10);
+  ALTER TABLE playthroughs ADD COLUMN review TEXT;
+  ALTER TABLE playthroughs ADD COLUMN finished_on TEXT;
+  ALTER TABLE playthroughs ADD COLUMN wants_replay INTEGER NOT NULL DEFAULT 0 CHECK (wants_replay IN (0, 1));
+  ALTER TABLE playthroughs ADD COLUMN extra_minutes INTEGER NOT NULL DEFAULT 0;
+
+  ALTER TABLE photos ADD COLUMN playthrough_id TEXT REFERENCES playthroughs (id) ON DELETE RESTRICT;
+  ALTER TABLE links ADD COLUMN playthrough_id TEXT REFERENCES playthroughs (id) ON DELETE RESTRICT;
+  ${photosAndLinksToRuns}
   `,
 ];
 

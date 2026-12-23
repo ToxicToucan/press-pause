@@ -4,6 +4,7 @@ import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/en
 import { playStates, type Game } from '@/domain/game';
 import { addressOf, nameOfLink } from '@/domain/link';
 import { placeChain, placePath, placeTree } from '@/domain/place';
+import { runTitle } from '@/domain/playthrough';
 import { describePlayTime } from '@/domain/session';
 
 import type { Journal } from './journal';
@@ -22,7 +23,7 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links, ownTabs, page] = await Promise.all([
+  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
     journal.places.list(id),
@@ -30,6 +31,8 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.links.list(id),
     journal.ownTabs.list(id),
     journal.games.findNotes(id),
+    journal.achievements.list(id),
+    journal.playthroughs.list(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -49,6 +52,10 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     game.playMinutes > 0 && `${describePlayTime(game.playMinutes)} played`,
   ].filter(Boolean);
   parts.push(facts.join(' · '));
+  const current = runs.find(({ isCurrent }) => isCurrent);
+  if (current && runs.length > 1) {
+    parts.push(`Playthrough: ${line(runTitle(current, runs))}. Others aren't in this text.`);
+  }
   if (game.review) parts.push(game.review);
   if (page.trim()) parts.push(`## Notes page\n\n${page.trim()}`);
 
@@ -85,6 +92,18 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   add('Codes, items and powers', open.facts.map(written));
   add('Notes', open.notes.map(written));
   add('Finished', open.finished.map(written));
+
+  add(
+    'My own achievements',
+    achievements
+      .filter(({ hidden }) => !hidden.includes('title'))
+      .map(({ title, notes, earnedOn }) =>
+        [
+          `- [${earnedOn ? 'x' : ' '}] ${line(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
+          ...(notes ? [`  ${line(notes)}`] : []),
+        ].join('\n'),
+      ),
+  );
 
   add(
     'Where I left off',

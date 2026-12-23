@@ -77,7 +77,9 @@ export default function DeletedScreen() {
                 question={
                   item.kind === 'game'
                     ? 'Delete this game and everything written about it forever?'
-                    : 'Delete this forever? Its photos and links go too.'
+                    : item.kind === 'run'
+                      ? 'Delete this playthrough and everything written in it forever?'
+                      : 'Delete this forever? Its photos and links go too.'
                 }
                 disabled={saving}
                 onYes={() => erase(() => trash.erase(item.kind, item.id))}

@@ -1,3 +1,4 @@
+import { createAchievementRepository, type AchievementRepository } from './achievements';
 import { createBackupRepository, type BackupRepository } from './backup';
 import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
@@ -14,6 +15,7 @@ import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
+import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
@@ -21,6 +23,7 @@ import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
   games: GameRepository;
+  playthroughs: PlaythroughRepository;
   entries: EntryRepository;
   places: PlaceRepository;
   people: PersonRepository;
@@ -32,6 +35,7 @@ export type Journal = {
   inbox: InboxRepository;
   photos: PhotoRepository;
   maps: MapRepository;
+  achievements: AchievementRepository;
   hidden: HiddenRepository;
   trash: TrashRepository;
   search: SearchRepository;
@@ -63,6 +67,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
   const entries = createEntryRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
+    playthroughs: createPlaythroughRepository(db, tools),
     entries,
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),
@@ -74,6 +79,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     inbox: createInboxRepository(db, tools, entries),
     photos: createPhotoRepository(db, tools),
     maps: createMapRepository(db, tools),
+    achievements: createAchievementRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     trash: createTrashRepository(db, tools),
     search: createSearchRepository(db),

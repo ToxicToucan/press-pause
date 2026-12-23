@@ -4,6 +4,7 @@ import { placePath, type Place } from '@/domain/place';
 import type { SearchRecord } from '@/domain/search';
 
 import type { Database, Sql } from './database';
+import { inCurrentRun } from './games';
 import { readHider } from './hidden';
 
 type Texts = Record<string, string | null>;
@@ -45,6 +46,7 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
     notes: 'notes',
   },
   map: { title: 'name' },
+  achievement: { title: 'title', notes: 'notes' },
   link: { url: 'url', title: 'label' },
 };
 
@@ -135,10 +137,16 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
      FROM maps ${inPlay('maps')}`,
   );
   await add(
+    'achievement',
+    `SELECT achievements.id, achievements.game_id, achievements.title, ${label('achievement', 'achievements')},
+       achievements.updated_at AS at, achievements.notes
+     FROM achievements ${inPlay('achievements')}`,
+  );
+  await add(
     'link',
     `SELECT links.id, links.game_id, links.label AS title, ${label('link', 'links')}, links.updated_at AS at, links.url
      FROM links JOIN games ON games.id = links.game_id AND games.deleted_at IS NULL
-     WHERE links.deleted_at IS NULL`,
+     WHERE links.deleted_at IS NULL AND ${inCurrentRun('links')}`,
   );
   await add(
     'collection',

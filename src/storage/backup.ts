@@ -2,7 +2,7 @@ import { NewerJournalError, ValidationError } from '@/domain/errors';
 
 import type { Database, Sql, SqlValue } from './database';
 import type { RecordTools } from './games';
-import { latestSchemaVersion, placesFromText, sittingsFromPlays } from './migrations';
+import { latestSchemaVersion, photosAndLinksToRuns, placesFromText, sittingsFromPlays } from './migrations';
 
 /** Never the app's name, which can still change. */
 const formatName = 'game-journal-backup';
@@ -31,6 +31,7 @@ const tables = [
   'photos',
   'maps',
   'pins',
+  'achievements',
   'sessions',
   'sittings',
   'sitting_goals',
@@ -136,6 +137,7 @@ const compared = {
   places: ['place', 'places'],
   photos: ['photo', 'photos'],
   maps: ['map', 'maps'],
+  achievements: ['achievement', 'achievements'],
   links: ['link', 'links'],
 } as const;
 
@@ -233,6 +235,8 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   // Before format 7 a place was only text.
   if (backup.schema < 7) await sql.exec(placesFromText);
   if (backup.schema < 9) await sql.exec(sittingsFromPlays);
+  // Before format 17 these had no playthrough. Later ones already say.
+  await sql.exec(photosAndLinksToRuns);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
 }
 

@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AchievementsTab } from '@/components/achievements';
 import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
 import { Box } from '@/components/box';
@@ -30,12 +31,15 @@ import { PhotoList } from '@/components/photo-list';
 import { PlacesTab } from '@/components/places-tab';
 import { Rating } from '@/components/rating';
 import { RecapBox } from '@/components/recap-box';
+import { RunRow } from '@/components/run-row';
 import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { Timer, useSessionClock } from '@/components/timer';
 import { useUndo } from '@/components/undo';
+import { openRuns, writeRun } from '@/components/world-links';
+import { isFindGroup } from '@/domain/finds';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useClosedBoxes,
@@ -47,6 +51,7 @@ import {
   useGameStart,
   useGames,
   useJournal,
+  useRuns,
   useSections,
 } from '@/state/journal-provider';
 import { shareFile } from '@/state/backup-files';
@@ -113,6 +118,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const { games } = journal;
   const collections = useCollections();
   const copies = useCopies(id);
+  const runs = useRuns(id);
   const game = useGame(id);
   const offerUndo = useUndo();
   const { inClockStrip } = useLayout();
@@ -136,6 +142,16 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ y: at.current[picked] ?? 0, animated: false });
   }, [picked, scroller]);
+  // Another playthrough is a different journal, so it starts at the top.
+  const run = runs?.find(({ isCurrent }) => isCurrent)?.id;
+  const lastRun = useRef(run);
+  useLayoutEffect(() => {
+    if (lastRun.current && run && lastRun.current !== run) {
+      at.current = {};
+      scroller.current?.scrollTo({ y: 0, animated: false });
+    }
+    if (run) lastRun.current = run;
+  }, [run, scroller]);
   const { statusBar } = useTheme();
   const clock = useBannerClock();
   const picture = useGamePicture();
@@ -191,6 +207,26 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     ['Added', formatDay(game.createdAt)],
   ].filter((detail): detail is [string, string] => Boolean(detail[1]));
 
+  // A tab turned off while it was open gives way to the journal.
+  const isShown = shownTabs.all.some((tab) => tab.id === picked);
+  const open = isShown || (picked === wanted && isTab(picked)) ? picked : 'journal';
+  const own = shownTabs.own.find((tab) => tab.id === open);
+  // One that is off still shows while a link has it open.
+  const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
+  const tabProps = {
+    shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
+    gameId: id,
+    open,
+    onOpen: (next: string) => {
+      at.current[open] = place();
+      if (full) {
+        remember(at.current[next] ?? 0);
+        setFull(null);
+      }
+      setPicked(next);
+    },
+  };
+
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
   const visible = arrangement.filter(({ shown }) => shown || showHidden).map((section) => section.id);
@@ -204,7 +240,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     photos: <PhotoList gameId={id} owner={wholeGame} />,
     links: <GameLinks gameId={id} />,
     stops: <RecapBox gameId={id} />,
-    rating: <Rating game={game} onChange={set} />,
+    rating: <Rating game={game} onChange={set} onAchievements={() => tabProps.onOpen('achievement')} />,
     status: (
       <Panel label="Status">
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
@@ -277,26 +313,6 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     ),
   };
 
-  // A tab turned off while it was open gives way to the journal.
-  const isShown = shownTabs.all.some((tab) => tab.id === picked);
-  const open = isShown || (picked === wanted && isTab(picked)) ? picked : 'journal';
-  const own = shownTabs.own.find((tab) => tab.id === open);
-  // One that is off still shows while a link has it open.
-  const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
-  const tabProps = {
-    shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
-    gameId: id,
-    open,
-    onOpen: (next: string) => {
-      at.current[open] = place();
-      if (full) {
-        remember(at.current[next] ?? 0);
-        setFull(null);
-      }
-      setPicked(next);
-    },
-  };
-
   const section = (part: SectionId) => (
     <Box
       key={part}
@@ -351,23 +367,56 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             ))}
           </View>
         )}
-        <WikiButton gameId={id} />
-        <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
-        <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
-        <Button
-          label="Share as text"
-          kind="quiet"
-          accessibilityHint="Makes a file without anything you hid."
-          onPress={() =>
-            attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
-          }
-        />
-        <Button
-          label="Edit"
-          kind="quiet"
-          accessibilityLabel={`Edit ${game.title}`}
-          onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
-        />
+        <View style={buttonRow}>
+          <View style={styles.pair}>
+            <Button
+              label="Edit"
+              kind="quiet"
+              small
+              accessibilityLabel={`Edit ${game.title}`}
+              onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+            />
+          </View>
+          <View style={styles.pair}>
+            <WikiButton gameId={id} />
+          </View>
+          <View style={styles.pair}>
+            <Button
+              label="Picture"
+              accessibilityLabel="Change picture"
+              kind="quiet"
+              small
+              onPress={() => changePicture(id)}
+            />
+          </View>
+          <View style={styles.pair}>
+            <Button
+              label="Share as text"
+              kind="quiet"
+              small
+              accessibilityHint="Makes a file without anything you hid."
+              onPress={() =>
+                attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
+              }
+            />
+          </View>
+          <View style={styles.pair}>
+            <Button label="Add another copy" kind="quiet" small onPress={() => openCopy()} />
+          </View>
+          <View style={styles.pair}>
+            {runs && runs.length > 1 ? (
+              <Button label="Playthroughs" kind="quiet" small onPress={() => openRuns(id)} />
+            ) : (
+              <Button
+                label="Another playthrough"
+                kind="quiet"
+                small
+                accessibilityHint="Starts an empty journal and keeps this one."
+                onPress={() => writeRun(id)}
+              />
+            )}
+          </View>
+        </View>
       </Panel>
     </Box>
   );
@@ -438,8 +487,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         {open === 'notes' && <NotesPage gameId={id} />}
         {open === 'place' && <PlacesTab gameId={id} />}
         {open === 'person' && <PeopleTab gameId={id} />}
+        {open === 'achievement' && <AchievementsTab gameId={id} />}
         {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-        {isTab(open) && open !== 'journal' && open !== 'notes' && open !== 'place' && open !== 'person' && (
+        {(open === 'misc' || isFindGroup(open)) && (
           <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
         )}
         {/* The journal is long, so it stays ready behind the others and keeps its place. */}
@@ -460,6 +510,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                   </View>
                   <MemoButton game={id} title={title} />
                 </View>
+                <RunRow gameId={id} />
                 {visible.map(section)}
                 {hidden.length > 0 && !showHidden && (
                   <Button
@@ -521,6 +572,7 @@ const styles = StyleSheet.create({
   action: { flexGrow: 1 },
   time: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   timer: { flex: 1 },
+  pair: { flexGrow: 1, flexBasis: '40%' },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
