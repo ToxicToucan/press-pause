@@ -96,6 +96,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 14. End a session with No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
+15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 
 ### Build 30, changes after build 27
 

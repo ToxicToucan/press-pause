@@ -1,79 +1,84 @@
 import { TopTabs } from 'expo-router/js-top-tabs';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Fragment, type ComponentProps } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
-import { useLayout, useRailWidth } from '@/theme/layout';
+import { space, useStyles, type Theme } from '@/theme';
+import { clockHeight, useLayout, useRailWidth, useScreenInsets } from '@/theme/layout';
 
-import { AppText } from './app-text';
+import { TabBox, tabGap, useTabLine } from './tab-box';
+import type { TabIcon } from './tab-icons';
 
 type Props = Parameters<NonNullable<ComponentProps<typeof TopTabs>['tabBar']>>[0];
 
-/** Text only, with the current tab shown in reverse. Moves to the side on wide screens. */
-export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: Props) {
+const icons: Record<string, TabIcon> = { index: 'home', library: 'library', more: 'more' };
+
+/** Drawn like the tabs of a game. Along the bottom, or down the side on wide screens. */
+export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
+  const insets = useScreenInsets();
   const styles = useStyles(makeStyles);
   const { rail, inClockStrip } = useLayout();
   const width = useRailWidth();
+  const edge = rail === 'left' ? 'right' : rail === 'right' ? 'left' : 'top';
+  const line = useTabLine(edge);
+  const between = [line, rail ? { height: tabGap } : { width: tabGap }];
+  const tabs = state.routes.map((route, index) => {
+    const selected = state.index === index;
+    const title = descriptors[route.key].options.title ?? route.name;
+    return (
+      <Fragment key={route.key}>
+        {index > 0 && <View style={between} />}
+        <View style={[!rail && styles.share, !selected && line]}>
+          <TabBox
+            icon={icons[route.name]}
+            label={title}
+            accessibilityLabel={title}
+            selected={selected}
+            edge={edge}
+            fixed={inClockStrip}
+            onPress={() => {
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!selected && !event.defaultPrevented) navigateToTab(route.key);
+            }}
+          />
+        </View>
+      </Fragment>
+    );
+  });
+  if (!rail) {
+    return (
+      <View
+        accessibilityRole="tablist"
+        style={[styles.bar, styles.row, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+        <View style={between} />
+        {tabs}
+        <View style={between} />
+      </View>
+    );
+  }
   return (
     <View
       accessibilityRole="tablist"
       style={[
         styles.bar,
-        rail && [styles.side, { width, [rail]: -width }],
-        rail && (rail === 'left' ? { borderRightWidth: borderWidth } : { borderLeftWidth: borderWidth }),
-        inClockStrip
-          ? [styles.strip, { paddingBottom: insets.bottom + space.lg }]
-          : rail
-            ? [styles.rail, { paddingLeft: insets.left + space.sm, paddingTop: insets.top + space.md }]
-            : [styles.bottom, { paddingBottom: Math.max(insets.bottom, space.sm) }],
+        styles.side,
+        { width, [rail]: -width },
+        rail === 'left' && { paddingLeft: insets.left },
+        // The clock and battery are over the top of this strip.
+        inClockStrip && { paddingTop: clockHeight },
       ]}>
-      {state.routes.map((route, index) => {
-        const selected = state.index === index;
-        const title = descriptors[route.key].options.title ?? route.name;
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            aria-selected={selected}
-            accessibilityLabel={title}
-            onPress={() => {
-              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!selected && !event.defaultPrevented) navigateToTab(route.key);
-            }}
-            style={[styles.tab, inClockStrip && styles.stripTab, selected && styles.selected]}>
-            <AppText
-              variant="control"
-              tone={selected ? 'onSelected' : inClockStrip ? 'onBackground' : 'onTabBar'}
-              maxFontSizeMultiplier={inClockStrip ? 1 : 1.4}
-              numberOfLines={1}
-              style={inClockStrip && styles.stripText}>
-              {title}
-            </AppText>
-          </Pressable>
-        );
-      })}
+      {/* Low in the strip, where Back is on the other pages. On top in a rail. */}
+      <View style={[line, inClockStrip ? styles.fill : { height: insets.top + space.md }]} />
+      {tabs}
+      <View style={[line, inClockStrip ? { height: insets.bottom + space.sm } : styles.fill]} />
     </View>
   );
 }
 
-const makeStyles = ({ colors, bevel }: Theme) =>
+const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    bar: { backgroundColor: colors.tabBar, borderColor: bevel?.light ?? colors.line },
-    bottom: {
-      flexDirection: 'row',
-      justifyContent: 'space-around',
-      paddingTop: space.sm,
-      paddingHorizontal: space.md,
-      borderTopWidth: borderWidth,
-    },
+    bar: { backgroundColor: colors.background },
+    row: { flexDirection: 'row' },
+    share: { flex: 1 },
     side: { position: 'absolute', top: 0, bottom: 0 },
-    rail: { gap: space.sm, paddingRight: space.sm },
-    // Sits low, because the clock and battery take the top of this strip. It keeps
-    // the background color, which is the one they are readable on.
-    strip: { backgroundColor: colors.background, gap: space.sm, justifyContent: 'flex-end' },
-    stripText: { fontSize: 14 },
-    stripTab: { alignItems: 'center', paddingHorizontal: 0 },
-    tab: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
-    selected: { backgroundColor: colors.selected },
+    fill: { flex: 1 },
   });

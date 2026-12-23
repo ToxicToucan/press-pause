@@ -18,6 +18,7 @@ import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px
 import { ErrorScreen } from '@/components/error-screen';
 import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
+import { StripBackPage } from '@/components/strip-back';
 import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { useFeel } from '@/state/feel';
@@ -96,9 +97,13 @@ function Navigation() {
               // The game's own page does this itself, because the list beside it keeps the theme.
               const page =
                 id && !isGame && route.name.startsWith('game/[id]/') ? (
-                  <InPageColors gameId={id}>{children}</InPageColors>
-                ) : (
+                  <InPageColors gameId={id}>
+                    <StripBackPage>{children}</StripBackPage>
+                  </InPageColors>
+                ) : isGame || route.name === '(tabs)' ? (
                   children
+                ) : (
+                  <StripBackPage>{children}</StripBackPage>
                 );
               return options.presentation === 'modal' ? (
                 page

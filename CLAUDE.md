@@ -42,7 +42,7 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - Expo Go cannot cold start offline. `docs/TESTING.md` says what can be tested where.
 - Theme colors in the app are in `src/theme/palettes.ts`, fonts and shapes in `style.ts`. Notes and lists use Fusion Pixel, at 16 or 20 only, or IBM Plex Mono when `easyText` is on. Take text sizes from `useTheme().type`. Saved theme IDs never change.
 - Layouts come from `src/theme/layout.ts`, which measures the space available. Never check for a device model or hard-code a screen size. iPhone Duo can change size while the app runs, so change styles rather than swapping screens.
-- On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` because those can be swiped, and `tab-bar.tsx` places itself outside the pager.
+- On iPhone Duo the tabs sit in the strip that holds the clock, when iOS puts the clock at the side. Tabs are `TopTabs` because those can be swiped, and `tab-bar.tsx` places itself outside the pager. Both kinds of tabs are a `TabBox`. `StripBack` is the Back button at the end of the strip, and `BackLink` puts itself there on pushed pages.
 - `besideFor` in `layout.ts` says when the library fits beside a game. `BesideList` then gives the page less room, so use `usePageSize`, never the window, for anything drawn on a game's page.
 - Set the status bar with the Stack option `statusBarStyle`. The `StatusBar` component is ignored on iPhone.
 - Notes, to-dos and discoveries are all rows in `entries`. `original_text` never changes. Finishing one never finishes a linked one.
