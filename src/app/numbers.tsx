@@ -1,0 +1,124 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { BarList } from '@/components/bar-list';
+import { Button } from '@/components/button';
+import { Dropdown } from '@/components/dropdown';
+import { Fact } from '@/components/fact';
+import { openGame } from '@/components/game-card';
+import { LinkRow } from '@/components/link-row';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { useMore } from '@/components/use-more';
+import { formatDate } from '@/domain/dates';
+import { filterGames } from '@/domain/library';
+import { addUp, yearsIn } from '@/domain/numbers';
+import { describePlayTime } from '@/domain/session';
+import { useGames, useTimeSpent } from '@/state/journal-provider';
+import { space } from '@/theme';
+
+/** What the journal adds up to. Everything is counted from what the player saved. */
+export default function NumbersScreen() {
+  const games = useGames();
+  const spent = useTimeSpent();
+  const [year, setYear] = useState<number | null>(null);
+  const cutMost = useMore(8);
+  const cutFinished = useMore(8);
+  if (!games || !spent) return <Screen />;
+
+  const years = yearsIn(games, spent);
+  const { minutes, most, when, undated, unknown, finished } = addUp(games, spent, year);
+  const top = cutMost(most);
+  const done = cutFinished(finished);
+  const beaten = filterGames(games, 'beaten').length;
+  const isEmpty = minutes === 0 && finished.length === 0;
+
+  return (
+    <Screen>
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <AppText variant="screenTitle">Your numbers</AppText>
+      {years.length > 0 && (
+        <View style={styles.pick}>
+          <Dropdown
+            label="From"
+            options={[
+              { id: '', label: 'All time' },
+              ...years.map((each) => ({ id: String(each), label: String(each) })),
+            ]}
+            value={year === null ? '' : String(year)}
+            onChange={(next) => setYear(next ? Number(next) : null)}
+          />
+        </View>
+      )}
+
+      <Panel main label={year === null ? 'All time' : String(year)}>
+        <View style={styles.facts}>
+          <Fact label="Played" value={minutes > 0 ? describePlayTime(minutes) : 'No time yet'} />
+          <Fact label="Games played" value={String(most.length)} />
+          {year === null ? (
+            <>
+              <Fact label="In your library" value={String(filterGames(games, 'all').length)} />
+              <Fact label="Beaten" value={String(beaten)} />
+            </>
+          ) : (
+            <Fact label="Finished" value={String(finished.length)} />
+          )}
+        </View>
+        {isEmpty && (
+          <AppText tone="textMuted">
+            Tap Let&apos;s play! on a game, or write down how long you played, and it adds up here.
+          </AppText>
+        )}
+        {unknown > 0 && (
+          <AppText variant="small">
+            {unknown === 1
+              ? "One session has no time written down, so it isn't counted."
+              : `${unknown} sessions have no time written down, so they aren't counted.`}
+          </AppText>
+        )}
+      </Panel>
+
+      {most.length > 0 && (
+        <Panel label="Most played">
+          <BarList bars={top.shown} onPress={({ key }) => openGame(key)} />
+          {top.moreLabel && <Button label={top.moreLabel} kind="quiet" onPress={top.showMore} />}
+        </Panel>
+      )}
+
+      {when.some((bar) => bar.minutes > 0) && (
+        <Panel label={year === null ? 'By year' : 'By month'}>
+          <BarList bars={when} />
+          {undated > 0 && (
+            <AppText variant="small">
+              {`${describePlayTime(undated)} more has no date, because you filled it in as a total.`}
+            </AppText>
+          )}
+        </Panel>
+      )}
+
+      {finished.length > 0 && (
+        <Panel label="Finished" note={String(finished.length)}>
+          <View>
+            {done.shown.map((game) => (
+              <LinkRow
+                key={game.id}
+                label={game.title}
+                about={formatDate(game.finishedOn!)}
+                onPress={() => openGame(game.id)}
+              />
+            ))}
+          </View>
+          {done.moreLabel && <Button label={done.moreLabel} kind="quiet" onPress={done.showMore} />}
+        </Panel>
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  pick: { flexDirection: 'row' },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
+});

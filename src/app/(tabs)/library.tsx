@@ -22,6 +22,7 @@ import {
   type LibraryFilter,
   type LibrarySort,
 } from '@/domain/library';
+import { pickSources } from '@/domain/pick';
 import {
   useClosedBoxes,
   useCollections,
@@ -138,6 +139,15 @@ export default function LibraryScreen() {
           />
           {filter === 'upNext' && (
             <Button label="Reorder" kind="quiet" small onPress={() => router.push('/up-next')} />
+          )}
+          {filter in pickSources && (
+            <Button
+              label="Pick one"
+              accessibilityLabel="Pick one for me"
+              kind="quiet"
+              small
+              onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}
+            />
           )}
           {collectionId && (
             <Button

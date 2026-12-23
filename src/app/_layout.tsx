@@ -167,6 +167,8 @@ function Navigation() {
             <Stack.Screen name="colors" />
             <Stack.Screen name="game-page" />
             <Stack.Screen name="credits" />
+            <Stack.Screen name="numbers" />
+            <Stack.Screen name="pick" />
             <Stack.Screen name="privacy" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>

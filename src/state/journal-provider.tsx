@@ -213,6 +213,11 @@ const openGames = (journal: Journal) => journal.playTime.openGames();
 /** The ids of games with a session that hasn't ended, newest first. */
 export const useOpenSessions = () => useJournalQuery(openGames);
 
+const listSpent = (journal: Journal) => journal.playTime.listSpent();
+
+/** Every piece of play time that has a day. */
+export const useTimeSpent = () => useJournalQuery(listSpent);
+
 const runningGame = (journal: Journal) => journal.playTime.running();
 
 /** The one game whose timer is on. */

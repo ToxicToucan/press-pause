@@ -1,3 +1,4 @@
+import type { TimeSpent } from '@/domain/numbers';
 import {
   isForgotten,
   sittingLength,
@@ -185,6 +186,20 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         );
         return last ? readGoals(sql, last.id) : [];
       }),
+
+    /** All time with a day, over every playthrough. A timer that is on counts once it is paused. */
+    listSpent: (): Promise<TimeSpent[]> =>
+      db.read((sql) =>
+        sql.all<TimeSpent>(
+          `SELECT sessions.game_id AS gameId, played_at AS at, minutes FROM sessions
+           JOIN games ON games.id = sessions.game_id AND games.deleted_at IS NULL
+           WHERE sessions.deleted_at IS NULL
+           UNION ALL
+           SELECT plays.game_id, started_at, (julianday(ended_at) - julianday(started_at)) * 1440 FROM plays
+           JOIN games ON games.id = plays.game_id AND games.deleted_at IS NULL
+           WHERE plays.deleted_at IS NULL AND plays.session_id IS NULL AND ended_at IS NOT NULL`,
+        ),
+      ),
 
     /** Ends the session without writing anything down. */
     end: (gameId: string): Promise<void> => db.transaction((sql) => endSitting(sql, gameId, now())),
