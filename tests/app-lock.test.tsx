@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { privacy } from '@/domain/privacy';
@@ -106,6 +107,17 @@ it('says what is missing on an iPhone without a passcode', async () => {
   await fireEvent.press(await theSwitch('Lock with passcode'));
   expect(await screen.findByText(/Your iPhone has no passcode/)).toBeTruthy();
   expect(await theSwitch('Lock with passcode')).not.toBeChecked();
+});
+
+it('says so when the iPhone could not ask, and follows what it is set up for', async () => {
+  Object.assign(mockLock, { asks: 'passcode', answer: 'failed' });
+  await renderRouter('./src/app', { initialUrl: '/more' });
+  await fireEvent.press(await theSwitch('Lock with passcode'));
+  expect(await screen.findByText(/That didn't work/)).toBeTruthy();
+  mockLock.asks = 'Touch ID';
+  await act(async () => router.push('/colors'));
+  await act(async () => router.back());
+  expect(await theSwitch('Lock with Touch ID')).not.toBeChecked();
 });
 
 it('gives the locked page the colors of the theme', async () => {

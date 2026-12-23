@@ -27,7 +27,7 @@ public final class AppLockModule: Module {
       DispatchQueue.main.async { AppLock.shared.dress(look) }
     }
 
-    /// Asks for Face ID first, both ways. Says "yes", "no" or "noPasscode".
+    /// Asks for Face ID first, both ways. Says "yes", "no", "noPasscode" or "failed".
     AsyncFunction("setOn") { (isOn: Bool, reason: String, promise: Promise) in
       AppLock.shared.setOn(isOn, reason: reason) { promise.resolve($0.rawValue) }
     }.runOnQueue(.main)

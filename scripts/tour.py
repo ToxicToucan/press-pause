@@ -1154,15 +1154,16 @@ def show_a_face(known=True):
 
 def lock():
     enrolled = "com.apple.BiometricKit.enrollmentChanged"
-    simctl("spawn", "notifyutil", "-s", enrolled, "1")
-    simctl("spawn", "notifyutil", "-p", enrolled)
+    print("enrolled:", simctl("spawn", "notifyutil", "-s", enrolled, "1", "-p", enrolled, "-g", enrolled).strip())
+    simctl("terminate", bundle)
+    launch()
     is_on = lambda: simctl("spawn", "defaults", "read", bundle, "appLock.isOn").strip() == "1"
     link("more", "Games saved")
     tap("Lock with")
     time.sleep(2)
     # The first time iOS asks whether the app may use Face ID.
     asked = elements()
-    print("after the switch:", [name for name, _ in asked][:12])
+    print("after the switch:", [name for name, _ in asked][-25:])
     shot("40-lock-asks")
     if frame := find("Allow", [e for e in asked if e[0] in ("Allow", "OK")]):
         ui("tap", *middle(frame))
@@ -1170,7 +1171,11 @@ def lock():
     show_a_face()
     expect("Lock with")
     shot("41-lock-on")
-    assert is_on(), "the lock did not turn on"
+    if not is_on():
+        print("on screen:", [name for name, _ in elements()][-25:])
+        said = 'eventMessage CONTAINS "AppLock" OR process == "coreauthd" OR process == "biometrickitd"'
+        print(simctl("spawn", "log", "show", "--last", "2m", "--style", "compact", "--predicate", said)[-6000:])
+        raise AssertionError("the lock did not turn on")
 
     def expect_locked(name):
         time.sleep(2)

@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import type { Theme } from '@/theme';
 
-type LockAnswer = 'yes' | 'no' | 'noPasscode';
+type LockAnswer = 'yes' | 'no' | 'noPasscode' | 'failed';
 
 declare class AppLock extends NativeModule<{
   onChange: (event: { isOn: boolean; isLocked: boolean }) => void;

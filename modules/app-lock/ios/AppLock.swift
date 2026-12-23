@@ -13,7 +13,8 @@ final class AppLock {
   static let shared = AppLock()
 
   enum Answer: String {
-    case yes, no, noPasscode
+    /// `no` is a tap on Cancel or an app that went away. `failed` is anything else iOS says.
+    case yes, no, noPasscode, failed
   }
 
   /// The widget and the live timer read this one too, so they leave the game's name out. Never rename it.
@@ -106,7 +107,7 @@ final class AppLock {
 
   private func unlock() {
     ask(look["reason"] ?? "Open your journal") { [weak self] answer in
-      guard let self, self.isLocked, answer != .no else { return }
+      guard let self, self.isLocked, answer == .yes || answer == .noPasscode else { return }
       if answer == .noPasscode { UserDefaults.standard.set(false, forKey: Self.onKey) }
       self.locked.withLock { $0 = false }
       self.window?.isHidden = true
@@ -127,7 +128,14 @@ final class AppLock {
         guard let self, self.context === mine else { return then(.no) }
         self.context = nil
         if isOwner { return then(.yes) }
-        then((problem as? LAError)?.code == .passcodeNotSet ? .noPasscode : .no)
+        switch (problem as? LAError)?.code {
+        case .passcodeNotSet: then(.noPasscode)
+        case .userCancel, .systemCancel, .appCancel: then(.no)
+        default:
+          // Only the number, for when someone reports it.
+          NSLog("AppLock: iOS said %ld", (problem as NSError?)?.code ?? 0)
+          then(.failed)
+        }
       }
     }
   }
