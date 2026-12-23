@@ -643,6 +643,26 @@ def numbers_and_picks():
     link("", "Now playing")
 
 
+def picture_of_a_year():
+    """What is shared has to be the picture on the page, in the app's own letters."""
+    link("numbers", "Your numbers")
+    tap("Make a picture of")
+    expect("Glass Orchard, 1 h 35 min")
+    shot("28-year")
+    tap("Share")
+    time.sleep(3)
+    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    shared = list(caches.glob("* in games.png"))
+    shot("28-year-share")
+    assert shared, "no picture was made"
+    shutil.copy(shared[0], out / "28-year-shared.png")
+    data = shared[0].read_bytes()
+    size = [int.from_bytes(data[at : at + 4], "big") for at in (16, 20)]
+    assert data[:4] == b"\x89PNG" and size[0] >= 720 and size[1] * 4 == size[0] * 5, f"it is {size}"
+    simctl("terminate", bundle)
+    launch()
+
+
 def live_activity():
     """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
     link("game/id-1", "Journal")
@@ -870,6 +890,7 @@ check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
 check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
+check("Picture of a year", picture_of_a_year)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 

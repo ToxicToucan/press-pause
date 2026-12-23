@@ -52,5 +52,9 @@ export const openRuns = (id: string) => router.push({ pathname: '/game/[id]/runs
 export const writeRun = (id: string, run?: string) =>
   router.push({ pathname: '/game/[id]/run-form', params: { id, run } });
 
+/** Edits what the player thought of a game on one day, or writes it down. */
+export const writeThought = (id: string, thought?: string) =>
+  router.push({ pathname: '/game/[id]/thoughts', params: { id, thought } });
+
 /** Back, or up to the page this one belongs under when it was opened directly. */
 export const backTo = (up: () => void) => (router.canGoBack() ? router.back() : up());

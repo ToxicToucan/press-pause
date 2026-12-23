@@ -217,9 +217,18 @@ export const useOpenSessions = () => useJournalQuery(openGames);
 const listDays = async ({ playTime }: Journal) => ({
   spent: await playTime.listSpent(),
   finishes: await playTime.listFinished(),
+  beaten: await playTime.listBeaten(),
 });
 
-/** Every piece of play time that has a day, and every day a game was finished. */
+const savedLeftOut = async ({ settings }: Journal) => ({
+  games: ((await settings.get('yearLeavesOut')) ?? '').split(',').filter(Boolean),
+  time: (await settings.get('yearHidesTime')) === 'yes',
+});
+
+/** What the player keeps off the picture of a year. It stays off every year until they change it. */
+export const useYearLeftOut = () => useJournalQuery(savedLeftOut);
+
+/** Every piece of play time that has a day, every day a game was finished, and the beaten games. */
 export const usePlayedDays = () => useJournalQuery(listDays);
 
 const runningGame = (journal: Journal) => journal.playTime.running();
@@ -373,6 +382,10 @@ export const useBoard = (gameId: string) =>
 /** The player's own achievements in this playthrough. */
 export const useAchievements = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.achievements.list(gameId), [gameId]));
+
+/** What the player thought of the game at different times, in this playthrough. */
+export const useThoughts = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.reviews.list(gameId), [gameId]));
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 

@@ -8,6 +8,7 @@ export type RecordKind =
   | 'map'
   | 'connection'
   | 'achievement'
+  | 'review'
   | 'session'
   | 'link'
   | 'collection'

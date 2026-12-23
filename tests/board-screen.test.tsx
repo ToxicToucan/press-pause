@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankConnection } from '@/domain/connection';
 import { blankPerson } from '@/domain/person';
@@ -75,18 +75,17 @@ it('puts everyone on the board, draws a string, moves a card and undoes it', asy
     expect(screen.getAllByRole('button', { name: 'Undo' })[0].props.accessibilityState.disabled).toBe(false),
   );
   const moved = await open();
-  await waitFor(async () =>
-    expect((await moved.connections.board(gameId)).cards).toContainEqual({
-      personId: mira,
-      x: a.x + 30,
-      y: a.y + 50,
-    }),
-  );
+  const spotOfMira = async () => {
+    // Undo and Redo save before the button lets go.
+    await act(async () => undefined);
+    return (await moved.connections.board(gameId)).cards.find(({ personId }) => personId === mira);
+  };
+  expect(await spotOfMira()).toEqual({ personId: mira, x: a.x + 30, y: a.y + 50 });
   await fireEvent.press(screen.getAllByRole('button', { name: 'Undo' })[0]);
-  await waitFor(async () => expect((await moved.connections.board(gameId)).cards).toContainEqual(a));
+  expect(await spotOfMira()).toEqual(a);
   await fireEvent.press(screen.getAllByRole('button', { name: 'Redo' })[0]);
-  await waitFor(async () => expect((await moved.connections.board(gameId)).cards).not.toContainEqual(a));
-  app.unmount();
+  expect(await spotOfMira()).toEqual({ personId: mira, x: a.x + 30, y: a.y + 50 });
+  await app.unmount();
   await moved.close();
 });
 
@@ -98,7 +97,7 @@ it('does all of it without dragging: connects, moves, turns around, takes off an
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/board` });
   await layOut();
   await press('Mira');
-  await press('Move the card').catch(() => press('Move'));
+  await press('Move');
   await press('Move right');
   await press('Done');
   await press('Connect Oren');
@@ -121,10 +120,11 @@ it('does all of it without dragging: connects, moves, turns around, takes off an
   expect(now.x).toBe(before.x + 40);
 
   await press('Delete the connection');
-  await waitFor(async () => expect(await after.connections.list(gameId)).toEqual([]));
+  await waitFor(() => expect(screen.queryByText('Sworn to him')).toBeNull());
+  expect(await after.connections.list(gameId)).toEqual([]);
   await fireEvent.press(screen.getAllByRole('button', { name: 'Undo' })[0]);
-  await waitFor(async () => expect(await after.connections.list(gameId)).toHaveLength(1));
-  app.unmount();
+  expect(await screen.findByText('Sworn to him')).toBeTruthy();
+  await app.unmount();
   await after.close();
 });
 
@@ -144,14 +144,14 @@ it('has the same in a list and on a character, and says nothing of what is hidde
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/person/${oren}` });
   expect(await screen.findByRole('button', { name: 'Guild and Oren, Enemy' })).toBeTruthy();
   expect(screen.queryByText(/twins|Mira|Hidden connection/)).toBeNull();
-  app.unmount();
+  await app.unmount();
 
   const board = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/board` });
   await layOut();
   expect(await screen.findByRole('button', { name: 'Mira' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Oren. 1 connection' })).toBeTruthy();
   expect(screen.queryByText(/twins/)).toBeNull();
-  board.unmount();
+  await board.unmount();
 
   const list = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/connections` });
   await press('Hidden connection');
@@ -159,5 +159,5 @@ it('has the same in a list and on a character, and says nothing of what is hidde
   expect(screen.queryByText(/twins/)).toBeNull();
   await press('Show once');
   expect(await screen.findByDisplayValue('Secret twins')).toBeTruthy();
-  list.unmount();
+  await list.unmount();
 });

@@ -27,7 +27,14 @@ import {
   writeConnection,
   writePerson,
 } from '@/components/world-links';
-import { cardSize, toScreen, type Board, type BoardSpot, type BoardView as Where } from '@/domain/board';
+import {
+  cardSize,
+  fitBoard,
+  toScreen,
+  type Board,
+  type BoardSpot,
+  type BoardView as Where,
+} from '@/domain/board';
 import { describeConnection, type Connection } from '@/domain/connection';
 import { personKinds, type Person } from '@/domain/person';
 import type { Size } from '@/domain/picture';
@@ -123,7 +130,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
     const from = cardOf(id);
     if (!from) return;
     // The rest stays put, also when the board was showing everything.
-    if (!view && box) setView(undefined);
+    if (!view && box) setView(fitBoard(cards, box));
     await run(async () => {
       await journal.moveCard(gameId, id, to);
       recordStep(gameId, {
@@ -167,9 +174,10 @@ function BoardPage({ gameId, board, people, connections }: Props) {
     setPicked(next && { ...next, isLow });
   };
 
+  const shown = box && (view ?? fitBoard(cards, box));
   const isLow =
-    actor && box && view
-      ? toScreen(view, box, actor).y + (cardSize.height / 2) * view.zoom > box.height / 2 + 40
+    actor && box && shown
+      ? toScreen(shown, box, actor).y + (cardSize.height / 2) * shown.zoom > box.height / 2 + 40
       : (picked?.isLow ?? false);
 
   const body = (() => {

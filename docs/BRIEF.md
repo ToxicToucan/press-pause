@@ -499,7 +499,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-35, M2-29
   - **Build** — Support items, factions, theories, images, documents and arbitrary notes. Add time slider, grouping, filters, multiple boards, auto-layout preview, themes and export.
   - **Verify** — Rewind an alliance to its earlier state without changing the current board. Export only visible relations and endpoints.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-sf91gz · tests/reviews.test.ts, tests/reviews-screen.test.tsx, tests/numbers.test.ts · Thoughts from different days (First impressions, Partway through, Looking back) sit next to the review and never replace it, and each playthrough has its own · stars for parts of a game, with names of the player’s own · Your numbers adds up time by game, month and year over every playthrough, a replay keeps a game beaten, and a session without a time is named and never counted as 0 · a picture of a year to share, with titles, times and counts only: games the player leaves out, games that hide how far they are, and the sample game’s made-up time don’t show · backup, Deleted, search and the readable copy · seen in a browser at phone size · Left: an iPhone, and the shared picture there
 
 - [ ] **M3-42 · Reference capture and portable reports**
   - **Needs** — M1-22, M1-23, M3-34

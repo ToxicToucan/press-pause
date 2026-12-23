@@ -17,6 +17,7 @@ import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
+import { createReviewRepository, type ReviewRepository } from './reviews';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
@@ -38,6 +39,7 @@ export type Journal = {
   maps: MapRepository;
   connections: ConnectionRepository;
   achievements: AchievementRepository;
+  reviews: ReviewRepository;
   hidden: HiddenRepository;
   trash: TrashRepository;
   search: SearchRepository;
@@ -83,6 +85,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     maps: createMapRepository(db, tools),
     connections: createConnectionRepository(db, tools),
     achievements: createAchievementRepository(db, tools),
+    reviews: createReviewRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     trash: createTrashRepository(db, tools),
     search: createSearchRepository(db),
