@@ -85,6 +85,7 @@ M0 to M2 lead to the first public release. Everything after that ships one piece
 - [ ] Listen to your recap, including with the phone locked
 - [ ] Choose the voice and fix how names are pronounced
 - [ ] Speak a note instead of typing it
+- [ ] Maps from your own screenshots, with pins
 - [ ] iPhone Duo, closed and open
 - [ ] Accessibility, privacy and App Store checks
 
@@ -94,7 +95,7 @@ Soon after launch: a guided voice interview, cover lookup and custom achievement
 
 - [ ] Separate journals for replays
 - [ ] Relationship board with strings between characters
-- [ ] Maps with pins, and maps you draw yourself
+- [ ] Maps you draw yourself
 - [ ] Siri and Shortcuts
 - [ ] Statistics, review history and longer recaps
 

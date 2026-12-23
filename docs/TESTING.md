@@ -255,3 +255,18 @@ Our own build only. Expo Go keeps the phone's voice.
 7. Listen to a long recap. Note if the phone gets hot or the app closes.
 8. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
 9. After listening, use the microphone in a text box. It still types what you say.
+
+### M3-36, maps with pins
+
+1. Open a game, tap Places, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
+2. Pinch and drag. It follows your fingers without stutter or blur. Tap + and - too.
+3. Hold a spot. The pin form opens. Type a new discovery and save. The pin is exactly where you held.
+4. Hold another spot and pick something under Already in your journal.
+5. Tap + Pin. Move the map under the pin and tap Put it here.
+6. Tap a pin. Try Open, Resolved, Move and Remove, then Undo.
+7. Open the place or discovery you pinned. On the map shows its spot. Tap it: the map opens there.
+8. Add a second map, such as another floor. Switch between them with the names at the top.
+9. Fold and unfold with the map open. Every pin is still on the same spot.
+10. Hide the name of a discovery that has a pin. The map shows only the harmless name.
+11. Save a full backup and restore it. The maps and pins come back.
+12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
