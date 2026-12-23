@@ -33,6 +33,7 @@ import { Menu } from './menu';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
+import { useMore } from './use-more';
 
 export type WriteParams = {
   id: string;
@@ -229,8 +230,7 @@ type SectionProps = Omit<EntriesProps, 'finished'> & {
 
 function Section({ label, entries, all, people, onToggle, onCount, onStep, onHold }: SectionProps) {
   const styles = useStyles(makeStyles);
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? entries : entries.slice(0, shownAtFirst);
+  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(entries);
   return (
     <View>
       {label && (
@@ -252,9 +252,9 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep, onHol
           onHold={() => onHold(entry)}
         />
       ))}
-      {shown.length < entries.length && (
-        <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} style={styles.fold}>
-          <AppText tone="link">{`Show all ${entries.length}`}</AppText>
+      {moreLabel && (
+        <Pressable accessibilityRole="button" onPress={showMore} style={styles.fold}>
+          <AppText tone="link">{moreLabel}</AppText>
         </Pressable>
       )}
     </View>
@@ -429,9 +429,8 @@ const pinnedAtFirst = 4;
 /** Pinned entries of every game, for Home. */
 export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
   const styles = useStyles(makeStyles);
-  const [showAll, setShowAll] = useState(false);
   const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(entries);
-  const shown = showAll ? entries : entries.slice(0, pinnedAtFirst);
+  const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
   return (
     <Panel label="Pinned" note={String(entries.length)}>
       {menu}
@@ -451,9 +450,9 @@ export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Gam
             onHold={() => hold(entry)}
           />
         ))}
-        {shown.length < entries.length && (
-          <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} style={styles.fold}>
-            <AppText tone="link">{`Show all ${entries.length}`}</AppText>
+        {moreLabel && (
+          <Pressable accessibilityRole="button" onPress={showMore} style={styles.fold}>
+            <AppText tone="link">{moreLabel}</AppText>
           </Pressable>
         )}
       </View>

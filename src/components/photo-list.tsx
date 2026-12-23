@@ -16,6 +16,7 @@ import { CroppedPhoto } from './cropped-photo';
 import { Problem, useSave } from './form-screen';
 import { Panel } from './panel';
 import { useUndo } from './undo';
+import { useMore } from './use-more';
 
 /** A square cut from a picture. Empty when the picture is gone. */
 export function Thumbnail({ code, size }: { code: string; size: number }) {
@@ -47,14 +48,14 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
   const every = usePhotos(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
-  const [showAll, setShowAll] = useState(false);
   /** The ids that are ticked. Null when the player isn't picking any. */
   const [ticked, setTicked] = useState<string[] | null>(null);
   const game = useGame(gameId);
   const people = usePeople(gameId);
+  const cut = useMore(shownAtFirst);
   if (!every) return null;
   const photos = photosAbout(every, owner);
-  const shown = showAll ? photos : photos.slice(0, shownAtFirst);
+  const { shown, moreLabel, showMore } = cut(photos);
 
   const add = (get: () => Promise<Photo | null>) =>
     run(async () => {
@@ -124,9 +125,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
           ))}
         </View>
       )}
-      {shown.length < photos.length && (
-        <Button label={`Show all ${photos.length}`} kind="quiet" onPress={() => setShowAll(true)} />
-      )}
+      {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
       {ticked && (
         <>
           <AppText variant="small">

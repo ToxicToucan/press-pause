@@ -524,6 +524,9 @@ export const migrations: readonly string[] = [
   `
   -- One page of free writing for each game, apart from everything in the journal.
   ALTER TABLE library_entries ADD COLUMN notes TEXT;
+  -- Both are looked up by game for every game in the library.
+  CREATE INDEX sessions_by_game ON sessions (game_id);
+  CREATE INDEX entries_by_game ON entries (game_id, created_at DESC);
   `,
 ];
 

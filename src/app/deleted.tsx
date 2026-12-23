@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useMore } from '@/components/use-more';
 import { describeDay } from '@/domain/dates';
 import { trashKinds, type TrashItem } from '@/domain/trash';
 import { useJournal, useTrash } from '@/state/journal-provider';
@@ -23,8 +24,8 @@ export default function DeletedScreen() {
   const { saving, problem, run } = useSave();
   /** What the player still has to confirm: one of them, or 'all'. */
   const [asking, setAsking] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? deleted : deleted?.slice(0, shownAtFirst);
+  const cut = useMore(shownAtFirst);
+  const { shown, moreLabel, showMore } = cut(deleted ?? []);
 
   const erase = (work: () => Promise<void>) =>
     run(async () => {
@@ -39,7 +40,7 @@ export default function DeletedScreen() {
       <Panel label="Bring something back" note={deleted?.length ? String(deleted.length) : undefined}>
         <Problem text={problem} />
         {deleted?.length === 0 && <AppText tone="textMuted">Nothing here.</AppText>}
-        {shown?.map((item) => (
+        {shown.map((item) => (
           <View key={keyOf(item)}>
             <View style={styles.row}>
               <View style={styles.name}>
@@ -85,9 +86,7 @@ export default function DeletedScreen() {
             )}
           </View>
         ))}
-        {deleted && shown && shown.length < deleted.length && (
-          <Button label={`Show all ${deleted.length}`} kind="quiet" onPress={() => setShowAll(true)} />
-        )}
+        {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
       </Panel>
       {deleted && deleted.length > 1 && (
         <Panel label="Clear out">

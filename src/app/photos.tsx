@@ -14,6 +14,7 @@ import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { openPerson } from '@/components/world-links';
+import { useMore } from '@/components/use-more';
 import { describeSize, type StoredPicture } from '@/domain/photo';
 import { photoCode } from '@/domain/picture';
 import { useJournal, useStoredPictures } from '@/state/journal-provider';
@@ -35,12 +36,12 @@ export default function PhotosScreen() {
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
   const [picked, setPicked] = useState<string[]>([]);
-  const [showAll, setShowAll] = useState(false);
+  const cut = useMore(shownAtFirst);
   if (!stored) return <Screen />;
 
   const { pictures, deletedBytes } = stored;
   const total = pictures.reduce((sum, { bytes }) => sum + bytes, deletedBytes);
-  const shown = showAll ? pictures : pictures.slice(0, shownAtFirst);
+  const { shown, moreLabel, showMore } = cut(pictures);
   // Something can be deleted elsewhere while it is ticked here.
   const chosen = pictures.filter(({ photoId }) => photoId && picked.includes(photoId));
   const toggle = (id: string) =>
@@ -106,9 +107,7 @@ export default function PhotosScreen() {
             </View>
           );
         })}
-        {shown.length < pictures.length && (
-          <Button label={`Show all ${pictures.length}`} kind="quiet" onPress={() => setShowAll(true)} />
-        )}
+        {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
         {chosen.length > 0 && (
           <Button
             label={chosen.length === 1 ? 'Delete 1 photo' : `Delete ${chosen.length} photos`}

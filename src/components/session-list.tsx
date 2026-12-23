@@ -10,6 +10,7 @@ import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
+import { useMore } from './use-more';
 
 /** Opens the page for a new stopping point, or for an old one when `session` is set. */
 export const writeStop = (id: string, session?: string) =>
@@ -29,8 +30,7 @@ type ListProps = { gameId: string; sessions: Session[] };
 export function SessionRows({ gameId, sessions }: ListProps) {
   const styles = useStyles(makeStyles);
   const entries = useEntries(gameId);
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? sessions : sessions.slice(0, shownAtFirst);
+  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(sessions);
   return (
     <View>
       {shown.map((session, index) => (
@@ -41,9 +41,9 @@ export function SessionRows({ gameId, sessions }: ListProps) {
           first={index === 0}
         />
       ))}
-      {shown.length < sessions.length && (
-        <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} style={styles.fold}>
-          <AppText tone="link">{`Show all ${sessions.length}`}</AppText>
+      {moreLabel && (
+        <Pressable accessibilityRole="button" onPress={() => showMore()} style={styles.fold}>
+          <AppText tone="link">{moreLabel}</AppText>
         </Pressable>
       )}
     </View>

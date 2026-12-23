@@ -151,6 +151,17 @@ async function withoutHidden(sql: Sql, entries: Entry[], gameId?: string): Promi
     });
 }
 
+/** Looking through every link for every entry gets slow in a long journal. */
+function groupBy<T>(rows: T[], idOf: (row: T) => string | null): (id: string) => T[] {
+  const groups = new Map<string | null, T[]>();
+  for (const row of rows) {
+    const group = groups.get(idOf(row));
+    if (group) group.push(row);
+    else groups.set(idOf(row), [row]);
+  }
+  return (id) => groups.get(id) ?? [];
+}
+
 /** Adds the names of places and the people, leaving out any that were deleted. */
 async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<Entry[]> {
   const hider = await readHider(sql, gameId);
@@ -187,6 +198,11 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
      WHERE entries.game_id = ? AND reminders.deleted_at IS NULL ORDER BY at_count, reminders.id`,
     gameId,
   );
+  const linksOf = groupBy(links, (link) => link.entry_id);
+  const othersOf = groupBy(others, (link) => link.entry_id);
+  const discoveriesOf = groupBy(discoveries, (link) => link.entry_id);
+  const stepsOf = groupBy(steps, (step) => step.parent_id);
+  const remindersOf = groupBy(reminders, (reminder) => reminder.entry_id);
   return rows.map((row) => {
     const place = placePath(row.place_id, places);
     return {
@@ -194,18 +210,16 @@ async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<En
       place,
       placeId: place && row.place_id,
       tabId: tabs.some(({ id }) => id === row.tab_id) ? row.tab_id : null,
-      otherPlaceIds: others.filter((link) => link.entry_id === row.id).map((link) => link.place_id),
-      discoveryIds: discoveries.filter((link) => link.entry_id === row.id).map((link) => link.discovery_id),
-      steps: steps
-        .filter(({ parent_id: parent }) => parent === row.id)
-        .map((step) => ({
-          id: step.id,
-          text: step.text,
-          optional: step.optional === 1,
-          doneAt: step.done_at,
-        })),
-      reminders: reminders.filter(({ entry_id: entry }) => entry === row.id).map(toReminder),
-      personIds: links.filter((link) => link.entry_id === row.id).map((link) => link.person_id),
+      otherPlaceIds: othersOf(row.id).map((link) => link.place_id),
+      discoveryIds: discoveriesOf(row.id).map((link) => link.discovery_id),
+      steps: stepsOf(row.id).map((step) => ({
+        id: step.id,
+        text: step.text,
+        optional: step.optional === 1,
+        doneAt: step.done_at,
+      })),
+      reminders: remindersOf(row.id).map(toReminder),
+      personIds: linksOf(row.id).map((link) => link.person_id),
     };
   });
 }

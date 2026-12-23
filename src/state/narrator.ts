@@ -3,7 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
-import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice, type VoiceSpeed } from '@/domain/voice';
+import {
+  toSpeech,
+  usualLanguage,
+  voiceSpeeds,
+  type PhoneVoice,
+  type VoiceChoice,
+  type VoiceSpeed,
+} from '@/domain/voice';
 
 import { listenControls, lockScreenTitle, type ListenCommand } from './lock-screen';
 import { changeDownloadedSpeed, downloadedSpeaker, putVoiceAway, stopDownloadedVoice } from './voice-player';
@@ -64,7 +71,9 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | nu
     const words = toSpeech(text, sayAs);
     // The phone's voice steps in for other alphabets, and when the downloaded one fails.
     const usePhone = () =>
-      voices.length > 0 ? Speech.speak(words, { ...options, ...events, rate: voiceSpeeds[speedNow].phoneRate }) : events?.onError?.();
+      voices.length > 0
+        ? Speech.speak(words, { ...options, ...events, rate: voiceSpeeds[speedNow].phoneRate })
+        : events?.onError?.();
     if (!downloaded?.canSay(words)) return usePhone();
     downloaded.say(words, { ...events, onError: usePhone }, next && toSpeech(next, sayAs));
   };
