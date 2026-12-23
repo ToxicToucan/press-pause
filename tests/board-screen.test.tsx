@@ -72,7 +72,7 @@ it('puts everyone on the board, draws a string, moves a card and undoes it', asy
   await layOut();
   await drag([left + a.x, top + a.y], [left + a.x + 30, top + a.y + 50]);
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Undo' }).props.accessibilityState.disabled).toBe(false),
+    expect(screen.getAllByRole('button', { name: 'Undo' })[0].props.accessibilityState.disabled).toBe(false),
   );
   const moved = await open();
   await waitFor(async () =>
