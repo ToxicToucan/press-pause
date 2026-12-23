@@ -1,4 +1,12 @@
-import { createContext, use, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react';
+import {
+  createContext,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type PropsWithChildren,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme';
@@ -11,12 +19,19 @@ type SetBack = (back: (() => void) | null) => void;
 const StripBackContext = createContext<SetBack | null>(null);
 
 /** The way back at the end of the strip that holds the clock on iPhone Duo. It stays while the page scrolls. */
-export function StripBack({ onPress }: { onPress: () => void }) {
+export const StripBack = ({ onPress }: { onPress: () => void }) => (
+  <StripEnd icon="back" label="Back" accessibilityLabel="Back" onPress={onPress} />
+);
+
+/** The one button at the end of the strip. It is in the same spot on every page. */
+export function StripEnd(
+  props: Pick<ComponentProps<typeof ActionBox>, 'icon' | 'label' | 'accessibilityLabel' | 'onPress'>,
+) {
   const line = useTabLine(useLayout().rail === 'left' ? 'right' : 'left');
   const { bottom } = useScreenInsets();
   return (
     <View style={[line, { paddingTop: space.sm, paddingBottom: bottom + space.sm }]}>
-      <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onPress} fixed />
+      <ActionBox {...props} fixed />
     </View>
   );
 }

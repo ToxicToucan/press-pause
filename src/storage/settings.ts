@@ -12,6 +12,7 @@ type SettingKey =
   | 'recapOpen'
   | 'sessionQuestions'
   | 'gameList'
+  | 'lastGame'
   | 'homeBoxes'
   | 'closedBoxes'
   | 'listenMode'

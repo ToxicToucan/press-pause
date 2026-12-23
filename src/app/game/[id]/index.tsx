@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AchievementsTab } from '@/components/achievements';
@@ -60,6 +60,7 @@ import {
 } from '@/state/journal-provider';
 import { shareFile } from '@/state/backup-files';
 import { isStill } from '@/state/feel';
+import { keepLastTab } from '@/state/last-tab';
 import { wholeGame } from '@/domain/photo';
 import { moveBox, movesFor, placeBox, setShown } from '@/domain/boxes';
 import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/sections';
@@ -138,6 +139,18 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     setToured(tour?.step);
     if (tour) setPicked(tour.tab);
   }
+  const isThere = Boolean(game);
+  useEffect(() => {
+    if (!isThere) return;
+    const { settings } = journal;
+    // Only a different game is worth a save. If it fails, the button opens the game before it.
+    settings
+      .get('lastGame')
+      .then((last) => (last === id ? undefined : settings.set('lastGame', id)))
+      .catch(() => undefined);
+  }, [isThere, id, journal]);
+  const isTabThere = shownTabs?.all.some((tab) => tab.id === picked);
+  useEffect(() => keepLastTab(id, isTabThere ? picked : 'journal'), [id, picked, isTabThere]);
   const session = useSessionClock(id);
   /** The one box that fills the page, if any. */
   const [full, setFull] = useState<SectionId | null>(null);

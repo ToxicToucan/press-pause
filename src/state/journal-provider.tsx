@@ -440,6 +440,14 @@ const savedGameList = async (journal: Journal) => (await journal.settings.get('g
 /** Whether the library shows next to an open game, where there is room. */
 export const useGameList = () => useKept(savedGameList);
 
+const lastGame = async (journal: Journal) => {
+  const id = await journal.settings.get('lastGame');
+  return id ? journal.games.find(id) : null;
+};
+
+/** The game whose page was open last, while it is in the library. */
+export const useLastGame = () => useKept(lastGame);
+
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');
   const game = id && (await journal.games.find(id));
