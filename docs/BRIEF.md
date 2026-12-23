@@ -24,7 +24,7 @@ Read docs/BRIEF.md in full. Act as my product critic first and my lead engineer 
 
 First give me your candid assessment before making changes. Identify the strongest reason someone would keep using this, the biggest reason they might quit, what you would cut or reorder, and the three highest-risk assumptions with inexpensive ways to test them. Challenge the roadmap and architecture. In particular, evaluate whether voice playback and Siri justify native Swift or fit a React Native and Expo approach with native modules. Separate facts, recommendations and unresolved questions.
 
-If you have repository access, inspect its instructions, working tree and existing progress before editing. After presenting the assessment, proceed with the smallest working M0 slice in the same session unless I explicitly requested review only or a material decision blocks that slice. Start with the first unblocked unfinished task. Demonstrate adding a game offline, recording a discovery and stopping point, reopening and seeing a useful Where Was I? recap. Keep the text recap usable before adding any narration. Do not build the full roadmap at once.
+If you have repository access, inspect its instructions, working tree and existing progress before editing. After presenting the assessment, proceed with the smallest working M0 slice in the same session unless I explicitly requested review only or a material decision blocks that slice. Start with the first unblocked unfinished task. Demonstrate adding a game offline, recording a discovery and stopping point, reopening and seeing a useful Last session recap. Keep the text recap usable before adding any narration. Do not build the full roadmap at once.
 
 Preserve my existing work. Keep the latest brief in version control. Create or update a concise CLAUDE.md without overwriting existing instructions. Point it at the brief, real run and test commands, architecture decisions and current milestone. Update the brief by stable task ID and evidence line. Report changed paths, tests actually run, checks still pending and the next concrete task. Never mark unverified work complete.
 
@@ -36,7 +36,7 @@ If you only have chat access, provide the critique and a copyable first-session 
 1. Start offline on a fresh install. Add a custom copy of Ocarina of Time. Leave the artwork blank.
 2. Save “Locked door behind the waterfall” from the game screen without choosing a type, location or official name. Add “Try the upper path” as an objective.
 3. Write “Stopped near the falls” in **Where I Left Off**. Close and relaunch the app.
-4. Tap **Where Was I?** and see the saved note, unfinished objective and unresolved discovery. Follow the link back, mark it resolved, undo, then confirm the change persists.
+4. Tap **Last session** and see the saved note, unfinished objective and unresolved discovery. Follow the link back, mark it resolved, undo, then confirm the change persists.
 5. Open a different game. Nothing from the first journal appears there. Demonstrate that a person can also add titles to the backlog and never open a journal.
 
 ### Ranking and release contract
@@ -101,7 +101,7 @@ Three people should feel immediately at home.
 
 | Surface | Default content | Optional depth |
 |---|---|---|
-| Home | Continue playing, Where Was I?, Listen, pinned counters, Up Next | Library-first or journal-first layout, recent activity, widgets |
+| Home | Continue playing, Last session, Listen, pinned counters, Up Next | Library-first or journal-first layout, recent activity, widgets |
 | Library | Covers or list, search, status filters, game progress | Custom collections, smart filters, purchase details, multiple copies |
 | Game overview | Title, platform, cover, play status, personal rating, completion | Run switcher, milestone pins, collapsed side sections |
 | Current journal | Where I Left Off, objectives, discoveries, notes, End Session | Full session timeline, related entries, screenshots, voice interview |
@@ -160,7 +160,7 @@ A discovery is something noticed. An objective is something to do. “Door under
 
 ### Session memory and spoiler boundaries
 
-**Where I Left Off** is editable player input. **Where Was I?** is a read-only view of that input and linked records. **End Session** archives a dated snapshot. Avoid creating an extra session for every keystroke. Keep partial drafts across interruptions. When no session exists, show the most recent saved notes and invite the player to write their first stopping point.
+**Where I Left Off** is editable player input. **Last session** is a read-only view of that input and linked records. **End Session** archives a dated snapshot. Avoid creating an extra session for every keystroke. Keep partial drafts across interruptions. When no session exists, show the most recent saved notes and invite the player to write their first stopping point.
 
 The default recap uses the active run's latest visible stopping point, location, explicit next action, pinned incomplete tasks, and recent open discoveries in that location. Give each sentence a visible source and stable section ID for later narration. Show up to three of each with “See all.” Fall back to recent open leads elsewhere, clearly labeled. Link every line. Never invent dates, locations or next actions. If notes conflict, show dates and let the player decide. Mark player theories and machine guesses separately.
 
@@ -239,7 +239,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Two sessions remain distinct. Interrupt a third and recover the draft. Double tapping Save produces one snapshot.
   - **Evidence** — 2026-12-22 · branch claude/project-thread-yr6zqk · schema 6, tests/sessions.test.ts · place, next step, what you were doing, what you got done, notes, day and play time · two sessions stay distinct, a double tap saves one, and a draft survives closing the app, checked by reloading in Chromium · not on an iPhone yet
 
-- [?] **M0-09 · Where Was I? local recap**
+- [?] **M0-09 · Last session local recap**
   - **Needs** — M0-08
   - **Build** — Use the deterministic rules in section 4. Produce ordered, cited statements from visible records that can later be narrated. Link to current records and show their dates. Offer a first-session fallback.
   - **Verify** — Run the five-step first-build demo in airplane mode. Completed tasks disappear from open work while historical notes remain.
@@ -375,7 +375,7 @@ Within a milestone the first row has highest priority. “Needs” names direct 
 
 ### M2 · P1 · First public iPhone release
 
-- [ ] **M2-61 · Listen to Where Was I? offline**
+- [ ] **M2-61 · Listen to Last session offline**
   - **Needs** — M1-25
   - **Build** — Add Listen to the dashboard and recap. Use the same visible statements as the text recap. Offer quick, standard, objectives-only and discoveries-only playback with local speech and a transcript. No key, partnership or microphone required.
   - **Verify** — Run case M. On a supported phone with an installed voice, hear the 17-token fixture in airplane mode. Confirm zero network requests, links to sources and no hidden terms. Missing voice falls back to text.
@@ -686,12 +686,12 @@ The app can say this because all four details exist in the active run. It must l
 
 #### Surface and modes
 
-Put **Listen** beside **Where Was I?** on the game dashboard and in the recap. A single tap on Listen starts the preferred local mode for the selected run. A neighboring menu changes scope, narrator, speed and privacy. Avoid automatic playback on launch or when switching games. Use the full visible transcript as a reading alternative. Tap or focus a sentence to reach its source after playback. A lightweight mini-player persists while navigating that run.
+Put **Listen** beside **Last session** on the game dashboard and in the recap. A single tap on Listen starts the preferred local mode for the selected run. A neighboring menu changes scope, narrator, speed and privacy. Avoid automatic playback on launch or when switching games. Use the full visible transcript as a reading alternative. Tap or focus a sentence to reach its source after playback. A lightweight mini-player persists while navigating that run.
 
 | Mode | Content and target | Delivery |
 |---|---|---|
 | Quick refresher | 15–30 seconds. Last place, explicit next step, nearest reminder. | M2 |
-| Where Was I? | About a minute. Last session, changed goals, open leads and next action. | M2 |
+| Last session | About a minute. Last session, changed goals, open leads and next action. | M2 |
 | Objectives or discoveries | Select one list. Read pinned or nearby entries first, then offer more. | M2 |
 | Character refresher | Who the player met, last visible encounter, unfinished requests, nicknames. | M3 |
 | My story so far | Two to five minutes of dated personal story observations. Separate theory from fact. | M3 |
@@ -904,3 +904,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Spoilers and recovery, schema 9 | Built M1-23. Deleted things are kept until the player deletes them forever, photos included, instead of losing a deleted photo’s picture at the next start. | Try it on the iPhone, then M1-24. |
 | 2026-12-23 | Checked backups, backup format 2 | Built M1-24. Kept one JSON file instead of an archive of loose images, because photos already live in the journal and one file can’t come apart. | Try it on the iPhone, then M1-25. |
 | 2026-12-23 | More links per goal, room for photos, schema 9 | Finished M1-13 and M1-18. | Finish the simulator checks, then M1-25. |
+| 2026-12-23 | Feedback on build 21, schema 9 | The owner said the build looks good. At their request the Library’s long-press menu now changes the status, “Where I left off” follows the journal, “Where Was I?” is now called “Last session”, and more features sit up front: the last stopping point, status, places, characters and wiki on Home and the game page, and one-tap checklists and counters. | Finish the simulator checks, then M1-25. |

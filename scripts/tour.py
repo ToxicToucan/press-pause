@@ -315,6 +315,18 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def long_press():
+    link("library", "Show, ")
+    card = middle(expect("Lantern Hollow (sample)"))
+    ui("tap", "--duration", 1, *card)
+    time.sleep(1)
+    shot("26-long-press")
+    tap("On hold")
+    expect("Lantern Hollow (sample): On hold")
+    state = journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
+    assert state == "onHold", f"the status is {state}"
+
+
 def page_arrangement():
     link("game-page", "Backdrop")
     tap("Backdrop")
@@ -363,6 +375,7 @@ check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("Reminder", reminder)
 check("Lists", lists)
+check("Long press", long_press)
 check("Page arrangement", page_arrangement)
 check("Large text and light mode", large_text_and_light)
 

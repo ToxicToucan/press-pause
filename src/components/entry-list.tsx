@@ -11,18 +11,20 @@ import { Entries, writeEntry, type WriteParams } from './entries';
 import { Panel } from './panel';
 
 const kinds = [
-  ['discovery', '+ Discovery'],
-  ['todo', '+ To-do'],
-  ['note', '+ Note'],
+  { label: '+ Discovery', kind: 'discovery' },
+  { label: '+ To-do', kind: 'todo' },
+  { label: '+ Note', kind: 'note' },
+  { label: '+ Checklist', kind: 'todo', shape: 'checklist' },
+  { label: '+ Counter', kind: 'todo', shape: 'counter' },
 ] as const;
 
 /** Buttons that start a new entry, already linked to a person or place. */
-export function WriteButtons(params: Omit<WriteParams, 'kind'>) {
+export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape'>) {
   return (
     <View style={styles.actions}>
-      {kinds.map(([kind, label]) => (
-        <View key={kind} style={styles.action}>
-          <Button label={label} kind="quiet" small onPress={() => writeEntry({ ...params, kind })} />
+      {kinds.map(({ label, ...what }) => (
+        <View key={label} style={styles.action}>
+          <Button label={label} kind="quiet" small onPress={() => writeEntry({ ...params, ...what })} />
         </View>
       ))}
     </View>

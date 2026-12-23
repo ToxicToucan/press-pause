@@ -35,6 +35,8 @@ export type WriteParams = {
   /** Someone or somewhere the new entry belongs with. */
   person?: string;
   place?: string;
+  /** What a new to-do starts out as. */
+  shape?: 'checklist' | 'counter';
 };
 
 /** Opens the page for a new entry, or for an old one when `entry` is set. */

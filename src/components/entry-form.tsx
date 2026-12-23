@@ -26,6 +26,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Choices } from './choices';
+import type { WriteParams } from './entries';
 import { Field } from './field';
 import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
@@ -64,6 +65,14 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
   const { counter, reminders: _, ...details } = { ...blankEntry, ...start };
   return { ...details, kind, reminders: [], hasSteps: false, ...counterText(counter), autoFinish: true };
+}
+
+/** Turns a new to-do into a checklist or a counter, and keeps steps already typed. */
+export function shapeDraft(draft: EntryDraft, shape: WriteParams['shape']): EntryDraft {
+  if (shape === 'counter') return { ...draft, counts: true, hasSteps: false };
+  if (shape !== 'checklist') return draft;
+  const steps = draft.steps.length > 0 ? draft.steps : [blankStep];
+  return { ...draft, counts: false, hasSteps: true, steps };
 }
 
 export function toDraft(entry: Entry): EntryDraft {

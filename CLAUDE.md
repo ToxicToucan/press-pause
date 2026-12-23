@@ -58,7 +58,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - Parts of the game page can be hidden or moved, for all games (`gameSections` in settings) or one (`library_entries.sections`). Both are read by `src/domain/sections.ts`. Add new parts there.
 - Links open in a browser over the app. The app never reads a wiki page.
 - Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.
-- `src/domain/recap.ts` builds Where Was I? from the player's own words. It never guesses.
+- `src/domain/recap.ts` builds Last session from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Rows only go when the player taps Delete forever, in `src/storage/trash.ts`. Add every new table there.
 - Hidden parts are taken out in `src/storage` by `readHider`, before a screen gets them. `src/domain/hidden.ts` names the parts. New text goes through it, in search too, and only `reveal` returns the whole thing. A form opens behind `HiddenGate`, or it would save the harmless name over the real one.

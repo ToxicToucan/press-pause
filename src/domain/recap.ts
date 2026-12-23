@@ -4,7 +4,7 @@ import { pathSeparator, placePath, sameName, type Place } from './place';
 import type { Session } from './session';
 
 /**
- * Where Was I? is only ever the player's own words, picked by the rules below.
+ * Last session is only ever the player's own words, picked by the rules below.
  * Nothing is guessed, and every line says which record it came from.
  */
 export type RecapLine = {

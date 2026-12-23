@@ -30,7 +30,7 @@ export default function RecapScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : openGamePage())} />
       <View>
-        <AppText variant="screenTitle">Where was I?</AppText>
+        <AppText variant="screenTitle">Last session</AppText>
         <AppText variant="small">{game.title}</AppText>
       </View>
 
@@ -48,7 +48,7 @@ export default function RecapScreen() {
       {sections.length > 0 && (
         <Panel
           main={Boolean(session)}
-          label={session ? 'Last time' : 'So far'}
+          label={session ? 'Your notes' : 'So far'}
           note={session ? describeDay(session.playedAt) : undefined}>
           {sections.map((section) => (
             <View key={section.id}>

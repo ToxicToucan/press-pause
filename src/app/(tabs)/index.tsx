@@ -10,18 +10,51 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
-import { openRecap } from '@/components/session-list';
+import { openRecap, writeStop } from '@/components/session-list';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { Shortcuts } from '@/components/shortcuts';
 import { Timer } from '@/components/timer';
 import { appInfo } from '@/config/app-info';
 import { describeDay } from '@/domain/dates';
 import { filterGames, upNext } from '@/domain/library';
-import { useGames, useInbox, usePinned, useRunningGame } from '@/state/journal-provider';
+import { latestSession } from '@/domain/recap';
+import {
+  useCollections,
+  useGames,
+  useInbox,
+  usePhotoRoom,
+  usePinned,
+  useRunningGame,
+  useSessions,
+} from '@/state/journal-provider';
 import { space } from '@/theme';
 import { useLargeText } from '@/theme/layout';
 
 const addGame = () => router.push('/add-game');
+
+/** The last stopping point in a line or two. It opens the rest. */
+function LeftOff({ gameId }: { gameId: string }) {
+  const session = latestSession(useSessions(gameId) ?? []);
+  if (!session) return null;
+  const { place, doing, nextStep } = session;
+  const lines = [[place, doing].filter(Boolean).join(': '), nextStep && `Next: ${nextStep}`].filter(Boolean);
+  if (lines.length === 0) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Where you left off. ${lines.join('. ')}`}
+      onPress={() => openRecap(gameId)}
+      style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
+      <AppText variant="small">Where you left off</AppText>
+      {lines.map((line) => (
+        <AppText key={line} numberOfLines={2}>
+          {line}
+        </AppText>
+      ))}
+    </Pressable>
+  );
+}
 
 export default function HomeScreen() {
   const largeText = useLargeText();
@@ -29,6 +62,8 @@ export default function HomeScreen() {
   const running = useRunningGame();
   const pinned = usePinned();
   const thoughts = useInbox();
+  const collections = useCollections();
+  const room = usePhotoRoom();
   const games = everyGame && filterGames(everyGame, 'all');
   if (!games || running === undefined) return <Screen />;
 
@@ -104,11 +139,12 @@ export default function HomeScreen() {
               </View>
             </Pressable>
             <Timer gameId={newest.id} />
+            <LeftOff gameId={newest.id} />
             <View style={styles.actions}>
               <View style={styles.action}>
                 <Button
-                  label="Where was I?"
-                  accessibilityLabel={`Where was I in ${newest.title}?`}
+                  label="Last session"
+                  accessibilityLabel={`Last session of ${newest.title}`}
                   onPress={() => openRecap(newest.id)}
                 />
               </View>
@@ -120,43 +156,62 @@ export default function HomeScreen() {
                   onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
                 />
               </View>
+              <View style={styles.action}>
+                <Button
+                  label="I'm stopping"
+                  kind="quiet"
+                  accessibilityLabel={`I'm stopping ${newest.title}`}
+                  onPress={() => writeStop(newest.id)}
+                />
+              </View>
             </View>
+            <Shortcuts game={newest} />
           </Panel>
         }
         second={
-          (others.length > 0 || Boolean(pinned?.length) || queue.length > 0) && (
-            <>
-              {pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />}
-              {queue.length > 0 && (
-                <Panel label="Up next" note={String(queue.length)}>
-                  <View>
-                    {queue.slice(0, 3).map((game) => (
-                      <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
-                    ))}
-                  </View>
-                  <Button
-                    label={queue.length > 3 ? `See all ${queue.length}` : 'Change the order'}
-                    kind="quiet"
-                    onPress={() => router.push('/up-next')}
-                  />
-                </Panel>
-              )}
-              {others.length > 0 && (
-                <Panel label="More games" note={String(others.length)}>
-                  {others.slice(0, 4).map((game) => (
-                    <Pressable
-                      key={game.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={game.title}
-                      onPress={() => openGame(game.id)}
-                      style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
-                      <Row label={game.title} value={describeGame(game)} />
-                    </Pressable>
+          <>
+            {pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />}
+            {queue.length > 0 && (
+              <Panel label="Up next" note={String(queue.length)}>
+                <View>
+                  {queue.slice(0, 3).map((game) => (
+                    <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
                   ))}
-                </Panel>
-              )}
-            </>
-          )
+                </View>
+                <Button
+                  label={queue.length > 3 ? `See all ${queue.length}` : 'Change the order'}
+                  kind="quiet"
+                  onPress={() => router.push('/up-next')}
+                />
+              </Panel>
+            )}
+            {others.length > 0 && (
+              <Panel label="More games" note={String(others.length)}>
+                {others.slice(0, 4).map((game) => (
+                  <Pressable
+                    key={game.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={game.title}
+                    onPress={() => openGame(game.id)}
+                    style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
+                    <Row label={game.title} value={describeGame(game)} />
+                  </Pressable>
+                ))}
+              </Panel>
+            )}
+            <Panel label="Your journal">
+              <View>
+                <LinkRow
+                  label="Collections"
+                  value={collections?.length ? String(collections.length) : undefined}
+                  onPress={() => router.push('/collections')}
+                />
+                {room && room.count > 0 && (
+                  <LinkRow label="Photos" value={String(room.count)} onPress={() => router.push('/photos')} />
+                )}
+              </View>
+            </Panel>
+          </>
         }
       />
 

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { EntryForm, newDraft, toDraft, type EntryDraft } from '@/components/entry-form';
+import { EntryForm, newDraft, shapeDraft, toDraft, type EntryDraft } from '@/components/entry-form';
 import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
@@ -11,7 +11,7 @@ import { useEntry, useGame, useJournal, usePlaces, useRevealed } from '@/state/j
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
-  const { id, kind = 'note', entry: entryId, source: sourceId, person, place } = params;
+  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape } = params;
   const { entries } = useJournal();
   const game = useGame(id);
   const places = usePlaces(id);
@@ -84,7 +84,7 @@ export default function WriteScreen() {
       {...shared}
       source={source}
       // An older build may have saved a draft with fewer parts.
-      draft={{ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }}
+      draft={shapeDraft({ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }, shape)}
       onSave={async (savedKind, details, another) => {
         await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
         await draft.clear();

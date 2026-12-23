@@ -44,3 +44,40 @@ it('brings a journal from format 7 along, photos and counters included', async (
   expect(entry).toMatchObject({ text: 'Shells', counter: { count: 17 }, steps: [], reminders: [] });
   expect((await journal.entries.addToCount('n', 1)).after.counter.count).toBe(18);
 });
+
+it.each([
+  [
+    '-',
+    'journal,places,-people,photos,links,-stops,rating,status',
+    'journal,-stops,places,-people,photos,links,rating,status',
+  ],
+  [
+    '',
+    'journal,places,people,photos,links,stops,rating,-status',
+    'journal,stops,places,people,photos,links,rating,-status',
+  ],
+  [
+    'own',
+    'status,journal,places,people,photos,links,stops,rating',
+    'status,journal,places,people,photos,links,stops,rating',
+  ],
+])(
+  'moves "Where I left off" up unless the page was put in order by hand (%s)',
+  async (_, saved, expected) => {
+    const old = openNodeDriver(path());
+    await old.exec(`
+    ${migrations.slice(0, 8).join('\n')}
+    INSERT INTO settings (key, value, updated_at) VALUES ('gameSections', '${saved}', ${at});
+    INSERT INTO games (id, title, created_at, updated_at) VALUES ('g', 'Tidewatch', ${at}, ${at});
+    INSERT INTO library_entries (game_id, play_state, sections, created_at, updated_at)
+      VALUES ('g', 'playing', '${saved}', ${at}, ${at});
+    PRAGMA user_version = 8;
+  `);
+    await old.close();
+
+    const { settings, games, close } = await openJournal(openNodeDriver(path()), fakeTools());
+    expect(await settings.get('gameSections')).toBe(expected);
+    expect((await games.find('g'))?.sections).toBe(expected);
+    await close();
+  },
+);

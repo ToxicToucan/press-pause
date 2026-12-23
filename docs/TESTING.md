@@ -65,10 +65,19 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 1. Open a game, tap "I'm stopping", write where you are and save.
 2. Start another one, type a few words, then swipe the app away without saving. Open the page again. The words are still there.
-3. Tap "Where was I?" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
+3. Tap "Last session" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
 4. Tap a line. It opens where you wrote it.
 5. Finish the to-do. It leaves the recap.
 6. Turn on airplane mode, turn off Wi-Fi, swipe the app away and open it. Everything above still works.
+
+### Changes after build 21
+
+1. Hold a game in the Library. Change its status, and it moves to that shelf. Tap Undo.
+2. Home shows where you left off under the timer. Tap it to open Last session.
+3. Tap the status on Home or on a game's page to change it.
+4. On a game's page, open Places, Characters and the wiki without scrolling.
+5. Tap + Checklist and + Counter. Each opens ready to fill in.
+6. "Where I left off" comes right after Journal.
 
 ### M1-69
 

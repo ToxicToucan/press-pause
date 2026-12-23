@@ -19,17 +19,11 @@ import { PhotoList } from '@/components/photo-list';
 import { Rating } from '@/components/rating';
 import { Screen } from '@/components/screen';
 import { openRecap, SessionList, writeStop } from '@/components/session-list';
+import { Shortcuts } from '@/components/shortcuts';
+import { StatusChoices } from '@/components/status-menu';
 import { useUndo } from '@/components/undo';
 import { openPeople, openPlaces } from '@/components/world-links';
-import {
-  describeCopy,
-  formats,
-  genres,
-  ownerships,
-  playStates,
-  priorities,
-  type PlayState,
-} from '@/domain/game';
+import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useCollections,
   useCopies,
@@ -165,17 +159,7 @@ export default function GameScreen() {
     status: (
       <Panel label="Status">
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
-        <Chips accessibilityRole="radiogroup">
-          {(Object.keys(playStates) as PlayState[]).map((playState) => (
-            <Chip
-              key={playState}
-              role="radio"
-              label={playStates[playState]}
-              selected={game.playState === playState}
-              onPress={() => set({ playState })}
-            />
-          ))}
-        </Chips>
+        <StatusChoices value={game.playState} onChange={(playState) => set({ playState })} />
         <View style={styles.flags}>
           <AppText variant="small">Lists</AppText>
           <Chips>
@@ -276,12 +260,13 @@ export default function GameScreen() {
           <>
             <View style={styles.actions}>
               <View style={styles.action}>
-                <Button label="Where was I?" small={twoPane} onPress={() => openRecap(id)} />
+                <Button label="Last session" small={twoPane} onPress={() => openRecap(id)} />
               </View>
               <View style={styles.action}>
                 <Button label="I'm stopping" kind="quiet" small={twoPane} onPress={() => writeStop(id)} />
               </View>
             </View>
+            <Shortcuts game={game} />
             {groups.map((group) => (
               <Fragment key={group}>{parts[group]}</Fragment>
             ))}

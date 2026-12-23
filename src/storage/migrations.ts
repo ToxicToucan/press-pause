@@ -415,6 +415,19 @@ export const migrations: readonly string[] = [
     PRIMARY KEY (entry_id, discovery_id)
   ) STRICT;
   CREATE INDEX entry_discoveries_by_discovery ON entry_discoveries (discovery_id);
+
+  -- "Where I left off" now follows the journal. Pages the player put in their own order stay.
+  UPDATE settings SET value = CASE
+      WHEN value LIKE '%-stops%' THEN replace(replace(value, ',-stops', ''), 'journal,', 'journal,-stops,')
+      ELSE replace(replace(value, ',stops', ''), 'journal,', 'journal,stops,')
+    END
+    WHERE key = 'gameSections'
+      AND replace(value, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
+  UPDATE library_entries SET sections = CASE
+      WHEN sections LIKE '%-stops%' THEN replace(replace(sections, ',-stops', ''), 'journal,', 'journal,-stops,')
+      ELSE replace(replace(sections, ',stops', ''), 'journal,', 'journal,stops,')
+    END
+    WHERE replace(sections, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
   `,
 ];
 

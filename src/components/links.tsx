@@ -24,10 +24,10 @@ import { Panel } from './panel';
 /** Only the ids that matter, for the address of the link page. */
 export type LinkParams = { id: string; link?: string; person?: string; place?: string; entry?: string };
 
-const writeLink = (params: LinkParams) => router.push({ pathname: '/game/[id]/link', params });
+export const writeLink = (params: LinkParams) => router.push({ pathname: '/game/[id]/link', params });
 
 /** Opens web pages over the app, so closing one comes back to the same spot. */
-function useBrowser() {
+export function useBrowser() {
   const [failed, setFailed] = useState(false);
   const open = (address: string) => {
     setFailed(false);

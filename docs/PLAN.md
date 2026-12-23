@@ -4,7 +4,7 @@
 
 ## The goal
 
-Put a game down for months, open the journal, and know what to do next in your own words. **Where Was I?** is the screen that has to work. Everything else either feeds it or waits.
+Put a game down for months, open the journal, and know what to do next in your own words. **Last session** is the screen that has to work. Everything else either feeds it or waits.
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Four working sessions, each ending in something you can open on your phone.
 | 1 | M0-01, M0-02 | Open the app on your iPhone. Data survives a restart |
 | 2 | M0-03, M0-04, M0-05 | Add games, set their status, and move around the app |
 | 3 | M0-06, M0-07 | Save a discovery in two taps plus typing, and add objectives and notes |
-| 4 | M0-08, M0-09, M0-10 | Write where you left off and open Where Was I? |
+| 4 | M0-08, M0-09, M0-10 | Write where you left off and open Last session |
 
 After session 4, use it on whatever you are playing. What annoys you decides what gets fixed before M1.
 

@@ -275,3 +275,67 @@ it('hides a character from every page, shows them once, and deletes them for goo
   expect(await after.people.reveal(id, spider.id)).toBeNull();
   await after.close();
 });
+
+it('changes the status and lists from a long press in the Library, and can take it back', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const { id: next } = await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.saveQueue([id, next]);
+  await journal.close();
+  const saved = async () => {
+    const reader = await open();
+    const game = await reader.games.find(id);
+    await reader.close();
+    return game;
+  };
+
+  const app = await renderRouter('./src/app', { initialUrl: '/library' });
+  const hold = async () => fireEvent(await screen.findByRole('button', { name: /^Tidewatch/ }), 'longPress');
+  await hold();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'On hold' }));
+  expect(await screen.findByText('Tidewatch: On hold')).toBeTruthy();
+  expect(await saved()).toMatchObject({ playState: 'onHold' });
+  await press('Undo');
+  expect(await screen.findByText("Haven't started")).toBeTruthy();
+  expect(await saved()).toMatchObject({ playState: 'notStarted' });
+
+  await hold();
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Up next' }));
+  expect(await screen.findByText('Took Tidewatch out of Up next')).toBeTruthy();
+  await press('Undo');
+  await hold();
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Up next' })).toBeChecked());
+  expect(await saved()).toMatchObject({ queuePosition: 1 });
+  await act(async () => app.unmount());
+});
+
+it('shows where you left off on Home, and starts a checklist or a counter in one tap', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.sessions.add({
+    id: 's',
+    gameId: id,
+    place: 'Pier',
+    doing: null,
+    nextStep: 'Ask the ferryman',
+    accomplished: null,
+    notes: null,
+    playedAt: '2026-12-01T00:00:00.000Z',
+    minutes: null,
+  });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('Next: Ask the ferryman')).toBeTruthy();
+  await press('Status, Playing');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Beaten' }));
+  expect(await screen.findByText('Tidewatch: Beaten')).toBeTruthy();
+  await press('Open Tidewatch');
+  await press('+ Checklist');
+  expect(await screen.findByLabelText('Step 1')).toBeTruthy();
+  await press('Cancel');
+  await press('+ Counter');
+  expect(await screen.findByLabelText('So far')).toBeTruthy();
+  await act(async () => app.unmount());
+});

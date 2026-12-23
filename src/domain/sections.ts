@@ -1,11 +1,11 @@
 /** The parts of a game's page a player can hide or move. Hiding one never touches what is in it. */
 export const sections = {
   journal: 'Journal',
+  stops: 'Where I left off',
   places: 'Places',
   people: 'Characters',
   photos: 'Photos',
   links: 'Wiki and guides',
-  stops: 'Where I left off',
   rating: 'Progress and rating',
   status: 'Status',
 } as const;
