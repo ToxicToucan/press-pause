@@ -136,6 +136,7 @@ const reveal: {
   place: ({ places }, { gameId, id }) => places.reveal(gameId, id),
   session: ({ sessions }, { id }) => sessions.reveal(id),
   photo: ({ photos }, { id }) => photos.reveal(id),
+  map: ({ maps }, { id }) => maps.reveal(id),
   link: ({ links }, { id }) => links.reveal(id),
 };
 
@@ -327,6 +328,9 @@ export const useSearchRecords = () => useJournalQuery(searchRecords);
 
 export const usePhotos = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.photos.list(gameId), [gameId]));
+
+export const useMaps = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.maps.list(gameId), [gameId]));
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 

@@ -72,7 +72,7 @@ export function describeReached(before: Pick<Entry, 'reminders'>, after: Entry):
   return `You reached ${at}${todos.length > 0 ? `. Added ${todos.join(' and ')} to your to-dos` : ''}`;
 }
 
-function doneWord({ kind, discoveryType }: Entry): string {
+export function doneWord({ kind, discoveryType }: Entry): string {
   if (kind !== 'discovery') return 'Finished';
   return discoveryType === 'puzzle' || discoveryType === 'mystery' ? 'Solved' : 'Resolved';
 }

@@ -1,6 +1,7 @@
 import type { Entry } from './entry';
 import { ValidationError } from './errors';
 import type { Link } from './link';
+import type { GameMap } from './map';
 import type { Person } from './person';
 import type { GamePhoto } from './photo';
 import type { Place } from './place';
@@ -44,6 +45,7 @@ export const hideableParts = {
     notes: 'Notes',
   },
   photo: { picture: 'The picture', description: 'What it shows' },
+  map: { picture: 'The map and its pins', name: 'Name' },
   link: { url: 'The address', label: 'The name' },
 } as const satisfies Record<string, Record<string, string>>;
 
@@ -55,6 +57,7 @@ export type HideableRecords = {
   place: Place;
   session: Session;
   photo: GamePhoto;
+  map: GameMap;
   link: Link;
 };
 
@@ -88,6 +91,7 @@ const fallback = {
   group: 'Hidden group',
   place: 'Hidden place',
   session: 'Hidden stopping point',
+  map: 'Hidden map',
   link: 'Hidden link',
 };
 
@@ -155,6 +159,11 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...photo,
     ...(hides('picture') && { pictureId: '' }),
     ...(hides('description') && { description: label }),
+  }),
+  map: (map, hides, label) => ({
+    ...map,
+    ...(hides('picture') && { pictureId: '', pins: [] }),
+    ...(hides('name') && { name: nameWhenHidden('map', label) }),
   }),
   link: (link, hides, label) => ({
     ...link,

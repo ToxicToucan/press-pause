@@ -11,6 +11,7 @@ import { Fact } from '@/components/fact';
 import { HiddenNotice, HideButton } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
+import { OnTheMap } from '@/components/maps-box';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PhotoList, Thumbnail } from '@/components/photo-list';
@@ -153,6 +154,7 @@ export default function PersonScreen() {
               'Used to be in',
               people.filter((item) => person.formerGroupIds.includes(item.id)),
             )}
+            <OnTheMap gameId={id} kind="person" id={person.id} />
             <PhotoList gameId={id} owner={{ personId: person.id, placeId: null, entryId: null }} />
             <LinksAbout
               game={game}

@@ -10,6 +10,7 @@ import { WriteButtons } from '@/components/entry-list';
 import { HiddenNotice, HideButton } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
+import { OnTheMap } from '@/components/maps-box';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PhotoList } from '@/components/photo-list';
@@ -86,6 +87,7 @@ export default function PlaceScreen() {
                 <AppText>{place.notes}</AppText>
               </Panel>
             )}
+            <OnTheMap gameId={id} kind="place" id={place.id} />
             {rooms.length > 0 && (
               <Panel label="Inside">
                 {rooms.map((room) => (

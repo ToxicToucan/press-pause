@@ -116,6 +116,16 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
           }
         />
       )}
+      {shown && (
+        <Button
+          label="Use as a map"
+          kind="quiet"
+          disabled={saving}
+          onPress={() =>
+            router.replace({ pathname: '/game/[id]/map-form', params: { id: gameId, picture: pictureId } })
+          }
+        />
+      )}
       <HideButton kind="photo" record={photo} />
       <Button
         label="Delete photo"
