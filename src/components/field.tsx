@@ -27,12 +27,16 @@ export function Field({ mic = true, ...props }: Props) {
   return canDictate && mic && keyboardType === 'default' ? <TalkField {...props} /> : <Box {...props} />;
 }
 
+/** A page to write on keeps its full width, with the microphone in its corner. */
+const isTall = (lines = 1) => lines >= 5;
+
 function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
   const { label, lines, value = '', onChangeText, onSelectionChange } = props;
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
   const dictation = useDictation({ value, onChange: onChangeText, oneLine: !lines, atOnce: talk, gameId });
   const on = dictation.state !== 'off';
+  const isPage = isTall(lines);
   return (
     <Box
       {...props}
@@ -49,7 +53,12 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
           accessibilityRole="button"
           accessibilityLabel={on ? 'Stop listening' : `Talk instead of typing: ${label}`}
           onPress={dictation.toggle}
-          style={({ pressed }) => [styles.mic, on && styles.micOn, pressed && styles.pressed]}>
+          style={({ pressed }) => [
+            styles.mic,
+            isPage && styles.corner,
+            on && styles.micOn,
+            pressed && styles.pressed,
+          ]}>
           <MicIcon on={on} color={on ? colors.onAccent : colors.onSurfaceRaised} />
         </Pressable>
       }
@@ -88,6 +97,7 @@ function Box({ label, hideLabel, large, lines, beside, below, ...rest }: BoxProp
             styles.input,
             large && styles.large,
             lines ? { minHeight: lines * type.body.lineHeight + space.md, textAlignVertical: 'top' } : null,
+            beside && isTall(lines) ? styles.aboveCorner : null,
           ]}
         />
         {beside}
@@ -100,7 +110,8 @@ function Box({ label, hideLabel, large, lines, beside, below, ...rest }: BoxProp
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     field: { gap: space.xs },
-    row: { flexDirection: 'row', alignItems: 'flex-start' },
+    // The microphone is as tall as its box.
+    row: { flexDirection: 'row' },
     input: {
       flex: 1,
       // The browser gives a box a width of its own.
@@ -129,6 +140,9 @@ const makeStyles = (theme: Theme) =>
       ...edges(theme, 'raised', theme.colors.boxLine),
       backgroundColor: theme.colors.surfaceRaised,
     },
+    corner: { position: 'absolute', right: 0, bottom: 0, height: 46 },
+    // The last line stays clear of the microphone.
+    aboveCorner: { paddingBottom: 50 },
     micOn: { backgroundColor: theme.colors.accent },
     pressed: { opacity: 0.6 },
   });

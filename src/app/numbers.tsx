@@ -17,20 +17,20 @@ import { formatDate } from '@/domain/dates';
 import { filterGames } from '@/domain/library';
 import { addUp, yearsIn } from '@/domain/numbers';
 import { describePlayTime } from '@/domain/session';
-import { useGames, useTimeSpent } from '@/state/journal-provider';
+import { useGames, usePlayedDays } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 /** What the journal adds up to. Everything is counted from what the player saved. */
 export default function NumbersScreen() {
   const games = useGames();
-  const spent = useTimeSpent();
+  const days = usePlayedDays();
   const [year, setYear] = useState<number | null>(null);
   const cutMost = useMore(8);
   const cutFinished = useMore(8);
-  if (!games || !spent) return <Screen />;
+  if (!games || !days) return <Screen />;
 
-  const years = yearsIn(games, spent);
-  const { minutes, most, when, undated, unknown, finished } = addUp(games, spent, year);
+  const years = yearsIn(days.spent, days.finishes);
+  const { minutes, most, when, undated, unknown, finished } = addUp(games, days.spent, days.finishes, year);
   const top = cutMost(most);
   const done = cutFinished(finished);
   const beaten = filterGames(games, 'beaten').length;
@@ -102,11 +102,11 @@ export default function NumbersScreen() {
       {finished.length > 0 && (
         <Panel label="Finished" note={String(finished.length)}>
           <View>
-            {done.shown.map((game) => (
+            {done.shown.map(({ game, day }) => (
               <LinkRow
-                key={game.id}
+                key={`${game.id} ${day}`}
                 label={game.title}
-                about={formatDate(game.finishedOn!)}
+                about={formatDate(day)}
                 onPress={() => openGame(game.id)}
               />
             ))}

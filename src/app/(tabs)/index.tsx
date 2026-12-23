@@ -170,7 +170,7 @@ export default function HomeScreen() {
         </View>
         <Timer gameId={newest.id} />
         <View style={buttonRow}>
-          <View style={styles.action}>
+          <View style={canDictate ? styles.pair : styles.action}>
             <Button
               label="Recap"
               kind="quiet"
@@ -179,7 +179,7 @@ export default function HomeScreen() {
               onPress={() => openRecap(newest.id)}
             />
           </View>
-          <View style={styles.action}>
+          <View style={canDictate ? styles.pair : styles.action}>
             <Button
               label="Listen"
               kind="quiet"
@@ -188,7 +188,7 @@ export default function HomeScreen() {
               onPress={() => openListen(newest.id)}
             />
           </View>
-          <View style={styles.action}>
+          <View style={canDictate ? styles.pair : styles.action}>
             <Button
               label="+ Note"
               kind="quiet"
@@ -198,7 +198,7 @@ export default function HomeScreen() {
             />
           </View>
           {canDictate && (
-            <View style={styles.action}>
+            <View style={canDictate ? styles.pair : styles.action}>
               <Button
                 label="Voice memo"
                 kind="quiet"
@@ -342,6 +342,8 @@ const styles = StyleSheet.create({
   latestTitle: { flex: 1 },
   game: { flexDirection: 'row', alignItems: 'flex-start' },
   action: { flexGrow: 1 },
+  // Four of them go two in a row.
+  pair: { flexGrow: 1, flexBasis: '40%' },
   other: { minHeight: 44, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

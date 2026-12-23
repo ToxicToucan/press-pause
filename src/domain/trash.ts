@@ -1,5 +1,6 @@
 export const trashKinds = {
   game: 'Game',
+  run: 'Playthrough',
   entry: 'Entry',
   person: 'Character',
   place: 'Place',

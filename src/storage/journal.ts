@@ -15,6 +15,7 @@ import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
+import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
@@ -22,6 +23,7 @@ import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
   games: GameRepository;
+  playthroughs: PlaythroughRepository;
   entries: EntryRepository;
   places: PlaceRepository;
   people: PersonRepository;
@@ -65,6 +67,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
   const entries = createEntryRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
+    playthroughs: createPlaythroughRepository(db, tools),
     entries,
     places: createPlaceRepository(db, tools),
     people: createPersonRepository(db, tools),

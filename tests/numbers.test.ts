@@ -50,11 +50,16 @@ it('adds up time by game, month and year, and keeps unknown apart from none', as
   await write(two, '2026-02-11T12:00:00.000Z', 45);
   await write(two, '2026-02-12T12:00:00.000Z', null);
   await write(gone, '2026-02-12T12:00:00.000Z', 600);
+  await journal.games.setStatus(one, { finishedOn: '2025-12-01' });
+  await journal.playthroughs.start(one, { kind: 'replay', name: null, keepLinks: false });
+  await journal.games.setStatus(one, { finishedOn: '2026-02-10' });
   await journal.games.remove(gone);
 
   const [games, spent] = [await journal.games.list(), await journal.playTime.listSpent()];
-  expect(yearsIn(games, spent)).toEqual([2026, 2025]);
-  const all = addUp(games, spent, null);
+  const finishes = await journal.playTime.listFinished();
+  expect(finishes.map(({ day }) => day).sort()).toEqual(['2025-12-01', '2026-02-10']);
+  expect(yearsIn(spent, [])).toEqual([2026, 2025]);
+  const all = addUp(games, spent, finishes, null);
   expect(all).toMatchObject({ minutes: 165, undated: 0, unknown: 1 });
   expect(all.most.map(({ label, minutes }) => [label, minutes])).toEqual([
     ['Lantern Hollow', 120],
@@ -64,7 +69,7 @@ it('adds up time by game, month and year, and keeps unknown apart from none', as
     ['2026', 75],
     ['2025', 90],
   ]);
-  const year = addUp(games, spent, 2026);
+  const year = addUp(games, spent, finishes, 2026);
   expect(year.minutes).toBe(75);
   expect(year.when).toHaveLength(12);
   expect(year.when.map(({ minutes }) => minutes).filter(Boolean)).toEqual([75]);
@@ -72,13 +77,14 @@ it('adds up time by game, month and year, and keeps unknown apart from none', as
 });
 
 it('counts a total without a day only toward everything', () => {
-  const games = [game('a', { playMinutes: 100, finishedOn: '2026-03-02' }), game('b')];
+  const games = [game('a', { playMinutes: 100 }), game('b')];
+  const finishes = [{ gameId: 'a', day: '2026-03-02' }];
   const spent = [{ gameId: 'a', at: '2026-03-01T12:00:00.000Z', minutes: 40 }];
-  expect(addUp(games, spent, null)).toMatchObject({ minutes: 100, undated: 60 });
-  const year = addUp(games, spent, 2026);
+  expect(addUp(games, spent, finishes, null)).toMatchObject({ minutes: 100, undated: 60 });
+  const year = addUp(games, spent, finishes, 2026);
   expect(year).toMatchObject({ minutes: 40, undated: 0 });
-  expect(year.finished.map(({ id }) => id)).toEqual(['a']);
-  expect(addUp(games, spent, 2025).finished).toEqual([]);
+  expect(year.finished.map(({ game: { id } }) => id)).toEqual(['a']);
+  expect(addUp(games, spent, finishes, 2025).finished).toEqual([]);
 });
 
 it('picks only games that can be played and fit what was asked', () => {

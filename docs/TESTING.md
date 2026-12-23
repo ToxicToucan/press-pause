@@ -261,6 +261,18 @@ Our own build only. Expo Go keeps the phone's voice.
 9. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
 10. After listening, use the microphone in a text box. It still types what you say.
 
+### M3-34, multiple playthroughs
+
+Save a full backup first.
+
+1. Open a game with real notes. Under Details, tap Another playthrough, then Start. The journal is empty, and the line under the timer says Replay.
+2. Search for something from the first playthrough. Nothing shows.
+3. Write a note and add a photo. Tap the line under the timer, then First playthrough and Open this one. Everything from before is there, with the same progress, review and status.
+4. Go back to the replay. The new note and photo are there.
+5. Tap Let's play!, then try to open the other playthrough. The app asks you to end the session first.
+6. Delete the replay and tap Undo. Delete it again and restore it from Deleted.
+7. Open a game with one playthrough. Apart from the button under Details, nothing is different.
+
 ### M3-36, maps with pins
 
 1. Open a game, tap Places, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.

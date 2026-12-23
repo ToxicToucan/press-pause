@@ -213,10 +213,13 @@ const openGames = (journal: Journal) => journal.playTime.openGames();
 /** The ids of games with a session that hasn't ended, newest first. */
 export const useOpenSessions = () => useJournalQuery(openGames);
 
-const listSpent = (journal: Journal) => journal.playTime.listSpent();
+const listDays = async ({ playTime }: Journal) => ({
+  spent: await playTime.listSpent(),
+  finishes: await playTime.listFinished(),
+});
 
-/** Every piece of play time that has a day. */
-export const useTimeSpent = () => useJournalQuery(listSpent);
+/** Every piece of play time that has a day, and every day a game was finished. */
+export const usePlayedDays = () => useJournalQuery(listDays);
 
 const runningGame = (journal: Journal) => journal.playTime.running();
 
@@ -337,6 +340,10 @@ const sampleGame = async (journal: Journal) => {
 
 /** The made-up game from the More page, while it is in the library. */
 export const useSampleGame = () => useJournalQuery(sampleGame);
+
+/** Every playthrough of a game, oldest first. */
+export const useRuns = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.playthroughs.list(gameId), [gameId]));
 
 export const useGame = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.games.find(id), [id]));

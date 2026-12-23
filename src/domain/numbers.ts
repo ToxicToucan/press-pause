@@ -3,26 +3,24 @@ import type { Game } from './game';
 /** A piece of play time with a day. Null minutes means nobody said how long it was. */
 export type TimeSpent = { gameId: string; at: string; minutes: number | null };
 
+/** A day such as 2026-12-24 on which a game was finished. A replay has one of its own. */
+export type Finish = { gameId: string; day: string };
+
 export type Bar = { key: string; label: string; minutes: number };
 
 const sum = (spent: TimeSpent[]) => spent.reduce((total, { minutes }) => total + (minutes ?? 0), 0);
 const yearOf = (instant: string) => new Date(instant).getFullYear();
-const finishedIn = (game: Game) => (game.finishedOn ? Number(game.finishedOn.slice(0, 4)) : null);
+const finishedIn = ({ day }: Finish) => Number(day.slice(0, 4));
 
 /** Years with anything in them, newest first. */
-export const yearsIn = (games: Game[], spent: TimeSpent[]): number[] =>
-  [
-    ...new Set([
-      ...spent.map(({ at }) => yearOf(at)),
-      ...games.map(finishedIn).filter((year) => year !== null),
-    ]),
-  ].sort((a, b) => b - a);
+export const yearsIn = (spent: TimeSpent[], finishes: Finish[]): number[] =>
+  [...new Set([...spent.map(({ at }) => yearOf(at)), ...finishes.map(finishedIn)])].sort((a, b) => b - a);
 
 /**
  * What a year adds up to, or everything when `year` is null. Days are the ones on this phone.
  * Time the player filled in as a total has no day, so it only counts toward everything.
  */
-export function addUp(games: Game[], spent: TimeSpent[], year: number | null) {
+export function addUp(games: Game[], spent: TimeSpent[], finishes: Finish[], year: number | null) {
   const known = new Set(games.map(({ id }) => id));
   const mine = spent.filter(({ gameId, at }) => known.has(gameId) && (year === null || yearOf(at) === year));
   const byGame = new Map<string, number>();
@@ -46,7 +44,7 @@ export function addUp(games: Game[], spent: TimeSpent[], year: number | null) {
             minutes: Math.floor(sum(within)),
           };
         });
-  const years = yearsIn([], mine).map(
+  const years = yearsIn(mine, []).map(
     (each): Bar => ({
       key: String(each),
       label: String(each),
@@ -63,8 +61,10 @@ export function addUp(games: Game[], spent: TimeSpent[], year: number | null) {
     undated: year === null ? Math.max(0, minutes - Math.floor(sum(mine))) : 0,
     /** Stopping points without a length. They are left out, not counted as nothing. */
     unknown: mine.filter((item) => item.minutes === null).length,
-    finished: games
-      .filter((game) => (year === null ? finishedIn(game) !== null : finishedIn(game) === year))
-      .sort((a, b) => b.finishedOn!.localeCompare(a.finishedOn!) || a.title.localeCompare(b.title)),
+    finished: finishes
+      .filter((finish) => year === null || finishedIn(finish) === year)
+      .map(({ gameId, day }) => ({ day, game: games.find(({ id }) => id === gameId) }))
+      .filter((finish): finish is { day: string; game: Game } => finish.game !== undefined)
+      .sort((a, b) => b.day.localeCompare(a.day) || a.game.title.localeCompare(b.game.title)),
   };
 }

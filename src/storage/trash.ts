@@ -1,14 +1,16 @@
 import { ValidationError } from '@/domain/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
 import { siteOf } from '@/domain/link';
-import type { TrashItem, TrashKind } from '@/domain/trash';
+import { runKinds, type RunKind } from '@/domain/playthrough';
+import { trashKinds, type TrashItem, type TrashKind } from '@/domain/trash';
 
 import type { Database, Sql } from './database';
-import { unusedPicture, type RecordTools } from './games';
+import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
 import { readHider } from './hidden';
 
 const tableOf: Record<TrashKind, string> = {
   game: 'games',
+  run: 'playthroughs',
   entry: 'entries',
   person: 'people',
   place: 'places',
@@ -29,33 +31,42 @@ type TitleRow = {
   /** The part that hides the title. */
   part?: string;
   what: Parameters<typeof nameWhenHidden>[0] | null;
+  run_kind?: string | null;
   game_title: string | null;
+  /** From a playthrough that isn't the current one. */
+  other_run?: number;
   deleted_at: string;
 };
 
 /** Of a game that is itself deleted, only the game is listed. It brings the rest along. */
-const ofGame = (table: string, title: string, what = 'NULL') =>
-  `SELECT ${table}.id, ${title} AS title, ${what} AS what, games.title AS game_title, ${table}.deleted_at
+const ofGame = (table: string, title: string, what = 'NULL', more = '0 AS other_run') =>
+  `SELECT ${table}.id, ${title} AS title, ${what} AS what, ${more}, games.title AS game_title, ${table}.deleted_at
    FROM ${table} JOIN games ON games.id = ${table}.game_id AND games.deleted_at IS NULL
    WHERE ${table}.deleted_at IS NOT NULL`;
+
+/** The same for what belongs to one playthrough. A deleted one brings all of it along too. */
+const ofRun = (table: string, title: string, what = 'NULL') =>
+  `${ofGame(table, title, what, `NOT ${inCurrentRun(table)} AS other_run`)}
+   AND (${table}.playthrough_id IS NULL OR ${notInDeletedRun(table)})`;
 
 const loose = (table: string, title: string) =>
   `SELECT id, ${title} AS title, NULL AS what, NULL AS game_title, deleted_at FROM ${table} WHERE deleted_at IS NOT NULL`;
 
 const queries: Record<TrashKind, string> = {
   game: loose('games', 'title'),
+  run: ofGame('playthroughs', 'playthroughs.name', 'NULL', 'playthroughs.kind AS run_kind'),
   // A step goes with its checklist.
-  entry: `${ofGame('entries', 'text', 'kind')} AND NOT EXISTS (
+  entry: `${ofRun('entries', 'text', 'kind')} AND NOT EXISTS (
     SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
   )`,
-  person: ofGame('people', 'name', 'kind'),
-  place: ofGame('places', 'name'),
+  person: ofRun('people', 'name', 'kind'),
+  place: ofRun('places', 'name'),
   tab: ofGame('own_tabs', 'name'),
-  session: ofGame('sessions', 'NULL'),
-  photo: ofGame('photos', 'description'),
-  map: ofGame('maps', 'name', "'map'"),
-  achievement: ofGame('achievements', 'achievements.title', "'achievement'"),
-  link: ofGame('links', 'coalesce(label, url)'),
+  session: ofRun('sessions', 'NULL'),
+  photo: ofRun('photos', 'description'),
+  map: ofRun('maps', 'name', "'map'"),
+  achievement: ofRun('achievements', 'achievements.title', "'achievement'"),
+  link: ofRun('links', 'coalesce(label, url)'),
   collection: loose('collections', 'name'),
   copy: ofGame('editions', "coalesce(platform, 'Copy')"),
   thought: loose('thoughts', 'text'),
@@ -77,6 +88,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     row: TitleRow,
     hides: (kind: HideableKind, id: string, part: string) => boolean,
   ): Promise<string> {
+    if (kind === 'run') return row.title ?? runKinds[(row.run_kind ?? 'first') as RunKind] ?? runKinds.first;
+    if (row.other_run) return `${trashKinds[kind]} from another playthrough`;
     const label = async () =>
       (
         await sql.first<{ label: string | null }>(
@@ -187,6 +200,24 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         throw new ValidationError('This is the only copy, so your notes still need it.');
       if (used) await sql.run('UPDATE playthroughs SET edition_id = ? WHERE edition_id = ?', used.next, id);
     }
+    if (kind === 'run') {
+      const parts = [
+        ['link', 'links'],
+        ['photo', 'photos'],
+        ['map', 'maps'],
+        ['achievement', 'achievements'],
+        ['session', 'sessions'],
+        ['entry', 'entries'],
+        ['person', 'people'],
+        ['place', 'places'],
+      ] as const;
+      for (const [part, table] of parts) {
+        const rows = await sql.all<{ id: string }>(`SELECT id FROM ${table} WHERE playthrough_id = ?`, id);
+        for (const row of rows) await eraseRow(sql, part, row.id);
+      }
+      await run('DELETE FROM plays WHERE playthrough_id = ?');
+      await run('DELETE FROM sittings WHERE playthrough_id = ?');
+    }
     if (kind === 'tab') await run('UPDATE entries SET tab_id = NULL WHERE tab_id = ?');
     if (kind === 'collection') await run('DELETE FROM collection_games WHERE collection_id = ?');
     if (kind === 'game') {
@@ -289,6 +320,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
           await sql.run(
             `UPDATE links SET is_main = 0 WHERE id = ?1 AND EXISTS (
                SELECT 1 FROM links AS other WHERE other.game_id = links.game_id AND other.is_main = 1
+                 AND other.playthrough_id IS links.playthrough_id
                  AND other.deleted_at IS NULL AND other.id <> links.id
              )`,
             id,

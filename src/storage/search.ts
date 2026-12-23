@@ -4,6 +4,7 @@ import { placePath, type Place } from '@/domain/place';
 import type { SearchRecord } from '@/domain/search';
 
 import type { Database, Sql } from './database';
+import { inCurrentRun } from './games';
 import { readHider } from './hidden';
 
 type Texts = Record<string, string | null>;
@@ -145,7 +146,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     'link',
     `SELECT links.id, links.game_id, links.label AS title, ${label('link', 'links')}, links.updated_at AS at, links.url
      FROM links JOIN games ON games.id = links.game_id AND games.deleted_at IS NULL
-     WHERE links.deleted_at IS NULL`,
+     WHERE links.deleted_at IS NULL AND ${inCurrentRun('links')}`,
   );
   await add(
     'collection',
