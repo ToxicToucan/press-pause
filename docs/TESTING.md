@@ -80,7 +80,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 4. Save a backup file to Files, add a game, then restore the file. The added game is gone and the photos still show.
 5. Open a game's cover page and tap Camera. Say no. The app says where to turn it on, and everything else still works.
 
-### Changes after build 27
+### Build 30, changes after build 27
 
 Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the clock and fit, and pixel text, Midnight, a banner photo, the timer and Recap look right. These came after it.
 
