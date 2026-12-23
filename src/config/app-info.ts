@@ -9,8 +9,12 @@ export const appInfo = {
   tagline: String(Constants.expoConfig?.extra?.tagline ?? ''),
   /** The game lookup server, without a slash at the end. Empty hides the lookup. */
   lookupUrl: String(process.env.EXPO_PUBLIC_LOOKUP_URL ?? Constants.expoConfig?.extra?.lookupUrl ?? ''),
+  /** Where problem reports go. Everyone can see it. Empty lets the player pick from the share sheet. */
+  reportEmail: String(Constants.expoConfig?.extra?.reportEmail ?? ''),
   /** What links into the app start with. Players put these in shortcuts, so it can't change. */
   scheme: String(Constants.expoConfig?.scheme ?? ''),
   version: Constants.expoConfig?.version ?? 'unknown',
+  /** Written into app.json by the workflow that makes the iPhone build. */
+  build: Constants.expoConfig?.ios?.buildNumber ?? null,
   isExpoGo: Constants.executionEnvironment === ExecutionEnvironment.StoreClient,
 };

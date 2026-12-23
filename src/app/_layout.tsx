@@ -180,6 +180,7 @@ function Navigation() {
             <Stack.Screen name="year" />
             <Stack.Screen name="pick" />
             <Stack.Screen name="privacy" />
+            <Stack.Screen name="report" />
             <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
           </Stack>
           <TourCard at="top" />

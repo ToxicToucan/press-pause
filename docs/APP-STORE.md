@@ -67,7 +67,7 @@ LOOKS LIKE AN OLD COMPUTER
 | What | Where |
 |---|---|
 | Privacy policy | `docs/PRIVACY.md` on GitHub, as long as the repo is public |
-| Support | GitHub issues, or an email address Mitch picks |
+| Support | The email address made for the app, the same as `reportEmail` in `app.json`. Mitch still has to make it |
 
 If the repo goes private again, both pages need another home first. Apple checks that they open.
 
@@ -79,6 +79,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 ## App privacy answers
 
 - Does the app collect data? The title typed for "Look it up" goes to our server, only to answer that one search, and is not kept. Apple doesn't count data as collected when it is used only to answer a request right then. So the draft answer is **Data Not Collected**. Read Apple's definition again with the finished server before answering.
+- Report a problem opens an email that the player sends. Read what Apple says about support emails before answering, because the report has the phone model in it.
 - Tracking: No.
 - Encryption: only what iOS has built in. `usesNonExemptEncryption` is already false in `app.json`.
 
