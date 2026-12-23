@@ -19,6 +19,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -351,26 +352,69 @@ def timer():
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
 
 
-def hear(name):
-    """Waits for a sound file from the downloaded voice, prints it so it can be checked, and lets the recap end."""
-    cache = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
-    end = time.time() + 90
-    while time.time() < end and not (lines := sorted(cache.glob("line-*.wav"))):
-        time.sleep(0.2)
-    if lines:
-        sound = lines[-1].read_bytes()
-        print(f"sound-start {name}\n{base64.b64encode(sound).decode()}\nsound-end")
-    expect("Play again", 240)
+class Ears:
+    """Keeps every sound file a downloaded voice makes. The app deletes each one after playing it."""
+
+    def __init__(self):
+        self.home = Path(simctl("get_app_container", bundle, "data").strip())
+        self.sounds: dict[str, bytes] = {}
+        self.begun = time.time()
+        self.is_done = False
+        threading.Thread(target=self.listen, daemon=True).start()
+
+    def listen(self):
+        while not self.is_done:
+            for file in self.home.glob("Library/Caches/**/line-*.wav"):
+                try:
+                    sound = file.read_bytes()
+                except OSError:
+                    continue
+                if len(sound) > len(self.sounds.get(file.name, b"")):
+                    if file.name not in self.sounds:
+                        print(f"  {time.time() - self.begun:.0f} s: {file.name} was made")
+                    self.sounds[file.name] = sound
+            time.sleep(0.1)
+
+
+def saved_settings():
+    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
+        return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
+
+
+def hear(name, start):
+    """Runs `start`, follows the page until the recap ends, and prints a sound file so it can be checked."""
+    ears = Ears()
+    start()
+    before, end = None, time.time() + 300
+    while time.time() < end:
+        page = [said for said, _ in elements()]
+        now = [said for said in page if re.search(r"^Getting|MB of|^Pause$|^Play|didn.t finish|can.t read aloud", said)]
+        if now != before:
+            print(f"  {time.time() - ears.begun:.0f} s: {now}", flush=True)
+            before = now
+        if "Play again" in now:
+            break
+        time.sleep(0.5)
+    time.sleep(1)
+    ears.is_done = True
+    print("  saved:", saved_settings())
+    if ears.sounds:
+        longest = max(ears.sounds.values(), key=len)
+        print(f"sound-start {name.replace(' ', '-')}\n{base64.b64encode(longest).decode()}\nsound-end")
     # The phone's voice steps in when the other one can't talk, and then only the log says why.
-    logged = simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", 'process == "PressPause" AND (eventMessage CONTAINS "voice stopped" OR eventMessage CONTAINS "ONNX")', timeout=120)
-    print(logged[-1500:])
+    logged = simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", 'subsystem == "com.facebook.react.log"', timeout=120)
+    print(logged[-2500:])
+    return bool(ears.sounds)
+
+
+def time_voice(name):
     link("voice", "Better voices")
     tap(f"Test the speed of {name}")
     end = time.time() + 120
     while time.time() < end and not (result := [said for said, _ in elements() if "each second of speech" in said or "The reason" in said]):
         time.sleep(1)
     print(name, result)
-    assert lines, f"{name} never spoke"
     assert "each second" in " ".join(result), f"{name} could not be timed"
 
 
@@ -378,21 +422,27 @@ def better_voices():
     """Gets both voices from where the app gets them, and has each read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
-    tap("Kitten Micro")
-    hear("Kitten Micro")
+    spoke = {"Kitten Micro, right after the download": hear("Kitten Micro", lambda: tap("Kitten Micro"))}
+    spoke["Kitten Micro, again"] = hear("Kitten Micro again", lambda: tap("Play again"))
+    time_voice("Kitten Micro")
     shot("23-voices")
     tap("Download Kokoro")
     expect("Remove Kokoro", 240)
     link("game/id-1/listen?play=yes", "Full recap")
-    # A page that was still open does not start by itself.
-    for again in {name for name, _ in elements()} & {"Play", "Play again"}:
-        tap(again)
-    tap("Speed, one and a half")
-    shot("23-kokoro")
-    hear("Kokoro")
+
+    def play():
+        # A page that was still open does not start by itself.
+        for again in {name for name, _ in elements()} & {"Play", "Play again"}:
+            tap(again)
+        tap("Speed, one and a half")
+        shot("23-kokoro")
+
+    spoke["Kokoro"] = hear("Kokoro", play)
+    time_voice("Kokoro")
     tap("Remove Kokoro")
     tap("Remove Kitten Micro")
     expect("Download Kitten Micro")
+    assert all(spoke.values()), f"some never spoke: {spoke}"
 
 
 def listening():

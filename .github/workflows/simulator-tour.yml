@@ -39,7 +39,7 @@ jobs:
       - run: npm ci --include=dev --no-audit --no-fund
       # The same app is not built twice, so fixing the tour itself is quick.
       - id: built
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: simulator-app
           key: simulator-app-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', 'patches/**', 'plugins/**', 'pods/**') }}
@@ -57,6 +57,12 @@ jobs:
             -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
           mkdir -p ../simulator-app
           cp -R build/Build/Products/Release-iphonesimulator/*.app ../simulator-app/
+      # Kept now, because the usual way keeps nothing when a check fails.
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: simulator-app
+          key: ${{ steps.built.outputs.cache-primary-key }}
       - name: Install idb
         run: |
           curl -fsSL --retry 3 -o idb.tar.gz https://github.com/facebook/idb/releases/download/v1.7.8/idb-companion.macos-arm64.tar.gz
