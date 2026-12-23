@@ -36,7 +36,7 @@ type Plan = { picked: string[]; added: string[]; typed: string };
 
 const shownAtFirst = 4;
 /** The to-dos have their own list below. */
-const shownFromLastTime = ['stopped', 'next', 'doing'];
+const shownFromLastTime = ['lately', 'stopped', 'next', 'doing'];
 
 export default function StartScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,7 +52,7 @@ export default function StartScreen() {
   if (!time || !game || !sessions || !entries || !places || !lastGoals || draft.saved === undefined)
     return <Screen />;
 
-  const { session, sections } = buildRecap(sessions, entries, places);
+  const { latest, sections } = buildRecap(sessions, entries, places);
   const lastTime = sections.filter((section) => shownFromLastTime.includes(section.id));
   // What is left of the last goals comes first.
   const goalIds = time.sitting?.goalIds ?? [];
@@ -65,7 +65,7 @@ export default function StartScreen() {
         void draft.clear();
         close();
       }}>
-      <Panel label="Recap" note={session ? describeDay(session.playedAt) : undefined}>
+      <Panel label="Recap" note={latest ? describeDay(latest.playedAt) : undefined}>
         {lastTime.length > 0 ? (
           <RecapLines gameId={id} sections={lastTime} />
         ) : (

@@ -343,8 +343,8 @@ def a_whole_session():
     # The timer check left one open.
     link("game/id-1", "End the session of")
     tap("End the session of")
-    expect("Skip the note")
-    tap("Skip the note")
+    expect("No notes")
+    tap("No notes")
     expect("Start a session of")
     tap("Start a session of")
     expect("New goal")
@@ -356,10 +356,10 @@ def a_whole_session():
     tap("Let's play!")
     expect("Pause the session of")
     tap("End the session of")
-    expect("Skip the note")
+    expect("No notes")
     tap("Talk to the ferryman")
     shot("21-end-session")
-    tap("Skip the note")
+    tap("No notes")
     expect("Start a session of")
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
     assert not journal("SELECT * FROM sittings WHERE ended_at IS NULL"), "the session is still open"

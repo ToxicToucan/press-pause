@@ -38,6 +38,13 @@ const maxLength: Record<SessionText, number> = {
 export const isBlankSession = (details: Pick<SessionDetails, SessionText>) =>
   sessionTexts.every((name) => !details[name]?.trim());
 
+/** What the No notes button writes. The words are Mitch's. */
+export const nothingNew = 'Played a bit, nothing noteworthy.';
+
+/** A session that only says nothing much happened, so the last real note still tells where to go on. */
+export const isUneventful = (session: Session) =>
+  session.notes === nothingNew && session.hidden.length === 0 && isBlankSession({ ...session, notes: null });
+
 export function parseSessionDetails(input: SessionDetails): SessionDetails {
   if (isBlankSession(input) && !input.minutes)
     throw new ValidationError('Fill in at least one of these first.');

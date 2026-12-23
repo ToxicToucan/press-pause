@@ -95,6 +95,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 11. Tap the small square. The box fills the page, and the same button puts it back at the same place. Try it with a session on, and with large text.
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
+14. End a session with No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
 
 ### Build 30, changes after build 27
 
@@ -129,7 +130,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
 7. Tap Let's play! on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Let's play! The timer is on.
 8. Pause the session, close the app, come back later and tap Unpause. It's still the same session, even the next day.
-9. Tap I'm done. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
+9. Tap I'm done. It says how long you played and lists your goals. Tick one, then tap No notes. The recap says you played a bit, and still has your last "Next".
 10. Tap Let's play! again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
 12. Tap + Discovery, type a code, tap Code and save. A Codes tab appears with it in large letters. Tap Copy and paste it somewhere.

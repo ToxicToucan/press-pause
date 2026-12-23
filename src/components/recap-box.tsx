@@ -31,12 +31,12 @@ export function RecapBox({ gameId }: { gameId: string }) {
     settings.set('recapOpen', isOpen ? 'no' : 'yes').catch(() => undefined);
   };
   // Without entries it is only the stopping point. The journal is right below.
-  const { session, sections } = buildRecap(sessions, []);
-  const others = sessions.filter(({ id }) => id !== session?.id);
+  const { session, latest, sections } = buildRecap(sessions, []);
+  const others = sessions.filter(({ id }) => id !== session?.id && id !== latest?.id);
   const goals = session ? describeGoals(session, entries) : [];
-  const summary = session ? summarize(session) : 'No note yet';
+  const summary = session ? summarize(session) : (latest?.notes ?? 'No note yet');
   return (
-    <Panel lined label="Recap" note={session ? describeWhen(session) : undefined} fold={{ isOpen, onToggle }}>
+    <Panel lined label="Recap" note={latest ? describeWhen(latest) : undefined} fold={{ isOpen, onToggle }}>
       {!isOpen && <Summary text={summary} muted={!session} onPress={onToggle} />}
       {isOpen && (
         <>

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import {
   describePlayTime,
   isBlankSession,
+  nothingNew,
   parsePlayTime,
   type Session,
   type SessionDetails,
@@ -48,7 +49,7 @@ type Props = {
   onDraft: (draft: SessionDraft) => void;
   onCancel: () => void;
   onSave: (id: string, details: SessionDetails) => Promise<void>;
-  /** Set after End session, when the time is worth keeping without a note. */
+  /** Set after End session. Ends one too short to keep. */
   onSkip?: () => Promise<void>;
   /** What the player set out to do, to tick off. */
   goals?: ReactNode;
@@ -86,10 +87,10 @@ export function SessionForm({
     onDraft(next);
   }
 
-  const save = () =>
+  const save = (written?: Partial<SessionDetails>) =>
     run(async () => {
       const { id, hours, minutes, fromTimer: _, ...details } = draft;
-      await onSave(id, { ...details, minutes: parsePlayTime(hours, minutes) });
+      await onSave(id, { ...details, ...written, minutes: parsePlayTime(hours, minutes) });
     });
 
   const hasTime = Number(draft.hours) > 0 || Number(draft.minutes) > 0;
@@ -132,14 +133,15 @@ export function SessionForm({
         <Button
           label={saving ? 'Saving' : 'Save'}
           disabled={saving || (isBlankSession(draft) && !isTimeOnly)}
-          onPress={save}
+          onPress={() => save()}
         />
         {onSkip && isBlankSession(draft) && (
           <Button
-            label="Skip the note"
+            label="No notes"
+            accessibilityHint={hasTime ? `Saves "${nothingNew}"` : undefined}
             kind="quiet"
             disabled={saving}
-            onPress={hasTime ? save : () => run(onSkip)}
+            onPress={hasTime ? () => save({ notes: nothingNew }) : () => run(onSkip)}
           />
         )}
         <AppText variant="small">Fill in as much or as little as you like.</AppText>

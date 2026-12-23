@@ -389,17 +389,17 @@ it('ends a session with or without a note, and still remembers the last note', a
   ).toBeGreaterThan(0);
 
   await press(/End the session of Tidewatch/);
-  await press('Skip the note');
+  await press('No notes');
   await back();
   // Closed, the recap is the last note in one line. Open, it has every session.
   expect(await screen.findByText('Pier')).toBeTruthy();
-  expect(screen.queryByText('Played, no note')).toBeNull();
+  expect(screen.queryByText('Played a bit, nothing noteworthy.')).toBeNull();
   await press(/^Recap/);
-  expect(await screen.findByText('Played, no note')).toBeTruthy();
+  expect(await screen.findByText('Played a bit, nothing noteworthy.')).toBeTruthy();
   expect(await screen.findByText('Today · 45 min')).toBeTruthy();
   await act(async () => app.unmount());
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  expect(await screen.findByText('Played, no note')).toBeTruthy();
+  expect(await screen.findByText('Played a bit, nothing noteworthy.')).toBeTruthy();
   await press('Full recap');
   expect(await screen.findByText('Your notes')).toBeTruthy();
   await screen.unmount();
