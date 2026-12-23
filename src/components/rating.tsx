@@ -66,22 +66,27 @@ export function Rating({ game, onChange, onAchievements }: Props) {
       )}
       {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
       {review && <AppText>{review}</AppText>}
-      <Button
-        label={
-          story === null && overall === null && !review && !hidesProgress && !finishedOn
-            ? 'Add progress or a review'
-            : 'Change'
-        }
-        kind="quiet"
-        accessibilityLabel="Change progress and review"
-        onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
-      />
       {known && !hidesProgress && (
         <AppText variant="small">
           {`Your to-dos: ${known.percent}% done${known.left > 0 ? `, without ${known.left} that ${known.left === 1 ? 'has' : 'have'} no total` : ''}`}
         </AppText>
       )}
-      <AchievementsLine game={game} onOpen={onAchievements} />
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            label={
+              story === null && overall === null && !review && !hidesProgress && !finishedOn
+                ? '+ Progress'
+                : 'Change'
+            }
+            kind="quiet"
+            small
+            accessibilityLabel="Change progress and review"
+            onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
+          />
+        </View>
+        <AchievementsLine game={game} onOpen={onAchievements} />
+      </View>
     </Panel>
   );
 }
@@ -137,6 +142,8 @@ function Star({ filled }: { filled: number }) {
 
 const styles = StyleSheet.create({
   bar: { gap: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
   line: {
     flexDirection: 'row',
     flexWrap: 'wrap',

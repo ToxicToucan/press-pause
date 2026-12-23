@@ -18,6 +18,7 @@ import { openTime } from '@/components/timer';
 import { useUndo } from '@/components/undo';
 import { describeDay } from '@/domain/dates';
 import { sortEntries, type Entry } from '@/domain/entry';
+import type { Game } from '@/domain/game';
 import { buildRecap } from '@/domain/recap';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
@@ -79,7 +80,7 @@ export default function StartScreen() {
       </Panel>
       {time.sitting && <SessionGoals entries={entries} ids={goalIds} />}
       <GoalPicker
-        gameId={id}
+        game={game}
         isOpen={Boolean(time.sitting)}
         todos={[...todos.filter(wasGoal), ...todos.filter((todo) => !wasGoal(todo))]}
         lastGoals={lastGoals}
@@ -95,7 +96,7 @@ export default function StartScreen() {
 }
 
 type PickerProps = {
-  gameId: string;
+  game: Game;
   /** A session is open already, so this only adds goals to it. */
   isOpen: boolean;
   todos: Entry[];
@@ -105,8 +106,9 @@ type PickerProps = {
   onStarted: () => Promise<void>;
 };
 
-function GoalPicker({ gameId, isOpen, todos, lastGoals, onDraft, onStarted, ...props }: PickerProps) {
-  const { playTime } = useJournal();
+function GoalPicker({ game, isOpen, todos, lastGoals, onDraft, onStarted, ...props }: PickerProps) {
+  const { id: gameId, title } = game;
+  const { games, playTime } = useJournal();
   const offer = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
   const [plan, setPlan] = useState(props.plan);
@@ -137,10 +139,20 @@ function GoalPicker({ gameId, isOpen, todos, lastGoals, onDraft, onStarted, ...p
       }
       buzz('done');
       await onStarted();
-      if (result.paused) {
-        const { gameId: other, title } = result.paused;
-        offer(`Paused ${title}`, async () => openGame(other), 'Open');
+      const { paused } = result;
+      // A game that was put aside is being played again.
+      if (game.playState === 'onHold') {
+        try {
+          await games.setStatus(gameId, { playState: 'playing' });
+          offer(`${title}: Playing${paused ? `. Paused ${paused.title}` : ''}`, () =>
+            games.setStatus(gameId, { playState: 'onHold' }),
+          );
+          return;
+        } catch {
+          // The session is on, and the status can still be changed by hand.
+        }
       }
+      if (paused) offer(`Paused ${paused.title}`, async () => openGame(paused.gameId), 'Open');
     });
 
   const shown = showAll

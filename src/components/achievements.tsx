@@ -193,17 +193,29 @@ export function AchievementsLine({ game, onOpen }: { game: Game; onOpen: () => v
   // Someone who turned the tab off doesn't want them here either.
   if (!achievements || toTabChoices(game.tabs).achievement === false) return null;
   if (achievements.length === 0) {
-    return <Button label="+ Achievement" kind="quiet" onPress={() => writeAchievement(game.id)} />;
+    return (
+      <View style={lineStyles.half}>
+        <Button label="+ Achievement" kind="quiet" small onPress={() => writeAchievement(game.id)} />
+      </View>
+    );
   }
   const earned = achievements.filter(({ earnedOn }) => earnedOn).length;
   return (
-    <LinkRow
-      label="Achievements"
-      value={game.hidesProgress ? undefined : `${earned} of ${achievements.length}`}
-      onPress={onOpen}
-    />
+    <View style={lineStyles.whole}>
+      <LinkRow
+        label="Achievements"
+        value={game.hidesProgress ? undefined : `${earned} of ${achievements.length}`}
+        onPress={onOpen}
+      />
+    </View>
   );
 }
+
+/** Beside the button for progress, or a row of its own. */
+const lineStyles = StyleSheet.create({
+  half: { flexGrow: 1 },
+  whole: { flexBasis: '100%' },
+});
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({

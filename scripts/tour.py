@@ -581,6 +581,20 @@ def notes_page():
     link("", "Now playing")
 
 
+def more_about_a_game():
+    """The menu closes and a page opens at the same moment, which iOS can refuse."""
+    link("game/id-1", "Journal")
+    tap("More for ")
+    shot("25-more-menu")
+    tap("Another copy")
+    expect("Platform")
+    shot("25-copy")
+    link("game/id-1", "Journal")
+    tap("More for ")
+    tap("Change picture")
+    expect("Search web")
+
+
 def own_achievement():
     link("game/id-1/achievement-form", "What do you want to pull off?")
     if not find("shift"):  # The field takes the keyboard by itself.
@@ -852,6 +866,7 @@ check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
 check("Page arrangement", page_arrangement)
+check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
 check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
