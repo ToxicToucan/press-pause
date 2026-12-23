@@ -44,7 +44,7 @@ Pictures: `themes.png` compares the first three and `popular-themes.png` the oth
 - A game page has one solid accent button, Start or Pause. Start session and End session are outlined. The open tab has a bar and a pointer besides its color.
 - A cover's border takes the color of its play state, with a soft glow behind it: 12 points wide at 55%. It's brighter while pressed.
 - In Midnight, red is only for deleting.
-- Cereal Lane follows Mitch's own Linux desktop: slate windows on a green page, like the windows on the wallpaper there. Greens are also on buttons and borders, the wall's pale plaster is on the main window's frame and picked chips, and a muted gold is on the main button and the open tab. Text is warm white. `openTab: 'filled'` fills the open tab and makes the others slate, like the sidebar there. Some text is lighter than the original so it reads. Statuses use the palette of Mitch's terminal. Only the colors are used, never the picture.
+- Cereal Lane follows Mitch's own Linux desktop: slate windows on a green page, like the windows on the wallpaper there. Buttons are a lighter slate with a thin border between that slate and the page's green. The wall's pale plaster is on the main window's frame and picked chips, and a muted gold is on the main button and the open tab. Text is warm white. `openTab: 'filled'` fills the open tab and makes the others slate, like the sidebar there. Some text is lighter than the original so it reads. Statuses use the palette of Mitch's terminal. Only the colors are used, never the picture.
 - `link` is tappable text without a button. `box` is a checkbox. `unresolved` is a fill with `onUnresolved` on top, never text.
 - One Dark Pro leads with its blue so it doesn't look like Brown.
 
