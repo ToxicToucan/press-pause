@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -13,7 +13,7 @@ import { getVoice } from '@/state/get-voice';
 import { useJournal } from '@/state/journal-provider';
 import { stopTalking } from '@/state/narrator';
 import { removeVoice, stopDownload, usePackState } from '@/state/voice-files';
-import { usePace } from '@/state/voice-player';
+import { timeVoice, type VoiceSpeedResult } from '@/state/voice-speed';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
@@ -39,13 +39,57 @@ export function VoicePacks(props: Props) {
   );
 }
 
-const seconds = (value: number) => `${value < 10 ? value.toFixed(1) : Math.round(value)} seconds`;
+/** Below this there is room for a phone that is warm or busy. */
+const keepsUp = 0.8;
+
+function SpeedTest({ id }: { id: PackId }) {
+  const [result, setResult] = useState<VoiceSpeedResult | 'running' | 'failed'>();
+  const isShown = useRef(true);
+  useEffect(() => {
+    isShown.current = true;
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
+
+  const run = async () => {
+    setResult('running');
+    try {
+      const found = await timeVoice(id, () => isShown.current);
+      if (found) setResult(found);
+    } catch {
+      setResult('failed');
+    }
+  };
+  return (
+    <>
+      <Button
+        label={result === 'running' ? 'Testing…' : 'Test speed'}
+        kind="outline"
+        disabled={result === 'running'}
+        accessibilityLabel={`Test the speed of ${voicePacks[id].label}`}
+        onPress={() => void run()}
+      />
+      {result === 'failed' && (
+        <AppText tone="danger" accessibilityLiveRegion="polite">
+          The test didn&apos;t work. Try again.
+        </AppText>
+      )}
+      {typeof result === 'object' && (
+        <AppText accessibilityLiveRegion="polite">
+          {result.perSecond < keepsUp ? 'Fast enough for this phone.' : 'Slow on this phone. Expect gaps.'} It
+          starts after {result.first.toFixed(1)} seconds, then needs {result.perSecond.toFixed(2)} seconds for
+          each second of speech.
+        </AppText>
+      )}
+    </>
+  );
+}
 
 function Pack({ id, voiceId, onPick }: Props & { id: PackId }) {
   const { settings } = useJournal();
   const { label, about, bytes, voices } = voicePacks[id];
   const state = usePackState(id);
-  const pace = usePace();
   const [failed, setFailed] = useState(false);
 
   const remove = async () => {
@@ -108,11 +152,7 @@ function Pack({ id, voiceId, onPick }: Props & { id: PackId }) {
               );
             })}
           </View>
-          {pace?.packId === id && (
-            <AppText variant="small">
-              On this phone, it took {seconds(pace.took)} to get {seconds(pace.plays)} of speech ready.
-            </AppText>
-          )}
+          <SpeedTest id={id} />
           <Button
             label={`Remove, frees ${megabytes(bytes)}`}
             kind="quiet"

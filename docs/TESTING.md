@@ -238,8 +238,8 @@ Our own build only. Expo Go keeps the phone's voice.
 
 1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Kitten Micro. It downloads 41 MB, then starts reading by itself.
 2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
-3. Tap Voice, speed and names. Under Kitten Micro is a line such as "On this phone, it took 2.0 seconds to get 5.0 seconds of speech ready." Take a screenshot. If the first number is bigger, it can't keep up.
-4. Download Kokoro on the same page, 114 MB. Listen to a recap with it and take the same screenshot.
+3. Tap Voice, speed and names. Under Kitten Micro, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
+4. Download Kokoro on the same page, 114 MB. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
 5. Try both speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
 6. Turn Airplane Mode on and listen again. It still works.
 7. Listen to a long recap. Note if the phone gets hot or the app closes.

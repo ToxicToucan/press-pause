@@ -94,11 +94,6 @@ def expect(label, seconds=8):
     return frame
 
 
-def expect_text(label):
-    expect(label)
-    return next(name for name, _ in elements() if label in name)
-
-
 def tap(label, seconds=6):
     """Scrolls down to the label when it is below the screen."""
     expect(label, seconds)
@@ -331,8 +326,9 @@ def said_it_all(name):
     """Waits until the downloaded voice has read the whole recap, then prints how quick it was."""
     expect("Play again", 240)
     link("voice", "Better voices")
-    line = expect_text("On this phone, it took")
-    print(f"{name}: {line}")
+    tap(f"Test the speed of {name}")
+    expect("seconds for each second of speech", 120)
+    print(name, [said for said, _ in elements() if "each second of speech" in said])
 
 
 def better_voices():

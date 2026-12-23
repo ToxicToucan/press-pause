@@ -197,7 +197,9 @@ it('switches, adds and removes voices in the settings', async () => {
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
   await fireEvent.press(await screen.findByRole('radio', { name: 'Hugo' }));
   await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'hugo', speed: 1 }));
-  expect(await screen.findByText(/^On this phone, it took .+ to get 2\.0 seconds of speech ready\.$/)).toBeTruthy();
+  await press('Test the speed of Kitten Micro');
+  expect(await screen.findByText(/^Fast enough for this phone\. It starts after .+ for each second of speech\.$/)).toBeTruthy();
+  expect(made().at(-1)).toMatch(/^You found 17 of 20/);
   expect(screen.queryByText(/isn't on this phone/)).toBeNull();
 
   await press('Download Kokoro, 114 MB');
