@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. M1-13, M1-18, M1-23 and M1-24 were finished after build 21. The next task is M1-25. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 27 has all of it, so migrations 1 to 10 have shipped. The next task is M2-61. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -47,7 +47,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - Notes, to-dos and discoveries are all rows in `entries`. `original_text` never changes. Finishing one never finishes a linked one.
 - Places are a tree in `places`. Typed text such as "Castle > East Hall" finds or makes them. People and groups are both rows in `people`, and leaving a group closes the membership instead of deleting it.
 - Percentages are stored in tenths and stars in halves, both on `library_entries`. Empty means unknown, never 0.
-- `tests/journey.test.tsx` runs the whole journey through the real screens. Extend it when a feature joins that journey.
+- `tests/scenarios.test.tsx` runs cases A to F of the brief's section 7. `tests/journey.test.tsx` runs the whole journey through the real screens. Extend it when a feature joins that journey.
 - The timer saves start and end times in `plays` and never runs in the background. A stopping point that claims a session holds its minutes from then on. See `src/domain/play-time.ts`. A session is a row in `sittings`, from Start session to End session. Pausing never ends it, and each game can have one open. Its goals are to-dos, linked in `sitting_goals`. The note at the end can be skipped, so a session can be only a time, and the recap uses the newest one with words. On a game's page the recap is the `stops` part, a box that opens in place.
 - Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/picture.ts`. Never fetch search results in the app: "Search web" opens a browser, and the player copies and pastes.
 - Codes, Items, Mysteries, Powers and Puzzles are groups of `discovery_type`, listed in `src/domain/finds.ts`. Add a section there. Filing a new discovery as a place or character makes one of those instead. Each is a tab on the game's page. `src/domain/tabs.ts` has the order, which genre starts with which, and the player's choices in `library_entries.tabs`. They sit in the clock strip, or in a row that stays on top. The design is in `src/components/game-tabs.tsx`.

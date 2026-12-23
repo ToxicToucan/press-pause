@@ -367,11 +367,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Restore into a clean install, verify IDs, counts, image bytes, flags, aliases and links. Corrupt the archive and ensure the existing journal is unchanged.
   - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · backup format 2, tests/backup.test.ts, tests/photos.test.ts, tests/hidden.test.ts · one JSON file holds every table, photos included, with a count and a SHA-256 for each · restored into an empty journal with the same IDs, order, links, aliases, flags and photo bytes · one changed letter or photo byte, a missing row, a broken link, a cut-off file or a newer format is refused and the journal stays as it was · before restoring, the page says what comes back, what gets older and what goes, with the names of games that go · the replaced journal is kept on the phone first, and nothing is replaced if that fails · seen in Chromium at the closed Duo size, not on the iPhone yet
 
-- [ ] **M1-25 · Private beta gate**
+- [?] **M1-25 · Private beta gate**
   - **Needs** — M1-24
   - **Build** — Run scenarios A–F below including airplane mode, editing errors and backup recovery. Resolve data loss and cross-run leaks before distributing a build.
   - **Verify** — Record device, build, fixture, observed results and open defects. Unrun device checks remain in review.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · build 27, unsigned · cases A to F pass from start to finish in tests/scenarios.test.tsx, on made-up games, with the app closed and opened again and the network failing · no data loss and nothing from one game in another · open: case C asks for facts and theories to look different, which comes with M2-29 · not run on an iPhone yet: cold start in airplane mode, camera permission, saving and restoring a real file, listed in docs/TESTING.md
 
 ### M2 · P1 · First public iPhone release
 
@@ -908,3 +908,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Sections for discoveries | At the owner’s request a discovery can be filed as a Place, Character, Code, Item, Mystery, Power or Puzzle while it is written, or left unsorted. Mysteries and puzzles can be solved, and a code copies with a tap. Facts, clues and attaching an item to an obstacle stay in M2-29. Tested with automated tests and in a browser, not on an iPhone. |
 | 2026-12-23 | Tabs on the game page, schema 10 | The owner asked for tabs and set the order: Journal, Misc, Mysteries, Items, Places, Characters, then Puzzles, Codes and Powers by genre. They go down the clock strip on iPhone Duo and in a row that stays on top elsewhere. A tab turns on when something is saved in it, and the player’s own choice always wins. An entry still opens on its own page on wide screens. Tested with automated tests and in a browser at three sizes, not on an iPhone. |
 | 2026-12-23 | Pixel text, Midnight | The owner picked Fusion Pixel for notes and lists and liked a plainer font as an option, so More has “Easy-to-read text”. The owner also picked Midnight, a blue-black theme, as the dark default in place of Brown. Every theme got quieter window lines, outlined session buttons and a softer glow. Muted colors in seven themes got more contrast for the thinner letters. Checked in a browser, not on an iPhone. |
+| 2026-12-23 | Beta gate, build 27 | Sent build 27 to the owner with everything since build 21, so schema 9 and 10 have shipped. Ran cases A to F as automated tests for M1-25. Test builds now go to a draft release instead of the public page. | Case A to F on the iPhone, then M2-61. |

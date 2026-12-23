@@ -28,7 +28,7 @@ The last two hide the old journal rather than erase it. Treat M0 notes as test n
 
 ## The sideloaded app
 
-The IPA on the [Releases page](https://github.com/ToxicToucan/press-pause/releases) is the app on its own. It needs no PC and no Expo Go, and it is unsigned, so a sideloading tool has to sign it with your Apple ID or certificate when it installs.
+The IPA is the app on its own. It needs no PC and no Expo Go, and it is unsigned, so a sideloading tool has to sign it with your Apple ID or certificate when it installs.
 
 - Install a new build over the old one. Deleting the app deletes the journal, so save a backup file first.
 - Keep using the same tool and the same Apple ID or certificate. A different one can count as a different app, with an empty journal.
@@ -69,6 +69,16 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 4. Tap a line. It opens where you wrote it.
 5. Finish the to-do. It leaves the recap.
 6. Turn on airplane mode, turn off Wi-Fi, swipe the app away and open it. Everything above still works.
+
+### M1-25, the beta gate
+
+These are the parts of cases A to F that only a phone can show. Everything else in them runs in `tests/scenarios.test.tsx`.
+
+1. Install build 27 over build 21. Your games, notes, photos and play time are all still there.
+2. Turn on airplane mode, turn off Wi-Fi, swipe the app away and open it. Add a game, write a to-do that counts, and end a session with a note.
+3. Swipe it away and open it again. All of it is there.
+4. Save a backup file to Files, add a game, then restore the file. The added game is gone and the photos still show.
+5. Open a game's cover page and tap Camera. Say no. The app says where to turn it on, and everything else still works.
 
 ### Changes after build 21
 
