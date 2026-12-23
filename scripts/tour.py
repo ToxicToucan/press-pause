@@ -164,7 +164,7 @@ def check(name, body):
 
 
 def launch():
-    simctl("launch", bundle, check=True)
+    simctl("launch", bundle, check=True, timeout=180)
     time.sleep(3)
 
 
@@ -503,11 +503,22 @@ def large_text_and_light():
 
 assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"
 simctl("bootstatus", "-b", timeout=300)
-simctl("ui", "appearance", "dark")
+# A busy Mac is slow at first, and a step that times out would be left out without a word.
+for _ in range(10):
+    if simctl("spawn", "launchctl", "print", "system", timeout=60).strip():
+        break
+    time.sleep(15)
+simctl("ui", "appearance", "dark", timeout=180)
 # Skips the page about sliding to type, which covers the first keyboard.
-simctl("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true")
-simctl("install", str(app), timeout=180, check=True)
-data = Path(simctl("get_app_container", bundle, "data", check=True).strip())
+simctl("spawn", "defaults", "write", "com.apple.keyboard.preferences", "DidShowContinuousPathIntroduction", "-bool", "true", timeout=180)
+simctl("install", str(app), timeout=400, check=True)
+for _ in range(5):
+    folder = simctl("get_app_container", bundle, "data", timeout=180).strip()
+    if folder:
+        break
+    time.sleep(10)
+assert folder, "the simulator never said where the app keeps its files"
+data = Path(folder)
 (data / "Documents/SQLite").mkdir(parents=True, exist_ok=True)
 shutil.copy(seed, data / "Documents/SQLite/journal.db")
 launch()
