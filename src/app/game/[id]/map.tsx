@@ -13,13 +13,14 @@ import { usePinFacts, type ShownPin } from '@/components/map-pin';
 import { MapView } from '@/components/map-view';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useStripBack } from '@/components/strip-back';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
 import { isFact } from '@/domain/finds';
 import type { GameMap, MapView as Where, Spot } from '@/domain/map';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
-import { maxReadingWidth, useScreenInsets } from '@/theme/layout';
+import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
 export default function MapScreen() {
   const { id, map: mapId, pin } = useLocalSearchParams<{ id: string; map: string; pin?: string }>();
@@ -60,6 +61,10 @@ function MapPage({ map, others, startPin }: { map: GameMap; others: GameMap[]; s
   const find = usePinFacts(gameId);
   const offerUndo = useUndo();
   const { problem, run } = useSave();
+  // Beside the clock on iPhone Duo, Back is in the strip and the map needs the room.
+  const { inClockStrip } = useLayout();
+  const back = () => backTo(() => openPlaces(gameId));
+  useStripBack(back);
   const [view, setView] = useState<Where>();
   const [picked, setPicked] = useState<{ id: string; isLow: boolean } | null>(
     startPin ? { id: startPin, isLow: false } : null,
@@ -93,13 +98,34 @@ function MapPage({ map, others, startPin }: { map: GameMap; others: GameMap[]; s
       offerUndo('Took the pin off the map', () => journal.restorePin(pinId));
     });
 
+  const title =
+    others.length > 1 ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={inClockStrip && styles.fill}>
+        <View accessibilityRole="radiogroup" style={styles.row}>
+          {others.map((other) => (
+            <Chip
+              key={other.id}
+              role="radio"
+              label={other.id === id ? map.name : other.name}
+              selected={other.id === id}
+              onPress={() => router.setParams({ map: other.id, pin: undefined })}
+            />
+          ))}
+        </View>
+      </ScrollView>
+    ) : (
+      <AppText variant="cardTitle" numberOfLines={1} style={inClockStrip && styles.fill}>
+        {map.name}
+      </AppText>
+    );
+
   return (
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Dragging the map sideways must not go back. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
       <View style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
         <View style={styles.row}>
-          <BackLink onPress={() => backTo(() => openPlaces(gameId))} />
+          {inClockStrip ? title : <BackLink onPress={back} />}
           <View style={styles.buttons}>
             <Button label="Edit" kind="quiet" small onPress={() => writeMap(gameId, { map: id })} />
             <Button
@@ -113,25 +139,7 @@ function MapPage({ map, others, startPin }: { map: GameMap; others: GameMap[]; s
             />
           </View>
         </View>
-        {others.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View accessibilityRole="radiogroup" style={styles.row}>
-              {others.map((other) => (
-                <Chip
-                  key={other.id}
-                  role="radio"
-                  label={other.id === id ? map.name : other.name}
-                  selected={other.id === id}
-                  onPress={() => router.setParams({ map: other.id, pin: undefined })}
-                />
-              ))}
-            </View>
-          </ScrollView>
-        ) : (
-          <AppText variant="cardTitle" numberOfLines={1}>
-            {map.name}
-          </AppText>
-        )}
+        {!inClockStrip && title}
       </View>
       <View style={styles.map}>
         <MapView
