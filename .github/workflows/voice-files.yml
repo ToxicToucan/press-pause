@@ -1,0 +1,50 @@
+name: Voice files
+
+# The voices for Listen come from other people's pages, so this checks that the files are
+# still there, still the same, and still speak. Run it by hand or with the voice-files label.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'voice-files'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Look for the files
+        run: |
+          for r in KittenML/kitten-tts-micro-0.8 onnx-community/Kokoro-82M-v1.0-ONNX csukuangfj/kokoro-int8-multi-lang-v1_0 csukuangfj/kokoro-int8-multi-lang-v1_0 csukuangfj2/kokoro-int8-multi-lang-v1_0 csukuangfj/kitten-micro-en-v0_8 csukuangfj2/kitten-micro-en-v0_8 k2-fsa/kokoro-int8-multi-lang-v1_0; do
+            echo "== $r"
+            curl -s "https://huggingface.co/api/models/$r?blobs=true" | jq -c '{sha, license: .cardData.license, files: [.siblings[]? | select(.rfilename | test("onnx$|voices.npz|af_heart.bin|am_michael.bin|voices.bin")) | [.rfilename, .size, .lfs.sha256]]}' || true
+          done
+      - name: Time them
+        run: |
+          pip install -q onnxruntime numpy
+          K=https://huggingface.co/KittenML/kitten-tts-micro-0.8/resolve/main
+          O=https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main
+          curl -sfL -o kitten.onnx $K/kitten_tts_micro_v0_8.onnx
+          curl -sfL -o voices.npz $K/voices.npz
+          for f in model_quantized model_q8f16 model_uint8f16 model_fp16 model_uint8; do curl -sfL -o $f.onnx $O/onnx/$f.onnx || echo "no $f"; done
+          curl -sfL -o heart.bin $O/voices/af_heart.bin
+          curl -sfL -o michael.bin $O/voices/am_michael.bin
+          ls -l; md5sum *.onnx *.npz *.bin; sha256sum *.onnx *.npz *.bin
+          cat > time.py <<'P'
+          import glob, time, numpy as np, onnxruntime as o
+          o.set_default_logger_severity(3)
+          for f in sorted(glob.glob('*.onnx')):
+              s = o.SessionOptions(); s.intra_op_num_threads = 2
+              m = o.InferenceSession(f, s, providers=['CPUExecutionProvider'])
+              i = m.get_inputs()
+              ids = np.array([[0] + [50, 83, 156, 54, 31, 16] * 14 + [0]])
+              feed = {i[0].name: ids, i[1].name: np.fromfile('heart.bin', 'f4').reshape(-1, 256)[84:85], i[2].name: np.array([1], 'f4')}
+              for _ in range(2):
+                  t = time.time(); a = m.run(None, feed)[0].ravel(); d = time.time() - t
+              print(f, [(x.name, x.shape, x.type) for x in i], 'seconds per second of sound: %.2f' % (d / (len(a) / 24000)))
+          v = np.load('voices.npz'); print({k: v[k].shape for k in v})
+          P
+          python time.py
