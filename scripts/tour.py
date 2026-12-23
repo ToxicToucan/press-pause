@@ -320,12 +320,29 @@ def filing_a_find():
     tap("Discovery text")
     ui("text", "MOON-88")
     tap("Save")
-    link("game/id-1/finds/code", "Copy MOON-88")
+    link("game/id-1?tab=code", "Copy MOON-88")
     tap("Copy MOON-88")
     expect("Copied MOON-88")
     shot("21-codes")
     found = journal("SELECT discovery_type FROM entries WHERE text = 'MOON-88'")
     assert found and found[0]["discovery_type"] == "code", "the code was not filed"
+
+
+def tabs():
+    link("game/id-1/tabs", "Puzzles")
+    tap("Puzzles")
+    shot("21-choose-tabs")
+    link("game/id-1?tab=misc", "Choose tabs")
+    shot("21-tabs")
+    column = {name: frame for name, frame in elements() if name.startswith(("Journal", "Powers", "Choose tabs"))}
+    print("tabs:", column)
+    saved = journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
+    assert saved == "puzzle", f"the choice is {saved}"
+    tap("Characters, 2")
+    expect("+ Character or group")
+    tap("Places, ")
+    expect("+ Place")
+    shot("21-places")
 
 
 def reminder():
@@ -376,9 +393,9 @@ def page_arrangement():
     time.sleep(1)
     shot("27-backdrop")
     link("sections?game=id-1", "Same as every game")
-    tap("Characters")
+    tap("Photos")
     shot("28-arrange")
-    assert "-people" in journal("SELECT sections FROM library_entries WHERE game_id = 'id-1'")[0]["sections"]
+    assert "-photos" in journal("SELECT sections FROM library_entries WHERE game_id = 'id-1'")[0]["sections"]
 
 
 def large_text_and_light():
@@ -423,6 +440,7 @@ check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
 check("Filing a find", filing_a_find)
+check("Tabs", tabs)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)

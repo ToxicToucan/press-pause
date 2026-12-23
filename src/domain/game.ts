@@ -94,6 +94,8 @@ export type Game = GameDetails &
     collectionIds: string[];
     /** Its own page arrangement, read by toSections. Null follows the one for every game. */
     sections: string | null;
+    /** The tabs the player turned on or off, as `src/domain/tabs.ts` saves them. */
+    tabs: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */

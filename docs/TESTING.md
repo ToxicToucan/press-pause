@@ -75,7 +75,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 1. Hold a game in the Library. Change its status, and it moves to that shelf. Tap Undo.
 2. Home shows where you left off under the timer. Tap it to open the full recap.
 3. Tap the status on Home or on a game's page to change it.
-4. On a game's page, open Places, Characters and the wiki without scrolling.
+4. On a game's page, tap through the tabs. On a closed iPhone Duo they sit under the clock. Unfold it and they become a row under the title that stays on top as you scroll. Journal comes back where you left it.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
 6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
 7. Tap Start session on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Start playing. The timer is on.
@@ -83,9 +83,10 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
 10. Tap Start session again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
-12. Tap + Discovery, type a code, tap Code and save. It's under Codes, in large letters. Tap Copy and paste it somewhere.
+12. Tap + Discovery, type a code, tap Code and save. A Codes tab appears with it in large letters. Tap Copy and paste it somewhere.
 13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
 14. Tap + Discovery, type a name, tap Character and save. They are in Characters.
+15. Tap the Tabs button at the end. Turn one off and another on. Nothing in a hidden tab is lost, and Journal still lists it.
 
 ### M1-69
 

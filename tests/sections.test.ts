@@ -17,11 +17,11 @@ it('shows everything until something is hidden, and survives saving', () => {
 });
 
 it('reads an arrangement from another version without losing a part', () => {
-  const read = toSections('status,-people,maps,-journal,status');
-  const saved = read.filter(({ id }) => ['status', 'people', 'journal'].includes(id));
+  const read = toSections('status,-photos,maps,-journal,status');
+  const saved = read.filter(({ id }) => ['status', 'photos', 'journal'].includes(id));
   expect(saved).toEqual([
     { id: 'status', shown: true },
-    { id: 'people', shown: false },
+    { id: 'photos', shown: false },
     { id: 'journal', shown: true },
   ]);
   expect(read).toHaveLength(Object.keys(sections).length);
@@ -29,9 +29,10 @@ it('reads an arrangement from another version without losing a part', () => {
 });
 
 it('puts a part added since next to the one it belongs with', () => {
-  const [before, after] = ['stops,journal,places,people', 'photos,links,rating,-status'];
-  expect(fromSections(toSections(`${before},${after}`))).toBe(`${before},finds,${after}`);
-  const simple = '-photos,journal,stops,-places,-people,-links,-rating,status';
+  const [before, after] = ['stops,journal', 'links,rating,-status'];
+  expect(fromSections(toSections(`${before},${after}`))).toBe(`${before},photos,${after}`);
+  // Places and people have tabs of their own now.
+  const simple = 'journal,stops,-places,-people,-links,-rating,status';
   expect(viewOf(toSections(simple))).toBe('simple');
 });
 

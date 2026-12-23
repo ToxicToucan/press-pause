@@ -1,11 +1,8 @@
-/** The parts of a game's page a player can hide or move. Hiding one never touches what is in it. */
+/** The parts of a game's Journal tab a player can hide or move. Hiding one never touches what is in it. */
 export const sections = {
   // Called stops because that is what it holds, and saved arrangements use the name.
   stops: 'Recap',
   journal: 'Journal',
-  places: 'Places',
-  people: 'Characters',
-  finds: 'Codes, items and puzzles',
   photos: 'Photos',
   links: 'Wiki and guides',
   rating: 'Progress and rating',

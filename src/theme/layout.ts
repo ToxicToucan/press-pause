@@ -10,6 +10,8 @@ const maxReadingWidth = 640;
 const maxContentWidth = 1100;
 const railWidth = 132;
 const minTop = 20;
+/** What the clock, signal and battery take at the top of the strip on iPhone Duo. iOS doesn't say. */
+const clockHeight = 164;
 
 export type Layout = {
   /**
@@ -48,7 +50,7 @@ export function layoutFor(
   };
 }
 
-export { maxContentWidth, maxReadingWidth, minTop };
+export { clockHeight, maxContentWidth, maxReadingWidth, minTop };
 
 /** Accessibility text sizes. Rows with a picture beside words stack at these. */
 export const useLargeText = () => useWindowDimensions().fontScale >= 1.6;

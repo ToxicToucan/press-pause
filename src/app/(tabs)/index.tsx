@@ -164,7 +164,7 @@ export default function HomeScreen() {
                 />
               </View>
             </View>
-            <Shortcuts game={newest} />
+            <Shortcuts withTabs game={newest} />
           </Panel>
         }
         second={

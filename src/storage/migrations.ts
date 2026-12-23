@@ -476,6 +476,17 @@ export const migrations: readonly string[] = [
     END
     WHERE replace(sections, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
   `,
+
+  `
+  -- Tabs the player turned on or off for one game. Places and characters hidden on a page stay hidden.
+  ALTER TABLE library_entries ADD COLUMN tabs TEXT;
+  UPDATE library_entries SET tabs = CASE
+      WHEN sections NOT LIKE '%-people%' THEN '-place'
+      WHEN sections NOT LIKE '%-places%' THEN '-person'
+      ELSE '-place,-person'
+    END
+    WHERE sections LIKE '%-places%' OR sections LIKE '%-people%';
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

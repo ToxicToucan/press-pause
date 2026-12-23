@@ -99,12 +99,10 @@ function Navigation() {
             {/* Dragging the picture down must not close the page. */}
             <Stack.Screen name="game/[id]/crop" options={{ presentation: 'modal', gestureEnabled: false }} />
             <Stack.Screen name="game/[id]/time" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="game/[id]/places" />
             <Stack.Screen name="game/[id]/place/[place]" />
             <Stack.Screen name="game/[id]/place-form" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="game/[id]/people" />
             <Stack.Screen name="game/[id]/person/[person]" />
-            <Stack.Screen name="game/[id]/finds/[group]" />
+            <Stack.Screen name="game/[id]/tabs" />
             <Stack.Screen name="game/[id]/person-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/link" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />

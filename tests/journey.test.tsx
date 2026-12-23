@@ -113,14 +113,14 @@ it('finds someone by their real name, and keeps goals when they are deleted', as
   const id = await addSampleGame(journal);
   await journal.close();
 
-  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/people` });
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}?tab=person` });
   await type('Find by any name', 'mirelle');
   expect(screen.queryByRole('button', { name: /^Night Watch/ })).toBeNull();
   await press(/^Spider Faces/);
   expect(await screen.findByText('Bring gold spiders to Spider Faces')).toBeTruthy();
   expect(screen.getByText('17 gold spiders')).toBeTruthy();
   await press('Delete character');
-  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/people`));
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await act(async () => app.unmount());
 
   const after = await open();
@@ -205,30 +205,32 @@ it('counts from Home, speaks up once at the reminder and takes it all back with 
   expect(await screen.findByText('19')).toBeTruthy();
 });
 
-it('hides Characters on one game, finishes their goal, and has them back unchanged', async () => {
+it('turns the Characters tab off for one game, finishes their goal, and has them back unchanged', async () => {
   const journal = await open();
   const id = await addSampleGame(journal);
   const before = await journal.people.list(id);
   const goal = (await journal.entries.list(id)).find(({ personIds }) => personIds.length > 0)!;
   await journal.close();
 
-  const arrange = await renderRouter('./src/app', { initialUrl: `/sections?game=${id}` });
-  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Characters' }));
-  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Characters' })).not.toBeChecked());
-  await act(async () => arrange.unmount());
+  const choose = await renderRouter('./src/app', { initialUrl: `/game/${id}/tabs` });
+  const row = { name: `Characters, ${before.length} saved` };
+  await fireEvent.press(await screen.findByRole('checkbox', row));
+  await waitFor(() => expect(screen.getByRole('checkbox', row)).not.toBeChecked());
+  await act(async () => choose.unmount());
 
   const page = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await screen.findByRole('button', { name: 'Show what is hidden: Characters' });
-  expect(screen.queryByRole('button', { name: /^Characters/ })).toBeNull();
+  await screen.findByRole('button', { name: 'Choose tabs' });
+  expect(screen.queryByRole('tab', { name: /^Characters/ })).toBeNull();
   await act(async () => page.unmount());
 
   const middle = await open();
   await middle.entries.setDone(goal.id, true);
+  await middle.games.setTabs(id, null);
   await middle.close();
 
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await press('Show what is hidden: Characters');
-  expect(await screen.findByRole('button', { name: `Characters, ${before.length}` })).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('tab', { name: `Characters, ${before.length}` }));
+  expect(await screen.findByRole('button', { name: '+ Character or group' })).toBeTruthy();
   await screen.unmount();
 
   const after = await open();
@@ -257,7 +259,7 @@ it('hides a character from every page, shows them once, and deletes them for goo
   await waitFor(() => expect(screen.queryByText('Spider Faces')).toBeNull());
   await act(async () => app.unmount());
 
-  for (const page of [`/game/${id}`, `/game/${id}/people`, `/game/${id}/recap`, person, '/']) {
+  for (const page of [`/game/${id}`, `/game/${id}?tab=person`, `/game/${id}/recap`, person, '/']) {
     app = await renderRouter('./src/app', { initialUrl: page });
     await waitFor(() => expect(JSON.stringify(app.toJSON())).toMatch(/Bring gold|in the mask|Lantern|Now/));
     // The to-do has the name in the player's own words, which stays theirs to hide.

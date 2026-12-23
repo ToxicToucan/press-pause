@@ -21,6 +21,7 @@ const press = async (name: string | RegExp) =>
   fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
 const pick = async (name: string) =>
   fireEvent.press((await screen.findAllByRole('checkbox', { name })).at(-1)!);
+const openTab = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('tab', { name }));
 const type = async (label: string, text: string) =>
   fireEvent.changeText((await screen.findAllByLabelText(label)).at(-1)!, text);
 
@@ -66,8 +67,8 @@ it('files discoveries from one form, copies a code and solves a puzzle', async (
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}` });
   const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}`));
   await screen.findByRole('button', { name: '+ Discovery' });
-  // Nothing to show yet, so no empty sections.
-  expect(screen.queryByText('Found so far')).toBeNull();
+  // Codes aren't among the usual tabs, so there is none until there is a code.
+  expect(screen.queryByRole('tab', { name: 'Codes' })).toBeNull();
 
   await press('+ Discovery');
   await type('Discovery text', '4172');
@@ -81,18 +82,15 @@ it('files discoveries from one form, copies a code and solves a puzzle', async (
   await press('Save');
   await back();
 
-  await press(/^Codes/);
+  await openTab('Codes, 1');
   await press('Copy 4172');
   expect(await screen.findByText('Copied')).toBeTruthy();
   expect(mockCopy).toHaveBeenCalledWith('4172');
   expect(screen.queryByRole('checkbox', { name: /4172/ })).toBeNull();
-  await press('Back');
-  await back();
-  await press(/^Puzzles/);
+  await openTab('Puzzles, 1');
   await pick('Solved: Moon dial');
   expect(await screen.findByText('Solved “Moon dial”')).toBeTruthy();
-  await press('Back');
-  await back();
+  await openTab(/^Journal/);
 
   // Some discoveries turn out to be a place or someone.
   await press('+ Discovery');

@@ -13,7 +13,7 @@ Press Pause is a personal game journal and backlog tracker for iPhone. Put a gam
 ## The app so far
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers that glow green or yellow. A game page has a banner of its cover with a running play timer, a Start or End session button and a closed Recap box above the journal. Recap shows where the player stopped and what comes next.">
+  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers that glow green or yellow. A game page has a banner of its cover with a running play timer, a row of tabs for the journal, mysteries, items and places, a session button and a closed Recap box. Recap shows where the player stopped and what comes next.">
 </p>
 
 These are real screens, captured in a browser at iPhone size. The games are made up. Use your own photo as a cover, or one of 52 pixel art scenes.

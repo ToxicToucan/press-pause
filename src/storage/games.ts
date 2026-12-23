@@ -60,6 +60,7 @@ type GameRow = CopyRow & {
   queue_position: number | null;
   collection_ids: string | null;
   sections: string | null;
+  tabs: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -103,6 +104,7 @@ const toGame = (row: GameRow): Game => ({
   queuePosition: row.queue_position,
   collectionIds: row.collection_ids?.split(' ') ?? [],
   sections: row.sections,
+  tabs: row.tabs,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -125,7 +127,7 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections,
+    entries.sections, entries.tabs,
     (
       SELECT group_concat(collection_id, ' ') FROM collection_games
       JOIN collections ON collections.id = collection_id AND collections.deleted_at IS NULL
@@ -405,6 +407,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         sql.run(
           'UPDATE library_entries SET sections = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
           sections,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** The tabs turned on or off for one game. Null leaves it to the genre. */
+    setTabs: (id: string, tabs: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET tabs = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          tabs,
           now().toISOString(),
           id,
         ),

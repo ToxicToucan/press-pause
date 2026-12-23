@@ -1,33 +1,28 @@
-import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Thumbnail } from '@/components/photo-list';
-import { Screen } from '@/components/screen';
-import { backTo, openPerson, writePerson } from '@/components/world-links';
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Chip, Chips } from './chip';
+import { Field } from './field';
+import { LinkRow } from './link-row';
+import { Panel } from './panel';
+import { Thumbnail } from './photo-list';
+import { openPerson, writePerson } from './world-links';
 import { namesOf, searchPeople } from '@/domain/person';
 import { placePath } from '@/domain/place';
-import { useEntries, useGame, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
 
 const filters = { all: 'All', person: 'People', group: 'Groups' } as const;
 type Filter = keyof typeof filters;
 
-export default function PeopleScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const game = useGame(id);
+/** Everyone met in a game. */
+export function PeopleTab({ gameId: id }: { gameId: string }) {
   const people = usePeople(id);
   const places = usePlaces(id);
   const entries = useEntries(id);
   const [typed, setTyped] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  if (!game || !people || !places || !entries) return <Screen />;
+  if (!people || !places || !entries) return null;
 
   const shown = searchPeople(people, typed).filter(({ kind }) => filter === 'all' || kind === filter);
   const goalsFor = (personId: string) => {
@@ -37,12 +32,7 @@ export default function PeopleScreen() {
     return open > 0 ? `${open} to do` : undefined;
   };
   return (
-    <Screen>
-      <BackLink onPress={() => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }))} />
-      <View>
-        <AppText variant="screenTitle">Characters</AppText>
-        <AppText variant="small">{game.title}</AppText>
-      </View>
+    <>
       {people.length > 0 && (
         <>
           <Field
@@ -64,7 +54,8 @@ export default function PeopleScreen() {
           </Chips>
         </>
       )}
-      <Panel main label="Who you've met" note={people.length > 0 ? String(shown.length) : undefined}>
+      <Panel main label="Characters" note={people.length > 0 ? String(shown.length) : undefined}>
+        <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
         {people.length === 0 && (
           <AppText tone="textMuted">
             Add anyone worth remembering. A nickname like Spider Faces is fine until you learn their name.
@@ -89,7 +80,6 @@ export default function PeopleScreen() {
           />
         ))}
       </Panel>
-      <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
-    </Screen>
+    </>
   );
 }

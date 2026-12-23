@@ -126,10 +126,12 @@ type EntriesProps = {
   /** Every entry of the game, to name what these are linked to. */
   all: Entry[];
   people: Person[];
+  /** For a list of one kind, which needs no headings: what finished ones are called there. */
+  finished?: 'solved' | 'resolved';
 };
 
 /** Entries by kind, with everything that can be done to them in place. */
-export function Entries({ entries, all, people }: EntriesProps) {
+export function Entries({ entries, all, people, finished: doneName }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
   const { failed, toggle, toggleStep, count } = useEntryActions(all);
@@ -139,7 +141,7 @@ export function Entries({ entries, all, people }: EntriesProps) {
     list.length > 0 && (
       <Section
         key={label}
-        label={label}
+        label={doneName ? undefined : label}
         entries={list}
         all={all}
         people={people}
@@ -163,7 +165,9 @@ export function Entries({ entries, all, people }: EntriesProps) {
           onPress={() => setShowFinished(!showFinished)}
           style={styles.fold}>
           <AppText tone="link">
-            {showFinished ? 'Hide finished' : `Show finished (${finished.length})`}
+            {showFinished
+              ? `Hide ${doneName ?? 'finished'}`
+              : `Show ${doneName ?? 'finished'} (${finished.length})`}
           </AppText>
         </Pressable>
       )}
@@ -172,8 +176,8 @@ export function Entries({ entries, all, people }: EntriesProps) {
   );
 }
 
-type SectionProps = EntriesProps & {
-  label: string;
+type SectionProps = Omit<EntriesProps, 'finished'> & {
+  label?: string;
   onToggle: (entry: Entry) => void;
   onCount: (entry: Entry, amount: number) => void;
   onStep: (step: Step) => void;
@@ -185,9 +189,11 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep }: Sec
   const shown = showAll ? entries : entries.slice(0, shownAtFirst);
   return (
     <View>
-      <AppText variant="small" accessibilityRole="header">
-        {label}
-      </AppText>
+      {label && (
+        <AppText variant="small" accessibilityRole="header">
+          {label}
+        </AppText>
+      )}
       {shown.map((entry, index) => (
         <EntryRow
           key={entry.id}

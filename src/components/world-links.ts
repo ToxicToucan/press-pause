@@ -1,8 +1,14 @@
 import { router } from 'expo-router';
 
-export const openPlaces = (id: string) => router.push({ pathname: '/game/[id]/places', params: { id } });
+import type { TabId } from '@/domain/tabs';
 
-export const openPeople = (id: string) => router.push({ pathname: '/game/[id]/people', params: { id } });
+/** A game's page with one of its tabs open. */
+export const openTab = (id: string, tab: TabId) =>
+  router.push({ pathname: '/game/[id]', params: { id, tab } });
+
+export const openPlaces = (id: string) => openTab(id, 'place');
+
+export const openPeople = (id: string) => openTab(id, 'person');
 
 export const openPlace = (id: string, place: string) =>
   router.push({ pathname: '/game/[id]/place/[place]', params: { id, place } });
