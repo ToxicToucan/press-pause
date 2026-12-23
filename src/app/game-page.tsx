@@ -9,7 +9,6 @@ import { LinkRow } from '@/components/link-row';
 import { PagePreview } from '@/components/page-preview';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
-import { pageColors, type PageColors } from '@/domain/game';
 import { pageViews, viewOf } from '@/domain/sections';
 import {
   gamePictures,
@@ -18,7 +17,6 @@ import {
   useGameStart,
   useGames,
   useJournal,
-  usePageColors,
   useSections,
   type GamePicture,
   type GameStart,
@@ -32,12 +30,11 @@ export default function GamePageScreen() {
   const { settings } = useJournal();
   const games = useGames();
   const current = useGamePicture();
-  const colors = usePageColors();
   const start = useGameStart();
   const arrangement = useSections();
   const styles = useStyles(makeStyles);
   const [failed, setFailed] = useState(false);
-  if (!games || !current || !colors || !start || !arrangement) return <Screen />;
+  if (!games || !current || !start || !arrangement) return <Screen />;
   const view = viewOf(arrangement);
 
   async function save(...setting: Parameters<typeof settings.set>) {
@@ -84,23 +81,6 @@ export default function GamePageScreen() {
         </View>
         <AppText variant="small">
           Banner runs across the top. Backdrop fills the page behind your notes. This is for every game.
-        </AppText>
-      </Panel>
-      <Panel label="Colors">
-        <Chips accessibilityRole="radiogroup">
-          {(Object.keys(pageColors) as PageColors[]).map((name) => (
-            <Chip
-              key={name}
-              role="radio"
-              label={pageColors[name]}
-              selected={name === colors}
-              onPress={() => void save('pageColors', name)}
-            />
-          ))}
-        </Chips>
-        <AppText variant="small">
-          Match cover colors each game&apos;s page from its own cover. For one game only, hold its banner or
-          tap its cover under Details.
         </AppText>
       </Panel>
       <Panel label="Opens on">

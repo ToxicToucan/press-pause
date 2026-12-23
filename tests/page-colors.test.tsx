@@ -60,9 +60,11 @@ it("colors one game's page from its cover, over the setting, and can be undone",
   await screen.unmount();
 
   // For every game, except one that says otherwise.
-  const again = await open();
-  await again.settings.set('pageColors', 'cover');
-  await again.close();
+  await renderRouter('./src/app', { initialUrl: '/colors' });
+  const match = await screen.findByRole('switch', { name: 'Match cover' });
+  await fireEvent.press(match);
+  await waitFor(() => expect(match).toBeChecked());
+  await screen.unmount();
   await renderRouter('./src/app', { initialUrl: `/game/${id}/recap` });
   await screen.findAllByText('Recap');
   await waitFor(() => expect(colorNow('Recap')).not.toBe(plain));
