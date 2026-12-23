@@ -411,23 +411,23 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Fold and unfold while typing, in both orientations and in Split View. Nothing is lost, hidden behind the status column or split by the fold. Record results from the iPhone Duo simulator or a real one.
   - **Evidence** — 2026-12-22 · layout tests pass · on the owner’s iPhone Duo, build 27 shows the game’s tabs below the clock, and build 6 shows the tabs in the clock strip when closed and open sideways, seen in their screenshots · covers are sized to fit one page · 2026-12-23 · the library shows beside the open game on a wide screen and can be hidden, and folding keeps the game, its tab and the scroll position, by test and in a browser at the Duo’s sizes · next is fold and unfold while typing on the phone
 
-- [ ] **M2-31 · Onboarding and accessibility pass**
+- [~] **M2-31 · Onboarding and accessibility pass**
   - **Needs** — M2-26, M2-29, M2-62, M2-63, M2-70
   - **Build** — Test the first-run experience, dark and high-contrast states, VoiceOver order, text scaling, keyboard, touch alternatives, reduced motion and destructive confirmations.
   - **Verify** — Complete a discovery, counter edit and recovery without relying on color, dragging or speech. Record time and friction for the first-run targets.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest and a desktop browser · A first-time tour is built. A script opened every page at iPhone size: every control has a name and is at least 44 points tall or has a larger touch area, no page is wider than the screen, and every hold has a button or VoiceOver action too. Color contrast of every theme is tested · Still open: VoiceOver order, a keyboard and the timed first run on a real iPhone.
 
-- [ ] **M2-32 · Privacy, reliability and performance**
+- [~] **M2-32 · Privacy, reliability and performance**
   - **Needs** — M2-31
   - **Build** — Audit local permissions, backup exclusions, network calls, storage limits, logs and deletion. Paginate galleries. Test synthetic large libraries, migration from beta and interruption during save.
   - **Verify** — Document representative device measurements, network destinations and failure outcomes. Confirm no keys, private screenshots, transcripts or hidden names appear in diagnostics.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest, Node and a desktop browser · With 600 made-up games, reading the library list in Node went from 121 ms to 8 ms, and long lists and photos load 100 at a time. The app has no log lines, analytics or crash reports. docs/APP-STORE.md lists every place it connects to, and tests cover hidden names, interrupted saves, damaged backups and updates from older journals · Still open: speed, storage and airplane mode on a real iPhone.
 
-- [ ] **M2-33 · iPhone release gate**
+- [~] **M2-33 · iPhone release gate**
   - **Needs** — M2-32
   - **Build** — Run the release checklist below. Prepare original screenshots, store text, reviewer steps and a fallback demo that needs no external credentials. Keep actual submission owner-controlled.
   - **Verify** — Record the naming review, audio cases M–O, a release candidate build, real device results, support and privacy links, known issues, permissions evidence and explicit go/no-go. Submission is a separate decision.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Drafts only, nothing sent · docs/APP-STORE.md has the store text, reviewer steps, privacy answers and a list of what is left. docs/PRIVACY.md and Credits are in the app, and tests keep them right · Blocked on the owner: Apple Developer Program, IGDB partnership, the name, and real-iPhone results. Screenshots wait for the finished build.
 
 #### After launch
 

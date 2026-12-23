@@ -1,0 +1,33 @@
+# Privacy
+
+Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under More, Privacy.
+
+Last changed on December 23, 2026.
+
+## Your journal
+
+- Everything you write, every photo and every hour stays on this iPhone. There is no account, and nobody else can read it, including the people who made this app.
+- The app has no ads, no tracking and no analytics.
+- If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.
+- A backup file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. A game shared as text leaves hidden parts out.
+
+## When it uses the internet
+
+- Look it up sends the title you typed to a small server of ours, which asks IGDB for the game. It keeps no log of searches. Covers then load from IGDB.
+- Search web, a wiki or any other link opens in a browser. That site then has its own rules.
+- A better voice for Listen downloads from Hugging Face once, if you ask for it. Nothing from your journal is sent.
+- Without internet, all the rest works.
+
+## What it asks for
+
+- Microphone and speech recognition: only while you talk instead of typing. Your words are typed up on the iPhone, and no recording is kept.
+- Camera: only to take a picture for a game, a character or a map.
+- Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.
+
+## Deleting it
+
+- What you delete goes to Deleted in More, and Delete forever erases it. Deleting the app erases the whole journal from the iPhone.
+
+## Questions
+
+Open an issue at https://github.com/ToxicToucan/press-pause/issues. Issues are public, so leave your notes out of it.

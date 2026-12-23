@@ -6,7 +6,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
 import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
@@ -86,6 +86,7 @@ function CollectionForm({ collection, games, start }: Props) {
             );
           })}
         </View>
+        {games.length > 6 && <SaveBelow problem={problem} disabled={saving || !name.trim()} onPress={save} />}
       </Panel>
       {collection && (
         <Button

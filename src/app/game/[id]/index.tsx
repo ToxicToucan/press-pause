@@ -351,23 +351,43 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             ))}
           </View>
         )}
-        <WikiButton gameId={id} />
-        <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
-        <Button label="Change picture" kind="quiet" onPress={() => changePicture(id)} />
-        <Button
-          label="Share as text"
-          kind="quiet"
-          accessibilityHint="Makes a file without anything you hid."
-          onPress={() =>
-            attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
-          }
-        />
-        <Button
-          label="Edit"
-          kind="quiet"
-          accessibilityLabel={`Edit ${game.title}`}
-          onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
-        />
+        <View style={buttonRow}>
+          <View style={styles.pair}>
+            <Button
+              label="Edit"
+              kind="quiet"
+              small
+              accessibilityLabel={`Edit ${game.title}`}
+              onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+            />
+          </View>
+          <View style={styles.pair}>
+            <WikiButton gameId={id} />
+          </View>
+          <View style={styles.pair}>
+            <Button
+              label="Picture"
+              accessibilityLabel="Change picture"
+              kind="quiet"
+              small
+              onPress={() => changePicture(id)}
+            />
+          </View>
+          <View style={styles.pair}>
+            <Button
+              label="Share as text"
+              kind="quiet"
+              small
+              accessibilityHint="Makes a file without anything you hid."
+              onPress={() =>
+                attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
+              }
+            />
+          </View>
+          <View style={styles.pair}>
+            <Button label="Add another copy" kind="quiet" small onPress={() => openCopy()} />
+          </View>
+        </View>
       </Panel>
     </Box>
   );
@@ -521,6 +541,7 @@ const styles = StyleSheet.create({
   action: { flexGrow: 1 },
   time: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   timer: { flex: 1 },
+  pair: { flexGrow: 1, flexBasis: '40%' },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },

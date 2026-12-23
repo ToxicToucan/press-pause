@@ -173,6 +173,8 @@ export default function MoreScreen() {
               <Row label="Game data from" value="IGDB.com >" />
             </Pressable>
           )}
+          <LinkRow label="Privacy" onPress={() => router.push('/privacy')} />
+          <LinkRow label="Credits" about="Whose work is in the app" onPress={() => router.push('/credits')} />
           <Line label="Journal format" value={String(latestSchemaVersion)} />
         </View>
         {appInfo.isExpoGo && (

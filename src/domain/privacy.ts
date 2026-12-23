@@ -1,0 +1,38 @@
+/**
+ * What the app does with what the player writes. docs/PRIVACY.md says the same for the web, and
+ * tests/privacy.test.ts compares the two. Change them only together with what the app does.
+ */
+export const privacy: { title: string; lines: string[] }[] = [
+  {
+    title: 'Your journal',
+    lines: [
+      'Everything you write, every photo and every hour stays on this iPhone. There is no account, and nobody else can read it, including the people who made this app.',
+      'The app has no ads, no tracking and no analytics.',
+      'If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.',
+      'A backup file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. A game shared as text leaves hidden parts out.',
+    ],
+  },
+  {
+    title: 'When it uses the internet',
+    lines: [
+      'Look it up sends the title you typed to a small server of ours, which asks IGDB for the game. It keeps no log of searches. Covers then load from IGDB.',
+      'Search web, a wiki or any other link opens in a browser. That site then has its own rules.',
+      'A better voice for Listen downloads from Hugging Face once, if you ask for it. Nothing from your journal is sent.',
+      'Without internet, all the rest works.',
+    ],
+  },
+  {
+    title: 'What it asks for',
+    lines: [
+      'Microphone and speech recognition: only while you talk instead of typing. Your words are typed up on the iPhone, and no recording is kept.',
+      'Camera: only to take a picture for a game, a character or a map.',
+      'Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.',
+    ],
+  },
+  {
+    title: 'Deleting it',
+    lines: [
+      'What you delete goes to Deleted in More, and Delete forever erases it. Deleting the app erases the whole journal from the iPhone.',
+    ],
+  },
+];
