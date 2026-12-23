@@ -297,6 +297,18 @@ Save a full backup first.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
 
+### M3-35, the relationship board
+
+1. Open a game with at least three characters, go to Characters and tap Connect them on a board, then Everyone.
+2. Drag a card. It follows the finger and stays there. Drag the empty space to look around, and pinch to zoom. All shows every card.
+3. Drag from the small square under a card to another card. Pick what they are to each other and save. Then make a second one by tapping the square and then a card.
+4. Make one that is only a theory, and one that isn't true anymore. They look different from what you know.
+5. Tap Undo and Redo a few times. Close the app from the app switcher and open the board again. It looks the same.
+6. Open a character. Connections lists the same strings, and changing one there changes the board.
+7. Hide a character's name, or a whole connection. The board, the list and Search say nothing about it.
+8. Fold and unfold with a card's window open.
+9. With VoiceOver on, connect two characters and move a card with the buttons.
+
 ### M2-30, custom achievements
 
 1. Open a game and scroll to Progress and rating. Tap + Achievement, name it, pick an icon and save. The page opens on a new Achievements tab.

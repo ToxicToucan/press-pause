@@ -1,4 +1,5 @@
 import { blankAchievement, type Achievement } from './achievement';
+import type { Connection } from './connection';
 import type { Entry } from './entry';
 import { ValidationError } from './errors';
 import type { Link } from './link';
@@ -35,6 +36,7 @@ export const hideableParts = {
     place: 'Where to find them',
     met: 'First met and last seen',
     groups: 'Groups',
+    connections: 'Who they’re connected to',
     notes: 'Notes',
   },
   place: { name: 'Name', notes: 'Notes' },
@@ -47,6 +49,12 @@ export const hideableParts = {
   },
   photo: { picture: 'The picture', description: 'What it shows' },
   map: { picture: 'The map and its pins', name: 'Name' },
+  connection: {
+    all: 'That they’re connected at all',
+    label: 'What it is',
+    notes: 'Notes',
+    entries: 'What shows it',
+  },
   achievement: { title: 'Name', icon: 'Icon', notes: 'Notes', entry: 'The to-do it goes with' },
   link: { url: 'The address', label: 'The name' },
 } as const satisfies Record<string, Record<string, string>>;
@@ -60,6 +68,7 @@ export type HideableRecords = {
   session: Session;
   photo: GamePhoto;
   map: GameMap;
+  connection: Connection;
   achievement: Achievement;
   link: Link;
 };
@@ -95,6 +104,7 @@ const fallback = {
   place: 'Hidden place',
   session: 'Hidden stopping point',
   map: 'Hidden map',
+  connection: 'Hidden connection',
   achievement: 'Hidden achievement',
   link: 'Hidden link',
 };
@@ -168,6 +178,21 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...map,
     ...(hides('picture') && { pictureId: '', pins: [] }),
     ...(hides('name') && { name: nameWhenHidden('map', label) }),
+  }),
+  connection: (connection, hides, label) => ({
+    ...connection,
+    ...(hides('all') && { fromId: '', toId: '' }),
+    // The color, the arrow and the kind of line say what it is as well.
+    ...((hides('all') || hides('label')) && {
+      kind: 'other',
+      label: nameWhenHidden('connection', label),
+      points: false,
+      certainty: 'known',
+      isOver: false,
+      color: null,
+    }),
+    ...((hides('all') || hides('notes')) && { notes: null }),
+    ...((hides('all') || hides('entries')) && { entryIds: [] }),
   }),
   achievement: (achievement, hides, label) => ({
     ...achievement,

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { ConnectionsOf } from '@/components/connections';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
@@ -153,6 +154,9 @@ export default function PersonScreen() {
             {list(
               'Used to be in',
               people.filter((item) => person.formerGroupIds.includes(item.id)),
+            )}
+            {(revealed.isOpen || !saved.hidden.includes('connections')) && (
+              <ConnectionsOf gameId={id} personId={person.id} isRevealed={revealed.isOpen} />
             )}
             <OnTheMap gameId={id} kind="person" id={person.id} />
             <PhotoList gameId={id} owner={{ personId: person.id, placeId: null, entryId: null }} />

@@ -462,6 +462,50 @@ def tabs():
     shot("21-places")
 
 
+def drag(start, end):
+    ui("swipe", "--duration", 1, *start, *end)
+    time.sleep(1.5)
+
+
+def board():
+    link("game/id-1?tab=person", "Connect them on a board")
+    tap("Connect them on a board")
+    tap("Put everyone on the board")
+    watch = middle(expect("Night Watch. Group"))
+    faces = middle(expect("Spider Faces"))
+    shot("60-board")
+    drag(middle(expect("Connect Night Watch")), faces)
+    expect("What are they?")
+    shot("61-new-connection")
+    tap("Enemy")
+    tap("Save")
+    expect("Night Watch and Spider Faces: Enemy")
+    [string] = journal("SELECT kind, certainty FROM connections WHERE game_id = 'id-1' AND deleted_at IS NULL")
+    assert string == {"kind": "enemy", "certainty": "known"}, string
+
+    def spot():
+        [card] = journal(
+            "SELECT card.x, card.y FROM board_cards card JOIN people ON people.id = card.person_id"
+            " WHERE people.name = 'Night Watch'"
+        )
+        return card["x"], card["y"]
+
+    before = spot()
+    drag(watch, (watch[0] + 40, watch[1] + 90))
+    x, y = middle(expect("Night Watch. Group"))
+    moved = spot()
+    print(f"the card went from {before} to {moved}, and from {watch} to {(x, y)} on the screen")
+    assert moved != before, "dragging a card did not move it"
+    assert abs(x - watch[0] - 40) < 12 and abs(y - watch[1] - 90) < 12, "the card is not where the finger left it"
+    shot("62-moved-card")
+    tap("Undo")
+    assert spot() == before, "Undo did not put the card back"
+    tap("Zoom in")
+    tap("Night Watch. Group")
+    expect("Take off")
+    shot("63-card-window")
+
+
 map_size = (2400, 1800)  # The largest a map is saved at.
 
 
@@ -906,6 +950,7 @@ check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Maps", maps)
+check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Moving the banner", moving_the_banner)
