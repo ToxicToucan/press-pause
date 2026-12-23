@@ -124,6 +124,7 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Siri and Shortcuts
 - [ ] Statistics and review history (partly built)
 - [ ] Longer recaps
+- [ ] Export to Obsidian as linked notes (built)
 - [ ] Excel export and import (built)
 
 ### M4: Connections

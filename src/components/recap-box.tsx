@@ -9,7 +9,7 @@ import { useHold } from './box-context';
 import { Button } from './button';
 import { Panel } from './panel';
 import { RecapLines } from './recap';
-import { describeGoals, describeWhen, openRecap, SessionRows, writeStop } from './session-list';
+import { describeGoals, describeWhen, openListen, openRecap, SessionRows, writeStop } from './session-list';
 
 /**
  * The last note in one line, which opens in place to all of it and every
@@ -36,7 +36,15 @@ export function RecapBox({ gameId }: { gameId: string }) {
   const goals = session ? describeGoals(session, entries) : [];
   const summary = session ? summarize(session) : (latest?.notes ?? 'No note yet');
   return (
-    <Panel lined label="Recap" note={latest ? describeWhen(latest) : undefined} fold={{ isOpen, onToggle }}>
+    <Panel
+      lined
+      label="Recap"
+      note={latest ? describeWhen(latest) : undefined}
+      fold={{ isOpen, onToggle }}
+      menu={[
+        { label: 'Listen', onPress: () => openListen(gameId) },
+        { label: 'Full recap', onPress: () => openRecap(gameId) },
+      ]}>
       {!isOpen && <Summary text={summary} muted={!session} onPress={onToggle} />}
       {isOpen && (
         <>

@@ -132,6 +132,7 @@ export default function MoreScreen() {
           {deleted && deleted.length > 0 && (
             <LinkRow label="Deleted" value={String(deleted.length)} onPress={() => router.push('/deleted')} />
           )}
+          <LinkRow label="Export to Obsidian" onPress={() => router.push('/obsidian')} />
           <LinkRow label="Backup and restore" onPress={() => router.push('/backup')} />
           <LinkRow label="Excel" about="Export and import" onPress={() => router.push('/spreadsheet')} />
           <Line label="Kept" value="On this phone only" />

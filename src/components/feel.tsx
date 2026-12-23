@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, PanResponder, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { buzz, isStill } from '@/state/feel';
 
 /** One value for as long as the component lives. The browser preview lacks React Native's own hook. */
-const useMovement = (start: number) => useState(() => new Animated.Value(start))[0];
+export const useMovement = (start: number) => useState(() => new Animated.Value(start))[0];
 
 /** Points to each side, a quarter of a second in all, so the menu never waits for it. */
 const shakes = [-3, 3, -2, 2, 0];
@@ -120,6 +120,43 @@ export function Arrive({
       ? { scale: there.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }
       : { translateY: there.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) };
   return <Animated.View style={[style, { transform: [move] }]}>{children}</Animated.View>;
+}
+
+/** Far enough, or fast enough, to be meant. */
+const swipeAway = { distance: 60, speed: 0.5 };
+
+/** Something that goes when it is swiped to either side or down. Taps inside still work. */
+export function SwipeAway({
+  onGone,
+  style,
+  children,
+}: PropsWithChildren<{ onGone: () => void; style?: StyleProp<ViewStyle> }>) {
+  const [{ at, handlers }] = useState(() => {
+    const moved = new Animated.ValueXY();
+    const back = () =>
+      Animated.timing(moved, { toValue: { x: 0, y: 0 }, duration: 120, useNativeDriver: false }).start();
+    const { panHandlers } = PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, { dx, dy }) => Math.abs(dx) > 8 || dy > 8,
+      onPanResponderMove: (_, { dx, dy }) =>
+        moved.setValue(Math.abs(dx) > Math.abs(dy) ? { x: dx, y: 0 } : { x: 0, y: Math.max(0, dy) }),
+      onPanResponderRelease: (_, { dx, dy, vx, vy }) => {
+        const sideways = Math.abs(dx) > Math.abs(dy);
+        const far = sideways ? Math.abs(dx) : dy;
+        // Turning back at the end means it should stay.
+        const speed = sideways ? vx * Math.sign(dx) : vy;
+        if (far > 8 && speed > -swipeAway.speed && (far > swipeAway.distance || speed > swipeAway.speed))
+          onGone();
+        else back();
+      },
+      onPanResponderTerminate: back,
+    });
+    return { at: moved, handlers: panHandlers };
+  });
+  return (
+    <Animated.View {...handlers} style={[style, { transform: at.getTranslateTransform() }]}>
+      {children}
+    </Animated.View>
+  );
 }
 
 /** Longer than any save takes. */

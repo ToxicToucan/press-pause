@@ -12,11 +12,12 @@ import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRunningGame } from '@/state/journal-provider';
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
-import { Arrive } from './feel';
+import { Arrive, SwipeAway } from './feel';
+import { CloseMark } from './window-buttons';
 
 type Undo = () => Promise<unknown>;
 type Offer = { message: string; undo: Undo; label: string };
@@ -26,7 +27,9 @@ const UndoContext = createContext<(message: string, undo: Undo, label?: string) 
 /** Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo. */
 export const useUndo = () => use(UndoContext);
 
-const shownFor = 10_000;
+const shownFor = 6_000;
+/** VoiceOver has to read it first, and then find the button. */
+const shownForVoiceOver = 20_000;
 const tabBarHeight = 64;
 /** The bar of a session that is on. */
 export const sessionBarHeight = 46;
@@ -34,6 +37,7 @@ export const sessionBarHeight = 46;
 /** `below` is something else that floats over the page. The offer goes above it. */
 export function UndoProvider({ children, below }: PropsWithChildren<{ below?: ReactNode }>) {
   const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { rail } = useLayout();
   const running = useRunningGame();
@@ -47,8 +51,21 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 
   useEffect(() => {
     if (!offer) return;
-    const timer = setTimeout(() => setOffer(null), shownFor);
-    return () => clearTimeout(timer);
+    const close = () => setOffer(null);
+    let timer = setTimeout(close, shownFor);
+    let isOver = false;
+    AccessibilityInfo.isScreenReaderEnabled().then(
+      (isOn) => {
+        if (!isOn || isOver) return;
+        clearTimeout(timer);
+        timer = setTimeout(close, shownForVoiceOver);
+      },
+      () => undefined,
+    );
+    return () => {
+      isOver = true;
+      clearTimeout(timer);
+    };
   }, [offer]);
 
   async function undo({ undo: run, label }: Offer) {
@@ -80,19 +97,28 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         ]}>
         {offer && (
           <InsideWindow value={true}>
-            <Arrive key={offer.message} from="below" style={styles.bar}>
-              <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
-                {offer.message}
-              </AppText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => undo(offer)}
-                style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-                <AppText variant="control" tone="onSelected" style={styles.underline}>
-                  {offer.label}
+            <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={styles.swipe}>
+              <Arrive from="below" style={styles.bar}>
+                <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
+                  {offer.message}
                 </AppText>
-              </Pressable>
-            </Arrive>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => undo(offer)}
+                  style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+                  <AppText variant="control" tone="onSelected" style={styles.underline}>
+                    {offer.label}
+                  </AppText>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close this message"
+                  onPress={() => setOffer(null)}
+                  style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+                  <CloseMark color={colors.onSelected} />
+                </Pressable>
+              </Arrive>
+            </SwipeAway>
           </InsideWindow>
         )}
         {below}
@@ -104,6 +130,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     place: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.sm },
+    swipe: { width: '100%', alignItems: 'center' },
     bar: {
       width: '100%',
       maxWidth: maxReadingWidth,
@@ -118,6 +145,7 @@ const makeStyles = ({ colors }: Theme) =>
     },
     message: { flexGrow: 1, flexShrink: 1, flexBasis: 150, paddingVertical: space.sm },
     button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md },
+    close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     underline: { textDecorationLine: 'underline' },
     pressed: { opacity: 0.6 },
   });

@@ -2,7 +2,7 @@ import { impactAsync } from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankEntry } from '@/domain/entry';
-import { fromParts, moveBox, movesFor, setShown, toHomeBoxes } from '@/domain/boxes';
+import { dropSpot, fromParts, moveBox, movesFor, placeBox, setShown, toHomeBoxes } from '@/domain/boxes';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -38,6 +38,23 @@ it('moves a box past the next one that shows, and keeps hidden ones', () => {
   expect(fromParts(setShown(list, 'queue', true))).toBe('now,pinned,queue,games,journal');
 });
 
+it('finds where a dragged box lands', () => {
+  const frames = [
+    { id: 'a', x: 0, y: 0, width: 100, height: 40 },
+    { id: 'b', x: 0, y: 60, width: 100, height: 40 },
+    { id: 'c', x: 120, y: 0, width: 100, height: 40 },
+  ];
+  expect(dropSpot(frames, { x: 50, y: 65 })).toEqual({ id: 'b', side: 'before' });
+  expect(dropSpot(frames, { x: 50, y: 500 })).toEqual({ id: 'b', side: 'after' });
+  expect(dropSpot(frames, { x: 150, y: 500 })).toEqual({ id: 'c', side: 'after' });
+  expect(dropSpot([], { x: 0, y: 0 })).toBeNull();
+  const list = toHomeBoxes(null);
+  expect(fromParts(placeBox(list, 'journal', { id: 'now', side: 'before' }))).toBe(
+    'journal,now,pinned,queue,games',
+  );
+  expect(placeBox(list, 'now', { id: 'pinned', side: 'before' })).toBe(list);
+});
+
 it('unpins on Home, and hides, closes and moves boxes by holding them', async () => {
   const journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
@@ -53,24 +70,28 @@ it('unpins on Home, and hides, closes and moves boxes by holding them', async ()
   await press('Undo');
   expect(await screen.findByText('Pinned')).toBeTruthy();
 
+  // Held, they all shut. What gets hidden stays in sight with a way back.
   await hold('Pinned');
-  await press('Hide');
-  await waitFor(() => expect(screen.queryByText('Find the bell')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  await press('Hide Pinned');
+  await press('Stop hiding Pinned');
+  await press('Hide Pinned');
+  expect(await screen.findByRole('button', { name: 'Stop hiding Pinned' })).toBeTruthy();
+  await press('Done arranging');
+  expect(await screen.findByText('Collections')).toBeTruthy();
+  expect(screen.queryByText('Pinned')).toBeNull();
   await press('Show what is hidden: Pinned');
-  await hold('Pinned');
-  await press('Stop hiding');
-  await waitFor(() => expect(screen.queryByText('Stop hiding')).toBeNull());
+  await press('Stop hiding Pinned');
 
-  await hold('More games');
-  await press('Move up');
-  await waitFor(() => expect(screen.queryByText('Move up')).toBeNull());
+  // VoiceOver can't drag, so the title bar has the moves.
+  await fireEvent(screen.getAllByRole('header', { name: /^More games/ }).at(-1)!, 'accessibilityAction', {
+    nativeEvent: { actionName: 'Move up' },
+  });
   // Held on a row, it is still the box that answers, and the row's page stays shut.
   await hold('Collections');
-  expect(await screen.findByRole('button', { name: 'Minimize' })).toBeTruthy();
   expect(app.getPathname()).toBe('/');
-  await press('Cancel');
-  await hold('Your journal');
-  await press('Minimize');
+  await press('Done arranging');
+  await press('Minimize Your journal');
   await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
   await press('Your journal');
   expect(await screen.findByText('Collections')).toBeTruthy();
@@ -116,7 +137,7 @@ it('buzzes when something is held, unless that is turned off', async () => {
   buzz.mockClear();
   await hold('Your journal');
   expect(buzz).toHaveBeenCalledTimes(1);
-  await press('Cancel');
+  await press('Done arranging');
 
   await act(async () => app.unmount());
   await renderRouter('./src/app', { initialUrl: '/more' });
@@ -131,7 +152,7 @@ it('buzzes when something is held, unless that is turned off', async () => {
   await screen.findByText('Your journal');
   buzz.mockClear();
   await hold('Your journal');
-  expect(await screen.findByRole('button', { name: 'Minimize' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Done arranging' })).toBeTruthy();
   expect(buzz).not.toHaveBeenCalled();
 });
 
@@ -174,5 +195,37 @@ it('closes one shelf in the library and leaves the others', async () => {
   expect(screen.getByText('Glass Orchard')).toBeTruthy();
   await press('Open Playing');
   expect(await screen.findByText('Tidewatch')).toBeTruthy();
+  await act(async () => app.unmount());
+});
+
+it('hides a box with its X and brings it back, and tapping the title bar opens and shuts it', async () => {
+  const journal = await open();
+  await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await press('Hide Your journal');
+  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  await press('Undo');
+  expect(await screen.findByText('Collections')).toBeTruthy();
+
+  await press('Hide Your journal');
+  await press('Close this message');
+  await waitFor(() => expect(screen.queryByText('Undo')).toBeNull());
+  await press('Show what is hidden: Your journal');
+  await press('Stop hiding Your journal');
+  expect(await screen.findByRole('button', { name: 'Hide Your journal' })).toBeTruthy();
+
+  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
+  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
+  expect(await screen.findByText('Collections')).toBeTruthy();
+
+  // Two taps fill the page, and hiding it there leads back to the others.
+  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
+  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
+  await waitFor(() => expect(screen.queryByText('Latest game')).toBeNull());
+  await press('Hide Your journal');
+  expect(await screen.findByText('Latest game')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Stop hiding Your journal' })).toBeTruthy();
   await act(async () => app.unmount());
 });

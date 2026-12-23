@@ -5,7 +5,7 @@ import { TabBar } from '@/components/tab-bar';
 import { useTheme } from '@/theme';
 import { TabbedScreen, useLayout, useRailWidth } from '@/theme/layout';
 
-/** Top tabs, because they are the kind that can be swiped. Our own bar goes where it fits. */
+/** Our own bar goes where it fits. Swiping doesn't change pages, so it is free for the boxes. */
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { rail } = useLayout();
@@ -23,7 +23,7 @@ export default function TabsLayout() {
         tabBarPosition="bottom"
         tabBar={(props) => <TabBar {...props} />}
         screenLayout={({ children }) => <TabbedScreen value={true}>{children}</TabbedScreen>}
-        screenOptions={{ sceneStyle: { backgroundColor: colors.background } }}>
+        screenOptions={{ swipeEnabled: false, sceneStyle: { backgroundColor: colors.background } }}>
         <TopTabs.Screen name="index" options={{ title: 'Home' }} />
         <TopTabs.Screen name="library" options={{ title: 'Library' }} />
         <TopTabs.Screen name="more" options={{ title: 'More' }} />

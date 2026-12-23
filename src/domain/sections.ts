@@ -9,6 +9,7 @@ export const sections = {
   links: 'Wiki and guides',
   rating: 'Progress and rating',
   status: 'Status',
+  details: 'Details',
 } as const;
 
 export type SectionId = keyof typeof sections;
@@ -16,8 +17,8 @@ export type Section = Part<SectionId>;
 
 const everySection = Object.keys(sections) as SectionId[];
 
-/** Notes, stopping points and status are enough to keep a journal. */
-const simple: readonly SectionId[] = ['journal', 'stops', 'status'];
+/** Notes, stopping points and status are enough to keep a journal. Details has Edit and Delete. */
+const simple: readonly SectionId[] = ['journal', 'stops', 'status', 'details'];
 
 export const pageViews = {
   simple: { label: 'Simple', shows: (id: SectionId) => simple.includes(id) },
@@ -32,7 +33,9 @@ export type PageView = keyof typeof pageViews;
 export const toSections = (saved: string | null): Section[] =>
   toParts(saved, everySection, (id, listed) => {
     const isSimple =
-      simple.every((part) => listed.some((other) => other.id === part)) && viewOf(listed) === 'simple';
+      // Arrangements from before Details could move don't have it.
+      simple.every((part) => part === 'details' || listed.some((other) => other.id === part)) &&
+      viewOf(listed) === 'simple';
     return !isSimple || pageViews.simple.shows(id);
   }).map((section) => (section.id === 'journal' ? { ...section, shown: true } : section));
 

@@ -39,6 +39,18 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 ## iPhone checks
 
+### After build 71
+
+1. Tap a box's title bar on Home and on a game. It closes, and another tap opens it. Two quick taps fill the page with it, and two more put it back. One tap shouldn't feel slow.
+2. Tap the X on a box. It goes at once, and the message offers Undo. The button at the end of the page shows it again, with a plus that keeps it.
+3. The line in Minimize sits in the middle of its button. No tap on Minimize or Maximize hides the box by mistake, also on the closed Duo.
+4. Swipe a message such as "Deleted a note" to the left, right or down. It goes. The small X on it does the same, and left alone it goes after 6 seconds.
+5. Hold a title bar. Every box shuts and wobbles, and the held one lifts. Drag it without letting go: a line shows where it lands. Let go, and Undo puts it back.
+6. While they wobble, drag others, hide one with the X, bring it back with the plus, then tap Done. Scrolling with a quick swipe moves no box.
+7. On a game's page, Details moves and hides like the others. On the open Duo, a box dragged below Details goes to the right column.
+8. Swipe left on a title bar. The box slides over, and its options are underneath: Listen for Recap, + Photo ways and Select for Photos, and so on. Swiping right, or tapping the bar, puts it back, and on a game it doesn't go back to the Library.
+9. Swiping sideways on Home, Library and More no longer changes the page. A right swipe on a game still goes back.
+
 ### M0-01 and M0-02
 
 1. Open the app from the QR code. The amber pause mark and "Pick up where you left off." appear.
@@ -52,7 +64,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 ### M0-03 to M0-07
 
 1. Install the new build over the old one. Your games are all still there.
-2. Swipe sideways between Home, Library and More. Open a game and swipe right to go back.
+2. Open a game and swipe right to go back. (Swiping between Home, Library and More was taken out after build 71.)
 3. Open a game, tap + Discovery, type a line, tap Save. It shows on the game page.
 4. Tap its box to resolve it, then Undo.
 5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
@@ -364,3 +376,14 @@ Save a full backup first.
 7. Tap Tabs and turn Achievements off. The tab and the button in Progress and rating are gone. Turn it on again.
 8. Set the phone's text to its largest size. Earn sits below the words and nothing is cut off.
 9. Turn on VoiceOver. Every achievement reads its name, notes and how far it is, and More actions opens the menu.
+
+### M3-75, export to Obsidian
+
+1. In More, open Export to Obsidian and tap Choose your vault. Pick your vault's own folder, under Obsidian in iCloud Drive or On My iPhone.
+2. Open Obsidian. There is a Press Pause folder with a Press Pause note in it. Tap a game, then a character. Every link opens a note, and photos show.
+3. Open the graph in Obsidian. Characters, places and discoveries hang together by game.
+4. Something you hid in the app isn't anywhere in the folder. Search the vault for it.
+5. Write a line in a character's note in Obsidian. Change something else in the app and export again. Your line is still there.
+6. Now change that same character in the app and export again. The note is new, and yours is next to it with "(my changes)" in its name.
+7. Rename a place in the app and export again. The old note is gone and the new one is there.
+8. Tap Make a ZIP, send it to your PC and unpack it inside a vault there.

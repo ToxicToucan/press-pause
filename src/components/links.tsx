@@ -91,7 +91,10 @@ export function GameLinks({ gameId }: { gameId: string }) {
   if (!every) return null;
   const links = every.filter(({ personId, placeId, entryId }) => !personId && !placeId && !entryId);
   return (
-    <Panel label="Wiki and guides" note={links.length > 0 ? String(links.length) : undefined}>
+    <Panel
+      label="Wiki and guides"
+      note={links.length > 0 ? String(links.length) : undefined}
+      menu={[{ label: '+ Link', onPress: () => writeLink({ id: gameId }) }]}>
       {browser.problem}
       {links.length > 0 && (
         <View>

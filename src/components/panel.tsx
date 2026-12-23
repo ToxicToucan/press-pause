@@ -1,5 +1,5 @@
-import type { PropsWithChildren } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type PropsWithChildren } from 'react';
+import { Animated, Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { buzz } from '@/state/feel';
 import {
@@ -19,6 +19,7 @@ import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
 import { Snap, useGrowth, useHeld } from './feel';
 import type { MenuItem } from './menu';
+import { SlideOver, useSlide } from './slide-over';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
 type Props = PropsWithChildren<{
@@ -31,9 +32,15 @@ type Props = PropsWithChildren<{
   lined?: boolean;
   /** Makes the title bar open and close it. What to show while closed is up to the caller. */
   fold?: { isOpen: boolean; onToggle: () => void };
-  /** What holding it offers besides moving and hiding, when it is a box on a page. */
+  /**
+   * What can be done with it, when it is a box on a page. Pulling the title bar to the left shows
+   * these, and VoiceOver has them as actions. Each needs another way that is easier to find.
+   */
   menu?: MenuItem[];
 }>;
+
+/** As short as two taps allow, so one tap doesn't feel slow. */
+const doubleTapMs = 220;
 
 /** A desktop window with a title bar. */
 export function Panel({ label, note, main, lined, menu, children, ...props }: Props) {
@@ -43,10 +50,26 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const showsNote = !useLargeText() || (note?.length ?? 0) < 4;
   const { titleBar, bevel } = theme;
   const box = useBox();
-  // A closed box opens with a tap on its title.
   const fold = props.fold ?? (box?.isClosed ? { isOpen: false, onToggle: box.onOpen } : undefined);
-  const openMenu = box ? () => box.openMenu(label, menu ?? []) : undefined;
-  const held = useHeld(openMenu);
+  const isArranging = box?.isArranging ?? false;
+  const held = useHeld(box ? () => box.arrange(false) : undefined);
+  const lift = useHeld(box ? () => box.arrange(true) : undefined);
+  // Dragging needs eyes, so VoiceOver has every move as an action.
+  const actions = box
+    ? [
+        ...(menu ?? []).map((item) => ({
+          label: item.label,
+          onPress: () => {
+            if (item.inside && box.isClosed) box.onOpen();
+            item.onPress();
+          },
+        })),
+        ...box.moves,
+        ...(box.onHide
+          ? [{ label: box.isHidden ? 'Stop hiding' : 'Hide', onPress: () => box.onHide?.(label) }]
+          : []),
+      ]
+    : [];
   const quietLines = !main && lined && titleBar === 'striped';
   const striped = quietLines || (main && titleBar === 'striped');
   const tone = main ? 'mainTitle' : quietLines ? 'text' : 'onHeader';
@@ -69,86 +92,117 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
       if (!isFull && props.fold && !props.fold.isOpen) props.fold.onToggle();
       box.onFull?.(!isFull);
     });
+  const lastTap = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(lastTap.current), []);
+  /** One tap on the title bar shuts or opens the window, two fill the page with it. */
+  const tapBar = () => {
+    if (isArranging) return;
+    if (!box) return fold?.onToggle();
+    if (box.slide) return box.setSlide(null);
+    // Felt at once, because what it does waits for a second tap.
+    buzz('tick');
+    if (lastTap.current !== undefined) {
+      clearTimeout(lastTap.current);
+      lastTap.current = undefined;
+      return maximize?.();
+    }
+    lastTap.current = setTimeout(() => {
+      lastTap.current = undefined;
+      if (isFull) box.onFull?.(false);
+      else if (fold) fold.onToggle();
+      else box.onClose();
+    }, doubleTapMs);
+  };
+  const slide = useSlide(box);
   const Bar = fold || box ? Pressable : View;
   const Window = box ? Pressable : View;
-  return (
+  const panel = (
     <Animated.View
-      style={[styles.outer, isFull && styles.full, { transform: [...held.style.transform, growth] }]}>
+      style={[
+        styles.outer,
+        isFull && styles.full,
+        { transform: [...held.style.transform, ...lift.style.transform, growth] },
+      ]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
-        // What is inside is read on its own. The title bar has the menu for VoiceOver.
-        {...(openMenu && { accessible: false, onLongPress: held.hold })}
+        // What is inside is read on its own. The title bar has the actions for VoiceOver.
+        {...(box && !isArranging && { accessible: false, onLongPress: held.hold })}
         style={[styles.window, main && styles.mainBorder, isFull && styles.full]}>
-        <Bar
-          {...(openMenu && {
-            accessibilityRole: 'header',
-            accessibilityLabel: note ? `${label}, ${note}` : label,
-            accessibilityHint: 'Hold for settings',
-            accessibilityActions: [{ name: 'settings', label: 'Settings of this box' }],
-            onAccessibilityAction: openMenu,
-            onLongPress: held.hold,
-          })}
-          {...(fold && {
-            accessibilityRole: 'button',
-            accessibilityState: { expanded: fold.isOpen },
-            'aria-expanded': fold.isOpen,
-            accessibilityLabel: note ? `${label}, ${note}` : label,
-            onPress: () => {
-              if (box) buzz('tick');
-              fold.onToggle();
-            },
-          })}
-          style={[
-            styles.titleBar,
-            main && [styles.mainBorder, styles.mainTitleBar],
-            quietLines && styles.mainTitleBar,
-            box && styles.boxBar,
-          ]}>
-          {striped && (
-            // More stripes than fit, so large text still gets a full bar.
-            <View style={styles.stripes}>
-              {Array.from({ length: 24 }, (_, index) => (
-                <View key={index} style={[styles.stripe, quietLines && styles.quietStripe]} />
-              ))}
-            </View>
-          )}
-          <AppText
-            variant="label"
-            // The whole bar is the heading when it can be held.
-            accessibilityRole={openMenu ? 'text' : 'header'}
-            tone={tone}
-            numberOfLines={1}
-            style={[styles.title, patch, box && styles.boxTitle]}>
-            {label}
-          </AppText>
-          {note && showsNote ? (
+        <View {...(box && slide.handlers)}>
+          <Bar
+            {...(box && {
+              accessibilityRole: 'header',
+              accessibilityLabel: note ? `${label}, ${note}` : label,
+              accessibilityHint: 'Hold to arrange the boxes. Swipe left for options',
+              accessibilityActions: actions.map((action) => ({ name: action.label, label: action.label })),
+              onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
+                actions.find((action) => action.label === nativeEvent.actionName)?.onPress(),
+              onLongPress: lift.hold,
+              // A swipe still scrolls, and a short hold is enough once they wobble.
+              delayLongPress: isArranging ? 120 : 500,
+            })}
+            {...(fold && {
+              accessibilityRole: 'button',
+              accessibilityState: { expanded: fold.isOpen },
+              'aria-expanded': fold.isOpen,
+              accessibilityLabel: note ? `${label}, ${note}` : label,
+            })}
+            {...((fold || box) && { onPress: tapBar })}
+            style={[
+              styles.titleBar,
+              main && [styles.mainBorder, styles.mainTitleBar],
+              quietLines && styles.mainTitleBar,
+              box && [styles.boxBar, { paddingRight: windowButtonsRoom(!!box.onHide) + 16 }],
+            ]}>
+            {striped && (
+              // More stripes than fit, so large text still gets a full bar.
+              <View style={styles.stripes}>
+                {Array.from({ length: 24 }, (_, index) => (
+                  <View key={index} style={[styles.stripe, quietLines && styles.quietStripe]} />
+                ))}
+              </View>
+            )}
             <AppText
-              variant="small"
-              tone={striped ? 'text' : tone}
+              variant="label"
+              // The whole bar is the heading when it can be held.
+              accessibilityRole={box ? 'text' : 'header'}
+              tone={tone}
               numberOfLines={1}
-              style={[styles.title, patch]}>
-              {note}
+              style={[styles.title, patch, box && styles.boxTitle]}>
+              {label}
             </AppText>
-          ) : null}
-        </Bar>
-        {box && (
-          <WindowButtons
-            title={label}
-            ink={theme.colors[tone]}
-            fill={
-              main || quietLines
-                ? main && titleBar === 'solid'
-                  ? theme.colors.mainStripe
-                  : theme.colors.surface
-                : theme.colors.header
-            }
-            isClosed={!isOpen}
-            isFull={isFull}
-            onMinimize={minimize}
-            onMaximize={maximize}
-          />
-        )}
-        <Snap open={!box?.isClosed}>
+            {note && showsNote ? (
+              <AppText
+                variant="small"
+                tone={striped ? 'text' : tone}
+                numberOfLines={1}
+                style={[styles.title, patch]}>
+                {note}
+              </AppText>
+            ) : null}
+          </Bar>
+          {box && (
+            <WindowButtons
+              title={label}
+              ink={theme.colors[tone]}
+              fill={
+                main || quietLines
+                  ? main && titleBar === 'solid'
+                    ? theme.colors.mainStripe
+                    : theme.colors.surface
+                  : theme.colors.header
+              }
+              isArranging={isArranging}
+              isClosed={!isOpen}
+              isFull={isFull}
+              onMinimize={minimize}
+              onMaximize={maximize}
+              isHidden={box.isHidden}
+              onHide={box.onHide && (() => box.onHide?.(label))}
+            />
+          )}
+        </View>
+        <Snap open={!box?.isClosed && !isArranging}>
           <InsideWindow value={true}>
             <BoxContext value={null}>
               <HoldContext value={held.hold}>
@@ -159,6 +213,12 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
         </Snap>
       </Window>
     </Animated.View>
+  );
+  if (!box) return panel;
+  return (
+    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x}>
+      {panel}
+    </SlideOver>
   );
 }
 
@@ -195,7 +255,7 @@ const makeStyles = (theme: Theme) => {
     stripe: { height: 1, backgroundColor: colors.mainStripe },
     quietStripe: { backgroundColor: colors.textMuted },
     full: { flexGrow: 1 },
-    boxBar: { minHeight: 34, paddingRight: windowButtonsRoom + 16 },
+    boxBar: { minHeight: 34 },
     boxTitle: { marginRight: 'auto' },
     title: { flexShrink: 1 },
     mainTitle: { paddingHorizontal: titleBar === 'solid' ? 0 : space.sm, backgroundColor: mainFill },

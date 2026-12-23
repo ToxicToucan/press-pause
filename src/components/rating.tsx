@@ -34,8 +34,14 @@ export function Rating({ game, onChange, onAchievements }: Props) {
   ] as const;
   const isBlank =
     story === null && overall === null && !review && !hidesProgress && !finishedOn && partStars.length === 0;
+  const change = () => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } });
   return (
-    <Panel label="Progress and rating">
+    <Panel
+      label="Progress and rating"
+      menu={[
+        { label: 'Change', onPress: change },
+        { label: 'Send to a friend', onPress: () => sendToFriend(game.id) },
+      ]}>
       {hidesProgress && <AppText variant="small">Progress is hidden. Change shows it.</AppText>}
       {bars.map(
         ([label, value]) =>
@@ -91,7 +97,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
             kind="quiet"
             small
             accessibilityLabel="Change progress and review"
-            onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
+            onPress={change}
           />
         </View>
         <View style={styles.action}>

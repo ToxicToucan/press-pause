@@ -16,6 +16,7 @@ import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
+import { ArrangeBar, useArranging } from '@/components/arrange';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
@@ -26,7 +27,7 @@ import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { InPageColors } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
-import { Panes } from '@/components/panes';
+import { liftedPane, Panes } from '@/components/panes';
 import { PeopleTab } from '@/components/people-tab';
 import { PhotoList } from '@/components/photo-list';
 import { PlacesTab } from '@/components/places-tab';
@@ -60,7 +61,7 @@ import {
 import { shareFile } from '@/state/backup-files';
 import { isStill } from '@/state/feel';
 import { wholeGame } from '@/domain/photo';
-import { moveBox, movesFor, setShown } from '@/domain/boxes';
+import { moveBox, movesFor, placeBox, setShown } from '@/domain/boxes';
 import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/sections';
 import { isTab } from '@/domain/tabs';
 import { readableCopy } from '@/storage/readable';
@@ -118,7 +119,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const runs = useRuns(id);
   const game = useGame(id);
   const offerUndo = useUndo();
-  const { inClockStrip } = useLayout();
+  const { inClockStrip, twoPane } = useLayout();
   const shownTabs = useGameTabs(game);
   const start = useGameStart();
   // Coming back to a game opens the tab from settings, unless a link asked for something else.
@@ -139,8 +140,27 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   }
   const session = useSessionClock(id);
   /** The one box that fills the page, if any. */
-  const [full, setFull] = useState<SectionId | 'details' | null>(null);
+  const [full, setFull] = useState<SectionId | null>(null);
   const { scroller, place, remember, handlers } = useKeptPlace(full !== null);
+  /** Saved where the arrangement came from: this game's own, or the one for every game. */
+  const arrange = (next: Section[]) =>
+    game?.sections == null
+      ? journal.settings.set('gameSections', fromSections(next))
+      : games.setSections(id, fromSections(next));
+  const arranger = useArranging({
+    scroller,
+    place,
+    onDrop: (part, spot) => {
+      const old = game?.sections == null ? shared : toSections(game.sections);
+      const next = old && placeBox(old, part, spot);
+      if (!next || next === old) return;
+      const save = () => arrange(next);
+      save().then(
+        () => offerUndo(`Moved ${sections[part as SectionId]}`, () => arrange(old)),
+        () => offerUndo("That didn't save", save, 'Try again'),
+      );
+    },
+  });
   const at = useRef<Record<string, number>>({});
   // Each tab keeps its own place.
   useLayoutEffect(() => {
@@ -234,18 +254,16 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         remember(at.current[next] ?? 0);
         setFull(null);
       }
+      arranger.stop();
       setPicked(next);
     },
   };
 
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
-  const visible = arrangement.filter(({ shown }) => shown || showHidden).map((section) => section.id);
-  // Saved where the arrangement came from: this game's own, or the one for every game.
-  const arrange = (next: Section[]) =>
-    game.sections === null
-      ? journal.settings.set('gameSections', fromSections(next))
-      : games.setSections(id, fromSections(next));
+  const visible = arrangement
+    .filter(({ shown }) => shown || showHidden || arranger.isOn)
+    .map((section) => section.id);
   // Most games use neither, so they wait behind a button until one is set.
   const allLists = showLists || game.priority !== null || game.collectionIds.length > 0;
   const parts: Record<SectionId, ReactNode> = {
@@ -331,35 +349,13 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         )}
       </Panel>
     ),
-  };
-
-  const section = (part: SectionId) => (
-    <Box
-      key={part}
-      id={`game.${part}`}
-      closed={closed}
-      folds={part === 'stops'}
-      about={game.sections === null ? 'On every game' : 'Only on this game'}
-      moves={movesFor(part, visible)}
-      onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
-      isHidden={hidden.includes(part)}
-      onHide={part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))}
-      isFull={full === part}
-      onFull={(next) => setFull(next ? part : null)}>
-      {parts[part]}
-    </Box>
-  );
-  const aboutBox = (
-    <Box
-      id="game.details"
-      closed={closed}
-      isFull={full === 'details'}
-      onFull={(next) => setFull(next ? 'details' : null)}>
+    details: (
       <Panel
         label="Details"
         menu={[
           { label: 'Edit', onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }) },
           { label: 'Change picture', onPress: () => changePicture(id) },
+          { label: 'Send to a friend', onPress: () => sendToFriend(id) },
         ]}>
         <View style={styles.details}>
           <Pressable
@@ -442,15 +438,36 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
           />
         )}
       </Panel>
+    ),
+  };
+
+  const section = (part: SectionId) => (
+    <Box
+      key={part}
+      id={`game.${part}`}
+      part={part}
+      arranger={arranger}
+      closed={closed}
+      folds={part === 'stops'}
+      moves={movesFor(part, visible)}
+      onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
+      isHidden={hidden.includes(part)}
+      onHide={part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))}
+      isFull={full === part}
+      onFull={(next) => setFull(next ? part : null)}>
+      {parts[part]}
     </Box>
   );
-
+  // Side by side, Details starts the second column and what comes after it goes there too.
+  const split = twoPane && visible.includes('details') ? visible.indexOf('details') : visible.length;
+  const left = visible.slice(0, split);
+  const right = visible.slice(split);
   const page =
-    full && open === 'journal' && (full === 'details' || visible.includes(full)) ? (
+    full && open === 'journal' && visible.includes(full) ? (
       <Screen key="full" wide>
         <Stack.Screen options={{ statusBarStyle: statusBar }} />
         {session && session.state !== 'none' && <Timer gameId={id} />}
-        {full === 'details' ? aboutBox : section(full)}
+        {section(full)}
       </Screen>
     ) : (
       <Screen
@@ -460,7 +477,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         tabs={
           inClockStrip ? undefined : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
         }
-        locked={isMoving}
+        locked={isMoving || arranger.isLocked}
         banner={
           hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
         }
@@ -476,8 +493,8 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             <Stack.Screen
               options={{
                 statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
-                // Dragging the picture sideways must not go back.
-                gestureEnabled: !isMoving,
+                // Dragging the picture or a box sideways must not go back.
+                gestureEnabled: !isMoving && !arranger.isOn && !arranger.slid,
               }}
             />
             {!hasBanner && (
@@ -541,8 +558,8 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                 </View>
                 <SampleRow gameId={id} />
                 <RunRow gameId={id} />
-                {visible.map(section)}
-                {hidden.length > 0 && !showHidden && (
+                {left.map(section)}
+                {hidden.length > 0 && !showHidden && !arranger.isOn && (
                   <Button
                     label={`Show ${hidden.length} hidden`}
                     kind="quiet"
@@ -557,15 +574,30 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                 />
               </>
             }
-            second={aboutBox}
+            second={right.length > 0 && right.map(section)}
+            lifted={liftedPane(arranger.heldId, left)}
           />
         </View>
       </Screen>
     );
-  if (!inClockStrip) return page;
+  const arrangeBar = arranger.isOn && open === 'journal' && (
+    <ArrangeBar
+      about={game.sections === null ? 'On every game' : 'Only on this game'}
+      onDone={arranger.stop}
+    />
+  );
+  if (!inClockStrip) {
+    return (
+      <View style={styles.fill}>
+        {page}
+        {arrangeBar}
+      </View>
+    );
+  }
   return (
     <View style={styles.fill}>
       {page}
+      {arrangeBar}
       <TabColumn {...tabProps} onBack={full ? () => setFull(null) : goBack} />
     </View>
   );

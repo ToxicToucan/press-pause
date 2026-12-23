@@ -90,7 +90,12 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
     <Panel
       label="Photos"
       note={photos.length > 0 ? String(photos.length) : undefined}
-      menu={photos.length > 0 ? [{ label: 'Select photos', onPress: () => setTicked([]) }] : []}>
+      menu={[
+        ...ways.map(([label, , get]) => ({ label, inside: true, onPress: () => void add(get) })),
+        ...(photos.length > 0
+          ? [{ label: 'Select photos', inside: true, onPress: () => setTicked([]) }]
+          : []),
+      ]}>
       {photos.length > 0 && (
         <View style={styles.row}>
           {shown.map((photo, index) => (
