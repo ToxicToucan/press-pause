@@ -244,8 +244,10 @@ export const unusedPicture = `
 export const cleanUpPhotos = (db: Database): Promise<void> =>
   db.quietTransaction((sql) => sql.run(`DELETE FROM pictures WHERE ${unusedPicture}`));
 
-export function createGameRepository(db: Database, tools: RecordTools) {
-  const { now, newId } = tools;
+type StatusChange = Partial<GameStatus> & { archived?: boolean };
+
+/** What changes a game inside a transaction that someone else started. */
+export function gameWriter({ now, newId }: RecordTools) {
   const read = async (sql: Sql, id: string): Promise<Game | null> => {
     const row = await sql.first<GameRow>(`${selectGames} AND games.id = ?`, id);
     return row && toGame(row);
@@ -256,21 +258,6 @@ export function createGameRepository(db: Database, tools: RecordTools) {
     if (!game) throw new Error('This game is no longer in the library.');
     return game;
   };
-
-  async function setPictures(sql: Sql, id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>) {
-    const game = await mustRead(sql, id);
-    const { cover, banner } = { ...game, ...change };
-    // A banner cut from the old cover follows the new one.
-    const old = photoIdOf(game.cover);
-    const follows = change.banner === undefined && old !== photoIdOf(cover) && old === photoIdOf(banner);
-    await sql.run(
-      'UPDATE games SET cover = ?, banner = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-      cover,
-      follows ? null : banner,
-      now().toISOString(),
-      id,
-    );
-  }
 
   async function insertCopy(sql: Sql, gameId: string, copy: CopyDetails): Promise<string> {
     const id = newId();
@@ -308,6 +295,115 @@ export function createGameRepository(db: Database, tools: RecordTools) {
       id,
     );
 
+  async function add(sql: Sql, input: Partial<GameDetails> & { title: string }): Promise<Game> {
+    const details = parseGameDetails(input);
+    const at = now().toISOString();
+    const id = newId();
+    await sql.run(
+      'INSERT INTO games (id, title, official_title, genre, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      id,
+      details.title,
+      details.officialTitle,
+      details.genre,
+      at,
+      at,
+    );
+    await insertCopy(sql, id, details);
+    await sql.run(
+      'INSERT INTO library_entries (game_id, created_at, updated_at) VALUES (?, ?, ?)',
+      id,
+      at,
+      at,
+    );
+    return mustRead(sql, id);
+  }
+
+  async function edit(
+    sql: Sql,
+    id: string,
+    input: Partial<GameDetails> & { title: string },
+  ): Promise<Game> {
+    const details = parseGameDetails(input);
+    const at = now().toISOString();
+    await mustRead(sql, id);
+    await sql.run(
+      `UPDATE games SET title = ?, official_title = ?, genre = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+      details.title,
+      details.officialTitle,
+      details.genre,
+      at,
+      id,
+    );
+    const first = await sql.first<{ id: string }>(
+      `SELECT ${firstEdition} AS id FROM games WHERE games.id = ?`,
+      id,
+    );
+    if (first) await updateCopy(sql, first.id, details);
+    return mustRead(sql, id);
+  }
+
+  async function setStatus(sql: Sql, id: string, change: StatusChange): Promise<Game> {
+    const game = await mustRead(sql, id);
+    const at = now().toISOString();
+    const next = { ...game, ...change };
+    const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
+    await sql.run(
+      `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
+         story = ?, overall = ?, stars = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
+         finished_on = ?, archived_at = ?, updated_at = ?, version = version + 1
+       WHERE game_id = ?`,
+      next.playState,
+      Number(next.wantsToPlay),
+      Number(next.wantsToBuy),
+      Number(next.favorite),
+      multiply(next.story, 10),
+      multiply(next.overall, 10),
+      multiply(next.stars, 2),
+      fromParts(next.partStars),
+      next.review,
+      next.priority,
+      Number(next.wantsReplay),
+      Number(next.hidesProgress),
+      next.finishedOn,
+      archivedAt,
+      at,
+      id,
+    );
+    return mustRead(sql, id);
+  }
+
+  return { read, mustRead, insertCopy, updateCopy, add, edit, setStatus };
+}
+
+export const readGames = async (sql: Sql): Promise<Game[]> =>
+  (await sql.all<GameRow>(`${selectGames} ORDER BY games.created_at DESC, games.id`)).map(toGame);
+
+export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[]> => {
+  const rows = await sql.all<CopyRow & { id: string; game_id: string }>(
+    'SELECT * FROM editions WHERE deleted_at IS NULL ORDER BY created_at, id',
+  );
+  return rows.map((row) => ({ id: row.id, gameId: row.game_id, ...toCopy(row) }));
+};
+
+export function createGameRepository(db: Database, tools: RecordTools) {
+  const { now, newId } = tools;
+  const { read, mustRead, insertCopy, updateCopy, add, edit, setStatus } = gameWriter(tools);
+
+  async function setPictures(sql: Sql, id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>) {
+    const game = await mustRead(sql, id);
+    const { cover, banner } = { ...game, ...change };
+    // A banner cut from the old cover follows the new one.
+    const old = photoIdOf(game.cover);
+    const follows = change.banner === undefined && old !== photoIdOf(cover) && old === photoIdOf(banner);
+    await sql.run(
+      'UPDATE games SET cover = ?, banner = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      cover,
+      follows ? null : banner,
+      now().toISOString(),
+      id,
+    );
+  }
+
   const setCopyDeleted = (id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
       const at = now().toISOString();
@@ -321,61 +417,16 @@ export function createGameRepository(db: Database, tools: RecordTools) {
 
   return {
     /** Newest first, archived games included. The id breaks ties so the order never shuffles. */
-    list: (): Promise<Game[]> =>
-      db.read(async (sql) => {
-        const rows = await sql.all<GameRow>(`${selectGames} ORDER BY games.created_at DESC, games.id`);
-        return rows.map(toGame);
-      }),
+    list: (): Promise<Game[]> => db.read(readGames),
 
     find: (id: string): Promise<Game | null> => db.read((sql) => read(sql, id)),
 
     /** Adds the game with one edition. A playthrough waits for the first journal entry. */
-    async add(input: Partial<GameDetails> & { title: string }): Promise<Game> {
-      const details = parseGameDetails(input);
-      const at = now().toISOString();
-      const id = newId();
-      return db.transaction(async (sql) => {
-        await sql.run(
-          'INSERT INTO games (id, title, official_title, genre, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-          id,
-          details.title,
-          details.officialTitle,
-          details.genre,
-          at,
-          at,
-        );
-        await insertCopy(sql, id, details);
-        await sql.run(
-          'INSERT INTO library_entries (game_id, created_at, updated_at) VALUES (?, ?, ?)',
-          id,
-          at,
-          at,
-        );
-        return mustRead(sql, id);
-      });
-    },
+    add: (input: Partial<GameDetails> & { title: string }): Promise<Game> =>
+      db.transaction((sql) => add(sql, input)),
 
-    async edit(id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> {
-      const details = parseGameDetails(input);
-      const at = now().toISOString();
-      return db.transaction(async (sql) => {
-        await mustRead(sql, id);
-        await sql.run(
-          `UPDATE games SET title = ?, official_title = ?, genre = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
-          details.title,
-          details.officialTitle,
-          details.genre,
-          at,
-          id,
-        );
-        const first = await sql.first<{ id: string }>(
-          `SELECT ${firstEdition} AS id FROM games WHERE games.id = ?`,
-          id,
-        );
-        if (first) await updateCopy(sql, first.id, details);
-        return mustRead(sql, id);
-      });
-    },
+    edit: (id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> =>
+      db.transaction((sql) => edit(sql, id, input)),
 
     /** Codes from src/domain/picture.ts, or null for what the app picks. Changes only what is given. */
     setPictures: (id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>): Promise<void> =>
@@ -509,36 +560,8 @@ export function createGameRepository(db: Database, tools: RecordTools) {
       db.read((sql) => sql.first<Photo>('SELECT data, width, height FROM pictures WHERE id = ?', pictureId)),
 
     /** Changes only what is given. Marking a game beaten never touches Want to buy. */
-    setStatus: (id: string, change: Partial<GameStatus> & { archived?: boolean }): Promise<Game> =>
-      db.transaction(async (sql) => {
-        const game = await mustRead(sql, id);
-        const at = now().toISOString();
-        const next = { ...game, ...change };
-        const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
-        await sql.run(
-          `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
-             story = ?, overall = ?, stars = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
-             finished_on = ?, archived_at = ?, updated_at = ?, version = version + 1
-           WHERE game_id = ?`,
-          next.playState,
-          Number(next.wantsToPlay),
-          Number(next.wantsToBuy),
-          Number(next.favorite),
-          multiply(next.story, 10),
-          multiply(next.overall, 10),
-          multiply(next.stars, 2),
-          fromParts(next.partStars),
-          next.review,
-          next.priority,
-          Number(next.wantsReplay),
-          Number(next.hidesProgress),
-          next.finishedOn,
-          archivedAt,
-          at,
-          id,
-        );
-        return mustRead(sql, id);
-      }),
+    setStatus: (id: string, change: StatusChange): Promise<Game> =>
+      db.transaction((sql) => setStatus(sql, id, change)),
 
     /** Hides the game and everything written about it. `restore` brings it all back. */
     remove: (id: string): Promise<void> =>

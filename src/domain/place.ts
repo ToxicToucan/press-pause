@@ -20,7 +20,8 @@ export const pathSeparator = ' › ';
 /** Ignores case, extra spaces and full or half width letters. */
 export const sameName = (a: string, b: string) => foldName(a) === foldName(b);
 
-const foldName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+/** One spelling for every way to write a name, for looking many of them up. */
+export const foldName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** From the outermost place in. A missing parent is skipped, so its rooms still show. */
 export function placeChain(id: string | null, places: Place[]): Place[] {
