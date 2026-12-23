@@ -137,6 +137,7 @@ const reveal: {
   session: ({ sessions }, { id }) => sessions.reveal(id),
   photo: ({ photos }, { id }) => photos.reveal(id),
   map: ({ maps }, { id }) => maps.reveal(id),
+  connection: ({ connections }, { id }) => connections.reveal(id),
   achievement: ({ achievements }, { id }) => achievements.reveal(id),
   link: ({ links }, { id }) => links.reveal(id),
 };
@@ -358,6 +359,16 @@ export const usePhotos = (gameId: string) =>
 
 export const useMaps = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.maps.list(gameId), [gameId]));
+
+/** `opened` is someone whose hidden connections the player asked to see. */
+export const useConnections = (gameId: string, opened?: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.connections.list(gameId, opened), [gameId, opened]),
+  );
+
+/** Whose cards are on the board, and where. */
+export const useBoard = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.connections.board(gameId), [gameId]));
 
 /** The player's own achievements in this playthrough. */
 export const useAchievements = (gameId: string) =>

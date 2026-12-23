@@ -24,6 +24,19 @@ export const writeMap = (id: string, params: { map?: string; picture?: string } 
 export const openPerson = (id: string, person: string) =>
   router.push({ pathname: '/game/[id]/person/[person]', params: { id, person } });
 
+/** The board of who is what to whom. */
+export const openBoard = (id: string) => router.push({ pathname: '/game/[id]/board', params: { id } });
+
+/** The same as a list. */
+export const openConnections = (id: string) =>
+  router.push({ pathname: '/game/[id]/connections', params: { id } });
+
+/** Edits `connection`, or makes a new one, between `from` and `to` when those are known. */
+export const writeConnection = (
+  id: string,
+  params: { connection?: string; from?: string; to?: string } = {},
+) => router.push({ pathname: '/game/[id]/connection', params: { id, ...params } });
+
 /** Edits `place`, or makes a new one inside `parent`. */
 export const writePlace = (id: string, params: { place?: string; parent?: string } = {}) =>
   router.push({ pathname: '/game/[id]/place-form', params: { id, ...params } });

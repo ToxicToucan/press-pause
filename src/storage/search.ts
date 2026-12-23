@@ -46,6 +46,7 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
     notes: 'notes',
   },
   map: { title: 'name' },
+  connection: { title: 'label', notes: 'notes' },
   achievement: { title: 'title', notes: 'notes' },
   link: { url: 'url', title: 'label' },
 };
@@ -68,9 +69,16 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   }));
 
   const elsewhere = await sql.all<{ entry_id: string; place_id: string }>('SELECT * FROM entry_places');
+  /** Not found at all, because finding it would say that it is there. */
+  const isQuiet = ({ id, from_id: from, to_id: to }: Texts) =>
+    hider.hides('connection', id!, 'all') ||
+    [from, to].some((end) => hider.hides('person', end!, 'connections'));
   const add = async (kind: SearchRecord['kind'], query: string) => {
     for (const row of await sql.all<Texts>(query)) {
       const id = row.id!;
+      if (kind === 'connection' && isQuiet(row)) continue;
+      delete row.from_id;
+      delete row.to_id;
       if (row.list && hider.hides('entry', row.list, 'steps')) continue;
       for (const [column, part] of Object.entries(partOf[kind] ?? {})) {
         if (hider.hides(kind as HideableKind, id, part)) row[column] = null;
@@ -135,6 +143,18 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     'map',
     `SELECT maps.id, maps.game_id, maps.name AS title, ${label('map', 'maps')}, maps.updated_at AS at
      FROM maps ${inPlay('maps')}`,
+  );
+  // Only what the player wrote. "Ally" by itself would find half of them.
+  await add(
+    'connection',
+    `SELECT connections.id, connections.game_id, coalesce(connections.label, 'Connection') AS title, connections.notes,
+       connections.from_id, connections.to_id, ${label('connection', 'connections')},
+       connections.updated_at AS at
+     FROM connections ${inPlay('connections')}
+       AND (connections.label IS NOT NULL OR connections.notes IS NOT NULL)
+       AND NOT EXISTS (
+         SELECT 1 FROM people WHERE id IN (connections.from_id, connections.to_id) AND deleted_at IS NOT NULL
+       )`,
   );
   await add(
     'achievement',

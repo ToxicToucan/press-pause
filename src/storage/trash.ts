@@ -1,3 +1,4 @@
+import { toKind, wordsOf } from '@/domain/connection';
 import { ValidationError } from '@/domain/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
 import { siteOf } from '@/domain/link';
@@ -18,6 +19,7 @@ const tableOf: Record<TrashKind, string> = {
   session: 'sessions',
   photo: 'photos',
   map: 'maps',
+  connection: 'connections',
   achievement: 'achievements',
   link: 'links',
   collection: 'collections',
@@ -65,6 +67,7 @@ const queries: Record<TrashKind, string> = {
   session: ofRun('sessions', 'NULL'),
   photo: ofRun('photos', 'description'),
   map: ofRun('maps', 'name', "'map'"),
+  connection: ofRun('connections', 'connections.id', "'connection'"),
   achievement: ofRun('achievements', 'achievements.title', "'achievement'"),
   link: ofRun('links', 'coalesce(label, url)'),
   collection: loose('collections', 'name'),
@@ -105,6 +108,18 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       );
       const words = Object.entries(session ?? {}).find(([part, text]) => text && !hides(kind, row.id, part));
       return words?.[1] ?? nameWhenHidden('session', await label());
+    }
+    if (kind === 'connection') {
+      const ends = (await sql.first<{
+        from_id: string;
+        to_id: string;
+        kind: string;
+        label: string | null;
+      }>('SELECT from_id, to_id, kind, label FROM connections WHERE id = ?', row.id))!;
+      const isQuiet = [ends.from_id, ends.to_id].some((id) => hides('person', id, 'connections'));
+      return isQuiet || hides(kind, row.id, 'all') || hides(kind, row.id, 'label')
+        ? nameWhenHidden('connection', await label())
+        : wordsOf({ kind: toKind(ends.kind), label: ends.label });
     }
     if (kind === 'photo') {
       return hides(kind, row.id, 'description')
@@ -160,7 +175,12 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('DELETE FROM pins WHERE map_id = ?');
       await forget(kind, '?');
     }
+    if (kind === 'connection') {
+      await run('DELETE FROM connection_entries WHERE connection_id = ?');
+      await forget(kind, '?');
+    }
     if (kind === 'entry') {
+      await run('DELETE FROM connection_entries WHERE entry_id = ?');
       const steps = await sql.all<{ id: string }>('SELECT id FROM entries WHERE parent_id = ?', id);
       for (const step of steps) await eraseRow(sql, 'entry', step.id);
       await run('DELETE FROM reminders WHERE entry_id = ?');
@@ -175,6 +195,12 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('DELETE FROM thoughts WHERE entry_id = ?');
     }
     if (kind === 'person') {
+      const theirs = await sql.all<{ id: string }>(
+        'SELECT id FROM connections WHERE ? IN (from_id, to_id)',
+        id,
+      );
+      for (const connection of theirs) await eraseRow(sql, 'connection', connection.id);
+      await run('DELETE FROM board_cards WHERE person_id = ?');
       await run('DELETE FROM entry_people WHERE person_id = ?');
       await run('DELETE FROM memberships WHERE ? IN (person_id, group_id)');
     }
@@ -206,6 +232,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         ['photo', 'photos'],
         ['map', 'maps'],
         ['achievement', 'achievements'],
+        ['connection', 'connections'],
         ['session', 'sessions'],
         ['entry', 'entries'],
         ['person', 'people'],
@@ -215,6 +242,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         const rows = await sql.all<{ id: string }>(`SELECT id FROM ${table} WHERE playthrough_id = ?`, id);
         for (const row of rows) await eraseRow(sql, part, row.id);
       }
+      await run('DELETE FROM boards WHERE playthrough_id = ?');
       await run('DELETE FROM plays WHERE playthrough_id = ?');
       await run('DELETE FROM sittings WHERE playthrough_id = ?');
     }
@@ -225,6 +253,10 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('UPDATE entries SET source_id = NULL, parent_id = NULL WHERE game_id = ?');
       await run('UPDATE places SET parent_id = NULL WHERE game_id = ?');
       await run(`DELETE FROM reminders WHERE entry_id IN (${entries})`);
+      await run(
+        'DELETE FROM connection_entries WHERE connection_id IN (SELECT id FROM connections WHERE game_id = ?)',
+      );
+      await run('DELETE FROM board_cards WHERE board_id IN (SELECT id FROM boards WHERE game_id = ?)');
       for (const table of ['entry_people', 'entry_places', 'entry_discoveries', 'sitting_goals']) {
         await run(`DELETE FROM ${table} WHERE entry_id IN (${entries})`);
       }
@@ -237,6 +269,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'pins',
         'maps',
         'achievements',
+        'connections',
+        'boards',
         'plays',
         'sittings',
         'sessions',
@@ -344,6 +378,15 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
           );
           if (twin)
             throw new ValidationError('You have a collection with that name now. Rename that one first.');
+        }
+        if (kind === 'connection') {
+          const ends = await sql.first<{ from_id: string; to_id: string }>(
+            'SELECT from_id, to_id FROM connections WHERE id = ?',
+            id,
+          );
+          for (const personId of ends ? [ends.from_id, ends.to_id] : []) {
+            await bringBack(sql, 'people', personId);
+          }
         }
         await bringBack(sql, tableOf[kind], id);
       }),

@@ -1,4 +1,5 @@
 import { describeClue, stages, whatItNeeds } from '@/domain/clues';
+import { describeConnection } from '@/domain/connection';
 import { describeCount } from '@/domain/counter';
 import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { playStates, type Game } from '@/domain/game';
@@ -23,17 +24,19 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs] = await Promise.all([
-    journal.entries.list(id),
-    journal.sessions.list(id),
-    journal.places.list(id),
-    journal.people.list(id),
-    journal.links.list(id),
-    journal.ownTabs.list(id),
-    journal.games.findNotes(id),
-    journal.achievements.list(id),
-    journal.playthroughs.list(id),
-  ]);
+  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs, connections] =
+    await Promise.all([
+      journal.entries.list(id),
+      journal.sessions.list(id),
+      journal.places.list(id),
+      journal.people.list(id),
+      journal.links.list(id),
+      journal.ownTabs.list(id),
+      journal.games.findNotes(id),
+      journal.achievements.list(id),
+      journal.playthroughs.list(id),
+      journal.connections.list(id),
+    ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
@@ -126,6 +129,18 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
         person.notes,
       ].filter((text): text is string => Boolean(text));
       return `- **${line(person.name)}**${about.length > 0 ? `: ${about.map(line).join('. ')}` : ''}`;
+    }),
+  );
+  const nameOf = (personId: string) => known.find((person) => person.id === personId)?.name;
+  add(
+    'Connections',
+    connections.flatMap((connection) => {
+      const [from, to] = [nameOf(connection.fromId), nameOf(connection.toId)];
+      if (!from || !to || connection.hidden.includes('label')) return [];
+      const notes = connection.notes ? `. ${line(connection.notes)}` : '';
+      return [
+        `- ${line(from)} ${connection.points ? '→' : '–'} ${line(to)}: ${describeConnection(connection)}${notes}`,
+      ];
     }),
   );
   add(
