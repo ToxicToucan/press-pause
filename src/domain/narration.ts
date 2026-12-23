@@ -1,6 +1,6 @@
 import { nextReminder } from './counter';
 import { checklistOf, sortEntries, type Entry } from './entry';
-import { pathSeparator, type Place } from './place';
+import type { Place } from './place';
 import { buildRecap, type Recap, type RecapLine } from './recap';
 import type { Session } from './session';
 
@@ -24,12 +24,16 @@ const mostRead = 8;
 
 /** Ends like a sentence, so the voice pauses. Keeps the player's own ending. */
 const sentence = (text: string) => {
-  const flat = text.replace(/\s+/g, ' ').trim();
+  // An address is no use to the ear.
+  const flat = text
+    .replace(/https?:\/\/\S+/gi, 'a link')
+    .replace(/\s+/g, ' ')
+    .trim();
   return /[.!?…。！？]["'”’)]?$/.test(flat) ? flat : `${flat}.`;
 };
 
 /** "Castle › East Hall" said the way people do. */
-const spoken = (place: string) => place.split(pathSeparator).join(', ');
+const spoken = (place: string) => place.split(/\s*[›>]\s*/).join(', ');
 
 /** The goal, where it stands and the next reminder, all as the player wrote them. */
 function sayTodo(entry: Entry): string {

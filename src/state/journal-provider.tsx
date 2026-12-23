@@ -13,6 +13,7 @@ import { toHomeBoxes } from '@/domain/boxes';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { toLibrarySort } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
+import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -263,6 +264,15 @@ const savedClosedBoxes = async (journal: Journal) =>
 export const useClosedBoxes = () => useJournalQuery(savedClosedBoxes);
 
 const savedListenMode = async (journal: Journal) => toListenMode(await journal.settings.get('listenMode'));
+
+const savedVoiceChoice = async ({ settings }: Journal): Promise<VoiceChoice> => ({
+  voiceId: (await settings.get('voice')) || null,
+  speed: toVoiceSpeed(await settings.get('voiceSpeed')),
+  sayAs: toSayAs(await settings.get('sayAs')),
+});
+
+/** The voice Listen uses, its speed, and how to say some words. */
+export const useVoiceChoice = () => useJournalQuery(savedVoiceChoice);
 
 /** What Listen reads. */
 export const useListenMode = () => useJournalQuery(savedListenMode);

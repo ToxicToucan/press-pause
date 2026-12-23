@@ -387,11 +387,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Run case N on a real phone. No automatic speaker spill, doubled speech, leaked titles or resumed stale notes. Document supported controls and device versions.
   - **Evidence** — Pending
 
-- [ ] **M2-63 · Narrator selection and pronunciation**
+- [?] **M2-63 · Narrator selection and pronunciation**
   - **Needs** — M2-61
   - **Build** — List installed voices, preview a short sample, choose rate and locale and set optional pronunciations for aliases. Keep narration and Siri distinct. Remember preferences on device.
   - **Verify** — Run case O. A pronunciation override changes the audio only. Missing voice or unsupported locale offers an explained fallback. Test text size, VoiceOver and no mic permission.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/voice.test.ts, tests/listen.test.tsx · installed voices by language, four speeds and a made-up sample · “Nyx” said as “Nicks” in the sound while the page and the note keep “Nyx” · a voice that was removed falls back to the phone’s choice and says so · no microphone is used · not heard on an iPhone yet
 
 - [ ] **M2-26 · Voice-first quick capture**
   - **Needs** — M1-25

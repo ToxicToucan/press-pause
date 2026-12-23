@@ -81,12 +81,12 @@ export default function MoreScreen() {
         </Pressable>
         <Pressable
           accessibilityRole="switch"
-          accessibilityLabel="Glow on covers and timer"
+          accessibilityLabel="Glow on covers"
           accessibilityState={{ checked: glow }}
           aria-checked={glow}
           onPress={() => void journal.settings.set('coverGlow', glow ? 'off' : 'on')}
           style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-          <Row label="Glow on covers and timer" value={glow === undefined ? '' : glow ? 'On' : 'Off'} />
+          <Row label="Glow on covers" value={glow === undefined ? '' : glow ? 'On' : 'Off'} />
         </Pressable>
         <Pressable
           accessibilityRole="switch"

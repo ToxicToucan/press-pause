@@ -32,7 +32,7 @@ it('M: says how many are left until the reminder, and never a hidden total or re
   await journal.sessions.add({
     id: 'stop',
     gameId,
-    place: 'Kakariko Village',
+    place: 'Kakariko Village > Well',
     doing: null,
     nextStep: 'Look behind the waterfall',
     accomplished: null,
@@ -42,7 +42,7 @@ it('M: says how many are left until the reminder, and never a hidden total or re
   });
   const goal = await journal.entries.add({ gameId, ...spiders({ target: 100, unit: 'gold spiders' }) });
   expect(await words(journal, gameId, 'quick')).toEqual([
-    'You stopped in Kakariko Village.',
+    'You stopped in Kakariko Village, Well.',
     'Next: Look behind the waterfall.',
     'Kill gold spiders. You recorded 17 out of 100 gold spiders. 3 more until your reminder: Visit Spider Faces.',
   ]);
@@ -69,7 +69,7 @@ it('keeps to-dos and discoveries apart, and skips finished and deleted ones', as
   await journal.entries.add({
     gameId,
     kind: 'discovery',
-    text: 'A sealed door!',
+    text: 'A sealed door! https://example.com/a?b=1',
     place: 'Castle > East Hall',
     needsReturn: true,
   });
@@ -79,7 +79,7 @@ it('keeps to-dos and discoveries apart, and skips finished and deleted ones', as
 
   expect(await words(journal, gameId, 'discoveries')).toEqual([
     'Unresolved.',
-    'A sealed door! In Castle, East Hall. You wanted to go back.',
+    'A sealed door! a link. In Castle, East Hall. You wanted to go back.',
   ]);
   const todos = await words(journal, gameId, 'objectives');
   expect(todos).toHaveLength(10);

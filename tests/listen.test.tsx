@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { openJournal } from '@/storage/journal';
@@ -14,7 +15,11 @@ jest.mock('expo-speech', () => ({
   speak: jest.fn(),
   stop: jest.fn(async () => undefined),
   pause: jest.fn(async () => undefined),
-  getAvailableVoicesAsync: jest.fn(async () => [{ identifier: 'a' }]),
+  VoiceQuality: { Default: 'Default', Enhanced: 'Enhanced' },
+  getAvailableVoicesAsync: jest.fn(async () => [
+    { identifier: 'a', name: 'Ada', language: 'en-US', quality: 'Default' },
+    { identifier: 'b', name: 'Bo', language: 'en-GB', quality: 'Enhanced' },
+  ]),
 }));
 const speak = jest.mocked(Speech.speak);
 const said = () => speak.mock.calls.map(([text]) => text);
@@ -76,4 +81,30 @@ it('shows the words when the phone has no voice', async () => {
   expect(await screen.findByText(/can't read aloud right now/)).toBeTruthy();
   expect(screen.getByText('Light the lamp.')).toBeTruthy();
   expect(speak).not.toHaveBeenCalled();
+});
+
+it('O: uses the voice, speed and names that were picked, and leaves the notes alone', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.entries.add({ gameId: id, kind: 'todo', text: 'Find Nyx' });
+  await journal.settings.set('listenMode', 'objectives');
+  await journal.settings.set('voice', 'removed');
+  await journal.close();
+  await renderRouter('./src/app', { initialUrl: '/voice' });
+
+  expect(await screen.findByText(/isn't on this phone/)).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Fast' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Ada' }));
+  await waitFor(() => expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', rate: 1.2 }));
+  await fireEvent.changeText(await screen.findByLabelText('Name'), 'Nyx');
+  await fireEvent.changeText(await screen.findByLabelText('Say it like'), 'Nicks');
+  await press('Save and hear it');
+  await waitFor(() => expect(said().at(-1)).toBe('Nicks'));
+
+  await act(async () => router.push({ pathname: '/game/[id]/listen', params: { id, play: 'yes' } }));
+  await waitFor(() => expect(said().at(-1)).toBe('To do.'));
+  await finishSentence();
+  expect(said().at(-1)).toBe('Find Nicks.');
+  expect(speak.mock.calls.at(-1)?.[1]).toMatchObject({ voice: 'a', language: 'en-US', rate: 1.2 });
+  expect(screen.getByText('Find Nyx.')).toBeTruthy();
 });

@@ -84,9 +84,9 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the clock and fit, and pixel text, Midnight, a banner photo, the timer and Recap look right. These came after it.
 
-1. Tap Let's play! Your recap and goals open first. Tap Let's play! again. The timer under the buttons says Playing, and its small icon is green with a light glow.
+1. Tap Let's play! Your recap and goals open first. Tap Let's play! again. The timer under the buttons says Playing, and its small icon is green.
 2. Go to Library. A bar at the bottom has the game and its time. Tap it to go back, or tap its pause sign.
-3. Tap Press Pause. The timer says Paused with a yellow icon, and the button says Unpause. In More, turn the glow off. The words and the icon still say it. With large text the two buttons go under each other.
+3. Tap Press Pause. The timer says Paused with a yellow icon, and the button says Unpause. With large text the two buttons go under each other.
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
@@ -99,6 +99,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 13. While it reads, lock the phone. It stops. Unlock it and tap Go on.
 14. Hide a to-do's total, then listen to To-dos. The total isn't said.
 15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
+16. At the end of Listen, tap Voice, speed and names. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
 
 ### Changes after build 21
 

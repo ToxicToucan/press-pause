@@ -11,6 +11,9 @@ type SettingKey =
   | 'homeBoxes'
   | 'closedBoxes'
   | 'listenMode'
+  | 'voice'
+  | 'voiceSpeed'
+  | 'sayAs'
   | 'easyText'
   | 'sampleGame';
 

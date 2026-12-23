@@ -11,7 +11,7 @@ import {
   totalLength,
 } from '@/domain/play-time';
 import { describePlayTime } from '@/domain/session';
-import { useCoverGlow, usePlayTime } from '@/state/journal-provider';
+import { usePlayTime } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
@@ -54,11 +54,10 @@ export function useSessionClock(gameId: string) {
 
 /**
  * Playing in green or paused in yellow, the colors the Library uses. The sign is drawn in ink on its
- * color, so it is easy to see in every theme. The glow follows the setting for covers.
+ * color, so it is easy to see in every theme.
  */
 export function StateIcon({ state }: { state: Exclude<SessionState, 'none'> }) {
   const { colors, status } = useTheme();
-  const glows = useCoverGlow();
   const { fill, ink } = state === 'paused' ? status.onHold : status.playing;
   return (
     <View
@@ -70,7 +69,6 @@ export function StateIcon({ state }: { state: Exclude<SessionState, 'none'> }) {
         borderWidth,
         borderColor: colors.line,
         backgroundColor: fill,
-        boxShadow: glows ? `0 0 8px 1px ${fill}99` : undefined,
       }}>
       {state === 'paused' ? <PauseMark height={16} color={ink} /> : <StartMark height={16} color={ink} />}
     </View>

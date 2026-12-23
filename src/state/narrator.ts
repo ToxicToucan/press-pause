@@ -3,22 +3,78 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
+import { toSpeech, usualLanguage, voiceSpeeds, type PhoneVoice, type VoiceChoice } from '@/domain/voice';
 
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
-/** The words around the player's own are English, so the voice is too. */
-const language = 'en-US';
+/** Voices live on the phone, so nothing is sent anywhere. */
+const phoneVoices = async (): Promise<PhoneVoice[]> =>
+  (await Speech.getAvailableVoicesAsync()).map(({ identifier, name, language, quality }) => ({
+    id: identifier,
+    name,
+    language,
+    better: quality === Speech.VoiceQuality.Enhanced,
+  }));
 
-/** Whether this phone can read aloud. Voices live on the phone, so nothing is sent anywhere. */
-async function hasVoice(): Promise<boolean> {
-  return (await Speech.getAvailableVoicesAsync()).length > 0;
+/** Undefined while they load. Empty when the phone has none. */
+export function usePhoneVoices(): PhoneVoice[] | undefined {
+  const [voices, setVoices] = useState<PhoneVoice[]>();
+  useEffect(() => {
+    let isShown = true;
+    const load = () =>
+      phoneVoices().then(
+        (found) => isShown && setVoices(found),
+        () => isShown && setVoices([]),
+      );
+    void load();
+    // One can be added in the phone's settings and picked right after.
+    const listener = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void load();
+    });
+    return () => {
+      isShown = false;
+      listener.remove();
+    };
+  }, []);
+  return voices;
+}
+
+type Say = (text: string, events?: Pick<Speech.SpeechOptions, 'onDone' | 'onError'>) => void;
+
+/** A way to say things as the player likes it. Null when the phone has no voice. */
+async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Say | null> {
+  const voices = await phoneVoices();
+  if (voices.length === 0) return null;
+  // One that was removed from the phone would fail, so the phone picks another.
+  const voice = voices.find(({ id }) => id === voiceId);
+  const options = {
+    language: voice?.language ?? usualLanguage,
+    voice: voice?.id,
+    rate: voiceSpeeds[speed].rate,
+  };
+  return (text, events) => Speech.speak(toSpeech(text, sayAs), { ...options, ...events });
+}
+
+/** The newest one wins, however fast voices are tapped. */
+let latest = 0;
+
+export async function sayOnce(text: string, choice: VoiceChoice): Promise<void> {
+  const mine = ++latest;
+  await Speech.stop();
+  const say = await speaker(choice);
+  if (mine === latest) say?.(text);
+}
+
+export function stopTalking() {
+  latest += 1;
+  void Speech.stop();
 }
 
 /**
  * Reads statements aloud one after another. Changing them, such as by an edit or by hiding
  * something, stops the voice, so it never goes on with old words. So does leaving the page.
  */
-export function useNarrator(statements: Statement[]) {
+export function useNarrator(statements: Statement[], choice: VoiceChoice | undefined) {
   const [state, setState] = useState<NarratorState>('idle');
   const [index, setIndex] = useState(0);
   // Each start gets a number, so a late answer from an old one is ignored.
@@ -47,6 +103,7 @@ export function useNarrator(statements: Statement[]) {
   );
 
   const speak = async (from: number) => {
+    if (!choice) return;
     const mine = ++run.current;
     const isCurrent = () => run.current === mine;
     setState('playing');
@@ -54,7 +111,7 @@ export function useNarrator(statements: Statement[]) {
     const fail = () => {
       if (isCurrent()) setState('unavailable');
     };
-    const say = (at: number) => {
+    const say = (at: number, speech: Say) => {
       if (!isCurrent()) return;
       if (at >= statements.length) {
         setState('finished');
@@ -62,12 +119,13 @@ export function useNarrator(statements: Statement[]) {
         return;
       }
       setIndex(at);
-      Speech.speak(statements[at].text, { language, onDone: () => say(at + 1), onError: fail });
+      speech(statements[at].text, { onDone: () => say(at + 1, speech), onError: fail });
     };
     try {
       await Speech.stop();
-      if (!(await hasVoice())) return fail();
-      say(from);
+      const speech = await speaker(choice);
+      if (!speech) return fail();
+      say(from, speech);
     } catch {
       fail();
     }

@@ -20,6 +20,7 @@ import {
   useListenMode,
   usePlaces,
   useSessions,
+  useVoiceChoice,
 } from '@/state/journal-provider';
 import { useNarrator } from '@/state/narrator';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
@@ -36,24 +37,25 @@ export default function ListenScreen() {
   const entries = useEntries(id);
   const places = usePlaces(id);
   const mode = useListenMode();
+  const voice = useVoiceChoice();
   const statements = useMemo(
     () => (sessions && entries && places && mode ? narrate(mode, sessions, entries, places) : none),
     [sessions, entries, places, mode],
   );
-  const narrator = useNarrator(statements);
+  const narrator = useNarrator(statements, voice);
   const { state, index } = narrator;
 
   // Listen was tapped to get here, so it starts by itself, once.
   const started = useRef(false);
   const start = narrator.play;
   useEffect(() => {
-    if (play !== 'yes' || started.current || statements.length === 0) return;
+    if (play !== 'yes' || started.current || !voice || statements.length === 0) return;
     started.current = true;
     start();
-  }, [play, statements, start]);
+  }, [play, voice, statements, start]);
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
-  if (!game || !sessions || !entries || !places || !mode) return <Screen />;
+  if (!game || !sessions || !entries || !places || !mode || !voice) return <Screen />;
 
   const open = ({ source }: Statement) => {
     if (!source) return;
@@ -140,6 +142,14 @@ export default function ListenScreen() {
           );
         })}
       </Panel>
+      <Button
+        label="Voice, speed and names"
+        kind="quiet"
+        onPress={() => {
+          narrator.stop();
+          router.push('/voice');
+        }}
+      />
       <AppText variant="small">
         Your phone&apos;s own voice reads it, so it works offline and nothing is sent anywhere. Hidden parts
         are left out. No sound? Check that silent mode is off. It pauses when you leave the app.
