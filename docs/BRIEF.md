@@ -513,6 +513,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Every link leads to a note in the folder. Hidden and deleted parts leave no trace. A note changed in the vault is never overwritten or removed.
   - **Evidence** — 2026-12-23 · Jest · Every link and picture in the exported sample game leads to a file, hidden words and names are nowhere in it, a second export writes only what changed, and notes changed in the vault stay or are kept next to the new one. tests/obsidian.test.ts, tests/obsidian-screen.test.tsx · Left: opening the folder in Obsidian, and an iPhone. Only the current playthrough goes along.
 
+- [?] **M3-76 · Excel export and import**
+  - **Needs** — M1-17, M1-22, M1-23
+  - **Build** — Export every game and what was written about it to an .xlsx file. Read the games back from it, or from someone's own .xlsx or .csv list, with a preview first and undo after.
+  - **Verify** — Change a few games in Excel on a PC while the same games change in the app, then import. Only the cells changed in Excel come in. Import a list twice with no duplicate games. Hidden text never reaches the file.
+  - **Evidence** — 2026-12-23 · Jest · Files made by the app, LibreOffice and openpyxl read back the same, and a list with other headings and scores out of 10 comes in. The first import adds, fills in what is empty and never deletes; the second finds nothing to add. tests/spreadsheet.test.ts, tests/spreadsheet-screen.test.tsx · Left: Excel itself, and the share sheet and file picker on an iPhone
+
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
   - **Build** — Add character, personal story and retrospective modes, chapters, section jump, saved resume point and accurate 15-second skip in both directions when supported. Keep timed playback distinct from sentence navigation.
@@ -934,3 +940,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | First tasks verified on an iPhone | The owner went through the roadmap’s built features on their iPhone Duo and said which ones work. The tasks behind those are verified. They judged each feature as a whole and didn’t report every step in Verify. Still to try: backup and restore, hidden spoilers, Listen with the phone locked, maps, playthroughs and the board. | Go through those on the next build. |
 | 2026-12-23 | Build 71, schema 19 | Made build 71 for the owner: raised buttons in most themes, the Poster theme, new Cereal Lane buttons, a fuller sample game with a tour on its own page, and Match cover next to the themes. Nothing in how the journal is stored changed. All 690 automated tests pass. Not checked on an iPhone. | Try it on the iPhone, starting with a full backup. |
 | 2026-12-23 | Export to Obsidian | The owner asked for Obsidian and for one folder with the app’s name in the vault. It is an export, not a plugin inside Obsidian. The app remembers what it wrote in a small file in that folder, so it can tell the owner’s changes from its own. | Try it with a real vault. |
+| 2026-12-23 | Excel export and import | The owner asked for it. Added M3-76. ID 75 is for the Obsidian export and 77 for the friend update, made at the same time. Only the Games sheet is read back. The other sheets are for reading. A hidden copy of the Games sheet tells changes made in Excel from changes made in the app since the export. The storage format did not change. | Try a file in Excel on the PC and bring it back on the iPhone. |

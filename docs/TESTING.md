@@ -320,6 +320,19 @@ Save a full backup first.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
 
+### M3-76, Excel export and import
+
+Save a full backup first.
+
+1. In More, open Excel and tap Export to Excel. Save it to Files or send it to your PC. Tapping it on the iPhone shows a preview.
+2. Open it in Excel on the PC. It opens without a repair message, and Status has a list to pick from.
+3. Change a status, some stars and a review. Add a new game on an empty row. Save it.
+4. On the iPhone, change something else about one of those games.
+5. Tap Choose a spreadsheet and pick the changed file. The page lists only what you changed in Excel.
+6. Tap Bring it in, then Undo. Do it again and leave it. What you changed on the iPhone in step 4 is still there.
+7. Import a list of games from somewhere else, as .xlsx or .csv. Choose the same file again: nothing is added twice.
+8. Pick a photo instead. The app says it can't read it, and nothing changes.
+
 ### M3-35, the relationship board
 
 1. Open a game with at least three characters, go to Characters and tap Connect them on a board, then Everyone.

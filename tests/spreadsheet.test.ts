@@ -1,0 +1,255 @@
+/** Reading and writing Excel files, and what bringing one in does to the journal. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { strToU8, unzipSync, strFromU8, zipSync } from 'fflate';
+
+import { blankEntry } from '@/domain/entry';
+import { gamesSheet, originalSheet } from '@/domain/spreadsheet';
+import { longestCell, readWorkbook, writeWorkbook, type Sheet } from '@/domain/xlsx';
+import { openJournal, type Journal } from '@/storage/journal';
+import { addSampleGame } from '@/storage/sample';
+import { createSpreadsheet } from '@/storage/spreadsheet';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+let journal: Journal;
+beforeEach(async () => {
+  journal = await openJournal(openNodeDriver(path()), fakeTools());
+});
+afterEach(() => journal.close());
+
+const preview = (file: Uint8Array) => journal.spreadsheet.preview(file, false);
+const csv = (...lines: string[]) => strToU8(lines.join('\r\n'));
+const bringIn = async (file: Uint8Array) => journal.spreadsheet.apply(await preview(file));
+const byTitle = async (title: string) => (await journal.games.list()).find((game) => game.title === title)!;
+const nothing = { added: [], changed: [], problems: [], unused: [] };
+
+/** Changes cells of the Games sheet the way a person would in Excel. The hidden copy stays. */
+async function edited(change: (rows: Record<string, string | number | null>[]) => void) {
+  const sheets = readWorkbook(await createSpreadsheet(journal));
+  const make = (name: string, alter: boolean): Sheet => {
+    const { rows, hidden } = sheets.find((sheet) => sheet.name === name)!;
+    const titles = rows[0].cells.map((cell) => cell!.text);
+    const list = rows
+      .slice(1)
+      .map(({ cells }) =>
+        Object.fromEntries(titles.map((title, at) => [title, cells[at]?.number ?? cells[at]?.text ?? null])),
+      );
+    if (alter) change(list);
+    return {
+      name,
+      hidden,
+      columns: titles.map((title) => ({ title, kind: 'text', width: 10 })),
+      rows: list.map((row) => titles.map((title) => row[title] ?? null)),
+    };
+  };
+  return writeWorkbook([make(gamesSheet, true), make(originalSheet, false)]);
+}
+
+it('writes text, numbers, percentages and days, and reads them back', () => {
+  const rows = [
+    ['=1+1 & <b> "é" 日本 🎮 _x0041_ \n next', 4.5, 47.3, '2026-12-24'],
+    ['x'.repeat(longestCell + 5) + '', null, null, null],
+    ['bad \u0001\uD800 letters', 0, 0, null],
+  ];
+  const [sheet] = readWorkbook(
+    writeWorkbook([
+      {
+        name: 'A & B',
+        columns: (['text', 'number', 'percent', 'date'] as const).map((kind) => ({ title: kind, kind, width: 9 })),
+        rows,
+      },
+    ]),
+  );
+  expect(sheet.name).toBe('A & B');
+  const cells = sheet.rows.slice(1).map((row) => row.cells.map((cell) => cell?.text));
+  expect(cells[0].slice(0, 3)).toEqual([rows[0][0], '4.5', '47.3%']);
+  expect(sheet.rows[1].cells[3]?.number).toBe(46_380);
+  expect(cells[1][0]).toHaveLength(longestCell);
+  expect(cells[2]).toEqual(['bad  letters', '0', '0%']);
+});
+
+it('exports the journal and finds nothing to change when it comes straight back', async () => {
+  await addSampleGame(journal);
+  const { id } = await journal.games.add({ title: '1942', platform: 'NES', genre: 'shooter', releaseYear: 1984 });
+  await journal.games.setStatus(id, {
+    playState: 'beaten',
+    story: 47.3,
+    stars: 4.5,
+    finishedOn: '2025-02-03',
+    review: 'One\nTwo',
+    archived: true,
+  });
+  await journal.playTime.setTotal(id, 95);
+  await journal.collections.save(null, { name: 'Cozy, warm', gameIds: [id] });
+  const file = await createSpreadsheet(journal);
+  expect(readWorkbook(file).map(({ name, hidden }) => [name, hidden])).toEqual([
+    ['Games', false],
+    ['Journal', false],
+    ['Sessions', false],
+    ['Characters', false],
+    ['Places', false],
+    ['Achievements', false],
+    [originalSheet, true],
+  ]);
+  expect(await preview(file)).toMatchObject({ ...nothing, same: 2, kept: 0 });
+});
+
+it('leaves what is hidden out of the file', async () => {
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.games.setStatus(id, { story: 73.1, hidesProgress: true });
+  const secret = await journal.entries.add({ ...blankEntry, gameId: id, kind: 'note', text: 'The twist' });
+  await journal.hidden.set(id, 'entry', secret.id, { parts: ['text'], label: null });
+  const file = await createSpreadsheet(journal);
+  const all = Object.values(unzipSync(file)).map((bytes) => strFromU8(bytes)).join('');
+  expect(all).not.toMatch(/twist|0\.731/);
+  // And the empty cell doesn't erase it.
+  expect(await preview(file)).toMatchObject({ ...nothing, same: 1 });
+});
+
+it('brings back only what was changed in Excel, and undoes it', async () => {
+  const { id } = await journal.games.add({ title: 'Tidewatch', platform: 'PC' });
+  await journal.games.setStatus(id, { playState: 'playing', stars: 3, review: 'Fine' });
+  await journal.playTime.setTotal(id, 95);
+  const file = await edited(([row]) => {
+    row.Status = 'Beaten';
+    row.Review = null;
+    row.Collections = 'Cozy; Short';
+    row['Hours played'] = 3.6;
+  });
+  // Since the export, on the phone.
+  await journal.games.setStatus(id, { stars: 5 });
+  await journal.playTime.setTotal(id, 155);
+  const before = await journal.games.find(id);
+
+  const plan = await preview(file);
+  expect(plan.changed[0].lines).toEqual([
+    'Status: Playing → Beaten',
+    'Hours played: 2.6 → 4.6',
+    'Collections: empty → Cozy; Short',
+    'Review: Fine → empty',
+  ]);
+  const undo = await journal.spreadsheet.apply(plan);
+  expect(await journal.games.find(id)).toMatchObject({
+    playState: 'beaten',
+    stars: 5,
+    review: null,
+    playMinutes: 276,
+  });
+  expect((await journal.collections.list()).map(({ name, gameIds }) => [name, gameIds])).toEqual([
+    ['Cozy', [id]],
+    ['Short', [id]],
+  ]);
+  await undo();
+  expect(await journal.games.find(id)).toEqual({ ...before, updatedAt: expect.any(String) });
+  expect(await journal.collections.list()).toEqual([]);
+});
+
+it('takes a copied row with a new title for a new game', async () => {
+  await journal.games.add({ title: 'Tidewatch', platform: 'PC' });
+  const file = await edited((rows) => rows.unshift({ ...rows[0], Title: 'Tidewatch 2' }));
+  const plan = await preview(file);
+  expect(plan.changed).toEqual([]);
+  expect(plan.added.map(({ values }) => values.title)).toEqual(['Tidewatch 2']);
+});
+
+it('reads a list made in another program, and only fills in what is empty', async () => {
+  const mine = await journal.games.add({ title: 'lantern hollow', platform: 'Switch' });
+  await journal.games.setStatus(mine.id, { playState: 'playing' });
+  const file = readFileSync(join(__dirname, 'fixtures/game-list.xlsx'));
+  const plan = await preview(file);
+  expect(plan).toMatchObject({ kept: 1, unused: ['Shelf color'] });
+  expect(plan.notes).toEqual(['Scores go up to 10 in this list, so they become stars out of 5.']);
+  expect(plan.problems).toEqual([
+    'Row 7, Tidewatch: Status says “Vibing”',
+    'Row 7, Tidewatch: Finished on says “last summer”',
+  ]);
+  const undo = await journal.spreadsheet.apply(plan);
+  expect(await byTitle('lantern hollow')).toMatchObject({
+    playState: 'playing',
+    stars: 4.5,
+    overall: 100,
+    finishedOn: '2025-03-14',
+    playMinutes: 750,
+    ownership: 'owned',
+    releaseYear: 2021,
+  });
+  expect(await byTitle('1942')).toMatchObject({ platform: 'NES', overall: 12.5, playState: 'notStarted' });
+  expect(await byTitle('Night & Day')).toMatchObject({ stars: 4, playMinutes: 210, playState: 'onHold' });
+  const tide = await byTitle('Tidewatch');
+  expect(tide).toMatchObject({ platform: 'PC', wantsToBuy: true, stars: 3.5 });
+  expect((await journal.games.listCopies(tide.id)).map(({ platform }) => platform)).toEqual(['PC', 'PS5']);
+  // The second time there is nothing left to do.
+  expect(await preview(file)).toMatchObject({ added: [], changed: [] });
+  await undo();
+  expect((await journal.games.list()).map(({ title }) => title)).toEqual(['lantern hollow']);
+});
+
+it('adds another copy when a list has a game you own on something else', async () => {
+  const { id } = await journal.games.add({ title: 'Tidewatch', platform: 'PC', releaseYear: 2020 });
+  await bringIn(csv('Title,Platform,Year', 'Tidewatch,PS5,2022'));
+  expect(await journal.games.listCopies(id)).toMatchObject([
+    { platform: 'PC', releaseYear: 2020 },
+    { platform: 'PS5', releaseYear: 2022 },
+  ]);
+});
+
+it('says so when a title fits more than one game', async () => {
+  await journal.games.add({ title: 'Tidewatch', platform: 'PC' });
+  await journal.games.add({ title: 'Tidewatch', platform: 'PS5' });
+  const plan = await preview(csv('Title,Platform,Stars', 'Tidewatch,,4', 'Tidewatch,PS5,3'));
+  expect(plan.problems).toEqual(['Row 2: you have more than one game called Tidewatch, so this row was left out']);
+  expect(plan.changed).toMatchObject([{ set: { stars: 3 } }]);
+});
+
+it.each([
+  ['commas, quotes and line breaks', csv('\uFEFFTitle,Review', '"Fire, Walk","He said ""hi""\r\nand left"')],
+  ['semicolons', csv('Title;Review', 'Fire, Walk;"He said ""hi""\r\nand left"')],
+  [
+    'the alphabet of an older Excel',
+    Uint8Array.from(Buffer.from('Title\tReview\nFire, Walk\t"He said ""hi""\r\nand left"\nPok\xe9\x92s\t', 'latin1')),
+  ],
+  ['UTF-16', Uint8Array.from(Buffer.from('\uFEFFTitle\tReview\nFire, Walk\t"He said ""hi""\r\nand left"', 'utf16le'))],
+])('reads CSV with %s', async (name, file) => {
+  const { added } = await preview(file);
+  expect(added[0].values).toMatchObject({ title: 'Fire, Walk', review: 'He said "hi"\r\nand left' });
+  if (added[1]) expect(added[1].values.title).toBe('Poké’s');
+});
+
+it('works out which way round a list writes its days', async () => {
+  const days = async (dayFirst: boolean, ...written: string[]) =>
+    (
+      await journal.spreadsheet.preview(csv('Title,Finished', ...written.map((day, i) => `G${i},${day}`)), dayFirst)
+    ).added.map(({ values }) => values.finishedOn);
+  expect(await days(false, '3/4/2026', '24/12/2025')).toEqual(['2026-04-03', '2025-12-24']);
+  expect(await days(true, '3/4/2026', '12/24/25')).toEqual(['2026-03-04', '2025-12-24']);
+  expect(await days(true, '3/4/2026')).toEqual(['2026-04-03']);
+  expect(await days(false, '3/4/2026', '2026-01-02T10:00:00Z')).toEqual(['2026-03-04', '2026-01-02']);
+});
+
+it('saves all of an import or none of it', async () => {
+  const plan = await preview(csv('Title', 'One', 'Two'));
+  plan.added[0].values.title = '';
+  await expect(journal.spreadsheet.apply(plan)).rejects.toThrow();
+  expect(await journal.games.list()).toEqual([]);
+});
+
+it('refuses files it can’t read, in words the player can use', async () => {
+  const bomb = zipSync({ 'xl/workbook.xml': new Uint8Array(101_000_000) });
+  for (const [file, words] of [
+    [Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0), /old Excel format or has a password/],
+    [Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 0), /isn't an Excel file/],
+    [Uint8Array.of(0x50, 0x4b, 3, 4, 9), /isn't an Excel file/],
+    [zipSync({ 'Index/Document.iwa': strToU8('x') }), /isn't an Excel file/],
+    [bomb, /too big/],
+    [csv('Title', ...Array.from({ length: 5_002 }, (_, i) => `G${i}`)), /too big/],
+    [csv('Color,Size', 'red,4'), /a column called Title/],
+    [csv('Title,Platform'), /no games/],
+  ] as const) {
+    await expect(preview(file)).rejects.toThrow(words);
+  }
+  expect(await journal.games.list()).toEqual([]);
+});
