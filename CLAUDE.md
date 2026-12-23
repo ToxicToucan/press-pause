@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 30 has all of it, with M2-29, M2-61 and M2-63, so migrations 1 to 12 have shipped. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in `docs/TESTING.md`. Build 30 has all of it, with M2-26, M2-29, M2-61 and M2-63, so migrations 1 to 12 have shipped. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -65,6 +65,8 @@ M1, essentials. All of M0 and M1 is built and waits for Mitch's iPhone check in 
 - Links open in a browser over the app. The app never reads a wiki page.
 - Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.
 - Listen reads the recap aloud with expo-speech, in `src/state/narrator.ts`. `src/domain/narration.ts` writes the words from `buildRecap` and the same visible entries, never from the database. What is said is always on the page too. Voice, speed and how to say names are settings, read by `src/domain/voice.ts`. They change the sound only.
+- Talking instead of typing is in `Field`, so new text boxes have it. `src/state/dictation.ts` runs one microphone at a time with expo-speech-recognition, always with `requiresOnDeviceRecognition`. Never fall back to sending sound away, and keep no recording. Import its types only: its code stops Expo Go, which has no microphone here. Tests mock `src/state/microphone.ts`.
+- `/memo` asks which game and what kind, then listens. Shortcuts open it as `gamejournal://memo?kind=mystery`, so never rename the scheme, the page or the kinds in `src/domain/memo.ts`. It is a plain link and not an App Intent, because expo-app-intents is still alpha.
 - `src/domain/recap.ts` builds the recap from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Rows only go when the player taps Delete forever, in `src/storage/trash.ts`. Add every new table there.

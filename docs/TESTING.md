@@ -201,3 +201,19 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 
 1. In More, open Photos. Tick two photos, delete them, then Undo.
 2. Scroll fast through a Library with your own covers. Pictures appear without stutter.
+
+### M2-26, talking instead of typing
+
+Needs our own build. Expo Go has no microphone buttons.
+
+1. Open a game, tap + Note, then the microphone. Allow it once. Talk, watch the words appear, tap the square, fix a word and save.
+2. Turn on airplane mode and do it again. It works the same.
+3. Say a character's name that is already in the game. It is spelled your way.
+4. Tap in the middle of a note, then the microphone. The words go in there.
+5. While it listens, type a letter. It stops, and your letter stays.
+6. In More, open Voice memos. Copy the link and make a shortcut with "Open URLs". Put it on the Action button.
+7. With the app closed, press it. Pick a game and a kind, talk and save. The memo is in that tab.
+8. Start a session, press it again. It doesn't ask for the game.
+9. Make a second shortcut for one kind, such as Mystery. With a session on, it listens straight away.
+10. Play music or the game's sound on the phone, make a memo, and check that the sound comes back.
+11. After a memo, tap Listen. The voice is as loud as before.
