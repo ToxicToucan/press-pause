@@ -58,6 +58,7 @@ it('deletes a game and brings it back with Undo', async () => {
   await journal.close();
 
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByLabelText('More for Tidewatch'));
   await fireEvent.press(await screen.findByText('Delete game'));
   expect(await screen.findByText('Deleted Tidewatch')).toBeTruthy();
   expect(await screen.findByText(/Every game you add shows up here/)).toBeTruthy();

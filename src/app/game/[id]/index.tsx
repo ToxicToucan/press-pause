@@ -20,6 +20,7 @@ import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
+import { Menu } from '@/components/menu';
 import { MemoButton } from '@/components/memo-button';
 import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
@@ -159,6 +160,8 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const shared = useSections();
   const closed = useClosedBoxes();
   const [showHidden, setShowHidden] = useState(false);
+  const [showMore, setShowMore] = useState(false);
+  const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
 
@@ -235,6 +238,8 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     game.sections === null
       ? journal.settings.set('gameSections', fromSections(next))
       : games.setSections(id, fromSections(next));
+  // Most games use neither, so they wait behind a button until one is set.
+  const allLists = showLists || game.priority !== null || game.collectionIds.length > 0;
   const parts: Record<SectionId, ReactNode> = {
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
@@ -280,35 +285,42 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             />
           </Chips>
         </View>
-        <Choices
-          label="Priority"
-          options={priorities}
-          value={game.priority}
-          onChange={(priority) => set({ priority })}
-        />
-        <View style={styles.flags}>
-          <AppText variant="small">Collections</AppText>
-          <Chips>
-            {collections?.map((collection) => {
-              const isIn = game.collectionIds.includes(collection.id);
-              return (
-                <Chip
-                  key={collection.id}
-                  role="checkbox"
-                  label={collection.name}
-                  selected={isIn}
-                  onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
-                />
-              );
-            })}
-          </Chips>
-          <Button
-            label="New collection"
-            kind="quiet"
-            small
-            onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
-          />
-        </View>
+        {!allLists && (
+          <Button label="Priority and collections" kind="quiet" small onPress={() => setShowLists(true)} />
+        )}
+        {allLists && (
+          <>
+            <Choices
+              label="Priority"
+              options={priorities}
+              value={game.priority}
+              onChange={(priority) => set({ priority })}
+            />
+            <View style={styles.flags}>
+              <AppText variant="small">Collections</AppText>
+              <Chips>
+                {collections?.map((collection) => {
+                  const isIn = game.collectionIds.includes(collection.id);
+                  return (
+                    <Chip
+                      key={collection.id}
+                      role="checkbox"
+                      label={collection.name}
+                      selected={isIn}
+                      onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
+                    />
+                  );
+                })}
+              </Chips>
+              <Button
+                label="New collection"
+                kind="quiet"
+                small
+                onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
+              />
+            </View>
+          </>
+        )}
       </Panel>
     ),
   };
@@ -382,15 +394,6 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
           </View>
           <View style={styles.pair}>
             <Button
-              label="Picture"
-              accessibilityLabel="Change picture"
-              kind="quiet"
-              small
-              onPress={() => changePicture(id)}
-            />
-          </View>
-          <View style={styles.pair}>
-            <Button
               label="Share as text"
               kind="quiet"
               small
@@ -401,22 +404,34 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             />
           </View>
           <View style={styles.pair}>
-            <Button label="Add another copy" kind="quiet" small onPress={() => openCopy()} />
-          </View>
-          <View style={styles.pair}>
-            {runs && runs.length > 1 ? (
-              <Button label="Playthroughs" kind="quiet" small onPress={() => openRuns(id)} />
-            ) : (
-              <Button
-                label="Another playthrough"
-                kind="quiet"
-                small
-                accessibilityHint="Starts an empty journal and keeps this one."
-                onPress={() => writeRun(id)}
-              />
-            )}
+            <Button
+              label="More"
+              kind="quiet"
+              small
+              accessibilityLabel={`More for ${game.title}`}
+              accessibilityHint="Picture, copies, playthroughs, archive and delete"
+              onPress={() => setShowMore(true)}
+            />
           </View>
         </View>
+        {showMore && (
+          <Menu
+            title={game.title}
+            onClose={() => setShowMore(false)}
+            items={[
+              { label: 'Change picture', onPress: () => changePicture(id) },
+              { label: 'Another copy', onPress: () => openCopy() },
+              runs && runs.length > 1
+                ? { label: 'Playthroughs', onPress: () => openRuns(id) }
+                : { label: 'Another playthrough', onPress: () => writeRun(id) },
+              {
+                label: game.archivedAt ? 'Bring back from archive' : 'Archive',
+                onPress: () => void set({ archived: !game.archivedAt }),
+              },
+              { label: 'Delete game', onPress: () => void remove() },
+            ]}
+          />
+        )}
       </Panel>
     </Box>
   );
@@ -527,22 +542,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                 />
               </>
             }
-            second={
-              <>
-                {aboutBox}
-                <Button
-                  label={game.archivedAt ? 'Bring back from archive' : 'Archive'}
-                  kind="quiet"
-                  onPress={() => set({ archived: !game.archivedAt })}
-                />
-                <Button
-                  label="Delete game"
-                  kind="quiet"
-                  accessibilityHint="Moves the game and its notes to Deleted games. You can undo it."
-                  onPress={remove}
-                />
-              </>
-            }
+            second={aboutBox}
           />
         </View>
       </Screen>

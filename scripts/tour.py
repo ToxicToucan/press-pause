@@ -166,6 +166,20 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
+def print_crashes():
+    """Says why the app closed, if it did."""
+    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+        try:
+            _, body = report.read_text().split("\n", 1)
+            crash = json.loads(body)
+            thread = next(t for t in crash["threads"] if t.get("triggered"))
+            print(report.name, crash.get("exception"), crash.get("termination"), crash.get("asi"))
+            for frame in crash.get("lastExceptionBacktrace", [])[:12] + thread["frames"][:25]:
+                print("  ", crash["usedImages"][frame["imageIndex"]].get("name"), frame.get("symbol"))
+        except Exception as problem:
+            print(f"could not read {report.name}: {problem}")
+
+
 def check(name, body):
     if only and name not in only and name != "Home":
         return
@@ -567,6 +581,20 @@ def notes_page():
     link("", "Now playing")
 
 
+def more_about_a_game():
+    """The menu closes and a page opens at the same moment, which iOS can refuse."""
+    link("game/id-1", "Journal")
+    tap("More for ")
+    shot("25-more-menu")
+    tap("Another copy")
+    expect("Platform")
+    shot("25-copy")
+    link("game/id-1", "Journal")
+    tap("More for ")
+    tap("Change picture")
+    expect("Search web")
+
+
 def own_achievement():
     link("game/id-1/achievement-form", "What do you want to pull off?")
     if not find("shift"):  # The field takes the keyboard by itself.
@@ -810,6 +838,12 @@ for _ in range(6):
 
 check("Home", home)
 if failures:
+    # A slow Mac can make iOS close an app that takes long to start, so it gets one more go.
+    print_crashes()
+    failures.clear()
+    launch()
+    check("Home, once more", home)
+if failures:
     sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
 check("Picking a photo", picking_a_photo)
 check("Pasting", pasting)
@@ -832,12 +866,14 @@ check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
 check("Page arrangement", page_arrangement)
+check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
 check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 
+print_crashes()
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")

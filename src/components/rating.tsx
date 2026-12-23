@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
 import { formatDate } from '@/domain/dates';
+import { knownProgress } from '@/domain/known-progress';
 import { describeStars, type Game, type GameStatus } from '@/domain/game';
+import { useEntries } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
 
 import { AchievementsLine } from './achievements';
@@ -17,6 +19,7 @@ type Props = { game: Game; onChange: (change: Partial<GameStatus>) => void; onAc
 /** How far along the game is and what the player thinks of it. All of it is optional. */
 export function Rating({ game, onChange, onAchievements }: Props) {
   const { stars, story, overall, review, hidesProgress, finishedOn } = game;
+  const known = knownProgress(useEntries(game.id) ?? []);
   const bars = [
     ['Story', story],
     ['Overall', overall],
@@ -63,17 +66,27 @@ export function Rating({ game, onChange, onAchievements }: Props) {
       )}
       {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
       {review && <AppText>{review}</AppText>}
-      <Button
-        label={
-          story === null && overall === null && !review && !hidesProgress && !finishedOn
-            ? 'Add progress or a review'
-            : 'Change'
-        }
-        kind="quiet"
-        accessibilityLabel="Change progress and review"
-        onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
-      />
-      <AchievementsLine game={game} onOpen={onAchievements} />
+      {known && !hidesProgress && (
+        <AppText variant="small">
+          {`Your to-dos: ${known.percent}% done${known.left > 0 ? `, without ${known.left} that ${known.left === 1 ? 'has' : 'have'} no total` : ''}`}
+        </AppText>
+      )}
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            label={
+              story === null && overall === null && !review && !hidesProgress && !finishedOn
+                ? '+ Progress'
+                : 'Change'
+            }
+            kind="quiet"
+            small
+            accessibilityLabel="Change progress and review"
+            onPress={() => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } })}
+          />
+        </View>
+        <AchievementsLine game={game} onOpen={onAchievements} />
+      </View>
     </Panel>
   );
 }
@@ -129,6 +142,8 @@ function Star({ filled }: { filled: number }) {
 
 const styles = StyleSheet.create({
   bar: { gap: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
   line: {
     flexDirection: 'row',
     flexWrap: 'wrap',

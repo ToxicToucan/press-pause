@@ -100,11 +100,7 @@ export function GameLinks({ gameId }: { gameId: string }) {
           ))}
         </View>
       )}
-      <Button
-        label={links.some(({ isMain }) => isMain) ? '+ Link' : 'Find wiki'}
-        kind="quiet"
-        onPress={() => writeLink({ id: gameId })}
-      />
+      <Button label="+ Link" kind="quiet" onPress={() => writeLink({ id: gameId })} />
     </Panel>
   );
 }

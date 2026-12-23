@@ -100,7 +100,7 @@ export default function GamePageScreen() {
         </Chips>
         <AppText variant="small">
           Match cover colors each game&apos;s page from its own cover. For one game only, hold its banner or
-          tap Picture under Details.
+          tap its cover under Details.
         </AppText>
       </Panel>
       <Panel label="Opens on">
