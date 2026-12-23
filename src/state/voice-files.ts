@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 import { packIds, voicePacks, type PackId } from '@/domain/voice-packs';
 
-import { canSpeak } from './voice-engine';
+import { canSpeak, openWords } from './voice-engine';
 
 /** Whether this copy of the app can use downloaded voices. Expo Go and the browser can't. */
 export const canDownloadVoices = canSpeak;
@@ -57,6 +57,7 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
   const stop = new AbortController();
   stops.set(id, stop);
   setState(id, { kind: 'loading', fraction: 0 });
+  openWords();
   // Under another name until it is known to be whole, so half a voice is never used.
   const part = new File(folder(), `${id}.part`);
   try {

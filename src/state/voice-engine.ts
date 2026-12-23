@@ -43,17 +43,30 @@ const loadDictionary = () =>
       openAsset(require('@/assets/voices/words.txt')).then((file) => file.text()),
       openAsset(require('@/assets/voices/letters.bin')).then((file) => file.bytes()),
     ]);
+    const guess = letterSounds(letters);
+    // Guessing takes a moment, and a name comes back in many lines.
+    const guessed = new Map<string, string[]>();
     return {
       find: (word: string) => {
         const at = words.indexOf(`\n${word} `);
         return at < 0 ? null : words.slice(at + word.length + 2, words.indexOf('\n', at + 1)).split(' ');
       },
-      guess: letterSounds(letters),
+      guess: (word: string) => {
+        const sounds = guessed.get(word) ?? guess(word);
+        guessed.set(word, sounds);
+        return sounds;
+      },
     };
   })().catch((error) => {
     dictionary = null;
     throw error;
   }));
+
+/** Gets the word list ready while a voice downloads, so the first sentence comes sooner. */
+export const openWords = () =>
+  void loadDictionary().catch(() => {
+    // The first sentence tries again, and says what went wrong.
+  });
 
 const styles = new Map<SpeakerId, Promise<Float32Array>>();
 function loadStyle(id: SpeakerId): Promise<Float32Array> {
@@ -117,11 +130,18 @@ export type Line = {
   text: string;
 };
 
-/** Says which part went wrong. ONNX Runtime fails with plain text instead of an Error. */
-const during = <T>(part: string, work: Promise<T>): Promise<T> =>
-  work.catch((error: unknown) => {
+/** Says which part was slow or went wrong. ONNX Runtime fails with plain text instead of an Error. */
+async function during<T>(part: string, work: Promise<T>): Promise<T> {
+  const begun = Date.now();
+  try {
+    const result = await work;
+    const seconds = (Date.now() - begun) / 1000;
+    if (seconds > 1) console.warn(`${part} took ${seconds.toFixed(1)} seconds.`);
+    return result;
+  } catch (error) {
     throw new Error(`${part}: ${error instanceof Error ? error.message : String(error)}`);
-  });
+  }
+}
 
 /** The sound file for one line, or null when nobody waits for it any more. */
 export const makeSound = (line: Line, isWanted: () => boolean) =>

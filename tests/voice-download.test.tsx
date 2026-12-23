@@ -63,6 +63,7 @@ jest.mock('expo-file-system', () => {
 const mockMake = jest.fn();
 jest.mock('@/state/voice-engine', () => ({
   canSpeak: true,
+  openWords: jest.fn(),
   restVoice: jest.fn(async () => undefined),
   makeSound: (...args: unknown[]) => mockMake(...args),
 }));
