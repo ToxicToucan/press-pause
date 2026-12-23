@@ -19,8 +19,8 @@ import { yearPicture } from '@/domain/year-picture';
 import { sharePicture } from '@/state/backup-files';
 import { useGames, useJournal, usePlayedDays, useSampleGame, useYearLeftOut } from '@/state/journal-provider';
 
-/** The drawing as a PNG in base64. */
-const toPng = (svg: Svg | null) =>
+/** The drawing as a PNG in base64. iOS draws it as big as it is on the page, so another size leaves white edges. */
+const toPng = (svg: Svg | null, size: { width: number; height: number }) =>
   new Promise<string>((resolve, reject) => {
     const fail = () => reject(new ValidationError("The picture couldn't be made. Try again."));
     if (!svg) return fail();
@@ -30,7 +30,7 @@ const toPng = (svg: Svg | null) =>
       clearTimeout(waiting);
       if (data) resolve(data.replace(/\s/g, ''));
       else fail();
-    }, pictureSize);
+    }, size);
   });
 
 /** A picture of one year to share. The player sees all of it first and picks what is on it. */
@@ -43,6 +43,7 @@ export default function YearScreen() {
   const sample = useSampleGame();
   const choices = useYearLeftOut();
   const drawing = useRef<Svg>(null);
+  const drawn = useRef(pictureSize);
   const cut = useMore(8);
   const { saving, problem, run } = useSave();
   if (!all || !days || sample === undefined || !choices) return <Screen />;
@@ -77,6 +78,9 @@ export default function YearScreen() {
             accessible
             accessibilityRole="image"
             accessibilityLabel={describePicture(picture)}
+            onLayout={({ nativeEvent: { layout } }) => {
+              drawn.current = { width: Math.floor(layout.width), height: Math.floor(layout.height) };
+            }}
             style={styles.picture}>
             <YearCard ref={drawing} picture={picture} />
           </View>
@@ -84,7 +88,9 @@ export default function YearScreen() {
           <Button
             label="Share"
             disabled={saving || picture.rows.length === 0}
-            onPress={() => run(async () => sharePicture(`${year} in games`, await toPng(drawing.current)))}
+            onPress={() =>
+              run(async () => sharePicture(`${year} in games`, await toPng(drawing.current, drawn.current)))
+            }
           />
           <AppText variant="small">
             Only what you see goes along, and only where you send it. Nothing you wrote is on it.

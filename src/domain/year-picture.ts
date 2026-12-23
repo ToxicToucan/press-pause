@@ -63,7 +63,9 @@ export function yearPicture({ games, spent, finishes, year, leftOut, hidesTime }
 
 /** Rounded down, because a picture has room for one number. */
 export const describeHours = (minutes: number) =>
-  minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60).toLocaleString('en')} h`;
+  minutes < 60
+    ? `${minutes} min`
+    : `${(minutes < 600 ? Math.floor(minutes / 6) / 10 : Math.floor(minutes / 60)).toLocaleString('en')} h`;
 
 /** Letters such as Japanese and emoji are twice as wide. */
 const widthOf = (letter: string) =>

@@ -6,7 +6,7 @@ import { describePlayTime } from '@/domain/session';
 import { describeHours, fitTitle, type YearPicture } from '@/domain/year-picture';
 import { useTheme } from '@/theme';
 
-/** Points. Sharing it gives as many pixels as the phone's screen has for these. */
+/** The units it is drawn in. On the page it can be larger or smaller. */
 export const pictureSize = { width: 360, height: 450 };
 
 const rowsShown = 5;
