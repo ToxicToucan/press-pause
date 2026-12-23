@@ -7,7 +7,7 @@
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#1d1914",
+    "backgroundColor": "#15151c",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.toxictoucan.gamejournal",
@@ -50,9 +50,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1d1914",
+          "backgroundColor": "#15151c",
           "image": "./assets/images/splash.png",
-          "imageWidth": 96
+          "imageWidth": 104
         }
       ]
     ],
