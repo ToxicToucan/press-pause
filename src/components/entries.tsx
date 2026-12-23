@@ -218,6 +218,7 @@ function EntryRow({ entry, first, source, gameTitle, names, onToggle, onCount, o
     entry.discoveryType && discoveryTypes[entry.discoveryType],
     ...names,
     entry.place,
+    entry.hidden.length > 0 && 'Something hidden',
     source && `From “${shorten(source.text)}”`,
     describeDay(entry.createdAt),
   ]

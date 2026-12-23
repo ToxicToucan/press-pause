@@ -43,11 +43,13 @@ function useBrowser() {
   };
 }
 
-function LinkLine({ link, onOpen }: { link: Link; onOpen: () => void }) {
+function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => void }) {
   const name = nameOfLink(link);
+  const edit = () => writeLink({ id: link.gameId, link: link.id });
+  const isHidden = link.hidden.includes('url');
   const about = [
     link.isMain ? 'Main wiki' : linkKinds[link.kind],
-    link.label && siteOf(link.url),
+    isHidden ? 'hidden' : link.label && siteOf(link.url),
     link.language,
     link.start && `from ${describeStart(link.start)}`,
   ]
@@ -58,8 +60,8 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: () => void }) {
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${name}, ${about}`}
-        accessibilityHint="Opens the page in a browser"
-        onPress={onOpen}
+        accessibilityHint={isHidden ? 'Asks before showing it' : 'Opens the page in a browser'}
+        onPress={isHidden ? edit : () => onOpen(addressOf(link))}
         style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
         <AppText bold={link.isMain} numberOfLines={2}>
           {name}
@@ -71,7 +73,7 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: () => void }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Edit ${name}`}
-        onPress={() => writeLink({ id: link.gameId, link: link.id })}
+        onPress={edit}
         style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
         <AppText variant="control">...</AppText>
       </Pressable>
@@ -91,7 +93,7 @@ export function GameLinks({ gameId }: { gameId: string }) {
       {links.length > 0 && (
         <View>
           {links.map((link) => (
-            <LinkLine key={link.id} link={link} onOpen={() => browser.open(addressOf(link))} />
+            <LinkLine key={link.id} link={link} onOpen={browser.open} />
           ))}
         </View>
       )}
@@ -120,14 +122,14 @@ export function LinksAbout({ game, owner, name }: AboutProps) {
   const about = links.filter(
     (link) => link.personId === personId && link.placeId === placeId && link.entryId === entryId,
   );
-  const wiki = links.find(({ isMain }) => isMain);
+  const wiki = links.find(({ isMain, hidden }) => isMain && !hidden.includes('url'));
   return (
     <Panel label={name ? 'Look it up' : 'Links'}>
       {browser.problem}
       {about.length > 0 && (
         <View>
           {about.map((link) => (
-            <LinkLine key={link.id} link={link} onOpen={() => browser.open(addressOf(link))} />
+            <LinkLine key={link.id} link={link} onOpen={browser.open} />
           ))}
         </View>
       )}

@@ -14,13 +14,13 @@ import { appInfo } from '@/config/app-info';
 import {
   gamePictures,
   useCoverGlow,
-  useDeletedGames,
   useGamePicture,
   useGames,
   useJournal,
   usePhotoRoom,
   useSampleGame,
   useSavedTheme,
+  useTrash,
 } from '@/state/journal-provider';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
@@ -29,7 +29,7 @@ import { choiceName } from '@/theme';
 
 export default function MoreScreen() {
   const games = useGames();
-  const deleted = useDeletedGames();
+  const deleted = useTrash();
   const room = usePhotoRoom();
   const choice = useSavedTheme();
   const picture = useGamePicture();
@@ -103,13 +103,13 @@ export default function MoreScreen() {
         {deleted && deleted.length > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Deleted games, ${deleted.length}`}
+            accessibilityLabel={`Deleted, ${deleted.length}`}
             onPress={() => router.push('/deleted')}
             style={({ pressed }) => [
               { minHeight: 44, justifyContent: 'center' },
               pressed && { opacity: 0.6 },
             ]}>
-            <Row label="Deleted games" value={`${deleted.length} >`} />
+            <Row label="Deleted" value={`${deleted.length} >`} />
           </Pressable>
         )}
         <Pressable

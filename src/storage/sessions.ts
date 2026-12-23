@@ -2,6 +2,7 @@ import { parseSessionDetails, type Session, type SessionDetails } from '@/domain
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { readHider } from './hidden';
 import { claimSitting } from './play-time';
 
 type SessionRow = {
@@ -21,6 +22,7 @@ type SessionRow = {
 const toSession = (row: SessionRow): Session => ({
   id: row.id,
   gameId: row.game_id,
+  hidden: [],
   place: row.place,
   doing: row.doing,
   nextStep: row.next_step,
@@ -68,10 +70,18 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
            ORDER BY sessions.played_at DESC, sessions.created_at DESC, sessions.id`,
           gameId,
         );
-        return rows.map(toSession);
+        const hider = await readHider(sql, gameId);
+        return rows.map((row) => hider('session', toSession(row)));
       }),
 
     find: (id: string): Promise<Session | null> =>
+      db.read(async (sql) => {
+        const row = await sql.first<SessionRow>(`${selectSessions} AND sessions.id = ?`, id);
+        return row && (await readHider(sql, row.game_id))('session', toSession(row));
+      }),
+
+    /** With its hidden parts, once the player asks to see them. */
+    reveal: (id: string): Promise<Session | null> =>
       db.read(async (sql) => {
         const row = await sql.first<SessionRow>(`${selectSessions} AND sessions.id = ?`, id);
         return row && toSession(row);

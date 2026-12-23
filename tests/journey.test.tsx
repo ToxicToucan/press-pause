@@ -224,3 +224,54 @@ it('hides Characters on one game, finishes their goal, and has them back unchang
   expect((await after.entries.find(goal.id))?.personIds).toEqual(goal.personIds);
   await after.close();
 });
+
+it('hides a character from every page, shows them once, and deletes them for good', async () => {
+  const journal = await open();
+  const id = await addSampleGame(journal);
+  const spider = (await journal.people.list(id)).find(({ name }) => name === 'Spider Faces')!;
+  await journal.close();
+  const person = `/game/${id}/person/${spider.id}`;
+
+  let app = await renderRouter('./src/app', { initialUrl: person });
+  await press('Hide spoilers');
+  await type('Call it this instead', 'The one in the mask');
+  await press('Hide');
+  await waitFor(() => expect(app.getPathname()).toBe(person));
+  expect(await screen.findByText('The one in the mask')).toBeTruthy();
+  expect(screen.queryByText(/^Search the/)).toBeNull();
+  await press('Show once');
+  expect(await screen.findByText('Spider Faces')).toBeTruthy();
+  await press('Hide again');
+  await waitFor(() => expect(screen.queryByText('Spider Faces')).toBeNull());
+  await act(async () => app.unmount());
+
+  for (const page of [`/game/${id}`, `/game/${id}/people`, `/game/${id}/recap`, person, '/']) {
+    app = await renderRouter('./src/app', { initialUrl: page });
+    await waitFor(() => expect(JSON.stringify(app.toJSON())).toMatch(/Bring gold|in the mask|Lantern|Now/));
+    // The to-do has the name in the player's own words, which stays theirs to hide.
+    expect(screen.queryByText('Spider Faces')).toBeNull();
+    expect(screen.queryByText(/· Spider Faces/)).toBeNull();
+    await act(async () => app.unmount());
+  }
+
+  // Editing asks first, because a form shows everything.
+  app = await renderRouter('./src/app', { initialUrl: `/game/${id}/person-form?person=${spider.id}` });
+  expect(await screen.findByText('Show once')).toBeTruthy();
+  expect(screen.queryByDisplayValue('Spider Faces')).toBeNull();
+  await press('Show once');
+  expect(await screen.findByDisplayValue('Spider Faces')).toBeTruthy();
+  await act(async () => app.unmount());
+
+  app = await renderRouter('./src/app', { initialUrl: person });
+  await press('Delete character');
+  await act(async () => app.unmount());
+  app = await renderRouter('./src/app', { initialUrl: '/deleted' });
+  await press('Delete The one in the mask forever');
+  await press('Delete forever');
+  expect(await screen.findByText('Nothing here.')).toBeTruthy();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.people.reveal(id, spider.id)).toBeNull();
+  await after.close();
+});

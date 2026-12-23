@@ -106,6 +106,7 @@ function Navigation() {
             <Stack.Screen name="game/[id]/person-form" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/link" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="game/[id]/hide" options={{ presentation: 'modal' }} />
             <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
             <Stack.Screen name="search" />
             <Stack.Screen name="inbox" />

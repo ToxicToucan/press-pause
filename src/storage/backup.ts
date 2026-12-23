@@ -27,6 +27,7 @@ const tables = [
   'sessions',
   'plays',
   'links',
+  'hidden_parts',
   'settings',
 ] as const;
 type Table = (typeof tables)[number];

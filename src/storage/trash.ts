@@ -1,0 +1,286 @@
+import { ValidationError } from '@/domain/errors';
+import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
+import { siteOf } from '@/domain/link';
+import type { TrashItem, TrashKind } from '@/domain/trash';
+
+import type { Database, Sql } from './database';
+import { unusedPicture, type RecordTools } from './games';
+import { readHider } from './hidden';
+
+const tableOf: Record<TrashKind, string> = {
+  game: 'games',
+  entry: 'entries',
+  person: 'people',
+  place: 'places',
+  session: 'sessions',
+  photo: 'photos',
+  link: 'links',
+  collection: 'collections',
+  copy: 'editions',
+  thought: 'thoughts',
+};
+
+type TitleRow = {
+  id: string;
+  title: string | null;
+  /** The part that hides the title. */
+  part?: string;
+  what: Parameters<typeof nameWhenHidden>[0] | null;
+  game_title: string | null;
+  deleted_at: string;
+};
+
+/** Of a game that is itself deleted, only the game is listed. It brings the rest along. */
+const ofGame = (table: string, title: string, what = 'NULL') =>
+  `SELECT ${table}.id, ${title} AS title, ${what} AS what, games.title AS game_title, ${table}.deleted_at
+   FROM ${table} JOIN games ON games.id = ${table}.game_id AND games.deleted_at IS NULL
+   WHERE ${table}.deleted_at IS NOT NULL`;
+
+const loose = (table: string, title: string) =>
+  `SELECT id, ${title} AS title, NULL AS what, NULL AS game_title, deleted_at FROM ${table} WHERE deleted_at IS NOT NULL`;
+
+const queries: Record<TrashKind, string> = {
+  game: loose('games', 'title'),
+  // A step goes with its checklist.
+  entry: `${ofGame('entries', 'text', 'kind')} AND NOT EXISTS (
+    SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
+  )`,
+  person: ofGame('people', 'name', 'kind'),
+  place: ofGame('places', 'name'),
+  session: ofGame('sessions', 'NULL'),
+  photo: ofGame('photos', 'description'),
+  link: ofGame('links', 'coalesce(label, url)'),
+  collection: loose('collections', 'name'),
+  copy: ofGame('editions', "coalesce(platform, 'Copy')"),
+  thought: loose('thoughts', 'text'),
+};
+
+/** The part of a record its title comes from. */
+const titlePart: Partial<Record<TrashKind, string>> = { entry: 'text', person: 'name', place: 'name' };
+
+export function createTrashRepository(db: Database, { now }: RecordTools) {
+  async function titleOf(
+    sql: Sql,
+    kind: TrashKind,
+    row: TitleRow,
+    hides: (kind: HideableKind, id: string, part: string) => boolean,
+  ): Promise<string> {
+    const label = async () =>
+      (
+        await sql.first<{ label: string | null }>(
+          'SELECT label FROM hidden_parts WHERE record = ? AND record_id = ?',
+          kind,
+          row.id,
+        )
+      )?.label ?? null;
+    if (kind === 'session') {
+      const session = await sql.first<Record<string, string | null>>(
+        `SELECT place, next_step AS nextStep, doing, accomplished, notes FROM sessions WHERE id = ?`,
+        row.id,
+      );
+      const words = Object.entries(session ?? {}).find(([part, text]) => text && !hides(kind, row.id, part));
+      return words?.[1] ?? nameWhenHidden('session', await label());
+    }
+    if (kind === 'photo') {
+      return hides(kind, row.id, 'description')
+        ? ((await label()) ?? 'Hidden photo')
+        : (row.title ?? 'Photo');
+    }
+    if (kind === 'link') {
+      // The address can give away as much as the name does.
+      if (hides(kind, row.id, 'url') || hides(kind, row.id, 'label')) {
+        return nameWhenHidden('link', await label());
+      }
+      return row.title?.startsWith('http') ? siteOf(row.title) : row.title!;
+    }
+    const part = titlePart[kind];
+    if (part && hides(kind as HideableKind, row.id, part)) {
+      return nameWhenHidden(row.what ?? 'place', await label());
+    }
+    return row.title!;
+  }
+
+  const bringBack = (sql: Sql, table: string, id: string) =>
+    sql.run(
+      `UPDATE ${table} SET deleted_at = NULL, updated_at = ?, version = version + 1
+       WHERE id = ? AND deleted_at IS NOT NULL`,
+      now().toISOString(),
+      id,
+    );
+
+  /** Removes rows for good, along with what only makes sense with them. */
+  async function eraseRow(sql: Sql, kind: TrashKind, id: string): Promise<void> {
+    const run = (text: string) => sql.run(text, id);
+    const forget = async (record: HideableKind, where: string) =>
+      run(`DELETE FROM hidden_parts WHERE record = '${record}' AND record_id IN (${where})`);
+
+    if (kind === 'photo' || kind === 'link') {
+      await forget(kind, '?');
+    }
+    if (kind === 'session') {
+      await forget(kind, '?');
+      // Its hours went when it was deleted. Without this they would count again.
+      await run('DELETE FROM plays WHERE session_id = ?');
+    }
+    if (kind === 'entry' || kind === 'person' || kind === 'place') {
+      for (const about of ['photo', 'link'] as const) {
+        await forget(about, `SELECT id FROM ${about}s WHERE ${kind}_id = ?`);
+        await run(`DELETE FROM ${about}s WHERE ${kind}_id = ?`);
+      }
+      await forget(kind, '?');
+    }
+    if (kind === 'entry') {
+      const steps = await sql.all<{ id: string }>('SELECT id FROM entries WHERE parent_id = ?', id);
+      for (const step of steps) await eraseRow(sql, 'entry', step.id);
+      await run('DELETE FROM reminders WHERE entry_id = ?');
+      await run('UPDATE reminders SET todo_id = NULL WHERE todo_id = ?');
+      await run('UPDATE entries SET source_id = NULL WHERE source_id = ?');
+      await run('DELETE FROM entry_people WHERE entry_id = ?');
+      // The inbox keeps the same words it was made from.
+      await run('DELETE FROM thoughts WHERE entry_id = ?');
+    }
+    if (kind === 'person') {
+      await run('DELETE FROM entry_people WHERE person_id = ?');
+      await run('DELETE FROM memberships WHERE ? IN (person_id, group_id)');
+    }
+    if (kind === 'place') {
+      // What was inside it moves up a level. What was written there stays, without the name as typed.
+      await sql.run(
+        'UPDATE places SET parent_id = (SELECT parent_id FROM places WHERE id = ?1) WHERE parent_id = ?1',
+        id,
+      );
+      await run('UPDATE entries SET place_id = NULL, place = NULL WHERE place_id = ?');
+      await run('UPDATE people SET place_id = NULL WHERE place_id = ?');
+    }
+    if (kind === 'copy') {
+      // A playthrough always belongs to a copy, so it moves to one that is left.
+      const used = await sql.first<{ next: string | null }>(
+        `SELECT (SELECT id FROM editions WHERE game_id = playthroughs.game_id AND id <> ?1
+           ORDER BY deleted_at IS NOT NULL, created_at LIMIT 1) AS next
+         FROM playthroughs WHERE edition_id = ?1`,
+        id,
+      );
+      if (used && !used.next)
+        throw new ValidationError('This is the only copy, so your notes still need it.');
+      if (used) await sql.run('UPDATE playthroughs SET edition_id = ? WHERE edition_id = ?', used.next, id);
+    }
+    if (kind === 'collection') await run('DELETE FROM collection_games WHERE collection_id = ?');
+    if (kind === 'game') {
+      const entries = 'SELECT id FROM entries WHERE game_id = ?';
+      await run('UPDATE entries SET source_id = NULL, parent_id = NULL WHERE game_id = ?');
+      await run('UPDATE places SET parent_id = NULL WHERE game_id = ?');
+      await run(`DELETE FROM reminders WHERE entry_id IN (${entries})`);
+      await run(`DELETE FROM entry_people WHERE entry_id IN (${entries})`);
+      await run(`DELETE FROM thoughts WHERE entry_id IN (${entries})`);
+      await run('DELETE FROM memberships WHERE person_id IN (SELECT id FROM people WHERE game_id = ?)');
+      for (const table of [
+        'hidden_parts',
+        'links',
+        'photos',
+        'plays',
+        'sessions',
+        'entries',
+        'people',
+        'places',
+        'playthroughs',
+        'library_entries',
+        'collection_games',
+        'editions',
+      ]) {
+        await run(`DELETE FROM ${table} WHERE game_id = ?`);
+      }
+    }
+    // Half-written changes hold the same words.
+    await run('DELETE FROM drafts WHERE instr(key, ?) > 0');
+    await run(`DELETE FROM ${tableOf[kind]} WHERE id = ?`);
+  }
+
+  async function list(sql: Sql): Promise<TrashItem[]> {
+    const { hides } = await readHider(sql);
+    const items: TrashItem[] = [];
+    for (const kind of Object.keys(queries) as TrashKind[]) {
+      for (const row of await sql.all<TitleRow>(queries[kind])) {
+        items.push({
+          kind,
+          id: row.id,
+          title: await titleOf(sql, kind, row, hides),
+          gameTitle: row.game_title,
+          deletedAt: row.deleted_at,
+        });
+      }
+    }
+    return items.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt) || a.id.localeCompare(b.id));
+  }
+
+  /** Pictures only these used go too. An earlier cover stays, because that can still be undone. */
+  async function erase(sql: Sql, items: Pick<TrashItem, 'kind' | 'id'>[]): Promise<void> {
+    const loose = `SELECT id FROM pictures WHERE ${unusedPicture}`;
+    const before = new Set((await sql.all<{ id: string }>(loose)).map(({ id }) => id));
+    for (const { kind, id } of items) {
+      const row = await sql.first<{ deleted_at: string | null }>(
+        `SELECT deleted_at FROM ${tableOf[kind]} WHERE id = ?`,
+        id,
+      );
+      // An earlier one in the list can have taken it along.
+      if (!row) continue;
+      if (!row.deleted_at) throw new ValidationError('That was brought back, so it stays.');
+      await eraseRow(sql, kind, id);
+    }
+    for (const { id } of await sql.all<{ id: string }>(loose)) {
+      if (!before.has(id)) await sql.run('DELETE FROM pictures WHERE id = ?', id);
+    }
+  }
+
+  async function eraseForGood(work: (sql: Sql) => Promise<void>): Promise<void> {
+    await db.transaction(work);
+    // The write-ahead log still has the old pages until it is emptied.
+    await db.configure('PRAGMA wal_checkpoint(TRUNCATE);');
+  }
+
+  return {
+    /** Everything deleted, last deleted first. */
+    list: (): Promise<TrashItem[]> => db.read(list),
+
+    /** Brings back what it belongs to as well, so it doesn't return to nowhere. */
+    restore: (kind: TrashKind, id: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        if (kind === 'photo' || kind === 'link') {
+          const owner = await sql.first<Record<'person_id' | 'place_id' | 'entry_id', string | null>>(
+            `SELECT person_id, place_id, entry_id FROM ${tableOf[kind]} WHERE id = ?`,
+            id,
+          );
+          if (owner?.person_id) await bringBack(sql, 'people', owner.person_id);
+          if (owner?.place_id) await bringBack(sql, 'places', owner.place_id);
+          if (owner?.entry_id) await bringBack(sql, 'entries', owner.entry_id);
+        }
+        if (kind === 'link') {
+          // Only one main wiki. Another may have taken its place.
+          await sql.run(
+            `UPDATE links SET is_main = 0 WHERE id = ?1 AND EXISTS (
+               SELECT 1 FROM links AS other WHERE other.game_id = links.game_id AND other.is_main = 1
+                 AND other.deleted_at IS NULL AND other.id <> links.id
+             )`,
+            id,
+          );
+        }
+        if (kind === 'collection') {
+          const twin = await sql.first(
+            `SELECT 1 FROM collections AS other JOIN collections AS mine ON mine.id = ?
+             WHERE other.deleted_at IS NULL AND lower(other.name) = lower(mine.name) AND other.id <> mine.id`,
+            id,
+          );
+          if (twin)
+            throw new ValidationError('You have a collection with that name now. Rename that one first.');
+        }
+        await bringBack(sql, tableOf[kind], id);
+      }),
+
+    /** Gone for good. Only what was deleted before can be erased. */
+    erase: (kind: TrashKind, id: string): Promise<void> => eraseForGood((sql) => erase(sql, [{ kind, id }])),
+
+    /** Empties the list for good. */
+    eraseAll: (): Promise<void> => eraseForGood(async (sql) => erase(sql, await list(sql))),
+  };
+}
+
+export type TrashRepository = ReturnType<typeof createTrashRepository>;

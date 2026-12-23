@@ -1,0 +1,120 @@
+import { describeCount } from '@/domain/counter';
+import { discoveryTypes, sortEntries, type Entry } from '@/domain/entry';
+import { playStates, type Game } from '@/domain/game';
+import { addressOf, nameOfLink } from '@/domain/link';
+import { placeChain, placePath, placeTree } from '@/domain/place';
+import { describePlayTime } from '@/domain/session';
+
+import type { Journal } from './journal';
+
+const line = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
+const day = (instant: string) => {
+  const date = new Date(instant);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
+};
+
+/**
+ * One game as text to read or share. It only asks for what a screen may show, and
+ * leaves out anything whose name is hidden, so it doesn't say that it exists.
+ */
+async function readableGame(journal: Journal, game: Game): Promise<string> {
+  const { id } = game;
+  const [entries, sessions, places, people, links] = await Promise.all([
+    journal.entries.list(id),
+    journal.sessions.list(id),
+    journal.places.list(id),
+    journal.people.list(id),
+    journal.links.list(id),
+  ]);
+  const placeOf = (placeId: string | null) =>
+    placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
+      ? null
+      : placePath(placeId, places);
+  const known = people.filter(({ hidden }) => !hidden.includes('name'));
+
+  const parts: string[] = [`# ${line(game.title)}`];
+  const add = (heading: string, lines: string[]) => {
+    if (lines.length > 0) parts.push(`## ${heading}\n\n${lines.join('\n')}`);
+  };
+  const facts = [
+    playStates[game.playState],
+    game.platform,
+    !game.hidesProgress && game.overall !== null && `${game.overall}% done`,
+    game.stars !== null && `${game.stars} of 5 stars`,
+    game.playMinutes > 0 && `${describePlayTime(game.playMinutes)} played`,
+  ].filter(Boolean);
+  parts.push(facts.join(' · '));
+  if (game.review) parts.push(game.review);
+
+  const written = (entry: Entry) => {
+    const about = [
+      entry.discoveryType && discoveryTypes[entry.discoveryType],
+      entry.counter.count !== null && describeCount(entry.counter),
+      ...known.filter((person) => entry.personIds.includes(person.id)).map(({ name }) => name),
+      placeOf(entry.placeId),
+      day(entry.createdAt),
+    ].filter(Boolean);
+    const box = entry.kind === 'note' ? '' : entry.doneAt ? '[x] ' : '[ ] ';
+    return [
+      `- ${box}${line(entry.text)} (${about.join(', ')})`,
+      ...(entry.details ? [`  ${line(entry.details)}`] : []),
+      ...entry.steps
+        .filter((step) => !entries.some((other) => other.id === step.id && other.hidden.includes('text')))
+        .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${line(step.text)}`),
+    ].join('\n');
+  };
+  const open = sortEntries(entries.filter(({ hidden }) => !hidden.includes('text')));
+  add('To do', open.todos.map(written));
+  add('Discoveries', open.discoveries.map(written));
+  add('Notes', open.notes.map(written));
+  add('Finished', open.finished.map(written));
+
+  add(
+    'Where I left off',
+    sessions.flatMap(({ playedAt, place, doing, nextStep, accomplished, notes }) => {
+      const words = [place, doing, nextStep && `Next: ${nextStep}`, accomplished, notes]
+        .filter((text): text is string => Boolean(text))
+        .map(line);
+      return words.length > 0 ? [`- ${day(playedAt)}: ${words.join('. ')}`] : [];
+    }),
+  );
+  add(
+    'Characters',
+    known.map((person) => {
+      const about = [
+        ...[person.officialName, ...person.aliases].filter(Boolean),
+        person.status,
+        person.affiliation,
+        placeOf(person.placeId),
+        person.description,
+        person.notes,
+      ].filter((text): text is string => Boolean(text));
+      return `- **${line(person.name)}**${about.length > 0 ? `: ${about.map(line).join('. ')}` : ''}`;
+    }),
+  );
+  add(
+    'Places',
+    placeTree(places)
+      .filter(({ place }) => placeOf(place.id))
+      .map(({ place }) => `- ${placeOf(place.id)}${place.notes ? `: ${line(place.notes)}` : ''}`),
+  );
+  add(
+    'Links',
+    links
+      .filter(({ hidden }) => hidden.length === 0)
+      .map((link) => `- [${nameOfLink(link)}](${addressOf(link)})`),
+  );
+  return parts.filter(Boolean).join('\n\n');
+}
+
+/** Every game, or one. Photos are left out, because this is only text. */
+export async function readableCopy(journal: Journal, gameId?: string): Promise<string> {
+  const games = (await journal.games.list())
+    .filter(({ id }) => !gameId || id === gameId)
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const texts: string[] = [];
+  for (const game of games) texts.push(await readableGame(journal, game));
+  return `${texts.join('\n\n---\n\n')}\n`;
+}

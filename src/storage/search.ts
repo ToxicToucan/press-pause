@@ -1,7 +1,10 @@
+import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
+import { siteOf } from '@/domain/link';
 import { placePath, type Place } from '@/domain/place';
 import type { SearchRecord } from '@/domain/search';
 
 import type { Database, Sql } from './database';
+import { readHider } from './hidden';
 
 type Texts = Record<string, string | null>;
 
@@ -11,12 +14,39 @@ const inPlay = (table: string) => `
   JOIN playthroughs ON playthroughs.id = ${table}.playthrough_id AND playthroughs.is_current = 1
   WHERE ${table}.deleted_at IS NULL`;
 
+/** The part each column belongs to, for leaving out what the player hid. */
+const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
+  entry: { title: 'text', original_text: 'text', details: 'details', place_id: 'place' },
+  person: {
+    title: 'name',
+    official_name: 'name',
+    aliases: 'name',
+    description: 'description',
+    affiliation: 'affiliation',
+    status: 'status',
+    first_met: 'met',
+    last_seen: 'met',
+    notes: 'notes',
+    place_id: 'place',
+  },
+  session: {
+    place: 'place',
+    next_step: 'nextStep',
+    doing: 'doing',
+    accomplished: 'accomplished',
+    notes: 'notes',
+  },
+  link: { url: 'url', title: 'label' },
+};
+
 async function readRecords(sql: Sql): Promise<SearchRecord[]> {
-  const places = await sql.all<Place>(
+  const hider = await readHider(sql);
+  const found = await sql.all<Omit<Place, 'hidden'>>(
     `SELECT places.id, places.game_id AS gameId, places.name, places.parent_id AS parentId, places.notes,
        places.created_at AS createdAt, places.updated_at AS updatedAt
      FROM places ${inPlay('places')}`,
   );
+  const places = found.map((place) => hider('place', { ...place, hidden: [] }));
   const records: SearchRecord[] = places.map((place) => ({
     kind: 'place',
     id: place.id,
@@ -28,17 +58,29 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
 
   const add = async (kind: SearchRecord['kind'], query: string) => {
     for (const row of await sql.all<Texts>(query)) {
-      const { id, game_id: gameId, title, at, place_id: placeId, ...texts } = row;
+      const id = row.id!;
+      if (row.list && hider.hides('entry', row.list, 'steps')) continue;
+      for (const [column, part] of Object.entries(partOf[kind] ?? {})) {
+        if (hider.hides(kind as HideableKind, id, part)) row[column] = null;
+      }
+      const { id: _, game_id: gameId, title, at, place_id: placeId, what, label, list: __, ...texts } = row;
+      const words = Object.values(texts);
       records.push({
         kind,
-        id: id!,
+        id,
         gameId,
-        title: title!,
+        title:
+          title ??
+          (kind === 'session' ? words.find(Boolean) : null) ??
+          (kind === 'link' && row.url && !hider.hides('link', id, 'label') ? siteOf(row.url) : null) ??
+          nameWhenHidden((what ?? kind) as Parameters<typeof nameWhenHidden>[0], label ?? null),
         at: at!,
-        texts: [...Object.values(texts), placePath(placeId ?? null, places)],
+        texts: [...words, placePath(placeId ?? null, places)],
       });
     }
   };
+  const label = (kind: string, table: string) =>
+    `(SELECT label FROM hidden_parts WHERE record = '${kind}' AND record_id = ${table}.id) AS label`;
 
   await add(
     'game',
@@ -52,7 +94,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   await add(
     'entry',
     `SELECT entries.id, entries.game_id, entries.text AS title, entries.updated_at AS at, entries.place_id,
-       entries.original_text, entries.details
+       entries.original_text, entries.details, entries.kind AS what, entries.parent_id AS list, ${label('entry', 'entries')}
      FROM entries ${inPlay('entries')} AND NOT EXISTS (
        SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
      )`,
@@ -61,20 +103,18 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     'person',
     `SELECT people.id, people.game_id, people.name AS title, people.updated_at AS at, people.place_id,
        people.official_name, people.aliases, people.description, people.affiliation, people.status,
-       people.first_met, people.last_seen, people.notes
+       people.first_met, people.last_seen, people.notes, people.kind AS what, ${label('person', 'people')}
      FROM people ${inPlay('people')}`,
   );
   await add(
     'session',
-    `SELECT sessions.id, sessions.game_id,
-       coalesce(sessions.place, sessions.next_step, sessions.doing, sessions.accomplished, sessions.notes) AS title,
-       sessions.played_at AS at, sessions.place, sessions.next_step, sessions.doing, sessions.accomplished,
+    `SELECT sessions.id, sessions.game_id, NULL AS title, ${label('session', 'sessions')}, sessions.played_at AS at, sessions.place, sessions.next_step, sessions.doing, sessions.accomplished,
        sessions.notes
      FROM sessions ${inPlay('sessions')}`,
   );
   await add(
     'link',
-    `SELECT links.id, links.game_id, coalesce(links.label, links.url) AS title, links.updated_at AS at, links.url
+    `SELECT links.id, links.game_id, links.label AS title, ${label('link', 'links')}, links.updated_at AS at, links.url
      FROM links JOIN games ON games.id = links.game_id AND games.deleted_at IS NULL
      WHERE links.deleted_at IS NULL`,
   );

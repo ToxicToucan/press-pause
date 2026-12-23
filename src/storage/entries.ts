@@ -15,6 +15,7 @@ import { placePath } from '@/domain/place';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { readHider, saveHidden } from './hidden';
 import { checkPeople } from './people';
 import { readPlaces, resolvePlace } from './places';
 
@@ -84,6 +85,7 @@ const toEntry = (row: EntryRow): Entry => ({
   finishedItself: row.finished_itself === 1,
   reminders: [],
   steps: [],
+  hidden: [],
   parentId: row.parent_id,
   optional: row.optional === 1,
   sourceId: row.source_id,
@@ -108,9 +110,33 @@ const selectEntries = `
     SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
   )`;
 
+/** For screens. A step goes along when its checklist hides the steps. */
+async function withoutHidden(sql: Sql, entries: Entry[], gameId?: string): Promise<Entry[]> {
+  const hider = await readHider(sql, gameId);
+  const locked = (id: string) => hider.hides('entry', id, 'steps');
+  return entries
+    .filter(({ parentId }) => !parentId || !locked(parentId))
+    .map((entry) => {
+      const shown = hider('entry', entry);
+      // A step can be hidden by itself. Its checklist then counts as having hidden steps.
+      const lockedStep = ({ id }: { id: string }) => hider.hides('entry', id, 'text');
+      if (!shown.steps.some(lockedStep)) return shown;
+      return {
+        ...shown,
+        hidden: [...shown.hidden, 'steps'],
+        steps: shown.steps.map((step) =>
+          lockedStep(step)
+            ? { ...step, text: hider('entry', { ...entry, ...step, kind: 'todo' }).text }
+            : step,
+        ),
+      };
+    });
+}
+
 /** Adds the names of places and the people, leaving out any that were deleted. */
 async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<Entry[]> {
-  const places = await readPlaces(sql, gameId);
+  const hider = await readHider(sql, gameId);
+  const places = (await readPlaces(sql, gameId)).map((place) => hider('place', place));
   const links = await sql.all<{ entry_id: string; person_id: string }>(
     `SELECT entry_people.* FROM entry_people
      JOIN people ON people.id = entry_people.person_id AND people.deleted_at IS NULL
@@ -159,6 +185,12 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     const entry = await read(sql, id);
     if (!entry) throw new Error('This entry is no longer in the journal.');
     return entry;
+  };
+
+  /** What a save gives back to the screen that asked for it. */
+  const mustShow = async (sql: Sql, id: string): Promise<Entry> => {
+    const entry = await mustRead(sql, id);
+    return (await readHider(sql, entry.gameId))('entry', entry);
   };
 
   async function savePeople(sql: Sql, gameId: string, id: string, personIds: string[]) {
@@ -320,6 +352,12 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         const owner = { gameId, playthroughId };
         todoId = await insertTodo(sql, owner, { text: reminder.text, placeId, pinned: true, sourceId: id });
         await savePeople(sql, gameId, todoId, personIds);
+        // Reaching the count says that something is next, not what.
+        const { hidden } = await mustShow(sql, id);
+        if (hidden.includes('steps')) {
+          const parts = ['text', ...hidden.filter((part) => part === 'place' || part === 'people')];
+          await saveHidden(sql, { gameId, kind: 'entry', id: todoId, at }, { parts, label: null });
+        }
       }
       await sql.run(
         'UPDATE reminders SET reached_at = ?, todo_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
@@ -428,10 +466,17 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           `${selectEntries} AND entries.game_id = ? ORDER BY entries.created_at DESC, entries.id`,
           gameId,
         );
-        return withLinks(sql, gameId, rows);
+        return withoutHidden(sql, await withLinks(sql, gameId, rows), gameId);
       }),
 
-    find: (id: string): Promise<Entry | null> => db.read((sql) => read(sql, id)),
+    find: (id: string): Promise<Entry | null> =>
+      db.read(async (sql) => {
+        const entry = await read(sql, id);
+        return entry && ((await withoutHidden(sql, [entry], entry.gameId))[0] ?? null);
+      }),
+
+    /** With its hidden parts, once the player asks to see them. */
+    reveal: (id: string): Promise<Entry | null> => db.read((sql) => read(sql, id)),
 
     /** For adding one as part of a larger save. */
     addIn: insert,
@@ -477,7 +522,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           await reach(sql, id, entry.counter.count);
           await followSteps(sql, id);
         }
-        return mustRead(sql, id);
+        return mustShow(sql, id);
       });
     },
 
@@ -492,26 +537,32 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           reminders,
         });
         await followSteps(sql, parentId);
-        return mustRead(sql, id);
+        return mustShow(sql, id);
       }),
 
     /** Adds to the count, never below 0. Fast taps all count, because each one reads the latest. */
-    addToCount: (id: string, amount: number): Promise<{ before: Progress; after: Entry }> =>
+    addToCount: (id: string, amount: number): Promise<{ before: Entry; after: Entry }> =>
       db.transaction(async (sql) => {
         const before = await mustRead(sql, id);
+        const shown = await mustShow(sql, id);
         const { count } = before.counter;
         if (count === null) throw new ValidationError('This isn’t a counter.');
         const counter = { ...before.counter, count: Math.max(0, count + amount) };
         await saveProgress(sql, id, progressAfter(before, counter));
         await reach(sql, id, count);
         await followSteps(sql, before.parentId);
-        return { before, after: await mustRead(sql, id) };
+        return { before: shown, after: await mustShow(sql, id) };
       }),
 
     /** Puts count, target, completion and reminders back together, for undo. */
-    putBack: (id: string, before: Progress): Promise<void> =>
+    putBack: (id: string, before: Progress & { hidden?: string[] }): Promise<void> =>
       db.transaction(async (sql) => {
-        await saveProgress(sql, id, before);
+        const { target, unit } = (await mustRead(sql, id)).counter;
+        // A screen that wasn't told the total can't put it back, and didn't change it.
+        const counter = before.hidden?.includes('target')
+          ? { ...before.counter, target, unit }
+          : before.counter;
+        await saveProgress(sql, id, { ...before, counter });
         const at = now().toISOString();
         for (const { id: reminderId } of before.reminders.filter(({ reachedAt }) => !reachedAt)) {
           await sql.run(
@@ -553,7 +604,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           );
         }
         const order = rows.map(({ id }) => id);
-        return entries.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        return (await withoutHidden(sql, entries)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       }),
 
     remove: (id: string) => setDeleted(id, true),

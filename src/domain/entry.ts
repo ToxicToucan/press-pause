@@ -62,6 +62,8 @@ export type Progress = {
 export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
   Progress & {
     steps: Step[];
+    /** Parts the player hid, which the rest leaves out. */
+    hidden: string[];
     /** The checklist this is a step of. */
     parentId: string | null;
     optional: boolean;

@@ -113,7 +113,7 @@ it('deletes a game with its notes, and restores both after a restart', async () 
   await first.close();
 
   const second = await open('b');
-  expect(await second.games.listDeleted()).toMatchObject([{ id: game.id, title: 'Tidewatch' }]);
+  expect(await second.trash.list()).toMatchObject([{ id: game.id, title: 'Tidewatch' }]);
   await second.games.restore(game.id);
   expect(filterGames(await second.games.list(), 'playing')).toHaveLength(1);
   expect(texts(await second.entries.list(game.id))).toContain('Ask the ferryman');

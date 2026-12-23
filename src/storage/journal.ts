@@ -4,6 +4,7 @@ import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
 import { migrate } from './migrations';
@@ -14,6 +15,7 @@ import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
+import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
   games: GameRepository;
@@ -26,6 +28,8 @@ export type Journal = {
   collections: CollectionRepository;
   inbox: InboxRepository;
   photos: PhotoRepository;
+  hidden: HiddenRepository;
+  trash: TrashRepository;
   search: SearchRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
@@ -43,6 +47,8 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = FULL;
       PRAGMA foreign_keys = ON;
+      -- What is deleted for good gets written over, not only unlinked.
+      PRAGMA secure_delete = ON;
     `);
     await migrate(db);
     await cleanUpPhotos(db);
@@ -62,6 +68,8 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
     collections: createCollectionRepository(db, tools),
     inbox: createInboxRepository(db, tools, entries),
     photos: createPhotoRepository(db, tools),
+    hidden: createHiddenRepository(db, tools),
+    trash: createTrashRepository(db, tools),
     search: createSearchRepository(db),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),

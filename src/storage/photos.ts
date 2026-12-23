@@ -4,8 +4,14 @@ import type { Photo } from '@/domain/picture';
 
 import type { Database } from './database';
 import type { RecordTools } from './games';
+import { readHider } from './hidden';
 
 const longestDescription = 1_000;
+
+const selectPhotos = `
+  SELECT id, game_id AS gameId, person_id AS personId, place_id AS placeId, entry_id AS entryId,
+    picture_id AS pictureId, description, created_at AS createdAt
+  FROM photos WHERE deleted_at IS NULL`;
 
 export function createPhotoRepository(db: Database, { now, newId }: RecordTools) {
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
@@ -22,14 +28,21 @@ export function createPhotoRepository(db: Database, { now, newId }: RecordTools)
   return {
     /** Every photo of a game, newest first. The pictures themselves are read one at a time. */
     list: (gameId: string): Promise<GamePhoto[]> =>
-      db.read((sql) =>
-        sql.all<GamePhoto>(
-          `SELECT id, game_id AS gameId, person_id AS personId, place_id AS placeId, entry_id AS entryId,
-             picture_id AS pictureId, description, created_at AS createdAt
-           FROM photos WHERE game_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, id`,
+      db.read(async (sql) => {
+        const hider = await readHider(sql, gameId);
+        const photos = await sql.all<Omit<GamePhoto, 'hidden'>>(
+          `${selectPhotos} AND game_id = ? ORDER BY created_at DESC, id`,
           gameId,
-        ),
-      ),
+        );
+        return photos.map((photo) => hider('photo', { ...photo, hidden: [] }));
+      }),
+
+    /** With the picture, once the player asks to see it. */
+    reveal: (id: string): Promise<GamePhoto | null> =>
+      db.read(async (sql) => {
+        const photo = await sql.first<Omit<GamePhoto, 'hidden'>>(`${selectPhotos} AND id = ?`, id);
+        return photo && { ...photo, hidden: [] };
+      }),
 
     add: (gameId: string, owner: PhotoOwner, photo: Photo): Promise<string> =>
       db.transaction(async (sql) => {

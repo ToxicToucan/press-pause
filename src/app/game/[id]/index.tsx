@@ -40,8 +40,10 @@ import {
   usePlaces,
   useSections,
 } from '@/state/journal-provider';
+import { shareFile } from '@/state/backup-files';
 import { wholeGame } from '@/domain/photo';
 import { sections, toSections, type SectionId } from '@/domain/sections';
+import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
@@ -49,6 +51,13 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/libr
 
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** The title without anything a file name can't have. */
+const fileName = (title: string) =>
+  title
+    .replace(/[\\/:*?"<>|\s]+/g, ' ')
+    .trim()
+    .slice(0, 60) || 'Game';
 
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -322,6 +331,14 @@ export default function GameScreen() {
               )}
               <Button label="Add another copy" kind="quiet" onPress={() => openCopy()} />
               <Button label="Change picture" kind="quiet" onPress={changePicture} />
+              <Button
+                label="Share as text"
+                kind="quiet"
+                accessibilityHint="Makes a file without anything you hid."
+                onPress={() =>
+                  attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
+                }
+              />
               <Button
                 label="Edit"
                 kind="quiet"

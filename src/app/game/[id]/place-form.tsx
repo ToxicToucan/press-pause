@@ -5,12 +5,13 @@ import { Button } from '@/components/button';
 import { Choices } from '@/components/choices';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { HiddenGate } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { backTo, openPlaces } from '@/components/world-links';
 import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, usePlaces } from '@/state/journal-provider';
+import { useGame, useJournal, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function PlaceFormScreen() {
   const params = useLocalSearchParams<{ id: string; place?: string; parent?: string }>();
@@ -18,11 +19,17 @@ export default function PlaceFormScreen() {
   const { places: journal } = useJournal();
   const game = useGame(id);
   const places = usePlaces(id);
+  const saved = places?.find((item) => item.id === placeId);
+  const revealed = useRevealed('place', saved);
+  const { record: place } = revealed;
   const draft = useDraft<PlaceDetails>(['place', id, placeId, parent].filter(Boolean).join('/'));
   const close = () => backTo(() => openPlaces(id));
   if (!game || !places || draft.saved === undefined) return <Screen />;
 
-  const place = places.find((item) => item.id === placeId);
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return <HiddenGate title={game.title} kind="place" record={saved} revealed={revealed} onCancel={close} />;
+  }
+  if (saved && !place) return <Screen />;
   const start: PlaceDetails = place
     ? { name: place.name, parentId: place.parentId, notes: place.notes }
     : { name: '', parentId: parent ?? null, notes: null };

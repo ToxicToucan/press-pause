@@ -68,11 +68,19 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
             <Pressable
               key={photo.id}
               accessibilityRole="imagebutton"
-              accessibilityLabel={photo.description ?? `Photo ${index + 1}`}
+              accessibilityLabel={
+                photo.description ?? `${photo.pictureId ? 'Photo' : 'Hidden photo'} ${index + 1}`
+              }
               accessibilityHint="Opens it"
               onPress={() => open(photo)}
               style={({ pressed }) => pressed && styles.pressed}>
-              <Thumbnail code={photoCode(photo.pictureId)} size={84} />
+              {photo.pictureId ? (
+                <Thumbnail code={photoCode(photo.pictureId)} size={84} />
+              ) : (
+                <View style={[styles.square, styles.locked]}>
+                  <AppText variant="small">Hidden</AppText>
+                </View>
+              )}
             </Pressable>
           ))}
         </View>
@@ -107,6 +115,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     square: { borderWidth, borderColor: colors.line, backgroundColor: colors.box, overflow: 'hidden' },
+    locked: { width: 84, height: 84, alignItems: 'center', justifyContent: 'center' },
     gone: { padding: space.xs },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     way: { flexGrow: 1 },

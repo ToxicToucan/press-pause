@@ -16,6 +16,8 @@ export type SessionDetails = {
 export type Session = SessionDetails & {
   id: string;
   gameId: string;
+  /** Parts the player hid, which the rest leaves out. */
+  hidden: string[];
   createdAt: string;
   updatedAt: string;
 };

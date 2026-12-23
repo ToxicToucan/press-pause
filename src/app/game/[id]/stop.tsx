@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { SessionForm, toDraft, type SessionDraft } from '@/components/session-form';
 import { useUndo } from '@/components/undo';
 import { describeDay } from '@/domain/dates';
 import { toTimeFields } from '@/domain/session';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useSession, useSittingMinutes } from '@/state/journal-provider';
+import { useGame, useJournal, useRevealed, useSession, useSittingMinutes } from '@/state/journal-provider';
 
 const isToday = (instant: string) => describeDay(instant) === 'Today';
 
@@ -14,7 +15,9 @@ export default function StopScreen() {
   const { id, session: sessionId } = useLocalSearchParams<{ id: string; session?: string }>();
   const { sessions } = useJournal();
   const game = useGame(id);
-  const session = useSession(sessionId ?? '');
+  const saved = useSession(sessionId ?? '');
+  const revealed = useRevealed('session', saved);
+  const { record: session } = revealed;
   const sitting = useSittingMinutes(id);
   const draft = useDraft<SessionDraft>(['stop', id, sessionId].filter(Boolean).join('/'));
   const offerUndo = useUndo();
@@ -22,6 +25,12 @@ export default function StopScreen() {
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
   if (!game || session === undefined || draft.saved === undefined || sitting === undefined) return <Screen />;
+
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return (
+      <HiddenGate title={game.title} kind="session" record={saved} revealed={revealed} onCancel={close} />
+    );
+  }
 
   // The timer keeps going while this page is open or half written.
   const timed = { ...toTimeFields(sitting), fromTimer: sitting !== null };
@@ -40,7 +49,7 @@ export default function StopScreen() {
     <SessionForm
       gameId={id}
       gameTitle={game.title}
-      isNew={!session}
+      session={session}
       draft={kept ?? (session ? toDraft(session) : empty())}
       onDraft={draft.keep}
       onCancel={() => {

@@ -57,7 +57,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 4. Tap its box to resolve it, then Undo.
 5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
 6. Write a long note. The keyboard never covers the line you are typing.
-7. Delete a game, then Undo. Delete it again and bring it back from More, Deleted games.
+7. Delete a game, then Undo. Delete it again and bring it back from More, Deleted.
 8. Swipe the app away and open it. Everything is as you left it.
 9. Fold or unfold the phone while typing a note. The text stays.
 
@@ -118,3 +118,12 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 11. Add a game, type its title and tap "Look it up". Pick one. The cover shows in the list and on the game, and its wiki is under Wiki and guides.
 12. In the phone's settings, make the text very large. Titles stay whole words on Home, Library and Characters.
 13. Save a backup, then restore it. Everything above is still there.
+
+### M1-23
+
+1. Open a character, tap "Hide spoilers", type another name for them and tap Hide. The real name is gone from Characters, from to-dos about them and from Search.
+2. Open them and tap "Show once". Go back and open them again: hidden again. Try "Keep showing" too.
+3. Hide a to-do that counts. The + button still works, and the total is back when you show it.
+4. Hide a photo. The list shows a plain square until you open it.
+5. Delete a note, a photo and a character. In More, open Deleted, restore one, and delete another forever.
+6. At the bottom of a game's page, tap "Share as text" and open the file. Nothing hidden is in it.

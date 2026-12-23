@@ -25,6 +25,7 @@ import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Choices } from './choices';
 import { Field } from './field';
+import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { LinksAbout } from './links';
 import { Panel } from './panel';
@@ -293,6 +294,7 @@ export function EntryForm(props: Props) {
         />
       )}
       {onMakeTodo && <Button label="Make a to-do from this" kind="quiet" onPress={onMakeTodo} />}
+      {entry && <HideButton kind="entry" record={entry} />}
       {onDelete && <Button label="Delete" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />}
     </FormScreen>
   );

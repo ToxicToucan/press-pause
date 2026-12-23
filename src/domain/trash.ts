@@ -1,0 +1,23 @@
+export const trashKinds = {
+  game: 'Game',
+  entry: 'Entry',
+  person: 'Character',
+  place: 'Place',
+  session: 'Stopping point',
+  photo: 'Photo',
+  link: 'Link',
+  collection: 'Collection',
+  copy: 'Copy of a game',
+  thought: 'Inbox note',
+} as const;
+export type TrashKind = keyof typeof trashKinds;
+
+/** Something deleted that can still come back. Hidden parts stay hidden here too. */
+export type TrashItem = {
+  kind: TrashKind;
+  id: string;
+  title: string;
+  /** Null for what belongs to no single game. */
+  gameTitle: string | null;
+  deletedAt: string;
+};

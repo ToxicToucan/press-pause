@@ -46,7 +46,12 @@ it('keeps the picture of a deleted photo while a portrait is cut from it', async
   const [{ portrait: kept }] = await journal.people.list(gameId);
   expect(kept).toBe(portrait);
   expect(await journal.games.findPhoto(photoIdOf(kept)!)).toEqual(picture);
+  // It stays until the player deletes it for good, so it can still come back.
+  expect(await journal.games.findPhoto(pictureOf(loose))).toEqual(picture);
+  await journal.trash.erase('photo', loose);
+  await journal.trash.erase('photo', used);
   expect(await journal.games.findPhoto(pictureOf(loose))).toBeNull();
+  expect(await journal.games.findPhoto(pictureOf(used))).toEqual(picture);
   expect(await journal.photos.list(gameId)).toEqual([]);
 
   // Editing someone leaves the portrait alone.

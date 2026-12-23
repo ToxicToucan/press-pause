@@ -10,9 +10,10 @@ import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { describeDay } from '@/domain/dates';
 import { NewerJournalError, ValidationError } from '@/domain/errors';
-import { pickBackupFile, saveBackupFile } from '@/state/backup-files';
-import { useGames, useJournal } from '@/state/journal-provider';
+import { pickBackupFile, shareFile } from '@/state/backup-files';
+import { useGames, useHiddenCount, useJournal } from '@/state/journal-provider';
 import { parseBackup, summarize, type BackupSummary } from '@/storage/backup';
+import { readableCopy } from '@/storage/readable';
 
 type Message = { text: string; problem?: boolean };
 
@@ -24,7 +25,9 @@ const today = () => {
 };
 
 export default function BackupScreen() {
-  const { backup } = useJournal();
+  const journal = useJournal();
+  const { backup } = journal;
+  const hidden = useHiddenCount();
   const games = useGames();
   const offerUndo = useUndo();
   const [message, setMessage] = useState<Message | null>(null);
@@ -50,9 +53,15 @@ export default function BackupScreen() {
 
   const save = () =>
     run(async () => {
-      await saveBackupFile(`journal-backup-${today()}.json`, await backup.create());
+      await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
       return null;
     }, "The backup file wasn't made. Your journal is fine. Try again.");
+
+  const shareReadable = () =>
+    run(async () => {
+      await shareFile(`journal-${today()}`, 'md', await readableCopy(journal));
+      return null;
+    }, "The file wasn't made. Your journal is fine. Try again.");
 
   const choose = () =>
     run(async () => {
@@ -87,8 +96,17 @@ export default function BackupScreen() {
         </AppText>
         <Button label="Save backup file" disabled={working} onPress={save} />
         <AppText variant="small">
-          Anyone who has the file can read it. It isn&apos;t sent anywhere unless you choose where.
+          {`This one is for you. It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too, and anyone who has the file can read it. It isn't sent anywhere unless you choose where.`}
         </AppText>
+      </Panel>
+
+      <Panel label="Share as text">
+        <AppText>
+          A file anyone can read, with your notes, characters, places and links. It leaves out photos and
+          whatever you hid or deleted. It can&apos;t be restored from.
+        </AppText>
+        <Button label="Make a readable copy" kind="quiet" disabled={working} onPress={shareReadable} />
+        <AppText variant="small">For a single game, use Share as text at the bottom of its page.</AppText>
       </Panel>
 
       <Panel label="Restore">

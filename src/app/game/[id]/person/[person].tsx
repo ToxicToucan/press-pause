@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
+import { HiddenNotice, HideButton } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { Panel } from '@/components/panel';
@@ -18,7 +19,7 @@ import { useUndo } from '@/components/undo';
 import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
 import { namesOf, personKinds, type Person } from '@/domain/person';
 import { placePath } from '@/domain/place';
-import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 export default function PersonScreen() {
@@ -28,13 +29,16 @@ export default function PersonScreen() {
   const people = usePeople(id);
   const places = usePlaces(id);
   const entries = useEntries(id);
+  const saved = people?.find((item) => item.id === personId);
+  const revealed = useRevealed('person', saved);
+  const { record: person } = revealed;
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   if (!game || !people || !places || !entries) return <Screen />;
 
   const back = <BackLink onPress={() => backTo(() => openPeople(id))} />;
-  const person = people.find((item) => item.id === personId);
-  if (!person) {
+  if (saved && person === undefined) return <Screen />;
+  if (!saved || !person) {
     return (
       <Screen>
         {back}
@@ -58,7 +62,7 @@ export default function PersonScreen() {
     setFailed(false);
     try {
       await journal.people.remove(personId);
-      offerUndo(`Deleted ${person?.name}`, () => journal.people.restore(personId));
+      offerUndo(`Deleted ${saved?.name}`, () => journal.people.restore(personId));
       backTo(() => openPeople(id));
     } catch {
       setFailed(true);
@@ -88,6 +92,8 @@ export default function PersonScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Move and zoom the portrait"
+            // That page only knows what isn't hidden.
+            disabled={saved.hidden.includes('portrait')}
             onPress={() =>
               router.push({ pathname: '/game/[id]/crop', params: { id, use: 'portrait', person: personId } })
             }>
@@ -118,6 +124,7 @@ export default function PersonScreen() {
         }
         second={
           <>
+            <HiddenNotice kind="person" record={saved} revealed={revealed} />
             {hasDetails && (
               <Panel label="About">
                 {person.description && <AppText>{person.description}</AppText>}
@@ -150,9 +157,14 @@ export default function PersonScreen() {
             <LinksAbout
               game={game}
               owner={{ personId: person.id, placeId: null, entryId: null }}
-              name={person.officialName ?? person.name}
+              name={
+                saved.hidden.includes('name') && !revealed.isOpen
+                  ? undefined
+                  : (person.officialName ?? person.name)
+              }
             />
             <Button label="Edit" kind="quiet" onPress={() => writePerson(id, person.id)} />
+            <HideButton kind="person" record={saved} />
             <Button
               label={person.kind === 'group' ? 'Delete group' : 'Delete character'}
               kind="quiet"

@@ -41,6 +41,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'place') openPlace(gameId, id);
   else if (kind === 'session') writeStop(gameId, id);
   else if (texts[0]) void openBrowserAsync(texts[0]).catch(() => undefined);
+  else router.push({ pathname: '/game/[id]/link', params: { id: gameId, link: id } });
 }
 
 /** Looks through the whole journal, or one game's part of it. */

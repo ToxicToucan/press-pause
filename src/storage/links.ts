@@ -2,6 +2,7 @@ import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/link';
 
 import type { Database, Sql } from './database';
 import type { RecordTools } from './games';
+import { readHider } from './hidden';
 
 type LinkRow = {
   id: string;
@@ -20,6 +21,7 @@ type LinkRow = {
 const toLink = (row: LinkRow): Link => ({
   id: row.id,
   gameId: row.game_id,
+  hidden: [],
   personId: row.person_id,
   placeId: row.place_id,
   entryId: row.entry_id,
@@ -55,7 +57,15 @@ export function createLinkRepository(db: Database, { now, newId }: RecordTools) 
            ORDER BY is_main DESC, created_at, id`,
           gameId,
         );
-        return rows.map(toLink);
+        const hider = await readHider(sql, gameId);
+        return rows.map((row) => hider('link', toLink(row)));
+      }),
+
+    /** With its address, once the player asks to see it. */
+    reveal: (id: string): Promise<Link | null> =>
+      db.read(async (sql) => {
+        const row = await sql.first<LinkRow>('SELECT * FROM links WHERE id = ? AND deleted_at IS NULL', id);
+        return row && toLink(row);
       }),
 
     add: (gameId: string, details: LinkDetails, owner: LinkOwner, isMain: boolean): Promise<string> =>

@@ -15,6 +15,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
+import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { Panel } from './panel';
 import { PlaceField } from './place-field';
@@ -41,7 +42,8 @@ type Props = {
   gameId: string;
   gameTitle: string;
   draft: SessionDraft;
-  isNew: boolean;
+  /** Left out when writing a new one. */
+  session?: Session | null;
   onDraft: (draft: SessionDraft) => void;
   onCancel: () => void;
   onSave: (id: string, details: SessionDetails) => Promise<void>;
@@ -59,7 +61,7 @@ function dayBefore(count: number): Date {
 export function SessionForm({
   gameId,
   gameTitle,
-  isNew,
+  session,
   onDraft,
   onCancel,
   onSave,
@@ -67,7 +69,7 @@ export function SessionForm({
   ...props
 }: Props) {
   const [draft, setDraft] = useState(props.draft);
-  const [showMore, setShowMore] = useState(!isNew || Boolean(props.draft.fromTimer));
+  const [showMore, setShowMore] = useState(Boolean(session) || Boolean(props.draft.fromTimer));
   const { saving, problem, run, clearProblem } = useSave();
 
   function change(part: Partial<SessionDraft>) {
@@ -162,6 +164,7 @@ export function SessionForm({
       ) : (
         <Button label="Add more" kind="quiet" onPress={() => setShowMore(true)} />
       )}
+      {session && <HideButton kind="session" record={session} />}
       {onDelete && <Button label="Delete" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />}
     </FormScreen>
   );

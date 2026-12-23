@@ -70,4 +70,4 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 
 ## Next step
 
-Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then spoiler boundaries (M1-23) and the full backup check (M1-24).
+Try the newest build on the iPhone with the checks in [TESTING.md](TESTING.md). Then the full backup check (M1-24).

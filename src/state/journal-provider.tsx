@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { toLibrarySort } from '@/domain/library';
 import { toSections } from '@/domain/sections';
 import { openExpoDriver } from '@/storage/expo-driver';
@@ -106,9 +107,57 @@ const listGames = (journal: Journal) => journal.games.list();
 
 export const useGames = () => useJournalQuery(listGames);
 
-const listDeletedGames = (journal: Journal) => journal.games.listDeleted();
+const listTrash = (journal: Journal) => journal.trash.list();
 
-export const useDeletedGames = () => useJournalQuery(listDeletedGames);
+/** Everything deleted that can still come back. */
+export const useTrash = () => useJournalQuery(listTrash);
+
+const countHidden = (journal: Journal) => journal.hidden.count();
+
+export const useHiddenCount = () => useJournalQuery(countHidden);
+
+/** What is hidden about one thing. Null when nothing ever was. */
+export const useHidden = (kind: HideableKind, id: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.hidden.find(kind, id), [kind, id]));
+
+const reveal: {
+  [K in HideableKind]: (journal: Journal, record: HideableRecords[K]) => Promise<HideableRecords[K] | null>;
+} = {
+  entry: ({ entries }, { id }) => entries.reveal(id),
+  person: ({ people }, { gameId, id }) => people.reveal(gameId, id),
+  place: ({ places }, { gameId, id }) => places.reveal(gameId, id),
+  session: ({ sessions }, { id }) => sessions.reveal(id),
+  photo: ({ photos }, { id }) => photos.reveal(id),
+  link: ({ links }, { id }) => links.reveal(id),
+};
+
+/**
+ * A record that can show its hidden parts while this page is open. Nothing hidden
+ * is read before the player asks. Leaving the page hides it again.
+ */
+export function useRevealed<K extends HideableKind>(kind: K, record: HideableRecords[K] | null | undefined) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [id, gameId] = [record?.id, record?.gameId];
+  // Hiding something else about it closes it again.
+  const key = `${id}/${record?.hidden.join()}`;
+  const isOpen = id !== undefined && open === key;
+  const whole = useJournalQuery(
+    useCallback(
+      async (journal: Journal) =>
+        isOpen ? reveal[kind](journal, { id, gameId } as HideableRecords[K]) : null,
+      [isOpen, kind, id, gameId],
+    ),
+  );
+  return {
+    /** `undefined` for the moment it takes to read the rest. */
+    record: isOpen && record && record.hidden.length > 0 ? whole : record,
+    isOpen,
+    show: () => setOpen(key),
+    hideAgain: () => setOpen(null),
+  };
+}
+
+export type Revealed<K extends HideableKind> = ReturnType<typeof useRevealed<K>>;
 
 export const useEntries = (gameId: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.list(gameId), [gameId]));

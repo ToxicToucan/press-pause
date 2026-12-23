@@ -4,6 +4,8 @@ export type PhotoOwner = { personId: string | null; placeId: string | null; entr
 export type GamePhoto = PhotoOwner & {
   id: string;
   gameId: string;
+  /** Parts the player hid, which the rest leaves out. */
+  hidden: string[];
   pictureId: string;
   /** What it shows, in the player's words. Read out in place of the picture. */
   description: string | null;

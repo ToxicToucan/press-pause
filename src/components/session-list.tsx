@@ -54,14 +54,15 @@ function SessionRow({ session, first }: { session: Session; first: boolean }) {
     session.accomplished,
     session.notes,
   ].filter((text): text is string => Boolean(text));
+  const title = main ?? 'Hidden stopping point';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${about}. ${[main, ...rest].join('. ')}`}
+      accessibilityLabel={`${about}. ${[title, ...rest].join('. ')}`}
       accessibilityHint="Opens it to edit"
       onPress={() => writeStop(session.gameId, session.id)}
       style={({ pressed }) => [styles.row, first && styles.first, pressed && styles.pressed]}>
-      <AppText numberOfLines={2}>{main}</AppText>
+      <AppText numberOfLines={2}>{title}</AppText>
       {rest.length > 0 && (
         <AppText variant="small" numberOfLines={3}>
           {rest.join('\n')}

@@ -54,7 +54,7 @@ async function filled() {
 
 const everything = async (journal: Awaited<ReturnType<typeof openJournal>>, gameId: string) => ({
   games: await journal.games.list(),
-  deleted: await journal.games.listDeleted(),
+  deleted: await journal.trash.list(),
   entries: await journal.entries.list(gameId),
   sample: await Promise.all(
     [journal.entries, journal.places, journal.people, journal.sessions].map(async (table) =>

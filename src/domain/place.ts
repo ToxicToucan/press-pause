@@ -4,6 +4,8 @@ import { ValidationError } from './errors';
 export type Place = {
   id: string;
   gameId: string;
+  /** Parts the player hid, which the rest leaves out. */
+  hidden: string[];
   name: string;
   parentId: string | null;
   notes: string | null;

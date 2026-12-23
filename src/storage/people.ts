@@ -3,6 +3,7 @@ import { parsePersonDetails, type Person, type PersonDetails } from '@/domain/pe
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { readHider } from './hidden';
 import { resolvePlace } from './places';
 
 type PersonRow = {
@@ -55,6 +56,7 @@ async function readPeople(sql: Sql, gameId: string): Promise<Person[]> {
     return {
       id: row.id,
       gameId: row.game_id,
+      hidden: [],
       portrait: row.portrait,
       kind: row.kind === 'group' ? 'group' : 'person',
       name: row.name,
@@ -144,7 +146,17 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
     });
 
   return {
-    list: (gameId: string): Promise<Person[]> => db.read((sql) => readPeople(sql, gameId)),
+    list: (gameId: string): Promise<Person[]> =>
+      db.read(async (sql) => {
+        const hider = await readHider(sql, gameId);
+        return (await readPeople(sql, gameId))
+          .map((person) => hider('person', person))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }),
+
+    /** With their hidden parts, once the player asks to see them. */
+    reveal: (gameId: string, id: string): Promise<Person | null> =>
+      db.read(async (sql) => (await readPeople(sql, gameId)).find((person) => person.id === id) ?? null),
 
     add: (gameId: string, input: PersonInput): Promise<string> =>
       db.transaction(async (sql) => {
@@ -195,16 +207,21 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
         await saveGroups(sql, gameId, id, details.groupIds);
       }),
 
-    /** A picture code, or null for none. */
-    setPortrait: (id: string, code: string | null): Promise<void> =>
-      db.transaction((sql) =>
-        sql.run(
+    /** A picture code, or null for none. Returns the one before, for undo. */
+    setPortrait: (id: string, code: string | null): Promise<string | null> =>
+      db.transaction(async (sql) => {
+        const before = await sql.first<{ portrait: string | null }>(
+          'SELECT portrait FROM people WHERE id = ?',
+          id,
+        );
+        await sql.run(
           'UPDATE people SET portrait = ?, updated_at = ?, version = version + 1 WHERE id = ?',
           code,
           now().toISOString(),
           id,
-        ),
-      ),
+        );
+        return before?.portrait ?? null;
+      }),
 
     /** Their goals and notes stay in the journal. */
     remove: (id: string) => setDeleted(id, true),

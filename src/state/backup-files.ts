@@ -2,13 +2,18 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+const kinds = {
+  json: { mimeType: 'application/json', UTI: 'public.json' },
+  md: { mimeType: 'text/markdown', UTI: 'net.daringfireball.markdown' },
+};
+
 /** Opens the share sheet. The player picks where the file goes, and nothing is sent before that. */
-export async function saveBackupFile(name: string, text: string): Promise<void> {
-  const file = new File(Paths.cache, name);
+export async function shareFile(name: string, kind: keyof typeof kinds, text: string): Promise<void> {
+  const file = new File(Paths.cache, `${name}.${kind}`);
   if (file.exists) file.delete();
   await file.write(text);
   try {
-    await shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json' });
+    await shareAsync(file.uri, kinds[kind]);
   } finally {
     // The copy in the app's own folder isn't a backup, so don't leave it around.
     if (file.exists) file.delete();

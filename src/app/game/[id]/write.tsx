@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { EntryForm, newDraft, toDraft, type EntryDraft } from '@/components/entry-form';
+import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { describeReached, type WriteParams } from '@/components/entries';
 import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
-import { useEntry, useGame, useJournal, usePlaces } from '@/state/journal-provider';
+import { useEntry, useGame, useJournal, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
@@ -14,7 +15,9 @@ export default function WriteScreen() {
   const { entries } = useJournal();
   const game = useGame(id);
   const places = usePlaces(id);
-  const entry = useEntry(entryId ?? '');
+  const saved = useEntry(entryId ?? '');
+  const revealed = useRevealed('entry', saved);
+  const { record: entry } = revealed;
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
   const draft = useDraft<Partial<EntryDraft>>(
@@ -25,6 +28,10 @@ export default function WriteScreen() {
 
   if (!game || !places || entry === undefined || source === undefined || draft.saved === undefined) {
     return <Screen />;
+  }
+
+  if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
+    return <HiddenGate title={game.title} kind="entry" record={saved} revealed={revealed} onCancel={close} />;
   }
 
   const shared = {

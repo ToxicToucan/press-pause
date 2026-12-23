@@ -381,6 +381,24 @@ export const migrations: readonly string[] = [
   ALTER TABLE editions ADD COLUMN format TEXT;
   ALTER TABLE editions ADD COLUMN store TEXT;
   `,
+
+  `
+  -- What the player hid, such as a spoiler. src/domain/hidden.ts names the parts.
+  CREATE TABLE hidden_parts (
+    record TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    parts TEXT NOT NULL,
+    label TEXT,
+    -- The playthrough it was unlocked for. In another one it is hidden again.
+    shown_in TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (record, record_id)
+  ) STRICT;
+  CREATE INDEX hidden_parts_by_game ON hidden_parts (game_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;
