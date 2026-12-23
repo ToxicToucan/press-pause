@@ -1,0 +1,66 @@
+import type { DiscoveryType, EntryKind } from './entry';
+import { groupOfType } from './finds';
+import type { OwnTab } from './own-tab';
+import type { TabId } from './tabs';
+
+/**
+ * What a voice memo can be filed as. The names are in the links of players' shortcuts,
+ * so they can't change. A find is named like its tab.
+ */
+export const memoKinds = {
+  note: 'Note',
+  todo: 'To-do',
+  misc: 'Discovery',
+  mystery: 'Mystery',
+  item: 'Item',
+  place: 'Place',
+  person: 'Character',
+  puzzle: 'Puzzle',
+  code: 'Code',
+  power: 'Power',
+} as const satisfies Record<'note' | 'todo' | Exclude<TabId, 'journal'>, string>;
+
+export type MemoKind = keyof typeof memoKinds;
+
+export const memoKindIds = Object.keys(memoKinds) as MemoKind[];
+
+export const isMemoKind = (id: string | undefined): id is MemoKind =>
+  Boolean(id && Object.hasOwn(memoKinds, id));
+
+/** Places and characters need a name, with the rest in a box of its own. */
+export const isNamed = (kind: string): kind is 'place' | 'person' => kind === 'place' || kind === 'person';
+
+/** What to say, as a question. */
+export const memoQuestions: Record<MemoKind, string> = {
+  note: 'What do you want to remember?',
+  todo: 'What do you want to do?',
+  misc: 'What did you find?',
+  mystery: "What don't you get yet?",
+  item: 'What did you pick up?',
+  place: "What's it called?",
+  person: 'Who is it?',
+  puzzle: "What's the puzzle?",
+  code: "What's the code?",
+  power: 'What can you do now?',
+};
+
+/** The kinds that make sense for a game: the usual three, and the tabs it shows. */
+export const memoKindsFor = (shown: TabId[]): MemoKind[] =>
+  memoKindIds.filter((id) => id === 'note' || id === 'todo' || id === 'misc' || shown.includes(id));
+
+/** Where a memo goes. The player's own tab goes by its id. */
+export function fileAs(
+  kind: string,
+  ownTabs: OwnTab[],
+): { kind: EntryKind; discoveryType: DiscoveryType | null; tabId: string | null } {
+  if (kind === 'note' || kind === 'todo') return { kind, discoveryType: null, tabId: null };
+  if (ownTabs.some(({ id }) => id === kind)) return { kind: 'note', discoveryType: null, tabId: kind };
+  const type = kind as DiscoveryType;
+  return { kind: 'discovery', discoveryType: groupOfType(type) ? type : null, tabId: null };
+}
+
+/** The link a shortcut opens. Leaving a part out makes the app ask for it. */
+export function memoLink(scheme: string, { game, kind }: { game?: string; kind?: MemoKind }): string {
+  const parts = [game && `game=${encodeURIComponent(game)}`, kind && `kind=${kind}`].filter(Boolean);
+  return `${scheme}://memo${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
+}

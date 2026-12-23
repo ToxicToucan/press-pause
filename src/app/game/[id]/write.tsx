@@ -13,11 +13,10 @@ import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { describeReached, type WriteParams } from '@/components/entries';
 import type { EntryDetails } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
 import { isFindGroup } from '@/domain/finds';
-import { blankPerson, findPerson } from '@/domain/person';
 import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
+import { fileCharacter, filePlace } from '@/state/filing';
 import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function WriteScreen() {
@@ -103,21 +102,9 @@ export default function WriteScreen() {
   };
 
   async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {
-    if (filedAs === 'character') {
-      const known = findPerson(people ?? [], text);
-      if (known) throw new ValidationError(`${known.name} is already in Characters.`);
-      const added = await journal.people.add(id, {
-        ...blankPerson,
-        name: text,
-        description: details,
-        place: where ?? undefined,
-        placeId,
-      });
-      offerUndo(`Added ${text} to Characters`, () => journal.people.remove(added));
-    } else {
-      const added = await journal.places.add(id, { name: text, notes: details, parentId: placeId });
-      offerUndo(`Added ${text} to Places`, () => journal.places.remove(added));
-    }
+    const file = filedAs === 'character' ? fileCharacter : filePlace;
+    const { message, undo } = await file(journal, id, { name: text, about: details, place: where, placeId });
+    offerUndo(message, undo);
   }
 
   return (

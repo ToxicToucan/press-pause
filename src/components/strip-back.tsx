@@ -1,0 +1,65 @@
+import { createContext, use, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { space } from '@/theme';
+import { clockHeight, useLayout, useScreenInsets } from '@/theme/layout';
+
+import { ActionBox, useTabLine } from './tab-box';
+
+type SetBack = (back: (() => void) | null) => void;
+
+const StripBackContext = createContext<SetBack | null>(null);
+
+/** The way back at the end of the strip that holds the clock on iPhone Duo. It stays while the page scrolls. */
+export function StripBack({ onPress }: { onPress: () => void }) {
+  const line = useTabLine(useLayout().rail === 'left' ? 'right' : 'left');
+  const { bottom } = useScreenInsets();
+  return (
+    <View style={[line, { paddingTop: space.sm, paddingBottom: bottom + space.sm }]}>
+      <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onPress} fixed />
+    </View>
+  );
+}
+
+/** Around a page whose way back is also in the strip, where there is one. */
+export function StripBackPage({ children }: PropsWithChildren) {
+  const [back, setBack] = useState<{ press: () => void } | null>(null);
+  const [set] = useState<SetBack>(() => (press: (() => void) | null) => setBack(press && { press }));
+  const { rail, inClockStrip } = useLayout();
+  const insets = useScreenInsets();
+  const line = useTabLine(rail === 'left' ? 'right' : 'left');
+  const side = rail ?? 'right';
+  return (
+    <StripBackContext value={set}>
+      <View style={styles.fill}>
+        {children}
+        {inClockStrip && back && (
+          <View style={[styles.column, { [side]: 0, width: insets[side] }]}>
+            <View style={[line, styles.fill]} />
+            <StripBack onPress={back.press} />
+          </View>
+        )}
+      </View>
+    </StripBackContext>
+  );
+}
+
+/** Puts `onPress` in the strip too, below the clock and in reach of the thumb. */
+export function useStripBack(onPress: () => void) {
+  const set = use(StripBackContext);
+  const isShown = useLayout().inClockStrip && set !== null;
+  const latest = useRef(onPress);
+  useLayoutEffect(() => {
+    latest.current = onPress;
+  });
+  useLayoutEffect(() => {
+    if (!isShown) return;
+    set(() => latest.current());
+    return () => set(null);
+  }, [isShown, set]);
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  column: { position: 'absolute', top: clockHeight, bottom: 0 },
+});

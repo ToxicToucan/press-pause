@@ -1,4 +1,4 @@
-import { cropOf, moveCrop, photoCode, photoIdOf, placePhoto } from '@/domain/picture';
+import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
 import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
 import { openJournal } from '@/storage/journal';
 
@@ -273,4 +273,24 @@ it('moves with the finger and stops at the edges', () => {
   expect(after.left - before.left).toBeCloseTo(10);
   expect(after.top - before.top).toBeCloseTo(-5);
   expect(moveCrop(size, box, start, { x: 9999, y: -9999, scale: 0.01 })).toMatchObject({ x: 0, zoom: 1 });
+});
+
+it('shows a square cover whole, unless the player filled the frame', () => {
+  const frame = { width: 56, height: 75 };
+  const whole = (width: number, height: number, code = photoCode('p')) =>
+    showsWhole({ width, height }, frame, cropOf(code), fittingOf(code));
+  expect(whole(500, 500)).toBe(true);
+  expect(whole(700, 500)).toBe(true);
+  // DVD cases and lookup covers are close enough to fill it.
+  expect(whole(600, 840)).toBe(false);
+  expect(whole(600, 800)).toBe(false);
+  // Moved before this existed.
+  expect(whole(500, 500, 'photo:p@0.2,0.5,1')).toBe(false);
+
+  const middle = { x: 0.5, y: 0.5, zoom: 1 };
+  expect(whole(500, 500, photoCode('p', middle, 'fill'))).toBe(false);
+  const fit = photoCode('p', middle, 'fit');
+  expect(whole(600, 800, fit)).toBe(true);
+  expect(photoIdOf(fit)).toBe('p');
+  expect(cropOf(fit)).toEqual(middle);
 });

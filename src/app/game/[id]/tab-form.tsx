@@ -83,6 +83,7 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
           <View style={styles.typed}>
             <Field
               label="Emoji"
+              mic={false}
               value={emoji}
               onChangeText={(text) => {
                 if (!text.trim()) return;

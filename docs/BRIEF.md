@@ -393,11 +393,11 @@ Within a milestone the first row has highest priority. “Needs” names direct 
   - **Verify** — Run case O. A pronunciation override changes the audio only. Missing voice or unsupported locale offers an explained fallback. Test text size, VoiceOver and no mic permission.
   - **Evidence** — 2026-12-23 · branch claude/project-thread-yr6zqk · tests/voice.test.ts, tests/listen.test.tsx · installed voices by language, four speeds and a made-up sample · “Nyx” said as “Nicks” in the sound while the page and the note keep “Nyx” · a voice that was removed falls back to the phone’s choice and says so · no microphone is used · not heard on an iPhone yet
 
-- [ ] **M2-26 · Voice-first quick capture**
+- [?] **M2-26 · Voice-first quick capture**
   - **Needs** — M1-25
   - **Build** — Use device dictation or available speech recognition. Keep transcript editable before save. Allow stop, cancel, retry and typing. Use an obvious mic button plus optional hold shortcut.
   - **Verify** — Deny access, go offline, interrupt dictation and correct a misheard name. Confirm no empty entry or unintended audio retention.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-dlvmms · tests/dictation.test.ts, tests/memo.test.tsx with a made-up microphone · every text box has a microphone, except numbers, links and the emoji box · words show while talking, go in at the cursor and can be changed before Save · typed up on the phone only, no recording kept, and it says so when the phone can’t · permission refused, a call, leaving the app and silence keep the words · the voice memo page asks which game and what kind, and a shortcut can open it with gamejournal://memo · checked in a browser with a made-up microphone · the simulator build compiles and starts with the speech package · not tried on an iPhone yet
 
 - [?] **M2-29 · Richer discoveries and items**
   - **Needs** — M1-25
@@ -915,3 +915,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-23 | Build 30 | Sent build 30 to the owner with everything since build 27, so schema 11 and 12 have shipped. It also shows the library beside the open game on a wide screen, and folding keeps the game, tab and place on the page. Tested with automated tests and in a browser. The simulator checks were still running when it was sent. | Hear how it goes on the iPhone, then game pages in their cover’s colors. |
 | 2026-12-23 | Cover colors, schema 13 | The owner asked for game pages in the colors of their cover, off until turned on, with a choice for one game. The app reads a tiny copy of the cover on the phone and keeps text readable. Tested with automated tests and in a browser with drawn covers and one made-up photo, not with real box art or on an iPhone. | Try it with real covers on the iPhone. |
 | 2026-12-23 | Small touches | The owner asked for a small shake when something is held, and similar touches. Holding shakes and buzzes, buttons press in, a ticked goal pops, and starting or ending a session buzzes. The buzz has a switch and movement follows Reduce Motion. Premium iPhone voices are now recognized. Shake, menu and pressed button seen in a browser. The buzz can only be felt on an iPhone. | Feel it on the iPhone. |
+| 2026-12-23 | Windows, shelves, square covers | The owner asked for minimize and maximize buttons, Library shelves that close, covers that keep square art whole, and a Back button in the strip with the clock. Moving the banner works on the owner's iPhone in build 30. The rest was tested with automated tests and in a browser, not on an iPhone. | Try them on the iPhone. |

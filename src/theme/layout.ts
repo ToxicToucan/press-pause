@@ -11,8 +11,8 @@ const maxContentWidth = 1100;
 const railWidth = 132;
 const listWidth = 240;
 const minTop = 20;
-/** What the clock, signal and battery take at the top of the strip on iPhone Duo. iOS doesn't say. */
-const clockHeight = 164;
+/** What the clock, signal and battery take at the top of the strip on iPhone Duo. iOS doesn't say. The battery ends at about 167. */
+const clockHeight = 176;
 
 export type Layout = {
   /**

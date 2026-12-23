@@ -134,9 +134,10 @@ export function narrate(
     ...from('stopped', (text) => sentence(`You stopped in ${spoken(text)}`)),
     ...from('next', (text) => sentence(`Next: ${text}`)),
   ];
+  const lately = from('lately', (text) => sentence(`Last time: ${text}`));
   if (mode === 'quick') {
     const goal = nearest ?? (start.length < 2 ? todos[0] : undefined);
-    return [...start, ...(goal ? [fromEntry(sayTodo)(goal)] : [])];
+    return [...lately, ...start, ...(goal ? [fromEntry(sayTodo)(goal)] : [])];
   }
   const listed = (id: 'todos' | 'here' | 'elsewhere', say: (entry: Entry) => string): Statement[] => {
     const section = recap.sections.find((other) => other.id === id);
@@ -151,6 +152,7 @@ export function narrate(
     ];
   };
   return [
+    ...lately,
     ...start,
     ...from('doing', (text) => sentence(`You were doing this: ${text}`)),
     ...listed('todos', sayTodo),

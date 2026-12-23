@@ -2,7 +2,7 @@ import { lastTheory, stages, whatItNeeds } from './clues';
 import { describeCount, nextReminder } from './counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
 import { pathSeparator, placePath, sameName, type Place } from './place';
-import { isBlankSession, type Session } from './session';
+import { isBlankSession, isUneventful, type Session } from './session';
 
 /**
  * A recap is only ever the player's own words, picked by the rules below.
@@ -20,7 +20,7 @@ export type RecapLine = {
 };
 
 export type RecapSection = {
-  id: 'stopped' | 'next' | 'doing' | 'todos' | 'here' | 'elsewhere' | 'accomplished' | 'notes';
+  id: 'lately' | 'stopped' | 'next' | 'doing' | 'todos' | 'here' | 'elsewhere' | 'accomplished' | 'notes';
   label: string;
   lines: RecapLine[];
   /** How many more there are than the lines shown. */
@@ -30,6 +30,8 @@ export type RecapSection = {
 export type Recap = {
   /** The stopping point it starts from. Null until the player writes one. */
   session: Session | null;
+  /** The last one played that says anything: that one, or a newer one where nothing much happened. */
+  latest: Session | null;
   sections: RecapSection[];
 };
 
@@ -45,13 +47,15 @@ function isThere(path: string | null, stoppedAt: string | null): boolean {
   );
 }
 
-/** The last one with something written in it. Time alone says nothing about where you were. */
-export function latestSession(sessions: Session[]): Session | null {
-  const newestFirst = [...sessions].sort(
-    (a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt),
-  );
-  return newestFirst.find((session) => session.hidden.length > 0 || !isBlankSession(session)) ?? null;
-}
+/** The ones with something written in them, newest first. Time alone says nothing about where you were. */
+const withWords = (sessions: Session[]) =>
+  sessions
+    .filter((session) => session.hidden.length > 0 || !isBlankSession(session))
+    .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt));
+
+/** The last one that says where the player was. */
+export const latestSession = (sessions: Session[]): Session | null =>
+  withWords(sessions).find((session) => !isUneventful(session)) ?? null;
 
 /** The one line that helps most: what comes next, or else where they were. */
 export function summarize({ nextStep, place, doing, accomplished, notes }: Session): string {
@@ -77,6 +81,7 @@ function howFar(entry: Entry, all: Entry[]): string | undefined {
 
 export function buildRecap(sessions: Session[], entries: Entry[], places: Place[] = []): Recap {
   const session = latestSession(sessions);
+  const latest = withWords(sessions)[0] ?? null;
   const { todos, discoveries: open, notes } = sortEntries(entries);
   // Set aside means not to be reminded of it.
   const discoveries = open.filter(({ stage }) => stage !== 'aside');
@@ -91,17 +96,17 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
       more: Math.max(0, lines.length - mostLines),
     });
   };
-  const fromSession = (id: RecapSection['id'], label: string, text: string | null) =>
+  const fromSession = (id: RecapSection['id'], label: string, text: string | null, from = session) =>
     add(
       id,
       label,
-      session && text
+      from && text
         ? [
             {
-              id: `${session.id}/${id}`,
+              id: `${from.id}/${id}`,
               text,
-              source: { kind: 'session', id: session.id },
-              at: session.playedAt,
+              source: { kind: 'session', id: from.id },
+              at: from.playedAt,
             },
           ]
         : [],
@@ -117,6 +122,7 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
       }),
     );
 
+  if (latest !== session) fromSession('lately', 'Last time', latest?.notes ?? null, latest);
   fromSession('stopped', 'Where you stopped', session?.place ?? null);
   fromSession('next', 'Next', session?.nextStep ?? null);
   fromSession('doing', 'You were doing', session?.doing ?? null);
@@ -136,5 +142,5 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
   fromSession('notes', 'You also wrote', session?.notes ?? null);
   // Without a stopping point, the newest notes are the best reminder there is.
   if (!session) add('notes', 'Your latest notes', fromEntries(notes));
-  return { session, sections };
+  return { session, latest, sections };
 }

@@ -1,0 +1,157 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+
+import { AppText } from './app-text';
+import { tabIcons, type TabIcon } from './tab-icons';
+
+/** The side of a tab that has the line. The open tab is the gap in it. */
+export type Edge = 'top' | 'bottom' | 'left' | 'right';
+
+/** Between one tab and the next. The line runs on through it. */
+export const tabGap = 4;
+
+/** The line that the page and its tabs share. */
+export function useTabLine(edge: Edge) {
+  const styles = useStyles(makeStyles);
+  return styles[edge];
+}
+
+type TabBoxProps = Pick<PressableProps, 'onPress' | 'accessibilityLabel'> & {
+  icon: TabIcon | ((color: string) => ReactNode);
+  label: string;
+  selected: boolean;
+  edge: Edge;
+  /** In the strip beside the clock, which has no room for larger text. */
+  fixed?: boolean;
+};
+
+/** A tab with its icon over its name: a page of the app or a part of a game. */
+export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxProps) {
+  const styles = useStyles(makeStyles);
+  const { colors, dark, bevel } = useTheme();
+  const closed = bevel ? 'onSurfaceRaised' : 'onBackgroundMuted';
+  const tone = selected ? (dark ? 'mainTitle' : 'onAccent') : closed;
+  return (
+    <Pressable
+      {...props}
+      accessibilityRole="tab"
+      accessibilityState={{ selected }}
+      aria-selected={selected}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      style={({ pressed }) => [
+        styles.tab,
+        fixed && styles.fixed,
+        selected && [styles.open, !dark && styles.openInLight, styles[`${edge}Open`]],
+        pressed && styles.pressed,
+      ]}>
+      {selected && (
+        // A bar and a pointer, so that color isn't the only sign.
+        <View style={[styles.bar, styles[`${edge}Bar`]]} />
+      )}
+      <View>
+        {selected && (
+          <Svg width={8} height={14} viewBox="0 0 4 7" style={styles.pointer}>
+            <Path fill={dark ? colors.accent : colors.onAccent} d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" />
+          </Svg>
+        )}
+        {typeof icon === 'string' ? <Icon name={icon} color={colors[tone]} /> : icon(colors[tone])}
+      </View>
+      <Label text={label} tone={tone} fixed={fixed} />
+    </Pressable>
+  );
+}
+
+type ActionBoxProps = Pick<PressableProps, 'onPress' | 'accessibilityLabel'> & {
+  icon: TabIcon;
+  label: string;
+  /** For one that changes the tabs themselves. */
+  dashed?: boolean;
+  fixed?: boolean;
+};
+
+/** A button that sits among the tabs. Filled like the app's other buttons, or dashed, so it doesn't pass for one. */
+export function ActionBox({ icon, label, dashed, fixed, ...props }: ActionBoxProps) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const tone = dashed ? 'onBackground' : 'onSurfaceRaised';
+  return (
+    <Pressable
+      {...props}
+      accessibilityRole="button"
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      style={({ pressed }) => [
+        styles.tab,
+        fixed && styles.fixed,
+        dashed ? styles.dashed : styles.action,
+        pressed && styles.pressed,
+      ]}>
+      <Icon name={icon} color={colors[tone]} />
+      <Label text={label} tone={tone} fixed={fixed} />
+    </Pressable>
+  );
+}
+
+const Icon = ({ name, color }: { name: TabIcon; color: string }) => (
+  <Svg width={22} height={20} viewBox="0 0 11 10">
+    <Path fill={color} d={tabIcons[name]} />
+  </Svg>
+);
+
+function Label({ text, tone, fixed }: { text: string; tone: keyof Theme['colors']; fixed?: boolean }) {
+  const styles = useStyles(makeStyles);
+  return (
+    <AppText
+      variant="control"
+      tone={tone}
+      numberOfLines={1}
+      // The strip has no room to grow. Holding a tab there shows its name large.
+      maxFontSizeMultiplier={fixed ? 1 : 1.4}
+      style={styles.label}>
+      {text}
+    </AppText>
+  );
+}
+
+const makeStyles = ({ colors, bevel }: Theme) =>
+  StyleSheet.create({
+    top: { borderTopWidth: borderWidth, borderColor: colors.accent },
+    bottom: { borderBottomWidth: borderWidth, borderColor: colors.accent },
+    left: { borderLeftWidth: borderWidth, borderColor: colors.accent },
+    right: { borderRightWidth: borderWidth, borderColor: colors.accent },
+    tab: {
+      minHeight: 48,
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      paddingHorizontal: space.sm,
+      paddingVertical: space.xs,
+      borderWidth,
+      borderColor: colors.panelLine,
+      backgroundColor: bevel ? colors.surfaceRaised : colors.background,
+    },
+    fixed: { height: 44, minHeight: 44, paddingHorizontal: 0, paddingVertical: 0 },
+    open: { borderColor: colors.accent },
+    // The page's own color is too close to the other tabs in light themes.
+    openInLight: { backgroundColor: colors.accent },
+    // Down a side it runs off the screen too.
+    leftOpen: { borderLeftWidth: 0, borderRightWidth: 0 },
+    rightOpen: { borderLeftWidth: 0, borderRightWidth: 0 },
+    topOpen: { borderTopWidth: 0 },
+    bottomOpen: { borderBottomWidth: 0 },
+    bar: { position: 'absolute', backgroundColor: colors.accent },
+    leftBar: { top: 0, bottom: 0, left: 0, width: 4 },
+    rightBar: { top: 0, bottom: 0, right: 0, width: 4 },
+    topBar: { bottom: 0, left: 0, right: 0, height: 3 },
+    bottomBar: { top: 0, left: 0, right: 0, height: 3 },
+    pointer: { position: 'absolute', left: -14, top: 3 },
+    dashed: { backgroundColor: 'transparent', borderStyle: 'dashed' },
+    action: { height: 48, borderColor: colors.line, backgroundColor: colors.surfaceRaised },
+    pressed: { opacity: 0.6 },
+    label: { fontSize: 11, lineHeight: 13 },
+  });

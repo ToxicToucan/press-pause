@@ -65,7 +65,7 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 |---|---|
 | Writing notes mid-game is a chore, so the recap ends up empty | Using M0 on a real game |
 | Speech stops when the phone locks. [One developer reports this](https://developer.apple.com/forums/thread/849627) | A small test at the start of Listen (M2-61), before the rest is built |
-| Expo's Siri library is still alpha | The start of M3-43. Launch does not depend on it |
+| Expo's Siri library is still alpha, checked again on 23 December 2026 | The start of M3-43. Launch does not depend on it. Until then a shortcut opens the voice memo page with a link, which needs no native code of ours |
 | [Checkpointr](https://checkpointr.com/) and [Checkpoint](https://apps.apple.com/us/app/checkpoint-game-progress-log/id6766421117) already save "where you left off" notes. See [the competitor research](research/COMPETITORS.md) | Linked discoveries, spoiler safety, offline use and the recap have to be clearly better |
 
 ## Next step

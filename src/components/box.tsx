@@ -25,15 +25,29 @@ type Props = PropsWithChildren<
     closed: string[];
     /** The panel opens and closes in a way of its own. */
     folds?: boolean;
+    isFull?: boolean;
+    onFull?: (full: boolean) => void;
   }
 >;
 
 /** Gives the panel inside it a menu: what it can do, where it goes, closed or hidden. */
-export function Box({ id, closed, folds, about, moves = [], onMove, isHidden, onHide, children }: Props) {
+export function Box({
+  id,
+  closed,
+  folds,
+  about,
+  moves = [],
+  onMove,
+  isHidden,
+  onHide,
+  isFull = false,
+  onFull,
+  children,
+}: Props) {
   const { settings } = useJournal();
   const offer = useUndo();
   const [menu, setMenu] = useState<{ title: string; items: MenuItem[] } | null>(null);
-  const isClosed = !folds && closed.includes(id);
+  const isClosed = !folds && !isFull && closed.includes(id);
 
   const attempt = (save: () => Promise<unknown>, then?: () => void) => {
     save().then(then, () => offer("That didn't save", save, 'Try again'));
@@ -44,7 +58,10 @@ export function Box({ id, closed, folds, about, moves = [], onMove, isHidden, on
     );
   const itemsFor = (title: string): MenuItem[] => [
     ...(onMove ? moves.map(({ label, to }) => ({ label, onPress: () => attempt(() => onMove(to)) })) : []),
-    ...(folds ? [] : [{ label: isClosed ? 'Open' : 'Collapse', onPress: () => setClosed(!isClosed) }]),
+    ...(folds ? [] : [{ label: isClosed ? 'Open' : 'Minimize', onPress: () => setClosed(!isClosed) }]),
+    ...(onFull
+      ? [{ label: isFull ? 'Back to its size' : 'Fill the screen', onPress: () => onFull(!isFull) }]
+      : []),
     ...(onHide
       ? [
           {
@@ -67,6 +84,9 @@ export function Box({ id, closed, folds, about, moves = [], onMove, isHidden, on
       value={{
         isClosed,
         onOpen: () => setClosed(false),
+        onClose: () => setClosed(true),
+        isFull,
+        onFull,
         openMenu: (title, items) => setMenu({ title, items }),
       }}>
       {children}

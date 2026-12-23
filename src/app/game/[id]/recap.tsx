@@ -21,8 +21,8 @@ export default function RecapScreen() {
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
   if (!game || !sessions || !places || !entries) return <Screen />;
 
-  const { session, sections } = buildRecap(sessions, entries, places);
-  const others = sessions.filter((other) => other.id !== session?.id);
+  const { session, latest, sections } = buildRecap(sessions, entries, places);
+  const others = sessions.filter(({ id: other }) => other !== session?.id && other !== latest?.id);
 
   return (
     <Screen>
@@ -47,7 +47,7 @@ export default function RecapScreen() {
         <Panel
           main={Boolean(session)}
           label={session ? 'Your notes' : 'So far'}
-          note={session ? describeDay(session.playedAt) : undefined}>
+          note={latest ? describeDay(latest.playedAt) : undefined}>
           <RecapLines gameId={id} sections={sections} />
           <Button label="Listen" kind="outline" onPress={() => openListen(id)} />
         </Panel>

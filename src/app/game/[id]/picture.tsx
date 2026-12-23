@@ -90,9 +90,9 @@ export default function PictureScreen() {
         </View>
         {photoIdOf(use === 'banner' ? (banner ?? cover) : cover) && (
           <Button
-            label="Move and zoom"
+            label={use === 'cover' ? 'Fit, move or zoom' : 'Move and zoom'}
             kind="quiet"
-            accessibilityLabel={`Move and zoom the ${use}`}
+            accessibilityLabel={use === 'cover' ? 'Fit, move or zoom the cover' : 'Move and zoom the banner'}
             disabled={saving}
             onPress={() => openCrop(use)}
           />

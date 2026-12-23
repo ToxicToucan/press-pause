@@ -89,6 +89,14 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 5. Tap Let's play! and I'm done. Each gives a double buzz.
 6. In More, turn Buzz off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
+8. Give a game a square cover, such as a PlayStation case. The whole picture shows, with a blurred copy above and below. Tap Change picture, then "Fit, move or zoom", and switch between Fit and Fill. Scroll a full Library: it stays smooth.
+9. The battery at the side no longer touches the Journal tab.
+10. Tap the small line at the end of a box's title bar: only the bar stays. The arrow opens it again. Close the app: it is remembered.
+11. Tap the small square. The box fills the page, and the same button puts it back at the same place. Try it with a session on, and with large text.
+12. In Library, close Playing with the button at the end of its line. Open it again.
+13. On a game's page, tap Back at the bottom of the strip with the clock. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
+14. End a session with No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
+15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 
 ### Build 30, changes after build 27
 
@@ -123,7 +131,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
 7. Tap Let's play! on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Let's play! The timer is on.
 8. Pause the session, close the app, come back later and tap Unpause. It's still the same session, even the next day.
-9. Tap I'm done. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
+9. Tap I'm done. It says how long you played and lists your goals. Tick one, then tap No notes. The recap says you played a bit, and still has your last "Next".
 10. Tap Let's play! again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
 12. Tap + Discovery, type a code, tap Code and save. A Codes tab appears with it in large letters. Tap Copy and paste it somewhere.
@@ -206,3 +214,19 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 
 1. In More, open Photos. Tick two photos, delete them, then Undo.
 2. Scroll fast through a Library with your own covers. Pictures appear without stutter.
+
+### M2-26, talking instead of typing
+
+Needs our own build. Expo Go has no microphone buttons.
+
+1. Open a game, tap + Note, then the microphone. Allow it once. Talk, watch the words appear, tap the square, fix a word and save.
+2. Turn on airplane mode and do it again. It works the same.
+3. Say a character's name that is already in the game. It is spelled your way.
+4. Tap in the middle of a note, then the microphone. The words go in there.
+5. While it listens, type a letter. It stops, and your letter stays.
+6. In More, open Voice memos. Copy the link and make a shortcut with "Open URLs". Put it on the Action button.
+7. With the app closed, press it. Pick a game and a kind, talk and save. The memo is in that tab.
+8. Start a session, press it again. It doesn't ask for the game.
+9. Make a second shortcut for one kind, such as Mystery. With a session on, it listens straight away.
+10. Play music or the game's sound on the phone, make a memo, and check that the sound comes back.
+11. After a memo, tap Listen. The voice is as loud as before.

@@ -17,6 +17,8 @@ export type Palette = {
   titleBar: 'striped' | 'solid';
   /** Raised edges in place of a line border and shadow. */
   bevel: { light: string; dark: string } | null;
+  /** How a window's own buttons look. Left out for a plain outline. Raised edges draw them raised. */
+  windowButtons?: 'solid' | 'typed';
   colors: {
     background: string;
     /** Inside a window. */

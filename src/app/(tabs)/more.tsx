@@ -25,6 +25,7 @@ import {
   useTrash,
 } from '@/state/journal-provider';
 import { describeSize } from '@/domain/photo';
+import { canDictate } from '@/state/dictation';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { addSampleGame } from '@/storage/sample';
@@ -131,6 +132,18 @@ export default function MoreScreen() {
               pressed && { opacity: 0.6 },
             ]}>
             <Row label="Photos" value={`${room.count}, ${describeSize(room.bytes)} >`} />
+          </Pressable>
+        )}
+        {canDictate && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Voice memos"
+            onPress={() => router.push('/voice-memos')}
+            style={({ pressed }) => [
+              { minHeight: 44, justifyContent: 'center' },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <Row label="Voice memos" value=">" />
           </Pressable>
         )}
         <Row label="Kept" value="On this phone only" />
