@@ -3,11 +3,14 @@ import { use, useMemo, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { canDictate } from '@/state/dictation';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { openGame } from './game-card';
+import { startMemo } from './memo-button';
+import { MicIcon } from './mic-icon';
 import { PauseMark } from './pause-mark';
 import { usePauseSession } from './session-button';
 import { sessionWords } from './session-words';
@@ -47,11 +50,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
     <View
       style={[
         styles.bar,
-        {
-          paddingBottom: insets.bottom,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        },
+        { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right },
       ]}>
       <Pressable
         accessibilityRole="button"
@@ -67,6 +66,15 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
           {forgotten ? 'Still playing?' : clock}
         </AppText>
       </Pressable>
+      {canDictate && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Voice memo for ${title}`}
+          onPress={() => startMemo(gameId)}
+          style={({ pressed }) => [styles.memo, pressed && styles.pressed]}>
+          <MicIcon color={colors.onSurfaceRaised} />
+        </Pressable>
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={forgotten ? `Check the time of ${title}` : `Pause ${title}`}
@@ -118,6 +126,7 @@ const makeStyles = ({ colors }: Theme) =>
     },
     title: { flex: 1 },
     clock: { fontVariant: ['tabular-nums'] },
+    memo: { width: 48, alignItems: 'center', justifyContent: 'center' },
     pause: { width: 60, alignItems: 'center', justifyContent: 'center' },
     pressed: { opacity: 0.6 },
   });

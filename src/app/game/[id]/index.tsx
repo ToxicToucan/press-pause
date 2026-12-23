@@ -19,6 +19,7 @@ import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
+import { MemoButton } from '@/components/memo-button';
 import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { InPageColors } from '@/components/page-colors';
@@ -321,10 +322,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
       <Panel
         label="Details"
         menu={[
-          {
-            label: 'Edit',
-            onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }),
-          },
+          { label: 'Edit', onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }) },
           { label: 'Change picture', onPress: () => changePicture(id) },
         ]}>
         <View style={styles.details}>
@@ -449,8 +447,13 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
           <Panes
             first={
               <>
+                <View style={styles.session}>
+                  <View style={[buttonRow, styles.sessionButtons]}>
+                    <SessionButtons small game={game} />
+                  </View>
+                  <MemoButton game={id} title={title} />
+                </View>
                 <View style={buttonRow}>
-                  <SessionButtons small game={game} />
                   {hidden.includes('stops') && (
                     // Hiding the box leaves a way to what it held.
                     <View style={styles.action}>
@@ -518,6 +521,8 @@ const styles = StyleSheet.create({
   },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
   action: { flexGrow: 1 },
+  session: { flexDirection: 'row', gap: space.sm },
+  sessionButtons: { flex: 1 },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },

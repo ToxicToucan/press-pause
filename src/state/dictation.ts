@@ -30,6 +30,8 @@ const longestSilence = 20_000;
 const patience = 3_000;
 
 let current: Dictation | null = null;
+/** Settles when the last words are in. */
+let finished: Promise<void> = Promise.resolve();
 /** Settles when the phone has let go of the microphone. */
 let released: Promise<void> = Promise.resolve();
 
@@ -39,6 +41,12 @@ const problems: Record<string, DictationProblem | null> = {
   'no-speech': 'silence',
   aborted: null,
 };
+
+/** Stops listening and waits for the last words, which come a moment after it stops. */
+export function finishTalking(): Promise<void> {
+  current?.stop();
+  return finished;
+}
 
 /**
  * Types up speech on the phone itself. Nothing is sent or recorded: when the phone can't do
@@ -53,6 +61,10 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
   let timer: ReturnType<typeof setTimeout> | undefined;
   let problem: DictationProblem | null = null;
   let release = () => {};
+  let settle = () => {};
+  finished = new Promise((resolve) => {
+    settle = resolve;
+  });
   const listeners: { remove: () => void }[] = [];
 
   const finish = () => {
@@ -62,6 +74,7 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     background.remove();
     if (current === mine) current = null;
     onEnd(wordsOf(heard) && problem === 'silence' ? null : problem);
+    settle();
   };
   const letGo = () => {
     listeners.forEach((listener) => listener.remove());

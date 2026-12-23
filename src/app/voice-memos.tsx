@@ -38,8 +38,8 @@ export default function VoiceMemosScreen() {
       <AppText variant="screenTitle">Voice memos</AppText>
       <Panel main label="Say it, and it's filed">
         <AppText>
-          Pick a game and a kind, then talk. Your iPhone types it up by itself, so it works offline. No
-          recording is kept, only the words.
+          Talk, then tap what kind it is. Your iPhone types it up by itself, so it works offline. No recording
+          is kept, only the words.
         </AppText>
         <Button label="Start a voice memo" onPress={() => router.push('/memo')} />
       </Panel>
@@ -87,8 +87,8 @@ export default function VoiceMemosScreen() {
           </AppText>
         )}
         <AppText variant="small">
-          The game with its timer on is picked for you. Otherwise it asks which one. You can make as many
-          shortcuts as you like.
+          The game with its timer on is picked for you. Otherwise it asks which one. For a kind picked here,
+          talking is all that’s left. You can make as many shortcuts as you like.
         </AppText>
       </Panel>
     </Screen>
