@@ -520,6 +520,11 @@ export const migrations: readonly string[] = [
   -- Whether one game's page follows the theme or its cover. NULL follows the setting.
   ALTER TABLE library_entries ADD COLUMN page_colors TEXT;
   `,
+
+  `
+  -- One page of free writing for each game, apart from everything in the journal.
+  ALTER TABLE library_entries ADD COLUMN notes TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

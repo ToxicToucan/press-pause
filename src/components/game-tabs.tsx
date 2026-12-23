@@ -7,7 +7,7 @@ import type { OwnTab } from '@/domain/own-tab';
 import { countTabs, isTabOn, tabIds, tabs, toTabChoices, type TabCounts, type TabId } from '@/domain/tabs';
 import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
-import { clockHeight, useLayout, useScreenInsets } from '@/theme/layout';
+import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { PixelEmoji } from './pixel-emoji';
 import { StripBack } from './strip-back';
@@ -62,13 +62,14 @@ type Props = {
 export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onBack: () => void }) {
   const insets = useScreenInsets();
   const { rail } = useLayout();
+  const top = useClockHeight();
   const side = rail ?? 'right';
   const edge = side === 'right' ? 'left' : 'right';
   const line = useTabLine(edge);
   const scroller = useRef<ScrollViewInstance>(null);
   const height = useRef(0);
   return (
-    <View style={[styles.column, { [side]: 0, width: insets[side] }]}>
+    <View style={[styles.column, { top, [side]: 0, width: insets[side] }]}>
       <ScrollView
         ref={scroller}
         style={styles.fill}
@@ -178,7 +179,7 @@ const ManageTab = ({ gameId, fixed }: { gameId: string; fixed?: boolean }) => (
 );
 
 const styles = StyleSheet.create({
-  column: { position: 'absolute', top: clockHeight, bottom: 0 },
+  column: { position: 'absolute', bottom: 0 },
   fill: { flex: 1 },
   grow: { flexGrow: 1 },
   beside: { flexDirection: 'row' },

@@ -11,8 +11,12 @@ const maxContentWidth = 1100;
 const railWidth = 132;
 const listWidth = 240;
 const minTop = 20;
-/** What the clock, signal and battery take at the top of the strip on iPhone Duo. iOS doesn't say. The battery ends at about 167. */
-const clockHeight = 176;
+/** What the clock, signal and battery take at the top of the strip on a closed iPhone Duo, until iOS says. */
+const usualClockHeight = 176;
+
+/** Where the strip is free from. See ClockStripProvider. */
+export const ClockHeight = createContext(usualClockHeight);
+export const useClockHeight = () => use(ClockHeight);
 
 export type Layout = {
   /**
@@ -69,7 +73,7 @@ export function besideFor(
 /** Set around a page that has a list beside it. */
 export const BesideList = createContext<Beside | null>(null);
 
-export { clockHeight, maxContentWidth, maxReadingWidth, minTop };
+export { usualClockHeight, maxContentWidth, maxReadingWidth, minTop };
 
 /** Accessibility text sizes. Rows with a picture beside words stack at these. */
 export const useLargeText = () => useWindowDimensions().fontScale >= 1.6;

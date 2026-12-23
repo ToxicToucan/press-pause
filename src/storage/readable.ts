@@ -22,13 +22,14 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links, ownTabs] = await Promise.all([
+  const [entries, sessions, places, people, links, ownTabs, page] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
     journal.places.list(id),
     journal.people.list(id),
     journal.links.list(id),
     journal.ownTabs.list(id),
+    journal.games.findNotes(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -49,6 +50,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   ].filter(Boolean);
   parts.push(facts.join(' · '));
   if (game.review) parts.push(game.review);
+  if (page.trim()) parts.push(`## Notes page\n\n${page.trim()}`);
 
   const written = (entry: Entry) => {
     const about = [

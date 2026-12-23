@@ -5,6 +5,7 @@ type SettingKey =
   | 'libraryView'
   | 'librarySort'
   | 'gamePicture'
+  | 'gameOpens'
   | 'pageColors'
   | 'gameSections'
   | 'coverGlow'

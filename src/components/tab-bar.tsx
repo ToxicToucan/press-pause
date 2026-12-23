@@ -3,7 +3,7 @@ import { Fragment, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { space, useStyles, type Theme } from '@/theme';
-import { clockHeight, useLayout, useRailWidth, useScreenInsets } from '@/theme/layout';
+import { useClockHeight, useLayout, useRailWidth, useScreenInsets } from '@/theme/layout';
 
 import { TabBox, tabGap, useTabLine } from './tab-box';
 import type { TabIcon } from './tab-icons';
@@ -18,6 +18,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const styles = useStyles(makeStyles);
   const { rail, inClockStrip } = useLayout();
   const width = useRailWidth();
+  const clockHeight = useClockHeight();
   const edge = rail === 'left' ? 'right' : rail === 'right' ? 'left' : 'top';
   const line = useTabLine(edge);
   const between = [line, rail ? { height: tabGap } : { width: tabGap }];
