@@ -174,6 +174,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.6)',
     backgroundColor: 'rgba(0, 0, 0, 0.35)',
   },
-  back: { left: '5%', top: '10%', width: '24%', height: '23%' },
+  back: { left: '5%', top: '12%', width: '8%', height: '17%' },
   status: { right: '5%', top: '12%', width: '8%', height: '17%' },
 });

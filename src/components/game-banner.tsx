@@ -10,7 +10,6 @@ import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/th
 import { minTop, useLayout, usePageSize, useScreenInsets } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
-import { BackLink } from './back-link';
 import { BannerMenu } from './banner-menu';
 import { bannerArt, bannerOverlay, type BannerOverlay } from './banner-art';
 import { Button } from './button';
@@ -19,6 +18,7 @@ import { coverFor } from './cover-art';
 import { CroppedPhoto } from './cropped-photo';
 import { useHeld } from './feel';
 import { StatusBadge } from './status-menu';
+import { TabGlyph } from './tab-box';
 import { useUndo } from './undo';
 
 /** The height of the clock when the banner runs under it, or 0 when it is somewhere else. */
@@ -135,14 +135,23 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
   );
 }
 
-/** The way back, readable on any picture. */
+/** Small to look at, full size to tap, like the status on the other side. The strip on iPhone Duo has its own. */
 export function BackPlate({ onPress }: { onPress: () => void }) {
-  const { bevel } = useTheme();
+  const { colors, bevel } = useTheme();
   const styles = useStyles(makeStyles);
+  const { inClockStrip } = useLayout();
+  // Keeps the status on its side.
+  if (inClockStrip) return <View />;
   return (
-    <View style={[styles.plate, styles.back]}>
-      <BackLink onPress={onPress} tone={bevel ? 'onSurfaceRaised' : 'link'} />
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <View style={[styles.plate, styles.arrow]}>
+        <TabGlyph name="back" color={bevel ? colors.onSurfaceRaised : colors.link} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -213,7 +222,9 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surface,
       ...edges(theme, 'raised', theme.colors.line),
     },
-    back: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
+    back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    arrow: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+    pressed: { opacity: 0.8, transform: [{ translateX: 2 }, { translateY: 2 }] },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     hint: { alignSelf: 'center', paddingHorizontal: space.md, paddingVertical: space.xs },
     choices: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },

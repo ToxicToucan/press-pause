@@ -58,7 +58,7 @@ export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxP
             <Path fill={dark ? colors.accent : colors.onAccent} d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" />
           </Svg>
         )}
-        {typeof icon === 'string' ? <Icon name={icon} color={colors[tone]} /> : icon(colors[tone])}
+        {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
       </View>
       <Label text={label} tone={tone} fixed={fixed} />
     </Pressable>
@@ -90,13 +90,13 @@ export function ActionBox({ icon, label, dashed, fixed, ...props }: ActionBoxPro
         dashed ? styles.dashed : styles.action,
         pressed && styles.pressed,
       ]}>
-      <Icon name={icon} color={colors[tone]} />
+      <TabGlyph name={icon} color={colors[tone]} />
       <Label text={label} tone={tone} fixed={fixed} />
     </Pressable>
   );
 }
 
-const Icon = ({ name, color }: { name: TabIcon; color: string }) => (
+export const TabGlyph = ({ name, color }: { name: TabIcon; color: string }) => (
   <Svg width={22} height={20} viewBox="0 0 11 10">
     <Path fill={color} d={tabIcons[name]} />
   </Svg>

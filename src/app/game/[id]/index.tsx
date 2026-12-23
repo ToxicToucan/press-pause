@@ -381,7 +381,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         wide
         {...handlers}
         scroller={scroller}
-        tabs={!inClockStrip && <TabRow {...tabProps} />}
+        tabs={
+          inClockStrip ? undefined : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
+        }
         locked={isMoving}
         banner={
           hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
