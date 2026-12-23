@@ -421,6 +421,7 @@ def notes_page():
     # No Save button, and the app is closed right after the last letter.
     saved = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
     assert saved and "lamp" in (saved[0]["notes"] or ""), f"the notes were not saved: {saved}"
+    simctl("terminate", bundle)
     launch()
     link("game/id-1?tab=notes", "Saved as you type.")
     shot("21-notes")
