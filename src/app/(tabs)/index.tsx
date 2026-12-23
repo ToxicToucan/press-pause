@@ -149,9 +149,9 @@ export default function HomeScreen() {
               </View>
               <View style={styles.action}>
                 <Button
-                  label="Last session"
+                  label="Recap"
                   kind="quiet"
-                  accessibilityLabel={`Last session of ${newest.title}`}
+                  accessibilityLabel={`Recap of ${newest.title}`}
                   onPress={() => openRecap(newest.id)}
                 />
               </View>

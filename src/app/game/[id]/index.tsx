@@ -17,9 +17,10 @@ import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PhotoList } from '@/components/photo-list';
 import { Rating } from '@/components/rating';
+import { RecapBox } from '@/components/recap-box';
 import { Screen } from '@/components/screen';
 import { SessionButton } from '@/components/session-button';
-import { openRecap, SessionList } from '@/components/session-list';
+import { openRecap } from '@/components/session-list';
 import { Shortcuts } from '@/components/shortcuts';
 import { StatusChoices } from '@/components/status-menu';
 import { useUndo } from '@/components/undo';
@@ -155,7 +156,7 @@ export default function GameScreen() {
     people: inOneWindow ? world : <Panel label="Characters">{peopleRow}</Panel>,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
     links: <GameLinks gameId={id} />,
-    stops: <SessionList gameId={id} />,
+    stops: <RecapBox gameId={id} />,
     rating: <Rating game={game} onChange={set} />,
     status: (
       <Panel label="Status">
@@ -263,9 +264,12 @@ export default function GameScreen() {
               <View style={styles.action}>
                 <SessionButton game={game} small={twoPane} />
               </View>
-              <View style={styles.action}>
-                <Button label="Last session" kind="quiet" small={twoPane} onPress={() => openRecap(id)} />
-              </View>
+              {hidden.includes('stops') && (
+                // Hiding the box leaves a way to what it held.
+                <View style={styles.action}>
+                  <Button label="Recap" kind="quiet" small={twoPane} onPress={() => openRecap(id)} />
+                </View>
+              )}
             </View>
             <Shortcuts game={game} />
             {groups.map((group) => (

@@ -58,7 +58,7 @@ export default function StartScreen() {
         void draft.clear();
         close();
       }}>
-      <Panel label="Last session" note={session ? describeDay(session.playedAt) : undefined}>
+      <Panel label="Recap" note={session ? describeDay(session.playedAt) : undefined}>
         {lastTime.length > 0 ? (
           <RecapLines gameId={id} sections={lastTime} />
         ) : (

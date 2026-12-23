@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { borderWidth, edges, shadowOffset, space, useStyles, useTheme, type Theme } from '@/theme';
 
@@ -11,18 +11,29 @@ type Props = PropsWithChildren<{
   note?: string;
   /** One per screen at most: the window that matters most. */
   main?: boolean;
+  /** Makes the title bar open and close it. What to show while closed is up to the caller. */
+  fold?: { isOpen: boolean; onToggle: () => void };
 }>;
 
 /** A desktop window with a title bar. */
-export function Panel({ label, note, main, children }: Props) {
+export function Panel({ label, note, main, fold, children }: Props) {
   const styles = useStyles(makeStyles);
   const { titleBar, bevel } = useTheme();
   const tone = main ? 'mainTitle' : 'onHeader';
+  const Bar = fold ? Pressable : View;
   return (
     <View style={styles.outer}>
       {!bevel && <View style={styles.shadow} />}
       <View style={[styles.window, main && styles.mainBorder]}>
-        <View style={[styles.titleBar, main && [styles.mainBorder, styles.mainTitleBar]]}>
+        <Bar
+          {...(fold && {
+            accessibilityRole: 'button',
+            accessibilityState: { expanded: fold.isOpen },
+            'aria-expanded': fold.isOpen,
+            accessibilityLabel: note ? `${label}, ${note}` : label,
+            onPress: fold.onToggle,
+          })}
+          style={[styles.titleBar, main && [styles.mainBorder, styles.mainTitleBar], fold && styles.foldBar]}>
           {main && titleBar === 'striped' && (
             // More stripes than fit, so large text still gets a full bar.
             <View style={styles.stripes}>
@@ -35,7 +46,7 @@ export function Panel({ label, note, main, children }: Props) {
             variant="label"
             tone={tone}
             numberOfLines={1}
-            style={[styles.title, main && styles.mainTitle]}>
+            style={[styles.title, main && styles.mainTitle, fold && styles.foldTitle]}>
             {label}
           </AppText>
           {note ? (
@@ -47,7 +58,12 @@ export function Panel({ label, note, main, children }: Props) {
               {note}
             </AppText>
           ) : null}
-        </View>
+          {fold && (
+            <AppText variant="label" tone={tone} style={main && styles.mainTitle}>
+              {fold.isOpen ? '-' : '+'}
+            </AppText>
+          )}
+        </Bar>
         <InsideWindow value={true}>
           <View style={styles.body}>{children}</View>
         </InsideWindow>
@@ -86,6 +102,9 @@ const makeStyles = (theme: Theme) => {
     mainTitleBar: { backgroundColor: mainFill },
     stripes: { position: 'absolute', top: 1, left: 0, right: 0, gap: 3 },
     stripe: { height: 1, backgroundColor: colors.mainStripe },
+    // Tall enough to tap.
+    foldBar: { minHeight: 44 },
+    foldTitle: { marginRight: 'auto' },
     title: { flexShrink: 1 },
     mainTitle: { paddingHorizontal: titleBar === 'solid' ? 0 : space.sm, backgroundColor: mainFill },
     body: { padding: 12, gap: 10 },

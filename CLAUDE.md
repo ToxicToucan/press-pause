@@ -48,7 +48,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - Places are a tree in `places`. Typed text such as "Castle > East Hall" finds or makes them. People and groups are both rows in `people`, and leaving a group closes the membership instead of deleting it.
 - Percentages are stored in tenths and stars in halves, both on `library_entries`. Empty means unknown, never 0.
 - `tests/journey.test.tsx` runs the whole journey through the real screens. Extend it when a feature joins that journey.
-- The timer saves start and end times in `plays` and never runs in the background. A stopping point that claims a session holds its minutes from then on. See `src/domain/play-time.ts`. A session is a row in `sittings`, from Start session to End session. Pausing never ends it, and each game can have one open. Its goals are to-dos, linked in `sitting_goals`. The note at the end can be skipped, so a session can be only a time, and Last session uses the newest one with words.
+- The timer saves start and end times in `plays` and never runs in the background. A stopping point that claims a session holds its minutes from then on. See `src/domain/play-time.ts`. A session is a row in `sittings`, from Start session to End session. Pausing never ends it, and each game can have one open. Its goals are to-dos, linked in `sitting_goals`. The note at the end can be skipped, so a session can be only a time, and the recap uses the newest one with words. On a game's page the recap is the `stops` part, a box that opens in place.
 - Photos are base64 JPEG rows in `pictures`, so they save and back up with everything else. `games.cover` and `games.banner` hold a code such as `photo:<id>@x,y,zoom`. See `src/domain/picture.ts`. Never fetch search results in the app: "Search web" opens a browser, and the player copies and pastes.
 - A step of a checklist is an entry with a `parent_id`, one level deep. A reminder at a count fires once, keeps `reached_at` so it never repeats, and adds a pinned to-do. `putBack` undoes all of it.
 - Collections, Up next (`queue_position`) and priority are three separate things. More than one copy of a game is more rows in `editions`.
@@ -58,7 +58,7 @@ M1, essentials. All of M0 and M1 up to M1-24 is built and waits for Mitch's iPho
 - Parts of the game page can be hidden or moved, for all games (`gameSections` in settings) or one (`library_entries.sections`). Both are read by `src/domain/sections.ts`. Add new parts there.
 - Links open in a browser over the app. The app never reads a wiki page.
 - Game lookup uses the server at `extra.lookupUrl` in `app.json`, and hides when that is empty. It sends the title only when "Look it up" is tapped. Never call the live server from tests. No key ever goes in the app. The server is described in `docs/GAME-LOOKUP.md`.
-- `src/domain/recap.ts` builds Last session from the player's own words. It never guesses.
+- `src/domain/recap.ts` builds the recap from the player's own words. It never guesses.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Rows only go when the player taps Delete forever, in `src/storage/trash.ts`. Add every new table there.
 - Hidden parts are taken out in `src/storage` by `readHider`, before a screen gets them. `src/domain/hidden.ts` names the parts. New text goes through it, in search too, and only `reveal` returns the whole thing. A form opens behind `HiddenGate`, or it would save the harmless name over the real one.

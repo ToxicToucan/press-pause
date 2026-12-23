@@ -4,7 +4,7 @@ import { pathSeparator, placePath, sameName, type Place } from './place';
 import { isBlankSession, type Session } from './session';
 
 /**
- * Last session is only ever the player's own words, picked by the rules below.
+ * A recap is only ever the player's own words, picked by the rules below.
  * Nothing is guessed, and every line says which record it came from.
  */
 export type RecapLine = {
@@ -50,6 +50,12 @@ export function latestSession(sessions: Session[]): Session | null {
     (a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt),
   );
   return newestFirst.find((session) => session.hidden.length > 0 || !isBlankSession(session)) ?? null;
+}
+
+/** The one line that helps most: what comes next, or else where they were. */
+export function summarize({ nextStep, place, doing, accomplished, notes }: Session): string {
+  if (nextStep) return `Next: ${nextStep}`;
+  return [place, doing].filter(Boolean).join(': ') || accomplished || notes || 'Hidden stopping point';
 }
 
 function howFar({ counter, steps, reminders }: Entry): string | undefined {

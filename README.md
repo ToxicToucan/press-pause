@@ -6,14 +6,14 @@
 
 Press Pause is a personal game journal and backlog tracker for iPhone. Put a game down for six months, open your journal, and know what to do next in your own words, without spoilers.
 
-> **Status: the first build is being tested.** You can sort your backlog into shelves and collections, write notes, to-dos, checklists and discoveries, keep track of places, characters and counts, add photos, save wikis, search all of it, time how long you play, and open **Last session** to see where you stopped. It all stays on the phone. You can save everything to a backup file and restore it. See [how to run it](#run-it-on-your-iphone).
+> **Status: the first build is being tested.** You can sort your backlog into shelves and collections, write notes, to-dos, checklists and discoveries, keep track of places, characters and counts, add photos, save wikis, search all of it, time how long you play, and open **Recap** to see where you stopped. It all stays on the phone. You can save everything to a backup file and restore it. See [how to run it](#run-it-on-your-iphone).
 
 [The app so far](#the-app-so-far) · [Where it is going](#where-it-is-going) · [Themes](#themes) · [iPhone Duo](#iphone-duo) · [Run it](#run-it-on-your-iphone) · [Features](#planned-features) · [Roadmap](#roadmap) · [Project files](#project-files)
 
 ## The app so far
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers that glow green or yellow. A game page has a banner of its cover with a running play timer, then a to-do, a discovery and a note. Last session shows where the player stopped and what comes next.">
+  <img src="docs/images/app.png" alt="Three screens from the running app in brown and amber. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers that glow green or yellow. A game page has a banner of its cover with a running play timer, a Start or End session button and a closed Recap box above the journal. Recap shows where the player stopped and what comes next.">
 </p>
 
 These are real screens, captured in a browser at iPhone size. The games are made up. Use your own photo as a cover, or one of 52 pixel art scenes.
@@ -44,7 +44,7 @@ Closed, you get one column. Open, your library sits beside the game you picked. 
 
 ## Planned features
 
-- **Last session.** One tap shows where you stopped, what to do next, and what you hadn't solved.
+- **Recap.** One tap shows where you stopped, what to do next, and what you hadn't solved.
 - **Quick notes while you play.** Type "weird door" and save. No names, categories or forms needed.
 - **People, places and objectives.** Use your own nicknames. The same objective shows up everywhere it matters.
 - **Counters.** Track 17 gold spiders with or without knowing the total, and get a reminder at 20.
@@ -68,7 +68,7 @@ M0 to M2 lead to the first public release. Everything after that ships one piece
 - [ ] Add games and sort your backlog
 - [ ] Save discoveries, objectives and notes offline
 - [ ] Write where you left off when you stop playing
-- [ ] Open **Last session** and get a useful recap
+- [ ] Open **Recap** and know what to do next
 
 ### M1: Essentials
 

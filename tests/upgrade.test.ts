@@ -50,12 +50,12 @@ it.each([
   [
     '-',
     'journal,places,-people,photos,links,-stops,rating,status',
-    'journal,-stops,places,-people,photos,links,rating,status',
+    '-stops,journal,places,-people,photos,links,rating,status',
   ],
   [
     '',
     'journal,places,people,photos,links,stops,rating,-status',
-    'journal,stops,places,people,photos,links,rating,-status',
+    'stops,journal,places,people,photos,links,rating,-status',
   ],
   [
     'own',
@@ -63,7 +63,7 @@ it.each([
     'status,journal,places,people,photos,links,stops,rating',
   ],
 ])(
-  'moves "Where I left off" up unless the page was put in order by hand (%s)',
+  'puts the recap above the journal unless the page was put in order by hand (%s)',
   async (_, saved, expected) => {
     const old = openNodeDriver(path());
     await old.exec(`

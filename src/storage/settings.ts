@@ -7,6 +7,7 @@ type SettingKey =
   | 'gamePicture'
   | 'gameSections'
   | 'coverGlow'
+  | 'recapOpen'
   | 'sampleGame';
 
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {

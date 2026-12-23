@@ -237,6 +237,11 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useJournalQuery(savedSections);
 
+const savedRecapOpen = async (journal: Journal) => (await journal.settings.get('recapOpen')) === 'yes';
+
+/** Whether the recap on a game's page was left open. */
+export const useRecapOpen = () => useJournalQuery(savedRecapOpen);
+
 const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
 
 /** Whether covers in the Library glow in the color of their play state. */

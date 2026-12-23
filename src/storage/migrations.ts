@@ -463,16 +463,16 @@ export const migrations: readonly string[] = [
   CREATE INDEX sitting_goals_by_entry ON sitting_goals (entry_id);
   ${sittingsFromPlays}
 
-  -- "Where I left off" now follows the journal. Pages the player put in their own order stay.
+  -- "Where I left off" is now the recap, above the journal. Pages the player put in their own order stay.
   UPDATE settings SET value = CASE
-      WHEN value LIKE '%-stops%' THEN replace(replace(value, ',-stops', ''), 'journal,', 'journal,-stops,')
-      ELSE replace(replace(value, ',stops', ''), 'journal,', 'journal,stops,')
+      WHEN value LIKE '%-stops%' THEN '-stops,' || replace(value, ',-stops', '')
+      ELSE 'stops,' || replace(value, ',stops', '')
     END
     WHERE key = 'gameSections'
       AND replace(value, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
   UPDATE library_entries SET sections = CASE
-      WHEN sections LIKE '%-stops%' THEN replace(replace(sections, ',-stops', ''), 'journal,', 'journal,-stops,')
-      ELSE replace(replace(sections, ',stops', ''), 'journal,', 'journal,stops,')
+      WHEN sections LIKE '%-stops%' THEN '-stops,' || replace(sections, ',-stops', '')
+      ELSE 'stops,' || replace(sections, ',stops', '')
     END
     WHERE replace(sections, '-', '') = 'journal,places,people,photos,links,stops,rating,status';
   `,

@@ -65,7 +65,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 1. Open a game, tap End session, write where you are and save.
 2. Start another one, type a few words, then swipe the app away without saving. Open the page again. The words are still there.
-3. Tap "Last session" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
+3. Tap "Recap" from Home. Your stopping point, open to-dos and unresolved discoveries are listed.
 4. Tap a line. It opens where you wrote it.
 5. Finish the to-do. It leaves the recap.
 6. Turn on airplane mode, turn off Wi-Fi, swipe the app away and open it. Everything above still works.
@@ -73,14 +73,14 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 ### Changes after build 21
 
 1. Hold a game in the Library. Change its status, and it moves to that shelf. Tap Undo.
-2. Home shows where you left off under the timer. Tap it to open Last session.
+2. Home shows where you left off under the timer. Tap it to open the full recap.
 3. Tap the status on Home or on a game's page to change it.
 4. On a game's page, open Places, Characters and the wiki without scrolling.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
-6. "Where I left off" comes right after Journal.
+6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
 7. Tap Start session on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Start playing. The timer is on.
 8. Pause, close the app, come back later and tap Resume. It's still the same session, even the next day.
-9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time stays under "Where I left off".
+9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
 10. Tap Start session again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
 

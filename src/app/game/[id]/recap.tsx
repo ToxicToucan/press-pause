@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
 import { RecapLines } from '@/components/recap';
 import { Screen } from '@/components/screen';
-import { writeStop } from '@/components/session-list';
+import { SessionRows, writeStop } from '@/components/session-list';
 import { describeDay } from '@/domain/dates';
 import { buildRecap } from '@/domain/recap';
 import { useEntries, useGame, usePlaces, useSessions } from '@/state/journal-provider';
@@ -22,12 +22,13 @@ export default function RecapScreen() {
   if (!game || !sessions || !places || !entries) return <Screen />;
 
   const { session, sections } = buildRecap(sessions, entries, places);
+  const others = sessions.filter((other) => other.id !== session?.id);
 
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : openGamePage())} />
       <View>
-        <AppText variant="screenTitle">Last session</AppText>
+        <AppText variant="screenTitle">Recap</AppText>
         <AppText variant="small">{game.title}</AppText>
       </View>
 
@@ -48,6 +49,11 @@ export default function RecapScreen() {
           label={session ? 'Your notes' : 'So far'}
           note={session ? describeDay(session.playedAt) : undefined}>
           <RecapLines gameId={id} sections={sections} />
+        </Panel>
+      )}
+      {others.length > 0 && (
+        <Panel label={session ? 'Other sessions' : 'Sessions'} note={String(others.length)}>
+          <SessionRows gameId={id} sessions={others} />
         </Panel>
       )}
       <Button label="Open game page" kind="quiet" onPress={openGamePage} />

@@ -41,7 +41,7 @@ export function useGameMenu() {
     const archived = Boolean(archivedAt);
     return [
       { label: 'Open', onPress: () => openGame(id) },
-      { label: 'Last session', onPress: () => openRecap(id) },
+      { label: 'Recap', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
       open?.includes(id)
         ? { label: 'End session', onPress: () => void endSession(id) }

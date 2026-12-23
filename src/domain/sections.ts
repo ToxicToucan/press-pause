@@ -1,7 +1,8 @@
 /** The parts of a game's page a player can hide or move. Hiding one never touches what is in it. */
 export const sections = {
+  // Called stops because that is what it holds, and saved arrangements use the name.
+  stops: 'Recap',
   journal: 'Journal',
-  stops: 'Where I left off',
   places: 'Places',
   people: 'Characters',
   photos: 'Photos',
