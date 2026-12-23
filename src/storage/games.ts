@@ -57,6 +57,7 @@ type GameRow = CopyRow & {
   finished_on: string | null;
   queue_position: number | null;
   collection_ids: string | null;
+  sections: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -99,6 +100,7 @@ const toGame = (row: GameRow): Game => ({
   finishedOn: row.finished_on,
   queuePosition: row.queue_position,
   collectionIds: row.collection_ids?.split(' ') ?? [],
+  sections: row.sections,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -121,6 +123,7 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
+    entries.sections,
     (
       SELECT group_concat(collection_id, ' ') FROM collection_games
       JOIN collections ON collections.id = collection_id AND collections.deleted_at IS NULL
@@ -393,6 +396,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           await sql.run('UPDATE library_entries SET queue_position = ? WHERE game_id = ?', index + 1, id);
         }
       }),
+
+    /** Arranges the page of one game. Null goes back to the arrangement for every game. */
+    setSections: (id: string, sections: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET sections = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          sections,
+          now().toISOString(),
+          id,
+        ),
+      ),
 
     /** Which game this is in the lookup. */
     setLookup: (id: string, lookupId: string): Promise<void> =>

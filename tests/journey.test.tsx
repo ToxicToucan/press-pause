@@ -192,3 +192,35 @@ it('counts from Home, speaks up once at the reminder and takes it all back with 
   );
   expect(await screen.findByText('19')).toBeTruthy();
 });
+
+it('hides Characters on one game, finishes their goal, and has them back unchanged', async () => {
+  const journal = await open();
+  const id = await addSampleGame(journal);
+  const before = await journal.people.list(id);
+  const goal = (await journal.entries.list(id)).find(({ personIds }) => personIds.length > 0)!;
+  await journal.close();
+
+  const arrange = await renderRouter('./src/app', { initialUrl: `/sections?game=${id}` });
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Characters' }));
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Characters' })).not.toBeChecked());
+  await act(async () => arrange.unmount());
+
+  const page = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await screen.findByRole('button', { name: 'Show what is hidden: Characters' });
+  expect(screen.queryByRole('button', { name: /^Characters/ })).toBeNull();
+  await act(async () => page.unmount());
+
+  const middle = await open();
+  await middle.entries.setDone(goal.id, true);
+  await middle.close();
+
+  await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('Show what is hidden: Characters');
+  expect(await screen.findByRole('button', { name: `Characters, ${before.length}` })).toBeTruthy();
+  await screen.unmount();
+
+  const after = await open();
+  expect((await after.people.list(id)).map((person) => person.id)).toEqual(before.map((person) => person.id));
+  expect((await after.entries.find(goal.id))?.personIds).toEqual(goal.personIds);
+  await after.close();
+});

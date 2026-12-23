@@ -92,6 +92,8 @@ export type Game = GameDetails &
     /** Its place in Up Next, lowest first. Null when it isn't in there. */
     queuePosition: number | null;
     collectionIds: string[];
+    /** Its own page arrangement, read by toSections. Null follows the one for every game. */
+    sections: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */

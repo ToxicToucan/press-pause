@@ -19,10 +19,12 @@ import { describeDay } from '@/domain/dates';
 import { filterGames, upNext } from '@/domain/library';
 import { useGames, useInbox, usePinned, useRunningGame } from '@/state/journal-provider';
 import { space } from '@/theme';
+import { useLargeText } from '@/theme/layout';
 
 const addGame = () => router.push('/add-game');
 
 export default function HomeScreen() {
+  const largeText = useLargeText();
   const everyGame = useGames();
   const running = useRunningGame();
   const pinned = usePinned();
@@ -86,11 +88,15 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Open ${newest.title}`}
               onPress={() => openGame(newest.id)}
-              style={({ pressed }) => [styles.latest, pressed && styles.pressed]}>
+              style={({ pressed }) => [
+                styles.latest,
+                largeText && styles.stacked,
+                pressed && styles.pressed,
+              ]}>
               <View style={styles.cover}>
                 <Cover game={newest} />
               </View>
-              <View style={styles.latestTitle}>
+              <View style={!largeText && styles.latestTitle}>
                 <AppText variant="cardTitle" numberOfLines={5}>
                   {newest.title}
                 </AppText>
@@ -161,10 +167,12 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   welcome: { flex: 1, justifyContent: 'center', gap: space.lg },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  name: { flex: 1 },
+  // Buttons move to the next line when large text leaves no room.
+  brand: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  name: { flexGrow: 1, flexShrink: 1 },
   latest: { flexDirection: 'row', gap: space.md },
   cover: { width: 112 },
+  stacked: { flexDirection: 'column' },
   latestTitle: { flex: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { flexGrow: 1 },
