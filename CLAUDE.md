@@ -16,6 +16,7 @@ M1, essentials. All of M0 and M1 up to M1-22 is built and waits for Mitch's iPho
 ## Run and test
 
 - `npm ci` installs. `npm run check` runs the type check, linter and tests.
+- `.github/workflows/tests.yml` runs the same checks for the app and the server on every pull request. Keep its job name, `Tests`, because auto-merge waits for it.
 - `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
 - `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, because macOS minutes come out of a small free allowance. `publish-ipa` then puts the newest build on the Releases page and needs no Mac.
