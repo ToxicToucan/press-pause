@@ -1,3 +1,4 @@
+import { setStringAsync } from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -15,6 +16,7 @@ import {
   type EntryKind,
   type Step,
 } from '@/domain/entry';
+import { isFact, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
 import { useJournal } from '@/state/journal-provider';
@@ -37,6 +39,8 @@ export type WriteParams = {
   place?: string;
   /** What a new to-do starts out as. */
   shape?: 'checklist' | 'counter';
+  /** The section a new discovery starts in. */
+  find?: FindGroup;
 };
 
 /** Opens the page for a new entry, or for an old one when `entry` is set. */
@@ -60,6 +64,11 @@ export function describeReached(before: Pick<Entry, 'reminders'>, after: Entry):
   return `You reached ${at}${todos.length > 0 ? `. Added ${todos.join(' and ')} to your to-dos` : ''}`;
 }
 
+function doneWord({ kind, discoveryType }: Entry): string {
+  if (kind !== 'discovery') return 'Finished';
+  return discoveryType === 'puzzle' || discoveryType === 'mystery' ? 'Solved' : 'Resolved';
+}
+
 /** Everything that can be done to an entry without opening it. */
 export function useEntryActions(all: Entry[]) {
   const { entries: journal } = useJournal();
@@ -79,7 +88,7 @@ export function useEntryActions(all: Entry[]) {
     attempt(async () => {
       const done = !entry.doneAt;
       await journal.setDone(entry.id, done);
-      const verb = !done ? 'Reopened' : entry.kind === 'discovery' ? 'Resolved' : 'Finished';
+      const verb = done ? doneWord(entry) : 'Reopened';
       // Finishing one never finishes the other, so say what is still open.
       const [related] = done ? openRelatives(entry, all) : [];
       offerUndo(
@@ -124,7 +133,7 @@ export function Entries({ entries, all, people }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
   const { failed, toggle, toggleStep, count } = useEntryActions(all);
-  const { todos, discoveries, notes, finished } = sortEntries(entries);
+  const { todos, discoveries, facts, notes, finished } = sortEntries(entries);
 
   const section = (label: string, list: Entry[]) =>
     list.length > 0 && (
@@ -145,6 +154,7 @@ export function Entries({ entries, all, people }: EntriesProps) {
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       {section('To do', todos)}
       {section('Discoveries', discoveries)}
+      {section('Found', facts)}
       {section('Notes', notes)}
       {finished.length > 0 && (
         <Pressable
@@ -230,16 +240,13 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCo
   ]
     .filter(Boolean)
     .join(' · ');
+  const isCode = entry.discoveryType === 'code';
   const checklist = checklistOf(entry.steps);
   const open = () => writeEntry({ id: entry.gameId, entry: entry.id });
   return (
     <View style={[styles.row, first && styles.first]}>
-      {entry.kind !== 'note' && (
-        <Check
-          done={done}
-          label={`${entry.kind === 'discovery' ? 'Resolved' : 'Finished'}: ${entry.text}`}
-          onPress={onToggle}
-        />
+      {entry.kind !== 'note' && !isFact(entry) && (
+        <Check done={done} label={`${doneWord(entry)}: ${entry.text}`} onPress={onToggle} />
       )}
       <View style={styles.entry}>
         <Pressable
@@ -248,7 +255,13 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCo
           accessibilityHint="Opens it to edit"
           onPress={open}
           style={({ pressed }) => [styles.words, pressed && styles.pressed]}>
-          <AppText numberOfLines={4} tone={done ? 'textMuted' : 'text'} style={done && styles.done}>
+          <AppText
+            // A code is easier to copy by eye when every sign is as wide as the next.
+            variant={isCode ? 'cardTitle' : 'body'}
+            accessibilityRole="text"
+            numberOfLines={4}
+            tone={done ? 'textMuted' : 'text'}
+            style={done && styles.done}>
             {entry.text}
           </AppText>
           {entry.details && (
@@ -258,6 +271,7 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCo
           )}
           <AppText variant="small">{about}</AppText>
         </Pressable>
+        {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
         {entry.counter.count !== null && <CountRow entry={entry} onOpen={open} onCount={onCount} />}
         {entry.steps.length > 0 && (
           <View style={styles.steps}>
@@ -284,6 +298,26 @@ function EntryRow({ entry, first, sources = [], gameTitle, names, onToggle, onCo
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [state, setState] = useState<'copied' | 'failed' | null>(null);
+  const copy = () =>
+    setStringAsync(text).then(
+      (done) => setState(done ? 'copied' : 'failed'),
+      () => setState('failed'),
+    );
+  return (
+    <View style={{ alignSelf: 'flex-start' }}>
+      <Button
+        label={state === 'copied' ? 'Copied' : state === 'failed' ? "Didn't copy" : 'Copy'}
+        accessibilityLabel={state === 'copied' ? `Copied ${text}` : `Copy ${text}`}
+        kind="quiet"
+        small
+        onPress={() => void copy()}
+      />
     </View>
   );
 }

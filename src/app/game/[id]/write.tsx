@@ -1,32 +1,52 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { EntryForm, newDraft, shapeDraft, toDraft, type EntryDraft } from '@/components/entry-form';
+import {
+  EntryForm,
+  newDraft,
+  shapeDraft,
+  toDraft,
+  type EntryDraft,
+  type FiledAs,
+} from '@/components/entry-form';
 import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { describeReached, type WriteParams } from '@/components/entries';
+import type { EntryDetails } from '@/domain/entry';
+import { ValidationError } from '@/domain/errors';
+import { isFindGroup } from '@/domain/finds';
+import { blankPerson, findPerson } from '@/domain/person';
 import { placePath } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
-import { useEntry, useGame, useJournal, usePlaces, useRevealed } from '@/state/journal-provider';
+import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
-  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape } = params;
-  const { entries } = useJournal();
+  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape, find } = params;
+  const journal = useJournal();
+  const { entries } = journal;
   const game = useGame(id);
   const places = usePlaces(id);
+  const people = usePeople(id);
   const saved = useEntry(entryId ?? '');
   const revealed = useRevealed('entry', saved);
   const { record: entry } = revealed;
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, entryId, sourceId, person, place].filter(Boolean).join('/'),
+    ['write', id, entryId, sourceId, person, place, find].filter(Boolean).join('/'),
   );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
-  if (!game || !places || entry === undefined || source === undefined || draft.saved === undefined) {
+  if (
+    !game ||
+    !places ||
+    !people ||
+    entry === undefined ||
+    source === undefined ||
+    draft.saved === undefined
+  ) {
     return <Screen />;
   }
 
@@ -78,15 +98,36 @@ export default function WriteScreen() {
     personIds: person ? [person] : (source?.personIds ?? []),
     placeId: place ?? source?.placeId ?? null,
     place: placePath(place ?? source?.placeId ?? null, places),
+    ...(isFindGroup(find) && { discoveryType: find }),
   };
+
+  async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {
+    if (filedAs === 'character') {
+      const known = findPerson(people ?? [], text);
+      if (known) throw new ValidationError(`${known.name} is already in Characters.`);
+      const added = await journal.people.add(id, {
+        ...blankPerson,
+        name: text,
+        description: details,
+        place: where ?? undefined,
+        placeId,
+      });
+      offerUndo(`Added ${text} to Characters`, () => journal.people.remove(added));
+    } else {
+      const added = await journal.places.add(id, { name: text, notes: details, parentId: placeId });
+      offerUndo(`Added ${text} to Places`, () => journal.places.remove(added));
+    }
+  }
+
   return (
     <EntryForm
       {...shared}
       source={source}
       // An older build may have saved a draft with fewer parts.
       draft={shapeDraft({ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }, shape)}
-      onSave={async (savedKind, details, another) => {
-        await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
+      onSave={async (savedKind, details, another, filedAs) => {
+        if (filedAs) await fileElsewhere(filedAs, details);
+        else await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
         await draft.clear();
         if (!another) close();
       }}

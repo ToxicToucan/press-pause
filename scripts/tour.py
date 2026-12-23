@@ -33,6 +33,8 @@ def run(*command, timeout=60, check=False, text=None):
         return ""
     if done.returncode and check:
         raise RuntimeError(f"{' '.join(map(str, command[:5]))}: {done.stderr[-600:]}")
+    if done.returncode:
+        print("failed:", *command[:5], done.stderr[-300:].strip(), flush=True)
     return done.stdout
 
 
@@ -49,8 +51,8 @@ def simctl(action, *rest, **options):
     return run("xcrun", "simctl", action, udid, *rest, **options)
 
 
-def ui(*command):
-    return run("idb", "ui", *map(str, command), "--udid", udid)
+def ui(*command, timeout=60):
+    return run("idb", "ui", *map(str, command), "--udid", udid, timeout=timeout)
 
 
 def elements():
@@ -313,6 +315,19 @@ def a_whole_session():
     assert goal and goal[0]["done_at"], "the goal was not saved and ticked"
 
 
+def filing_a_find():
+    link("game/id-1/write?kind=discovery&find=code", "Discovery text")
+    tap("Discovery text")
+    ui("text", "MOON-88")
+    tap("Save")
+    link("game/id-1/finds/code", "Copy MOON-88")
+    tap("Copy MOON-88")
+    expect("Copied MOON-88")
+    shot("21-codes")
+    found = journal("SELECT discovery_type FROM entries WHERE text = 'MOON-88'")
+    assert found and found[0]["discovery_type"] == "code", "the code was not filed"
+
+
 def reminder():
     link("", "Add 1 to Bring gold spiders")
     for _ in range(3):
@@ -392,6 +407,12 @@ data = Path(simctl("get_app_container", bundle, "data", check=True).strip())
 shutil.copy(seed, data / "Documents/SQLite/journal.db")
 launch()
 
+# A simulator that has just started can take minutes to say what is on its screen.
+for _ in range(6):
+    if ui("describe-all", timeout=150).strip().startswith("["):
+        break
+    time.sleep(10)
+
 check("Home", home)
 if failures:
     sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
@@ -401,6 +422,7 @@ check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
+check("Filing a find", filing_a_find)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)

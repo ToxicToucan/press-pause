@@ -46,6 +46,14 @@ export async function addSampleGame({
     place: 'Castle > East Hall',
   });
   await add({
+    kind: 'discovery',
+    text: '4-1-7-2',
+    details: 'The gate under the mill',
+    discoveryType: 'code',
+    place: 'Mill > Cellar',
+  });
+  await add({ kind: 'discovery', text: 'Double jump', discoveryType: 'power' });
+  await add({
     kind: 'note',
     text: 'The ferryman only talks after the second bell',
     place: 'Docks',

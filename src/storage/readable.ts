@@ -68,6 +68,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   const open = sortEntries(entries.filter(({ hidden }) => !hidden.includes('text')));
   add('To do', open.todos.map(written));
   add('Discoveries', open.discoveries.map(written));
+  add('Codes, items and powers', open.facts.map(written));
   add('Notes', open.notes.map(written));
   add('Finished', open.finished.map(written));
 

@@ -9,6 +9,7 @@ import { Choices } from '@/components/choices';
 import { Cover } from '@/components/cover';
 import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
+import { FindList } from '@/components/find-list';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, TimerPlate, useBannerClock } from '@/components/game-banner';
 import { LinkRow } from '@/components/link-row';
@@ -154,6 +155,7 @@ export default function GameScreen() {
     journal: <EntryList game={game} />,
     places: inOneWindow ? world : <Panel label="Places">{placesRow}</Panel>,
     people: inOneWindow ? world : <Panel label="Characters">{peopleRow}</Panel>,
+    finds: <FindList gameId={id} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
     links: <GameLinks gameId={id} />,
     stops: <RecapBox gameId={id} />,

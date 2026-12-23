@@ -13,11 +13,13 @@ import {
 import {
   blankEntry,
   discoveryTypes,
+  type DiscoveryType,
   entryKinds,
   type Entry,
   type EntryDetails,
   type EntryKind,
 } from '@/domain/entry';
+import { findGroupIds, findGroups, groupOfType } from '@/domain/finds';
 import { placePath, placeTree } from '@/domain/place';
 import { useEntries, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -47,6 +49,8 @@ export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
   unit: string;
   autoFinish: boolean;
   reminders: TypedReminder[];
+  /** Set when a discovery is really a new place or character. */
+  filedAs?: FiledAs;
   /** A to-do counts, has steps, or does neither. */
   hasSteps: boolean;
 };
@@ -61,6 +65,9 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
   unit: unit ?? '',
   autoFinish,
 });
+
+/** The other lists a discovery can go to instead. */
+export type FiledAs = 'place' | 'character';
 
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
   const { counter, reminders: _, ...details } = { ...blankEntry, ...start };
@@ -150,7 +157,7 @@ type Props = {
   source?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
   onCancel: () => void;
-  onSave: (kind: EntryKind, details: EntryDetails, another: boolean) => Promise<void>;
+  onSave: (kind: EntryKind, details: EntryDetails, another: boolean, filedAs?: FiledAs) => Promise<void>;
   onDelete?: () => Promise<void>;
   onMakeTodo?: () => void;
 };
@@ -208,7 +215,12 @@ export function EntryForm(props: Props) {
         needsReturn,
         pinned,
       };
-      await onSave(kind, { ...parts, ...readGoal(draft) }, another);
+      await onSave(
+        kind,
+        { ...parts, ...readGoal(draft) },
+        another,
+        kind === 'discovery' ? draft.filedAs : undefined,
+      );
       if (!another) return;
       // The next find is usually in the same place.
       setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId }));
@@ -217,6 +229,8 @@ export function EntryForm(props: Props) {
     });
 
   const { kind } = draft;
+  const filedAs = kind === 'discovery' ? draft.filedAs : undefined;
+  const isCode = kind === 'discovery' && draft.discoveryType === 'code';
   const empty = !draft.text.trim();
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
@@ -240,13 +254,21 @@ export function EntryForm(props: Props) {
           label={`${entryKinds[kind]} text`}
           hideLabel
           autoFocus={!entry}
-          autoCorrect
-          autoCapitalize="sentences"
+          autoCorrect={!isCode}
+          autoCapitalize={isCode ? 'none' : 'sentences'}
           placeholder={prompts[kind]}
           lines={kind === 'note' ? 6 : 3}
           value={draft.text}
           onChangeText={(text) => change({ text })}
         />
+        {kind === 'discovery' && (
+          <FindPicker
+            draft={draft}
+            // Only something new can become a place or a character.
+            canLeave={!entry && isPlain(draft)}
+            change={change}
+          />
+        )}
         {kind === 'todo' && (
           <Chips>
             <Chip
@@ -290,7 +312,7 @@ export function EntryForm(props: Props) {
         )}
       </Panel>
 
-      {showMore ? (
+      {filedAs ? null : showMore ? (
         <Panel label="Details">
           <PlaceField
             gameId={gameId}
@@ -312,7 +334,7 @@ export function EntryForm(props: Props) {
               change={change}
             />
           )}
-          {kind !== 'note' && (
+          {kind !== 'note' && draft.discoveryType !== 'code' && (
             <Field
               label="More about it"
               autoCorrect
@@ -324,8 +346,8 @@ export function EntryForm(props: Props) {
           )}
           {kind === 'discovery' && (
             <Choices
-              label="Type"
-              options={discoveryTypes}
+              label="Or something else"
+              options={otherTypes}
               value={draft.discoveryType}
               onChange={(discoveryType) => change({ discoveryType })}
             />
@@ -365,6 +387,73 @@ export function EntryForm(props: Props) {
       {entry && <HideButton kind="entry" record={entry} />}
       {onDelete && <Button label="Delete" kind="quiet" disabled={saving} onPress={() => run(onDelete)} />}
     </FormScreen>
+  );
+}
+
+/** True when nothing is filled in that a place or a character has no room for. */
+const isPlain = (draft: EntryDraft) =>
+  draft.personIds.length === 0 &&
+  draft.discoveryIds.length === 0 &&
+  draft.otherPlaceIds.length === 0 &&
+  (!draft.place || Boolean(draft.placeId)) &&
+  !draft.pinned &&
+  !draft.needsReturn;
+
+/** Types that have no section of their own. */
+const otherTypes = Object.fromEntries(
+  Object.entries(discoveryTypes).filter(([type]) => !findGroupIds.some((id) => id === type)),
+) as Record<DiscoveryType, string>;
+
+type FindProps = {
+  draft: EntryDraft;
+  canLeave: boolean;
+  change: (part: Partial<EntryDraft>) => void;
+};
+
+/** Where to file a discovery. Tapping nothing leaves it unsorted. */
+function FindPicker({ draft, canLeave, change }: FindProps) {
+  const { filedAs, discoveryType } = draft;
+  const group = filedAs ? null : groupOfType(discoveryType);
+  return (
+    <>
+      <AppText variant="small">File it under, if you like</AppText>
+      <Chips>
+        {(canLeave || filedAs) &&
+          (['place', 'character'] as const).map((id) => (
+            <Chip
+              key={id}
+              role="checkbox"
+              label={id === 'place' ? 'Place' : 'Character'}
+              selected={filedAs === id}
+              onPress={() => change({ filedAs: filedAs === id ? undefined : id, discoveryType: null })}
+            />
+          ))}
+        {findGroupIds.map((id) => (
+          <Chip
+            key={id}
+            role="checkbox"
+            label={findGroups[id].label}
+            selected={group === id}
+            onPress={() => change({ filedAs: undefined, discoveryType: group === id ? null : id })}
+          />
+        ))}
+      </Chips>
+      {group === 'code' && (
+        <Field
+          label="What it's for"
+          placeholder="The safe in the library"
+          autoCorrect
+          autoCapitalize="sentences"
+          value={draft.details ?? ''}
+          onChangeText={(details) => change({ details })}
+        />
+      )}
+      {filedAs && (
+        <AppText variant="small">
+          {filedAs === 'place' ? 'It goes to Places by this name.' : 'They go to Characters by this name.'}
+        </AppText>
+      )}
+    </>
   );
 }
 

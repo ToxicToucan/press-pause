@@ -83,6 +83,9 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 9. Tap End session. It says how long you played and lists your goals. Tick one, then tap Skip the note. The time is in Recap, under Other sessions.
 10. Tap Start session again. The goal you didn't finish is at the top.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
+12. Tap + Discovery, type a code, tap Code and save. It's under Codes, in large letters. Tap Copy and paste it somewhere.
+13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
+14. Tap + Discovery, type a name, tap Character and save. They are in Characters.
 
 ### M1-69
 

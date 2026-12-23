@@ -4,10 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import type { Game } from '@/domain/game';
 import { addressOf } from '@/domain/link';
 import { toSections, type SectionId } from '@/domain/sections';
-import { useLinks, usePeople, usePlaces, useSections } from '@/state/journal-provider';
+import { useEntries, useLinks, usePeople, usePlaces, useSections } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { Button } from './button';
+import { filledGroups, openFinds } from './find-list';
 import { useBrowser, writeLink } from './links';
 import { StatusButton } from './status-menu';
 import { openPeople, openPlaces } from './world-links';
@@ -18,9 +19,10 @@ export function Shortcuts({ game }: { game: Game }) {
   const places = usePlaces(id);
   const people = usePeople(id);
   const links = useLinks(id);
+  const entries = useEntries(id);
   const shared = useSections();
   const browser = useBrowser();
-  if (!places || !people || !links || !shared) return null;
+  if (!places || !people || !links || !entries || !shared) return null;
 
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   const shows = (part: SectionId) => arrangement.some(({ id: other, shown }) => other === part && shown);
@@ -47,6 +49,16 @@ export function Shortcuts({ game }: { game: Game }) {
         onPress={() => openPeople(id)}
       />,
     ],
+    ...filledGroups(entries).map(({ group, name, count }): [SectionId, ReactNode] => [
+      'finds',
+      <Button
+        key={group}
+        label={withCount(name, count)}
+        kind="quiet"
+        small
+        onPress={() => openFinds(id, group)}
+      />,
+    ]),
     [
       'links',
       <Button
@@ -68,8 +80,8 @@ export function Shortcuts({ game }: { game: Game }) {
         </View>
         {buttons
           .filter(([part]) => shows(part))
-          .map(([part, button]) => (
-            <View key={part} style={styles.button}>
+          .map(([part, button], index) => (
+            <View key={`${part}-${index}`} style={styles.button}>
               {button}
             </View>
           ))}

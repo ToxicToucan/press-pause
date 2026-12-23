@@ -1,5 +1,6 @@
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from './errors';
+import { isFact } from './finds';
 
 /** Saved values. Labels can change, these can't. */
 export const entryKinds = {
@@ -25,6 +26,9 @@ export const discoveryTypes = {
   mechanic: 'Mechanic',
   mystery: 'Mystery',
   secret: 'Secret',
+  code: 'Code',
+  item: 'Item',
+  power: 'Power',
 } as const;
 export type DiscoveryType = keyof typeof discoveryTypes;
 
@@ -159,7 +163,9 @@ export function sortEntries(every: Entry[]) {
   const of = (kind: EntryKind) => open.filter((entry) => entry.kind === kind);
   return {
     todos: of('todo'),
-    discoveries: of('discovery'),
+    discoveries: of('discovery').filter((entry) => !isFact(entry)),
+    /** Codes, items and powers, which leave nothing open. */
+    facts: open.filter(isFact),
     notes: of('note'),
     finished: entries
       .filter(({ doneAt }) => doneAt)

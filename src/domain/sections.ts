@@ -5,6 +5,7 @@ export const sections = {
   journal: 'Journal',
   places: 'Places',
   people: 'Characters',
+  finds: 'Codes, items and puzzles',
   photos: 'Photos',
   links: 'Wiki and guides',
   rating: 'Progress and rating',
@@ -28,7 +29,8 @@ export type PageView = keyof typeof pageViews;
 
 /**
  * Reads what `fromSections` wrote, such as "journal,status,-people". Names it doesn't know are
- * dropped, and parts added to the app since are shown at the end, so nothing goes missing unseen.
+ * dropped. Parts added to the app since go after the part they follow by default, and they show,
+ * so nothing goes missing unseen. Simple stays simple.
  */
 export function toSections(saved: string | null): Section[] {
   const listed = new Map<SectionId, Section>();
@@ -38,10 +40,14 @@ export function toSections(saved: string | null): Section[] {
       listed.set(id, { id, shown: id === 'journal' || !part.startsWith('-') });
     }
   }
-  return [
-    ...listed.values(),
-    ...everySection.filter((id) => !listed.has(id)).map((id) => ({ id, shown: true })),
-  ];
+  const list = [...listed.values()];
+  const isSimple = simple.every((id) => listed.has(id)) && viewOf(list) === 'simple';
+  for (const [index, id] of everySection.entries()) {
+    if (listed.has(id)) continue;
+    const before = list.findIndex((part) => part.id === everySection[index - 1]);
+    list.splice(before + 1, 0, { id, shown: !isSimple || pageViews.simple.shows(id) });
+  }
+  return list;
 }
 
 export const fromSections = (list: readonly Section[]): string =>

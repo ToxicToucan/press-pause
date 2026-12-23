@@ -19,7 +19,7 @@ const kinds = [
 ] as const;
 
 /** Buttons that start a new entry, already linked to a person or place. */
-export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape'>) {
+export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape' | 'find'>) {
   return (
     <View style={styles.actions}>
       {kinds.map(({ label, ...what }) => (

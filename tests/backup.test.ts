@@ -74,7 +74,7 @@ it('restores everything into an empty journal', async () => {
   // Again over a journal that already has checklists and reminders in it.
   await empty.backup.restore(text);
   expect(await everything(empty, gameId)).toEqual(await everything(journal, gameId));
-  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 14, sessions: 2 });
+  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 16, sessions: 2 });
   await journal.close();
   await empty.close();
 });
