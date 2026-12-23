@@ -99,6 +99,18 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
+### Changes after build 55
+
+Save a full backup first. The relationship board has its own list below, under M3-35.
+
+1. Open a game's Notes and write until the page is longer than the screen. The line you are writing stays above the keyboard, with the phone folded and unfolded.
+2. Open a game, go back and open it again. The page is filled in at once, with no blank moment.
+3. Tick a to-do. The tick shows at once, and the line stays a moment before it moves away.
+4. Open a menu and pick something that opens a page, such as More under Details, then Change picture. The page opens.
+5. Tap the tab you are already on, then the clock. Both go back to the top of the page.
+6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz off in More: there are none.
+7. Make a voice memo, tap Save and say another, and talk again. Both are kept.
+
 ### Build 55, changes after build 40
 
 Save a full backup first.
