@@ -457,7 +457,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M1-25
   - **Build** — Add first run, replay, NG+, mod and challenge labels. Allow opt-in reuse of safe setup, never another run’s solutions by default.
   - **Verify** — Start a blind replay with no prior hints, portrait spoilers or counters. Switching back restores the original run.
-  - **Evidence** — 2026-12-23 · branch claude/project-thread-uteo3j · tests/playthroughs.test.ts, tests/playthroughs-screen.test.tsx · first, replay, New Game+, modded and challenge, each with a name if wanted · a new one starts with no entries, characters, places, maps, achievements, photos, links, progress, review or half-written pages, and search, Deleted and Photos name nothing from another one · switching back gives the first one exactly as it was · links for the whole game come along only when asked, as copies · an open session has to end first · play time adds up over all of them · undo, Deleted and backups · a journal from build 40 upgrades with every row unchanged · seen in a browser at phone size and wide · left: an iPhone, with a real journal
+  - **Evidence** — 2026-12-23 · branch claude/project-thread-uteo3j · tests/playthroughs.test.ts, tests/playthroughs-screen.test.tsx · first, replay, New Game+, modded and challenge, each with a name if wanted · a new one starts with no entries, characters, places, maps, achievements, photos, links, progress, review or half-written pages, and search, Deleted and Photos name nothing from another one · switching back gives the first one exactly as it was · links for the whole game come along only when asked, as copies · an open session has to end first · play time adds up over all of them · undo, Deleted and backups · a journal from build 40, and a full one written by build 30's own code, upgrade with every earlier value unchanged, and a build 30 backup restores to the same journal (tests/build-30.test.ts) · seen in a browser at phone size and wide · left: an iPhone, with a real journal
 
 - [ ] **M3-35 · Drag-string relationship board**
   - **Needs** — M1-12, M1-23, M3-34
@@ -483,17 +483,17 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Run the 55% example, empty category, hidden goal and duplicate link tests. Remove a target and confirm the estimate visibly updates.
   - **Evidence** — Pending
 
-- [ ] **M3-39 · Custom layouts and smart collections**
+- [~] **M3-39 · Custom layouts and smart collections**
   - **Needs** — M1-17, M1-20, M3-38
   - **Build** — Save home layouts, genre presets and rule-based filters. Include local What Should I Play Next? using filters, random selection and a reason.
   - **Verify** — Select unstarted owned horror games and exclude archived titles. Empty sets explain what to change. Saved rules refresh after an edit.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest and a desktop browser · Only What should I play? is built: a pick by chance from games not started, on hold, up next or to replay, by genre and platform, with the reason. tests/numbers.test.ts · Left: saved layouts, genre presets and rule-based collections.
 
-- [ ] **M3-40 · Review history and statistics**
+- [~] **M3-40 · Review history and statistics**
   - **Needs** — M1-21, M3-34, M3-38
   - **Build** — Add first impressions, mid-game thoughts, completion and retrospective reviews, custom subratings, charts, year review and shareable visible summaries.
   - **Verify** — A replay review leaves the original rating intact. Distinguish missing duration from zero. Hidden entries never appear in a shared card.
-  - **Evidence** — Pending
+  - **Evidence** — 2026-12-23 · Jest and a desktop browser · Only Your numbers is built: time by game, month and year, and what was finished, over every playthrough. Missing time is named and never counted as 0. tests/numbers.test.ts · Left: reviews over time, custom subratings, year review and sharing.
 
 - [ ] **M3-41 · Advanced board and investigation tools**
   - **Needs** — M3-35, M2-29
