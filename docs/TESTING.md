@@ -462,6 +462,14 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. Shut one and move one, then close the app and open it again. Both are as you left them.
 4. Look and feel, Timer and widget, and Lock and privacy have every setting from before, set the way you left it.
 
+### Welcome back and Controls
+
+1. Open a game with no session for three weeks and tap Let's play!. It says Welcome back and how long it has been. A game played this week has the usual page.
+2. Scroll down. Let's play! stays at the bottom. Type a new goal: the button sits above the keys, with the phone closed and open.
+3. Its boxes shut, fill the page and move as on a game's page. Dragging one down doesn't close the page. Tap Listen there, come back, and tick a to-do. It is still ticked, and is a goal once you start.
+4. On a game's page, tap + Controls under Wiki and guides and write two. A closed Controls box shows at the end of the page. Open it, close the app, and it is still open. Welcome back has it too, last and closed.
+5. Search for a word from the controls. The game comes up.
+
 ### Home, Notes and Options
 
 1. The menu has Home, Notes and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.

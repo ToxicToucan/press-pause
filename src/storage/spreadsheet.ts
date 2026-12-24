@@ -1,4 +1,5 @@
 import { describeClue, stages, whatItNeeds } from '@/domain/clues';
+import { linesOf } from '@/domain/controls';
 import { today } from '@/domain/dates';
 import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
@@ -101,8 +102,8 @@ function inPieces(words: string): string[] {
 
 /** Like a readable copy, it only asks for what a screen may show, and never says that a hidden thing exists. */
 async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows): Promise<void> {
-  const [entries, sessions, places, people, links, ownTabs, page, achievements, thoughts] = await Promise.all(
-    [
+  const [entries, sessions, places, people, links, ownTabs, page, controls, achievements, thoughts] =
+    await Promise.all([
       journal.entries.list(id),
       journal.sessions.list(id),
       journal.places.list(id),
@@ -110,10 +111,10 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       journal.links.list(id),
       journal.ownTabs.list(id),
       journal.games.findNotes(id),
+      journal.games.findControls(id),
       journal.achievements.list(id),
       journal.reviews.list(id),
-    ],
-  );
+    ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
@@ -123,6 +124,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   const parentOf = (entry: Entry) => entries.find((other) => other.id === entry.parentId);
 
   if (page.trim()) for (const piece of inPieces(page.trim())) rows.Journal.push([game, 'Notes page', piece]);
+  for (const control of linesOf(controls)) rows.Journal.push([game, 'Controls', control]);
   for (const { kind, day: on, text: words } of thoughts) {
     rows.Journal.push([game, thoughtKinds[kind], words, ...Array<null>(11).fill(null), on]);
   }

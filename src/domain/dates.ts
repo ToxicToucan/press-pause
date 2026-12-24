@@ -1,13 +1,35 @@
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
+/** So long that a player may not remember where they were. */
+export const longBreak = 21;
+
+/** Nobody counts in days after a while. */
+const roughly = (days: number): [count: number, unit: string] =>
+  days < 180
+    ? [Math.round(days / 7), 'week']
+    : days < 700
+      ? [Math.round(days / 30.4), 'month']
+      : [Math.round(days / 365), 'year'];
+
+/** "7 weeks", for a break. Null while it isn't a long one. */
+export function describeBreak(since: string, now = new Date()): string | null {
+  const days = daysSince(since, now);
+  if (days < longBreak) return null;
+  return roughly(days).join(' ') + 's';
+}
+
+/** Rounding absorbs the 23 and 25 hour days around clock changes. */
+const daysSince = (instant: string, now: Date) =>
+  Math.round((startOfDay(now).getTime() - startOfDay(new Date(instant)).getTime()) / 86_400_000);
+
 /** Counts calendar days on this phone, so 11 PM last night is "Yesterday". */
 export function describeDay(instant: string, now = new Date()): string {
-  const from = startOfDay(new Date(instant)).getTime();
-  // Rounding absorbs the 23 and 25 hour days around clock changes.
-  const days = Math.round((startOfDay(now).getTime() - from) / 86_400_000);
+  const days = daysSince(instant, now);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  return `${days} days ago`;
+  if (days < longBreak) return `${days} days ago`;
+  const [count, unit] = roughly(days);
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
 }
 
 /** Today on this phone's calendar, such as 2026-12-24. */

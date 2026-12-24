@@ -1,36 +1,48 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { BoxPage } from '@/components/box-page';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
+import { ControlsBox } from '@/components/controls-box';
 import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FormScreen, FormTop, Problem, useSave } from '@/components/form-screen';
 import { openGame } from '@/components/game-card';
+import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
+import { Thumbnail } from '@/components/photo-list';
 import { RecapLines } from '@/components/recap';
 import { SessionGoals } from '@/components/session-goals';
 import { Screen } from '@/components/screen';
-import { openRecap } from '@/components/session-list';
+import { openListen, openRecap, SessionRows } from '@/components/session-list';
 import { sessionWords } from '@/components/session-words';
 import { openTime } from '@/components/timer';
 import { useUndo } from '@/components/undo';
-import { describeDay } from '@/domain/dates';
+import { useMore } from '@/components/use-more';
+import { openPerson } from '@/components/world-links';
+import { describeBreak, describeDay } from '@/domain/dates';
 import { sortEntries, type Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
-import { buildRecap } from '@/domain/recap';
+import type { Person } from '@/domain/person';
+import { buildRecap, type RecapSection } from '@/domain/recap';
+import { describePlayTime, type Session } from '@/domain/session';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import {
+  useControls,
   useEntries,
   useGame,
   useJournal,
   useLastGoals,
+  usePeople,
   usePlaces,
   usePlayTime,
   useSessions,
 } from '@/state/journal-provider';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
 /** To-dos that are ticked, new ones, and what is still in the box. */
 type Plan = { picked: string[]; added: string[]; typed: string };
@@ -47,25 +59,64 @@ export default function StartScreen() {
   const places = usePlaces(id);
   const lastGoals = useLastGoals(id);
   const time = usePlayTime(id);
+  const people = usePeople(id);
   const draft = useDraft<Plan>(`start/${id}`);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
-  if (!time || !game || !sessions || !entries || !places || !lastGoals || draft.saved === undefined)
+  if (
+    !time ||
+    !game ||
+    !sessions ||
+    !entries ||
+    !places ||
+    !people ||
+    !lastGoals ||
+    draft.saved === undefined
+  )
     return <Screen />;
 
-  const { latest, sections } = buildRecap(sessions, entries, places);
+  const { session, latest, sections } = buildRecap(sessions, entries, places);
   const lastTime = sections.filter((section) => shownFromLastTime.includes(section.id));
   // What is left of the last goals comes first.
   const goalIds = time.sitting?.goalIds ?? [];
   const todos = sortEntries(entries).todos.filter((todo) => !goalIds.includes(todo.id));
   const wasGoal = (todo: Entry) => lastGoals.includes(todo.id);
+  const lastPlayed = sessions
+    .map(({ playedAt }) => playedAt)
+    .sort()
+    .at(-1);
+  const away = !time.sitting && lastPlayed ? describeBreak(lastPlayed) : null;
+  const form = {
+    game,
+    isOpen: Boolean(time.sitting),
+    todos: [...todos.filter(wasGoal), ...todos.filter((todo) => !wasGoal(todo))],
+    lastGoals,
+    plan: draft.saved ?? { picked: [], added: [], typed: '' },
+    onDraft: draft.keep,
+    onCancel: () => {
+      void draft.clear();
+      close();
+    },
+    onStarted: async () => {
+      await draft.clear();
+      close();
+    },
+  };
+  if (away) {
+    const earlier = sessions.filter((one) => one.id !== session?.id && one.id !== latest?.id);
+    return (
+      <StartForm
+        {...form}
+        page={(goals, button) => (
+          <WelcomeBack {...{ game, away, earlier, people, goals, button }} onCancel={form.onCancel}>
+            {lastTime}
+          </WelcomeBack>
+        )}
+      />
+    );
+  }
   return (
-    <FormScreen
-      title={game.title}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}>
+    <StartForm {...form}>
       <Panel label="Recap" note={latest ? describeDay(latest.playedAt) : undefined}>
         {lastTime.length > 0 ? (
           <RecapLines gameId={id} sections={lastTime} />
@@ -79,34 +130,128 @@ export default function StartScreen() {
         )}
       </Panel>
       {time.sitting && <SessionGoals entries={entries} ids={goalIds} />}
-      <GoalPicker
-        game={game}
-        isOpen={Boolean(time.sitting)}
-        todos={[...todos.filter(wasGoal), ...todos.filter((todo) => !wasGoal(todo))]}
-        lastGoals={lastGoals}
-        plan={draft.saved ?? { picked: [], added: [], typed: '' }}
-        onDraft={draft.keep}
-        onStarted={async () => {
-          await draft.clear();
-          close();
-        }}
-      />
-    </FormScreen>
+    </StartForm>
   );
 }
 
-type PickerProps = {
+type BackProps = {
+  game: Game;
+  /** How long it has been, such as "7 weeks". */
+  away: string;
+  earlier: Session[];
+  people: Person[];
+  goals: ReactNode;
+  button: ReactNode;
+  onCancel: () => void;
+  /** What the last session left. */
+  children: RecapSection[];
+};
+
+const backBoxes = {
+  left: 'Where you left off',
+  goals: 'Still to do',
+  before: 'Before that',
+  people: "Who's who",
+  controls: 'Controls',
+};
+
+/** After weeks away the page is long, so its boxes work as on the game's page and the button stays in sight. */
+function WelcomeBack({ game, away, earlier, goals, button, onCancel, children, ...props }: BackProps) {
+  const styles = useStyles(makeStyles);
+  const insets = useScreenInsets();
+  const controls = useControls(game.id);
+  const people = props.people.filter(({ kind }) => kind === 'person');
+  const { shown, moreLabel, showMore } = useMore(shownAtFirst)(people);
+  const played = game.playMinutes ? ` ${describePlayTime(game.playMinutes)} played so far.` : '';
+  return (
+    <>
+      {/* Pulling a box down would close the page instead. */}
+      <Stack.Screen options={{ gestureEnabled: false }} />
+      <BoxPage
+        name="back"
+        order="backBoxes"
+        boxes={backBoxes}
+        startShut={['controls']}
+        top={
+          <>
+            <FormTop title={game.title} onCancel={onCancel} />
+            <View>
+              <AppText variant="screenTitle">Welcome back</AppText>
+              <AppText variant="small">{`It's been ${away}.${played}`}</AppText>
+            </View>
+          </>
+        }
+        footer={
+          <View style={styles.footer}>
+            <View
+              style={[
+                styles.width,
+                {
+                  paddingLeft: space.lg + insets.left,
+                  paddingRight: space.lg + insets.right,
+                  paddingBottom: Math.max(insets.bottom, space.md),
+                },
+              ]}>
+              {button}
+            </View>
+          </View>
+        }>
+        {{
+          left:
+            children.length > 0 ? (
+              <Panel main label={backBoxes.left}>
+                <RecapLines gameId={game.id} sections={children} />
+                <Button label="Listen" kind="quiet" small onPress={() => openListen(game.id)} />
+              </Panel>
+            ) : null,
+          goals,
+          before:
+            earlier.length > 0 ? (
+              <Panel label={backBoxes.before}>
+                <SessionRows gameId={game.id} sessions={earlier} />
+              </Panel>
+            ) : null,
+          people:
+            people.length > 0 ? (
+              <Panel label={backBoxes.people} note={String(people.length)}>
+                <View>
+                  {shown.map(({ id, name, status, description, portrait }) => (
+                    <LinkRow
+                      key={id}
+                      label={name}
+                      about={[status, description].filter(Boolean).join(' · ') || undefined}
+                      picture={portrait && <Thumbnail code={portrait} size={44} />}
+                      onPress={() => openPerson(game.id, id)}
+                    />
+                  ))}
+                </View>
+                {moreLabel && <Button label={moreLabel} kind="quiet" small onPress={showMore} />}
+              </Panel>
+            ) : null,
+          controls: controls ? <ControlsBox gameId={game.id} /> : null,
+        }}
+      </BoxPage>
+    </>
+  );
+}
+
+type FormProps = {
   game: Game;
   /** A session is open already, so this only adds goals to it. */
   isOpen: boolean;
   todos: Entry[];
   lastGoals: string[];
   plan: Plan;
+  /** Above the goals. */
+  children?: ReactNode;
+  /** After a long break, a page of another kind around the goals and the button. */
+  page?: (goals: ReactNode, button: ReactNode) => ReactNode;
   onDraft: (plan: Plan) => void;
+  onCancel: () => void;
   onStarted: () => Promise<void>;
 };
 
-function GoalPicker({ game, isOpen, todos, lastGoals, onDraft, onStarted, ...props }: PickerProps) {
+function StartForm({ game, isOpen, page, todos, lastGoals, onDraft, onStarted, ...props }: FormProps) {
   const { id: gameId, title } = game;
   const { games, playTime } = useJournal();
   const offer = useUndo();
@@ -158,59 +303,9 @@ function GoalPicker({ game, isOpen, todos, lastGoals, onDraft, onStarted, ...pro
   const shown = showAll
     ? todos
     : todos.filter(({ id }, index) => index < shownAtFirst || picked.includes(id));
-  return (
+  const remembers = page && todos.length > 0;
+  const button = (
     <>
-      <Panel main label={isOpen ? 'Add goals' : 'Goals for this session'}>
-        <AppText variant="small">
-          Only if you like. They become to-dos, so what you don&apos;t finish is still there next time.
-        </AppText>
-        {(added.length > 0 || todos.length > 0) && (
-          <View>
-            {added.map((text, index) => (
-              <CheckRow
-                key={`${index}-${text}`}
-                label={text}
-                checked
-                onPress={() => change({ added: added.filter((_, other) => other !== index) })}
-              />
-            ))}
-            {shown.map(({ id, text }) => {
-              const checked = picked.includes(id);
-              return (
-                <CheckRow
-                  key={id}
-                  label={text}
-                  about={lastGoals.includes(id) ? 'From last session' : undefined}
-                  checked={checked}
-                  onPress={() =>
-                    change({ picked: checked ? picked.filter((other) => other !== id) : [...picked, id] })
-                  }
-                />
-              );
-            })}
-          </View>
-        )}
-        {shown.length < todos.length && (
-          <Button
-            label={`Show all ${todos.length} to-dos`}
-            kind="quiet"
-            small
-            onPress={() => setShowAll(true)}
-          />
-        )}
-        <Field
-          label="New goal"
-          placeholder="Find the second lantern"
-          autoCorrect
-          autoCapitalize="sentences"
-          returnKeyType="done"
-          submitBehavior="submit"
-          value={typed}
-          onChangeText={(text) => change({ typed: text })}
-          onSubmitEditing={addTyped}
-        />
-        {typed.trim() !== '' && <Button label="Add another goal" kind="quiet" small onPress={addTyped} />}
-      </Panel>
       <Problem text={problem} />
       <Button
         label={isOpen ? 'Save goals' : saving ? 'Starting' : sessionWords.start}
@@ -219,4 +314,79 @@ function GoalPicker({ game, isOpen, todos, lastGoals, onDraft, onStarted, ...pro
       />
     </>
   );
+  const goals = (
+    <Panel main label={isOpen ? 'Add goals' : remembers ? backBoxes.goals : 'Goals for this session'}>
+      <AppText variant="small">
+        {remembers
+          ? 'Tick what you want to pick up again, or nothing at all.'
+          : "Only if you like. They become to-dos, so what you don't finish is still there next time."}
+      </AppText>
+      {(added.length > 0 || todos.length > 0) && (
+        <View>
+          {added.map((text, index) => (
+            <CheckRow
+              key={`${index}-${text}`}
+              label={text}
+              checked
+              onPress={() => change({ added: added.filter((_, other) => other !== index) })}
+            />
+          ))}
+          {shown.map(({ id, text }) => {
+            const checked = picked.includes(id);
+            return (
+              <CheckRow
+                key={id}
+                label={text}
+                about={lastGoals.includes(id) ? 'From last session' : undefined}
+                checked={checked}
+                onPress={() =>
+                  change({ picked: checked ? picked.filter((other) => other !== id) : [...picked, id] })
+                }
+              />
+            );
+          })}
+        </View>
+      )}
+      {shown.length < todos.length && (
+        <Button
+          label={`Show all ${todos.length} to-dos`}
+          kind="quiet"
+          small
+          onPress={() => setShowAll(true)}
+        />
+      )}
+      <Field
+        label="New goal"
+        placeholder="Find the second lantern"
+        autoCorrect
+        autoCapitalize="sentences"
+        returnKeyType="done"
+        submitBehavior="submit"
+        value={typed}
+        onChangeText={(text) => change({ typed: text })}
+        onSubmitEditing={addTyped}
+      />
+      {typed.trim() !== '' && <Button label="Add another goal" kind="quiet" small onPress={addTyped} />}
+    </Panel>
+  );
+  if (page) return page(goals, button);
+  return (
+    <FormScreen title={game.title} onCancel={props.onCancel}>
+      {props.children}
+      {goals}
+      {button}
+    </FormScreen>
+  );
 }
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    footer: {
+      alignItems: 'center',
+      paddingTop: space.md,
+      borderTopWidth: borderWidth,
+      borderColor: colors.panelLine,
+      backgroundColor: colors.background,
+    },
+    width: { width: '100%', maxWidth: maxReadingWidth, gap: space.sm },
+  });
