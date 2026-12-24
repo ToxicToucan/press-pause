@@ -1,6 +1,7 @@
 import type { Finish, TimeSpent } from '@/domain/numbers';
 import {
   isForgotten,
+  lengthOf,
   sittingLength,
   sittingPlays,
   toMinutes,
@@ -347,6 +348,26 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         } else {
           const until = last.endedAt ? new Date(last.endedAt).getTime() : at.getTime();
           await insert(sql, owner, iso(until - length), last.endedAt);
+        }
+      }),
+
+    /** Makes this sitting longer, or shorter down to nothing. It keeps running or stays paused. */
+    moveSitting: (gameId: string, minutes: number): Promise<void> =>
+      db.transaction(async (sql) => {
+        const at = now();
+        // The newest stretch first. Time taken off comes from the ones before it once that is empty.
+        const sitting = sittingPlays(await readPlayTime(sql, gameId)).reverse();
+        let left = minutes * 60_000;
+        for (const play of sitting) {
+          const by = Math.max(left, -lengthOf(play, at.getTime()));
+          left -= by;
+          if (by === 0) continue;
+          await sql.run(
+            'UPDATE plays SET started_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+            new Date(new Date(play.startedAt).getTime() - by).toISOString(),
+            at.toISOString(),
+            play.id,
+          );
         }
       }),
 
