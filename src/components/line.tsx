@@ -1,10 +1,10 @@
-import { View } from "react-native";
+import { View } from 'react-native';
 
-import { Row } from "./row";
+import { Row } from './row';
 
 /** Something to read, as tall as the rows that open something. */
 export const Line = (props: { label: string; value: string }) => (
-  <View style={{ minHeight: 44, justifyContent: "center" }}>
+  <View style={{ minHeight: 44, justifyContent: 'center' }}>
     <Row {...props} />
   </View>
 );

@@ -455,6 +455,13 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
 8. In Notes the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
 
+### Options in four boxes
+
+1. Options has Settings, Your games, Backup and files, and Help. Lock and privacy is the third row, and says whether the lock is on.
+2. Tap a title bar: the box shuts. Two taps fill the page. Hold a box and drag it, then tap Undo. Hold one still: its menu has Full page and Move boxes, and no Hide.
+3. Shut one and move one, then close the app and open it again. Both are as you left them.
+4. Look and feel, Timer and widget, and Lock and privacy have every setting from before, set the way you left it.
+
 ### Home, Notes and Options
 
 1. The menu has Home, Notes and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.

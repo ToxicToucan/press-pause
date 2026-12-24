@@ -1,16 +1,15 @@
-import { useJournal } from "@/state/journal-provider";
+import { useJournal } from '@/state/journal-provider';
 
-import { useUndo } from "./undo";
+import { useUndo } from './undo';
 
-type Setting =
-  "coverGlow" | "easyText" | "buzz" | "islandTimer" | "namedWhenLocked";
+type Setting = 'coverGlow' | 'easyText' | 'buzz' | 'islandTimer' | 'namedWhenLocked';
 
 /** Saves a setting that is on or off, and offers to try again when that fails. */
 export function useTurn() {
   const { settings } = useJournal();
   const offer = useUndo();
   return (setting: Setting, on: boolean) => {
-    const save = () => settings.set(setting, on ? "on" : "off");
-    save().catch(() => offer("That didn't save", save, "Try again"));
+    const save = () => settings.set(setting, on ? 'on' : 'off');
+    save().catch(() => offer("That didn't save", save, 'Try again'));
   };
 }

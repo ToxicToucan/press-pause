@@ -1,114 +1,53 @@
-import { setTimeout as wait } from "node:timers/promises";
+import { setTimeout as wait } from 'node:timers/promises';
 
-import { act, renderRouter, screen } from "expo-router/testing-library";
+import { act, renderRouter, screen } from 'expo-router/testing-library';
 
-import { openJournal, type Journal } from "@/storage/journal";
+import { openJournal, type Journal } from '@/storage/journal';
 
-import { digest, useTemporaryJournalPath } from "./helpers";
-import { openNodeDriver } from "./node-driver";
-import { dice, Player } from "./player";
+import { digest, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+import { dice, Player } from './player';
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
-jest.mock("@/storage/expo-driver", () => ({
-  openExpoDriver: () => mockOpen(),
-}));
-jest.mock("expo-crypto", () => ({
-  randomUUID: () => jest.requireActual("node:crypto").randomUUID(),
-}));
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 
 /** Everything on the page that can be read or heard. */
 function wordsOf(node: unknown): string[] {
-  if (typeof node === "string") return [node];
+  if (typeof node === 'string') return [node];
   if (Array.isArray(node)) return node.flatMap(wordsOf);
-  if (!node || typeof node !== "object") return [];
-  const { props = {}, children } = node as {
-    props?: Record<string, unknown>;
-    children?: unknown;
-  };
+  if (!node || typeof node !== 'object') return [];
+  const { props = {}, children } = node as { props?: Record<string, unknown>; children?: unknown };
   const said = [
-    "accessibilityLabel",
-    "accessibilityHint",
-    "aria-label",
-    "value",
-    "placeholder",
-    "defaultValue",
+    'accessibilityLabel',
+    'accessibilityHint',
+    'aria-label',
+    'value',
+    'placeholder',
+    'defaultValue',
   ];
   return [
-    ...said.flatMap((name) =>
-      typeof props[name] === "string" ? [props[name]] : [],
-    ),
+    ...said.flatMap((name) => (typeof props[name] === 'string' ? [props[name]] : [])),
     ...wordsOf(children),
   ];
 }
 
 /** Every page of a game, for everything that is in it. */
 async function pagesOf(journal: Journal, id: string): Promise<string[]> {
-  const ids = async (from: {
-    list: (gameId: string) => Promise<{ id: string }[]>;
-  }) => (await from.list(id)).slice(0, 4).map((record) => record.id);
-  const {
-    entries,
-    people,
-    places,
-    photos,
-    maps,
-    connections,
-    achievements,
-    links,
-    ownTabs,
-  } = journal;
-  const each = async (
-    from: Parameters<typeof ids>[0],
-    toPage: (id: string) => string,
-  ) => (await ids(from)).map(toPage);
-  const tabs = [
-    "notes",
-    "note",
-    "misc",
-    "mystery",
-    "item",
-    "power",
-    "puzzle",
-    "code",
-    "place",
-    "person",
-  ];
+  const ids = async (from: { list: (gameId: string) => Promise<{ id: string }[]> }) =>
+    (await from.list(id)).slice(0, 4).map((record) => record.id);
+  const { entries, people, places, photos, maps, connections, achievements, links, ownTabs } = journal;
+  const each = async (from: Parameters<typeof ids>[0], toPage: (id: string) => string) =>
+    (await ids(from)).map(toPage);
+  const tabs = ['notes', 'note', 'misc', 'mystery', 'item', 'power', 'puzzle', 'code', 'place', 'person'];
   return [
-    "",
+    '',
     ...tabs.map((tab) => `?tab=${tab}`),
     ...(await each(ownTabs, (tab) => `?tab=${tab}`)),
-    ...[
-      "edit",
-      "recap",
-      "listen",
-      "start",
-      "stop",
-      "stop?ended=paused",
-      "time",
-      "rating",
-      "thoughts",
-    ],
-    ...[
-      "picture",
-      "runs",
-      "run-form",
-      "share",
-      "tabs",
-      "tab-form",
-      "copy",
-      "connections",
-      "board",
-      "write",
-    ],
-    ...[
-      "connection",
-      "link",
-      "map-form",
-      "person-form",
-      "place-form",
-      "achievement-form",
-    ],
+    ...['edit', 'recap', 'listen', 'start', 'stop', 'stop?ended=paused', 'time', 'rating', 'thoughts'],
+    ...['picture', 'runs', 'run-form', 'share', 'tabs', 'tab-form', 'copy', 'connections', 'board', 'write'],
+    ...['connection', 'link', 'map-form', 'person-form', 'place-form', 'achievement-form'],
     ...(await each(entries, (entry) => `write?entry=${entry}`)),
     ...(await each(entries, (entry) => `hide?kind=entry&record=${entry}`)),
     ...(await each(entries, (entry) => `write?kind=discovery&source=${entry}`)),
@@ -120,63 +59,33 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...(await each(maps, (map) => `map?map=${map}`)),
     ...(await each(maps, (map) => `map-form?map=${map}`)),
     ...(await each(maps, (map) => `pin?map=${map}&x=0.5&y=0.5`)),
-    ...(await each(
-      connections,
-      (connection) => `connection?connection=${connection}`,
-    )),
-    ...(await each(
-      achievements,
-      (achievement) => `achievement-form?achievement=${achievement}`,
-    )),
+    ...(await each(connections, (connection) => `connection?connection=${connection}`)),
+    ...(await each(achievements, (achievement) => `achievement-form?achievement=${achievement}`)),
     ...(await each(links, (link) => `link?link=${link}`)),
-  ].map(
-    (page) => `/game/${id}${page.startsWith("?") || !page ? page : `/${page}`}`,
-  );
+  ].map((page) => `/game/${id}${page.startsWith('?') || !page ? page : `/${page}`}`);
 }
 
 const mainPages = [
+  ...['/', '/inbox', '/more', '/search', '/deleted', '/numbers', '/pick', '/year', '/up-next', '/photos'],
   ...[
-    "/",
-    "/inbox",
-    "/more",
-    "/search",
-    "/deleted",
-    "/numbers",
-    "/pick",
-    "/year",
-    "/up-next",
-    "/photos",
+    '/collections',
+    '/collection',
+    '/memo',
+    '/backup',
+    '/spreadsheet',
+    '/obsidian',
+    '/game-page',
+    '/sections',
   ],
-  ...[
-    "/collections",
-    "/collection",
-    "/memo",
-    "/backup",
-    "/spreadsheet",
-    "/obsidian",
-    "/game-page",
-    "/sections",
-  ],
-  ...[
-    "/look",
-    "/timer",
-    "/lock",
-    "/about",
-    "/colors",
-    "/voice",
-    "/voice-memos",
-    "/report",
-    "/add-game",
-    "/privacy",
-    "/credits",
-  ],
+  ...['/look', '/timer', '/lock', '/about'],
+  ...['/colors', '/voice', '/voice-memos', '/report', '/add-game', '/privacy', '/credits'],
 ];
 
 const seeds = Number(process.env.SEEDS ?? 1);
 const first = Number(process.env.FIRST_SEED ?? 1);
 
 it.each(Array.from({ length: seeds }, (_, index) => first + index))(
-  "opens every page of a messy journal, with a way out and no spoilers, seed %i",
+  'opens every page of a messy journal, with a way out and no spoilers, seed %i',
   async (seed) => {
     let time = Date.now() - 20 * 86_400_000;
     let count = 0;
@@ -193,40 +102,29 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
     const secrets = await player.secrets();
     const games = await journal.games.list();
     const pages = [...mainPages];
-    for (const { id } of games.slice(0, seeds > 1 ? 2 : 1))
-      pages.push(...(await pagesOf(journal, id)));
+    for (const { id } of games.slice(0, seeds > 1 ? 2 : 1)) pages.push(...(await pagesOf(journal, id)));
     await journal.close();
     mockOpen.mockImplementation(async () => openNodeDriver(path()));
 
     const problems: string[] = [];
-    const errors = jest
-      .spyOn(console, "error")
-      .mockImplementation((...said) => {
-        problems.push(said.map(String).join(" ").slice(0, 400));
-      });
+    const errors = jest.spyOn(console, 'error').mockImplementation((...said) => {
+      problems.push(said.map(String).join(' ').slice(0, 400));
+    });
     // Pages that slide up say so when they are opened by themselves.
-    const warnings = jest
-      .spyOn(console, "warn")
-      .mockImplementation(() => undefined);
+    const warnings = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     for (const page of pages) {
       const before = problems.length;
-      await renderRouter("./src/app", { initialUrl: page });
+      await renderRouter('./src/app', { initialUrl: page });
       for (let turn = 0; turn < 12; turn++) await act(() => wait(5));
-      const shown = wordsOf(screen.toJSON()).join(" | ");
-      if (/didn't open|Something went wrong|problem on this page/.test(shown))
-        problems.push("an error");
-      if (
-        !screen.queryAllByRole("button").length &&
-        !screen.queryAllByRole("tab").length
-      )
-        problems.push("no way out");
+      const shown = wordsOf(screen.toJSON()).join(' | ');
+      if (/didn't open|Something went wrong|problem on this page/.test(shown)) problems.push('an error');
+      if (!screen.queryAllByRole('button').length && !screen.queryAllByRole('tab').length)
+        problems.push('no way out');
       for (const { text, about } of secrets) {
         const at = shown.indexOf(text);
-        if (at >= 0)
-          problems.push(`shows ${about}: ${shown.slice(at - 100, at + 40)}`);
+        if (at >= 0) problems.push(`shows ${about}: ${shown.slice(at - 100, at + 40)}`);
       }
-      for (let at = before; at < problems.length; at++)
-        problems[at] = `${page}: ${problems[at]}`;
+      for (let at = before; at < problems.length; at++) problems[at] = `${page}: ${problems[at]}`;
       await screen.unmount();
     }
     errors.mockRestore();
