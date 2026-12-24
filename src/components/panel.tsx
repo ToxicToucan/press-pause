@@ -17,7 +17,7 @@ import { useLargeText } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
-import { Snap, useGrowth, useHeld } from './feel';
+import { Snap, useHeld } from './feel';
 import type { MenuItem } from './menu';
 import { SlideOver, useSlide } from './slide-over';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
@@ -52,8 +52,9 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const box = useBox();
   const fold = props.fold ?? (box?.isClosed ? { isOpen: false, onToggle: box.onOpen } : undefined);
   const isArranging = box?.isArranging ?? false;
-  const held = useHeld(box ? () => box.arrange(false) : undefined);
-  const lift = useHeld(box ? () => box.arrange(true) : undefined);
+  const arrange = box?.arrange;
+  const held = useHeld(arrange ? () => arrange(false) : box?.onHold);
+  const lift = useHeld(arrange ? () => arrange(true) : box?.onHold);
   // Dragging needs eyes, so VoiceOver has every move as an action.
   const actions = box
     ? [
@@ -77,7 +78,6 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const patch = (main || quietLines) && styles.mainTitle;
   const isOpen = props.fold?.isOpen ?? !box?.isClosed;
   const isFull = box?.isFull ?? false;
-  const growth = useGrowth(isFull);
   const minimize = () => {
     // Out of full size first, so what is minimized is seen among the others.
     if (isFull) box?.onFull?.(false);
@@ -121,7 +121,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
       style={[
         styles.outer,
         isFull && styles.full,
-        { transform: [...held.style.transform, ...lift.style.transform, growth] },
+        { transform: [...held.style.transform, ...lift.style.transform] },
       ]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
@@ -133,7 +133,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
             {...(box && {
               accessibilityRole: 'header',
               accessibilityLabel: note ? `${label}, ${note}` : label,
-              accessibilityHint: 'Hold to arrange the boxes. Swipe left for options',
+              accessibilityHint: `Hold ${arrange ? 'to arrange the boxes' : 'for the menu'}. Swipe left for options`,
               accessibilityActions: actions.map((action) => ({ name: action.label, label: action.label })),
               onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
                 actions.find((action) => action.label === nativeEvent.actionName)?.onPress(),

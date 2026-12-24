@@ -64,6 +64,8 @@ type Props = PropsWithChildren<{ box: BoxControls; label: string; items: MenuIte
 export function SlideOver({ box, label, items, x, children }: Props): ReactNode {
   const [height, setHeight] = useState(0);
   const isPulled = box.slide !== null;
+  const { arrange } = box;
+  const options = arrange ? [...items, { label: 'Arrange boxes', onPress: () => arrange(false) }] : items;
   const run = (item: MenuItem) => {
     box.setSlide(null);
     if (item.inside && box.isClosed) box.onOpen();
@@ -71,10 +73,10 @@ export function SlideOver({ box, label, items, x, children }: Props): ReactNode 
   };
   return (
     // A closed box is lower than its options.
-    <View style={isPulled && { minHeight: height }}>
+    <View style={[box.isFull && styles.full, isPulled && { minHeight: height }]}>
       {isPulled && (
         <View style={styles.options} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
-          {[...items, { label: 'Arrange boxes', onPress: () => box.arrange(false) }].map((item) => (
+          {options.map((item) => (
             <Button
               key={item.label}
               label={item.label}
@@ -86,11 +88,14 @@ export function SlideOver({ box, label, items, x, children }: Props): ReactNode 
           ))}
         </View>
       )}
-      <Animated.View style={{ transform: [{ translateX: x }] }}>{children}</Animated.View>
+      <Animated.View style={[box.isFull && styles.full, { transform: [{ translateX: x }] }]}>
+        {children}
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  full: { flexGrow: 1 },
   options: { position: 'absolute', top: 0, right: 0, width: optionsWidth - space.md, gap: space.xs },
 });

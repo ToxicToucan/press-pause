@@ -5,6 +5,8 @@ module.exports = {
   // The first run compiles every screen inside the first app test, which can pass 5 seconds.
   testTimeout: 60_000,
   moduleNameMapper: {
+    '^react-native-reanimated$': '<rootDir>/tests/reanimated-entry.ts',
+    '^react-native-reanimated/mock$': '<rootDir>/tests/reanimated.ts',
     // In the app these are files to open, so a number stands in for them, as Metro does.
     '^@/assets/voices/(.*)$': '<rootDir>/tests/asset.ts',
     '^@/assets/(.*)$': '<rootDir>/assets/$1',

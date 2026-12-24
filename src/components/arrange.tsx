@@ -75,6 +75,7 @@ export type Arranger = {
   start: (id: string, grab: boolean) => void;
   stop: () => void;
   register: (id: string, view: ViewInstance | null) => void;
+  viewOf: (id: string) => ViewInstance | undefined;
   touch: (event: GestureResponderEvent) => void;
   move: (event: GestureResponderEvent) => void;
   release: () => void;
@@ -226,6 +227,7 @@ export function useArranging({
         frames.current.delete(id);
       }
     },
+    viewOf: (id) => views.current.get(id),
     touch: (event) => {
       finger.current = where(event);
     },

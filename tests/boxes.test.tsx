@@ -304,3 +304,44 @@ test('the bar of a session stays off Home while Home shows that game', async () 
   await waitFor(() => expect(bars()).toBe(1));
   await act(async () => app.unmount());
 });
+
+it('gives Now playing the buttons of every other window', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.playTime.start(id);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const isOpen = () => screen.queryAllByRole('button', { name: 'Write a note for Tidewatch' }).length;
+  const bars = () => screen.queryAllByRole('button', { name: /^Session on, Tidewatch/ }).length;
+  await press('Minimize Now playing');
+  await waitFor(() => expect(isOpen()).toBe(0));
+  // The clock went with it, so the bar has it.
+  await waitFor(() => expect(bars()).toBe(1));
+  await press('Open Now playing');
+  await waitFor(() => expect(isOpen()).toBe(1));
+  await waitFor(() => expect(bars()).toBe(0));
+
+  await press('Fill the screen with Now playing');
+  await waitFor(() => expect(screen.queryByText('Glass Orchard')).toBeNull());
+  expect(isOpen()).toBe(1);
+  await press('Make Now playing smaller');
+  expect(await screen.findByText('Glass Orchard')).toBeTruthy();
+  expect(bars()).toBe(0);
+
+  await press('Hide Now playing');
+  await waitFor(() => expect(isOpen()).toBe(0));
+  await press('Undo');
+  await waitFor(() => expect(isOpen()).toBe(1));
+  await press('Hide Now playing');
+  await waitFor(() => expect(isOpen()).toBe(0));
+  await press('Show Now playing');
+  await waitFor(() => expect(isOpen()).toBe(1));
+
+  // Holding the title bar opens the menu of the game, because nothing on Home moves.
+  await hold('Now playing');
+  await press('Archive');
+  expect(await screen.findByText('Archived Tidewatch')).toBeTruthy();
+  await act(async () => app.unmount());
+});

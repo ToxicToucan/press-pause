@@ -18,6 +18,7 @@ import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
 import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
+import { coveredBy, FullWindow } from '@/components/full-window';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
@@ -155,7 +156,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const session = useSessionClock(id);
   /** The one box that fills the page, if any. */
   const [full, setFull] = useState<SectionId | null>(null);
-  const { scroller, place, remember, handlers } = useKeptPlace(full !== null);
+  const { scroller, place, remember } = useKeptPlace();
   /** Saved where the arrangement came from: this game's own, or the one for every game. */
   const arrange = (next: Section[]) =>
     game?.sections == null
@@ -261,10 +262,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         return;
       }
       at.current[open] = place();
-      if (full) {
-        remember(at.current[next] ?? 0);
-        setFull(null);
-      }
+      setFull(null);
       arranger.stop();
       setPicked(next);
     },
@@ -453,7 +451,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     ),
   };
 
-  const section = (part: SectionId) => (
+  const section = (part: SectionId, isFull = false) => (
     <Box
       key={part}
       id={`game.${part}`}
@@ -465,7 +463,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
       onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
       isHidden={hidden.includes(part)}
       onHide={part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))}
-      isFull={full === part}
+      isFull={isFull}
       onFull={(next) => setFull(next ? part : null)}>
       {parts[part]}
     </Box>
@@ -474,123 +472,133 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const split = twoPane && visible.includes('details') ? visible.indexOf('details') : visible.length;
   const left = visible.slice(0, split);
   const right = visible.slice(split);
-  const page =
-    full && open === 'journal' && visible.includes(full) ? (
-      <Screen key="full" wide>
-        <Stack.Screen options={{ statusBarStyle: statusBar }} />
-        {session && session.state !== 'none' && (
-          <View style={buttonRow}>
-            <SessionButtons small game={game} />
-          </View>
-        )}
-        {section(full)}
-      </Screen>
-    ) : (
-      <Screen
-        wide
-        {...handlers}
-        scroller={scroller}
-        tabs={
-          inClockStrip ? undefined : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
-        }
-        locked={isMoving || tabsAway !== null || arranger.isLocked}
-        banner={
-          hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
-        }
-        backdrop={!hasBanner && <GameBackdrop game={game} />}
-        under={picture === 'both' && <GameBackdrop game={game} underBanner />}
-        onScroll={({ nativeEvent }) => {
-          remember(nativeEvent.contentOffset.y);
-          setPastBanner(nativeEvent.contentOffset.y > 90);
-        }}
-        top={
-          <>
-            {/* The picture is dark behind the clock, whatever the theme. */}
-            <Stack.Screen
-              options={{
-                statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
-                // Dragging the picture or a box sideways must not go back.
-                gestureEnabled: !isMoving && !tabsAway && !arranger.isOn && !arranger.slid,
-              }}
-            />
-            {!hasBanner && (
-              <View style={styles.top}>
-                <BackPlate onPress={goBack} />
-                <StatusBadge game={game} />
-              </View>
-            )}
-            <View style={styles.top}>
-              <View style={styles.title}>
-                <AppText variant="screenTitle">{game.title}</AppText>
-                <TotalTime gameId={id} tone={hasBanner ? undefined : 'onBackground'} />
-                {game.archivedAt && (
-                  // Muted text would be hard to read on the backdrop.
-                  <AppText variant="small" tone="onBackground">
-                    Archived. Hidden from {mainTabs.index}.
-                  </AppText>
-                )}
-              </View>
-              {onShowList && (
-                <Button
-                  label="Show list"
-                  accessibilityLabel="Show the list of games"
-                  kind="quiet"
-                  small
-                  onPress={onShowList}
-                />
-              )}
-            </View>
-          </>
-        }>
-        {open === 'notes' && (
-          <NotesPage
-            gameId={id}
-            onScrollBy={(distance) => scroller.current?.scrollTo({ y: place() + distance, animated: true })}
-          />
-        )}
-        {open === 'place' && <PlacesTab gameId={id} />}
-        {open === 'person' && <PeopleTab gameId={id} />}
-        {open === 'achievement' && <AchievementsTab gameId={id} />}
-        {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-        {(open === 'misc' || isFindGroup(open)) && (
-          <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
-        )}
-        {/* The journal is long, so it stays ready behind the others and keeps its place. */}
-        <View style={open !== 'journal' && styles.behind}>
-          <Panes
-            first={
-              <>
-                <View style={buttonRow}>
-                  <SessionButtons small memo game={game} />
+  const shownFull = full && visible.includes(full) ? full : null;
+  const page = (
+    <>
+      <View style={styles.fill} {...coveredBy(shownFull)}>
+        <Screen
+          wide
+          scroller={scroller}
+          tabs={
+            inClockStrip
+              ? undefined
+              : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
+          }
+          locked={isMoving || tabsAway !== null || arranger.isLocked}
+          banner={
+            hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
+          }
+          backdrop={!hasBanner && <GameBackdrop game={game} />}
+          under={picture === 'both' && <GameBackdrop game={game} underBanner />}
+          onScroll={({ nativeEvent }) => {
+            remember(nativeEvent.contentOffset.y);
+            setPastBanner(nativeEvent.contentOffset.y > 90);
+          }}
+          top={
+            <>
+              {/* The picture is dark behind the clock, whatever the theme. */}
+              <Stack.Screen
+                options={{
+                  statusBarStyle: hasBanner && clock && !pastBanner && !full ? 'light' : statusBar,
+                  // Dragging the picture or a box sideways must not go back.
+                  gestureEnabled: !isMoving && !tabsAway && !arranger.isOn && !arranger.slid,
+                }}
+              />
+              {!hasBanner && (
+                <View style={styles.top}>
+                  <BackPlate onPress={goBack} />
+                  <StatusBadge game={game} />
                 </View>
-                {hidden.includes('stops') && (
-                  // Hiding the box leaves a way to what it held.
-                  <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
-                )}
-                <SampleRow gameId={id} />
-                <RunRow gameId={id} />
-                {left.map(section)}
-                {hidden.length > 0 && !showHidden && !arranger.isOn && (
+              )}
+              <View style={styles.top}>
+                <View style={styles.title}>
+                  <AppText variant="screenTitle">{game.title}</AppText>
+                  <TotalTime gameId={id} tone={hasBanner ? undefined : 'onBackground'} />
+                  {game.archivedAt && (
+                    // Muted text would be hard to read on the backdrop.
+                    <AppText variant="small" tone="onBackground">
+                      Archived. Hidden from {mainTabs.index}.
+                    </AppText>
+                  )}
+                </View>
+                {onShowList && (
                   <Button
-                    label={`Show ${hidden.length} hidden`}
+                    label="Show list"
+                    accessibilityLabel="Show the list of games"
                     kind="quiet"
-                    accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
-                    onPress={() => setShowHidden(true)}
+                    small
+                    onPress={onShowList}
                   />
                 )}
-                <Button
-                  label="Arrange this page"
-                  kind="quiet"
-                  onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
-                />
-              </>
-            }
-            second={right.length > 0 && right.map(section)}
-            lifted={liftedPane(arranger.heldId, left)}
-          />
-        </View>
-      </Screen>
-    );
+              </View>
+            </>
+          }>
+          {open === 'notes' && (
+            <NotesPage
+              gameId={id}
+              onScrollBy={(distance) => scroller.current?.scrollTo({ y: place() + distance, animated: true })}
+            />
+          )}
+          {open === 'place' && <PlacesTab gameId={id} />}
+          {open === 'person' && <PeopleTab gameId={id} />}
+          {open === 'achievement' && <AchievementsTab gameId={id} />}
+          {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
+          {(open === 'misc' || isFindGroup(open)) && (
+            <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
+          )}
+          {/* The journal is long, so it stays ready behind the others and keeps its place. */}
+          <View style={open !== 'journal' && styles.behind}>
+            <Panes
+              first={
+                <>
+                  <View style={buttonRow}>
+                    <SessionButtons small memo game={game} />
+                  </View>
+                  {hidden.includes('stops') && (
+                    // Hiding the box leaves a way to what it held.
+                    <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
+                  )}
+                  <SampleRow gameId={id} />
+                  <RunRow gameId={id} />
+                  {left.map((part) => section(part))}
+                  {hidden.length > 0 && !showHidden && !arranger.isOn && (
+                    <Button
+                      label={`Show ${hidden.length} hidden`}
+                      kind="quiet"
+                      accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
+                      onPress={() => setShowHidden(true)}
+                    />
+                  )}
+                  <Button
+                    label="Arrange this page"
+                    kind="quiet"
+                    onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
+                  />
+                </>
+              }
+              second={right.length > 0 && right.map((part) => section(part))}
+              lifted={liftedPane(arranger.heldId, left)}
+            />
+          </View>
+        </Screen>
+      </View>
+      {open === 'journal' && (
+        <FullWindow
+          full={shownFull}
+          viewOf={arranger.viewOf}
+          top={
+            session &&
+            session.state !== 'none' && (
+              <View style={buttonRow}>
+                <SessionButtons small game={game} />
+              </View>
+            )
+          }>
+          {(part) => section(part, true)}
+        </FullWindow>
+      )}
+    </>
+  );
   const arrangeBar = arranger.isOn && open === 'journal' && (
     <ArrangeBar
       about={game.sections === null ? 'On every game' : 'Only on this game'}

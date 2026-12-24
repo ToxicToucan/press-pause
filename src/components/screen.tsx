@@ -22,7 +22,6 @@ export function Screen({
   tabs,
   scroller,
   locked,
-  ...kept
 }: PropsWithChildren<{
   wide?: boolean;
   banner?: ReactNode;
@@ -36,9 +35,6 @@ export function Screen({
   scroller?: Ref<ScrollViewInstance>;
   /** Keeps the page still while something on it is dragged. */
   locked?: boolean;
-  /** From useKeptPlace. */
-  onContentSizeChange?: ScrollViewProps['onContentSizeChange'];
-  onScrollBeginDrag?: ScrollViewProps['onScrollBeginDrag'];
 }>) {
   const insets = useScreenInsets();
   const covered = useCovered();
@@ -49,7 +45,6 @@ export function Screen({
   const pinned = Boolean(tabs) && pastTabs;
   const page = (
     <ScrollView
-      {...kept}
       ref={scroller}
       scrollEnabled={!locked}
       style={backdrop ? styles.over : styles.fill}

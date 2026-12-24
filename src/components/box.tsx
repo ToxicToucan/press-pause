@@ -91,9 +91,14 @@ export function Box({
           tourHold();
         },
       }}>
-      <Slot id={part} arranger={arranger} dim={isHidden}>
-        {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
-      </Slot>
+      {isFull ? (
+        // Its place on the page behind it is the one that can be moved.
+        children
+      ) : (
+        <Slot id={part} arranger={arranger} dim={isHidden}>
+          {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
+        </Slot>
+      )}
     </BoxContext>
   );
 }

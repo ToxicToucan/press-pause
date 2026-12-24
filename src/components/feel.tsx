@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, PanResponder, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, PanResponder, type StyleProp, type ViewStyle } from 'react-native';
+import Moving, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { buzz, isStill } from '@/state/feel';
 
@@ -69,31 +76,67 @@ export function Pop({
   return <Animated.View style={{ transform: [{ scale: size }] }}>{children}</Animated.View>;
 }
 
-const stepMs = 40;
-const steps = 3;
+/** Opening runs a little past the end and settles. The spring looks done well before it is. */
+const opening = { spring: { duration: 320, dampingRatio: 0.7 }, ends: 620 };
+const shutMs = 190;
+/** A tall box would run far past its end, and everything under it with it. */
+const mostPast = 10;
 
-/** Opens and shuts in three jumps, like an old computer. Nothing moves when it first shows. */
+/** Opens and shuts smoothly, pushing what is under it along. Nothing moves when it first shows. */
 export function Snap({ open, children }: { open: boolean; children: ReactNode }) {
-  const goal = open ? steps : 0;
-  const [step, setStep] = useState(goal);
-  const [height, setHeight] = useState(0);
+  const [goal, setGoal] = useState(open);
+  const [isMoving, setIsMoving] = useState(false);
+  if (goal !== open) {
+    setGoal(open);
+    setIsMoving(!isStill());
+  }
+  /** 0 when shut, 1 when open, and a little more on the way there. */
+  const amount = useSharedValue(open ? 1 : 0);
+  const height = useSharedValue(0);
+  const isFirst = useRef(true);
   useEffect(() => {
-    if (step === goal) return;
-    const timer = setTimeout(
-      () => setStep(isStill() ? goal : step + Math.sign(goal - step)),
-      isStill() ? 0 : stepMs,
+    if (isFirst.current) {
+      isFirst.current = false;
+      return;
+    }
+    if (isStill()) {
+      amount.set(open ? 1 : 0);
+      return;
+    }
+    amount.set(
+      open
+        ? withSpring(1, opening.spring)
+        : withTiming(0, { duration: shutMs, easing: Easing.out(Easing.cubic) }),
     );
+    // Not left to the movement, which iOS may cut short.
+    const timer = setTimeout(() => setIsMoving(false), open ? opening.ends : shutMs);
     return () => clearTimeout(timer);
-  }, [step, goal]);
-  if (step === 0 && !open) return null;
+  }, [open, amount]);
+  const frame = useAnimatedStyle(() => {
+    if (!isMoving) return { height: 'auto' };
+    const at = amount.get();
+    return {
+      height: Math.max(
+        0,
+        at <= 1 ? at * height.get() : height.get() + Math.min(mostPast, (at - 1) * height.get()),
+      ),
+    };
+  });
+  const inside = useAnimatedStyle(() => {
+    const at = isMoving ? Math.min(1, amount.get()) : 1;
+    return { opacity: at, transform: [{ translateY: (at - 1) * 14 }] };
+  });
+  if (!open && !isMoving) return null;
   return (
-    <View style={step < steps && { height: (height * step) / steps, overflow: 'hidden' }}>
-      <View onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>{children}</View>
-    </View>
+    <Moving.View style={[isMoving && { overflow: 'hidden' }, frame]}>
+      <Moving.View onLayout={({ nativeEvent }) => height.set(nativeEvent.layout.height)} style={inside}>
+        {children}
+      </Moving.View>
+    </Moving.View>
   );
 }
 
-/** Something that shows up over the page: it takes its place in three jumps. */
+/** Something that shows up over the page: it springs into its place. */
 export function Arrive({
   from,
   style,
@@ -107,13 +150,15 @@ export function Arrive({
   const there = useMovement(start);
   useEffect(() => {
     if (start === 1) return;
-    const jumps = Animated.sequence(
-      [0.4, 0.75, 1].map((toValue) =>
-        Animated.timing(there, { toValue, duration: 0, delay: stepMs, useNativeDriver: true }),
-      ),
-    );
-    jumps.start();
-    return () => jumps.stop();
+    const spring = Animated.spring(there, {
+      toValue: 1,
+      stiffness: 420,
+      damping: 26,
+      mass: 1,
+      useNativeDriver: true,
+    });
+    spring.start();
+    return () => spring.stop();
   }, [start, there]);
   const move =
     from === 'small'
@@ -196,19 +241,4 @@ export function useLingering(items: { id: string; doneAt: string | null }[]): st
     return () => clearTimeout(timer);
   }, [staying]);
   return staying;
-}
-
-/** A window that has just filled the page gets there in the same three jumps. */
-export function useGrowth(isFull: boolean) {
-  const size = useMovement(1);
-  useEffect(() => {
-    if (!isFull || isStill()) return;
-    size.setValue(0.88);
-    Animated.sequence(
-      [0.92, 0.96, 1].map((toValue) =>
-        Animated.timing(size, { toValue, duration: 0, delay: stepMs, useNativeDriver: true }),
-      ),
-    ).start();
-  }, [isFull, size]);
-  return { scale: size };
 }
