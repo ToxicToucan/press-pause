@@ -74,7 +74,7 @@ export default function ObsidianScreen() {
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
-      <AppText variant="screenTitle">Obsidian</AppText>
+      <AppText variant="screenTitle">Export to Obsidian</AppText>
 
       {canPickVault && (
         <Panel main label="Put it in your vault">
@@ -103,7 +103,7 @@ export default function ObsidianScreen() {
         </Panel>
       )}
 
-      <Panel main={!canPickVault} label="Or as a ZIP">
+      <Panel main={!canPickVault} label={canPickVault ? 'Or as a ZIP' : 'As a ZIP'}>
         {messageIn('zip')}
         <AppText>{`Makes a ZIP with the same ${folder} folder.`}</AppText>
         <AppText>
@@ -130,10 +130,10 @@ export default function ObsidianScreen() {
         </AppText>
       </Panel>
 
-      <Panel label="What goes along">
+      <Panel label="What's in it">
         <AppText>
-          Photos and maps go along. Whatever you hid or deleted stays out. For a game with several
-          playthroughs, only the current one goes along.
+          Your notes, photos and maps. Whatever you hid or deleted stays out. For a game with several
+          playthroughs, only the current one is in it.
         </AppText>
         <AppText variant="small">
           This isn&apos;t a backup and can&apos;t be restored from. Keep a backup file too.

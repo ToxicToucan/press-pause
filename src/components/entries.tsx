@@ -544,7 +544,7 @@ function CountRow({
       </View>
       {part !== null && <ProgressBar fraction={part} />}
       {next && (
-        <AppText variant="small">{`Reminder at ${next.at}${next.text ? `: ${next.text}` : ''}`}</AppText>
+        <AppText variant="small">{next.text ? `At ${next.at}: ${next.text}` : `Tells you at ${next.at}`}</AppText>
       )}
     </View>
   );

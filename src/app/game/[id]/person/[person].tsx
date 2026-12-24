@@ -114,7 +114,7 @@ export default function PersonScreen() {
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={
-          <Panel main label="Goals and notes" note={about.length > 0 ? String(about.length) : undefined}>
+          <Panel main label="Notes and to-dos" note={about.length > 0 ? String(about.length) : undefined}>
             <WriteButtons id={id} person={person.id} />
             {about.length === 0 && (
               <AppText tone="textMuted">
@@ -173,7 +173,7 @@ export default function PersonScreen() {
             <Button
               label={person.kind === 'group' ? 'Delete group' : 'Delete character'}
               kind="quiet"
-              accessibilityHint="Goals and notes about them stay in the journal."
+              accessibilityHint="Notes and to-dos about them stay in the journal."
               onPress={remove}
             />
           </>

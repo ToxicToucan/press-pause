@@ -48,7 +48,7 @@ export default function ConnectionsScreen() {
           <>
             <Panel
               main
-              label="Who is what to whom"
+              label="How they're connected"
               note={shown.length > 0 ? String(shown.length) : undefined}>
               {people.length > 1 ? (
                 <Button label="+ Connection" onPress={() => writeConnection(id)} />

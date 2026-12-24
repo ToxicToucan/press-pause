@@ -70,7 +70,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
           pressed && [styles.pressed, styles.down],
         ]}>
         <AppText variant="small" tone={open ? 'onSelected' : 'onSurfaceRaised'} numberOfLines={1}>
-          {label}
+          {`${label}:`}
         </AppText>
         <AppText
           variant="small"

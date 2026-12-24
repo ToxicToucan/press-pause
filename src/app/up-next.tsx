@@ -84,7 +84,7 @@ export default function UpNextScreen() {
       <Panel
         main
         fills={others.length === 0}
-        label="In this order"
+        label="Play in this order"
         note={queue.length > 0 ? String(queue.length) : undefined}>
         {(failed || menu.failed) && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         {queue.length === 0 && (

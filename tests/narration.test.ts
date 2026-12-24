@@ -44,13 +44,13 @@ it('M: says how many are left until the reminder, and never a hidden total or re
   expect(await words(journal, gameId, 'quick')).toEqual([
     'You stopped in Kakariko Village, Well.',
     'Next: Look behind the waterfall.',
-    'Kill gold spiders. You recorded 17 out of 100 gold spiders. 3 more until your reminder: Visit Spider Faces.',
+    'Kill gold spiders. You recorded 17 out of 100 gold spiders. 3 more to reach 20, then: Visit Spider Faces.',
   ]);
 
   await journal.hidden.set(gameId, 'entry', goal.id, { parts: ['target', 'steps'], label: null });
   for (const mode of ['quick', 'standard', 'objectives'] as const) {
     const said = (await words(journal, gameId, mode)).join(' ');
-    expect(said).toContain('Kill gold spiders. You recorded 17. 3 more until your reminder.');
+    expect(said).toContain('Kill gold spiders. You recorded 17. 3 more to reach 20.');
     expect(said).not.toMatch(/100|Spider Faces/);
   }
   // Every line that says something of the player's leads back to it.

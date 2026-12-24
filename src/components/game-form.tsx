@@ -112,7 +112,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
           {twins.length > 0 && (
             <View style={styles.twins}>
               <AppText variant="small" tone="text">
-                Already in your library. You can still save this as a separate game.
+                You already have this one. You can still save this as a separate game.
               </AppText>
               {twins.slice(0, 3).map((twin) => (
                 <Pressable

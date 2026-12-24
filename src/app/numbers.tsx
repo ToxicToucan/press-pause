@@ -53,7 +53,7 @@ export default function NumbersScreen() {
       {years.length > 0 && (
         <View style={styles.pick}>
           <Dropdown
-            label="From"
+            label="Show"
             options={[
               { id: '', label: 'All time' },
               ...years.map((each) => ({ id: String(each), label: String(each) })),
@@ -75,7 +75,7 @@ export default function NumbersScreen() {
           {year === null ? (
             <>
               <View style={styles.fact}>
-                <Fact label="In your library" value={String(filterGames(games, 'all').length)} />
+                <Fact label="Games in all" value={String(filterGames(games, 'all').length)} />
               </View>
               <View style={styles.fact}>
                 <Fact label="Beaten" value={String(beaten)} />

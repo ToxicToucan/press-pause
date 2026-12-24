@@ -47,7 +47,7 @@ function sayTodo(entry: Entry): string {
     );
     const next = nextReminder(reminders, count);
     if (next) {
-      parts.push(sentence(`${next.at - count} more until your reminder${next.text ? `: ${next.text}` : ''}`));
+      parts.push(sentence(`${next.at - count} more to reach ${next.at}${next.text ? `, then: ${next.text}` : ''}`));
     }
   } else {
     const checklist = checklistOf(steps);

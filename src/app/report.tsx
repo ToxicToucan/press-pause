@@ -93,7 +93,7 @@ export default function ReportScreen() {
         </AppText>
       </Panel>
 
-      <Panel label="What goes along">
+      <Panel label="What gets sent">
         <View>
           {reportLines(facts).map((line) => (
             <Row key={line.label} {...line} />

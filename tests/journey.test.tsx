@@ -172,11 +172,11 @@ it('rates in half stars and keeps story and overall percent apart', async () => 
   await press('5 stars');
   expect(await screen.findByText('4.5 stars')).toBeTruthy();
   await press('Change progress and review');
-  await type('Story, percent', '147');
+  await type('Story (%)', '147');
   await press('Save');
   expect(await screen.findByText(/from 0 to 100/)).toBeTruthy();
-  await type('Story, percent', '100');
-  await type('Overall, percent', '47,3');
+  await type('Story (%)', '100');
+  await type('Overall (%)', '47,3');
   await type('Review', 'Odd and lovely');
   await press('Save');
   expect(await screen.findByText('47.3%')).toBeTruthy();
@@ -205,7 +205,7 @@ it('counts from Home, speaks up once at the reminder and takes it all back with 
 
   await renderRouter('./src/app', { initialUrl: '/' });
   await press('Open Pinned');
-  expect(await screen.findByText('Reminder at 20: Return to Spider Faces')).toBeTruthy();
+  expect(await screen.findByText('At 20: Return to Spider Faces')).toBeTruthy();
   await press('Add 1 to Gold spiders');
   expect(await screen.findByText(/^You reached 20\. Added/)).toBeTruthy();
   expect(await screen.findByRole('checkbox', { name: 'Finished: Return to Spider Faces' })).toBeTruthy();

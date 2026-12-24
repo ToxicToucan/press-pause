@@ -20,7 +20,7 @@ import { mapSide, pastePhoto, pickPhoto, type ShownPhoto } from '@/state/photos'
 import { space } from '@/theme';
 
 const ways = [
-  ['Photos', 'Pick from your photos', () => pickPhoto('library', mapSide)],
+  ['Choose', 'Pick from your photos', () => pickPhoto('library', mapSide)],
   ['Camera', 'Take a photo', () => pickPhoto('camera', mapSide)],
   ['Paste', 'Paste a picture', () => pastePhoto(mapSide)],
 ] as const;
