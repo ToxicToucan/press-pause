@@ -117,7 +117,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - Mark a task `[x]` only with evidence on its Evidence line. Say which checks ran on a real iPhone.
 - `tools/tracker.html` parses the brief. Keep the `### M0 · P0 · Name` headings, the `- [ ] **M0-01 · Title**` lines, and the Needs, Build, Verify and Evidence lines in that exact form and order. A task may only need tasks listed above it.
 - Never renumber or reuse a task ID. New tasks get the next free number, starting at 75.
-- `tests/random-player.test.ts` uses the journal in random order and checks that undo, backup and hidden parts hold. Add new kinds of records to it. After storage changes, run more of it with `SEEDS=100`.
+- `tests/random-player.test.ts` uses the journal in random order and checks that undo, backup and hidden parts hold, and `tests/every-page.test.tsx` opens every page of such a journal. Both use `tests/player.ts`: add new kinds of records there, and new pages to the second. After storage changes, run more with `SEEDS=100` in front, or `SEEDS=5` for the pages.
 - Test fixtures are synthetic. Never commit a real journal, backup or key.
 - A feature that keeps something with a game gets a small example in the sample game, in `src/storage/sample.ts`. Raise `sampleVersion` then, so players with an older one are offered the new one. `tests/sample.test.ts` fails when an example is missing. The tour on it is in `src/domain/tour.ts`.
 - The README roadmap is a summary of the brief. Tick an item there only when every brief task behind it is `[x]`, and update the status note when a milestone ships.
