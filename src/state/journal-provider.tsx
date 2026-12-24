@@ -11,11 +11,10 @@ import {
 } from 'react';
 
 import type { PageColors } from '@/domain/game';
-import { toHomeBoxes } from '@/domain/boxes';
 import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { isSame } from '@/domain/same';
-import { toLibrarySort } from '@/domain/library';
+import { toLibrarySort, toNowPicked } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
@@ -387,10 +386,10 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useKept(savedSections);
 
-const savedHomeBoxes = async (journal: Journal) => toHomeBoxes(await journal.settings.get('homeBoxes'));
+const savedNowPicked = async (journal: Journal) => toNowPicked(await journal.settings.get('nowPicked'));
 
-/** The boxes on Home, in the player's order. */
-export const useHomeBoxes = () => useKept(savedHomeBoxes);
+/** The game the player put in Now playing, and when. */
+export const useNowPicked = () => useKept(savedNowPicked);
 
 const savedClosedBoxes = async (journal: Journal) =>
   ((await journal.settings.get('closedBoxes')) ?? '').split(',').filter(Boolean);

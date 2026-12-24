@@ -2,7 +2,7 @@ import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 import { widgetArt } from '@/components/widget-art';
 import { glanceClock, glanceColors, glanceContent, glanceNext, type GlanceContent } from '@/domain/glance';
-import { nowPlaying } from '@/domain/library';
+import { nowPlaying, toNowPicked } from '@/domain/library';
 import { cropOf, photoIdOf, type Crop } from '@/domain/picture';
 import type { Journal } from '@/storage/journal';
 import { resolveTheme, toThemeChoice } from '@/theme/themes';
@@ -28,15 +28,17 @@ export type Sent = {
 
 export async function readGlance(journal: Journal, now = Date.now()): Promise<Sent> {
   const { games, playTime, sessions, entries, places, photos, settings } = journal;
-  const [all, running, open, theme, island, named] = await Promise.all([
+  const [all, running, open, picked, theme, island, named] = await Promise.all([
     games.list(),
     playTime.running(),
     playTime.openGames(),
+    settings.get('nowPicked'),
     settings.get('theme'),
     settings.get('islandTimer'),
     settings.get('namedWhenLocked'),
   ]);
-  const game = nowPlaying(all, running?.gameId, open)[0] ?? null;
+  // The timer outside the app is always about the game it counts for.
+  const game = nowPlaying(all, running?.gameId, open, running ? null : toNowPicked(picked))[0] ?? null;
   const photoId = photoIdOf(game?.cover ?? null);
   const photo = photoId ? await photos.findSmall(photoId) : null;
   const art = game && widgetArt(game);

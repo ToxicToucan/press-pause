@@ -58,7 +58,7 @@ export default function PickScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/library'))} />
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <AppText variant="screenTitle">What should I play?</AppText>
 
       {picked && (

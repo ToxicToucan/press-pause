@@ -1,3 +1,4 @@
+import { contrast } from '@/theme/cover-colors';
 import type { Palette } from '@/theme/theme';
 
 import { withoutHiddenText, type Entry } from './entry';
@@ -33,8 +34,12 @@ export type GlanceContent = {
 
 export type GlanceColors = ReturnType<typeof glanceColors>;
 
+/** The Island is black in every theme, and a light theme's colors can disappear on it. */
+const readableOnBlack = (...choices: [string, ...string[]]) =>
+  choices.find((color) => contrast(color, '#000000') >= 4.5) ?? '#ffffff';
+
 /** The few colors of a theme that are used outside the app. */
-export const glanceColors = ({ colors, status, covers, titleBar }: Palette, scene: keyof Palette['covers']) => ({
+export const glanceColors = ({ colors, covers, titleBar }: Palette, scene: keyof Palette['covers']) => ({
   background: colors.background,
   surface: colors.surface,
   header: colors.header,
@@ -46,10 +51,12 @@ export const glanceColors = ({ colors, status, covers, titleBar }: Palette, scen
   text: colors.text,
   textMuted: colors.textMuted,
   accent: colors.accent,
-  playing: status.playing.fill,
-  onPlaying: status.playing.ink,
-  paused: status.onHold.fill,
-  onPaused: status.onHold.ink,
+  playing: colors.accent,
+  onPlaying: colors.onAccent,
+  paused: colors.textMuted,
+  onPaused: colors.surface,
+  playingOnBlack: readableOnBlack(colors.accent, colors.onAccent, colors.surface),
+  pausedOnBlack: readableOnBlack(colors.textMuted, colors.background, colors.surface),
   scene: covers[scene],
 });
 

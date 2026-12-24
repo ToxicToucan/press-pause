@@ -4,6 +4,8 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ScrollViewP
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
+import { useCovered } from './undo';
+
 /**
  * `wide` lets the content use the whole screen on an open iPhone Duo or iPad.
  * `banner` runs from edge to edge above it, behind the clock.
@@ -39,6 +41,7 @@ export function Screen({
   onScrollBeginDrag?: ScrollViewProps['onScrollBeginDrag'];
 }>) {
   const insets = useScreenInsets();
+  const covered = useCovered();
   const styles = useStyles(makeStyles);
   const [bodyTop, setBodyTop] = useState(0);
   const [tabsTop, setTabsTop] = useState(0);
@@ -68,7 +71,7 @@ export function Screen({
             {
               maxWidth: wide ? maxContentWidth : maxReadingWidth,
               paddingTop: banner ? space.lg : insets.top + space.md,
-              paddingBottom: insets.bottom + space.lg,
+              paddingBottom: insets.bottom + space.lg + covered,
               paddingLeft: space.lg + insets.left,
               paddingRight: space.lg + insets.right,
             },

@@ -146,7 +146,7 @@ const compared = {
   achievements: ['achievement', 'achievements'],
   reviews: ['set of thoughts', 'sets of thoughts'],
   links: ['link', 'links'],
-  thoughts: ['thought in the Inbox', 'thoughts in the Inbox'],
+  thoughts: ['note without a game', 'notes without a game'],
   collections: ['collection', 'collections'],
   own_tabs: ['tab you made', 'tabs you made'],
   plays: ['stretch of play time', 'stretches of play time'],

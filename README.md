@@ -167,7 +167,7 @@ It is free. You need a Windows PC and an iPhone on the same Wi-Fi.
 1. Double-click `start-windows.cmd` in this folder. The first run takes a few minutes and asks you to sign in to the same Expo account. If Windows asks about network access, allow private networks.
 2. Point the iPhone camera at the QR code and tap the link.
 
-Keep the PC window open while you use the app. Deleting Expo Go deletes the journal, so save a backup file from More first. [Testing](docs/TESTING.md) explains what works without a connection.
+Keep the PC window open while you use the app. Deleting Expo Go deletes the journal, so save a backup file from Options first. [Testing](docs/TESTING.md) explains what works without a connection.
 
 **If the phone can't connect,** check that both are on the same Wi-Fi and that any VPN is off.
 

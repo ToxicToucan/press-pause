@@ -33,8 +33,7 @@ export function SwitchRow({ label, hint, on: saved, waits, onChange }: Props) {
         if (!waits) flip();
         onChange(!on);
       }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <AppText style={styles.label}>{label}</AppText>
       {on !== undefined && <CheckBox checked={on} />}
     </Pressable>

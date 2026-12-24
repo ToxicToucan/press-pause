@@ -47,7 +47,7 @@ export default function UpNextScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/library'))} />
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <AppText variant="screenTitle">Up next</AppText>
       <Panel main label="In this order" note={queue.length > 0 ? String(queue.length) : undefined}>
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}

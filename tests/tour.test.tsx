@@ -57,7 +57,7 @@ it('shows a new player around with a made-up game, and takes it away again', asy
   const app = await renderRouter('./src/app');
   await press('Show me around');
   expect(await screen.findByText(tourWords.library)).toBeTruthy();
-  expect(app.getPathname()).toBe('/library');
+  expect(app.getPathname()).toBe('/');
   await press('Next');
   expect(await screen.findByText(tourWords.write)).toBeTruthy();
   const game = app.getPathname();

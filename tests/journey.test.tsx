@@ -204,6 +204,7 @@ it('counts from Home, speaks up once at the reminder and takes it all back with 
   await seeded.close();
 
   await renderRouter('./src/app', { initialUrl: '/' });
+  await press('Open Pinned');
   expect(await screen.findByText('Reminder at 20: Return to Spider Faces')).toBeTruthy();
   await press('Add 1 to Gold spiders');
   expect(await screen.findByText(/^You reached 20\. Added/)).toBeTruthy();
@@ -271,7 +272,7 @@ it('hides a character from every page, shows them once, and deletes them for goo
 
   for (const page of [`/game/${id}`, `/game/${id}?tab=person`, `/game/${id}/recap`, person, '/']) {
     app = await renderRouter('./src/app', { initialUrl: page });
-    await waitFor(() => expect(JSON.stringify(app.toJSON())).toMatch(/Bring gold|in the mask|Lantern|Now/));
+    await waitFor(() => expect(screen.queryAllByText(/Bring gold|in the mask|Lantern|Now/)).not.toEqual([]));
     // The to-do has the name in the player's own words, which stays theirs to hide.
     expect(screen.queryByText('Spider Faces')).toBeNull();
     expect(screen.queryByText(/· Spider Faces/)).toBeNull();
@@ -313,8 +314,9 @@ it('changes the status and lists from a long press in the Library, and can take 
     return game;
   };
 
-  const app = await renderRouter('./src/app', { initialUrl: '/library' });
-  const hold = async () => fireEvent(await screen.findByRole('button', { name: /^Tidewatch/ }), 'longPress');
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const hold = async () =>
+    fireEvent((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!, 'longPress');
   await hold();
   await fireEvent.press(await screen.findByRole('radio', { name: 'On hold' }));
   expect(await screen.findByText('Tidewatch: On hold')).toBeTruthy();
@@ -352,9 +354,6 @@ it('shows where you left off on Home, and starts a checklist or a counter in one
 
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('Next: Ask the ferryman')).toBeTruthy();
-  await press('Status, Playing');
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Beaten' }));
-  expect(await screen.findByText('Tidewatch: Beaten')).toBeTruthy();
   await press('Open Tidewatch');
   await press('+ Checklist');
   expect(await screen.findByLabelText('Step 1')).toBeTruthy();

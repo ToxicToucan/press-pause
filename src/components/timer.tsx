@@ -55,12 +55,13 @@ export function useSessionClock(gameId: string) {
 }
 
 /**
- * Playing in green or paused in yellow, the colors the Library uses. The sign is drawn in ink on its
- * color, so it is easy to see in every theme.
+ * Playing in the theme's accent, paused in its quiet gray. The sign says which one it is, so color never
+ * has to.
  */
 export function StateIcon({ state }: { state: Exclude<SessionState, 'none'> }) {
-  const { colors, status } = useTheme();
-  const { fill, ink } = state === 'paused' ? status.onHold : status.playing;
+  const { colors } = useTheme();
+  const [fill, ink] =
+    state === 'paused' ? [colors.textMuted, colors.surface] : [colors.accent, colors.onAccent];
   return (
     <View
       style={{

@@ -41,7 +41,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 ### Build 74, changes after build 71
 
-1. Tap a box's title bar on Home and on a game. It closes, and another tap opens it. Two quick taps fill the page with it, and two more put it back. One tap shouldn't feel slow.
+1. Tap a box's title bar on a game's page. It closes, and another tap opens it. Two quick taps fill the page with it, and two more put it back. One tap shouldn't feel slow.
 2. Tap the X on a box. It goes at once, and the message offers Undo. The button at the end of the page shows it again, with a plus that keeps it.
 3. The line in Minimize sits in the middle of its button. No tap on Minimize or Maximize hides the box by mistake, also on the closed Duo.
 4. Swipe a message such as "Deleted a note" to the left, right or down. It goes. The small X on it does the same, and left alone it goes after 6 seconds.
@@ -49,8 +49,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 6. While they wobble, drag others, hide one with the X, bring it back with the plus, then tap Done. Scrolling with a quick swipe moves no box.
 7. On a game's page, Details moves and hides like the others. On the open Duo, a box dragged below Details goes to the right column.
 8. Swipe left on a title bar. The box slides over, and its options are underneath: Listen for Recap, + Photo ways and Select for Photos, and so on. Swiping right, or tapping the bar, puts it back, and on a game it doesn't go back to the Library.
-9. More, Backup has "Copies on this phone". After this update there is one from before it or from today. Tap one, and it says what restoring would change. Make a copy now adds one, and there are never more than five.
-10. Swiping sideways on Home, Library and More no longer changes the page. A right swipe on a game still goes back.
+9. Options, Backup has "Copies on this phone". After this update there is one from before it or from today. Tap one, and it says what restoring would change. Make a copy now adds one, and there are never more than five.
+10. Swiping sideways on Home, Notes and Options doesn't change the page. A right swipe on a game still goes back.
 
 ### M0-01 and M0-02
 
@@ -59,7 +59,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 3. Swipe the app away, open it again from Expo Go. Both games are still there.
 4. With the app open, turn on airplane mode and turn off Wi-Fi. Add a third game. It saves.
 5. Turn the connection back on, close and reopen. All three games are there.
-6. In More, open Colors and try a few themes. Close and reopen, and the one you picked is still in use.
+6. In Options, open Colors and try a few themes. Close and reopen, and the one you picked is still in use.
 7. Turn the phone sideways while adding a game. The text you typed stays.
 
 ### M0-03 to M0-07
@@ -70,7 +70,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 4. Tap its box to resolve it, then Undo.
 5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
 6. Write a long note. The keyboard never covers the line you are typing.
-7. Delete a game, then Undo. Delete it again and bring it back from More, Deleted.
+7. Delete a game, then Undo. Delete it again and bring it back from Options, Deleted.
 8. Swipe the app away and open it. Everything is as you left it.
 9. Fold or unfold the phone while typing a note. The text stays.
 
@@ -95,12 +95,12 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 ### Build 40, changes after build 30
 
-1. In More, open Colors and turn on Match cover (in builds up to 69 it was under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
+1. In Options, open Colors and turn on Match cover (in builds up to 69 it was under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
 2. Hold the banner of one game and pick Theme. Only that game goes back.
-3. Hold a box on one of its rows or buttons, on Home and on a game's page. The box's menu opens, and the row's own page doesn't.
+3. Hold a box on one of its rows or buttons, on a game's page. The box's menu opens, and the row's own page doesn't.
 4. Hold a box, a cover, a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. Tick a goal: its box pops. Press any button: it goes in.
 5. Tap Let's play! and I'm done. Each gives a double buzz.
-6. In More, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
+6. In Options, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
 8. Give a game a square cover, such as a PlayStation case. The whole picture shows, with a blurred copy above and below. Tap Change picture, then "Fit, move or zoom", and switch between Fit and Fill. Scroll a full Library: it stays smooth.
 9. The battery at the side no longer touches the Journal tab.
@@ -109,7 +109,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. The banner has no Back of its own there. On an iPhone without the strip it is a small arrow in the banner, and moves to the start of the tabs as the page scrolls. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 14. Tap I'm done. There are two even buttons. Tap No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
-15. Home, Library and More have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
+15. Home, Notes and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
 ### Build 74, a picture for a friend
@@ -122,8 +122,8 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 ### Build 71, changes after build 69
 
-1. In More, open Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
-2. Your sample game from before offers a newer one, on its page and in More. Add it. The old one stays, named "old sample".
+1. In Options, open Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
+2. Your sample game from before offers a newer one, on its page and in Options. Add it. The old one stays, named "old sample".
 3. In the new one, look at Characters and its board, the map under Places, Notes, Recipes and Achievements. Tap First playthrough to see the second one.
 4. Tap Show me around on its page. Each step opens the tab it talks about. At the end, tap Delete it, then Undo.
 5. Press buttons, chips and pickers in Midnight, Beige and Cereal Lane. They stand up from the page and drop when pressed. Nothing overlaps the button beside it.
@@ -138,9 +138,9 @@ Save a full backup first. The relationship board has its own list below, under M
 3. Tick a to-do. The tick shows at once, and the line stays a moment before it moves away.
 4. Open a menu and pick something that opens a page, such as More under Details, then Change picture. The page opens.
 5. Tap the tab you are already on, then the clock. Both go back to the top of the page.
-6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz on taps and holds off in More: there are none.
+6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz on taps and holds off in Options: there are none.
 7. Make a voice memo, tap Save and say another, and talk again. Both are kept.
-8. In More, under Colors, pick Cereal Lane. Look at Home, the Library and a game's page.
+8. In Options, under Colors, pick Cereal Lane. Look at Home and a game's page.
 9. Look at the app's icon with the phone in light and in dark mode. If it stays the light one, hold the Home Screen, tap Edit, Customize, then Dark or Automatic.
 
 ### Build 55, changes after build 40
@@ -148,19 +148,19 @@ Save a full backup first. The relationship board has its own list below, under M
 Save a full backup first.
 
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
-2. In More, open Game page and pick Notes under Opens on. Games now start on that page.
+2. In Options, open Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
 4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
 7. Downloaded voices are off in this build and on in build 69. Do 4 again with one there. Note whether there are gaps between lines, or whether it stops after a while.
-8. In More, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
-9. In More, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
+8. In Options, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
+9. In Options, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
 10. On Your numbers, tap Make a picture of the year. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
 11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to change its day or delete it.
 12. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
 13. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
-14. In More, open Privacy and Credits. Tap a name in Credits: its license opens under it.
+14. In Options, open Privacy and Credits. Tap a name in Credits: its license opens under it.
 
 ### Build 30, changes after build 27
 
@@ -172,8 +172,8 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
-7. Hold a box on Home or on a game's page. Move it, collapse it, hide it. Show hidden is at the end of the page.
-8. On Home, tap ... on something Pinned and tap Unpin. It stays in the game.
+7. Hold a box on a game's page. Move it, collapse it, hide it. Show hidden is at the end of the page.
+8. On Home, open Pinned, tap ... on something in it and tap Unpin. It stays in the game.
 9. Hold a photo in Photos, tick another and delete both. Undo. They are still in the iPhone's Photos app.
 10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
 11. Turn silent mode off and Airplane Mode on. On Home, tap Listen. The phone reads where you stopped, what's next and a goal, and marks the sentence it is on.
@@ -202,12 +202,12 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
 14. Tap + Discovery, type a name, tap Character and save. They are in Characters.
 15. Tap the Tabs button at the end. Turn one off and another on. Nothing in a hidden tab is lost, and Journal still lists it.
-16. Notes and lists use pixel letters now. Check they are easy enough to read, also with larger text. In More, turn on Easy-to-read text to compare.
+16. Notes and lists use pixel letters now. Check they are easy enough to read, also with larger text. In Options, turn on Easy-to-read text to compare.
 17. In dark mode the app is Midnight now, a blue-black look. Brown is still under Colors. Hold a cover: its glow gets brighter.
 
 ### M1-69
 
-1. In More, open Backup and restore, tap Save backup file and put it in Files.
+1. In Options, open Backup and restore, tap Save backup file and put it in Files.
 2. Add a game, then restore that file. The page lists what is in it first. The added game is gone.
 3. Tap Undo. The added game is back.
 4. Pick some other file, such as a photo. The app says it isn't a backup and nothing changes.
@@ -216,13 +216,13 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 
 1. Install over the old build. Your games and notes are still there, and any place you had typed is now under Places.
 2. In Library, tap List. Hold a game, or tap its ... button, and delete it. Tap Undo.
-3. In More, tap "Add a sample game" and look around in it.
+3. In Options, tap "Add a sample game" and look around in it.
 4. Open Places. Tap East Hall and resolve something there. It's resolved on the game page too.
 5. Open Characters and find Spider Faces by typing "mirelle". Tap + to count a spider.
 6. Edit that to-do and set "Out of" to 20. A bar appears. Count to 20. It finishes itself, and Undo brings it back.
 7. In your own game, save a discovery with a place such as "Castle > East Hall" and someone new.
 8. Tap a star twice for a half. Set a percentage under Change.
-9. Save a backup, then remove the sample game from More. Your own games are untouched.
+9. Save a backup, then remove the sample game from Options. Your own games are untouched.
 10. Swipe the app away and open it. Everything is as you left it.
 
 ### M1-18, M1-71 and M1-72
@@ -241,17 +241,17 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 ### M1-15 to M1-22, M1-73 and M1-74
 
 1. Install over the old build. Your games, notes, photos and play time are all still there.
-2. In Library, scroll down through the shelves and sideways along one. Try Show and Sort. In More, turn the glow off and on.
-3. In More, open Game page and try Backdrop and Both on a game with a photo.
+2. On Home, scroll down through the shelves and sideways along one. Try Show and Sort. In Options, turn the glow off and on.
+3. In Options, open Game page and try Backdrop and Both on a game with a photo.
 4. Open a game, tap Find wiki, search, copy the address of the page you like, come back and tap "Paste link". One tap opens it from then on.
 5. Write a to-do, tap "Add a counter", set 17, add a reminder at 20 with a to-do. Pin it. On Home, count to 20. The to-do appears once. Undo.
 6. Write another to-do, tap "Make it a checklist" and add three steps. Tick two.
-7. On a game's page, under Status, put it in Up next and in a new collection. Find both under Show in the Library.
-8. On Home, tap Inbox, write a line, then move it to a game. Tap Search and find a word from it.
+7. On a game's page, under Status, put it in Up next and in a new collection. Find both under Show on Home.
+8. In Notes, write a line and save it without a game, then tap it and move it to a game. On Home, tap Search and find a word from it.
 9. On a character's page, add a photo, open it and tap "Use as their portrait".
 10. At the bottom of a game's page, tap "Arrange this page". Hide Characters and move Status to the top. Go back, then show the hidden part.
 11. Add a game, type its title and tap "Look it up". Pick one. The cover shows in the list and on the game, and its wiki is under Wiki and guides.
-12. In the phone's settings, make the text very large. Titles stay whole words on Home, Library and Characters.
+12. In the phone's settings, make the text very large. Titles stay whole words on Home and Characters.
 13. Save a backup, then restore it. Everything above is still there.
 
 ### M1-23
@@ -260,7 +260,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 2. Open them and tap "Show once". Go back and open them again: hidden again. Try "Keep showing" too.
 3. Hide a to-do that counts. The + button still works, and the total is back when you show it.
 4. Hide a photo. The list shows a plain square until you open it.
-5. Delete a note, a photo and a character. In More, open Deleted, restore one, and delete another forever.
+5. Delete a note, a photo and a character. In Options, open Deleted, restore one, and delete another forever.
 6. At the bottom of a game's page, tap "Share as text" and open the file. Nothing hidden is in it.
 
 ### M1-24
@@ -276,7 +276,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 
 ### M1-18, clearing out photos
 
-1. In More, open Photos. Tick two photos, delete them, then Undo.
+1. In Options, open Photos. Tick two photos, delete them, then Undo.
 2. Scroll fast through a Library with your own covers. Pictures appear without stutter.
 
 ### M2-26, talking instead of typing
@@ -288,7 +288,7 @@ Needs our own build. Expo Go has no microphone buttons.
 3. Say a character's name that is already in the game. It is spelled your way.
 4. Tap in the middle of a note, then the microphone. The words go in there.
 5. While it listens, type a letter. It stops, and your letter stays.
-6. In More, open Voice memos. Copy the link and make a shortcut with "Open URLs". Put it on the Action button.
+6. In Options, open Voice memos. Copy the link and make a shortcut with "Open URLs". Put it on the Action button.
 7. With the app closed, press it. Pick a game, talk, then tap a kind. The memo is in that tab.
 8. Start a session, press it again. It doesn't ask for the game.
 9. Make a second shortcut for one kind, such as Mystery. With a session on, it listens straight away.
@@ -343,7 +343,7 @@ Save a full backup first.
 
 ### M3-78, Face ID lock
 
-1. In More, under Your journal, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.
+1. In Options, under Your journal, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.
 2. Turn it on. The iPhone asks once, and the first time also whether the app may use Face ID.
 3. Go to the Home Screen and come back. The locked page shows, then Face ID opens the app where you were. A note you were writing is still there.
 4. Open the app switcher from another app. The picture of Press Pause shows the locked page and nothing you wrote.
@@ -359,7 +359,7 @@ Save a full backup first.
 
 Save a full backup first.
 
-1. In More, open Excel and tap Export to Excel. Save it to Files or send it to your PC. Tapping it on the iPhone shows a preview.
+1. In Options, open Excel and tap Export to Excel. Save it to Files or send it to your PC. Tapping it on the iPhone shows a preview.
 2. Open it in Excel on the PC. It opens without a repair message, and Status has a list to pick from.
 3. Change a status, some stars and a review. Add a new game on an empty row. Save it.
 4. On the iPhone, change something else about one of those games.
@@ -394,7 +394,7 @@ Save a full backup first.
 
 ### M3-75, export to Obsidian
 
-1. In More, open Export to Obsidian and tap Choose your vault. Pick your vault's own folder, under Obsidian in iCloud Drive or On My iPhone.
+1. In Options, open Export to Obsidian and tap Choose your vault. Pick your vault's own folder, under Obsidian in iCloud Drive or On My iPhone.
 2. Open Obsidian. There is a Press Pause folder with a Press Pause note in it. Tap a game, then a character. Every link opens a note, and photos show.
 3. Open the graph in Obsidian. Characters, places and discoveries hang together by game.
 4. Something you hid in the app isn't anywhere in the folder. Search the vault for it.
@@ -406,7 +406,7 @@ Save a full backup first.
 
 ### M3-79, Report a problem
 
-1. In More, tap Report a problem. The version and build match the build you installed, and Phone names your iPhone.
+1. In Options, tap Report a problem. The version and build match the build you installed, and Phone names your iPhone.
 2. Type a line, leave the page and come back. The line is still there.
 3. Tap Send the report, or Write the email once the app has an address. What opens holds your line and what the page shows, and nothing else.
 4. Tap Copy it and paste it in Notes. It is the same text.
@@ -418,7 +418,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. Tap Let's play! and leave the app. The Island shows a play sign and the time. Hold it: the game's name is there. Tap it: the game opens.
 2. Go back, tap Press Pause and leave again. The sign is a pause and the time stands still. Unpause, and it goes on from there.
-3. Lock the phone. The time is on the Lock Screen without the game's name. In More, turn on Game's name on the Lock Screen and look again.
+3. Lock the phone. The time is on the Lock Screen without the game's name. In Options, turn on Game's name on the Lock Screen and look again.
 4. Swipe it off the Lock Screen. It stays away until you pause and unpause.
 5. Tap I'm done. It is gone from the Island and the Lock Screen.
 6. Try 1 and 2 with the iPhone Duo closed, open and sideways. The time can be read each time.
@@ -428,7 +428,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Restoring a backup on a sideloaded app
 
-1. In More, open Backup and restore and tap Save backup file. Pick Save to Files.
+1. In Options, open Backup and restore and tap Save backup file. Pick Save to Files.
 2. Open the Files app and find the file. Hold it, tap Share and pick Press Pause. The app opens on what is in the backup, and nothing has changed yet.
 3. It says that it matches your journal. Tap Cancel.
 4. Do the same with a file from Export to Excel. The app shows what an import would change.
@@ -443,3 +443,13 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. Hold a note and tap Move to... Pick Items. It is on that tab now, with its photos and links. Tap Undo.
 6. Start a new to-do. The whole page shows first, and the keyboard comes when you tap the text box. A new note opens the keyboard right away.
 7. Pause a game without tapping I'm done and start another. Home shows the new one first under Now playing.
+
+### Home, Notes and Options
+
+1. The menu has Home, Notes and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
+2. Tap Switch game and pick another. It is in front now, and closing the app keeps your pick.
+3. Tap + Note. The keyboard opens, and Save stays above it with the phone closed. Slide the row under the text sideways and pick To-do or Discovery.
+4. In Notes, write something, pick a game and a category, and save. It says where it went, and Undo takes it back.
+5. Save a second one without a game. It is listed under No game yet. Tap it and move it to a game.
+6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
+7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.

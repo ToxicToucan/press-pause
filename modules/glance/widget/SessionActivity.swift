@@ -11,10 +11,10 @@ struct SessionActivity: Widget {
     } dynamicIsland: { context in
       let state = context.state
       let colors = state.dark
-      let color = Color(hex: state.clock.isRunning ? colors.playing : colors.paused)
+      let color = Color(hex: state.clock.isRunning ? colors.playingOnBlack : colors.pausedOnBlack)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          StateIcon(isRunning: state.clock.isRunning, colors: colors, size: 36)
+          StateIcon(isRunning: state.clock.isRunning, colors: colors, size: 36, isOnBlack: true)
             .padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {

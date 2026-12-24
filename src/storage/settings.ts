@@ -13,7 +13,7 @@ type SettingKey =
   | 'sessionQuestions'
   | 'gameList'
   | 'lastGame'
-  | 'homeBoxes'
+  | 'nowPicked'
   | 'closedBoxes'
   | 'listenMode'
   | 'voice'

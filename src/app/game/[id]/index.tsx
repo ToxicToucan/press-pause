@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AchievementsTab } from '@/components/achievements';
+import { mainTabs } from '@/config/main-tabs';
 import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
 import { Box } from '@/components/box';
@@ -69,7 +70,7 @@ import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
 import { BesideList, useBeside, useLayout } from '@/theme/layout';
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -209,7 +210,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     return (
       <Screen>
         <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
-        <Button label="Go to Library" onPress={() => router.replace('/library')} />
+        <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
       </Screen>
     );
   }
@@ -526,7 +527,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                 {game.archivedAt && (
                   // Muted text would be hard to read on the backdrop.
                   <AppText variant="small" tone="onBackground">
-                    Archived. Hidden from Home and Library.
+                    Archived. Hidden from {mainTabs.index}.
                   </AppText>
                 )}
               </View>

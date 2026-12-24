@@ -109,7 +109,7 @@ it('asks which game, listens, and files it in the tab that is tapped after', asy
 
 it('starts from the menu of a game, and saves to the Journal without a kind', async () => {
   const [{ id }] = await fill(twoGames);
-  await go('/library');
+  await go('/');
   await fireEvent(await screen.findByRole('button', { name: /^Lantern Hollow/ }), 'longPress');
   await press('Voice memo for Lantern Hollow');
   await listening();
@@ -187,7 +187,7 @@ it('asks for the game when none is on, even when the shortcut names one that is 
   await fill(twoGames);
   await go('/memo?game=gone&kind=todo');
   expect(await screen.findByText('Which game?')).toBeTruthy();
-  await press('Put it in my Inbox');
+  await press('No game yet');
   await listening();
   await say('Look up that song.');
   await press('Save');
@@ -233,21 +233,21 @@ it('talks into any text box, where the cursor is, and typing takes over', async 
 
 it('stops when the page clears the box, so nothing said before Save comes back', async () => {
   await go('/inbox');
-  await press('Talk instead of typing: Quick thought');
+  await press('Talk instead of typing: Note');
   await listening();
   await say('One thing');
   await press('Save');
   await waitFor(() => expect(mic.abort).toHaveBeenCalled());
-  expect((await box('Quick thought')).props.value).toBe('');
+  expect((await box('Note')).props.value).toBe('');
 });
 
 it('explains a microphone that is not allowed, and one that cannot work offline', async () => {
   await go('/inbox');
   mic.requestMicrophonePermissionsAsync.mockResolvedValueOnce({ granted: false } as never);
-  await press('Talk instead of typing: Quick thought');
+  await press('Talk instead of typing: Note');
   expect(await screen.findByText(/can't use the microphone/)).toBeTruthy();
   mic.supportsOnDeviceRecognition.mockReturnValueOnce(false);
-  await press('Talk instead of typing: Quick thought');
+  await press('Talk instead of typing: Note');
   expect(await screen.findByText(/can't type up speech right now/)).toBeTruthy();
   // It never falls back to sending the sound to Apple.
   expect(mic.start).not.toHaveBeenCalled();
@@ -256,22 +256,22 @@ it('explains a microphone that is not allowed, and one that cannot work offline'
 it('keeps the words when the app leaves the screen or a call comes in', async () => {
   const change = jest.spyOn(AppState, 'addEventListener');
   await go('/inbox');
-  await press('Talk instead of typing: Quick thought');
+  await press('Talk instead of typing: Note');
   await listening();
   await say('Half a thought', false);
   const leave = change.mock.calls.filter(([name]) => name === 'change').map(([, listener]) => listener);
   await act(async () => leave.forEach((listener) => listener('background')));
   expect(mic.stop).toHaveBeenCalled();
-  expect((await box('Quick thought')).props.value).toBe('Half a thought');
+  expect((await box('Note')).props.value).toBe('Half a thought');
 
-  await press('Talk instead of typing: Quick thought');
+  await press('Talk instead of typing: Note');
   await listening(2);
   await act(async () => {
     send('error', { error: 'interrupted' });
     send('end');
   });
   expect(await screen.findByText(/Something else needed the microphone/)).toBeTruthy();
-  expect((await box('Quick thought')).props.value).toBe('Half a thought');
+  expect((await box('Note')).props.value).toBe('Half a thought');
   change.mockClear();
 });
 
@@ -287,4 +287,32 @@ it('shows the link for a shortcut', async () => {
   expect(await screen.findByText(/:\/\/memo$/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'Code' }));
   expect(screen.getByText(/:\/\/memo\?kind=code$/)).toBeTruthy();
+});
+
+it('writes a note for a game, or for none yet, and finds a game for it later', async () => {
+  const [{ id }] = await fill(async (journal) => {
+    const games = await twoGames(journal);
+    for (const game of games) await journal.games.setStatus(game.id, { playState: 'playing' });
+    return games;
+  });
+  await go('/inbox');
+  await fireEvent.changeText(await box('Note'), 'Password on the poster');
+  await press('Save');
+  expect(await screen.findByText('Saved to Notes')).toBeTruthy();
+  expect(await written(id)).toEqual([]);
+
+  // Moving it says what it becomes.
+  await press(/^Password on the poster/);
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'Lantern Hollow' })).at(-1)!);
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'To-do' })).at(-1)!);
+  await press('Move');
+  await waitFor(async () => expect(await written(id)).toEqual([['todo', 'Password on the poster']]));
+  await press('Undo');
+  expect(await screen.findByRole('button', { name: /^Password on the poster/ })).toBeTruthy();
+
+  await fireEvent.changeText(await box('Note'), 'The mill lantern is warm');
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'Lantern Hollow' })).at(-1)!);
+  await press('Save');
+  expect(await screen.findByText('Saved to Lantern Hollow, Journal')).toBeTruthy();
+  expect(await written(id)).toEqual([['note', 'The mill lantern is warm']]);
 });

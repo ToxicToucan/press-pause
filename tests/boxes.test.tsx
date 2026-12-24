@@ -2,7 +2,7 @@ import { impactAsync } from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankEntry } from '@/domain/entry';
-import { dropSpot, fromParts, moveBox, movesFor, placeBox, setShown, toHomeBoxes } from '@/domain/boxes';
+import { dropSpot, fromParts, moveBox, movesFor, placeBox, setShown, toParts } from '@/domain/boxes';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -19,13 +19,14 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:cry
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
+const five = ['now', 'pinned', 'queue', 'games', 'journal'] as const;
 const open = () => openJournal(openNodeDriver(path()), fakeTools());
 const press = async (name: string | RegExp) =>
   fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
 const hold = async (label: string) => fireEvent((await screen.findAllByText(label)).at(-1)!, 'longPress');
 
 it('moves a box past the next one that shows, and keeps hidden ones', () => {
-  const list = toHomeBoxes('pinned,-queue,games');
+  const list = toParts('pinned,-queue,games', five);
   expect(fromParts(list)).toBe('now,pinned,-queue,games,journal');
   const visible = ['pinned', 'games', 'journal'] as const;
   expect(fromParts(moveBox(list, 'games', 'up', visible))).toBe('now,games,pinned,-queue,journal');
@@ -50,61 +51,92 @@ it('finds where a dragged box lands', () => {
   // A single row only looks at left and right.
   expect(dropSpot(frames, { x: 190, y: 500 }, true)).toEqual({ id: 'c', side: 'after' });
   expect(dropSpot([], { x: 0, y: 0 })).toBeNull();
-  const list = toHomeBoxes(null);
+  const list = toParts(null, five);
   expect(fromParts(placeBox(list, 'journal', { id: 'now', side: 'before' }))).toBe(
     'journal,now,pinned,queue,games',
   );
   expect(placeBox(list, 'now', { id: 'pinned', side: 'before' })).toBe(list);
 });
 
-it('unpins on Home, and hides, closes and moves boxes by holding them', async () => {
+it('opens and shuts Pinned and Up next, and unpins from there', async () => {
   const journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
-  await journal.games.add({ title: 'Glass Orchard' });
-  const todo = await journal.entries.add({ gameId, kind: 'todo', text: 'Find the bell', pinned: true });
+  const { id: next } = await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.saveQueue([next]);
+  await journal.entries.add({ gameId, kind: 'todo', text: 'Find the bell', pinned: true });
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Pinned')).toBeTruthy();
+  // Pinned waits to be opened, and stays open after that.
+  await press('Open Pinned');
   await press('More actions for Find the bell');
   await press('Unpin');
   await waitFor(() => expect(screen.queryByText('Pinned')).toBeNull());
   await press('Undo');
-  expect(await screen.findByText('Pinned')).toBeTruthy();
-
-  // Held, they all shut. What gets hidden stays in sight with a way back.
-  await hold('Pinned');
-  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
-  // Nothing around the X is one thing to VoiceOver, or it could reach neither the X nor the moves.
-  for (let around = screen.getByLabelText('Hide Pinned').parent; around; around = around.parent)
-    expect(around.props.accessible).not.toBe(true);
-  await press('Hide Pinned');
-  await press('Stop hiding Pinned');
-  await press('Hide Pinned');
-  expect(await screen.findByRole('button', { name: 'Stop hiding Pinned' })).toBeTruthy();
-  await press('Done arranging');
-  expect(await screen.findByText('Collections')).toBeTruthy();
-  expect(screen.queryByText('Pinned')).toBeNull();
-  await press('Show what is hidden: Pinned');
-  await press('Stop hiding Pinned');
-
-  // VoiceOver can't drag, so the title bar has the moves.
-  await fireEvent(screen.getAllByRole('header', { name: /^More games/ }).at(-1)!, 'accessibilityAction', {
-    nativeEvent: { actionName: 'Move up' },
-  });
-  // Held on a row, it is still the box that answers, and the row's page stays shut.
-  await hold('Collections');
-  expect(app.getPathname()).toBe('/');
-  await press('Done arranging');
-  await press('Minimize Your journal');
-  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
-  await press('Your journal');
-  expect(await screen.findByText('Collections')).toBeTruthy();
+  expect(await screen.findByText('Find the bell')).toBeTruthy();
+  expect(screen.getAllByText('Glass Orchard')).toHaveLength(2);
+  await press('Minimize Up next');
+  await waitFor(() => expect(screen.getAllByText('Glass Orchard')).toHaveLength(1));
   await act(async () => app.unmount());
 
   const after = await open();
-  expect(await after.settings.get('homeBoxes')).toBe('now,games,pinned,queue,journal');
-  expect((await after.entries.find(todo.id))?.pinned).toBe(true);
+  expect(await after.settings.get('closedBoxes')).toBe('library.pinned.open,library.upNext');
+  await after.close();
+});
+
+it('switches the game in Now playing without starting its timer', async () => {
+  const journal = await open();
+  const { id: first } = await journal.games.add({ title: 'Tidewatch' });
+  const { id: second } = await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.setStatus(first, { playState: 'playing' });
+  await journal.close();
+  const alone = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Switch game' })).toBeNull();
+  await act(async () => alone.unmount());
+
+  const later = await open();
+  await later.games.setStatus(second, { playState: 'playing' });
+  await later.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await press('Switch game');
+  expect(await screen.findByRole('radio', { name: 'Tidewatch, Showing now' })).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Glass Orchard' }));
+  expect(await screen.findByRole('button', { name: 'Open Glass Orchard' })).toBeTruthy();
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.playTime.running()).toBeNull();
+  expect(await after.settings.get('nowPicked')).toContain(second);
+  await after.close();
+});
+
+it('hides, closes and moves boxes by holding them', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  // Held, they all shut. What gets hidden stays in sight with a way back.
+  await hold('Details');
+  // Nothing around the X is one thing to VoiceOver, or it could reach neither the X nor the moves.
+  for (let around = (await screen.findByLabelText('Hide Photos')).parent; around; around = around.parent)
+    expect(around.props.accessible).not.toBe(true);
+  await press('Hide Photos');
+  await press('Stop hiding Photos');
+  await press('Hide Photos');
+  expect(await screen.findByRole('button', { name: 'Stop hiding Photos' })).toBeTruthy();
+  await press('Done arranging');
+  await waitFor(() => expect(screen.queryByText('Photos')).toBeNull());
+
+  // VoiceOver can't drag, so the title bar has the moves.
+  await fireEvent(screen.getAllByRole('header', { name: /^Details/ }).at(-1)!, 'accessibilityAction', {
+    nativeEvent: { actionName: 'Move up' },
+  });
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.settings.get('gameSections')).toContain('-photos');
   await after.close();
 });
 
@@ -134,13 +166,13 @@ it('deletes several photos of a game at once', async () => {
 
 it('buzzes when something is held, unless that is turned off', async () => {
   const journal = await open();
-  await journal.games.add({ title: 'Tidewatch' });
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
   const buzz = jest.mocked(impactAsync);
-  const app = await renderRouter('./src/app', { initialUrl: '/' });
-  await screen.findByText('Your journal');
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await screen.findByText('Details');
   buzz.mockClear();
-  await hold('Your journal');
+  await hold('Details');
   expect(buzz).toHaveBeenCalledTimes(1);
   await press('Done arranging');
 
@@ -154,10 +186,10 @@ it('buzzes when something is held, unless that is turned off', async () => {
     ).toBe(false),
   );
   await screen.unmount();
-  await renderRouter('./src/app', { initialUrl: '/' });
-  await screen.findByText('Your journal');
+  await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await screen.findByText('Details');
   buzz.mockClear();
-  await hold('Your journal');
+  await hold('Details');
   expect(await screen.findByRole('button', { name: 'Done arranging' })).toBeTruthy();
   expect(buzz).not.toHaveBeenCalled();
 });
@@ -191,47 +223,47 @@ it('minimizes and fills the page from the title bar, and keeps what was minimize
 it('closes one shelf in the library and leaves the others', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
-  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.games.setStatus(id, { playState: 'onHold' });
   await journal.games.add({ title: 'Glass Orchard' });
   await journal.close();
 
-  const app = await renderRouter('./src/app', { initialUrl: '/library' });
-  await press('Minimize Playing');
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await press('Minimize On hold');
   await waitFor(() => expect(screen.queryByText('Tidewatch')).toBeNull());
   expect(screen.getByText('Glass Orchard')).toBeTruthy();
-  await press('Open Playing');
+  await press('Open On hold');
   expect(await screen.findByText('Tidewatch')).toBeTruthy();
   await act(async () => app.unmount());
 });
 
 it('hides a box with its X and brings it back, and tapping the title bar opens and shuts it', async () => {
   const journal = await open();
-  await journal.games.add({ title: 'Tidewatch' });
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
-  const app = await renderRouter('./src/app', { initialUrl: '/' });
-  await press('Hide Your journal');
-  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('Hide Photos');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Hide Photos' })).toBeNull());
   await press('Undo');
-  expect(await screen.findByText('Collections')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Hide Photos' })).toBeTruthy();
 
-  await press('Hide Your journal');
+  await press('Hide Photos');
   await press('Close this message');
   await waitFor(() => expect(screen.queryByText('Undo')).toBeNull());
-  await press('Show what is hidden: Your journal');
-  await press('Stop hiding Your journal');
-  expect(await screen.findByRole('button', { name: 'Hide Your journal' })).toBeTruthy();
+  await press('Show what is hidden: Photos');
+  await press('Stop hiding Photos');
+  expect(await screen.findByRole('button', { name: 'Hide Photos' })).toBeTruthy();
 
-  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
-  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
-  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
-  expect(await screen.findByText('Collections')).toBeTruthy();
+  await fireEvent.press(screen.getAllByText('Photos')[0]);
+  expect(await screen.findByRole('button', { name: 'Open Photos' })).toBeTruthy();
+  await fireEvent.press(screen.getAllByText('Photos')[0]);
+  expect(await screen.findByRole('button', { name: 'Minimize Photos' })).toBeTruthy();
 
   // Two taps fill the page, and hiding it there leads back to the others.
-  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
-  await fireEvent.press(screen.getAllByText('Your journal').at(-1)!);
-  await waitFor(() => expect(screen.queryByText('Latest game')).toBeNull());
-  await press('Hide Your journal');
-  expect(await screen.findByText('Latest game')).toBeTruthy();
-  expect(await screen.findByRole('button', { name: 'Stop hiding Your journal' })).toBeTruthy();
+  await fireEvent.press(screen.getAllByText('Photos')[0]);
+  await fireEvent.press(screen.getAllByText('Photos')[0]);
+  await waitFor(() => expect(screen.queryByText('Details')).toBeNull());
+  await press('Hide Photos');
+  expect(await screen.findByText('Details')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Stop hiding Photos' })).toBeTruthy();
   await act(async () => app.unmount());
 });

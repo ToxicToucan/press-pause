@@ -2,6 +2,7 @@ import { TopTabs } from 'expo-router/js-top-tabs';
 import { View } from 'react-native';
 
 import { TabBar } from '@/components/tab-bar';
+import { mainTabs } from '@/config/main-tabs';
 import { useTheme } from '@/theme';
 import { TabbedScreen, useLayout, useRailWidth } from '@/theme/layout';
 
@@ -24,9 +25,9 @@ export default function TabsLayout() {
         tabBar={(props) => <TabBar {...props} />}
         screenLayout={({ children }) => <TabbedScreen value={true}>{children}</TabbedScreen>}
         screenOptions={{ swipeEnabled: false, sceneStyle: { backgroundColor: colors.background } }}>
-        <TopTabs.Screen name="index" options={{ title: 'Home' }} />
-        <TopTabs.Screen name="library" options={{ title: 'Library' }} />
-        <TopTabs.Screen name="more" options={{ title: 'More' }} />
+        <TopTabs.Screen name="index" options={{ title: mainTabs.index }} />
+        <TopTabs.Screen name="inbox" options={{ title: mainTabs.inbox }} />
+        <TopTabs.Screen name="more" options={{ title: mainTabs.more }} />
       </TopTabs>
     </View>
   );

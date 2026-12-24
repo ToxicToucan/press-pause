@@ -1,5 +1,6 @@
 import { parseReleaseYear } from '@/domain/game';
 import {
+  describeLibrary,
   filterGames,
   likelyDuplicates,
   sortGames,
@@ -180,4 +181,18 @@ describe('order', () => {
     expect(await journal.games.find(id)).toMatchObject({ playMinutes: 95 });
     await journal.close();
   });
+});
+
+it('says how many games there are in each state, and leaves out what there is none of', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const states = ['playing', 'playing', 'onHold', 'beaten', 'notStarted'] as const;
+  for (const [index, playState] of states.entries()) {
+    const { id } = await journal.games.add({ title: `Game ${index}` });
+    await journal.games.setStatus(id, { playState });
+  }
+  const games = await journal.games.list();
+  expect(describeLibrary(games, 3)).toBe('2 playing, 1 on hold, 1 finished');
+  expect(describeLibrary(games, 4)).toBe('2 playing, 1 on hold, 1 finished, 1 not started');
+  expect(describeLibrary([], 3)).toBe('0 games');
+  await journal.close();
 });

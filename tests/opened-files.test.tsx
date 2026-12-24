@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import appJson from '../app.json';
+import { redirectSystemPath } from '@/app/+native-intent';
 import { pageForFile } from '@/state/opened-files';
 import { openJournal } from '@/storage/journal';
 import { createSpreadsheet } from '@/storage/spreadsheet';
@@ -84,4 +85,12 @@ it('shows a backup and an Excel file that were opened with the app, before anyth
   expect(readFileSync(inbox('x'), 'utf8')).toBe('mine');
   rmSync(inbox('x'));
   await screen.unmount();
+});
+
+test('a link to the old Library page opens Home, and other links stay as they are', () => {
+  expect(redirectSystemPath({ path: 'gamejournal://library' })).toBe('/');
+  expect(redirectSystemPath({ path: '/library?show=playing' })).toBe('/?show=playing');
+  expect(redirectSystemPath({ path: 'gamejournal://memo?kind=mystery' })).toBe(
+    'gamejournal://memo?kind=mystery',
+  );
 });

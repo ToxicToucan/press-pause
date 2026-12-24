@@ -72,14 +72,14 @@ it('moves a thought into a game once, word for word, and back with undo', async 
   expect(await find('bell')).toEqual(['thought: The bell rings   twice at night']);
   await expect(inbox.add('  ')).rejects.toThrow('Write something');
 
-  const entryId = await inbox.move(id, gameId, 'discovery');
+  const entryId = await inbox.move(id, gameId, { kind: 'discovery', discoveryType: null, tabId: null });
   expect(await inbox.list()).toEqual([]);
   expect(await entries.find(entryId)).toMatchObject({
     kind: 'discovery',
     originalText: 'The bell rings   twice at night',
   });
   expect(await find('bell')).toEqual(['entry: The bell rings   twice at night']);
-  await expect(inbox.move(id, gameId, 'note')).rejects.toThrow('no longer');
+  await expect(inbox.move(id, gameId, { kind: 'note', discoveryType: null, tabId: null })).rejects.toThrow('no longer');
   expect(await entries.list(gameId)).toHaveLength(1);
 
   await inbox.undoMove(id, entryId);

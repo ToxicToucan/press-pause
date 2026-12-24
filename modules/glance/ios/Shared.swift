@@ -34,6 +34,9 @@ struct GlanceColors: Codable, Hashable {
   var onPlaying: String
   var paused: String
   var onPaused: String
+  /// The same two where they show on the black of the Island.
+  var playingOnBlack: String
+  var pausedOnBlack: String
   /// Dark sky, light sky, glow and foreground of the pixel art.
   var scene: [String]
 }

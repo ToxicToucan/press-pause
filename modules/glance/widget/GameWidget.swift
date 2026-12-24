@@ -185,12 +185,14 @@ extension GlanceContent {
     light: GlanceColors(
       background: "#cbc3ae", surface: "#f3eee1", header: "#e0d9c7", line: "#26221c", title: "#26221c",
       edge: "#26221c", shadow: "#26221c", text: "#26221c", textMuted: "#4f493d", accent: "#b23a24",
-      playing: "#3f8a4f", onPlaying: "#141210", paused: "#e3a51c", onPaused: "#141210",
+      playing: "#b23a24", onPlaying: "#ffffff", paused: "#4f493d", onPaused: "#f3eee1",
+      playingOnBlack: "#ffffff", pausedOnBlack: "#cbc3ae",
       scene: ["#2f5a5c", "#8fb3a2", "#f6e7b4", "#26221c"]),
     dark: GlanceColors(
       background: "#15151c", surface: "#202029", header: "#2c2c38", line: "#777790", title: "#91bded",
       edge: "#91bded", shadow: "#08080c", text: "#e8e6f0", textMuted: "#adabbd", accent: "#91bded",
-      playing: "#9ccf6a", onPlaying: "#141210", paused: "#f5dc4e", onPaused: "#141210",
+      playing: "#91bded", onPlaying: "#15151c", paused: "#adabbd", onPaused: "#202029",
+      playingOnBlack: "#91bded", pausedOnBlack: "#adabbd",
       scene: ["#1b2733", "#5a7f8f", "#efe3c0", "#101218"]))
 
   /// The sample game, for the page where widgets are picked.

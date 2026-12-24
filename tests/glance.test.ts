@@ -1,6 +1,10 @@
 import { widgetArtSize } from '@/components/widget-art';
+import { glanceColors } from '@/domain/glance';
 import { followJournal, readGlance, type Sent } from '@/state/glance';
 import { openJournal, type Journal } from '@/storage/journal';
+
+import { contrast } from '@/theme/cover-colors';
+import { themeIds, themes } from '@/theme/themes';
 
 import app from '../app.json';
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -135,4 +139,14 @@ it('draws the pixel art of a game without a cover, and uses the player’s photo
 
   await journal.games.setPhoto(id, 'cover', { data: 'cGhvdG8=', width: 3, height: 4 });
   expect(await read()).toMatchObject({ content: { scene: null }, cover: { data: 'cGhvdG8=' } });
+});
+
+it('keeps the timer readable on the black of the Island in every theme', () => {
+  for (const id of themeIds) {
+    const colors = glanceColors(themes[id], 'light');
+    expect(contrast(colors.playingOnBlack, '#000000')).toBeGreaterThan(4.4);
+    expect(contrast(colors.pausedOnBlack, '#000000')).toBeGreaterThan(4.4);
+    expect(contrast(colors.playing, colors.onPlaying)).toBeGreaterThan(4.4);
+    expect(contrast(colors.paused, colors.onPaused)).toBeGreaterThan(4.4);
+  }
 });

@@ -1,0 +1,39 @@
+import { Pressable, StyleSheet } from 'react-native';
+
+import { borderWidth, keyDepth, keyDown, keyUp, useStyles, useTheme, type Theme } from '@/theme';
+
+import { TabGlyph } from './tab-box';
+import type { TabIcon } from './tab-icons';
+
+type Props = { icon: TabIcon; label: string; onPress: () => void };
+
+/** A small button with only a drawing. `label` is for VoiceOver. */
+export function IconButton({ icon, label, onPress }: Props) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+      <TabGlyph name={icon} color={colors.onSurfaceRaised} />
+    </Pressable>
+  );
+}
+
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    button: {
+      width: 46,
+      minHeight: 46,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth,
+      ...keyUp(theme, keyDepth),
+      backgroundColor: theme.colors.surfaceRaised,
+    },
+    pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
+  });

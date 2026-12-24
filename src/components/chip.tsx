@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { buzz } from '@/state/feel';
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, type Theme } from '@/theme';
@@ -41,6 +41,28 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
 
 export function Chips(props: ViewProps) {
   return <View {...props} style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }, props.style]} />;
+}
+
+const row = StyleSheet.create({
+  // As wide as the window, past the room it keeps around what is in it.
+  scroller: { marginHorizontal: -12, flexGrow: 0 },
+  chips: { flexDirection: 'row', gap: space.sm, paddingHorizontal: 12, paddingBottom: 3 },
+});
+
+/** Chips in one row that scrolls sideways, from one side of the window to the other. */
+export function SideChips({ children, ...props }: Pick<ViewProps, 'accessibilityRole' | 'children'>) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      // A tap picks one and leaves the keyboard up.
+      keyboardShouldPersistTaps="handled"
+      style={row.scroller}>
+      <View {...props} style={row.chips}>
+        {children}
+      </View>
+    </ScrollView>
+  );
 }
 
 const makeStyles = (theme: Theme) => {

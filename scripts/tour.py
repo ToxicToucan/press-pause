@@ -108,19 +108,22 @@ def expect(label, seconds=8):
     return frame
 
 
-def tap(label, seconds=6):
-    """Scrolls down to the label when it is below the screen."""
+def scroll_to(label, seconds=6):
+    """Where the label is, after scrolling it onto the screen."""
     expect(label, seconds)
     for _ in range(24):
         x, y = middle(find(label) or expect(label))
         if 40 < y < 645:
-            ui("tap", x, y)
-            time.sleep(1.2)
-            return
+            return x, y
         lower, upper = (500, 260) if y >= 645 else (260, 500)
         ui("swipe", "--duration", 0.4, 372, lower, 372, upper)
         time.sleep(0.6)
     raise AssertionError(f"“{label}” would not scroll onto the screen")
+
+
+def tap(label, seconds=6):
+    ui("tap", *scroll_to(label, seconds))
+    time.sleep(1.2)
 
 
 def hide_keyboard():
@@ -380,7 +383,7 @@ def timer():
     print(f"after closing the app: shows {shown} s, really {real:.0f} s")
     assert abs(shown - real) < 8, "the timer lost time while the app was closed"
     shot("20-timer-after-restart")
-    link("library", "Session on, ")
+    link("", "Session on, ")
     shot("20-session-bar")
     link("game/id-1", "Choose tabs")
     tap("Pause the session of")
@@ -1202,45 +1205,52 @@ def page_colors():
 
 
 def holding_a_box():
-    link("", "Now playing")
-    # Slow enough that the hold comes before the scroll, and then it is dragged below the next box.
-    x, y = middle(expect("Now playing"))
-    ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
-    # The message goes after six seconds, and asking where Undo is can take longer than that on a
-    # slow Mac. Nothing else is in this place, so it is tapped without looking.
-    ui("tap", 282, 610)
-    time.sleep(1)
+    """Moving, hiding, shutting and filling the page with a box, on the game's own page."""
+    link("game/id-1?tab=journal", "Let's play!")
+    order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": ""}])[0]["value"].split(",")
+    _, y = scroll_to("Minimize Details")
+    ui("tap", "--duration", 1, 60, y)
+    expect("Done arranging")
     shot("21-arranging")
-    saved = [row["value"] for row in journal("SELECT value FROM settings WHERE key = 'homeBoxes'")]
-    print("after Undo:", saved)
-    order = saved[0].split(",") if saved else []
-    assert order, "the box did not move"
-    assert order.index("now") < order.index("games"), "Undo did not put the box back"
-    tap("Hide Now playing")
-    expect("Stop hiding Now playing")
+    tap("Hide Photos")
+    expect("Stop hiding Photos")
     shot("21-hidden-box")
-    tap("Stop hiding Now playing")
+    tap("Stop hiding Photos")
     tap("Done arranging")
-    # Sideways on the title bar shows what a box can do.
-    x, y = middle(expect("Now playing"))
-    ui("swipe", "--duration", 0.4, x + 60, y, x - 60, y)
-    expect("Arrange boxes, Now playing")
-    shot("21-box-options")
-    x, y = middle(expect("Now playing"))
-    ui("tap", max(x, 30), y)
-    time.sleep(1)
-    tap("Minimize Now playing")
-    assert closed_boxes() == ["home.now"], f"closed: {closed_boxes()}"
-    tap("Minimize More games")
-    assert closed_boxes() == ["home.now", "home.games"], f"closed: {closed_boxes()}"
-    tap("Open Now playing")
-    tap("Open More games")
+    assert "-photos" not in order_of(), "the box is still hidden"
+    scroll_to("Minimize Photos")
+    tap("Minimize Photos")
+    assert closed_boxes() == ["game.photos"], f"closed: {closed_boxes()}"
+    tap("Open Photos")
     assert closed_boxes() == [], f"closed: {closed_boxes()}"
-    tap("Fill the screen with More games")
+    tap("Fill the screen with Photos")
     shot("21-full-box")
-    assert not find("Now playing"), "the other boxes are still there"
-    tap("Make More games smaller")
-    expect("Now playing")
+    assert not find("Minimize Details"), "the other boxes are still there"
+    tap("Make Photos smaller")
+    expect("Let's play!")
+
+
+def main_page():
+    """Home with the library in it: another game in front, the shelves above, and Undo that covers nothing."""
+    link("", "Now playing")
+    for name in ("Write a note for", "Switch game"):
+        assert find(name), f"{name} is not on the page"
+    note, switch = middle(expect("Write a note for")), middle(expect("Switch game"))
+    assert abs(note[1] - switch[1]) <= 2, "+ Note and Switch game are on two lines"
+    shot("50-home")
+    tap("Switch game")
+    shot("50-switch-game")
+    tap("Cancel")
+    if find("Open Pinned"):
+        tap("Open Pinned")
+        shot("50-pinned")
+        tap("Minimize Pinned")
+    link("game/id-1/write?kind=note", "New note")
+    time.sleep(2)
+    shot("50-note-with-keys")
+    tap("Cancel")
+    link("inbox", "Write it down")
+    shot("51-notes")
 
 
 def voice_memo():
@@ -1265,7 +1275,7 @@ def reminder():
 
 
 def lists():
-    link("library", "Show, ")
+    link("", "Show, ")
     time.sleep(1)
     shot("23-library")
     tap("Show, ")
@@ -1278,8 +1288,8 @@ def lists():
     ui("text", "ferryman")
     time.sleep(1)
     shot("25-search")
-    link("inbox", "Quick thought")
-    tap("Quick thought")
+    link("inbox", "Write it down")
+    tap("Note, ") if find("Note, ") else ui("tap", 160, 220)
     ui("text", "The bell rings twice")
     hide_keyboard()
     tap("Save")
@@ -1289,7 +1299,7 @@ def lists():
 
 
 def long_press():
-    link("library", "Show, ")
+    link("", "Show, ")
     card = middle(expect("Lantern Hollow (sample)"))
     ui("tap", "--duration", 1, *card)
     time.sleep(1)
@@ -1317,8 +1327,8 @@ def page_arrangement():
 def large_text_and_light():
     simctl("ui", "content_size", "accessibility-large")
     for name, path, label in [
-        ("29-large-home", "", "Inbox"),
-        ("30-large-library", "library", "Show, "),
+        ("29-large-home", "", "Now playing"),
+        ("30-large-notes", "inbox", "Write it down"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
         link(path, label)
@@ -1326,7 +1336,7 @@ def large_text_and_light():
         shot(name)
     simctl("ui", "content_size", "large")
     simctl("ui", "appearance", "light")
-    link("library", "Show, ")
+    link("", "Show, ")
     time.sleep(1.5)
     shot("32-light-library")
 
@@ -1395,7 +1405,7 @@ def lock():
 
     ui("button", "HOME")
     time.sleep(2)
-    simctl("openurl", "gamejournal://library")
+    simctl("openurl", "gamejournal://")
     expect_locked("44-locked-from-a-link")
     show_a_face()
     expect("Show, ")
@@ -1470,6 +1480,7 @@ check("Notes page", notes_page)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
+check("Main page", main_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)

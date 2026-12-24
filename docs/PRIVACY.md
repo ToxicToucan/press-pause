@@ -1,6 +1,6 @@
 # Privacy
 
-Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under More, Privacy.
+Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Privacy.
 
 Last changed on December 23, 2026.
 
@@ -9,7 +9,7 @@ Last changed on December 23, 2026.
 - Everything you write, every photo and every hour stays on this iPhone. There is no account, and nobody else can read it, including the people who made this app.
 - The app has no ads, no tracking and no analytics.
 - If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.
-- The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. More, Backup shows them and can delete them.
+- The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. Options, Backup shows them and can delete them.
 - The session timer in the Island and on the Lock Screen, and the Home Screen widget, get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.
 - A backup file, an Excel file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. The other two leave hidden parts out. So does the folder for Obsidian, which goes only into the vault you pick. A picture of a game or a year has only what you see on it before you share it.
 - A problem report has the app version, your phone's model and settings such as text size, with what you type for it. Nothing from your journal is added, and it goes only where you send it.
@@ -26,11 +26,11 @@ Last changed on December 23, 2026.
 - Microphone and speech recognition: only while you talk instead of typing. Your words are typed up on the iPhone, and no recording is kept.
 - Camera: only to take a picture for a game, a character or a map.
 - Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.
-- Face ID or Touch ID: only if you turn on the lock in More. The iPhone does the check and tells the app yes or no, so the app never sees your face or finger. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.
+- Face ID or Touch ID: only if you turn on the lock in Options. The iPhone does the check and tells the app yes or no, so the app never sees your face or finger. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.
 
 ## Deleting it
 
-- What you delete goes to Deleted in More, and Delete forever erases it from the journal. The copies the app keeps can still have it until newer ones take their place or you delete them in Backup. Deleting the app erases the whole journal from the iPhone.
+- What you delete goes to Deleted in Options, and Delete forever erases it from the journal. The copies the app keeps can still have it until newer ones take their place or you delete them in Backup. Deleting the app erases the whole journal from the iPhone.
 
 ## Questions
 

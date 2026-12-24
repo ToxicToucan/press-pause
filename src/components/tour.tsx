@@ -32,7 +32,7 @@ export function useStartTour() {
     }
     busy.current = true;
     // First, so nobody watches the game being put together on the page behind.
-    router.navigate('/library');
+    router.navigate('/');
     try {
       const gameId = sample?.id ?? (await addSampleGame(journal));
       setTour({ step: 'library', first: 'library', gameId, added: !sample });
@@ -45,7 +45,7 @@ export function useStartTour() {
   return start;
 }
 
-const tabPages = ['/', '/library', '/more'];
+const tabPages = ['/', '/inbox', '/more'];
 
 /**
  * The tour's window. It shows on the main pages and waits while another one is open. It moves to the

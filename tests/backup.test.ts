@@ -174,7 +174,7 @@ it('never calls a backup the same when it would take something away', async () =
   const notes = await journal.backup.preview(text);
   expect(notes).toMatchObject({
     isSame: false,
-    goes: '1 thought in the Inbox',
+    goes: '1 note without a game',
     getsOlder: '1 game’s Notes page, stars or progress',
   });
   await journal.backup.restore(text);

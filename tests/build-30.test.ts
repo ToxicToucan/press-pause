@@ -137,7 +137,11 @@ it('starts a replay of a build 30 game, with everything new going to the right p
 
   // What a voice memo, the inbox, maps and achievements add.
   const memo = await journal.entries.add({ ...blankEntry, gameId: game, kind: 'note', text: 'Fresh memo' });
-  await journal.inbox.move(await journal.inbox.add('Fresh thought'), game, 'todo');
+  await journal.inbox.move(await journal.inbox.add('Fresh thought'), game, {
+    kind: 'todo',
+    discoveryType: null,
+    tabId: null,
+  });
   const person = await journal.people.add(game, { ...blankPerson, name: 'Fresh face' });
   await journal.photos.add(game, { personId: person, placeId: null, entryId: null }, photo);
   const map = await journal.maps.add(game, 'Fresh map', photo);

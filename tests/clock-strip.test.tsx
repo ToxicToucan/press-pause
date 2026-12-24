@@ -61,7 +61,7 @@ it('goes back and forth between Home and the last game from one spot', async () 
   await journal.games.add({ title: 'Ashfall Rally' });
   await journal.close();
   await renderRouter('./src/app', { initialUrl: '/' });
-  await screen.findByRole('tab', { name: 'Library' });
+  await screen.findByRole('tab', { name: 'Options' });
   // Nothing was opened yet.
   expect(screen.queryByRole('button', { name: /^Last game/ })).toBeNull();
   await act(async () => router.push(`/game/${id}`));

@@ -48,21 +48,26 @@ struct PixelMark: Shape {
   }
 }
 
-/// The sign on its color, as beside the timer in the app: green for playing, yellow for paused.
+/// The sign on its color, as beside the timer in the app: the theme's accent for playing, its gray for paused.
 struct StateIcon: View {
   let isRunning: Bool
   let colors: GlanceColors
   var size: CGFloat = 26
   /// Leaves out the fill where the system draws everything in one color.
   var isFlat = false
+  /// In the Island, where the colors of a light theme can be too dark.
+  var isOnBlack = false
 
   var body: some View {
-    let ink = Color(hex: isRunning ? colors.onPlaying : colors.onPaused)
-    PixelMark(isPaused: !isRunning)
+    let ink = isOnBlack ? Color.black : Color(hex: isRunning ? colors.onPlaying : colors.onPaused)
+    let fill =
+      isOnBlack
+      ? (isRunning ? colors.playingOnBlack : colors.pausedOnBlack) : (isRunning ? colors.playing : colors.paused)
+    return PixelMark(isPaused: !isRunning)
       .fill(isFlat ? Color.primary : ink)
       .frame(width: size * 0.54, height: size * 0.62)
       .frame(width: size, height: size)
-      .background { if !isFlat { Color(hex: isRunning ? colors.playing : colors.paused) } }
+      .background { if !isFlat { Color(hex: fill) } }
       .accessibilityHidden(true)
   }
 }

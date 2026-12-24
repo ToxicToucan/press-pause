@@ -16,6 +16,7 @@ import { SwitchRow } from '@/components/switch-row';
 import { useStartTour } from '@/components/tour';
 import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
+import { mainTabs } from '@/config/main-tabs';
 import {
   gamePictures,
   useBuzz,
@@ -91,7 +92,7 @@ export default function MoreScreen() {
 
   return (
     <Screen scroller={scroller}>
-      <AppText variant="screenTitle">More</AppText>
+      <AppText variant="screenTitle">{mainTabs.more}</AppText>
 
       <Panel label="Look">
         <View>

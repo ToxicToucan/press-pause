@@ -23,14 +23,13 @@ import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
 import { buzz } from '@/state/feel';
 import { useJournal, useOwnTabs } from '@/state/journal-provider';
-import { space, useStyles, type Theme } from '@/theme';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, InsideWindow } from './app-text';
 import { Button } from './button';
 import { CheckBox } from './check-row';
 import { useEarly, useHeld, useLingering } from './feel';
 import { Menu } from './menu';
-import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
 import { useMore } from './use-more';
@@ -411,7 +410,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
         )}
       </View>
       {gameTitle && (
-        // Home has the room, and unpinning should be easy to find there.
+        // The list of pinned ones has the room, and unpinning should be easy to find there.
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`More actions for ${entry.text}`}
@@ -466,37 +465,39 @@ function Check({ done: saved, label, onPress }: { done: boolean; label: string; 
 
 const pinnedAtFirst = 4;
 
-/** Pinned entries of every game, for Home. */
+/** Pinned entries of every game, for the main page, where they open under a heading of their own. */
 export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
   const styles = useStyles(makeStyles);
   const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(entries, false);
   const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
   return (
-    <Panel label="Pinned" note={String(entries.length)}>
-      {menu}
-      {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
-      <View>
-        {shown.map((entry, index) => (
-          <EntryRow
-            key={entry.id}
-            entry={entry}
-            all={entries}
-            first={index === 0}
-            gameTitle={games.find(({ id }) => id === entry.gameId)?.title}
-            names={[]}
-            onToggle={() => toggle(entry)}
-            onCount={(amount) => count(entry, amount)}
-            onStep={toggleStep}
-            onHold={() => hold(entry)}
-          />
-        ))}
-        {moreLabel && (
-          <Pressable accessibilityRole="button" onPress={showMore} style={styles.fold}>
-            <AppText tone="link">{moreLabel}</AppText>
-          </Pressable>
-        )}
+    <InsideWindow value={true}>
+      <View style={styles.pinned}>
+        {menu}
+        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+        <View>
+          {shown.map((entry, index) => (
+            <EntryRow
+              key={entry.id}
+              entry={entry}
+              all={entries}
+              first={index === 0}
+              gameTitle={games.find(({ id }) => id === entry.gameId)?.title}
+              names={[]}
+              onToggle={() => toggle(entry)}
+              onCount={(amount) => count(entry, amount)}
+              onStep={toggleStep}
+              onHold={() => hold(entry)}
+            />
+          ))}
+          {moreLabel && (
+            <Pressable accessibilityRole="button" onPress={showMore} style={styles.fold}>
+              <AppText tone="link">{moreLabel}</AppText>
+            </Pressable>
+          )}
+        </View>
       </View>
-    </Panel>
+    </InsideWindow>
   );
 }
 
@@ -551,6 +552,12 @@ function CountRow({
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
+    pinned: {
+      paddingHorizontal: 12,
+      borderWidth,
+      borderColor: colors.panelLine,
+      backgroundColor: colors.surface,
+    },
     more: { width: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
     row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.panelLine },

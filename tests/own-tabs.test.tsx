@@ -99,7 +99,7 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   const tab = async (name: string) => (await screen.findAllByRole('tab', { name })).at(-1)!;
   expect(await tab('Recipes')).toBeSelected();
   await press('+ Note');
-  expect((await screen.findAllByText('Also show it in your own tab')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByLabelText('Recipes tab')).at(-1)!).toBeChecked();
   await type('Note text', 'Fish and herbs');
   await press('Save');
   expect(await tab('Recipes, 1')).toBeSelected();
@@ -112,10 +112,6 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   await waitFor(() => expect(screen.getAllByRole('tab', { name: 'Recipes, 2' }).length).toBeGreaterThan(0));
   expect(app.getPathname()).toBe(`/game/${id}`);
   await act(async () => app.unmount());
-
-  await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Recipes, 2' })).toBeTruthy();
-  await screen.unmount();
 });
 
 it('moves tabs, turns them off and deletes them by holding one, with Undo', async () => {

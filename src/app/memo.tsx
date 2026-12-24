@@ -16,12 +16,14 @@ import { Screen } from '@/components/screen';
 import { buttonRow } from '@/components/session-button';
 import { tabIcons } from '@/components/tab-icons';
 import { useUndo } from '@/components/undo';
+import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
 import { filterGames, sortGames } from '@/domain/library';
 import {
   allWords,
   fileAs,
+  filedIn,
   isMemoKind,
   isNamed,
   memoKinds,
@@ -65,14 +67,15 @@ async function fileMemo(
     text: allWords(words),
     gameId: game.id,
   });
-  const tab =
-    own.find(({ id }) => id === kind)?.name ?? (kind === 'note' ? 'Journal' : memoKinds[kind as MemoKind]);
-  return { message: `Saved to ${game.title}, ${tab}`, undo: () => journal.entries.remove(entry.id) };
+  return {
+    message: `Saved to ${game.title}, ${filedIn(kind, own)}`,
+    undo: () => journal.entries.remove(entry.id),
+  };
 }
 
 async function fileInInbox(journal: Journal, words: Words): Promise<Filed> {
   const id = await journal.inbox.add(allWords(words));
-  return { message: 'Saved to your Inbox', undo: () => journal.inbox.remove(id) };
+  return { message: `Saved to ${mainTabs.inbox}`, undo: () => journal.inbox.remove(id) };
 }
 
 /** Asks which game, unless it is known, and listens. What kind it is comes after, or from a shortcut. */
@@ -159,7 +162,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   return (
     <FormScreen title="Voice memo" cancel="Close" onCancel={() => void finishTalking().then(close)}>
       {gameId === inbox ? (
-        <Talk {...talk} about="Inbox" question="What's on your mind?" file={fileInInbox} />
+        <Talk {...talk} about="No game yet" question="What's on your mind?" file={fileInInbox} />
       ) : game && tabs ? (
         <Talk
           {...talk}
@@ -229,7 +232,7 @@ function WhichGame({ games, onPick }: { games: Game[]; onPick: (id: string) => v
       {shown.length < games.length && (
         <Button label={`Show all ${games.length}`} kind="quiet" onPress={() => setAll(true)} />
       )}
-      <Button label="Put it in my Inbox" kind="quiet" onPress={() => onPick(inbox)} />
+      <Button label="No game yet" kind="quiet" onPress={() => onPick(inbox)} />
     </Panel>
   );
 }

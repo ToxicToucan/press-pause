@@ -1,14 +1,3 @@
-/** The boxes on Home. Saved names never change. */
-export const homeBoxes = {
-  now: 'Now playing',
-  pinned: 'Pinned',
-  queue: 'Up next',
-  games: 'More games',
-  journal: 'Your journal',
-} as const;
-
-export type HomeBoxId = keyof typeof homeBoxes;
-
 export type Part<T extends string = string> = { id: T; shown: boolean };
 
 /**
@@ -39,8 +28,6 @@ export function toParts<T extends string>(
 
 export const fromParts = (list: readonly Part[]): string =>
   list.map(({ id, shown }) => (shown ? id : `-${id}`)).join(',');
-
-export const toHomeBoxes = (saved: string | null) => toParts(saved, Object.keys(homeBoxes) as HomeBoxId[]);
 
 export type BoxMove = 'top' | 'up' | 'down';
 

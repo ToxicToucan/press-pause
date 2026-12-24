@@ -14,7 +14,7 @@ import type { TabIcon } from './tab-icons';
 
 type Props = Parameters<NonNullable<ComponentProps<typeof TopTabs>['tabBar']>>[0];
 
-const icons: Record<string, TabIcon> = { index: 'home', library: 'library', more: 'more' };
+const icons: Record<string, TabIcon> = { index: 'home', inbox: 'pad', more: 'options' };
 
 /** Drawn like the tabs of a game. Along the bottom, or down the side on wide screens. */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
