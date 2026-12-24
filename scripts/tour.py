@@ -163,9 +163,20 @@ def link(path, label):
     expect(label)
 
 
+kept_folder = None
+
+
+def app_folder():
+    """Where the app keeps its files. A slow Mac can take over a minute to say, and it never moves during a tour."""
+    global kept_folder
+    if not kept_folder:
+        kept_folder = simctl("get_app_container", bundle, "data", timeout=180, check=True).strip()
+    return Path(kept_folder)
+
+
 def journal(query, *values):
     """Reads the app's own file."""
-    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
         db.row_factory = sqlite3.Row
         return [dict(row) for row in db.execute(query, values)]
@@ -379,7 +390,7 @@ class Ears:
     """Keeps every sound file a downloaded voice makes. The app deletes each one after playing it."""
 
     def __init__(self):
-        self.home = Path(simctl("get_app_container", bundle, "data").strip())
+        self.home = app_folder()
         self.sounds: dict[str, bytes] = {}
         self.begun = time.time()
         self.is_done = False
@@ -400,7 +411,7 @@ class Ears:
 
 
 def saved_settings():
-    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
         return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
 
@@ -837,7 +848,7 @@ def shared_picture(files, name):
     shot(name)
     tap("Share")
     time.sleep(3)
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    caches = app_folder() / "Library/Caches"
     shared = list(caches.glob(files))
     shot(f"{name}-share")
     assert shared, "no picture was made"
@@ -916,7 +927,7 @@ def obsidian():
     tap("Make a ZIP")
     time.sleep(4)
     shot("33-obsidian-zip")
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    caches = app_folder() / "Library/Caches"
     with zipfile.ZipFile(caches / "Press Pause.zip") as file:
         assert file.testzip() is None and len(file.namelist()) > len(notes), "the ZIP is not whole"
     simctl("terminate", bundle)
@@ -928,7 +939,7 @@ def copies_on_the_phone():
     link("backup", "Save backup file")
     tap("Make a copy now")
     expect("Made by you", 20)
-    folder = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/copies"
+    folder = app_folder() / "Documents/copies"
     print("copies:", sorted((file.name, file.stat().st_size) for file in folder.iterdir()))
     with sqlite3.connect(f"file:{folder / 'index.db'}?mode=ro", uri=True) as db:
         kept = db.execute("SELECT reason, games, entries FROM copies ORDER BY id").fetchall()
