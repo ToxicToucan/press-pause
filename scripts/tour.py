@@ -580,8 +580,8 @@ def a_whole_session():
 
 
 def filing_a_find():
-    link("game/id-1/write?kind=discovery&find=code", "Discovery text")
-    tap("Discovery text")
+    link("game/id-1/write?kind=discovery&find=code", "Note text")
+    tap("Note text")
     ui("text", "MOON-88")
     hide_keyboard()
     tap("Save")
@@ -600,7 +600,7 @@ def tabs():
     link("game/id-1/tabs", "Puzzles")
     tap("Puzzles")
     shot("21-choose-tabs")
-    link("game/id-1?tab=misc", "Choose tabs")
+    link("game/id-1?tab=mystery", "Choose tabs")
     shot("21-tabs")
     column = {name: frame for name, frame in elements() if name.startswith(("Journal", "Powers", "Choose tabs"))}
     print("tabs:", column)
@@ -1111,15 +1111,15 @@ def a_picture_from_another_app():
 def moving_a_tab():
     """Holds a tab, drags it down the strip, puts it back and turns one off."""
     link("game/id-1", "Journal")
-    # From the first check on, "Misc" may hold a count, so its start is enough.
-    x, y = middle(expect("Misc"))
+    # From the first check on, "Mysteries" may hold a count, so its start is enough.
+    x, y = middle(expect("Mysteries"))
     ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
     time.sleep(1)
     shot("22-moving-tabs")
     row = journal("SELECT tab_order FROM library_entries WHERE game_id = 'id-1'")[0]
     print("tabs:", row)
     order = (row["tab_order"] or "").split(",")
-    assert order.index("misc") > order.index("mystery"), "the tab did not move"
+    assert order.index("mystery") > order.index("item"), "the tab did not move"
     tap("Turn off Places")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")

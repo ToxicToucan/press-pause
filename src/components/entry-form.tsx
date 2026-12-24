@@ -31,7 +31,7 @@ import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { Chip, Chips, SideChips } from './chip';
+import { Chip, Chips } from './chip';
 import { CategoryChips } from './category-chips';
 import { Choices } from './choices';
 import type { WriteParams } from './entries';

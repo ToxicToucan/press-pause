@@ -67,8 +67,8 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 1. Install the new build over the old one. Your games are all still there.
 2. Open a game and swipe right to go back. (Swiping between Home, Library and More was taken out after build 71.)
 3. Open a game, tap + Note, type a line, tap Save. It shows on the game page.
-4. Tap its box to resolve it, then Undo.
-5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
+4. Open it, pick Mystery and save. Tap Solved, then Undo.
+5. Open the note, tap "Make a to-do from this" and save one. Finish the to-do. The note stays open.
 6. Write a long note. The keyboard never covers the line you are typing.
 7. Delete a game, then Undo. Delete it again and bring it back from Options, Deleted.
 8. Swipe the app away and open it. Everything is as you left it.
