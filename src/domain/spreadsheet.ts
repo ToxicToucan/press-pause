@@ -104,6 +104,9 @@ const columns: Record<GameField, Column> = {
       'to play': 'notStarted',
       'want to play': 'notStarted',
       wishlist: 'notStarted',
+      // What it was called before, so older files can still be read.
+      started: 'started',
+      tried: 'started',
       played: 'started',
       'in progress': 'playing',
       'currently playing': 'playing',

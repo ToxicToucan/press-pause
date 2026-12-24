@@ -28,7 +28,10 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   const [filter, setFilter] = useState<Filter>('all');
   if (!people || !places || !entries || !board) return null;
 
-  const shown = searchPeople(people, typed).filter(({ kind }) => filter === 'all' || kind === filter);
+  const searches = people.length > fewPeople;
+  const shown = searchPeople(people, searches ? typed : '').filter(
+    ({ kind }) => !searches || filter === 'all' || kind === filter,
+  );
   const goalsFor = (personId: string) => {
     const open = entries.filter(
       ({ kind, doneAt, personIds }) => kind === 'todo' && !doneAt && personIds.includes(personId),
@@ -43,7 +46,7 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
         label="Characters"
         note={people.length > 0 ? String(shown.length) : undefined}>
         <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
-        {people.length > fewPeople && (
+        {searches && (
           <>
             <Field
               label="Find by any name"

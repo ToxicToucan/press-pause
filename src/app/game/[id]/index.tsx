@@ -301,7 +301,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const visible = there
     .filter(({ shown }) => shown || showHidden || isArranging)
     .map((section) => section.id);
-  // Most games use neither, so they wait behind a button until one is set.
+  // Most games use none of these, so they wait behind a button until one is set.
   const allLists =
     showLists ||
     game.priority !== null ||
@@ -309,6 +309,11 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     game.wantsToPlay ||
     game.wantsToBuy ||
     game.wantsReplay;
+  /** Taking a game off its last list keeps the lists in view. */
+  const setWant = (change: Parameters<typeof set>[0]) => {
+    setShowLists(true);
+    void set(change);
+  };
   const parts: Record<SectionId, ReactNode> = {
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
@@ -341,19 +346,19 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                   role="checkbox"
                   label="Want to play"
                   selected={game.wantsToPlay}
-                  onPress={() => set({ wantsToPlay: !game.wantsToPlay })}
+                  onPress={() => setWant({ wantsToPlay: !game.wantsToPlay })}
                 />
                 <Chip
                   role="checkbox"
                   label="Want to buy"
                   selected={game.wantsToBuy}
-                  onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
+                  onPress={() => setWant({ wantsToBuy: !game.wantsToBuy })}
                 />
                 <Chip
                   role="checkbox"
                   label="Want to replay"
                   selected={game.wantsReplay}
-                  onPress={() => set({ wantsReplay: !game.wantsReplay })}
+                  onPress={() => setWant({ wantsReplay: !game.wantsReplay })}
                 />
               </>
             )}
