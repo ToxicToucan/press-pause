@@ -46,7 +46,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   // A goal for them that counts, and finishes at the total.
   await press('+ To-do');
   await type('To-do text', 'Bring gold spiders');
-  await fireEvent.press(screen.getByRole('checkbox', { name: 'Count it' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Add a counter' }));
   await type('So far', '9');
   await type('Out of', '10');
   await press('Save');

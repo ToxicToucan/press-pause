@@ -1,5 +1,6 @@
 import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
 import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
+import { nowPlaying } from '@/domain/library';
 import { openJournal } from '@/storage/journal';
 
 import { useTemporaryJournalPath, digest } from './helpers';
@@ -161,6 +162,34 @@ it('runs one game at a time', async () => {
   await t.journal.games.remove(b.id);
   expect(await t.journal.playTime.running()).toBeNull();
   expect(await t.journal.playTime.start(a.id)).toEqual({ started: true, paused: null });
+  await t.journal.close();
+});
+
+it('puts the game that was played or started last first, also when older sessions never ended', async () => {
+  const t = await atNoon();
+  const add = async (title: string) => (await t.journal.games.add({ title })).id;
+  const [old, second, fresh] = [await add('Old'), await add('Second'), await add('Fresh')];
+  const first = async () => {
+    const running = await t.journal.playTime.running();
+    const open = await t.journal.playTime.openGames();
+    return nowPlaying(await t.journal.games.list(), running?.gameId, open).map(({ title }) => title);
+  };
+  for (const id of [old, second]) {
+    t.wait(5);
+    await t.journal.playTime.start(id);
+    t.wait(5);
+    await t.journal.playTime.pause(id);
+  }
+  expect(await first()).toEqual(['Second', 'Old']);
+  t.wait(5);
+  await t.journal.games.setStatus(fresh, { playState: 'playing' });
+  expect(await first()).toEqual(['Fresh', 'Second', 'Old']);
+  // Changing something else about a game doesn't bring it forward.
+  t.wait(5);
+  await t.journal.games.setStatus(old, { favorite: true });
+  expect(await first()).toEqual(['Fresh', 'Second', 'Old']);
+  await t.journal.playTime.start(old);
+  expect(await first()).toEqual(['Old', 'Fresh', 'Second']);
   await t.journal.close();
 });
 

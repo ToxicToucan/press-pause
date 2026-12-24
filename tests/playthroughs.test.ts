@@ -79,7 +79,7 @@ async function played(journal: Journal) {
 
 /** Everything the pages of one game are drawn from. */
 const everything = async (journal: Journal, gameId: string) => {
-  const { updatedAt, ...game } = (await journal.games.find(gameId))!;
+  const { updatedAt, stateChangedAt, ...game } = (await journal.games.find(gameId))!;
   return {
     game,
     entries: await journal.entries.list(gameId),

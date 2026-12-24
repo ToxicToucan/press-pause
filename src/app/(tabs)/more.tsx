@@ -87,8 +87,7 @@ export default function MoreScreen() {
   const turn = (
     setting: 'coverGlow' | 'easyText' | 'buzz' | 'islandTimer' | 'namedWhenLocked',
     on: boolean,
-  ) =>
-    void attempt(() => journal.settings.set(setting, on ? 'on' : 'off'));
+  ) => void attempt(() => journal.settings.set(setting, on ? 'on' : 'off'));
 
   return (
     <Screen scroller={scroller}>
@@ -114,7 +113,7 @@ export default function MoreScreen() {
             onChange={(on) => turn('easyText', on)}
           />
           <SwitchRow
-            label="Buzz"
+            label="Buzz on taps and holds"
             hint="A light tap from the phone when you hold or tick something."
             on={buzz}
             onChange={(on) => turn('buzz', on)}
@@ -168,7 +167,7 @@ export default function MoreScreen() {
           <LinkRow label="Export to Obsidian" onPress={() => router.push('/obsidian')} />
           <LinkRow label="Backup and restore" onPress={() => router.push('/backup')} />
           <LinkRow label="Excel" about="Export and import" onPress={() => router.push('/spreadsheet')} />
-          <Line label="Kept" value="On this phone only" />
+          <Line label="Where it’s kept" value="On this phone only" />
         </View>
         <LockSwitch />
         <AppText variant="small">
@@ -211,8 +210,7 @@ export default function MoreScreen() {
               style={({ pressed }) => [
                 { minHeight: 44, justifyContent: 'center' },
                 pressed && { opacity: 0.6 },
-              ]}
-            >
+              ]}>
               <Row label="Game data from" value="IGDB.com >" />
             </Pressable>
           )}

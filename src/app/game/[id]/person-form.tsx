@@ -114,7 +114,6 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
         <Field
           label="What you call them"
           placeholder="Spider Faces"
-          autoFocus={isNew}
           autoCapitalize="words"
           value={draft.name}
           onChangeText={(name) => change({ name })}

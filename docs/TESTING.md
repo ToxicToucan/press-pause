@@ -100,7 +100,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 3. Hold a box on one of its rows or buttons, on Home and on a game's page. The box's menu opens, and the row's own page doesn't.
 4. Hold a box, a cover, a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. Tick a goal: its box pops. Press any button: it goes in.
 5. Tap Let's play! and I'm done. Each gives a double buzz.
-6. In More, turn Buzz off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
+6. In More, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
 8. Give a game a square cover, such as a PlayStation case. The whole picture shows, with a blurred copy above and below. Tap Change picture, then "Fit, move or zoom", and switch between Fit and Fill. Scroll a full Library: it stays smooth.
 9. The battery at the side no longer touches the Journal tab.
@@ -138,7 +138,7 @@ Save a full backup first. The relationship board has its own list below, under M
 3. Tick a to-do. The tick shows at once, and the line stays a moment before it moves away.
 4. Open a menu and pick something that opens a page, such as More under Details, then Change picture. The page opens.
 5. Tap the tab you are already on, then the clock. Both go back to the top of the page.
-6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz off in More: there are none.
+6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz on taps and holds off in More: there are none.
 7. Make a voice memo, tap Save and say another, and talk again. Both are kept.
 8. In More, under Colors, pick Cereal Lane. Look at Home, the Library and a game's page.
 9. Look at the app's icon with the phone in light and in dark mode. If it stays the light one, hold the Home Screen, tap Edit, Customize, then Dark or Automatic.
@@ -244,7 +244,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 2. In Library, scroll down through the shelves and sideways along one. Try Show and Sort. In More, turn the glow off and on.
 3. In More, open Game page and try Backdrop and Both on a game with a photo.
 4. Open a game, tap Find wiki, search, copy the address of the page you like, come back and tap "Paste link". One tap opens it from then on.
-5. Write a to-do, tap "Count it", set 17, add a reminder at 20 with a to-do. Pin it. On Home, count to 20. The to-do appears once. Undo.
+5. Write a to-do, tap "Add a counter", set 17, add a reminder at 20 with a to-do. Pin it. On Home, count to 20. The to-do appears once. Undo.
 6. Write another to-do, tap "Make it a checklist" and add three steps. Tick two.
 7. On a game's page, under Status, put it in Up next and in a new collection. Find both under Show in the Library.
 8. On Home, tap Inbox, write a line, then move it to a game. Tap Search and find a word from it.
@@ -364,7 +364,7 @@ Save a full backup first.
 3. Change a status, some stars and a review. Add a new game on an empty row. Save it.
 4. On the iPhone, change something else about one of those games.
 5. Tap Choose a spreadsheet and pick the changed file. The page lists only what you changed in Excel.
-6. Tap Bring it in, then Undo. Do it again and leave it. What you changed on the iPhone in step 4 is still there.
+6. Tap Bring these games in, then Undo. Do it again and leave it. What you changed on the iPhone in step 4 is still there.
 7. Import a list of games from somewhere else, as .xlsx or .csv. Choose the same file again: nothing is added twice.
 8. Pick a photo instead. The app says it can't read it, and nothing changes.
 
@@ -425,3 +425,20 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Hold an empty spot on the Home Screen, tap Edit, Add Widget, and find Press Pause. Add the small and the medium one. Both show your current game's picture, the time and what's next in a box. If they only say Open Press Pause, your certificate gives them no shared folder: More, Outside the app says the same.
 8. Write a new What's next when you end a session. The widget shows it. Hide it: the widget shows something else.
 9. Change the theme. The widget's colors follow.
+
+### Restoring a backup on a sideloaded app
+
+1. In More, open Backup and restore and tap Save backup file. Pick Save to Files.
+2. Open the Files app and find the file. Hold it, tap Share and pick Press Pause. The app opens on what is in the backup, and nothing has changed yet.
+3. It says that it matches your journal. Tap Cancel.
+4. Do the same with a file from Export to Excel. The app shows what an import would change.
+5. Try Choose a backup file too. If nothing happens after Open, the page says how to do it from Files.
+
+### Tabs and moving notes
+
+1. Hold a tab on a game's page until the tabs wobble, keep holding and drag it. A line shows where it lands. Tap Undo.
+2. While they wobble, tap the X on Items. The tab goes, and everything in it is still in Journal. Tap Undo.
+3. On one of your own tabs the X deletes the tab. What was in it stays in Journal. Tap Undo, then Done.
+4. Hold a note and tap Move to... Pick Items. It is on that tab now, with its photos and links. Tap Undo.
+5. Start a new to-do. The whole page shows first, and the keyboard comes when you tap the text box. A new note opens the keyboard right away.
+6. Pause a game without tapping I'm done and start another. Home shows the new one first under Now playing.

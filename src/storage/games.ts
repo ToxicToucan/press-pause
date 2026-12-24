@@ -72,6 +72,7 @@ type GameRow = CopyRow & {
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
+  state_changed_at: string | null;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -120,6 +121,7 @@ const toGame = (row: GameRow): Game => ({
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
+  stateChangedAt: row.state_changed_at,
   archivedAt: row.archived_at,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
@@ -158,7 +160,7 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.stars, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections, entries.tabs, entries.tab_order, entries.page_colors,
+    entries.sections, entries.tabs, entries.tab_order, entries.state_changed_at, entries.page_colors,
     (
       SELECT colors FROM pictures WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
     ) AS cover_colors,

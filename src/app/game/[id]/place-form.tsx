@@ -82,7 +82,6 @@ function PlaceForm({ heading, isNew, start, parents, onDraft, onCancel, onSave }
         <Field
           label="Name"
           placeholder="East Hall"
-          autoFocus={isNew}
           autoCapitalize="words"
           value={details.name}
           onChangeText={(name) => change({ name })}

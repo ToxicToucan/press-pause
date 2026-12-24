@@ -968,6 +968,63 @@ def copies_on_the_phone():
     shot("34-copy-preview")
 
 
+def restoring_from_files():
+    """A sideloaded app gets nothing from the file picker, so a backup has to open from the Files app."""
+    link("backup", "Save backup file")
+    tap("Save backup file")
+    time.sleep(4)
+    # The file is only there while the share sheet is open.
+    made = sorted((app_folder() / "Library/Caches").glob("journal-backup-*.json"))
+    assert made, "no backup file was made"
+    groups = simctl("get_app_container", "com.apple.DocumentsApp", "groups", timeout=180)
+    storage = [line.split("\t")[-1].strip() for line in groups.splitlines() if "LocalStorage" in line]
+    print("Files keeps its own in", storage or groups)
+    folder = Path(storage[0]) / "File Provider Storage"
+    folder.mkdir(exist_ok=True)
+    (folder / "old-journal.json").write_bytes(made[-1].read_bytes())
+    shot("35-share-sheet")
+    simctl("terminate", bundle)
+    launch()
+    simctl("launch", "com.apple.DocumentsApp")
+    time.sleep(6)
+    for step in ("Continue", "Browse", "On My iPhone"):
+        if find(step):
+            tap(step)
+    shot("35-files")
+    hold(*middle(expect("old-journal", 20)))
+    shot("35-files-menu")
+    tap("Share")
+    time.sleep(4)
+    shot("35-files-share")
+    print("in the share sheet:", [name for name, _ in elements()][:40])
+    tap("Press Pause")
+    time.sleep(3)
+    shot("35-opened")
+    expect("The file is whole", 30)
+    expect("Replace my journal")
+    left = list((app_folder() / "Documents/Inbox").glob("*"))
+    assert not left, f"the copy from iOS was left behind: {left}"
+
+
+def moving_a_tab():
+    """Holds a tab, drags it down the strip, puts it back and turns one off."""
+    link("game/id-1", "Journal")
+    # From the first check on, "Misc" may hold a count, so its start is enough.
+    x, y = middle(expect("Misc"))
+    ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
+    time.sleep(1)
+    shot("22-moving-tabs")
+    row = journal("SELECT tab_order FROM library_entries WHERE game_id = 'id-1'")[0]
+    print("tabs:", row)
+    order = (row["tab_order"] or "").split(",")
+    assert order.index("misc") > order.index("mystery"), "the tab did not move"
+    tap("Turn off Places")
+    tap("Done moving tabs")
+    assert not find("Places"), "the tab is still there"
+    assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
+    shot("22-moved-tabs")
+
+
 def live_activity():
     """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
     link("game/id-1", "Journal")
@@ -1424,6 +1481,8 @@ check("Picture for a friend", picture_for_a_friend)
 check("Obsidian", obsidian)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
+check("Restoring from Files", restoring_from_files)
+check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
 check("Live activity", live_activity)

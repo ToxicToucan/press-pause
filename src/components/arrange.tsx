@@ -180,7 +180,7 @@ export function useArranging({
         AccessibilityInfo.announceForAccessibility(
           what === 'boxes'
             ? 'Arranging the boxes. Done is at the top.'
-            : 'Arranging the tabs. Done comes after the last one.',
+            : 'Arranging the tabs. Done is beside them.',
         );
       }
       if (!grab) return;

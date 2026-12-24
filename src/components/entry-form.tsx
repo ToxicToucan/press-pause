@@ -279,7 +279,8 @@ export function EntryForm(props: Props) {
           ref={input}
           label={`${entryKinds[kind]} text`}
           hideLabel
-          autoFocus={!entry}
+          // The keys would cover the choices that the other kinds start with.
+          autoFocus={!entry && kind === 'note'}
           autoCorrect={!isCode}
           autoCapitalize={isCode ? 'none' : 'sentences'}
           placeholder={prompts[kind]}
@@ -310,7 +311,7 @@ export function EntryForm(props: Props) {
           <Chips>
             <Chip
               role="checkbox"
-              label="Count it"
+              label="Add a counter"
               selected={draft.counts}
               onPress={() => change({ counts: !draft.counts, hasSteps: false })}
             />
@@ -399,7 +400,7 @@ export function EntryForm(props: Props) {
             {kind === 'discovery' && (
               <Chip
                 role="checkbox"
-                label="Go back here"
+                label="Go back here later"
                 selected={draft.needsReturn}
                 onPress={() => change({ needsReturn: !draft.needsReturn })}
               />

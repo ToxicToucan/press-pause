@@ -705,6 +705,16 @@ export const migrations: readonly string[] = [
   `
   -- The order the player dragged a game's tabs into. Empty is the usual one.
   ALTER TABLE library_entries ADD COLUMN tab_order TEXT;
+
+  -- When a game last went to another state, so the one that was started last comes first on Home.
+  -- Several places change the state, so the journal keeps this by itself.
+  ALTER TABLE library_entries ADD COLUMN state_changed_at TEXT;
+  UPDATE library_entries SET state_changed_at = updated_at WHERE play_state = 'playing';
+  CREATE TRIGGER library_state_changed AFTER UPDATE OF play_state ON library_entries
+    WHEN new.play_state IS NOT old.play_state
+    BEGIN
+      UPDATE library_entries SET state_changed_at = new.updated_at WHERE game_id = new.game_id;
+    END;
   `,
 ];
 

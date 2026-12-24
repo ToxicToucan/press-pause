@@ -16,7 +16,25 @@
       },
       "supportsTablet": true,
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Opens your journal, if you turn on the lock."
+        "NSFaceIDUsageDescription": "Opens your journal, if you turn on the lock.",
+        "LSSupportsOpeningDocumentsInPlace": false,
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Backup",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.json"]
+          },
+          {
+            "CFBundleTypeName": "Spreadsheet",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "org.openxmlformats.spreadsheetml.sheet",
+              "public.comma-separated-values-text"
+            ]
+          }
+        ]
       },
       "bundleIdentifier": "com.toxictoucan.gamejournal",
       "config": {

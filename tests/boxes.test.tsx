@@ -146,11 +146,12 @@ it('buzzes when something is held, unless that is turned off', async () => {
 
   await act(async () => app.unmount());
   await renderRouter('./src/app', { initialUrl: '/more' });
-  await fireEvent.press((await screen.findAllByRole('switch', { name: 'Buzz' })).at(-1)!);
+  await fireEvent.press((await screen.findAllByRole('switch', { name: 'Buzz on taps and holds' })).at(-1)!);
   await waitFor(() =>
-    expect(screen.getAllByRole('switch', { name: 'Buzz' }).at(-1)!.props.accessibilityState.checked).toBe(
-      false,
-    ),
+    expect(
+      screen.getAllByRole('switch', { name: 'Buzz on taps and holds' }).at(-1)!.props.accessibilityState
+        .checked,
+    ).toBe(false),
   );
   await screen.unmount();
   await renderRouter('./src/app', { initialUrl: '/' });

@@ -116,7 +116,7 @@ export default function LibraryScreen() {
         {games.length > 0 && (
           <View style={styles.actions}>
             <Button
-              label={isList ? 'Covers' : 'List'}
+              label={isList ? 'As covers' : 'As a list'}
               accessibilityLabel={isList ? 'Show covers' : 'Show a list without covers'}
               kind="quiet"
               small
@@ -152,8 +152,7 @@ export default function LibraryScreen() {
           )}
           {filter in pickSources && (
             <Button
-              label="Pick one"
-              accessibilityLabel="Pick one for me"
+              label="Pick for me"
               kind="quiet"
               small
               onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}

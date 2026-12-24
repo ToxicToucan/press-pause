@@ -178,7 +178,6 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
         <Field
           label="What's here?"
           placeholder="Door with a moon on it"
-          autoFocus
           autoCorrect
           autoCapitalize="sentences"
           value={text}

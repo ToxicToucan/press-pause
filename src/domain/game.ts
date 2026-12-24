@@ -118,6 +118,8 @@ export type Game = GameDetails &
     /** Everything timed or written down. A timer that is still on counts once it is paused. */
     playMinutes: number;
     lastPlayedAt: string | null;
+    /** When it last went to another state. */
+    stateChangedAt: string | null;
     /** UTC instants, ISO 8601. */
     archivedAt: string | null;
     createdAt: string;

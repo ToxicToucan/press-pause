@@ -49,12 +49,19 @@ export function filterGames(games: Game[], filter: LibraryFilter): Game[] {
 export const upNext = (games: Game[]) =>
   filterGames(games, 'upNext').sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0));
 
-/** Games being played: the one with the timer on, then open sessions, then the last ones changed. */
+/** The last time it was played, or was set to Playing. */
+const lastStarted = ({ lastPlayedAt, playState, stateChangedAt, createdAt }: Game) =>
+  [lastPlayedAt ?? '', playState === 'playing' ? (stateChangedAt ?? createdAt) : ''].sort()[1];
+
+/**
+ * Games being played: the one with the timer on, then whatever was played or started last. A session
+ * that was paused and never ended keeps its game in here, but not in front of a newer one.
+ */
 export function nowPlaying(games: Game[], runningId: string | undefined, open: string[]): Game[] {
-  const rank = ({ id }: Game) => (id === runningId ? 2 : Number(open.includes(id)));
+  const runs = ({ id }: Game) => Number(id === runningId);
   return filterGames(games, 'all')
-    .filter((game) => game.playState === 'playing' || rank(game) > 0)
-    .sort((a, b) => rank(b) - rank(a) || b.updatedAt.localeCompare(a.updatedAt));
+    .filter((game) => game.playState === 'playing' || runs(game) || open.includes(game.id))
+    .sort((a, b) => runs(b) - runs(a) || lastStarted(b).localeCompare(lastStarted(a)));
 }
 
 /** The list with one item moved up or down. */

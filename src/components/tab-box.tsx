@@ -41,10 +41,12 @@ type TabBoxProps = Pick<
   edge: Edge;
   /** In the strip beside the clock, which has no room for larger text. */
   fixed?: boolean;
+  /** Under the finger that moves it, so it covers what is below. */
+  isLifted?: boolean;
 };
 
 /** A tab with its icon over its name: a page of the app or a part of a game. */
-export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxProps) {
+export function TabBox({ icon, label, selected, edge, fixed, isLifted, ...props }: TabBoxProps) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const { colors, bevel, openTab } = theme;
@@ -63,7 +65,7 @@ export function TabBox({ icon, label, selected, edge, fixed, ...props }: TabBoxP
         styles.tab,
         fixed && styles.fixed,
         selected && [styles.open, filled && styles.filled, styles[`${edge}Open`]],
-        pressed && styles.pressed,
+        pressed && !isLifted && styles.pressed,
       ]}>
       {selected && (
         // A bar and a pointer, so that color isn't the only sign.

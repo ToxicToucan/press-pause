@@ -44,7 +44,7 @@ async function install() {
 
 /** Everything a page of one game is drawn from. */
 const pages = async (journal: Journal, id: string) => {
-  const { updatedAt, ...about } = (await journal.games.find(id))!;
+  const { updatedAt, stateChangedAt, ...about } = (await journal.games.find(id))!;
   return {
     about,
     copies: await journal.games.listCopies(id),

@@ -39,10 +39,10 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
-import { Slot, useArranging, type Arranger } from './arrange';
+import { Slot, useArranging } from './arrange';
 import { useHeld } from './feel';
 import { PixelEmoji } from './pixel-emoji';
-import { StripBack } from './strip-back';
+import { StripBack, StripEnd } from './strip-back';
 import { ActionBox, TabBox, tabGap, useTabLine } from './tab-box';
 import { TourSpot } from './tour-spot';
 import { useUndo } from './undo';
@@ -238,12 +238,19 @@ export function TabColumn({ onBack, ...props }: Props & { onBack: () => void }) 
             </Fragment>
           ))}
         </View>
-        <View style={line}>
-          <ManageTab gameId={game.id} arranger={arranger} fixed />
-        </View>
+        {!arranger.isOn && (
+          <View style={line}>
+            <ManageTab gameId={game.id} fixed />
+          </View>
+        )}
         <View style={[line, styles.rest]} />
       </ScrollView>
-      <StripBack onPress={onBack} />
+      {arranger.isOn ? (
+        // Where Back is, so it never scrolls out of sight.
+        <StripEnd {...done} onPress={arranger.stop} />
+      ) : (
+        <StripBack onPress={onBack} />
+      )}
     </View>
   );
 }
@@ -256,57 +263,69 @@ export function TabRow({ onBack, ...props }: Props & { onBack?: () => void }) {
   const moves = useTabMoves(props, { scroller, areaRef: area }, true);
   const { arranger } = moves;
   const line = useTabLine('bottom');
-  const row = (
-    <ScrollView
-      ref={scroller}
-      horizontal
-      // Tapping the clock scrolls the page, not this.
-      scrollsToTop={false}
-      scrollEnabled={!arranger.isLocked}
-      scrollEventThrottle={32}
-      onScroll={({ nativeEvent }) => moves.onScroll(nativeEvent.contentOffset.x)}
-      // Out to the edge of the screen, so a tab that is cut off shows there are more.
-      style={[onBack && styles.fill, styles.bleed]}
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.grow, styles.bled]}>
-      <View accessibilityRole="tablist" style={styles.row}>
-        {shown.map((tab) => (
-          <Fragment key={tab.id}>
-            <View
-              style={[styles.stretch, tab.id !== open && line, arranger.heldId === tab.id && styles.above]}
-              onLayout={({ nativeEvent }) => {
-                // The open tab stays in view, with a bit of the one before it.
-                if (tab.id === open) {
-                  scroller.current?.scrollTo({ x: Math.max(0, nativeEvent.layout.x - 60), animated: false });
-                }
-              }}>
-              <Tab
-                tab={tab}
-                gameId={game.id}
-                moves={moves}
-                selected={tab.id === open}
-                onPress={() => onOpen(tab.id)}
-                edge="bottom"
-              />
-            </View>
-            <View style={[line, { width: tabGap }]} />
-          </Fragment>
-        ))}
-      </View>
-      <View style={line}>
-        <ManageTab gameId={game.id} arranger={arranger} />
-      </View>
-    </ScrollView>
-  );
-  if (!onBack) return <View ref={area}>{row}</View>;
+  const { isOn } = arranger;
   return (
     <View ref={area} style={styles.beside}>
-      <View style={line}>
-        <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onBack} />
-      </View>
-      <View style={[line, { width: tabGap }]} />
-      {row}
+      {onBack && (
+        <>
+          <View style={line}>
+            <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onBack} />
+          </View>
+          <View style={[line, { width: tabGap }]} />
+        </>
+      )}
+      <ScrollView
+        ref={scroller}
+        horizontal
+        // Tapping the clock scrolls the page, not this.
+        scrollsToTop={false}
+        scrollEnabled={!arranger.isLocked}
+        scrollEventThrottle={32}
+        onScroll={({ nativeEvent }) => moves.onScroll(nativeEvent.contentOffset.x)}
+        // Out to the edge of the screen, so a tab that is cut off shows there are more.
+        style={[styles.fill, !isOn && styles.bleed]}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.grow, !isOn && styles.bled]}>
+        <View accessibilityRole="tablist" style={styles.row}>
+          {shown.map((tab) => (
+            <Fragment key={tab.id}>
+              <View
+                style={[styles.stretch, tab.id !== open && line, arranger.heldId === tab.id && styles.above]}
+                onLayout={({ nativeEvent }) => {
+                  // The open tab stays in view, with a bit of the one before it.
+                  if (tab.id === open) {
+                    scroller.current?.scrollTo({
+                      x: Math.max(0, nativeEvent.layout.x - 60),
+                      animated: false,
+                    });
+                  }
+                }}>
+                <Tab
+                  tab={tab}
+                  gameId={game.id}
+                  moves={moves}
+                  selected={tab.id === open}
+                  onPress={() => onOpen(tab.id)}
+                  edge="bottom"
+                />
+              </View>
+              <View style={[line, { width: tabGap }]} />
+            </Fragment>
+          ))}
+        </View>
+        {!isOn && (
+          <View style={line}>
+            <ManageTab gameId={game.id} />
+          </View>
+        )}
+      </ScrollView>
+      {isOn && (
+        // Beside the tabs, so it never scrolls out of sight.
+        <View style={line}>
+          <ActionBox {...done} onPress={arranger.stop} />
+        </View>
+      )}
     </View>
   );
 }
@@ -337,6 +356,7 @@ function Tab({
         if (!isOn) onPress?.(event);
       }}
       onLongPress={held.hold}
+      isLifted={arranger.heldId === id}
       delayLongPress={isOn ? 120 : 500}
       accessibilityHint="Hold to move the tabs"
       accessibilityActions={actions.map((action) => ({ name: action.label, label: action.label }))}
@@ -376,28 +396,19 @@ function Tab({
   );
 }
 
-type ManageProps = { gameId: string; arranger: Arranger; fixed?: boolean };
+/** The way out while the tabs can be moved. */
+const done = { icon: 'done', label: 'Done', accessibilityLabel: 'Done moving tabs' } as const;
 
-/** Opens the list of tabs, and is the way out while they can be moved. */
-const ManageTab = ({ gameId, arranger, fixed }: ManageProps) =>
-  arranger.isOn ? (
-    <ActionBox
-      icon="done"
-      label="Done"
-      accessibilityLabel="Done moving tabs"
-      fixed={fixed}
-      onPress={arranger.stop}
-    />
-  ) : (
-    <ActionBox
-      icon="manage"
-      label="Tabs"
-      accessibilityLabel="Choose tabs"
-      dashed
-      fixed={fixed}
-      onPress={() => router.push({ pathname: '/game/[id]/tabs', params: { id: gameId } })}
-    />
-  );
+const ManageTab = ({ gameId, fixed }: { gameId: string; fixed?: boolean }) => (
+  <ActionBox
+    icon="manage"
+    label="Tabs"
+    accessibilityLabel="Choose tabs"
+    dashed
+    fixed={fixed}
+    onPress={() => router.push({ pathname: '/game/[id]/tabs', params: { id: gameId } })}
+  />
+);
 
 const styles = StyleSheet.create({
   column: { position: 'absolute', bottom: 0 },
