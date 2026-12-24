@@ -10,7 +10,9 @@ const plist = require('@expo/plist').default;
 
 /** The name of the extension's target and its folder in the Xcode project. */
 const target = 'GlanceWidgets';
-const font = 'DepartureMono-Regular.otf';
+/** In assets/fonts, copied whole. */
+const fonts = ['DepartureMono-Regular.otf', 'fusion-pixel/fusion-pixel-12px-proportional-ja.ttf'];
+const fontFiles = fonts.map((font) => path.basename(font));
 const groupKey = 'com.apple.security.application-groups';
 
 const groupOf = (config) => `group.${config.ios.bundleIdentifier}`;
@@ -23,7 +25,7 @@ const swiftFiles = (root) => [
     .map((file) => path.join(root, 'modules/glance/widget', file)),
 ];
 
-/** Copies the extension's code and font, and writes its settings. */
+/** Copies the extension's code and fonts, and writes its settings. */
 const withFiles = (config) =>
   withDangerousMod(config, [
     'ios',
@@ -31,7 +33,8 @@ const withFiles = (config) =>
       const { projectRoot, platformProjectRoot } = mod.modRequest;
       const folder = path.join(platformProjectRoot, target);
       fs.mkdirSync(folder, { recursive: true });
-      for (const file of [...swiftFiles(projectRoot), path.join(projectRoot, 'assets/fonts', font)]) {
+      const fontPaths = fonts.map((font) => path.join(projectRoot, 'assets/fonts', font));
+      for (const file of [...swiftFiles(projectRoot), ...fontPaths]) {
         fs.copyFileSync(file, path.join(folder, path.basename(file)));
       }
       const info = {
@@ -47,7 +50,7 @@ const withFiles = (config) =>
         CFBundleVersion: mod.ios.buildNumber ?? '1',
         GlanceGroup: groupOf(mod),
         NSExtension: { NSExtensionPointIdentifier: 'com.apple.widgetkit-extension' },
-        UIAppFonts: [font],
+        UIAppFonts: fontFiles,
       };
       fs.writeFileSync(path.join(folder, 'Info.plist'), plist.build(info));
       fs.writeFileSync(
@@ -68,7 +71,7 @@ const withTarget = (config) =>
     objects.PBXContainerItemProxy ??= {};
 
     const code = swiftFiles(mod.modRequest.projectRoot).map((file) => path.basename(file));
-    const files = [...code, font, 'Info.plist', `${target}.entitlements`];
+    const files = [...code, ...fontFiles, 'Info.plist', `${target}.entitlements`];
     const group = project.addPbxGroup(files, target, target);
     project.addToPbxGroup(group.uuid, project.getFirstProject().firstProject.mainGroup);
 
@@ -79,7 +82,7 @@ const withTarget = (config) =>
       `${mod.ios.bundleIdentifier}.widgets`,
     );
     project.addBuildPhase(code, 'PBXSourcesBuildPhase', 'Sources', uuid);
-    project.addBuildPhase([font], 'PBXResourcesBuildPhase', 'Resources', uuid);
+    project.addBuildPhase(fontFiles, 'PBXResourcesBuildPhase', 'Resources', uuid);
     project.addBuildPhase(
       ['WidgetKit.framework', 'SwiftUI.framework'],
       'PBXFrameworksBuildPhase',

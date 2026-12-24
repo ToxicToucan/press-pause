@@ -48,13 +48,11 @@ struct GameProvider: TimelineProvider {
   }
 
   private func read(at date: Date) -> GameEntry {
-    let cover = SharedFolder.url.flatMap {
-      UIImage(contentsOfFile: $0.appendingPathComponent(SharedFolder.coverFile).path)
-    }
-    return GameEntry(date: date, content: SharedFolder.readContent(), cover: cover)
+    GameEntry(date: date, content: SharedFolder.readContent(), cover: SharedFolder.readCover())
   }
 }
 
+/// The game's picture with the time on it, and what's next in a box like the ones people talk in in old games.
 struct GameView: View {
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetRenderingMode) private var mode
@@ -63,92 +61,109 @@ struct GameView: View {
 
   /// Tinted and clear Home Screens draw everything in one color, so nothing may sit on a fill.
   private var isFlat: Bool { mode != .fullColor }
+  private var isWide: Bool { family == .systemMedium }
   private var content: GlanceContent { entry.content ?? .empty }
   private var colors: GlanceColors { scheme == .dark ? content.dark : content.light }
+  private var picture: GamePicture { GamePicture(cover: entry.cover, scene: content.scene, colors: colors) }
   private func color(_ hex: String) -> Color { isFlat ? .primary : Color(hex: hex) }
 
   var body: some View {
-    VStack(spacing: 0) {
-      bar
-      Rectangle().fill(color(colors.line)).frame(height: 1)
-      HStack(alignment: .top, spacing: 12) {
-        if family == .systemMedium, content.title != nil { picture }
+    GeometryReader { place in
+      let picture = picture
+      VStack(alignment: .leading, spacing: 8) {
+        if let clock = content.clock { chip(clock) }
+        Spacer(minLength: 0)
         words
+          .frame(
+            // The subject of the picture, or the cover, stays in sight beside it.
+            maxWidth: isWide && !isFlat && !picture.isEmpty ? place.size.width * 0.6 : .infinity,
+            alignment: .leading)
       }
-      .padding(12)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .padding(EdgeInsets(top: 13, leading: 12, bottom: 15, trailing: 15))
+      .frame(width: place.size.width, height: place.size.height, alignment: .topLeading)
+      .background { if !isFlat { backdrop(picture, height: place.size.height) } }
     }
     .foregroundStyle(color(colors.text))
     .widgetURL(link(to: content.gameId))
-    .background(Color(hex: colors.surface), whenFlat: isFlat)
+    .background(Color(hex: colors.background), whenFlat: isFlat)
   }
 
-  /// A window's title bar, as in the app.
-  private var bar: some View {
-    HStack(spacing: 6) {
-      if let clock = content.clock {
-        StateIcon(isRunning: clock.isRunning, colors: colors, size: 18, isFlat: isFlat)
-        Text(describeState(clock, isOld: clock.asksAt.map { entry.date >= $0 } ?? false))
-          .lineLimit(1).minimumScaleFactor(0.7)
-        Spacer(minLength: 0)
-        ClockText(clock: clock)
-          .minimumScaleFactor(0.7)
-          .multilineTextAlignment(.trailing)
-          .frame(maxWidth: 62, alignment: .trailing)
+  @ViewBuilder private func backdrop(_ picture: GamePicture, height: CGFloat) -> some View {
+    if let cover = picture.cover {
+      if isWide {
+        // A cover is tall, so a wide widget shows it whole on a blurred copy, as the app does.
+        ZStack(alignment: .trailing) {
+          FilledImage(image: cover).blur(radius: 14, opaque: true).overlay(Color.black.opacity(0.25))
+          FilledImage(image: cover)
+            .frame(width: (height - 30) * 0.75, height: height - 30)
+            .border(Color(hex: colors.line), width: 2)
+            .background { Color(hex: colors.shadow).offset(x: 3, y: 3) }
+            .padding(.trailing, 18)
+        }
+        .privacySensitive()
       } else {
-        Text(content.title == nil ? appName : "Now playing").lineLimit(1).minimumScaleFactor(0.7)
-        Spacer(minLength: 0)
+        FilledImage(image: cover, alignment: .top).privacySensitive()
       }
+    } else if let art = isWide ? picture.art : picture.corner {
+      FilledImage(image: art, isPixels: true, alignment: .trailing)
     }
-    .font(.pixel(11))
-    .foregroundStyle(color(colors.onHeader))
-    .padding(.horizontal, 12)
-    .frame(height: 32)
-    .background { if !isFlat { Color(hex: colors.header) } }
   }
 
-  @ViewBuilder private var words: some View {
-    if let title = content.title {
-      VStack(alignment: .leading, spacing: 6) {
+  /// The state and the time, as on a banner in the app.
+  private func chip(_ clock: GlanceClock) -> some View {
+    HStack(spacing: 7) {
+      StateIcon(isRunning: clock.isRunning, colors: colors, size: 16, isFlat: isFlat)
+      ClockText(clock: clock)
+        .font(.pixel(11))
+        .minimumScaleFactor(0.7)
+        // A counting text takes all the room it can get.
+        .frame(width: clock.isLong ? 52 : 38, alignment: .leading)
+    }
+    .padding(.leading, 3)
+    .padding(.trailing, 6)
+    .frame(height: 24)
+    .windowed(colors, line: colors.line, depth: 3, isFlat: isFlat)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(describeState(clock, isOld: clock.asksAt.map { entry.date >= $0 } ?? false))
+  }
+
+  private var words: some View {
+    VStack(alignment: .leading, spacing: isWide ? 5 : 2) {
+      if let title = content.title {
         Text(title)
-          .font(.pixel(16.5))
-          .lineLimit(content.next == nil ? 4 : 2)
+          .font(.pixel(isWide || content.next == nil ? 16.5 : 11))
+          .foregroundStyle(color(colors.title))
+          .lineLimit(content.next == nil ? 3 : 1)
           .minimumScaleFactor(0.8)
           .privacySensitive()
         if let next = content.next {
-          VStack(alignment: .leading, spacing: 2) {
-            if let label = content.nextLabel {
-              Text(label).font(.pixel(11)).foregroundStyle(color(colors.textMuted))
-            }
-            Text(next).font(.system(size: 13)).lineLimit(3).privacySensitive()
-          }
+          Text(next)
+            .font(.note)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .privacySensitive()
+            .accessibilityLabel([content.nextLabel, next].compactMap { $0 }.joined(separator: ": "))
         }
-      }
-      .accessibilityElement(children: .combine)
-    } else {
-      VStack(alignment: .leading, spacing: 10) {
-        PixelMark(isPaused: true).fill(color(colors.accent)).frame(width: 28, height: 32)
-        // Without a shared folder opening the app changes nothing here, so it is only a way in.
-        Text(SharedFolder.url == nil ? "Open \(appName)" : "Open \(appName) to see your game here.")
-          .font(.system(size: 13))
-      }
-    }
-  }
-
-  @ViewBuilder private var picture: some View {
-    Group {
-      if let cover = entry.cover {
-        Image(uiImage: cover).resizable().scaledToFill()
       } else {
-        PixelMark(isPaused: true).fill(color(colors.accent)).frame(width: 28, height: 32)
+        PixelMark(isPaused: true).fill(color(colors.accent)).frame(width: 28, height: 32).padding(.bottom, 6)
+        // Without a shared folder opening the app changes nothing here, so it is only a way in.
+        Text(SharedFolder.url == nil ? "Open \(appName)" : "Open \(appName) to see your game here.").font(.note)
       }
     }
-    .frame(width: 72, height: 96)
-    .background { if !isFlat { Color(hex: colors.header) } }
-    .clipped()
-    .overlay { Rectangle().strokeBorder(color(colors.line), lineWidth: 1) }
-    .privacySensitive()
-    .accessibilityHidden(true)
+    .padding(.horizontal, isWide ? 12 : 9)
+    .padding(.vertical, isWide ? 10 : 7)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .windowed(colors, line: colors.edge, depth: 4, isFlat: isFlat)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+extension View {
+  /// The edge and hard shadow of a window in the app.
+  fileprivate func windowed(_ colors: GlanceColors, line: String, depth: CGFloat, isFlat: Bool) -> some View {
+    background { if !isFlat { Color(hex: colors.surface) } }
+      .overlay { Rectangle().strokeBorder(isFlat ? Color.primary : Color(hex: line), lineWidth: 2) }
+      .background { if !isFlat { Color(hex: colors.shadow).offset(x: depth, y: depth) } }
   }
 }
 
@@ -167,13 +182,15 @@ extension GlanceContent {
   /// Midnight and Beige, the app's own colors, until it has sent the player's.
   static let empty = GlanceContent(
     light: GlanceColors(
-      surface: "#f3eee1", header: "#e0d9c7", onHeader: "#26221c", line: "#26221c", text: "#26221c",
-      textMuted: "#4f493d", accent: "#b23a24", playing: "#3f8a4f", onPlaying: "#141210", paused: "#e3a51c",
-      onPaused: "#141210"),
+      background: "#cbc3ae", surface: "#f3eee1", header: "#e0d9c7", line: "#26221c", title: "#26221c",
+      edge: "#26221c", shadow: "#26221c", text: "#26221c", textMuted: "#4f493d", accent: "#b23a24",
+      playing: "#3f8a4f", onPlaying: "#141210", paused: "#e3a51c", onPaused: "#141210",
+      scene: ["#2f5a5c", "#8fb3a2", "#f6e7b4", "#26221c"]),
     dark: GlanceColors(
-      surface: "#202029", header: "#2c2c38", onHeader: "#e8e6f0", line: "#777790", text: "#e8e6f0",
-      textMuted: "#adabbd", accent: "#91bded", playing: "#9ccf6a", onPlaying: "#141210", paused: "#f5dc4e",
-      onPaused: "#141210"))
+      background: "#15151c", surface: "#202029", header: "#2c2c38", line: "#777790", title: "#91bded",
+      edge: "#91bded", shadow: "#08080c", text: "#e8e6f0", textMuted: "#adabbd", accent: "#91bded",
+      playing: "#9ccf6a", onPlaying: "#141210", paused: "#f5dc4e", onPaused: "#141210",
+      scene: ["#1b2733", "#5a7f8f", "#efe3c0", "#101218"]))
 
   /// The sample game, for the page where widgets are picked.
   static var example: GlanceContent {

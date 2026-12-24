@@ -399,6 +399,6 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Swipe it off the Lock Screen. It stays away until you pause and unpause.
 5. Tap I'm done. It is gone from the Island and the Lock Screen.
 6. Try 1 and 2 with the iPhone Duo closed, open and sideways. The time can be read each time.
-7. Hold an empty spot on the Home Screen, tap Edit, Add Widget, and find Press Pause. Add the small and the medium one. Both show your current game and what's next. If they only say Open Press Pause, your certificate gives them no shared folder: More, Outside the app says the same.
+7. Hold an empty spot on the Home Screen, tap Edit, Add Widget, and find Press Pause. Add the small and the medium one. Both show your current game's picture, the time and what's next in a box. If they only say Open Press Pause, your certificate gives them no shared folder: More, Outside the app says the same.
 8. Write a new What's next when you end a session. The widget shows it. Hide it: the widget shows something else.
 9. Change the theme. The widget's colors follow.

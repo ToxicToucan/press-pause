@@ -1,6 +1,7 @@
 import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/cover-art';
 import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
+import { glanceColors } from '@/domain/glance';
 import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
 import { besideFor, layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
@@ -107,7 +108,8 @@ it('follows the phone until a theme is picked', () => {
   expect(toThemeChoice('removed-theme')).toBe('auto');
 });
 
-describe.each(Object.values(themes))('$name is readable', ({ name, colors, titleBar, bevel }) => {
+describe.each(Object.values(themes))('$name is readable', (theme) => {
+  const { name, colors, titleBar, bevel } = theme;
   const luminance = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((at) => {
       const value = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -123,6 +125,11 @@ describe.each(Object.values(themes))('$name is readable', ({ name, colors, title
   it('main title on its bar', () => {
     const bar = titleBar === 'solid' ? colors.mainStripe : colors.surface;
     expect(contrast(colors.mainTitle, bar)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the game’s name on the widget', () => {
+    const { title, surface } = glanceColors(theme, 'light');
+    expect(contrast(title, surface)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('links and errors, in a window and on the desktop', () => {

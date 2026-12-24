@@ -18,10 +18,15 @@ struct GlanceClock: Codable, Hashable {
 
 /// Colors of the player's theme, such as "#15151c".
 struct GlanceColors: Codable, Hashable {
+  var background: String
   var surface: String
   var header: String
-  var onHeader: String
   var line: String
+  /// A game's name, on `surface`.
+  var title: String
+  /// Around the box with its name.
+  var edge: String
+  var shadow: String
   var text: String
   var textMuted: String
   var accent: String
@@ -29,6 +34,8 @@ struct GlanceColors: Codable, Hashable {
   var onPlaying: String
   var paused: String
   var onPaused: String
+  /// Dark sky, light sky, glow and foreground of the pixel art.
+  var scene: [String]
 }
 
 /// What the widget shows. The game and its words are missing when there is none or the app is locked.
@@ -38,6 +45,8 @@ struct GlanceContent: Codable, Hashable {
   var nextLabel: String?
   var next: String?
   var clock: GlanceClock?
+  /// The game's pixel art, a shade from 0 to 3 for each cell. Missing when it has a cover of its own.
+  var scene: String?
   var light: GlanceColors
   var dark: GlanceColors
 }
