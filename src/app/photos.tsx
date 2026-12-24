@@ -64,7 +64,7 @@ export default function PhotosScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Photos</AppText>
-      <Panel main label="Room they take up">
+      <Panel main label="Space used">
         <Row label="All pictures" value={describeSize(total)} />
         {deletedBytes > 0 && (
           <>

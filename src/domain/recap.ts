@@ -73,7 +73,7 @@ function howFar(entry: Entry, all: Entry[]): string | undefined {
   }
   if (counter.count !== null) {
     const next = nextReminder(reminders, counter.count);
-    return `${describeCount(counter)}${next ? `, ${next.at - counter.count} more until your reminder` : ''}`;
+    return `${describeCount(counter)}${next ? `, ${next.at - counter.count} more to reach ${next.at}` : ''}`;
   }
   const checklist = checklistOf(steps);
   return checklist ? describeChecklist(checklist) : undefined;

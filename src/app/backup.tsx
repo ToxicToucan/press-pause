@@ -221,7 +221,7 @@ export default function BackupScreen() {
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
-      <AppText variant="screenTitle">Backup</AppText>
+      <AppText variant="screenTitle">Backup and restore</AppText>
 
       {/* A file that was opened with the app is what the player came for. */}
       {cameIn && restoring}

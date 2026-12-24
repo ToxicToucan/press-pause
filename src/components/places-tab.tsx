@@ -23,7 +23,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
   const open = entries.filter(({ kind, doneAt }) => kind !== 'note' && !doneAt);
   const goBack = open.filter(({ needsReturn }) => needsReturn);
   const lost = open.filter((entry) => entry.kind === 'discovery' && placeIdsOf(entry).length === 0);
-  const leads = (count: number) => (count > 0 ? `${count} open` : undefined);
+  const leads = (count: number) => (count > 0 ? `${count} to do` : undefined);
   return (
     <>
       <MapsBox gameId={id} />

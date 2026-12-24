@@ -36,7 +36,7 @@ export function Thumbnail({ code, size }: { code: string; size: number }) {
 
 const shownAtFirst = 6;
 const ways = [
-  ['Photos', 'Add from your photos', () => pickPhoto('library')],
+  ['Choose', 'Add from your photos', () => pickPhoto('library')],
   ['Camera', 'Take a photo', () => pickPhoto('camera')],
   ['Paste', 'Paste a picture', () => pastePhoto()],
 ] as const;
