@@ -2,7 +2,8 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import appJson from '../app.json';
 import { redirectSystemPath } from '@/app/+native-intent';
@@ -37,6 +38,9 @@ jest.mock('expo-file-system', () => ({
     text = async () => jest.requireActual('node:fs').readFileSync(this.path, 'utf8');
     bytes = async () => new Uint8Array(jest.requireActual('node:fs').readFileSync(this.path));
     delete = () => jest.requireActual('node:fs').rmSync(this.path);
+    create = () => undefined;
+    write = (text: string) => jest.requireActual('node:fs').writeFileSync(this.path, text);
+    move = (to: { path: string }) => jest.requireActual('node:fs').renameSync(this.path, to.path);
   },
 }));
 
@@ -45,6 +49,7 @@ const here = 'file:///private/var/mobile/Containers/Data/Application/1-2/Documen
 
 it('finds the page for a file, and leaves every other address alone', () => {
   expect(pageForFile(`${here}journal-backup%202.json`)).toBe('/backup?opened=journal-backup%202.json');
+  expect(pageForFile(`${here}Ann%20&%20Bo+1.json`)).toBe('/backup?opened=Ann%20%26%20Bo%2B1.json');
   expect(pageForFile(`${here}Games.XLSX`)).toBe('/spreadsheet?opened=Games.XLSX');
   expect(pageForFile(`${here}list.csv`)).toBe('/spreadsheet?opened=list.csv');
   expect(pageForFile('file:///private/var/mobile/Documents/SQLite/journal.db')).toBeNull();
@@ -55,6 +60,31 @@ it('finds the page for a file, and leaves every other address alone', () => {
     'org.openxmlformats.spreadsheetml.sheet',
     'public.comma-separated-values-text',
   ]);
+});
+
+it('restores a backup from a file, from start to finish', async () => {
+  const old = await openJournal(openNodeDriver(otherPath()), fakeTools());
+  const { id } = await old.games.add({ title: 'Glass Orchard' });
+  await old.playTime.start(id);
+  writeFileSync(inbox('Ann & Bo+1.json'), await old.backup.create());
+  await old.close();
+  const now = await openJournal(openNodeDriver(path()), fakeTools('new'));
+  const { id: tidewatch } = await now.games.add({ title: 'Tidewatch' });
+  await now.close();
+  mockOpen.mockImplementation(async () => openNodeDriver(path()));
+
+  // The player was on a page of a game that the backup doesn't have.
+  await renderRouter('./src/app', { initialUrl: `/game/${tidewatch}/recap` });
+  await screen.findAllByText('Tidewatch');
+  await act(async () => router.push(pageForFile(`${here}Ann%20&%20Bo+1.json`) as '/backup'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Replace my journal' }));
+  expect(await screen.findByText('Done. Your journal is now the one from the backup.')).toBeTruthy();
+  await act(async () => router.back());
+  await fireEvent.press(await screen.findByRole('button', { name: 'Go to Home' }));
+  expect((await screen.findAllByText('Glass Orchard')).length).toBeGreaterThan(0);
+  expect(screen.queryByText('Tidewatch')).toBeNull();
+  rmSync(join(tmpdir(), 'documents-before-restore.json'));
+  await screen.unmount();
 });
 
 it('shows a backup and an Excel file that were opened with the app, before anything changes', async () => {

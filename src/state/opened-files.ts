@@ -15,7 +15,8 @@ export function pageForFile(address: string): string | null {
   const found = address.match(/^file:\/\/.*\/Documents\/Inbox\/([^/?#]+)$/);
   if (!found) return null;
   const page = /\.(xlsx|csv)$/i.test(found[1]) ? 'spreadsheet' : 'backup';
-  return `/${page}?opened=${found[1]}`;
+  // iOS leaves & and + in a file's name as they are, and in a link those mean something else.
+  return `/${page}?opened=${found[1].replace(/[&+=]/g, encodeURIComponent)}`;
 }
 
 /** Reads a file that was opened with the app, and then lets go of the copy. */

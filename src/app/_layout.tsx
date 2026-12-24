@@ -17,6 +17,7 @@ import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px
 
 import { ClockStripProvider } from '@/components/clock-strip';
 import { ErrorScreen } from '@/components/error-screen';
+import { NeedsGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
 import { ShownSessionProvider } from '@/components/shown-session';
@@ -105,7 +106,9 @@ function Navigation() {
                 const page =
                   id && !isGame && route.name.startsWith('game/[id]/') ? (
                     <InPageColors gameId={id}>
-                      <StripBackPage>{children}</StripBackPage>
+                      <StripBackPage>
+                        <NeedsGame gameId={id}>{children}</NeedsGame>
+                      </StripBackPage>
                     </InPageColors>
                   ) : isGame || route.name === '(tabs)' ? (
                     children

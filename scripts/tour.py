@@ -1015,6 +1015,16 @@ def restoring_from_files():
     expect("Replace my journal")
     left = list((app_folder() / "Documents/Inbox").glob("*"))
     assert not left, f"the copy from iOS was left behind: {left}"
+    kept = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
+    tap("Replace my journal")
+    expect("Done. Your journal is now", 60)
+    shot("35-restored")
+    now = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
+    print("games, entries and pictures before and after:", kept, now)
+    assert kept == now, "restoring lost something"
+    assert (app_folder() / "Documents/before-restore.json").exists(), "the replaced journal was not kept"
+    link("game/id-1", "Journal")
+    shot("35-game-after")
 
 
 def moving_a_tab():

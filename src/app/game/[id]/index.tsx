@@ -25,6 +25,7 @@ import { GameLinks, WikiButton } from '@/components/links';
 import { Menu } from '@/components/menu';
 import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
+import { MissingGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
 import { liftedPane, Panes } from '@/components/panes';
@@ -205,14 +206,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
 
   if (game === undefined || !picture || !start || !shared || !closed || (game && !shownTabs))
     return <Screen />;
-  if (game === null || !shownTabs) {
-    return (
-      <Screen>
-        <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
-        <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
-      </Screen>
-    );
-  }
+  if (game === null || !shownTabs) return <MissingGame />;
 
   async function attempt(save: Promise<unknown>) {
     setFailed(false);
