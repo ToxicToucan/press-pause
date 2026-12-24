@@ -79,7 +79,8 @@ struct GameView: View {
             maxWidth: isWide && !isFlat && !picture.isEmpty ? place.size.width * 0.6 : .infinity,
             alignment: .leading)
       }
-      .padding(EdgeInsets(top: 13, leading: 12, bottom: 15, trailing: 15))
+      // A small one needs the room for its words. The shadows take the rest on the right.
+      .padding(EdgeInsets(top: 13, leading: isWide ? 12 : 10, bottom: 15, trailing: isWide ? 15 : 13))
       .frame(width: place.size.width, height: place.size.height, alignment: .topLeading)
       .background { if !isFlat { backdrop(picture, height: place.size.height) } }
     }
@@ -150,7 +151,7 @@ struct GameView: View {
         Text(SharedFolder.url == nil ? "Open \(appName)" : "Open \(appName) to see your game here.").font(.note)
       }
     }
-    .padding(.horizontal, isWide ? 12 : 9)
+    .padding(.horizontal, isWide ? 12 : 8)
     .padding(.vertical, isWide ? 10 : 7)
     .frame(maxWidth: .infinity, alignment: .leading)
     .windowed(colors, line: colors.edge, depth: 4, isFlat: isFlat)
