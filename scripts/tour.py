@@ -1279,6 +1279,10 @@ def lock():
         return False
 
     link("more", "Games saved")
+    def why():
+        said = 'eventMessage CONTAINS "AppLock: iOS said"'
+        print(simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", said, timeout=180)[-2000:])
+
     # iOS gives up on its question when a slow Mac takes long to show it, so nothing is read before the answer.
     for go in range(3):
         tap("Lock with")
@@ -1288,11 +1292,8 @@ def lock():
             break
         print(f"not on after go {go + 1}:", [name for name, _ in elements()][-25:])
         shot(f"40-lock-go-{go + 1}")
+        why()
     if not is_on():
-        said = 'eventMessage CONTAINS "AppLock" OR process == "coreauthd" OR process == "biometrickitd"'
-        found = simctl("spawn", "log", "show", "--last", "10m", "--info", "--style", "compact", "--predicate", said, timeout=180)
-        print("\n".join(line for line in found.splitlines() if "AppLock" in line)[-3000:])
-        print(found[-9000:])
         raise AssertionError("the lock did not turn on")
     expect("Lock with")
     shot("41-lock-on")

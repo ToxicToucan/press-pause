@@ -523,7 +523,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M1-25
   - **Build** — A lock, off until the player turns it on, that asks for Face ID or Touch ID when the app opens and each time it comes back. The iPhone's passcode opens it when that fails. It covers sheets, menus, the keyboard and the picture in the app switcher. Listen goes on under it.
   - **Verify** — Fail Face ID on purpose and open the app with the passcode. Open the app from the switcher, a shortcut and a link, and see nothing of the journal first. Turning the lock off asks too. Restoring a backup never turns it on.
-  - **Evidence** — 2026-12-23 · Jest with a made-up lock · Off at first, asks both ways, says what is missing without a passcode, and nothing is read aloud from a link while locked. tests/app-lock.test.tsx · Left: the simulator tour and an iPhone
+  - **Evidence** — 2026-12-23 · Jest with a made-up lock · Off at first, asks both ways, says what is missing without a passcode, and nothing is read aloud from a link while locked. tests/app-lock.test.tsx · 2026-12-24 · iPhone Duo simulator · Turned on with Touch ID on the second try, after iOS gave an error on the first. The page was covered when the app came back, from a link and at a cold start, and a wrong finger offered the passcode. Run 51492206093 · Left: an iPhone, with the passcode, the app switcher and a shortcut
 
 - [?] **M3-79 · Report a problem**
   - **Needs** — M1-23
