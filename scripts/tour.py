@@ -157,6 +157,9 @@ def link(path, label):
         asked = find("Open", [e for e in on if e[0] == "Open"])
         # The question belongs to iOS, so it may not be listed. This is where it sits.
         ui("tap", *(middle(asked) if asked else (265, 345)))
+        # A slow Mac may still be opening the page, and another tap would land on it.
+        if wait_for(label, 6):
+            return
     expect(label)
 
 
@@ -880,22 +883,15 @@ def a_folder_in_files(name):
 
 
 def pick_folder(name):
+    """The Files picker runs outside the app, so its buttons are never listed. These are their places on iPhone Duo."""
     tap("Choose your vault")
-    time.sleep(4)
-    on = elements()
-    print("in the picker:", [(label, middle(frame)) for label, frame in on][:40])
-    shot("33-vault-picker")
-    # It opens where it was last time, or on Recents.
-    if not find(name, on):
-        for step in ("Browse", "On My iPhone"):
-            if wait_for(step, 4):
-                ui("tap", *middle(find(step)))
-                time.sleep(2)
-        shot("33-vault-list")
-        ui("tap", *middle(expect(name)))
-        time.sleep(2)
-    print("before Open:", [(label, middle(frame)) for label, frame in elements()][:40])
-    ui("tap", *middle(expect("Open")))
+    time.sleep(6)
+    # It opens wherever it was last. The folder button goes up from there, and stays on Browse once it is there.
+    steps = [("folder", 417, 622)] * 3 + [("on-my-iphone", 137, 258), ("vault", 74, 192), ("open", 277, 48)]
+    for step, (what, x, y) in enumerate(steps):
+        shot(f"{name}-{step}-{what}")
+        ui("tap", x, y)
+        time.sleep(4)
 
 
 def obsidian():
@@ -903,7 +899,7 @@ def obsidian():
     vault = a_folder_in_files("Tour Vault")
     link("obsidian", "Choose your vault")
     shot("33-obsidian")
-    pick_folder("Tour Vault")
+    pick_folder("33-first")
     expect("Done. ", 40)
     shot("33-obsidian-done")
     notes = sorted(str(file.relative_to(vault)) for file in vault.rglob("*.md"))
@@ -914,7 +910,7 @@ def obsidian():
     assert pictures, "no picture arrived whole"
     mine = next(vault.rglob("Characters/*.md"))
     mine.write_text(mine.read_text() + "\nMine.")
-    pick_folder("Tour Vault")
+    pick_folder("33-again")
     expect("Everything there was up to date already. 1 note", 40)
     assert mine.read_text().endswith("Mine."), "a note changed in the vault was overwritten"
     tap("Make a ZIP")
@@ -1109,12 +1105,16 @@ def holding_a_box():
     # Slow enough that the hold comes before the scroll, and then it is dragged below the next box.
     x, y = middle(expect("Now playing"))
     ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
+    # The message goes after six seconds, and asking where Undo is can take longer than that on a
+    # slow Mac. Nothing else is in this place, so it is tapped without looking.
+    ui("tap", 282, 610)
     time.sleep(1)
     shot("21-arranging")
     saved = [row["value"] for row in journal("SELECT value FROM settings WHERE key = 'homeBoxes'")]
-    print("after the drag:", saved)
-    assert saved and not saved[0].startswith("now,"), "the box did not move"
-    tap("Undo")
+    print("after Undo:", saved)
+    order = saved[0].split(",") if saved else []
+    assert order, "the box did not move"
+    assert order.index("now") < order.index("games"), "Undo did not put the box back"
     tap("Hide Now playing")
     expect("Stop hiding Now playing")
     shot("21-hidden-box")
