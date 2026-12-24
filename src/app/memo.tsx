@@ -7,19 +7,17 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { describeGame } from '@/components/game-card';
 import { useGameTabs } from '@/components/game-tabs';
-import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { PixelEmoji } from '@/components/pixel-emoji';
 import { Screen } from '@/components/screen';
 import { buttonRow } from '@/components/session-button';
 import { tabIcons } from '@/components/tab-icons';
 import { useUndo } from '@/components/undo';
+import { noGameYet, useGameChoices, WhichGame } from '@/components/which-game';
 import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
-import { filterGames, sortGames } from '@/domain/library';
 import {
   allWords,
   fileAs,
@@ -39,13 +37,10 @@ import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import { fileCharacter, filePlace, type Filed } from '@/state/filing';
-import { useGames, useJournal, useOpenSessions, useRunningGame, useTimed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 type MemoParams = { game?: string; kind?: string };
-
-/** The answer to "Which game?" when the player doesn't want to say. */
-const inbox = 'inbox';
 
 type Journal = ReturnType<typeof useJournal>;
 
@@ -59,7 +54,10 @@ async function fileMemo(
 ): Promise<Filed> {
   if (isNamed(kind)) {
     const file = kind === 'person' ? fileCharacter : filePlace;
-    return file(journal, game.id, { name: words.text.trim(), about: words.more.trim() || null });
+    return file(journal, game.id, {
+      name: words.text.trim(),
+      about: words.more.trim() || null,
+    });
   }
   const entry = await journal.entries.add({
     ...blankEntry,
@@ -75,7 +73,10 @@ async function fileMemo(
 
 async function fileInInbox(journal: Journal, words: Words): Promise<Filed> {
   const id = await journal.inbox.add(allWords(words));
-  return { message: `Saved to ${mainTabs.inbox}`, undo: () => journal.inbox.remove(id) };
+  return {
+    message: `Saved to ${mainTabs.inbox}`,
+    undo: () => journal.inbox.remove(id),
+  };
 }
 
 /** Asks which game, unless it is known, and listens. What kind it is comes after, or from a shortcut. */
@@ -87,16 +88,15 @@ export default function MemoScreen() {
   return <Memo key={`${game}/${kind}`} asked={{ game, kind }} draft={{ ...draft, saved: draft.saved }} />;
 }
 
-type Draft = Omit<ReturnType<typeof useDraft<Words>>, 'saved'> & { saved: Words | null };
+type Draft = Omit<ReturnType<typeof useDraft<Words>>, 'saved'> & {
+  saved: Words | null;
+};
 
 function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   const journal = useJournal();
   const offerUndo = useUndo();
   const navigation = useNavigation();
-  const games = useGames();
-  const running = useRunningGame();
-  const open = useOpenSessions();
-  const timed = useTimed();
+  const choices = useGameChoices();
   const [picked, setPicked] = useState<string | null | undefined>(asked.game);
   const [kind, setKind] = useState(asked.kind);
   const [words, setWords] = useState(draft.saved ?? noWords);
@@ -104,9 +104,8 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   const latest = useRef(words);
 
   // The game being played is the one being talked about, until the player says otherwise.
-  const inSession = running?.gameId ?? (timed === false ? open?.[0] : undefined);
-  const gameId = picked === undefined ? inSession : picked;
-  const game = games?.find(({ id }) => id === gameId);
+  const gameId = picked === undefined ? choices?.inSession : picked;
+  const game = choices?.games.find(({ id }) => id === gameId);
   const tabs = useGameTabs(game);
   const own = tabs?.own ?? [];
   // A shortcut can name a tab that was deleted since, or that another game has.
@@ -148,11 +147,8 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   }, [navigation]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  if (!games || running === undefined || !open || timed === undefined || (game && !tabs)) return <Screen />;
+  if (!choices || (game && !tabs)) return <Screen />;
 
-  const rank = ({ id, playState }: Game) =>
-    id === running?.gameId ? 3 : open.includes(id) ? 2 : Number(playState === 'playing');
-  const choices = sortGames(filterGames(games, 'all'), 'lastPlayed').sort((a, b) => rank(b) - rank(a));
   const talk = {
     words,
     latest: () => latest.current,
@@ -163,7 +159,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   };
   return (
     <FormScreen title="Voice memo" cancel="Close" onCancel={() => void finishTalking().then(close)}>
-      {gameId === inbox ? (
+      {gameId === noGameYet ? (
         <Talk {...talk} about="No game yet" question="What's on your mind?" file={fileInInbox} />
       ) : game && tabs ? (
         <Talk
@@ -208,38 +204,18 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
           }
         />
       ) : (
-        <WhichGame games={choices} onPick={setPicked} />
+        <WhichGame games={choices.games} canSkip onPick={setPicked} />
       )}
     </FormScreen>
   );
 }
 
-const shownAtFirst = 6;
-
-function WhichGame({ games, onPick }: { games: Game[]; onPick: (id: string) => void }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? games : games.slice(0, shownAtFirst);
-  return (
-    <Panel main label="Which game?">
-      <View>
-        {shown.map((game) => (
-          <LinkRow
-            key={game.id}
-            label={game.title}
-            about={describeGame(game)}
-            onPress={() => onPick(game.id)}
-          />
-        ))}
-      </View>
-      {shown.length < games.length && (
-        <Button label={`Show all ${games.length}`} kind="quiet" onPress={() => setAll(true)} />
-      )}
-      <Button label="No game yet" kind="quiet" onPress={() => onPick(inbox)} />
-    </Panel>
-  );
-}
-
-type KindProps = { kinds: MemoKind[]; own: OwnTab[]; disabled: boolean; onPick: (kind: string) => void };
+type KindProps = {
+  kinds: MemoKind[];
+  own: OwnTab[];
+  disabled: boolean;
+  onPick: (kind: string) => void;
+};
 
 /** Where a memo can go. One tap saves it there. */
 function WhatKind({ kinds, own, disabled, onPick }: KindProps) {

@@ -18,6 +18,7 @@ import { describeSize } from '@/domain/photo';
 import { useLockIsOn } from '@/state/app-lock';
 import { canDictate } from '@/state/dictation';
 import { glance } from '@/state/glance';
+import { canShareIn } from '@/state/share-files';
 import {
   useGames,
   useJournal,
@@ -127,6 +128,12 @@ export default function MoreScreen() {
                 />
               )}
             </View>
+            {canShareIn && (
+              <AppText variant="small">
+                To bring in a picture or a web page from another app, tap Share there and pick {appInfo.name}.
+                If it isn’t in the row of apps, tap More at the end of it.
+              </AppText>
+            )}
           </Panel>
         ),
         files: (

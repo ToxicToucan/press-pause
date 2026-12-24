@@ -1029,6 +1029,85 @@ def restoring_from_files():
     shot("35-game-after")
 
 
+def pick_from_the_share_sheet(name, spots):
+    """Taps Press Pause in a share sheet that is open. iOS may not list what is in it, so `spots` says where it sits."""
+    # The first sheet after a start stays empty for a while on a slow Mac.
+    time.sleep(30)
+    shot(f"{name}-sheet")
+    on = elements()
+    print("in the share sheet:", [(label, middle(frame)) for label, frame in on][:60])
+    listed = find("Press Pause", on)
+    for spot in [middle(listed)] if listed else spots:
+        ui("tap", *spot)
+        time.sleep(1.5)
+        shot(f"{name}-tapped")
+        # The app has to come up by itself, with the question or with the game that is being played.
+        if wait_for("From another app", 15):
+            return
+    raise AssertionError("the app did not open from the share sheet")
+
+
+def shared_folder():
+    """What waits for the app in the folder of the app group."""
+    for line in simctl("get_app_container", bundle, "groups").splitlines():
+        waiting = Path(line.split("\t")[-1].strip()) / "game-journal-shared"
+        if waiting.exists():
+            return [str(file.relative_to(waiting)) for file in waiting.rglob("*")]
+    return None
+
+
+def a_page_from_safari():
+    """With the app closed, so it has to start for it."""
+    simctl("terminate", bundle)
+    simctl("openurl", "https://example.com/")
+    time.sleep(10)
+    shot("36-safari")
+    on = elements()
+    print("in Safari:", [(label, middle(frame)) for label, frame in on][:40])
+    share = find("Share", on)
+    if not share and (more := find("More", on) or find("Page Menu", on)):
+        ui("tap", *middle(more))
+        time.sleep(2)
+        shot("36-safari-menu")
+        print("in its menu:", [(label, middle(frame)) for label, frame in elements()][:40])
+        share = find("Share")
+    ui("tap", *(middle(share) if share else (233, 640)))
+    try:
+        pick_from_the_share_sheet("36-link", [(154, 437)])
+    finally:
+        print("waiting:", shared_folder())
+    shot("36-link-arrived")
+    if find("Which game?"):
+        tap("Lantern Hollow")
+    expect("https://example.com/")
+    shot("36-link-details")
+    tap("Save")
+    time.sleep(2)
+    saved = journal("SELECT url, kind, label FROM links ORDER BY created_at DESC LIMIT 1")[0]
+    print("link:", saved)
+    assert saved["url"] == "https://example.com/", "the link was not saved"
+
+
+def a_picture_from_another_app():
+    """Photos doesn't open on this simulator, so the app's own picture for a friend goes out and comes back in."""
+    before = journal("SELECT count(*) AS n FROM photos")[0]["n"]
+    link("game/id-1/share", "Say something (optional)")
+    expect("Now playing. Lantern Hollow")
+    tap("Share")
+    pick_from_the_share_sheet("36-photo", [(71, 437), (154, 437)])
+    shot("36-photo-arrived")
+    if find("Which game?"):
+        tap("Lantern Hollow")
+    shot("36-photo-details")
+    tap("Save")
+    time.sleep(3)
+    assert journal("SELECT count(*) AS n FROM photos")[0]["n"] == before + 1, "the picture was not saved"
+    size = journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at DESC LIMIT 1")[0]
+    print("picture:", size)
+    assert 0 < max(size["width"], size["height"]) <= 1200, "the picture was not made smaller"
+    print("left behind:", shared_folder(), sorted((app_folder() / "Documents/shared-in").glob("*/*.json")))
+
+
 def moving_a_tab():
     """Holds a tab, drags it down the strip, puts it back and turns one off."""
     link("game/id-1", "Journal")
@@ -1617,6 +1696,8 @@ check("Obsidian", obsidian)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
+check("A page from Safari", a_page_from_safari)
+check("A picture from another app", a_picture_from_another_app)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
@@ -1628,6 +1709,7 @@ print_crashes()
 # iOS draws every timer and widget in a process of its own, from what ours hands it.
 print_crashes("WidgetRenderer")
 print_crashes("GlanceWidgets")
+print_crashes("ShareSheet")
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")

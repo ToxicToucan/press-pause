@@ -73,11 +73,16 @@ jobs:
           read_plist UIBackgroundModes | grep -q audio
           # The Island timer and the widget. iOS refuses an app whose extension has another version.
           widgets="$inside/PlugIns/GlanceWidgets.appex"
-          test -s "$widgets/GlanceWidgets" && test -s "$widgets/DepartureMono-Regular.otf" &&
-            test -s "$widgets/fusion-pixel-12px-proportional-ja.ttf"
+          test -s "$widgets/GlanceWidgets" && test -s "$widgets/GlanceWidgets-DepartureMono-Regular.otf" &&
+            test -s "$widgets/GlanceWidgets-fusion-pixel-12px-proportional-ja.ttf"
           read_plist NSSupportsLiveActivities | grep -q true
+          # Press Pause in the share sheet of other apps.
+          share="$inside/PlugIns/ShareSheet.appex"
+          test -s "$share/ShareSheet"
           for key in CFBundleShortVersionString CFBundleVersion; do
-            test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$widgets/Info.plist")" = "$(read_plist $key)"
+            for extension in "$widgets" "$share"; do
+              test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$extension/Info.plist")" = "$(read_plist $key)"
+            done
           done
           version=$(read_plist CFBundleShortVersionString)
           build=$(read_plist CFBundleVersion)

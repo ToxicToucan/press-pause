@@ -503,7 +503,7 @@ The owner moved these three tasks out of the first public release on 22 December
 
 - [ ] **M3-42 · Reference capture and portable reports**
   - **Needs** — M1-22, M1-23, M3-34
-  - **Build** — Add share-sheet intake, optional in-app browser, attach-to-current-entry actions, Markdown, JSON, PDF and image exports with preview and source credit.
+  - **Build** — Taking things in from the share sheet is M3-82. Add an optional in-app browser, attach-to-current-entry actions, Markdown, JSON, PDF and image exports with preview and source credit.
   - **Verify** — Attach a URL from another app without losing a draft. Check exported records for broken links, attribution and spoiler leaks.
   - **Evidence** — Pending
 
@@ -542,6 +542,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Build** — A small and a medium widget with the current game, its cover, the session's time and what's next, in the player's own words and theme. Tapping it opens the game.
   - **Verify** — Change what's next, pause, and switch games: the widget follows. Hide what's next: it is gone from the widget. Without a shared folder the widget only opens the app.
   - **Evidence** — 2026-12-23 · Jest · What's next comes from the last stopping point, else the first open to-do, else where the player stopped. Hidden words are nowhere in it. tests/glance.test.ts · 2026-12-23 · iPhone Duo simulator · Added from iOS’s own list. It showed the sample game, what’s next and the paused time, and the time was gone after I’m done · 2026-12-24 · iPhone Duo simulator · The new look with the game’s picture: the sample’s pixel art in the small and the medium one, and a photo cover filling the small one. The medium one with a photo was only partly in view · Left: a real iPhone, and whether the owner's signing tool gives the widget a shared folder
+
+- [?] **M3-82 · Share into the app**
+  - **Needs** — M1-18, M1-22, M3-80
+  - **Build** — Press Pause in the share sheet of other apps, for pictures, web pages, videos and words. The app opens, asks which game, and files it as a photo, a link or a note. The game with a session on is picked already.
+  - **Verify** — Share a screenshot, a page from Safari and a video link. Do it with the app closed, with a half-written note open, and with the lock on: no game shows before Face ID, and the note is still there. Without a shared folder it still arrives.
+  - **Evidence** — 2026-12-24 · branch claude/project-thread-rnkqre · Jest, with a made-up share sheet · pictures, links and text go to the right place, Cancel and Undo work, and nothing is saved twice. tests/shared-in.test.ts, tests/shared-screen.test.tsx · 2026-12-24 · iPhone Duo simulator, run 51629443624 · With the app closed, a page shared from Safari opened it, asked which game and was saved as a link, and nothing stayed behind in the shared folder. · Left: a picture on the simulator, because GitHub had no free Mac for it in five tries, and a real iPhone: a screenshot, a video link, the lock on, and RyukSign’s signing
 
 - [?] **M3-83 · Welcome back after a long break**
   - **Needs** — M2-61, M1-23
@@ -999,3 +1005,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-24 | Welcome back, and Controls, schema 21 | The owner agreed to both. Added M3-83 and M3-84. ID 82 is for sharing into the app, made at the same time. After three weeks away, the page behind Let's play! helps the player back in, and dates read as weeks. Controls are kept with the game, one on each line. The owner called them niche, so their box is last on the page and closed. The storage format has one new column for them. | Try it on the iPhone with a game left for weeks. |
 | 2026-12-24 | Things slide aside for what is dragged | Asked for by the owner, first for tabs, then for everything that can be moved. A gap opens where a tab, box or game will land and the others slide out of the way, in place of a line. With Reduce Motion they move at once. The list behind Reorder in Up next can now be dragged too, and keeps its buttons. | Seen in the browser preview with touches, on iPhone Duo's strip and on a phone's row. Check on the iPhone with the next build |
 | 2026-12-24 | Minutes back and forward on the timer | Asked for by the owner, as in an audiobook app. The page behind holding the timer has −5, −1, +1 and +5 under this session. They move the time while it runs or is paused, never below zero, and Save offers Undo. The timer itself stays as it is. Minutes instead of 10 seconds, because seconds hardly change play time. | Try it on the iPhone with the next build |
+| 2026-12-24 | Sharing into the app | The owner asked for it most of three ideas: share a screenshot or a web page from another app, pick Press Pause, then the game. Added M3-82. The part in the share sheet is its own extension in Swift that only passes things on, so no game’s name shows outside the app. It uses the widget’s shared folder. Without one, words go along in the link and pictures over a clipboard only the owner’s own apps can read. Apple has no official way to open the app from there, so when that fails, the app finds it the next time it opens. The storage format did not change. | Share a screenshot on the iPhone. |
