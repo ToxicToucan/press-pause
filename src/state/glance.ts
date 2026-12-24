@@ -1,5 +1,6 @@
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
+import { widgetArt } from '@/components/widget-art';
 import { glanceClock, glanceColors, glanceContent, glanceNext, type GlanceContent } from '@/domain/glance';
 import { nowPlaying } from '@/domain/library';
 import { cropOf, photoIdOf, type Crop } from '@/domain/picture';
@@ -36,6 +37,9 @@ export async function readGlance(journal: Journal, now = Date.now()): Promise<Se
     settings.get('namedWhenLocked'),
   ]);
   const game = nowPlaying(all, running?.gameId, open)[0] ?? null;
+  const photoId = photoIdOf(game?.cover ?? null);
+  const photo = photoId ? await photos.findSmall(photoId) : null;
+  const art = game && widgetArt(game);
   const about = game && {
     next: glanceNext(
       await sessions.list(game.id),
@@ -43,14 +47,14 @@ export async function readGlance(journal: Journal, now = Date.now()): Promise<Se
       await places.list(game.id),
     ),
     clock: glanceClock(await playTime.find(game.id), now),
+    scene: photo ? null : art!.cells,
   };
-  const photoId = photoIdOf(game?.cover ?? null);
-  const photo = photoId ? await photos.findSmall(photoId) : null;
+  const palette = art?.palette ?? 'light';
   const choice = toThemeChoice(theme);
   return {
     content: glanceContent(game, about, {
-      light: glanceColors(resolveTheme(choice, false)),
-      dark: glanceColors(resolveTheme(choice, true)),
+      light: glanceColors(resolveTheme(choice, false), palette),
+      dark: glanceColors(resolveTheme(choice, true), palette),
     }),
     cover: photo && { data: photo.data, ...cropOf(game!.cover) },
     isLive: island !== 'off',

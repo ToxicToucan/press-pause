@@ -12,6 +12,8 @@ extension Color {
 extension Font {
   /// The app's own letters. They keep their pixels in steps of 11.
   static func pixel(_ size: CGFloat) -> Font { .custom("DepartureMono-Regular", size: size) }
+  /// For the player's own words. Sharp at 16 and 20 only.
+  static let note = Font.custom("Fusion-Pixel-12px-Prop-ja-Regular", fixedSize: 16)
 }
 
 /// The app's pause and play signs, 14 by 16 pixels. The same outlines as pause-mark.tsx.
@@ -88,6 +90,11 @@ struct ClockText: View {
     return seconds < 3600
       ? "\(seconds / 60):\(end)" : "\(seconds / 3600):\(String(format: "%02d", seconds / 60 % 60)):\(end)"
   }
+}
+
+extension GlanceClock {
+  /// Has an hour in it, or gets there soon: nothing draws this again until the next save.
+  var isLong: Bool { isRunning ? Date.now.timeIntervalSince(countsFrom) > 1800 : length >= 3600 }
 }
 
 /// Playing, Paused or Still playing?, the same words as in timer.tsx.

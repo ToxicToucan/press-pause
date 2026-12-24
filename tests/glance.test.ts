@@ -1,3 +1,4 @@
+import { widgetArtSize } from '@/components/widget-art';
 import { followJournal, readGlance, type Sent } from '@/state/glance';
 import { openJournal, type Journal } from '@/storage/journal';
 
@@ -123,4 +124,15 @@ it('tells the phone once per change, and stops when asked', async () => {
 
 it('is part of the build', () => {
   expect(app.expo.plugins).toContain('./plugins/with-glance');
+});
+
+it('draws the pixel art of a game without a cover, and uses the player’s photo instead', async () => {
+  const id = await add('Lantern Hollow');
+  await journal.games.setStatus(id, { playState: 'playing' });
+  const { scene } = (await read()).content;
+  expect(scene).toMatch(/^[0-3]+$/);
+  expect(scene).toHaveLength(widgetArtSize.columns * widgetArtSize.rows);
+
+  await journal.games.setPhoto(id, 'cover', { data: 'cGhvdG8=', width: 3, height: 4 });
+  expect(await read()).toMatchObject({ content: { scene: null }, cover: { data: 'cGhvdG8=' } });
 });

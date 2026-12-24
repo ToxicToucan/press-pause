@@ -134,7 +134,7 @@ export default function MoreScreen() {
             {outside?.island && (
               <SwitchRow
                 label="Game's name on the Lock Screen"
-                hint="Anyone who picks up your phone can read it."
+                hint="Its picture shows too. Anyone who picks up your phone can see them."
                 on={outside.named}
                 onChange={(on) => turn('namedWhenLocked', on)}
               />

@@ -25,6 +25,8 @@ export type GlanceContent = {
   nextLabel: string | null;
   next: string | null;
   clock: GlanceClock | null;
+  /** The shades of its pixel art, when it has no cover of its own. */
+  scene: string | null;
   light: GlanceColors;
   dark: GlanceColors;
 };
@@ -32,11 +34,15 @@ export type GlanceContent = {
 export type GlanceColors = ReturnType<typeof glanceColors>;
 
 /** The few colors of a theme that are used outside the app. */
-export const glanceColors = ({ colors, status }: Palette) => ({
+export const glanceColors = ({ colors, status, covers, titleBar }: Palette, scene: keyof Palette['covers']) => ({
+  background: colors.background,
   surface: colors.surface,
   header: colors.header,
-  onHeader: colors.onHeader,
   line: colors.line,
+  // A solid title bar has its own fill, so the color of its title may not show on a window.
+  title: titleBar === 'solid' ? colors.text : colors.mainTitle,
+  edge: titleBar === 'solid' ? colors.mainLine : colors.mainTitle,
+  shadow: colors.shadow,
   text: colors.text,
   textMuted: colors.textMuted,
   accent: colors.accent,
@@ -44,6 +50,7 @@ export const glanceColors = ({ colors, status }: Palette) => ({
   onPlaying: status.playing.ink,
   paused: status.onHold.fill,
   onPaused: status.onHold.ink,
+  scene: covers[scene],
 });
 
 /** The open session, or null. It says when to count from, so the answer stays the same while time passes. */
@@ -92,7 +99,7 @@ export function glanceNext(sessions: Session[], entries: Entry[], places: Place[
 
 export const glanceContent = (
   game: Pick<Game, 'id' | 'title'> | null,
-  about: { next: ReturnType<typeof glanceNext>; clock: GlanceClock | null } | null,
+  about: { next: ReturnType<typeof glanceNext>; clock: GlanceClock | null; scene: string | null } | null,
   colors: { light: GlanceColors; dark: GlanceColors },
 ): GlanceContent => ({
   gameId: game?.id ?? null,
@@ -100,5 +107,6 @@ export const glanceContent = (
   nextLabel: about?.next.nextLabel ?? null,
   next: about?.next.next ?? null,
   clock: about?.clock ?? null,
+  scene: about?.scene ?? null,
   ...colors,
 });

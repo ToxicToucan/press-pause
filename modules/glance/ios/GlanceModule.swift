@@ -75,6 +75,7 @@ public final class GlanceModule: Module {
       content.title = nil
       content.nextLabel = nil
       content.next = nil
+      content.scene = nil
     }
     save(content, cover: wasLocked ? nil : sent.cover)
 

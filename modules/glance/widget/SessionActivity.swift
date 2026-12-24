@@ -107,13 +107,6 @@ private struct NarrowClock: View {
   }
 }
 
-extension GlanceClock {
-  /// Has an hour in it, or gets there soon: nothing draws this again until the next save.
-  fileprivate var isLong: Bool {
-    isRunning ? Date.now.timeIntervalSince(countsFrom) > 1800 : length >= 3600
-  }
-}
-
 private struct LockScreenView: View {
   @Environment(\.colorScheme) private var scheme
   let state: SessionAttributes.ContentState
@@ -123,21 +116,43 @@ private struct LockScreenView: View {
     let colors = scheme == .dark ? state.dark : state.light
     let name = state.isNamedWhenLocked ? state.title : nil
     HStack(spacing: 12) {
-      StateIcon(isRunning: state.clock.isRunning, colors: colors, size: 40)
-      VStack(alignment: .leading, spacing: 3) {
+      // Without the game's name, its picture stays out too.
+      picture(name == nil ? nil : SharedFolder.readPicture(of: state.gameId, colors: colors), colors: colors)
+        .frame(width: 56, height: 56)
+        .border(Color(hex: colors.line), width: 2)
+      VStack(alignment: .leading, spacing: 5) {
         Text(name ?? appName).font(.pixel(16.5)).lineLimit(2)
-        Text(describeState(state.clock, isOld: isOld)).font(.pixel(11)).foregroundStyle(Color(hex: colors.textMuted))
+        HStack(spacing: 7) {
+          StateIcon(isRunning: state.clock.isRunning, colors: colors, size: 18)
+          Text(describeState(state.clock, isOld: isOld)).font(.pixel(11)).foregroundStyle(Color(hex: colors.textMuted))
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       ClockText(clock: state.clock)
         .font(.pixel(27.5))
         .minimumScaleFactor(0.5)
+        .foregroundStyle(Color(hex: colors.title))
         .multilineTextAlignment(.trailing)
-        .frame(width: 124, alignment: .trailing)
+        .frame(width: 116, alignment: .trailing)
     }
     .foregroundStyle(Color(hex: colors.text))
     .padding(14)
     .activityBackgroundTint(Color(hex: colors.surface))
     .activitySystemActionForegroundColor(Color(hex: colors.text))
+  }
+
+  @ViewBuilder private func picture(_ picture: GamePicture?, colors: GlanceColors) -> some View {
+    if let cover = picture?.cover {
+      FilledImage(image: cover, alignment: .top)
+    } else if let art = picture?.middle {
+      FilledImage(image: art, isPixels: true)
+    } else {
+      PixelMark(isPaused: true)
+        .fill(Color(hex: colors.accent))
+        .frame(width: 28, height: 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(hex: colors.header))
+        .accessibilityHidden(true)
+    }
   }
 }
