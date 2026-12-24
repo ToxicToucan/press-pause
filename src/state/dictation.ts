@@ -76,7 +76,11 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     onEnd(wordsOf(heard) && problem === 'silence' ? null : problem);
     settle();
   };
+  let hasLetGo = false;
   const letGo = () => {
+    // A second time would turn the sound off under whoever uses it by then.
+    if (hasLetGo) return;
+    hasLetGo = true;
     listeners.forEach((listener) => listener.remove());
     // The game's sound or music can come back.
     try {

@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { AccessibilityInfo, AppState } from 'react-native';
 
+import { dictate } from '@/state/dictation';
 import { microphone } from '@/state/microphone';
 import { openJournal, type Journal } from '@/storage/journal';
 
@@ -315,4 +316,19 @@ it('writes a note for a game, or for none yet, and finds a game for it later', a
   await press('Save');
   expect(await screen.findByText('Saved to Lantern Hollow, Journal')).toBeTruthy();
   expect(await written(id)).toEqual([['note', 'The mill lantern is warm']]);
+});
+
+it('never turns the sound off under the next one that listens', async () => {
+  const events = { onStart: jest.fn(), onWords: jest.fn(), onEnd: jest.fn() };
+  const first = dictate(async () => [], events);
+  await listening();
+  jest.useFakeTimers();
+  first.cancel();
+  expect(mic.setAudioSessionActiveIOS).toHaveBeenCalledTimes(1);
+  const second = dictate(async () => [], events);
+  await jest.advanceTimersByTimeAsync(5_000);
+  expect(mic.start).toHaveBeenCalledTimes(2);
+  expect(mic.setAudioSessionActiveIOS).toHaveBeenCalledTimes(1);
+  second.cancel();
+  jest.useRealTimers();
 });

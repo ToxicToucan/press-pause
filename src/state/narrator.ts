@@ -138,6 +138,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
 
   const stop = useCallback(() => {
     run.current += 1;
+    now.current = { index: 0, isPlaying: false };
     setState((before) => (before === 'unavailable' ? before : 'idle'));
     setIndex(0);
     void end();
@@ -152,6 +153,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
   useEffect(
     () => () => {
       run.current += 1;
+      now.current = { index: 0, isPlaying: false };
       void end();
     },
     [words],
