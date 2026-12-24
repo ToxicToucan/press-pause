@@ -163,9 +163,20 @@ def link(path, label):
     expect(label)
 
 
+kept_folder = None
+
+
+def app_folder():
+    """Where the app keeps its files. A slow Mac can take over a minute to say, and it never moves during a tour."""
+    global kept_folder
+    if not kept_folder:
+        kept_folder = simctl("get_app_container", bundle, "data", timeout=180, check=True).strip()
+    return Path(kept_folder)
+
+
 def journal(query, *values):
     """Reads the app's own file."""
-    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
         db.row_factory = sqlite3.Row
         return [dict(row) for row in db.execute(query, values)]
@@ -175,9 +186,9 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
-def print_crashes():
+def print_crashes(process="PressPause"):
     """Says why the app closed, if it did."""
-    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+    for report in sorted(Path.home().glob(f"Library/Logs/DiagnosticReports/{process}*.ips"))[-2:]:
         try:
             _, body = report.read_text().split("\n", 1)
             crash = json.loads(body)
@@ -201,6 +212,7 @@ def check(name, body):
         print(f"FAILED {problem}", flush=True)
         shot(f"failed-{re.sub(r'[^a-z]+', '-', name.lower())}")
         # An open menu or share sheet would stop every check after this one.
+        ui("button", "HOME")
         simctl("terminate", bundle)
         launch()
 
@@ -378,7 +390,7 @@ class Ears:
     """Keeps every sound file a downloaded voice makes. The app deletes each one after playing it."""
 
     def __init__(self):
-        self.home = Path(simctl("get_app_container", bundle, "data").strip())
+        self.home = app_folder()
         self.sounds: dict[str, bytes] = {}
         self.begun = time.time()
         self.is_done = False
@@ -399,7 +411,7 @@ class Ears:
 
 
 def saved_settings():
-    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
         return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
 
@@ -836,7 +848,7 @@ def shared_picture(files, name):
     shot(name)
     tap("Share")
     time.sleep(3)
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    caches = app_folder() / "Library/Caches"
     shared = list(caches.glob(files))
     shot(f"{name}-share")
     assert shared, "no picture was made"
@@ -915,7 +927,7 @@ def obsidian():
     tap("Make a ZIP")
     time.sleep(4)
     shot("33-obsidian-zip")
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    caches = app_folder() / "Library/Caches"
     with zipfile.ZipFile(caches / "Press Pause.zip") as file:
         assert file.testzip() is None and len(file.namelist()) > len(notes), "the ZIP is not whole"
     simctl("terminate", bundle)
@@ -939,7 +951,7 @@ def copies_on_the_phone():
     link("backup", "Save backup file")
     tap("Make a copy now")
     expect("Made by you", 20)
-    folder = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/copies"
+    folder = app_folder() / "Documents/copies"
     print("copies:", sorted((file.name, file.stat().st_size) for file in folder.iterdir()))
     with sqlite3.connect(f"file:{folder / 'index.db'}?mode=ro", uri=True) as db:
         kept = db.execute("SELECT reason, games, entries FROM copies ORDER BY id").fetchall()
@@ -971,6 +983,104 @@ def live_activity():
     shot("28-live-activity")
     print(f"the first tab went from {before} to {after}")
     assert after > before + 40, "the tabs stayed under the clock"
+
+
+def shared_with_the_widget():
+    """What the app put in the folder it shares with its widget."""
+    for line in simctl("get_app_container", bundle, "groups").splitlines():
+        file = Path(line.split("\t")[-1].strip()) / "game-journal-glance/glance.json"
+        if file.exists():
+            return json.loads(file.read_text())
+    raise AssertionError("the app shared nothing with its widget")
+
+
+def print_island_log():
+    """What iOS says about the timer, for when it doesn't show."""
+    rule = 'process == "SpringBoard" AND eventMessage CONTAINS "gamejournal" AND eventMessage CONTAINS[c] "activit"'
+    said = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", rule, timeout=120)
+    print("the Island shows the timer as:", sorted(set(re.findall(r"layoutMode = (\w+)", said))))
+
+
+def outside_the_app():
+    """The timer in the Island and on the Lock Screen, and the widget."""
+    ui("button", "HOME")
+    time.sleep(8)
+    shot("40-island-before")
+    link("game/id-1", "Start a session of")
+    tap("Start a session of")
+    expect("New goal")
+    tap("Let's play!")
+    expect("Pause the session of")
+    time.sleep(2)
+    shared = shared_with_the_widget()
+    print("shared:", {key: value for key, value in shared.items() if key not in ("light", "dark")})
+    assert shared["clock"]["isRunning"], "the widget was not told that the timer is on"
+    ui("button", "HOME")
+    time.sleep(4)
+    shot("40-island-playing")
+    print("on the Home Screen:", [(name, frame) for name, frame in elements()][:40])
+    ui("button", "LOCK")
+    time.sleep(2)
+    ui("button", "LOCK")
+    time.sleep(3)
+    shot("40-lock-screen")
+    for name, _ in elements():
+        assert "Lantern" not in name, "the Lock Screen names the game"
+    # iOS asks about a new app's timer under the timer. The question may not be listed: this is where it sits.
+    allow = find("Allow")
+    ui("tap", *(middle(allow) if allow else (280, 572)))
+    time.sleep(2)
+    shot("40-lock-screen-allowed")
+    ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
+    time.sleep(6)
+    shot("40-island-allowed")
+    # Holding the Island opens it.
+    hold(417, 90)
+    time.sleep(1)
+    shot("40-island-open")
+    ui("tap", 100, 400)
+    print_island_log()
+    link("game/id-1", "Pause the session of")
+    tap("Pause the session of")
+    time.sleep(2)
+    assert not shared_with_the_widget()["clock"]["isRunning"], "the widget was not told about the pause"
+    ui("button", "HOME")
+    time.sleep(4)
+    # Some pictures of the simulator leave the Island out.
+    for number in range(3):
+        shot(f"41-island-paused-{number}")
+        time.sleep(1)
+    add_the_widget()
+    link("game/id-1", "End the session of")
+    tap("End the session of")
+    tap("No notes")
+    time.sleep(3)
+    assert not shared_with_the_widget().get("clock"), "the widget still has a session"
+    ui("button", "HOME")
+    time.sleep(4)
+    shot("43-after-the-session")
+
+
+def add_the_widget():
+    # A slow Mac misses a short hold.
+    for _ in range(4):
+        ui("tap", "--duration", 2, 230, 560)
+        if wait_for("Edit", 4):
+            break
+    shot("42-editing")
+    tap("Edit")
+    tap("Add Widget")
+    time.sleep(3)
+    shot("42-gallery")
+    # Reading this long list can take a slow Mac a minute.
+    tap("Press Pause", 150)
+    time.sleep(3)
+    shot("42-small")
+    tap("Add Widget", 60)
+    time.sleep(2)
+    tap("Done")
+    time.sleep(3)
+    shot("42-widget")
 
 
 def moving_the_banner():
@@ -1296,11 +1406,15 @@ check("Obsidian", obsidian)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
 check("Large text and light mode", large_text_and_light)
+check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
 # Last, because an app that stays locked would stop every check after this one.
 check("Lock", lock)
 
 print_crashes()
+# iOS draws every timer and widget in a process of its own, from what ours hands it.
+print_crashes("WidgetRenderer")
+print_crashes("GlanceWidgets")
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")

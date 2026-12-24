@@ -24,6 +24,7 @@ import {
   useGamePicture,
   useGames,
   useJournal,
+  useOutside,
   usePhotoRoom,
   useSampleGame,
   useSavedTheme,
@@ -31,6 +32,7 @@ import {
 } from '@/state/journal-provider';
 import { describeSize } from '@/domain/photo';
 import { canDictate } from '@/state/dictation';
+import { glance } from '@/state/glance';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { addSampleGame } from '@/storage/sample';
@@ -54,6 +56,7 @@ export default function MoreScreen() {
   const glow = useCoverGlow();
   const easy = useEasyText();
   const buzz = useBuzz();
+  const outside = useOutside();
   const sample = useSampleGame();
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -81,7 +84,10 @@ export default function MoreScreen() {
       openGame(await addSampleGame(journal));
     }
   };
-  const turn = (setting: 'coverGlow' | 'easyText' | 'buzz', on: boolean) =>
+  const turn = (
+    setting: 'coverGlow' | 'easyText' | 'buzz' | 'islandTimer' | 'namedWhenLocked',
+    on: boolean,
+  ) =>
     void attempt(() => journal.settings.set(setting, on ? 'on' : 'off'));
 
   return (
@@ -115,6 +121,32 @@ export default function MoreScreen() {
           />
         </View>
       </Panel>
+
+      {glance && (
+        <Panel label="Outside the app">
+          <View>
+            <SwitchRow
+              label="Session timer in the Island"
+              hint="It shows on the Lock Screen too."
+              on={outside?.island}
+              onChange={(on) => turn('islandTimer', on)}
+            />
+            {outside?.island && (
+              <SwitchRow
+                label="Game's name on the Lock Screen"
+                hint="Anyone who picks up your phone can read it."
+                on={outside.named}
+                onChange={(on) => turn('namedWhenLocked', on)}
+              />
+            )}
+          </View>
+          <AppText variant="small">
+            {glance.canShare()
+              ? 'There is a widget with your current game and what’s next. Hold an empty spot on the Home Screen, tap Edit, then Add Widget.'
+              : 'The Home Screen widget can’t show your game here, because of the way this copy of the app was signed.'}
+          </AppText>
+        </Panel>
+      )}
 
       <Panel label="Your journal">
         <View>

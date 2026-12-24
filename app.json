@@ -32,6 +32,7 @@
       "expo-sqlite",
       "expo-asset",
       "./plugins/with-voice-engine",
+      "./plugins/with-glance",
       [
         "expo-audio",
         {

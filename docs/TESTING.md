@@ -410,3 +410,17 @@ Save a full backup first.
 3. Tap Send the report, or Write the email once the app has an address. What opens holds your line and what the page shows, and nothing else.
 4. Tap Copy it and paste it in Notes. It is the same text.
 5. On an iPhone Duo, unfold it with the page open. The screen size on the page changes and your line stays.
+
+### M3-80 and M3-81, the Island timer and the widget
+
+Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns. Sign with the same certificate and app identifier as before.
+
+1. Tap Let's play! and leave the app. The Island shows a play sign and the time. Hold it: the game's name is there. Tap it: the game opens.
+2. Go back, tap Press Pause and leave again. The sign is a pause and the time stands still. Unpause, and it goes on from there.
+3. Lock the phone. The time is on the Lock Screen without the game's name. In More, turn on Game's name on the Lock Screen and look again.
+4. Swipe it off the Lock Screen. It stays away until you pause and unpause.
+5. Tap I'm done. It is gone from the Island and the Lock Screen.
+6. Try 1 and 2 with the iPhone Duo closed, open and sideways. The time can be read each time.
+7. Hold an empty spot on the Home Screen, tap Edit, Add Widget, and find Press Pause. Add the small and the medium one. Both show your current game and what's next. If they only say Open Press Pause, your certificate gives them no shared folder: More, Outside the app says the same.
+8. Write a new What's next when you end a session. The widget shows it. Hide it: the widget shows something else.
+9. Change the theme. The widget's colors follow.

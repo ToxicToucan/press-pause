@@ -20,6 +20,7 @@ import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
 import { autoCopies } from './auto-copies';
+import { followJournal } from './glance';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -98,6 +99,7 @@ export function JournalProvider({ children, open = openOnDevice, renderError, on
     };
   }, [attempt, open, onSettled]);
   useDailyCopy(journal !== null);
+  useEffect(() => (journal ? followJournal(journal) : undefined), [journal]);
 
   if (error) {
     return renderError(error, () => {
@@ -434,6 +436,14 @@ const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz'
 
 /** Whether the phone buzzes a little when something is held or ticked. */
 export const useBuzz = () => useKept(savedBuzz);
+
+const savedOutside = async ({ settings }: Journal) => ({
+  island: (await settings.get('islandTimer')) !== 'off',
+  named: (await settings.get('namedWhenLocked')) === 'on',
+});
+
+/** Whether the timer shows outside the app, and whether the game's name shows on a locked phone. */
+export const useOutside = () => useKept(savedOutside);
 
 const savedGameList = async (journal: Journal) => (await journal.settings.get('gameList')) !== 'off';
 
