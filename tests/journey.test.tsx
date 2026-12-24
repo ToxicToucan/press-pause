@@ -33,9 +33,9 @@ it('goes through a whole evening of playing and is all there after a restart', a
   const game = app.getPathname();
   const back = () => waitFor(() => expect(app.getPathname()).toBe(game));
 
-  // A discovery, somewhere new and about someone new.
-  await press('+ Discovery');
-  await type('Discovery text', 'Weird door near waterfall');
+  // A note, somewhere new and about someone new.
+  await press('+ Note');
+  await type('Note text', 'Weird door near waterfall');
   await press('Add place, people and more');
   await type('Place', 'Castle > East Hall');
   await type("Who it's about", 'Spider Faces');
@@ -47,7 +47,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   // A goal for them that counts, and finishes at the total.
   await press('+ To-do');
   await type('To-do text', 'Bring gold spiders');
-  await fireEvent.press(screen.getByRole('checkbox', { name: 'Add a counter' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Count' }));
   await type('So far', '9');
   await type('Out of', '10');
   await press('Save');
@@ -60,9 +60,9 @@ it('goes through a whole evening of playing and is all there after a restart', a
   // A checklist whose steps are ticked in place.
   await press('+ To-do');
   await type('To-do text', 'Open the tower');
-  await fireEvent.press(screen.getByRole('checkbox', { name: 'Make it a checklist' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Add steps' }));
   await type('Step 1', 'Red gem');
-  await press('Add a step');
+  await press('+ Step');
   await type('Step 2', 'Blue gem');
   await press('Save');
   await back();
@@ -338,7 +338,7 @@ it('changes the status and lists from a long press in the Library, and can take 
   await act(async () => app.unmount());
 });
 
-it('shows where you left off on Home, and starts a checklist or a counter in one tap', async () => {
+it('shows where you left off on Home, and has steps and counting behind one button', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.games.setStatus(id, { playState: 'playing' });
@@ -358,10 +358,11 @@ it('shows where you left off on Home, and starts a checklist or a counter in one
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('Next: Ask the ferryman')).toBeTruthy();
   await press('Open Tidewatch');
-  await press('+ Checklist');
+  await press('+ To-do');
+  expect(screen.queryByLabelText('Step 1')).toBeNull();
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Add steps' }));
   expect(await screen.findByLabelText('Step 1')).toBeTruthy();
-  await press('Cancel');
-  await press('+ Counter');
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Count' }));
   expect(await screen.findByLabelText('So far')).toBeTruthy();
   await act(async () => app.unmount());
 });

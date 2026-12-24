@@ -52,7 +52,7 @@ it('opens a map from Places, solves what a pin stands for, and moves the pin', a
   await layOut();
   await press(/^Moon door/);
   await press('Solved');
-  expect(await screen.findByRole('button', { name: 'Reopen' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Open again' })).toBeTruthy();
   await press('Move the pin');
   const map = await screen.findByTestId('map');
   await fireEvent(map, 'responderGrant', touch(200, 200));

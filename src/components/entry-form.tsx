@@ -284,7 +284,9 @@ export function EntryForm(props: Props) {
       );
       if (!another) return;
       // The next find is usually in the same place.
-      setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId, tabId }));
+      setDraft(
+        newDraft(kind === 'todo' ? kind : 'note', { place: draft.place, placeId: draft.placeId, tabId }),
+      );
       setSavedOne(true);
       input.current?.focus();
     });

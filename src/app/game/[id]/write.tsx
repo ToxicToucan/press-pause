@@ -109,12 +109,21 @@ export default function WriteScreen() {
     offerUndo(message, undo);
   }
 
+  // A note takes the kind of its category, which a draft remembers.
+  const isTodo = Boolean(source) || kind === 'todo';
   return (
     <EntryForm
       {...shared}
       source={source}
       // An older build may have saved a draft with fewer parts.
-      draft={shapeDraft({ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }, shape)}
+      draft={shapeDraft(
+        {
+          ...newDraft(kind, start),
+          ...draft.saved,
+          kind: isTodo ? 'todo' : (draft.saved?.kind ?? kind),
+        },
+        shape,
+      )}
       onSave={async (savedKind, details, another, filedAs) => {
         if (filedAs) await fileElsewhere(filedAs, details);
         else await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });

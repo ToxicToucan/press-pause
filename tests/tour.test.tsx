@@ -63,7 +63,7 @@ it('shows a new player around with a made-up game, and takes it away again', asy
   const game = app.getPathname();
   expect(game).toMatch(/^\/game\//);
   // Each step opens the tab it talks about.
-  expect(await screen.findByRole('tab', { name: 'Notes', selected: true })).toBeTruthy();
+  expect(await screen.findByRole('tab', { name: /^Notes/, selected: true })).toBeTruthy();
   await press('Next');
   expect(await screen.findByText(tourWords.people)).toBeTruthy();
   expect(await screen.findByRole('tab', { name: /^Characters/, selected: true })).toBeTruthy();

@@ -410,7 +410,13 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
         </Pressable>
         {canSolve(entry) && (
           <View style={{ alignSelf: 'flex-start', paddingBottom: space.sm }}>
-            <Button label={done ? 'Open again' : 'Solved'} kind="quiet" small onPress={onToggle} />
+            <Button
+              label={done ? 'Open again' : 'Solved'}
+              accessibilityLabel={`${done ? 'Open again' : 'Solved'}: ${entry.text}`}
+              kind="quiet"
+              small
+              onPress={onToggle}
+            />
           </View>
         )}
         {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}

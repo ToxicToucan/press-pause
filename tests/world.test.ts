@@ -76,8 +76,20 @@ describe('places', () => {
 
   it('puts leads from rooms inside the stopping place under "here"', async () => {
     const { journal, gameId } = await withGame();
-    await journal.entries.add({ gameId, kind: 'discovery', text: 'Safe', place: 'Castle > Study' });
-    await journal.entries.add({ gameId, kind: 'discovery', text: 'Boat', place: 'Harbor' });
+    await journal.entries.add({
+      gameId,
+      kind: 'discovery',
+      text: 'Safe',
+      discoveryType: 'puzzle',
+      place: 'Castle > Study',
+    });
+    await journal.entries.add({
+      gameId,
+      kind: 'discovery',
+      text: 'Boat',
+      needsReturn: true,
+      place: 'Harbor',
+    });
     await journal.sessions.add({
       id: 's',
       gameId,

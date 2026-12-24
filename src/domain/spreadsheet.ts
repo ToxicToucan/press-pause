@@ -128,7 +128,15 @@ const columns: Record<GameField, Column> = {
     title: 'Overall done',
     kind: 'percent',
     width: 13,
-    aliases: ['overall %', 'overall', 'completion %', '% complete', 'percent complete', 'completion', 'progress'],
+    aliases: [
+      'overall %',
+      'overall',
+      'completion %',
+      '% complete',
+      'percent complete',
+      'completion',
+      'progress',
+    ],
   },
   stars: { title: 'Stars', kind: 'number', width: 8, aliases: ['my rating', 'rating', 'my score', 'score'] },
   hours: {
@@ -141,7 +149,15 @@ const columns: Record<GameField, Column> = {
     title: 'Finished on',
     kind: 'date',
     width: 13,
-    aliases: ['finished', 'date finished', 'date completed', 'completed on', 'completion date', 'date beaten', 'end date'],
+    aliases: [
+      'finished',
+      'date finished',
+      'date completed',
+      'completed on',
+      'completion date',
+      'date beaten',
+      'end date',
+    ],
   },
   priority: { title: 'Priority', kind: 'text', width: 10, aliases: [], choices: priorities },
   wantsToPlay: { title: 'Want to play', kind: 'text', width: 13, aliases: [] },
@@ -180,7 +196,15 @@ const columns: Record<GameField, Column> = {
     width: 14,
     aliases: ['owned', 'own'],
     choices: ownerships,
-    words: { owned: 'owned', own: 'owned', yes: 'owned', y: 'owned', x: 'owned', true: 'owned', sold: 'formerlyOwned' },
+    words: {
+      owned: 'owned',
+      own: 'owned',
+      yes: 'owned',
+      y: 'owned',
+      x: 'owned',
+      true: 'owned',
+      sold: 'formerlyOwned',
+    },
   },
   format: {
     title: 'Format',
@@ -190,7 +214,12 @@ const columns: Record<GameField, Column> = {
     choices: formats,
     words: { disc: 'physical', cartridge: 'physical', download: 'digital' },
   },
-  store: { title: 'Store or place', kind: 'text', width: 16, aliases: ['store', 'storefront', 'bought from', 'service'] },
+  store: {
+    title: 'Store or place',
+    kind: 'text',
+    width: 16,
+    aliases: ['store', 'storefront', 'bought from', 'service'],
+  },
   region: { title: 'Region', kind: 'text', width: 10, aliases: [] },
   collections: {
     title: 'Collections',
@@ -199,7 +228,12 @@ const columns: Record<GameField, Column> = {
     aliases: ['collection', 'tags', 'lists'],
   },
   isArchived: { title: 'Archived', kind: 'text', width: 10, aliases: [] },
-  review: { title: 'Review', kind: 'text', width: 40, aliases: ['my review', 'notes', 'comments', 'thoughts'] },
+  review: {
+    title: 'Review',
+    kind: 'text',
+    width: 40,
+    aliases: ['my review', 'notes', 'comments', 'thoughts'],
+  },
   officialTitle: { title: 'Official title', kind: 'text', width: 24, aliases: ['full title'] },
 };
 const fields = Object.keys(columns) as GameField[];
@@ -269,20 +303,28 @@ type Table = {
   unused: string[];
 };
 
-const fold = (text: string) => text.normalize('NFKC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+const fold = (text: string) =>
+  text.normalize('NFKC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
 function findTable(sheet: ReadSheet): Table | null {
   const at = sheet.rows
     .slice(0, 20)
     .findIndex(({ cells }) =>
-      cells.some((cell) => cell && [columns.title.title, ...columns.title.aliases].some((name) => fold(name) === fold(cell.text))),
+      cells.some(
+        (cell) =>
+          cell &&
+          [columns.title.title, ...columns.title.aliases].some((name) => fold(name) === fold(cell.text)),
+      ),
     );
   if (at < 0) return null;
   const headings = Array.from(sheet.rows[at].cells, (cell) => fold(cell?.text ?? ''));
   const places = new Map<GameField, number>();
   const taken = new Set<number>();
   // Its own names go first, so "Platform" is never taken for something else.
-  for (const names of [(field: GameField) => [columns[field].title], (field: GameField) => columns[field].aliases]) {
+  for (const names of [
+    (field: GameField) => [columns[field].title],
+    (field: GameField) => columns[field].aliases,
+  ]) {
     for (const field of fields) {
       if (places.has(field)) continue;
       for (const name of names(field)) {
@@ -339,7 +381,13 @@ function readDay({ text, number }: ReadCell, { dayFirst }: Habits): string | nul
     return parseDay(day);
   }
   const [, first, second, year] = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/.exec(text) ?? [];
-  if (!year) return parseDay(text.trim().replace(/^(\d{4}-\d{1,2}-\d{1,2})[T ].*$/, '$1').replace(/^(\d{4})\/(\d+)\/(\d+)$/, '$1-$2-$3'));
+  if (!year)
+    return parseDay(
+      text
+        .trim()
+        .replace(/^(\d{4}-\d{1,2}-\d{1,2})[T ].*$/, '$1')
+        .replace(/^(\d{4})\/(\d+)\/(\d+)$/, '$1-$2-$3'),
+    );
   const [day, month] = dayFirst ? [first, second] : [second, first];
   return parseDay(`${year.length === 2 ? `20${year}` : year}-${month}-${day}`);
 }
@@ -356,7 +404,9 @@ function readStars({ text }: ReadCell, { bestScore }: Habits): number | null {
 }
 
 function readHours({ text, number }: ReadCell): number | null {
-  const [, h, m] = /^\s*(?:(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?)?)?\s*(?:(\d+)\s*(?:m|mins?|minutes?))?\s*$/i.exec(text) ?? [];
+  const [, h, m] =
+    /^\s*(?:(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?)?)?\s*(?:(\d+)\s*(?:m|mins?|minutes?))?\s*$/i.exec(text) ??
+    [];
   const hours = number ?? (h || m ? Number((h ?? '0').replace(',', '.')) + Number(m ?? 0) / 60 : NaN);
   if (!(hours >= 0 && hours <= 100_000)) throw unreadable();
   return Math.round(hours * 10) / 10 || null;
@@ -403,7 +453,10 @@ function readValue(field: GameField, cell: ReadCell, habits: Habits): Value {
     case 'review':
       return parseReview(text);
     case 'collections': {
-      const names = text.split(/[;\n]/).filter((name) => name.trim()).map(parseCollectionName);
+      const names = text
+        .split(/[;\n]/)
+        .filter((name) => name.trim())
+        .map(parseCollectionName);
       return names.filter((name, index) => names.findIndex((other) => sameName(other, name)) === index);
     }
     case 'playState':
@@ -508,7 +561,8 @@ const toCopy = (values: Partial<GameValues>): CopyDetails => ({
   store: values.store ?? null,
 });
 
-const samePlatform = (a: string | null | undefined, b: string | null | undefined) => sameName(a ?? '', b ?? '');
+const samePlatform = (a: string | null | undefined, b: string | null | undefined) =>
+  sameName(a ?? '', b ?? '');
 
 /** By both of its titles. Comparing every row with every game would take minutes for a long list. */
 function byName(library: LibraryGame[]): Map<string, LibraryGame[]> {
@@ -622,14 +676,15 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
       : [];
     const game = onPlatform.length === 1 ? onPlatform[0] : matches.length === 1 ? matches[0] : undefined;
     if (!game && matches.length > 0) {
-      plan.problems.push(`Row ${number}: you have more than one game called ${title}, so this row was left out`);
+      plan.problems.push(
+        `Row ${number}: you have more than one game called ${title}, so this row was left out`,
+      );
       continue;
     }
     if (game) {
-        const found = change(game);
+      const found = change(game);
       const now = { ...valuesOf(game), ...found.set };
-      const hasPlatform =
-        !values.platform || !now.platform || samePlatform(now.platform, values.platform);
+      const hasPlatform = !values.platform || !now.platform || samePlatform(now.platform, values.platform);
       const { set, differs } = fillsIn(values, now, !hasPlatform);
       Object.assign(found.set, set);
       if (differs) kept.add(game.id);
