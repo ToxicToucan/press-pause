@@ -11,7 +11,7 @@ iPhone-first video game journal and backlog tracker. The owner is Mitch, who dev
 
 ## Current milestone
 
-M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhone on 2026-12-23, and the brief says what is still open. Build 84 has all of it, with M2-26, M2-29, M2-30, M2-61, M2-62, M2-63, M3-34, M3-35, M3-36 and M3-40, and the Excel, Obsidian and friend picture work, so migrations 1 to 20 have shipped. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
+M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhone on 2026-12-23, and the brief says what is still open. Build 87 has all of it, with M2-26, M2-29, M2-30, M2-61, M2-62, M2-63, M3-34, M3-35, M3-36 and M3-40, and the Excel, Obsidian and friend picture work, so migrations 1 to 20 have shipped. The next task is the first open one in M2. Mitch wants few, large builds, not small steps to test. Test everything you can first.
 
 ## Run and test
 
@@ -100,6 +100,8 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `/report` (Report a problem) shows and sends the facts in `src/domain/report.ts`: app version and build, phone model and settings. Never add anything from the journal, an error's message, or the phone's own name, which often has a person's name in it. It goes to `extra.reportEmail` in `app.json`, or to the share sheet while that is empty. The address is public, so use only one made for the app.
 - `docs/APP-STORE.md` has the drafts for the App Store. Nothing in it has been sent.
 - `src/domain/recap.ts` builds the recap from the player's own words. It never guesses.
+- After three weeks away (`longBreak` in `dates.ts`), `/game/[id]/start` becomes Welcome back, a `BoxPage` around the same `StartForm`, with the button in its `footer`. Its boxes are `backBoxes` in settings. `describeDay` counts in weeks from there on.
+- Controls are one text in `library_entries.controls`, a line for each, shared by all playthroughs. Their box is there once something is written, last on the page and on Welcome back. It `startsShut`: `closedBoxes` then holds `game.controls.open` for one that was opened.
 - Text being written goes through `useDraft`, so a closed app loses nothing.
 - Deleting sets `deleted_at` and offers undo through `useUndo`. Rows only go when the player taps Delete forever, in `src/storage/trash.ts`. Add every new table there.
 - Hidden parts are taken out in `src/storage` by `readHider`, before a screen gets them. `src/domain/hidden.ts` names the parts. New text goes through it, in search too, and only `reveal` returns the whole thing. What leaves the app, such as a file or the widget, also goes through `withoutHiddenText`, or the steps of a hidden checklist tell on it. A form opens behind `HiddenGate`, or it would save the harmless name over the real one.

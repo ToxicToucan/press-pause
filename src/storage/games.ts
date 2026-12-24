@@ -526,6 +526,26 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         ),
       ),
 
+    /** What the buttons do, one on each line. Empty when nothing is written. */
+    findControls: (id: string): Promise<string> =>
+      db.read(async (sql) => {
+        const row = await sql.first<{ controls: string | null }>(
+          'SELECT controls FROM library_entries WHERE game_id = ?',
+          id,
+        );
+        return row?.controls ?? '';
+      }),
+
+    setControls: (id: string, controls: string): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET controls = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          controls.trim() || null,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
     /** Where the page of one game gets its colors. Null follows the setting. */
     setPageColors: (id: string, colors: PageColors | null): Promise<void> =>
       db.transaction((sql) =>

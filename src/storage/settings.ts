@@ -10,6 +10,7 @@ type SettingKey =
   | 'pageColors'
   | 'gameSections'
   | 'optionBoxes'
+  | 'backBoxes'
   | 'coverGlow'
   | 'recapOpen'
   | 'sessionQuestions'

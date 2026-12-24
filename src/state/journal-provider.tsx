@@ -393,7 +393,7 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 export const useSections = () => useKept(savedSections);
 
 /** The settings that keep the order of the boxes on a page of their own. */
-export type BoxOrder = 'optionBoxes';
+export type BoxOrder = 'optionBoxes' | 'backBoxes';
 
 /** The order as it was saved, null while the boxes were never moved. */
 export const useBoxOrder = (order: BoxOrder) =>
@@ -563,6 +563,13 @@ export const useCopies = (gameId: string) =>
   useJournalQuery(
     useCallback((journal: Journal) => journal.games.listCopies(gameId), [gameId]),
     `copies/${gameId}`,
+  );
+
+/** What the buttons of a game do. Empty when nothing is written. */
+export const useControls = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.games.findControls(gameId), [gameId]),
+    `controls/${gameId}`,
   );
 
 export const useLinks = (gameId: string) =>

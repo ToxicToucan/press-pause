@@ -10,6 +10,7 @@ import { Box } from '@/components/box';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
+import { ControlsBox } from '@/components/controls-box';
 import { Cover } from '@/components/cover';
 import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
@@ -50,6 +51,7 @@ import { describeCopy, fileName, formats, genres, ownerships, priorities } from 
 import {
   useClosedBoxes,
   useCollections,
+  useControls,
   useCopies,
   useGame,
   useGameList,
@@ -197,6 +199,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const [pastBanner, setPastBanner] = useState(false);
   const shared = useSections();
   const closed = useClosedBoxes();
+  const controls = useControls(id);
   const [showHidden, setShowHidden] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [showLists, setShowLists] = useState(false);
@@ -205,7 +208,15 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   /** Set while the tabs can be moved. */
   const [tabsAway, setTabsAway] = useState<TapAway | null>(null);
 
-  if (game === undefined || !picture || !start || !shared || !closed || (game && !shownTabs))
+  if (
+    game === undefined ||
+    !picture ||
+    !start ||
+    !shared ||
+    !closed ||
+    controls === undefined ||
+    (game && !shownTabs)
+  )
     return <Screen />;
   if (game === null || !shownTabs) return <MissingGame />;
 
@@ -270,8 +281,10 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
 
   const isArranging = arranger.isOn && !arranger.isOnce;
   const arrangement = game.sections === null ? shared : toSections(game.sections);
-  const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
-  const visible = arrangement
+  // Controls has no box until there are some.
+  const there = arrangement.filter(({ id: part }) => part !== 'controls' || controls !== '');
+  const hidden = there.filter(({ shown }) => !shown).map((section) => section.id);
+  const visible = there
     .filter(({ shown }) => shown || showHidden || isArranging)
     .map((section) => section.id);
   // Most games use neither, so they wait behind a button until one is set.
@@ -280,6 +293,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
     links: <GameLinks gameId={id} />,
+    controls: <ControlsBox gameId={id} />,
     stops: <RecapBox gameId={id} />,
     rating: <Rating game={game} onChange={set} onAchievements={() => tabProps.onOpen('achievement')} />,
     status: (
@@ -460,6 +474,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
       arranger={arranger}
       closed={closed}
       folds={part === 'stops'}
+      startsShut={part === 'controls'}
       moves={movesFor(part, visible)}
       onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
       isHidden={hidden.includes(part)}

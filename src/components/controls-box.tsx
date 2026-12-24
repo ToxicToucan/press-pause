@@ -1,0 +1,36 @@
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { linesOf } from '@/domain/controls';
+import { useControls } from '@/state/journal-provider';
+import { space } from '@/theme';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Panel } from './panel';
+
+export const writeControls = (id: string) => router.push({ pathname: '/game/[id]/controls', params: { id } });
+
+function Lines({ lines }: { lines: string[] }) {
+  return (
+    <View style={styles.lines}>
+      {lines.map((line, index) => (
+        <AppText key={`${index}-${line}`}>{line}</AppText>
+      ))}
+    </View>
+  );
+}
+
+/** What the buttons do, as a box on the game's page and on Welcome back. */
+export function ControlsBox({ gameId }: { gameId: string }) {
+  const lines = linesOf(useControls(gameId));
+  const change = () => writeControls(gameId);
+  return (
+    <Panel label="Controls" note={String(lines.length)} menu={[{ label: 'Change', onPress: change }]}>
+      <Lines lines={lines} />
+      <Button label="Change" kind="quiet" small accessibilityLabel="Change the controls" onPress={change} />
+    </Panel>
+  );
+}
+
+const styles = StyleSheet.create({ lines: { gap: space.sm } });

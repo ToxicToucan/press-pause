@@ -1,6 +1,7 @@
 import { describeClue, stages } from '@/domain/clues';
 import { describeConnection, otherEnd, touches } from '@/domain/connection';
 import { describeCount } from '@/domain/counter';
+import { linesOf } from '@/domain/controls';
 import { today } from '@/domain/dates';
 import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
@@ -63,10 +64,11 @@ async function writeGame(
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
   };
-  const [sessions, ownTabs, freeNotes, runs, thoughts, copies] = await Promise.all([
+  const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies] = await Promise.all([
     journal.sessions.list(id),
     journal.ownTabs.list(id),
     journal.games.findNotes(id),
+    journal.games.findControls(id),
     journal.playthroughs.list(id),
     journal.reviews.list(id),
     journal.games.listCopies(id),
@@ -360,6 +362,10 @@ async function writeGame(
       thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${inItem(text)}`),
     ),
     freeNotes.trim() && section('Notes page', [prose(freeNotes)]),
+    section(
+      'Controls',
+      linesOf(controls).map((control) => `- ${control}`),
+    ),
     section('To do', sorted.todos.map(line)),
     section('Discoveries', bullets([...found.discoveries, ...found.facts])),
     section('Notes', sorted.notes.map(line)),

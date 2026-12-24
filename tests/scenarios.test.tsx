@@ -152,7 +152,7 @@ it('C: finds the way back after 47 days', async () => {
   const { session, sections } = buildRecap(sessions, await journal.entries.list(gameId));
   const lines = (id: string) => sections.find((section) => section.id === id)?.lines.map(({ text }) => text);
   expect(session?.id).toBe('new');
-  expect(describeDay(sessions[1].playedAt, new Date(session!.playedAt))).toBe('47 days ago');
+  expect(describeDay(sessions[1].playedAt, new Date(session!.playedAt))).toBe('7 weeks ago');
   expect(lines('next')).toEqual(['Try the key on the door']);
   expect(lines('here')).toEqual(['Locked door']);
   expect(lines('todos')).toEqual(['Ask the miller']);

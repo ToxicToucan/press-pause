@@ -186,7 +186,7 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
               accessibilityRole={box ? 'text' : 'header'}
               tone={tone}
               numberOfLines={1}
-              style={[styles.title, patch, box && styles.boxTitle]}>
+              style={[styles.title, patch, box && styles.boxTitle, Boolean(note) && styles.first]}>
               {label}
             </AppText>
             {note && showsNote ? (
@@ -276,6 +276,8 @@ const makeStyles = (theme: Theme) => {
     boxBar: { minHeight: 34 },
     boxTitle: { marginRight: 'auto' },
     title: { flexShrink: 1 },
+    // The name matters more than the date beside it.
+    first: { flexShrink: 0, maxWidth: '75%' },
     mainTitle: { paddingHorizontal: titleBar === 'solid' ? 0 : space.sm, backgroundColor: mainFill },
     body: { padding: 12, gap: 10 },
   });
