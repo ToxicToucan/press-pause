@@ -15,22 +15,21 @@ import {
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
+import { badgeOverhang } from './timer-badge';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   /** `outline` is for a main action beside another one that is filled in. */
   kind?: 'primary' | 'outline' | 'quiet';
-  /** Small words under the label. */
-  detail?: string;
   /** For a few buttons side by side. */
   small?: boolean;
-  /** As high as a button with `detail`, to sit beside one. */
-  tall?: boolean;
   /** Drawn before the label, in the same color. */
   icon?: (color: string) => ReactNode;
+  /** Sits over the top left corner and moves with the button. */
+  badge?: ReactNode;
 };
 
-export function Button({ label, kind = 'primary', detail, small, tall, icon, disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, icon, badge, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -46,21 +45,18 @@ export function Button({ label, kind = 'primary', detail, small, tall, icon, dis
         styles.button,
         styles[kind],
         small && styles.small,
-        (tall || detail) && styles.tall,
         disabled && styles.dimmed,
         pressed && styles.pressed,
       ]}>
       {icon?.(colors[tone])}
-      <View style={styles.words}>
-        <AppText variant="control" tone={tone} style={[styles.label, small && styles.smallLabel]}>
-          {label}
-        </AppText>
-        {detail && (
-          <AppText variant="small" tone={tone} style={styles.label}>
-            {detail}
-          </AppText>
-        )}
-      </View>
+      <AppText variant="control" tone={tone} style={[styles.label, small && styles.smallLabel]}>
+        {label}
+      </AppText>
+      {badge && (
+        <View pointerEvents="none" style={styles.badge}>
+          {badge}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -90,9 +86,8 @@ const makeStyles = (theme: Theme) =>
       ...(theme.bevel && edges(theme, 'sunken', theme.colors.line)),
       ...keyDown(theme, keyDepth),
     },
-    tall: { minHeight: 62 },
+    badge: { position: 'absolute', top: -badgeOverhang, left: -badgeOverhang },
     small: { paddingHorizontal: space.sm },
     smallLabel: { fontSize: 15 },
-    words: { flexShrink: 1 },
-    label: { textAlign: 'center', fontVariant: ['tabular-nums'] },
+    label: { textAlign: 'center', flexShrink: 1, fontVariant: ['tabular-nums'] },
   });

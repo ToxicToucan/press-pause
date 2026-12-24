@@ -187,6 +187,10 @@ const selectGames = `
         UNION ALL
         SELECT max(coalesce(ended_at, started_at)) FROM plays
         WHERE plays.game_id = games.id AND deleted_at IS NULL AND ${notInDeletedRun('plays')}
+        UNION ALL
+        -- With the timer turned off, a session has no other time.
+        SELECT max(started_at) FROM sittings
+        WHERE sittings.game_id = games.id AND ${notInDeletedRun('sittings')}
       )
     ) AS last_played_at
   FROM games

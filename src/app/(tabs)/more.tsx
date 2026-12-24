@@ -13,6 +13,7 @@ import { Row } from '@/components/row';
 import { NewSample } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
+import { openTime } from '@/components/timer';
 import { useStartTour } from '@/components/tour';
 import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
@@ -26,6 +27,7 @@ import {
   useGames,
   useJournal,
   useOutside,
+  useTimed,
   usePhotoRoom,
   useSampleGame,
   useSavedTheme,
@@ -58,6 +60,7 @@ export default function MoreScreen() {
   const easy = useEasyText();
   const buzz = useBuzz();
   const outside = useOutside();
+  const timed = useTimed();
   const sample = useSampleGame();
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -122,16 +125,36 @@ export default function MoreScreen() {
         </View>
       </Panel>
 
+      <Panel label="Sessions">
+        <SwitchRow
+          label="Time my sessions"
+          hint={
+            timed === false
+              ? 'Let’s play! and I’m done work without a clock. The time you already have stays.'
+              : 'Let’s play! starts a clock, and I’m done stops it.'
+          }
+          on={timed}
+          onChange={(on) =>
+            void attempt(async () => {
+              const forgotten = await journal.playTime.setTimed(on);
+              if (forgotten) openTime(forgotten.gameId);
+            })
+          }
+        />
+      </Panel>
+
       {glance && (
         <Panel label="Outside the app">
           <View>
-            <SwitchRow
-              label="Session timer in the Island"
-              hint="It shows on the Lock Screen too."
-              on={outside?.island}
-              onChange={(on) => turn('islandTimer', on)}
-            />
-            {outside?.island && (
+            {timed && (
+              <SwitchRow
+                label="Session timer in the Island"
+                hint="It shows on the Lock Screen too."
+                on={outside?.island}
+                onChange={(on) => turn('islandTimer', on)}
+              />
+            )}
+            {timed && outside?.island && (
               <SwitchRow
                 label="Game's name on the Lock Screen"
                 hint="Its picture shows too. Anyone who picks up your phone can see them."

@@ -692,13 +692,13 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         await followSteps(sql, row?.parent_id ?? null);
       }),
 
-    /** Pinned and still open, from every game that isn't archived. Newest first. */
+    /** Pinned and still open, from every game that isn't archived. The newest is first, and a tap on + moves none. */
     listPinned: (): Promise<Entry[]> =>
       db.read(async (sql) => {
         const rows = await sql.all<EntryRow>(
           `${selectEntries} AND entries.pinned = 1 AND entries.done_at IS NULL AND NOT EXISTS (
              SELECT 1 FROM library_entries WHERE game_id = entries.game_id AND archived_at IS NOT NULL
-           ) ORDER BY entries.updated_at DESC, entries.id`,
+           ) ORDER BY entries.created_at DESC, entries.id`,
         );
         const entries: Entry[] = [];
         for (const gameId of new Set(rows.map((row) => row.game_id))) {

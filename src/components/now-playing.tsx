@@ -19,6 +19,7 @@ import { Panel } from './panel';
 import { buttonRow, SessionButtons } from './session-button';
 import { openRecap } from './session-list';
 import { useShowsSession } from './shown-session';
+import { useSessionClock } from './timer';
 import { useUndo } from './undo';
 
 /** Where a game was left, in a line or two. */
@@ -39,6 +40,8 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
   const { where, next, isEmpty } = useLeftOff(game.id);
   const { id, title } = game;
   useShowsSession(id);
+  const time = useSessionClock(id);
+  const total = time?.hasTime ? `${time.total} played` : undefined;
 
   const show = (picked: string) => {
     setIsSwitching(false);
@@ -48,7 +51,7 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
     save().catch(() => offer("That didn't save", save, 'Try again'));
   };
   return (
-    <Panel main label="Now playing">
+    <Panel main label="Now playing" note={total}>
       <View style={[styles.game, largeText && styles.stacked]}>
         <Pressable
           accessibilityRole="button"
@@ -67,6 +70,8 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
               {title}
             </AppText>
           </Pressable>
+          {/* The title bar has no room for it then. */}
+          {largeText && total && <AppText variant="small">{total}</AppText>}
           {!isEmpty && (
             <Pressable
               accessibilityRole="button"
@@ -84,7 +89,7 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
           )}
         </View>
       </View>
-      <View style={buttonRow}>
+      <View style={[buttonRow, styles.session]}>
         <SessionButtons small game={game} />
       </View>
       <View style={[styles.actions, largeText && styles.wrap]}>
@@ -154,6 +159,8 @@ const styles = StyleSheet.create({
   cover: { width: 66 },
   words: { flex: 1, gap: 2 },
   leftOff: { minHeight: 44 },
+  // Keeps the badge on the timer clear of the cover.
+  session: { marginTop: 6 },
   actions: { flexDirection: 'row', gap: space.sm },
   wrap: { flexWrap: 'wrap' },
   action: { flexGrow: 1 },

@@ -19,7 +19,7 @@ export const tourWords: Record<TourStep, string> = {
   people: 'Characters keeps who you meet. The board shows how they’re connected, even if it’s only a theory.',
   places: 'Places keeps where things are. A map can be any picture, with pins for what you found.',
   play: 'Let’s play! shows where you left off, then starts the clock. Try it, or skip this part.',
-  pause: 'The clock is on. Press Pause when you take a break, and it keeps your time.',
+  pause: 'The clock is on. Tap it when you take a break, and it keeps your time.',
   done: 'I’m done ends it for today. It asks if you want to write anything. No notes is a fine answer.',
   hold: 'Hold the top of a box and they all wobble. Drag them around, hide some, then tap Done. Try it on the outlined one.',
   end: 'That’s it. Use as much or as little as you like. You can delete this made-up game now, or keep it to try things on.',

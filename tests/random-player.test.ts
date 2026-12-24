@@ -1,0 +1,634 @@
+import { blankAchievement } from '@/domain/achievement';
+import { blankConnection } from '@/domain/connection';
+import { blankEntry, type EntryKind } from '@/domain/entry';
+import { ValidationError } from '@/domain/errors';
+import { hideableParts, type HideableKind } from '@/domain/hidden';
+import { blankPerson } from '@/domain/person';
+import { wholeGame } from '@/domain/photo';
+import { readWorkbook } from '@/domain/xlsx';
+import { readGlance } from '@/state/glance';
+import { openJournal, type Journal } from '@/storage/journal';
+import { obsidianExport } from '@/storage/obsidian';
+import { createSpreadsheet } from '@/storage/spreadsheet';
+
+import { digest, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+
+/** The same numbers every time for the same seed. */
+function dice(seed: number) {
+  let state = seed;
+  const roll = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(roll() * list.length)];
+  return {
+    roll,
+    pick,
+    maybe: <T>(value: T): T | null => (roll() < 0.4 ? value : null),
+    some: <T>(list: readonly T[]) => list.filter(() => roll() < 0.3).slice(0, 3),
+    any: <T>(list: readonly T[]): T | undefined => (list.length ? pick(list) : undefined),
+  };
+}
+
+const picture = { data: 'AAAA', width: 4, height: 3 };
+
+/**
+ * Uses the journal the way a player could, in no sensible order. Every word it writes is one of a
+ * kind, so a hidden one that shows up anywhere else is a leak.
+ */
+class Player {
+  private words = 0;
+  /** What was written in each part of each record. */
+  readonly written = new Map<string, string[]>();
+  /** Only what the last message offers, as in the app. */
+  private undo: (() => Promise<unknown>) | null = null;
+  readonly done: string[] = [];
+
+  constructor(
+    readonly journal: Journal,
+    private readonly dice_: ReturnType<typeof dice>,
+    private readonly wait: () => void,
+  ) {}
+
+  private word = () => `word${++this.words}x`;
+  private wrote(kind: HideableKind, id: string, parts: Record<string, (string | null | undefined)[]>) {
+    for (const [part, texts] of Object.entries(parts)) {
+      const key = `${kind}/${id}/${part}`;
+      const found = texts.flatMap((text) => text?.match(/word\d+x/g) ?? []);
+      this.written.set(key, [...(this.written.get(key) ?? []), ...found]);
+    }
+  }
+
+  private async game() {
+    const games = await this.journal.games.list();
+    return this.dice_.any(games) ?? this.journal.games.add({ title: 'A game' });
+  }
+
+  private entryDetails = async (gameId: string, kind: EntryKind) => {
+    const { journal, word } = this;
+    const { maybe, some, any, pick, roll } = this.dice_;
+    const [entries, people, places, tabs] = await Promise.all([
+      journal.entries.list(gameId),
+      journal.people.list(gameId),
+      journal.places.list(gameId),
+      journal.ownTabs.list(gameId),
+    ]);
+    const finds = entries.filter((entry) => entry.kind === 'discovery');
+    const picked = maybe(any(places));
+    return {
+      ...blankEntry,
+      text: word(),
+      details: maybe(word()),
+      place: picked ? null : maybe(pick(['Castle', 'Castle > Hall', 'Hall', 'castle > cellar'])),
+      placeId: picked?.id ?? null,
+      otherPlaceIds: some(places).map(({ id }) => id),
+      personIds: some(people).map(({ id }) => id),
+      discoveryIds: kind === 'note' ? [] : some(finds).map(({ id }) => id),
+      discoveryType:
+        kind === 'discovery' ? maybe(pick(['puzzle', 'keyItem', 'code', 'symbol'] as const)) : null,
+      tabId: maybe(any(tabs))?.id ?? null,
+      pinned: roll() < 0.3,
+      needsReturn: kind === 'discovery' && roll() < 0.3,
+      stage: kind === 'discovery' ? maybe(pick(['investigating', 'missing', 'ready'] as const)) : null,
+      needs: kind === 'discovery' ? maybe(word()) : null,
+      clues: kind === 'discovery' && roll() < 0.4 ? [{ kind: 'theory' as const, text: word() }] : [],
+      solution: kind === 'discovery' ? maybe(word()) : null,
+      counter:
+        kind === 'todo' && roll() < 0.4
+          ? {
+              count: Math.floor(roll() * 5),
+              target: maybe(6),
+              step: 1,
+              unit: maybe(word()),
+              autoFinish: roll() < 0.5,
+            }
+          : blankEntry.counter,
+      reminders: [],
+      steps:
+        kind === 'todo' && roll() < 0.3
+          ? [1, 2].map(() => ({ id: null, text: word(), optional: roll() < 0.3 }))
+          : [],
+    };
+  };
+
+  private wroteEntry(id: string, input: Awaited<ReturnType<Player['entryDetails']>>) {
+    this.wrote('entry', id, {
+      text: [input.text],
+      details: [input.details],
+      needs: [input.needs],
+      clues: input.clues.map(({ text }) => text),
+      solution: [input.solution],
+      steps: input.steps.map(({ text }) => text),
+      target: [input.counter.unit],
+    });
+  }
+
+  private removable = async (gameId: string) => {
+    const { journal } = this;
+    const kinds = {
+      entries: journal.entries,
+      people: journal.people,
+      places: journal.places,
+      links: journal.links,
+      photos: journal.photos,
+      maps: journal.maps,
+      connections: journal.connections,
+      achievements: journal.achievements,
+      reviews: journal.reviews,
+      ownTabs: journal.ownTabs,
+      sessions: journal.sessions,
+    };
+    const name = this.dice_.pick(Object.keys(kinds) as (keyof typeof kinds)[]);
+    const from = kinds[name] as {
+      list: (gameId: string) => Promise<{ id: string }[]>;
+      remove: (id: string) => Promise<unknown>;
+      restore: (id: string) => Promise<unknown>;
+    };
+    const found = this.dice_.any(await from.list(gameId));
+    return found && { name, from, id: found.id };
+  };
+
+  private readonly acts: Record<string, () => Promise<unknown>> = {
+    addGame: async () => {
+      if ((await this.journal.games.list()).length < 4) await this.journal.games.add({ title: this.word() });
+    },
+    addEntry: async () => {
+      const { id: gameId } = await this.game();
+      const kind = this.dice_.pick(['note', 'todo', 'discovery'] as const);
+      const input = await this.entryDetails(gameId, kind);
+      const { id } = await this.journal.entries.add({ ...input, gameId, kind });
+      this.wroteEntry(id, input);
+    },
+    editEntry: async () => {
+      const { id: gameId } = await this.game();
+      const entry = this.dice_.any(await this.journal.entries.list(gameId));
+      if (!entry || entry.hidden.length > 0 || entry.parentId) return;
+      const input = await this.entryDetails(gameId, entry.kind);
+      input.discoveryIds = input.discoveryIds.filter((id) => id !== entry.id);
+      input.steps = [
+        ...entry.steps
+          .filter(() => this.dice_.roll() < 0.7)
+          .map(({ id, text, optional }) => ({ id, text, optional })),
+        ...input.steps,
+      ] as typeof input.steps;
+      await this.journal.entries.edit(entry.id, input);
+      this.wroteEntry(entry.id, input);
+    },
+    tick: async () => {
+      const { id: gameId } = await this.game();
+      const entry = this.dice_.any(await this.journal.entries.list(gameId));
+      if (!entry || entry.kind === 'note') return;
+      if (entry.counter.count !== null && this.dice_.roll() < 0.5) {
+        const { before } = await this.journal.entries.addToCount(entry.id, 1);
+        this.undo = () => this.journal.entries.putBack(entry.id, before);
+      } else await this.journal.entries.setDone(entry.id, !entry.doneAt);
+    },
+    addPerson: async () => {
+      const { maybe, some, any, roll, pick } = this.dice_;
+      const { id: gameId } = await this.game();
+      const people = await this.journal.people.list(gameId);
+      const input = {
+        ...blankPerson,
+        kind: roll() < 0.3 ? ('group' as const) : ('person' as const),
+        name: this.word(),
+        aliases: roll() < 0.3 ? [this.word()] : [],
+        description: maybe(this.word()),
+        status: maybe(this.word()),
+        affiliation: maybe(this.word()),
+        firstMet: maybe(this.word()),
+        notes: maybe(this.word()),
+        place: maybe(pick(['Castle', 'Hall'])),
+        groupIds: some(people.filter(({ kind }) => kind === 'group')).map(({ id }) => id),
+      };
+      const old = any(people);
+      const isNew = !old || old.hidden.length > 0 || roll() < 0.7;
+      if (!isNew) {
+        input.kind = old.kind as typeof input.kind;
+        input.groupIds = input.groupIds.filter((id) => id !== old.id);
+      }
+      const id = isNew
+        ? await this.journal.people.add(gameId, input)
+        : (await this.journal.people.edit(gameId, old.id, input), old.id);
+      this.wrote('person', id, {
+        name: [input.name, ...input.aliases],
+        description: [input.description],
+        status: [input.status],
+        affiliation: [input.affiliation],
+        met: [input.firstMet],
+        notes: [input.notes],
+      });
+    },
+    addPlace: async () => {
+      const { maybe, any, roll } = this.dice_;
+      const { id: gameId } = await this.game();
+      const places = await this.journal.places.list(gameId);
+      const input = {
+        name: this.word(),
+        parentId: maybe(any(places))?.id ?? null,
+        notes: maybe(this.word()),
+      };
+      const old = any(places);
+      const isNew = !old || old.hidden.length > 0 || roll() < 0.6;
+      const id = isNew
+        ? await this.journal.places.add(gameId, input)
+        : (await this.journal.places.edit(gameId, old.id, input), old.id);
+      this.wrote('place', id, { name: [input.name], notes: [input.notes] });
+    },
+    addTab: async () => {
+      const { id: gameId } = await this.game();
+      await this.journal.ownTabs.save(gameId, null, { name: this.word(), emoji: '🗝' });
+    },
+    file: async () => {
+      const { id: gameId } = await this.game();
+      const entry = this.dice_.any(await this.journal.entries.list(gameId));
+      const tab = this.dice_.any(await this.journal.ownTabs.list(gameId));
+      if (!entry || entry.parentId) return;
+      const { kind, discoveryType, tabId } = entry;
+      await this.journal.entries.file(entry.id, { kind, discoveryType, tabId: tab?.id ?? null });
+      this.undo = () => this.journal.entries.file(entry.id, { kind, discoveryType, tabId });
+    },
+    addAbout: async () => {
+      const { maybe, any, pick } = this.dice_;
+      const { id: gameId } = await this.game();
+      const about = pick(['game', 'person', 'place', 'entry'] as const);
+      const lists = { person: this.journal.people, place: this.journal.places, entry: this.journal.entries };
+      const target = about === 'game' ? null : any<{ id: string }>(await lists[about].list(gameId));
+      const owner = target && about !== 'game' ? { ...wholeGame, [`${about}Id`]: target.id } : wholeGame;
+      if (this.dice_.roll() < 0.5) {
+        const id = await this.journal.photos.add(gameId, owner, picture);
+        const words = this.word();
+        await this.journal.photos.describe(id, words);
+        this.wrote('photo', id, { description: [words] });
+      } else {
+        const link = {
+          kind: pick(['wiki', 'guide', 'video'] as const),
+          url: `https://example.com/${this.word()}`,
+          label: maybe(this.word()),
+          language: null,
+          start: null,
+        };
+        const id = await this.journal.links.add(gameId, link, owner, this.dice_.roll() < 0.3);
+        this.wrote('link', id, { url: [link.url], label: [link.label] });
+      }
+    },
+    addMap: async () => {
+      const { id: gameId } = await this.game();
+      const name = this.word();
+      const id = await this.journal.maps.add(gameId, name, picture);
+      this.wrote('map', id, { name: [name] });
+    },
+    addPin: async () => {
+      const { id: gameId } = await this.game();
+      const map = this.dice_.any(await this.journal.maps.list(gameId));
+      const kind = this.dice_.pick(['place', 'entry', 'person'] as const);
+      const lists = { person: this.journal.people, place: this.journal.places, entry: this.journal.entries };
+      const target = this.dice_.any<{ id: string }>(await lists[kind].list(gameId));
+      if (!map || !target) return;
+      const pin = await this.journal.maps.addPin(map.id, { x: 0.3, y: 0.4 }, { kind, id: target.id });
+      this.undo = () => this.journal.maps.removePin(pin);
+    },
+    connect: async () => {
+      const { maybe, any, some } = this.dice_;
+      const { id: gameId } = await this.game();
+      const people = await this.journal.people.list(gameId);
+      const [from, to] = [any(people), any(people)];
+      if (!from || !to || from === to) return;
+      const input = {
+        ...blankConnection,
+        fromId: from.id,
+        toId: to.id,
+        label: maybe(this.word()),
+        notes: maybe(this.word()),
+        entryIds: some(await this.journal.entries.list(gameId)).map(({ id }) => id),
+      };
+      const { id } = await this.journal.connections.add(gameId, input);
+      this.wrote('connection', id, { label: [input.label], notes: [input.notes] });
+    },
+    achieve: async () => {
+      const { maybe, any } = this.dice_;
+      const { id: gameId } = await this.game();
+      const input = {
+        ...blankAchievement,
+        title: this.word(),
+        notes: maybe(this.word()),
+        earnedOn: maybe('2026-01-02'),
+        entryId:
+          maybe(any((await this.journal.entries.list(gameId)).filter(({ kind }) => kind === 'todo')))?.id ??
+          null,
+      };
+      const id = await this.journal.achievements.add(gameId, input);
+      this.wrote('achievement', id, { title: [input.title], notes: [input.notes] });
+    },
+    think: async () => {
+      const { id: gameId } = await this.game();
+      await this.journal.reviews.add(gameId, { kind: 'first', text: this.word(), day: '2026-01-02' });
+    },
+    inbox: async () => {
+      const thought = this.dice_.any(await this.journal.inbox.list());
+      if (!thought || this.dice_.roll() < 0.5) {
+        await this.journal.inbox.add(this.word());
+        return;
+      }
+      const { id: gameId } = await this.game();
+      const entry = await this.journal.inbox.move(thought.id, gameId, {
+        kind: 'note',
+        discoveryType: null,
+        tabId: null,
+      });
+      this.undo = () => this.journal.inbox.undoMove(thought.id, entry);
+    },
+    play: async () => {
+      const { id: gameId } = await this.game();
+      const { playTime, sessions } = this.journal;
+      const act = this.dice_.pick(['start', 'start', 'pause', 'end', 'stop', 'time', 'timer'] as const);
+      if (act === 'start') {
+        const picked = this.dice_.some(
+          (await this.journal.entries.list(gameId)).filter(
+            ({ kind, parentId }) => kind === 'todo' && !parentId,
+          ),
+        );
+        const added = this.dice_.roll() < 0.3 ? [this.word()] : [];
+        const result = await playTime.start(gameId, { picked: picked.map(({ id }) => id), added });
+        if (!result.started) await playTime.setSitting(result.forgotten.gameId, 30);
+        const texts = (await this.journal.entries.list(gameId)).filter(({ text }) => added.includes(text));
+        for (const { id, text } of texts) this.wrote('entry', id, { text: [text] });
+      } else if (act === 'pause') await playTime.pause(gameId);
+      else if (act === 'end') await playTime.end(gameId);
+      else if (act === 'time') await playTime.setTotal(gameId, 90);
+      else if (act === 'timer') await playTime.setTimed(this.dice_.roll() < 0.6);
+      else {
+        const { maybe } = this.dice_;
+        const id = sessions.newId();
+        const words = {
+          place: maybe(this.word()),
+          doing: maybe(this.word()),
+          nextStep: this.word(),
+          accomplished: maybe(this.word()),
+          notes: maybe(this.word()),
+        };
+        await sessions.add({
+          ...words,
+          id,
+          gameId,
+          playedAt: '2026-01-02T12:00:00.000Z',
+          minutes: await playTime.sittingMinutes(gameId),
+          ends: this.dice_.roll() < 0.7,
+        });
+        this.wrote(
+          'session',
+          id,
+          Object.fromEntries(Object.entries(words).map(([part, text]) => [part, [text]])),
+        );
+      }
+    },
+    run: async () => {
+      const { playthroughs } = this.journal;
+      const { id: gameId } = await this.game();
+      const runs = await playthroughs.list(gameId);
+      const act = this.dice_.pick(['start', 'switch', 'switch', 'remove'] as const);
+      if (act === 'start') {
+        const { id, before } = await playthroughs.start(gameId, {
+          kind: 'replay',
+          name: null,
+          keepLinks: this.dice_.roll() < 0.5,
+        });
+        // The links it copied say the same as the ones they came from.
+        this.undo = () => playthroughs.remove(id, before);
+        return;
+      }
+      const other = this.dice_.any(runs.filter(({ isCurrent }) => !isCurrent));
+      if (!other) return;
+      if (act === 'switch') {
+        await playthroughs.switchTo(other.id);
+        // Its message is long gone by the time the player has opened another playthrough.
+        this.undo = null;
+      } else {
+        await playthroughs.remove(other.id);
+        this.undo = () => playthroughs.restore(other.id, false);
+      }
+    },
+    status: async () => {
+      const { id } = await this.game();
+      const { roll, pick, maybe } = this.dice_;
+      await this.journal.games.setStatus(id, {
+        playState: pick(['playing', 'onHold', 'beaten', 'dropped', 'notStarted'] as const),
+        stars: maybe(4),
+        archived: roll() < 0.1,
+        favorite: roll() < 0.5,
+      });
+      await this.journal.games.setQueued(id, roll() < 0.5);
+    },
+    collect: async () => {
+      const { id } = await this.game();
+      const { collections } = this.journal;
+      const old = this.dice_.any(await collections.list());
+      if (!old || this.dice_.roll() < 0.3) await collections.save(null, { name: this.word(), gameIds: [id] });
+      else if (this.dice_.roll() < 0.3) {
+        await collections.remove(old.id);
+        this.undo = () => collections.restore(old.id);
+      } else await collections.toggle(old.id, id, !old.gameIds.includes(id));
+    },
+    hide: async () => {
+      const { id: gameId } = await this.game();
+      const { journal } = this;
+      const kind = this.dice_.pick(Object.keys(hideableParts) as HideableKind[]);
+      const lists = {
+        entry: journal.entries,
+        person: journal.people,
+        place: journal.places,
+        session: journal.sessions,
+        photo: journal.photos,
+        map: journal.maps,
+        connection: journal.connections,
+        achievement: journal.achievements,
+        link: journal.links,
+      };
+      const found = this.dice_.any<{ id: string; hidden: string[] }>(await lists[kind].list(gameId));
+      if (!found) return;
+      if (found.hidden.length > 0) {
+        await journal.hidden.setShown(kind, found.id, true);
+        return;
+      }
+      const parts = Object.keys(hideableParts[kind]).filter(() => this.dice_.roll() < 0.5);
+      await journal.hidden.set(gameId, kind, found.id, { parts, label: this.dice_.maybe('Something') });
+    },
+    /** Deleting and undoing at once has to leave everything as it was. */
+    removeAndUndo: async () => {
+      const { id: gameId } = await this.game();
+      const found = await this.removable(gameId);
+      if (!found) return;
+      const before = await see(this.journal);
+      await found.from.remove(found.id);
+      await found.from.restore(found.id);
+      expect({ [found.name]: await see(this.journal) }).toEqual({ [found.name]: before });
+    },
+    remove: async () => {
+      const { id: gameId } = await this.game();
+      const found = await this.removable(gameId);
+      if (!found) return;
+      await found.from.remove(found.id);
+      this.undo = () => found.from.restore(found.id);
+    },
+    removeGame: async () => {
+      const { id } = await this.game();
+      if (this.dice_.roll() < 0.6) return;
+      await this.journal.games.remove(id);
+      this.undo = () => this.journal.games.restore(id);
+    },
+    undoLater: async () => {
+      await this.undo?.();
+      this.undo = null;
+    },
+    trash: async () => {
+      const item = this.dice_.any(await this.journal.trash.list());
+      if (!item) return;
+      if (this.dice_.roll() < 0.5) await this.journal.trash.restore(item.kind, item.id);
+      else {
+        await this.journal.trash.erase(item.kind, item.id);
+        this.undo = null;
+      }
+    },
+  };
+
+  async step() {
+    const name = this.dice_.pick(Object.keys(this.acts));
+    this.done.push(name);
+    this.wait();
+    try {
+      await this.acts[name]();
+    } catch (error) {
+      // The app shows these to the player.
+      if (error instanceof ValidationError) return;
+      throw error;
+    }
+  }
+}
+
+/** Without what a delete and an undo are allowed to change, which is when it was. */
+const withoutTimes = (value: unknown) =>
+  JSON.parse(
+    JSON.stringify(value, (key, inner) => (key === 'updatedAt' || key === 'at' ? undefined : inner)),
+  ) as unknown;
+
+const kindsOfList = {
+  entry: 'entries',
+  person: 'people',
+  place: 'places',
+  session: 'sessions',
+  photo: 'photos',
+  map: 'maps',
+  connection: 'connections',
+  achievement: 'achievements',
+  link: 'links',
+} as const;
+
+/** Everything the pages can show. */
+async function see(journal: Journal) {
+  const games = await journal.games.list();
+  const pages = [];
+  for (const { id } of games) {
+    const page: Record<string, unknown> = {};
+    for (const name of [...Object.values(kindsOfList), 'reviews', 'ownTabs', 'playthroughs'] as const) {
+      page[name] = await journal[name].list(id);
+    }
+    pages.push({
+      ...page,
+      board: await journal.connections.board(id),
+      time: await journal.playTime.find(id),
+    });
+  }
+  return withoutTimes({
+    games,
+    pages,
+    pinned: await journal.entries.listPinned(),
+    inbox: await journal.inbox.list(),
+    collections: await journal.collections.list(),
+    found: await journal.search.records(),
+  });
+}
+
+/** What leaves the app. */
+async function send(journal: Journal) {
+  return {
+    obsidian: await obsidianExport(journal, 'Press Pause'),
+    excel: readWorkbook(await createSpreadsheet(journal)),
+    widget: await readGlance(journal),
+    trash: await journal.trash.list(),
+  };
+}
+
+const seeds = process.env.SEEDS ? Number(process.env.SEEDS) : 4;
+const first = Number(process.env.FIRST_SEED ?? 1);
+
+it.each(Array.from({ length: seeds }, (_, index) => first + index))(
+  'stays whole and keeps its secrets whatever the player does, seed %i',
+  async (seed) => {
+    let time = Date.UTC(2026, 0, 1, 12);
+    let count = 0;
+    const tools = { now: () => new Date(time), newId: () => `id-${++count}`, digest };
+    const { roll, ...rest } = dice(seed);
+    const driver = openNodeDriver(path());
+    const journal = await openJournal(driver, tools);
+    const player = new Player(journal, { roll, ...rest }, () => {
+      time += Math.floor(roll() * (roll() < 0.05 ? 10 * 3_600_000 : 600_000)) + 1;
+    });
+    try {
+      for (let round = 0; round < 8; round++) {
+        for (let step = 0; step < 40; step++) await player.step();
+        expect(await driver.all('PRAGMA foreign_key_check', [])).toEqual([]);
+
+        const seen = await see(journal);
+        const everything = JSON.stringify([seen, await send(journal)]);
+        for (const { id: gameId } of await journal.games.list()) {
+          for (const [kind, list] of Object.entries(kindsOfList)) {
+            for (const { id, hidden } of (await journal[list].list(gameId)) as {
+              id: string;
+              hidden: string[];
+            }[]) {
+              const itself = (await journal.hidden.find(kind as HideableKind, id))?.parts;
+              for (const part of hidden) {
+                // One hidden step says so on its checklist, and the other steps still show.
+                if (!itself?.includes(part)) continue;
+                for (const secret of player.written.get(`${kind}/${id}/${part}`) ?? []) {
+                  const at = everything.indexOf(secret);
+                  if (at >= 0) {
+                    throw new Error(
+                      `${kind} ${id} leaks its ${part}: ${everything.slice(at - 300, at + 60)}`,
+                    );
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        const backup = await journal.backup.create();
+        const other = await openJournal(openNodeDriver(`${path()}-${round}`), tools);
+        await other.backup.restore(backup);
+        expect(await see(other)).toEqual(seen);
+        await other.close();
+      }
+    } catch (error) {
+      console.log(
+        `seed ${seed}, ${
+          error instanceof Error
+            ? error.stack
+                ?.split('\n')
+                .filter((l) => l.includes('src/') || l.includes('tests/'))
+                .slice(0, 6)
+                .join('\n')
+            : ''
+        } last steps: ${player.done.slice(-12).join(', ')}`,
+      );
+      throw error;
+    } finally {
+      await journal.close();
+    }
+  },
+  60_000,
+);

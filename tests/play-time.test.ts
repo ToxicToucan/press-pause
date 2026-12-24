@@ -333,3 +333,50 @@ it('shows a square cover whole, unless the player filled the frame', () => {
   expect(photoIdOf(fit)).toBe('p');
   expect(cropOf(fit)).toEqual(middle);
 });
+
+it('opens and ends a session without a clock when the timer is off, and keeps the time there is', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  const { id: other } = await t.journal.games.add({ title: 'Tidewatch' });
+  await t.journal.playTime.start(id);
+  t.wait(30);
+  // Turning it off stops the clock and leaves the session open.
+  expect(await t.journal.playTime.setTimed(false)).toBeNull();
+  t.wait(30);
+  expect(await t.journal.playTime.running()).toBeNull();
+  expect(await t.read(id)).toEqual([30, 30]);
+  expect(await t.journal.playTime.openGames()).toEqual([id]);
+  await t.journal.playTime.end(id);
+
+  t.wait(5);
+  const goals = { picked: [], added: ['Find the pier'] };
+  expect(await t.journal.playTime.start(other, goals)).toEqual({ started: true, paused: null });
+  t.wait(45);
+  expect(await t.journal.playTime.running()).toBeNull();
+  expect(await t.read(other)).toEqual([0, 0]);
+  expect((await t.journal.playTime.find(other)).sitting?.goalIds).toHaveLength(1);
+  const games = await t.journal.games.list();
+  const started = games.find((game) => game.id === other)!;
+  expect(started.playState).toBe('playing');
+  expect(started.lastPlayedAt).not.toBeNull();
+  expect(nowPlaying(games, undefined, await t.journal.playTime.openGames())[0].id).toBe(other);
+  expect(await t.journal.playTime.sittingMinutes(other)).toBeNull();
+
+  // On again in the middle of one, it counts from there.
+  await t.journal.playTime.setTimed(true);
+  await t.journal.playTime.start(other);
+  t.wait(10);
+  expect(await t.read(other)).toEqual([10, 10]);
+  await t.journal.close();
+});
+
+it('asks about a timer left on for hours before it can be turned off', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  await t.journal.playTime.start(id);
+  t.wait(9 * 60);
+  expect(await t.journal.playTime.setTimed(false)).toEqual({ gameId: id, title: 'Lantern Hollow' });
+  expect(await t.journal.settings.get('timer')).toBeNull();
+  expect(await t.journal.playTime.running()).not.toBeNull();
+  await t.journal.close();
+});

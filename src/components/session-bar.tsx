@@ -29,7 +29,7 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
   const offer = useUndo();
   const session = useSessionClock(gameId);
   const { pause, resume } = usePauseSession();
-  if (!session || session.state === 'none') return null;
+  if (!session || session.state === 'none' || session.state === 'untimed') return null;
 
   const { state, clock } = session;
   const forgotten = state === 'forgotten';

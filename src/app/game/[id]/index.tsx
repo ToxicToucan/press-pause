@@ -23,7 +23,6 @@ import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
 import { Menu } from '@/components/menu';
-import { MemoButton } from '@/components/memo-button';
 import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { InPageColors } from '@/components/page-colors';
@@ -40,7 +39,7 @@ import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
-import { TotalTime, useSessionClock } from '@/components/timer';
+import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { useUndo } from '@/components/undo';
 import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
@@ -387,6 +386,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             {details.map(([label, value]) => (
               <Fact key={label} label={label} value={value} />
             ))}
+            <AddTime gameId={id} />
           </View>
         </View>
         {copies && copies.length > 1 && (
@@ -528,6 +528,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             <View style={styles.top}>
               <View style={styles.title}>
                 <AppText variant="screenTitle">{game.title}</AppText>
+                <TotalTime gameId={id} tone={hasBanner ? undefined : 'onBackground'} />
                 {game.archivedAt && (
                   // Muted text would be hard to read on the backdrop.
                   <AppText variant="small" tone="onBackground">
@@ -566,18 +567,12 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             first={
               <>
                 <View style={buttonRow}>
-                  <SessionButtons small game={game} />
+                  <SessionButtons small memo game={game} />
                 </View>
                 {hidden.includes('stops') && (
                   // Hiding the box leaves a way to what it held.
                   <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
                 )}
-                <View style={styles.time}>
-                  <View style={styles.timer}>
-                    <TotalTime gameId={id} />
-                  </View>
-                  <MemoButton game={id} title={title} />
-                </View>
                 <SampleRow gameId={id} />
                 <RunRow gameId={id} />
                 {left.map(section)}
@@ -640,8 +635,6 @@ const styles = StyleSheet.create({
   },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
   action: { flexGrow: 1 },
-  time: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  timer: { flex: 1 },
   pair: { flexGrow: 1, flexBasis: '40%' },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },

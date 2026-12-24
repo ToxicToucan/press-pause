@@ -134,6 +134,9 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
     );
   };
 
+  const isTimed = async (sql: Sql) =>
+    (await sql.first<{ value: string }>("SELECT value FROM settings WHERE key = 'timer'"))?.value !== 'off';
+
   /** Opens a session unless one is open, and adds goals to it. Returns its id. */
   const open = async (sql: Sql, gameId: string, goals: Goals): Promise<string> => {
     const playthrough = await ensurePlaythrough(sql, gameId, tools);
@@ -245,7 +248,8 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
 
     /**
      * Turns the timer on, and opens a session when there is none. One game runs
-     * at a time, so this pauses the other and leaves its session open.
+     * at a time, so this pauses the other and leaves its session open. A player
+     * who turned the timer off only gets the session.
      */
     start: (gameId: string, goals: Goals = { picked: [], added: [] }): Promise<StartResult> =>
       db.transaction(async (sql) => {
@@ -260,7 +264,8 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
           return { started: false, forgotten: { gameId: otherId, title } };
         }
         if (other) await end(sql, other.id, at.toISOString());
-        await insert(sql, { gameId, sittingId: await open(sql, gameId, goals) }, at.toISOString(), null);
+        const sittingId = await open(sql, gameId, goals);
+        if (await isTimed(sql)) await insert(sql, { gameId, sittingId }, at.toISOString(), null);
         await sql.run(
           `UPDATE library_entries SET play_state = 'playing', updated_at = ?, version = version + 1
            WHERE game_id = ? AND play_state = 'notStarted'`,
@@ -280,6 +285,28 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
       db.transaction(async (sql) => {
         const other = await runningGame(sql);
         if (other?.gameId === gameId) await end(sql, other.id, now().toISOString());
+      }),
+
+    /**
+     * Whether sessions are timed from now on. Turning it off stops the timer that is on, keeps every
+     * time there is, and leaves the session open. Returns the game whose timer was left on for hours, if
+     * any. Then nothing changes, because the player has to say how long they played it first.
+     */
+    setTimed: (timed: boolean): Promise<RunningGame | null> =>
+      db.transaction(async (sql) => {
+        const at = now();
+        const running = timed ? null : await runningGame(sql);
+        if (running && isForgotten(running, at.getTime())) {
+          return { gameId: running.gameId, title: running.title };
+        }
+        if (running) await end(sql, running.id, at.toISOString());
+        await sql.run(
+          `INSERT INTO settings (key, value, updated_at) VALUES ('timer', ?, ?)
+           ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+          timed ? 'on' : 'off',
+          at.toISOString(),
+        );
+        return null;
       }),
 
     /** The player says a long stretch is right so far. */

@@ -39,7 +39,7 @@ import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import { fileCharacter, filePlace, type Filed } from '@/state/filing';
-import { useGames, useJournal, useOpenSessions, useRunningGame } from '@/state/journal-provider';
+import { useGames, useJournal, useOpenSessions, useRunningGame, useTimed } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 type MemoParams = { game?: string; kind?: string };
@@ -96,14 +96,16 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   const games = useGames();
   const running = useRunningGame();
   const open = useOpenSessions();
+  const timed = useTimed();
   const [picked, setPicked] = useState<string | null | undefined>(asked.game);
   const [kind, setKind] = useState(asked.kind);
   const [words, setWords] = useState(draft.saved ?? noWords);
   // The last words can arrive after a tap, so saving reads them from here.
   const latest = useRef(words);
 
-  // The game with the timer on is the one being talked about, until the player says otherwise.
-  const gameId = picked === undefined ? running?.gameId : picked;
+  // The game being played is the one being talked about, until the player says otherwise.
+  const inSession = running?.gameId ?? (timed === false ? open?.[0] : undefined);
+  const gameId = picked === undefined ? inSession : picked;
   const game = games?.find(({ id }) => id === gameId);
   const tabs = useGameTabs(game);
   const own = tabs?.own ?? [];
@@ -146,7 +148,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
   }, [navigation]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  if (!games || running === undefined || !open || (game && !tabs)) return <Screen />;
+  if (!games || running === undefined || !open || timed === undefined || (game && !tabs)) return <Screen />;
 
   const rank = ({ id, playState }: Game) =>
     id === running?.gameId ? 3 : open.includes(id) ? 2 : Number(playState === 'playing');

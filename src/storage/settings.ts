@@ -22,6 +22,7 @@ type SettingKey =
   | 'sayAs'
   | 'buzz'
   | 'easyText'
+  | 'timer'
   | 'islandTimer'
   | 'namedWhenLocked'
   | 'yearLeavesOut'

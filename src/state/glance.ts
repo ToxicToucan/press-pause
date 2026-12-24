@@ -28,7 +28,7 @@ export type Sent = {
 
 export async function readGlance(journal: Journal, now = Date.now()): Promise<Sent> {
   const { games, playTime, sessions, entries, places, photos, settings } = journal;
-  const [all, running, open, picked, theme, island, named] = await Promise.all([
+  const [all, running, open, picked, theme, island, named, timer] = await Promise.all([
     games.list(),
     playTime.running(),
     playTime.openGames(),
@@ -36,6 +36,7 @@ export async function readGlance(journal: Journal, now = Date.now()): Promise<Se
     settings.get('theme'),
     settings.get('islandTimer'),
     settings.get('namedWhenLocked'),
+    settings.get('timer'),
   ]);
   // The timer outside the app is always about the game it counts for.
   const game = nowPlaying(all, running?.gameId, open, running ? null : toNowPicked(picked))[0] ?? null;
@@ -48,7 +49,7 @@ export async function readGlance(journal: Journal, now = Date.now()): Promise<Se
       await entries.list(game.id),
       await places.list(game.id),
     ),
-    clock: glanceClock(await playTime.find(game.id), now),
+    clock: running || timer !== 'off' ? glanceClock(await playTime.find(game.id), now) : null,
     scene: photo ? null : art!.cells,
   };
   const palette = art?.palette ?? 'light';

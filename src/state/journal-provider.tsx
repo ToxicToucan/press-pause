@@ -436,6 +436,11 @@ const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz'
 /** Whether the phone buzzes a little when something is held or ticked. */
 export const useBuzz = () => useKept(savedBuzz);
 
+const savedTimed = async (journal: Journal) => (await journal.settings.get('timer')) !== 'off';
+
+/** Whether sessions are timed. */
+export const useTimed = () => useKept(savedTimed);
+
 const savedOutside = async ({ settings }: Journal) => ({
   island: (await settings.get('islandTimer')) !== 'off',
   named: (await settings.get('namedWhenLocked')) === 'on',
