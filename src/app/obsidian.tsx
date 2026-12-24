@@ -28,11 +28,15 @@ function describe({ games, written, kept, copied, vault, isVault }: VaultResult)
     copied > 0 &&
       `${files(copied)} changed here and in Obsidian. Yours ${copied === 1 ? 'is' : 'are'} next to the new one, with "(my changes)" in the name.`,
     !isVault &&
-      `Obsidian hasn't used "${vault}" as a vault yet. If the notes don't show up there, pick the folder with your vault's name.`,
+      `Obsidian hasn't used "${vault}" as a vault yet. If the notes don't show up, pick a folder under Obsidian, in On My iPhone or iCloud Drive. An iPhone only opens those.`,
   ]
     .filter(Boolean)
     .join(' ');
 }
+
+/** iOS says the same when the player closes the picker and when a sideloaded app may not have the folder. */
+const nothingCame =
+  'Nothing was saved. If you did tap Open, iOS kept the folder to itself, which happens to sideloaded apps. Make a ZIP below instead.';
 
 export default function ObsidianScreen() {
   const journal = useJournal();
@@ -79,7 +83,8 @@ export default function ObsidianScreen() {
             {`Adds a folder called ${folder} to your Obsidian vault. Every game, character, place and discovery becomes a note, and they link to each other.`}
           </AppText>
           <AppText>
-            Pick your vault&apos;s own folder. It is under Obsidian, in iCloud Drive or On My iPhone.
+            Pick your vault, under Obsidian in On My iPhone or iCloud Drive. Pick the Obsidian folder itself
+            and this becomes a vault of its own.
           </AppText>
           <Button
             label={working === 'vault' ? 'Writing notes…' : 'Choose your vault'}
@@ -87,7 +92,7 @@ export default function ObsidianScreen() {
             onPress={() =>
               run('vault', async () => {
                 const result = await saveToVault(journal, folder);
-                return result && describe(result);
+                return result ? describe(result) : nothingCame;
               })
             }
           />
@@ -98,9 +103,16 @@ export default function ObsidianScreen() {
         </Panel>
       )}
 
-      <Panel main={!canPickVault} label="For a vault on a computer">
+      <Panel main={!canPickVault} label="Or as a ZIP">
         {messageIn('zip')}
-        <AppText>{`Makes a ZIP with the same ${folder} folder. Unpack it inside your vault.`}</AppText>
+        <AppText>{`Makes a ZIP with the same ${folder} folder.`}</AppText>
+        <AppText>
+          On this iPhone, tap Save to Files and pick your vault or the Obsidian folder. Then open the Files
+          app and tap the ZIP to unpack it.
+        </AppText>
+        <AppText>
+          On a computer, unpack it first. Then put the folder in your vault, or open it as a vault.
+        </AppText>
         <Button
           label={working === 'zip' ? 'Making the ZIP…' : 'Make a ZIP'}
           kind="quiet"
@@ -113,7 +125,8 @@ export default function ObsidianScreen() {
           }
         />
         <AppText variant="small">
-          Unpacking a newer ZIP over an older one replaces notes you changed there.
+          A ZIP doesn&apos;t know what you changed in Obsidian. Unpacking a newer one over the folder replaces
+          your changes on a computer, and makes a second folder on an iPhone.
         </AppText>
       </Panel>
 
