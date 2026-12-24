@@ -11,6 +11,7 @@ Last changed on December 23, 2026.
 - If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.
 - The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. More, Backup shows them and can delete them.
 - A backup file, an Excel file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. The other two leave hidden parts out. So does the folder for Obsidian, which goes only into the vault you pick. A picture of a game or a year has only what you see on it before you share it.
+- A problem report has the app version, your phone's model and settings such as text size, with what you type for it. Nothing from your journal is added, and it goes only where you send it.
 
 ## When it uses the internet
 

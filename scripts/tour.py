@@ -922,6 +922,18 @@ def obsidian():
     launch()
 
 
+def report_a_problem():
+    """Only iOS knows the phone's model, and only there does the share sheet open."""
+    link("report", "What went wrong?")
+    expect("iPhone Duo")
+    shot("35-report")
+    tap("Send the report")
+    time.sleep(3)
+    shot("35-report-shared")
+    simctl("terminate", bundle)
+    launch()
+
+
 def copies_on_the_phone():
     """The app copies its own journal, with iOS's SQLite and real paths."""
     link("backup", "Save backup file")
@@ -1281,6 +1293,7 @@ check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
 check("Obsidian", obsidian)
+check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)

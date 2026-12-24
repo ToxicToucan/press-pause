@@ -402,3 +402,11 @@ Save a full backup first.
 6. Now change that same character in the app and export again. The note is new, and yours is next to it with "(my changes)" in its name.
 7. Rename a place in the app and export again. The old note is gone and the new one is there.
 8. Tap Make a ZIP, send it to your PC and unpack it inside a vault there.
+
+### M3-79, Report a problem
+
+1. In More, tap Report a problem. The version and build match the build you installed, and Phone names your iPhone.
+2. Type a line, leave the page and come back. The line is still there.
+3. Tap Send the report, or Write the email once the app has an address. What opens holds your line and what the page shows, and nothing else.
+4. Tap Copy it and paste it in Notes. It is the same text.
+5. On an iPhone Duo, unfold it with the page open. The screen size on the page changes and your line stays.
