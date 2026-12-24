@@ -981,9 +981,8 @@ def restoring_from_files():
     # Files won't open on this simulator. Sharing to the app hands the file over the same way.
     shot("35-share-sheet")
     print("in the share sheet:", [name for name, _ in elements()][:40])
-    # The app itself is called that too, so this looks below the page.
-    icons = [frame for name, frame in elements() if name == "Press Pause" and frame["y"] > 200]
-    ui("tap", *(middle(icons[-1]) if icons else (97, 556)))
+    # iOS doesn't list what is in the sheet. This is where the app's icon sits, on the page of a closed Duo.
+    ui("tap", 71, 437)
     time.sleep(3)
     shot("35-opened")
     expect("The file is whole", 30)
@@ -1231,6 +1230,10 @@ def main_page():
     for title in ("Lantern Hollow (sample)", "Night Ferry"):
         hold_card(title)
         tap("Playing")
+    # Holding a cover far down scrolled the page.
+    for _ in range(3):
+        ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
+        time.sleep(0.6)
     link("", "Now playing")
     for name in ("Write a note for", "Switch game"):
         assert find(name), f"{name} is not on the page"
