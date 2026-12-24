@@ -935,9 +935,9 @@ def obsidian():
 
 
 def report_a_problem():
-    """Only iOS knows the phone's model, and only there does the share sheet open."""
+    """Only iOS can name the phone and open the share sheet. A simulator gives its chip instead of a name."""
     link("report", "What went wrong?")
-    expect("iPhone Duo")
+    expect("arm64")
     shot("35-report")
     tap("Send the report")
     time.sleep(3)
