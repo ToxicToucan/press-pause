@@ -357,8 +357,10 @@ export class Player {
         for (const { id, text } of texts) this.wrote('entry', id, { text: [text] });
       } else if (act === 'pause') await playTime.pause(gameId);
       else if (act === 'end') await playTime.end(gameId);
-      else if (act === 'time') await playTime.setTotal(gameId, 90);
-      else if (act === 'timer') await playTime.setTimed(this.dice_.roll() < 0.6);
+      else if (act === 'time') {
+        await playTime.setTotal(gameId, 90);
+        await playTime.moveSitting(gameId, -2);
+      } else if (act === 'timer') await playTime.setTimed(this.dice_.roll() < 0.6);
       else {
         const { maybe } = this.dice_;
         const id = sessions.newId();
