@@ -8,6 +8,7 @@ import { lastTab } from '@/state/last-tab';
 import { space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useRailWidth, useScreenInsets } from '@/theme/layout';
 
+import { TabsSessionBar } from './session-bar';
 import { StripEnd } from './strip-back';
 import { TabBox, tabGap, useTabLine } from './tab-box';
 import type { TabIcon } from './tab-icons';
@@ -52,41 +53,47 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   });
   if (!rail) {
     return (
-      <View
-        accessibilityRole="tablist"
-        style={[styles.bar, styles.row, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
-        <View style={between} />
-        {tabs}
-        <View style={between} />
-      </View>
+      <>
+        <TabsSessionBar />
+        <View
+          accessibilityRole="tablist"
+          style={[styles.bar, styles.row, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+          <View style={between} />
+          {tabs}
+          <View style={between} />
+        </View>
+      </>
     );
   }
   return (
-    <View
-      accessibilityRole="tablist"
-      style={[
-        styles.bar,
-        styles.side,
-        { width, [rail]: -width },
-        rail === 'left' && { paddingLeft: insets.left },
-        // The clock and battery are over the top of this strip.
-        inClockStrip && { paddingTop: clockHeight },
-      ]}>
-      {!inClockStrip && <View style={[line, { height: insets.top + space.md }]} />}
-      {tabs}
-      <View style={[line, styles.fill]} />
-      {inClockStrip && lastGame && (
-        // Where Back is on the game's page, so the same spot goes there and back.
-        <StripEnd
-          icon="forward"
-          label="Last game"
-          accessibilityLabel={`Last game, ${lastGame.title}`}
-          onPress={() =>
-            router.push({ pathname: '/game/[id]', params: { id: lastGame.id, tab: lastTab(lastGame.id) } })
-          }
-        />
-      )}
-    </View>
+    <>
+      <TabsSessionBar />
+      <View
+        accessibilityRole="tablist"
+        style={[
+          styles.bar,
+          styles.side,
+          { width, [rail]: -width },
+          rail === 'left' && { paddingLeft: insets.left },
+          // The clock and battery are over the top of this strip.
+          inClockStrip && { paddingTop: clockHeight },
+        ]}>
+        {!inClockStrip && <View style={[line, { height: insets.top + space.md }]} />}
+        {tabs}
+        <View style={[line, styles.fill]} />
+        {inClockStrip && lastGame && (
+          // Where Back is on the game's page, so the same spot goes there and back.
+          <StripEnd
+            icon="forward"
+            label="Last game"
+            accessibilityLabel={`Last game, ${lastGame.title}`}
+            onPress={() =>
+              router.push({ pathname: '/game/[id]', params: { id: lastGame.id, tab: lastTab(lastGame.id) } })
+            }
+          />
+        )}
+      </View>
+    </>
   );
 }
 

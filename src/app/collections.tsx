@@ -17,8 +17,7 @@ export default function CollectionsScreen() {
       <AppText variant="screenTitle">Collections</AppText>
       <Panel main label="Yours">
         <AppText variant="small">
-          Name them anything. A game can be in as many as you like, and they show up under Show in the
-          Library.
+          Name them anything. A game can be in as many as you like, and they show up under Show on Home.
         </AppText>
         <View>
           {collections?.map(({ id, name, gameIds }) => (

@@ -112,13 +112,13 @@ function Navigation() {
                   ) : (
                     <StripBackPage>{children}</StripBackPage>
                   );
-                return options.presentation === 'modal' ? (
+                // The main tabs put the bar next to their own buttons.
+                return options.presentation === 'modal' || route.name === '(tabs)' ? (
                   page
                 ) : (
                   <AboveSessionBar
                     // This page shows the clock itself.
-                    hiddenFor={isGame ? id : undefined}
-                    isTabs={route.name === '(tabs)'}>
+                    hiddenFor={isGame ? id : undefined}>
                     {page}
                   </AboveSessionBar>
                 );
