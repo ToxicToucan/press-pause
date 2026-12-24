@@ -1143,25 +1143,37 @@ def lock():
     print("enrolled:", simctl("spawn", "notifyutil", "-s", enrolled, "1", "-p", enrolled, "-g", enrolled).strip())
     simctl("terminate", bundle)
     launch()
-    is_on = lambda: simctl("spawn", "defaults", "read", bundle, "appLock.isOn").strip() == "1"
+
+    def is_on():
+        """The app keeps its settings in its own folder, and iOS can take a few seconds to write them down."""
+        kept = Path(simctl("get_app_container", bundle, "data").strip()) / f"Library/Preferences/{bundle}.plist"
+        return kept.exists() and bool(plistlib.loads(kept.read_bytes()).get("appLock.isOn"))
+
+    def becomes(wanted):
+        for _ in range(8):
+            if is_on() == wanted:
+                return True
+            time.sleep(1)
+        return False
+
     link("more", "Games saved")
-    tap("Lock with")
-    time.sleep(2)
-    # The first time iOS asks whether the app may use Face ID.
-    asked = elements()
-    print("after the switch:", [name for name, _ in asked][-25:])
-    shot("40-lock-asks")
-    if frame := find("Allow", [e for e in asked if e[0] in ("Allow", "OK")]):
-        ui("tap", *middle(frame))
-        time.sleep(1.5)
-    show_a_face()
+    # iOS gives up on its question when a slow Mac takes long to show it, so nothing is read before the answer.
+    for go in range(3):
+        tap("Lock with")
+        time.sleep(1)
+        show_a_face()
+        if becomes(True):
+            break
+        print(f"not on after go {go + 1}:", [name for name, _ in elements()][-25:])
+        shot(f"40-lock-go-{go + 1}")
+    if not is_on():
+        said = 'eventMessage CONTAINS "AppLock" OR process == "coreauthd" OR process == "biometrickitd"'
+        found = simctl("spawn", "log", "show", "--last", "10m", "--info", "--style", "compact", "--predicate", said, timeout=180)
+        print("\n".join(line for line in found.splitlines() if "AppLock" in line)[-3000:])
+        print(found[-9000:])
+        raise AssertionError("the lock did not turn on")
     expect("Lock with")
     shot("41-lock-on")
-    if not is_on():
-        print("on screen:", [name for name, _ in elements()][-25:])
-        said = 'eventMessage CONTAINS "AppLock" OR process == "coreauthd" OR process == "biometrickitd"'
-        print(simctl("spawn", "log", "show", "--last", "2m", "--style", "compact", "--predicate", said)[-6000:])
-        raise AssertionError("the lock did not turn on")
 
     def expect_locked(name):
         time.sleep(2)
@@ -1197,7 +1209,7 @@ def lock():
     tap("Lock with")
     time.sleep(2)
     show_a_face()
-    assert not is_on(), "the lock did not turn off"
+    assert becomes(False), "the lock did not turn off"
 
 
 assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"

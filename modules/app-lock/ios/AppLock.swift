@@ -133,7 +133,8 @@ final class AppLock {
         case .userCancel, .systemCancel, .appCancel: then(.no)
         default:
           // Only the number, for when someone reports it.
-          NSLog("AppLock: iOS said %ld", (problem as NSError?)?.code ?? 0)
+          let code = (problem as NSError?)?.code ?? 0
+          Logger().error("AppLock: iOS said \(code, privacy: .public)")
           then(.failed)
         }
       }
