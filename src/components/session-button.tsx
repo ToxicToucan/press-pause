@@ -40,8 +40,8 @@ export function usePauseSession() {
 type Props = { game: Pick<Game, 'id' | 'title'>; small?: boolean };
 
 /**
- * One button that goes from Let's play to Press Pause to Unpause. I'm done sits beside it while a
- * session is open. VoiceOver says which session.
+ * Let's play! until a session is on. Then the same button is the timer: tap it anywhere to pause and
+ * unpause. I'm done sits beside it. VoiceOver says which session.
  */
 export function SessionButtons({ game: { id, title }, small }: Props) {
   const session = useSessionClock(id);
@@ -54,43 +54,46 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
   if (!session) return null;
 
   const attempt = (save: Promise<unknown>) => {
+    buzz('tick');
     setFailed(false);
     save.catch(() => setFailed(true));
   };
-  const { state } = session;
+  const { state, clock } = session;
   const main = {
     // The last note and the goals come first. The timer starts from there.
     none: {
-      label: sessionWords.start,
+      words: sessionWords.start,
       about: `${sessionWords.start} Start a session of ${title}`,
       press: () => startSession(id),
     },
     playing: {
-      label: sessionWords.pause,
+      words: sessionWords.pause,
       about: `${sessionWords.pause}. Pause the session of ${title}`,
-      press: () => {
-        buzz('tick');
-        attempt(pause(id));
-      },
+      press: () => attempt(pause(id)),
     },
     paused: {
-      label: sessionWords.resume,
+      words: sessionWords.resume,
       about: `${sessionWords.resume}. Resume the session of ${title}`,
-      press: () => {
-        buzz('tick');
-        attempt(resume(id));
-      },
+      press: () => attempt(resume(id)),
     },
-    forgotten: { label: 'Check time', about: `Check the time of ${title}`, press: () => openTime(id) },
+    forgotten: {
+      words: 'Still playing?',
+      about: `Still playing? Check the time of ${title}`,
+      press: () => openTime(id),
+    },
   }[state];
   const isOn = state === 'playing' || state === 'forgotten';
+  const idle = state === 'none';
   return (
     <>
-      <View style={button}>
+      <View style={[button, !large && styles.timer]}>
         <TourSpot step={['play', 'pause']} gameId={id}>
           <Button
-            label={main.label}
-            accessibilityLabel={main.about}
+            label={idle ? main.words : clock}
+            detail={idle ? undefined : main.words}
+            accessibilityLabel={idle ? main.about : `${main.about}. This session ${clock}`}
+            // Filled in while the timer runs, plain while it is paused.
+            kind={state === 'paused' ? 'quiet' : 'primary'}
             small={small}
             icon={(color) =>
               isOn ? <PauseMark height={16} color={color} /> : <StartMark height={16} color={color} />
@@ -108,6 +111,7 @@ export function SessionButtons({ game: { id, title }, small }: Props) {
                 accessibilityLabel={`${sessionWords.end}. End the session of ${title}`}
                 kind="outline"
                 small={small}
+                tall
                 onPress={() => void endSession(id)}
               />
             </TourSpot>
@@ -129,8 +133,10 @@ export const buttonRow = StyleSheet.create({
 }).row;
 
 const styles = StyleSheet.create({
-  // The same width whatever the words are.
-  button: { flexGrow: 1, flexBasis: '40%' },
+  // The same widths whatever the words are.
+  button: { flexGrow: 1, flexBasis: '30%' },
+  // The timer is the one that gets tapped most.
+  timer: { flexGrow: 2, flexBasis: '55%' },
   wide: { flexBasis: '100%' },
   problem: { flexBasis: '100%' },
 });

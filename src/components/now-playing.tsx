@@ -18,7 +18,7 @@ import { Menu } from './menu';
 import { Panel } from './panel';
 import { buttonRow, SessionButtons } from './session-button';
 import { openRecap } from './session-list';
-import { Timer, useSessionClock } from './timer';
+import { useShowsSession } from './shown-session';
 import { useUndo } from './undo';
 
 /** Where a game was left, in a line or two. */
@@ -37,8 +37,8 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
   const largeText = useLargeText();
   const [isSwitching, setIsSwitching] = useState(false);
   const { where, next, isEmpty } = useLeftOff(game.id);
-  const hasSession = (useSessionClock(game.id)?.state ?? 'none') !== 'none';
   const { id, title } = game;
+  useShowsSession(id);
 
   const show = (picked: string) => {
     setIsSwitching(false);
@@ -87,7 +87,6 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
       <View style={buttonRow}>
         <SessionButtons small game={game} />
       </View>
-      {hasSession && <Timer gameId={id} />}
       <View style={[styles.actions, largeText && styles.wrap]}>
         <View style={styles.action}>
           <Button

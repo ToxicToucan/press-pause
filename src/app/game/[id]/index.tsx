@@ -40,7 +40,7 @@ import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
-import { Timer, useSessionClock } from '@/components/timer';
+import { TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { useUndo } from '@/components/undo';
 import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
@@ -484,7 +484,11 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     full && open === 'journal' && visible.includes(full) ? (
       <Screen key="full" wide>
         <Stack.Screen options={{ statusBarStyle: statusBar }} />
-        {session && session.state !== 'none' && <Timer gameId={id} />}
+        {session && session.state !== 'none' && (
+          <View style={buttonRow}>
+            <SessionButtons small game={game} />
+          </View>
+        )}
         {section(full)}
       </Screen>
     ) : (
@@ -570,7 +574,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                 )}
                 <View style={styles.time}>
                   <View style={styles.timer}>
-                    <Timer gameId={id} />
+                    <TotalTime gameId={id} />
                   </View>
                   <MemoButton game={id} title={title} />
                 </View>

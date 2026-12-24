@@ -267,3 +267,28 @@ it('hides a box with its X and brings it back, and tapping the title bar opens a
   expect(await screen.findByRole('button', { name: 'Stop hiding Photos' })).toBeTruthy();
   await act(async () => app.unmount());
 });
+
+test('the bar of a session stays off Home while Home shows that game', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  const { id: other } = await journal.games.add({ title: 'Iron Meridian' });
+  await journal.playTime.start(other);
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const bars = () => screen.queryAllByRole('button', { name: /^Session on, Iron Meridian/ }).length;
+  await screen.findAllByRole('button', { name: /^Write a note for Iron Meridian/ });
+  await waitFor(() => expect(bars()).toBe(0));
+
+  await fireEvent.press((await screen.findAllByRole('tab', { name: 'Notes' })).at(-1)!);
+  await waitFor(() => expect(bars()).toBe(1));
+  await fireEvent.press((await screen.findAllByRole('tab', { name: 'Home' })).at(-1)!);
+  await waitFor(() => expect(bars()).toBe(0));
+
+  // Another game in front, so the bar is the only place with the clock.
+  await fireEvent.press((await screen.findAllByRole('button', { name: 'Switch game' })).at(-1)!);
+  await fireEvent.press((await screen.findAllByRole('radio', { name: /^Tidewatch/ })).at(-1)!);
+  await waitFor(() => expect(bars()).toBe(1));
+  await act(async () => app.unmount());
+});

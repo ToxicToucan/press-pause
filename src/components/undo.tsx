@@ -11,12 +11,14 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { mainPages } from '@/config/main-tabs';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { Arrive, SwipeAway } from './feel';
+import { useSessionOnTabs } from './shown-session';
 import { CloseMark } from './window-buttons';
 
 type Undo = () => Promise<unknown>;
@@ -35,8 +37,6 @@ const shownFor = 6_000;
 /** VoiceOver has to read it first, and then find the button. */
 const shownForVoiceOver = 20_000;
 const tabBarHeight = 64;
-/** The pages with the main tabs under them. */
-const mainPages = ['/', '/inbox', '/more'];
 /** The bar of a session that is on. */
 export const sessionBarHeight = 46;
 
@@ -48,6 +48,10 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const { rail } = useLayout();
   const running = useRunningGame();
   const path = usePathname();
+  const onTabs = useSessionOnTabs();
+  const isTab = mainPages.includes(path);
+  // The page of the game being played has no bar, and neither has Home while it shows that game.
+  const hasBar = running && path !== `/game/${running.gameId}` && !(isTab && running.gameId === onTabs);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [height, setHeight] = useState(0);
 
@@ -95,9 +99,8 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
             bottom:
               insets.bottom +
               space.sm +
-              (rail || !mainPages.includes(path) ? 0 : tabBarHeight) +
-              // The page of the game being played has no bar.
-              (running && path !== `/game/${running.gameId}` ? sessionBarHeight : 0),
+              (rail || !isTab ? 0 : tabBarHeight) +
+              (hasBar ? sessionBarHeight : 0),
             paddingLeft: insets.left + space.md,
             paddingRight: insets.right + space.md,
           },

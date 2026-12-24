@@ -166,9 +166,9 @@ Save a full backup first.
 
 Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the clock and fit, and pixel text, Midnight, a banner photo, the timer and Recap look right. These came after it.
 
-1. Tap Let's play! Your recap and goals open first. Tap Let's play! again. The timer under the buttons says Playing, and its small icon is green.
-2. Go to Library. A bar at the bottom has the game and its time. Tap it to go back, or tap its pause sign.
-3. Tap Press Pause. The timer says Paused with a yellow icon, and the button says Unpause. With large text the two buttons go under each other.
+1. Tap Let's play! Your recap and goals open first. Tap Let's play! again. The button turns into the timer: a pause icon, the running time and the words Press Pause, in the theme's main color.
+2. Go to Notes. A bar at the bottom has the game and its time. Tap it to go back, or tap its pause sign.
+3. Tap the timer anywhere. The time stops, the button goes plain and says Unpause. Tap it again and the time goes on. Change, beside the total under it, corrects the time. With large text the two buttons go under each other.
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.

@@ -15,6 +15,7 @@ import { MicIcon } from './mic-icon';
 import { PauseMark } from './pause-mark';
 import { usePauseSession } from './session-button';
 import { sessionWords } from './session-words';
+import { useSessionOnTabs } from './shown-session';
 import { openTime, StateIcon, useSessionClock } from './timer';
 import { sessionBarHeight, useUndo } from './undo';
 
@@ -92,11 +93,17 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
   );
 }
 
-/** A page with the bar under it while a session is on. The page then ends at the bar. */
-export function AboveSessionBar({ hiddenFor, children }: PropsWithChildren<{ hiddenFor?: string }>) {
+type Where = { hiddenFor?: string; isTabs?: boolean };
+
+/**
+ * A page with the bar under it while a session is on. The page then ends at the bar. `isTabs` is for the
+ * main tabs, where Home may show the same clock.
+ */
+export function AboveSessionBar({ hiddenFor, isTabs, children }: PropsWithChildren<Where>) {
   const running = useRunningGame();
+  const onTabs = useSessionOnTabs();
   const insets = use(SafeAreaInsetsContext);
-  const shown = running && running.gameId !== hiddenFor ? running : null;
+  const shown = running && running.gameId !== (isTabs ? onTabs : hiddenFor) ? running : null;
   const inside = useMemo(() => (shown && insets ? { ...insets, bottom: 0 } : insets), [shown, insets]);
   return (
     <View style={styles.fill}>
