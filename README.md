@@ -13,10 +13,10 @@ Press Pause is a personal game journal and backlog tracker for iPhone. Put a gam
 ## The app
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows the game being played, where the player left off and a Let's play button. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers. A game page has a banner, a row of tabs with pixel icons, a Recap box and a Journal box. Recap lists where the player stopped, what comes next, what is still to do and what is unresolved.">
+  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows a count of games by status, the game being played, where the player left off, a Let's play button and a shelf of pixel art covers named Up next. Notes is a big box to type or talk in, with a row to pick a game, a row to pick what kind of note it is, and older notes that have no game yet. A game page has a banner, a row of tabs with pixel icons, a Recap box and a Journal box. Recap lists where the player stopped, what comes next, what is still to do and what is unresolved.">
 </p>
 
-Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were.
+Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were. **Notes** takes anything else, and you can pick the game later.
 
 <p align="center">
   <img src="docs/images/app-more.png" alt="Four more screens. Places shows a map with two pins. A board joins five cards with labeled strings such as Wants revenge, Leads and Old friends. Achievements has one to earn and one earned. Notes is a blank page to type on.">
@@ -37,10 +37,10 @@ One retro layout, nineteen themes. Press Pause is Beige by day and Midnight by n
 ## iPhone Duo
 
 <p align="center">
-  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home fills one column with the menu down the right side. Open, the library is on the left, the chosen game is in the middle and its tabs run down the right side.">
+  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home fills one column with the menu down the right side. Open, the list of games is on the left, the chosen game is in the middle and its tabs run down the right side.">
 </p>
 
-Closed, you get one column, with the menu in the strip beside the camera. Open, your library sits next to the game you picked. These are real screens too, captured in a browser at the Duo's sizes.
+Closed, you get one column, with the menu in the strip beside the camera and a button back to your last game. Open, your games sit next to the one you picked. These are real screens too, captured in a browser at the Duo's sizes.
 
 ## What it does
 
@@ -48,7 +48,7 @@ Closed, you get one column, with the menu in the strip beside the camera. Open, 
 
 - **Recap.** Where you stopped, what to do next and what you hadn't solved, from your own notes.
 - **Listen.** Hear the recap while the game loads, with the phone's voice or a better one you can download.
-- **Quick notes.** Type "weird door" and save. Every text box has a microphone if you'd rather talk.
+- **Quick notes.** Type "weird door" and save. It can wait on the Notes page until you pick a game. Every text box has a microphone if you'd rather talk.
 
 **Keep track**
 
@@ -61,8 +61,8 @@ Closed, you get one column, with the menu in the strip beside the camera. Open, 
 
 **Sort your backlog**
 
-- **Library.** Shelves, collections, an Up next list, star ratings and reviews. You never have to write a journal to use it.
-- **Play time.** Time each session, and see your hours by game, month and year.
+- **All your games on Home.** Shelves, collections, an Up next list, star ratings and reviews. You never have to write a journal to use it.
+- **Play time.** Time each session with one button that starts, pauses and shows the clock, and see your hours by game, month and year.
 - **What should I play?** Picks something from your backlog and says why.
 
 **Yours**
