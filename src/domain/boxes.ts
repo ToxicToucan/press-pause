@@ -101,6 +101,80 @@ export function placeId(list: readonly string[], id: string, spot: DropSpot): st
   return rest;
 }
 
+/** How far something moves out of the way. */
+export type Shift = { x: number; y: number };
+
+/**
+ * Opens a gap where the held box would land and closes the one it left: how far each of the others
+ * moves, and the held one to be in the gap. `frames` are the places without any of that.
+ */
+export function makeRoom(
+  frames: readonly Frame[],
+  id: string,
+  spot: DropSpot,
+  across = false,
+): { others: Record<string, Shift>; held: Shift } {
+  if (across) {
+    const turn = ({ x, y }: Shift) => ({ x: y, y: x });
+    const turned = frames.map((one) => ({ id: one.id, x: 0, y: one.x, width: 1, height: one.width }));
+    const { others, held } = makeRoom(turned, id, spot);
+    const back = Object.entries(others).map(([key, shift]) => [key, turn(shift)] as const);
+    return { others: Object.fromEntries(back), held: turn(held) };
+  }
+  const held = frames.find((one) => one.id === id);
+  const next = frames.find((one) => one.id === spot.id);
+  if (!held || !next) return { others: {}, held: { x: 0, y: 0 } };
+  const shares = (a: Frame, b: Frame) => a.x < b.x + b.width && b.x < a.x + a.width;
+  const end = ({ y, height }: Frame) => y + height;
+  const column = frames.filter((one) => shares(one, held)).sort((a, b) => a.y - b.y);
+  const at = column.indexOf(held);
+  const [before, after] = [column[at - 1], column[at + 1]];
+  const gap = Math.max(0, after ? after.y - end(held) : before ? held.y - end(before) : 0);
+  const room = held.height + gap;
+  const shiftOf = (one: Frame) => {
+    const leaves = shares(one, held) && one.y > held.y;
+    const comes = shares(one, next) && (one === next ? spot.side === 'before' : one.y > next.y);
+    return (comes ? room : 0) - (leaves ? room : 0);
+  };
+  const others: Record<string, Shift> = {};
+  for (const one of frames) if (one !== held && shiftOf(one)) others[one.id] = { x: 0, y: shiftOf(one) };
+  const top = next.y + shiftOf(next) + (spot.side === 'before' ? -room : next.height + gap);
+  return { others, held: { x: next.x - held.x, y: top - held.y } };
+}
+
+/**
+ * The same for cards in rows, which move on to the next place, also the first one of the next row.
+ * Without `spot` the held card has left and the others close up. One from elsewhere makes them move on.
+ */
+export function makeCardRoom(
+  frames: readonly Frame[],
+  id: string,
+  spot: DropSpot | null,
+): Record<string, Shift> {
+  const cards = [...frames].sort((a, b) => a.y - b.y || a.x - b.x);
+  const ids = cards.map((card) => card.id);
+  const next = spot ? placeId(ids, id, spot) : ids.filter((one) => one !== id);
+  /** Where the one after the last would be. */
+  const beyond = (): Shift => {
+    const [last, before] = [...cards].reverse();
+    if (cards[0].y === last.y) return { x: 2 * last.x - before.x, y: last.y };
+    const right = cards.map(({ x }) => x).filter((x) => x > last.x);
+    if (right.length > 0) return { x: Math.min(...right), y: last.y };
+    const above = cards.filter(({ y }) => y < last.y).map(({ y }) => y);
+    return { x: cards[0].x, y: 2 * last.y - Math.max(...above) };
+  };
+  const shifts: Record<string, Shift> = {};
+  next.forEach((one, index) => {
+    const card = cards.find((other) => other.id === one);
+    if (!card || one === id) return;
+    // With one card there is nothing to tell the distance from.
+    const place = cards[index] ?? (cards.length > 1 ? beyond() : card);
+    const [x, y] = [place.x - card.x, place.y - card.y];
+    if (x || y) shifts[one] = { x, y };
+  });
+  return shifts;
+}
+
 /** Puts a box next to another one. The same list comes back when nothing would change. */
 export function placeBox<P extends Part>(list: P[], id: string, { id: next, side }: DropSpot): P[] {
   const moving = list.find((part) => part.id === id);

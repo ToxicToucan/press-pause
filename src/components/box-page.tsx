@@ -57,14 +57,16 @@ export function BoxPage<T extends string>({
   const arranger = useArranging({
     scroller,
     place,
+    order: fromParts(parts),
     onDrop: (part, spot) => {
       const next = placeBox(parts, part, spot);
-      if (next === parts) return;
+      if (next === parts) return false;
       const save = () => arrange(next);
       save().then(
         () => offer(`Moved ${boxes[part as T]}`, () => arrange(parts)),
         () => offer("That didn't save", save, 'Try again'),
       );
+      return true;
     },
   });
   if (saved === undefined || !closed) return <Screen />;

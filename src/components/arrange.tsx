@@ -20,7 +20,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { dropSpot, type DropSpot, type Frame } from '@/domain/boxes';
+import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
 import { isStill } from '@/state/feel';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
@@ -28,7 +28,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { AppText } from './app-text';
 import type { Slide } from './box-context';
 import { Button } from './button';
-import { stayMs, useMovement } from './feel';
+import { MakesRoom, stayMs, useMovement } from './feel';
 
 const tickMs = 33;
 /** Close to the top or bottom of the screen the page starts to scroll. */
@@ -40,6 +40,10 @@ const scrollStep = 14;
 const snapped = 220;
 /** They have opened again, as good as. */
 const reopened = 360;
+/** The held box drops into the gap. */
+const landMs = 120;
+/** Saving the new order never takes this long, unless it fails. */
+const longestSave = 500;
 /** A finger that holds still moves this much anyway. */
 const steady = 8;
 /** A box held by its middle comes up to the finger when it shuts, with this much of it below. */
@@ -78,8 +82,8 @@ export type Arranger = {
   setSlide: (id: string, slide: Slide) => void;
   /** The box under the finger. */
   heldId: string | null;
-  /** Where it would land. */
-  spot: DropSpot | null;
+  /** How far the others move to open a gap where it would land. */
+  room: Record<string, Shift>;
   offset: Animated.ValueXY;
   /** `grab` lifts the box that is being held as well. */
   start: (id: string, grab: boolean) => void;
@@ -98,23 +102,28 @@ type Options = {
   scroller: RefObject<ScrollViewInstance | null>;
   /** How far the page is scrolled. */
   place: () => number;
-  onDrop: (id: string, spot: DropSpot) => void;
+  /** Saves the new place. False when it is the old one. */
+  onDrop: (id: string, spot: DropSpot) => boolean;
+  /** Everything in order, as saved. What was dropped stays in the gap until this changes. */
+  order: string;
   /** A row that is dragged and scrolled sideways. */
   across?: boolean;
   /** What scrolls, when that isn't the whole screen. */
   areaRef?: RefObject<ViewInstance | null>;
-  /** Boxes shut while they are moved. Tabs stay as they are. */
-  what?: 'boxes' | 'tabs';
+  /** Boxes shut while they are moved. Tabs and the lines of a list stay as they are. */
+  what?: 'boxes' | 'tabs' | 'lines';
 };
 
 /**
- * Moving the boxes of a page by dragging. Nothing trades places until the finger lets go, so the
- * held box is never taken off the page, which would lose the touch.
+ * Moving the boxes of a page by dragging. The others only look like they move out of the way.
+ * Nothing trades places until the finger lets go, so the held box is never taken off the page,
+ * which would lose the touch.
  */
 export function useArranging({
   scroller,
   place,
   onDrop,
+  order,
   across = false,
   areaRef,
   what = 'boxes',
@@ -125,6 +134,17 @@ export function useArranging({
   const isOn = mode !== null;
   const [heldId, setHeldId] = useState<string | null>(null);
   const [spot, setSpot] = useState<DropSpot | null>(null);
+  const [room, setRoom] = useState(noRoom);
+  /** The order something was dropped in, until the new one is on the page. */
+  const [landing, setLanding] = useState<string | null>(null);
+  if (landing !== null && landing !== order) {
+    // At once with the new order, or the others would jump back first.
+    setLanding(null);
+    setHeldId(null);
+    setSpot(null);
+    setRoom(noRoom);
+    if (mode === 'once') setMode(null);
+  }
   const [slid, setSlid] = useState<Arranger['slid']>(null);
   const [offset] = useState(() => new Animated.ValueXY());
   const views = useRef(new Map<string, ViewInstance>());
@@ -132,7 +152,14 @@ export function useArranging({
   const finger = useRef<Point>({ x: 0, y: 0 });
   const drag = useRef<Drag | null>(null);
   const stay = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(stay.current), []);
+  const landed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(stay.current);
+      clearTimeout(landed.current);
+    },
+    [],
+  );
 
   const measure = useCallback(() => {
     areaRef?.current?.measureInWindow((x, y, width, tall) => {
@@ -153,6 +180,9 @@ export function useArranging({
     const others = [...frames.current.values()].filter(({ id }) => id !== now.id && views.current.has(id));
     const next = dropSpot(others, now.finger, across);
     setSpot((old) => (old?.id === next?.id && old?.side === next?.side ? old : next));
+    const { others: shifts } = next ? makeRoom([...others, frame], now.id, next, across) : { others: noRoom };
+    // Measured again and again while boxes shut, and only drawn when something changed.
+    setRoom((old) => (isSame(old, shifts) ? old : shifts));
   }, [offset, across, what]);
 
   useEffect(() => {
@@ -195,10 +225,13 @@ export function useArranging({
 
   const letGo = useCallback(() => {
     clearTimeout(stay.current);
+    clearTimeout(landed.current);
     drag.current = null;
     offset.setValue({ x: 0, y: 0 });
+    setLanding(null);
     setHeldId(null);
     setSpot(null);
+    setRoom(noRoom);
   }, [offset]);
   // Shut, the page was short, so it is near the top already and stays there.
   const end = useCallback(() => {
@@ -218,12 +251,24 @@ export function useArranging({
     [],
   );
 
+  /** Into the gap, to wait there for the new order. */
+  const land = (id: string, into: DropSpot) => {
+    const { held } = makeRoom([...frames.current.values()], id, into, across);
+    if (isStill()) offset.setValue(held);
+    else Animated.timing(offset, { toValue: held, duration: landMs, useNativeDriver: true }).start();
+    drag.current = null;
+    setLanding(order);
+    landed.current = setTimeout(mode === 'once' ? end : letGo, longestSave);
+  };
+
   const grab = (id: string) => {
+    letGo();
     drag.current = { id, finger: finger.current, grip: null };
     follow();
     setHeldId(id);
   };
   const start: Arranger['start'] = (id, grabs) => {
+    clearTimeout(landed.current);
     setSlid(null);
     frames.current.clear();
     measure();
@@ -247,7 +292,7 @@ export function useArranging({
     slid,
     setSlide,
     heldId,
-    spot,
+    room,
     offset,
     start,
     stop: () => {
@@ -263,6 +308,7 @@ export function useArranging({
     viewOf: (id) => views.current.get(id),
     lift: (id, onStay) => {
       if (isOn) return start(id, true);
+      letGo();
       setSlid(null);
       frames.current.clear();
       measure();
@@ -288,20 +334,23 @@ export function useArranging({
         clearTimeout(stay.current);
         now.waiting = undefined;
         setMode('once');
-        keep(now.id);
+        if (what === 'boxes') keep(now.id);
       }
       follow();
     },
     release: () => {
       const now = drag.current;
       if (!now) return;
-      letGo();
-      // Let go without moving it: the same as holding on.
-      if (now.waiting) return now.waiting.onStay();
-      if (spot) onDrop(now.id, spot);
-      if (mode !== 'once') return;
-      end();
-      show(now.id);
+      clearTimeout(stay.current);
+      if (now.waiting) {
+        // Let go without moving it: the same as holding on.
+        letGo();
+        return now.waiting.onStay();
+      }
+      if (spot && onDrop(now.id, spot)) land(now.id, spot);
+      else if (mode === 'once') end();
+      else letGo();
+      if (mode === 'once' && what === 'boxes') show(now.id);
     },
     // The system took the touch, so nothing was chosen.
     cancel: () => {
@@ -342,9 +391,17 @@ export function TapAwayView({
   );
 }
 
+const noRoom: Record<string, Shift> = {};
+
+const isSame = (a: Record<string, Shift>, b: Record<string, Shift>) =>
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.entries(a).every(
+    ([id, { x, y }]) => b[id] && Math.abs(b[id].x - x) < 1 && Math.abs(b[id].y - y) < 1,
+  );
+
 const wobbleMs = 130;
 
-/** Where a box is on the page, and the part of it that wobbles and follows the finger. */
+/** Where a box, tab or line is on the page, and the part of it that wobbles and follows the finger. */
 export function Slot({
   id,
   arranger,
@@ -355,11 +412,11 @@ export function Slot({
   id: string;
   arranger: Arranger;
   dim?: boolean;
-  /** A tab is small, so it turns more and the line sits closer: beside it in a row, above or below it in a strip. */
-  tab?: 'row' | 'strip';
+  /** A tab is small, so it turns more. */
+  tab?: boolean;
 }>) {
   const styles = useStyles(makeStyles);
-  const { isOn, heldId, spot, offset, register, touch, move, release, cancel } = arranger;
+  const { isOn, heldId, room, offset, register, touch, move, release, cancel } = arranger;
   const isHeld = heldId === id;
   const turn = useMovement(0);
   const wobbles = isOn && !isHeld;
@@ -391,7 +448,6 @@ export function Slot({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it only writes to a ref
     [id],
   );
-  const line = !isHeld && spot?.id === id ? spot.side : null;
   const degrees = tab ? 2 : 0.5;
   return (
     <View
@@ -402,14 +458,11 @@ export function Slot({
       onTouchEnd={release}
       onTouchCancel={cancel}
       style={[tab && styles.grow, isHeld && styles.above]}>
-      {line && (
-        <View
-          testID="drop-line"
-          pointerEvents="none"
-          style={[styles.line, styles[line], tab && styles[`${tab}Line`], tab && styles[`${tab}_${line}`]]}
-        />
-      )}
-      <Animated.View style={[tab && styles.grow, isHeld && { transform: offset.getTranslateTransform() }]}>
+      <MakesRoom
+        isOn={heldId !== null}
+        by={room[id]}
+        follows={isHeld ? offset : undefined}
+        style={tab && styles.grow}>
         <Animated.View
           style={[
             tab && styles.grow,
@@ -428,7 +481,7 @@ export function Slot({
           ]}>
           {children}
         </Animated.View>
-      </Animated.View>
+      </MakesRoom>
     </View>
   );
 }
@@ -459,16 +512,7 @@ export function ArrangeBar({ about, onDone }: { about?: string; onDone: () => vo
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     above: { zIndex: 1 },
-    line: { position: 'absolute', left: 0, right: 0, height: 4, backgroundColor: colors.text },
-    before: { top: -11 },
-    after: { bottom: -11 },
     grow: { flexGrow: 1 },
-    stripLine: { left: 4, right: 4 },
-    strip_before: { top: -4 },
-    strip_after: { bottom: -4 },
-    rowLine: { top: 0, bottom: 0, left: undefined, right: undefined, width: 4, height: undefined },
-    row_before: { left: -4 },
-    row_after: { right: -4 },
     bar: {
       position: 'absolute',
       top: 0,

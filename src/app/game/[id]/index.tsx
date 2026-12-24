@@ -164,18 +164,21 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     game?.sections == null
       ? journal.settings.set('gameSections', fromSections(next))
       : games.setSections(id, fromSections(next));
+  const shared = useSections();
   const arranger = useArranging({
     scroller,
     place,
+    order: (game?.sections ?? (shared && fromSections(shared))) || '',
     onDrop: (part, spot) => {
       const old = game?.sections == null ? shared : toSections(game.sections);
       const next = old && placeBox(old, part, spot);
-      if (!next || next === old) return;
+      if (!next || next === old) return false;
       const save = () => arrange(next);
       save().then(
         () => offerUndo(`Moved ${sections[part as SectionId]}`, () => arrange(old)),
         () => offerUndo("That didn't save", save, 'Try again'),
       );
+      return true;
     },
   });
   const at = useRef<Record<string, number>>({});
@@ -197,7 +200,6 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const clock = useBannerClock();
   const picture = useGamePicture();
   const [pastBanner, setPastBanner] = useState(false);
-  const shared = useSections();
   const closed = useClosedBoxes();
   const controls = useControls(id);
   const [showHidden, setShowHidden] = useState(false);

@@ -124,19 +124,21 @@ function useTabMoves(
   };
   const nameOf = (id: string) => shown.find((tab) => tab.id === id)?.label ?? '';
   const reorder = (id: string, next: Part[]) => {
-    if (next === order) return;
+    if (next === order) return false;
     const saved = next.map((part) => part.id).join();
     attempt(
       () => games.setTabOrder(gameId, saved),
       `Moved ${nameOf(id)}`,
       () => games.setTabOrder(gameId, game.tabOrder),
     );
+    return true;
   };
   const arranger = useArranging({
     ...scroll,
     place: () => scrolled.current,
     across,
     what: 'tabs',
+    order: visible.join(),
     onDrop: (id, spot) => reorder(id, placeBox(order, id, spot)),
   });
   const { away } = arranger;
@@ -370,7 +372,7 @@ function Tab({
   );
   const step = tabSteps[id];
   return (
-    <Slot id={id} arranger={arranger} tab={props.edge === 'bottom' ? 'row' : 'strip'}>
+    <Slot id={id} arranger={arranger} tab>
       <Animated.View style={[styles.stretch, held.style]}>
         {step ? (
           <TourSpot step={step} gameId={gameId} inside>
