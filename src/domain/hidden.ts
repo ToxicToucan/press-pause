@@ -131,8 +131,9 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...(hides('clues') && { clues: [] }),
     ...(hides('solution') && { solution: null }),
     ...(hides('type') && { discoveryType: null }),
-    ...(hides('steps') && {
-      steps: [],
+    ...(hides('steps') && { steps: [] }),
+    // What to do at a count can say what is counted.
+    ...((hides('steps') || hides('target')) && {
       reminders: entry.reminders.map((reminder) => ({ ...reminder, text: null })),
     }),
     ...(hides('target') && { counter: { ...entry.counter, target: null, unit: null } }),
@@ -176,7 +177,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
   }),
   map: (map, hides, label) => ({
     ...map,
-    ...(hides('picture') && { pictureId: '', pins: [] }),
+    ...(hides('picture') && { pictureId: '', drawing: null, fog: null, pins: [] }),
     ...(hides('name') && { name: nameWhenHidden('map', label) }),
   }),
   connection: (connection, hides, label) => ({

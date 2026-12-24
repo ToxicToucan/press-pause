@@ -4,18 +4,18 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
+import { Chip, Chips, SideChips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { LinkRow } from '@/components/link-row';
-import { describePin, type PinIcon } from '@/components/map-pin';
+import { describePin, PinGlyph } from '@/components/map-pin';
 import { MapPeek } from '@/components/map-view';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openMap } from '@/components/world-links';
 import { blankEntry } from '@/domain/entry';
-import { findGroups, type FindGroup } from '@/domain/finds';
+import { findGroups, groupOf, type FindGroup } from '@/domain/finds';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/map';
 import { fileAs } from '@/domain/memo';
 import { fold, namesOf } from '@/domain/person';
@@ -30,21 +30,37 @@ import {
   usePlaces,
   useRevealed,
 } from '@/state/journal-provider';
+import { space } from '@/theme';
 
-type Kind = 'note' | 'place' | 'person' | FindGroup;
+type Kind = 'place' | 'person' | FindGroup;
 
+/** What something new can be. */
 const kinds: [Kind, string][] = [
-  ['note', 'Note'],
-  ['place', 'Place'],
   ['person', 'Character'],
   ['item', findGroups.item.label],
+  ['place', 'Place'],
   ['mystery', findGroups.mystery.label],
   ['puzzle', findGroups.puzzle.label],
   ['code', findGroups.code.label],
   ['power', findGroups.power.label],
 ];
 
-type Draft = { text: string; kind: Kind };
+/** The headings over what is in the journal, in this order. */
+const shelves = {
+  person: 'Characters',
+  item: findGroups.item.plural,
+  place: 'Places',
+  mystery: findGroups.mystery.plural,
+  puzzle: findGroups.puzzle.plural,
+  code: findGroups.code.plural,
+  power: findGroups.power.plural,
+  todo: 'To-dos',
+  note: 'Notes',
+};
+type Shelf = keyof typeof shelves;
+
+/** `text` is what is looked for, and then the name of something new. No kind makes it a note. */
+type Draft = { text: string; kind: Kind | null; isNew: boolean };
 
 /** Says what a new pin stands for: something new, or something already in the journal. */
 export default function PinScreen() {
@@ -68,7 +84,7 @@ export default function PinScreen() {
         <PinForm
           map={map}
           at={parseSpot({ x: Number(x) || 0, y: Number(y) || 0 })}
-          start={draft.saved ?? { text: '', kind: 'note' }}
+          start={draft.saved ?? { text: '', kind: null, isNew: false }}
           onDraft={draft.keep}
           onDone={async () => {
             await draft.clear();
@@ -90,49 +106,63 @@ type Props = {
   onDone: () => Promise<void>;
 };
 
-const mostShown = 6;
+/** Of each kind, until the player picks one of them. */
+const mostShown = 4;
 
 function PinForm({ map, at, start, onDraft, onDone }: Props) {
-  const { gameId, id: mapId, pictureId } = map;
+  const { gameId, id: mapId } = map;
   const journal = useJournal();
   const places = usePlaces(gameId);
   const people = usePeople(gameId);
   const entries = useEntries(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
-  const [{ text, kind }, setDraft] = useState<Draft>(() => ({
+  const [{ text, kind, isNew }, setDraft] = useState<Draft>(() => ({
     text: start.text,
     // An older draft can have a kind that is called something else now.
-    kind: kinds.some(([id]) => id === start.kind) ? start.kind : 'note',
+    kind: kinds.some(([id]) => id === start.kind) ? start.kind : null,
+    isNew: Boolean(start.isNew),
   }));
+  const [shelf, setShelf] = useState<Shelf | null>(null);
   /** Kept when the pin itself fails, so trying again doesn't write the same thing twice. */
   const written = useRef<{ target: PinTarget; undo: () => Promise<unknown>; from: string } | null>(null);
   if (!places || !people || !entries) return null;
 
   function change(part: Partial<Draft>) {
-    const next = { text, kind, ...part };
+    const next = { text, kind, isNew, ...part };
     setDraft(next);
     clearProblem();
     onDraft(next);
   }
 
   // What is hidden isn't offered, because its name says nothing and its spot might.
-  const known: { target: PinTarget; words: string[] }[] = [
-    ...places
-      .filter(({ hidden }) => !hidden.includes('name'))
-      .map(({ id, name }) => ({ target: { kind: 'place', id } as const, words: [name] })),
+  const known: { target: PinTarget; shelf: Shelf; words: string[] }[] = [
     ...people
       .filter(({ hidden }) => !hidden.includes('name') && !hidden.includes('place'))
-      .map((person) => ({ target: { kind: 'person', id: person.id } as const, words: namesOf(person) })),
+      .map((person) => ({
+        target: { kind: 'person', id: person.id } as const,
+        shelf: 'person' as const,
+        words: namesOf(person),
+      })),
+    ...places
+      .filter(({ hidden }) => !hidden.includes('name'))
+      .map(({ id, name }) => ({
+        target: { kind: 'place', id } as const,
+        shelf: 'place' as const,
+        words: [name],
+      })),
     ...entries
       .filter(({ hidden, parentId }) => !parentId && !hidden.includes('text') && !hidden.includes('place'))
-      .map(({ id, text: words }) => ({ target: { kind: 'entry', id } as const, words: [words] })),
+      .map((entry) => ({
+        target: { kind: 'entry', id: entry.id } as const,
+        shelf: entry.kind === 'todo' ? ('todo' as const) : (groupOf(entry) ?? ('note' as const)),
+        words: [entry.text],
+      })),
   ];
   const isPinned = ({ kind: what, id }: PinTarget) =>
     map.pins.some(({ target }) => target.kind === what && target.id === id);
-  const matches = known
-    .filter(({ target, words }) => !isPinned(target) && words.some((word) => fold(word).includes(fold(text))))
-    .slice(0, mostShown);
+  const offered = known.filter(({ target }) => !isPinned(target));
+  const matches = offered.filter(({ words }) => words.some((word) => fold(word).includes(fold(text))));
   const world = { places, people, entries };
 
   const finish = async (target: PinTarget, label: string, undo?: () => Promise<unknown>) => {
@@ -157,7 +187,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
       ...blankEntry,
       gameId,
       text,
-      ...fileAs(kind, []),
+      ...fileAs(kind ?? 'note', []),
     });
     return { target: { kind: 'entry', id }, undo: () => journal.entries.remove(id) };
   }
@@ -174,51 +204,102 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
       await finish(target, text.trim(), undo);
     });
 
-  const icon: PinIcon = kind === 'note' ? 'notes' : kind;
-  return (
-    <>
-      <Panel main label="New pin">
-        <MapPeek picture={pictureId} at={at} icon={icon} height={140} />
+  // With nothing to pick from, the list would only be in the way.
+  if (isNew || offered.length === 0) {
+    return (
+      <Panel main label="Something new">
+        <MapPeek map={map} at={at} icon={kind ?? 'notes'} height={140} />
         <Field
-          label="What's here?"
+          label="What is it?"
           placeholder="Door with a moon on it"
           autoCorrect
           autoCapitalize="sentences"
           value={text}
           onChangeText={(next) => change({ text: next })}
         />
-        <Chips accessibilityRole="radiogroup">
-          {kinds.map(([id, label]) => (
+        <View style={{ gap: space.xs }}>
+          <AppText variant="small">Kind, if you like</AppText>
+          <Chips>
+            {kinds.map(([id, label]) => (
+              <Chip
+                key={id}
+                role="checkbox"
+                label={label}
+                selected={id === kind}
+                onPress={() => change({ kind: id === kind ? null : id })}
+              />
+            ))}
+          </Chips>
+        </View>
+        <Problem text={problem} />
+        <Button label="Drop the pin" disabled={saving || !text.trim()} onPress={save} />
+        {offered.length > 0 && (
+          <Button label="Back to the list" kind="quiet" onPress={() => change({ isNew: false })} />
+        )}
+      </Panel>
+    );
+  }
+
+  const filled = (Object.keys(shelves) as Shelf[]).flatMap((id) => {
+    const all = matches.filter((item) => item.shelf === id);
+    return all.length > 0 ? [{ id, all }] : [];
+  });
+  // Typing can empty the kind that was picked, and then all of them show again.
+  const only = filled.some(({ id }) => id === shelf) ? shelf : null;
+  return (
+    <Panel main label="What's here?">
+      <Field
+        label="Find in your journal"
+        value={text}
+        onChangeText={(next) => change({ text: next })}
+        autoCorrect={false}
+      />
+      {filled.length > 1 && (
+        <SideChips accessibilityRole="radiogroup">
+          <Chip role="radio" label="All" selected={!only} onPress={() => setShelf(null)} />
+          {filled.map(({ id, all }) => (
             <Chip
               key={id}
               role="radio"
-              label={label}
-              selected={id === kind}
-              onPress={() => change({ kind: id })}
+              label={`${shelves[id]} ${all.length}`}
+              selected={only === id}
+              onPress={() => setShelf(id)}
             />
           ))}
-        </Chips>
-        <Problem text={problem} />
-        <Button label="Save" disabled={saving || !text.trim()} onPress={save} />
-      </Panel>
-      {matches.length > 0 && (
-        <Panel label="Already in your journal">
-          <View>
-            {matches.map(({ target }) => {
+        </SideChips>
+      )}
+      <Problem text={problem} />
+      {filled.length === 0 && <AppText>Nothing in your journal has that name yet.</AppText>}
+      {filled
+        .filter(({ id }) => !only || id === only)
+        .map(({ id, all }) => (
+          <View key={id}>
+            <AppText variant="small">{shelves[id]}</AppText>
+            {all.slice(0, only ? undefined : mostShown).map(({ target }) => {
               const facts = describePin(target, world);
               if (!facts) return null;
               return (
                 <LinkRow
-                  key={`${target.kind}/${target.id}`}
+                  key={target.id}
                   label={facts.label}
-                  about={[facts.what, facts.about].filter(Boolean).join(' · ')}
+                  about={facts.about}
+                  picture={<PinGlyph icon={facts.icon} />}
                   onPress={() => run(() => finish(target, facts.label))}
                 />
               );
             })}
+            {!only && all.length > mostShown && (
+              <Button
+                label={`Show all ${all.length}`}
+                accessibilityLabel={`Show all ${all.length} ${shelves[id]}`}
+                kind="quiet"
+                small
+                onPress={() => setShelf(id)}
+              />
+            )}
           </View>
-        </Panel>
-      )}
-    </>
+        ))}
+      <Button label="+ Something new" onPress={() => change({ isNew: true })} />
+    </Panel>
   );
 }

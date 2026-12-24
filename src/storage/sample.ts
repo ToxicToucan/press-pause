@@ -1,3 +1,6 @@
+import { gridOf, type Cell } from '@/domain/drawing';
+import { fullFog, rubFog } from '@/domain/fog';
+import { sheet, sheetSize } from '@/domain/map';
 import { blankAchievement } from '@/domain/achievement';
 import { blankConnection } from '@/domain/connection';
 import { today } from '@/domain/dates';
@@ -9,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 3;
+export const sampleVersion = 4;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -213,6 +216,34 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
   const docks = (await places.list(gameId)).find(({ name }) => name === 'Docks')!;
   await maps.addPin(map, { x: 0.71, y: 0.3 }, { kind: 'entry', id: door });
   await maps.addPin(map, { x: 0.44, y: 0.78 }, { kind: 'place', id: docks.id });
+  // One the player drew, with a part they haven't been to yet.
+  const mill = await maps.add(gameId, 'Mill', sheet);
+  await maps.draw(mill, {
+    ...gridOf(sheetSize),
+    shapes: [
+      { kind: 'room', x: 3, y: 4, width: 7, height: 6 },
+      { kind: 'room', x: 14, y: 3, width: 7, height: 6 },
+      { kind: 'room', x: 13, y: 16, width: 8, height: 7 },
+      { kind: 'path', cells: [9, 10, 11, 12, 13, 14].map((x): Cell => [x, 6]) },
+      { kind: 'path', cells: [8, 9, 10, 11, 12, 13, 14, 15, 16].map((y): Cell => [17, y]) },
+      {
+        kind: 'pen',
+        points: [0.21, 0.19, 0.25, 0.17, 0.3, 0.19, 0.31, 0.23, 0.27, 0.26, 0.22, 0.24, 0.21, 0.19],
+      },
+    ],
+  });
+  await maps.cover(
+    mill,
+    [
+      { x: 0.2, y: 0.18 },
+      { x: 0.32, y: 0.25 },
+      { x: 0.46, y: 0.2 },
+      { x: 0.62, y: 0.18 },
+      { x: 0.78, y: 0.14 },
+      { x: 0.8, y: 0.24 },
+      { x: 0.72, y: 0.32 },
+    ].reduce((fog, at) => rubFog(fog, at, 'open'), fullFog(sheetSize)),
+  );
 
   await games.setNotes(
     gameId,

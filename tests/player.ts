@@ -1,3 +1,6 @@
+import { emptyDrawing, roomBetween } from '@/domain/drawing';
+import { fullFog, rubFog } from '@/domain/fog';
+import { sheet, sheetSize } from '@/domain/map';
 import { blankAchievement } from '@/domain/achievement';
 import { blankConnection } from '@/domain/connection';
 import { blankEntry, type EntryKind } from '@/domain/entry';
@@ -289,6 +292,31 @@ export class Player {
       if (!map || !target) return;
       const pin = await this.journal.maps.addPin(map.id, { x: 0.3, y: 0.4 }, { kind, id: target.id });
       this.undo = () => this.journal.maps.removePin(pin);
+    },
+    drawOnMap: async () => {
+      const { roll, any } = this.dice_;
+      const { id: gameId } = await this.game();
+      const id = roll() < 0.4 ? await this.journal.maps.add(gameId, '', sheet) : null;
+      const maps = await this.journal.maps.list(gameId);
+      const map = id ? maps.find((item) => item.id === id) : any(maps);
+      if (!map || !map.pictureId) return;
+      const before = map.drawing;
+      const drawing = before ?? emptyDrawing(sheetSize);
+      const room = roomBetween([2, 2], [3 + Math.floor(roll() * 9), 6]);
+      await this.journal.maps.draw(map.id, { ...drawing, shapes: [...drawing.shapes, room] });
+      this.undo = () => this.journal.maps.draw(map.id, before);
+    },
+    coverMap: async () => {
+      const { roll, any } = this.dice_;
+      const map = any(await this.journal.maps.list((await this.game()).id));
+      if (!map || !map.pictureId) return;
+      const before = map.fog;
+      const fog = before ?? fullFog(sheetSize);
+      await this.journal.maps.cover(
+        map.id,
+        roll() < 0.3 ? null : rubFog(fog, { x: roll(), y: roll() }, roll() < 0.8 ? 'open' : 'covered'),
+      );
+      this.undo = () => this.journal.maps.cover(map.id, before);
     },
     connect: async () => {
       const { maybe, any, some } = this.dice_;
