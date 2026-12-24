@@ -48,9 +48,9 @@ export default function PictureScreen() {
           <View style={styles.pair}>
             <Button
               small
-              label="Photos"
+              label="Choose"
               kind={use === 'cover' ? 'primary' : 'quiet'}
-              accessibilityLabel={`Photos for the ${use}`}
+              accessibilityLabel={`Choose a photo for the ${use}`}
               disabled={saving}
               onPress={() => save(() => pickPhoto('library'))}
             />

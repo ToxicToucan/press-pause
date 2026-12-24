@@ -103,9 +103,9 @@ function RatingForm({ title, others, start, onDraft, onCancel, onSave }: Props) 
   );
   return (
     <FormScreen title={title} onCancel={onCancel}>
-      <Panel main label="Progress and review">
-        {percent('story', 'Story, percent')}
-        {percent('overall', 'Overall, percent')}
+      <Panel main label="Progress and rating">
+        {percent('story', 'Story (%)')}
+        {percent('overall', 'Overall (%)')}
         <AppText variant="small">You can finish the story and still have plenty left.</AppText>
         <Chips>
           <Chip

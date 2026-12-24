@@ -71,7 +71,7 @@ function CollectionForm({ collection, games, start }: Props) {
         <Button label="Save" disabled={saving || !name.trim()} onPress={save} />
       </Panel>
       <Panel label="Games" note={`${picked.length} of ${games.length}`}>
-        {games.length === 0 && <AppText tone="textMuted">Add a game to your library first.</AppText>}
+        {games.length === 0 && <AppText tone="textMuted">Add a game first.</AppText>}
         <View>
           {games.map(({ id, title }) => {
             const isIn = picked.includes(id);
@@ -91,7 +91,7 @@ function CollectionForm({ collection, games, start }: Props) {
         <Button
           label="Delete collection"
           kind="quiet"
-          accessibilityHint="Your games stay in the library"
+          accessibilityHint="Your games stay as they are"
           disabled={saving}
           onPress={() =>
             run(async () => {

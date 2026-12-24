@@ -106,8 +106,8 @@ export default function DeletedScreen() {
       )}
       <AppText variant="small">
         Things stay here until you delete them forever. Restoring a game brings everything about it back.
-        Backup files you saved earlier still have what was in them, and so do the copies the app keeps, also
-        the one from before a restore, all of which you can delete in Backup.
+        Older backups still have what you delete. The copies on this phone can be deleted under Backup and
+        restore.
       </AppText>
     </Screen>
   );

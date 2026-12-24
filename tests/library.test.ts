@@ -191,8 +191,8 @@ it('says how many games there are in each state, and leaves out what there is no
     await journal.games.setStatus(id, { playState });
   }
   const games = await journal.games.list();
-  expect(describeLibrary(games, 3)).toBe('2 playing, 1 on hold, 1 finished');
-  expect(describeLibrary(games, 4)).toBe('2 playing, 1 on hold, 1 finished, 1 not started');
+  expect(describeLibrary(games, 3)).toBe('2 playing, 1 on hold, 1 beaten');
+  expect(describeLibrary(games, 4)).toBe('2 playing, 1 on hold, 1 beaten, 1 not started');
   expect(describeLibrary([], 3)).toBe('0 games');
   await journal.close();
 });

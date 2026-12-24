@@ -55,7 +55,7 @@ const lastStarted = ({ lastPlayedAt, playState, stateChangedAt, createdAt }: Gam
 
 /** "3 playing, 2 on hold, 2 finished". Leaves out what there is none of, and names `most` states at most. */
 export function describeLibrary(games: Game[], most: number): string {
-  const words = { playing: 'playing', onHold: 'on hold', beaten: 'finished', notStarted: 'not started' };
+  const words = { playing: 'playing', onHold: 'on hold', beaten: 'beaten', notStarted: 'not started' };
   const counts = (Object.keys(words) as (keyof typeof words)[])
     .map((state) => ({ count: filterGames(games, state).length, word: words[state] }))
     .filter(({ count }) => count > 0)

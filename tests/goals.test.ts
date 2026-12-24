@@ -32,7 +32,7 @@ describe('reminders at a count', () => {
       place: 'Village',
     });
     expect(buildRecap([], [goal]).sections[0].lines[0].count).toBe(
-      '17 gold spiders, 3 more until your reminder',
+      '17 gold spiders, 3 more to reach 20',
     );
 
     const after = await entries.edit(goal.id, { ...goal, counter: { ...spiders, count: 21, target: 100 } });

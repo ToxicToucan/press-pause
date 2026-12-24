@@ -232,7 +232,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 3. Tap I'm done. The time is filled in under "More about this session". Save. The total stays the same.
 4. Tap the time and put your real hours in Total.
 5. Start another game. The first one pauses.
-6. Tap the cover in Details, then "Photos". Drag and pinch it, then Save. Undo brings the old picture back.
+6. Tap the cover in Details, then "Choose". Drag and pinch it, then Save. Undo brings the old picture back.
 7. Do the same with "Camera". Say no to the camera once: the app says where to turn it on.
 8. Tap "Search web". Hold a picture, tap Copy, tap Done, then "Paste".
 9. Under Banner, tap "Move and zoom", then try Narrow, Wide and Widest.

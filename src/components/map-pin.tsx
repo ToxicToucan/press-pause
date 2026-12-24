@@ -54,7 +54,7 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     return {
       label: place.name,
       what: 'Place',
-      about: joined([placePath(place.parentId, places), open > 0 && `${open} open`]),
+      about: joined([placePath(place.parentId, places), open > 0 && `${open} to do`]),
       icon: place.hidden.includes('name') ? 'hidden' : 'place',
       done: false,
       record: { kind, place },

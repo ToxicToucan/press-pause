@@ -58,7 +58,7 @@ export default function VoiceScreen() {
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
-      <AppText variant="screenTitle">Voice</AppText>
+      <AppText variant="screenTitle">Listen’s voice</AppText>
       {failed && <AppText tone="danger">That didn&apos;t work. Try again.</AppText>}
       <Panel label="Speed">
         <SpeedPicker
