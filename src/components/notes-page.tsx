@@ -7,6 +7,7 @@ import { useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
 import { Field } from './field';
+import { FindsTab } from './finds-tab';
 import { Panel } from './panel';
 
 type Props = {
@@ -97,7 +98,7 @@ export function NotesPage({ gameId, onScrollBy }: Props) {
 
   return (
     <>
-      <Panel main label="Notes" fills={!keys}>
+      <Panel main label="Notepad" fills={!keys}>
         {problem === 'read' && <AppText tone="danger">These notes can&apos;t be read right now.</AppText>}
         {problem === 'save' && (
           <AppText tone="danger" accessibilityLiveRegion="polite">
@@ -110,7 +111,7 @@ export function NotesPage({ gameId, onScrollBy }: Props) {
             {...focus}
             label="Notes"
             hideLabel
-            lines={12}
+            lines={6}
             height={keys?.room}
             fills={!keys}
             autoCorrect
@@ -127,6 +128,7 @@ export function NotesPage({ gameId, onScrollBy }: Props) {
             : 'Saved as you type.'}
         </AppText>
       </Panel>
+      <FindsTab gameId={gameId} group={null} />
       {keys && <View style={{ height: keys.height }} />}
     </>
   );

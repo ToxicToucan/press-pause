@@ -33,7 +33,9 @@ export default function WriteScreen() {
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, entryId, sourceId, person, place, find, tab].filter(Boolean).join('/'),
+    ['write', id, kind === 'todo' ? kind : null, entryId, sourceId, person, place, find, tab]
+      .filter(Boolean)
+      .join('/'),
   );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });

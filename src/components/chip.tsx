@@ -1,10 +1,11 @@
 import { Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { buzz } from '@/state/feel';
-import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, type Theme } from '@/theme';
+import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
+import { Glyph, type WriteIcon } from './write-choice';
 
 type Props = {
   label: string;
@@ -13,11 +14,14 @@ type Props = {
   /** One choice out of several, or a switch of its own. */
   role: 'radio' | 'checkbox';
   accessibilityLabel?: string;
+  /** The icon of the tab it stands for. */
+  icon?: WriteIcon;
 };
 
 /** A small choice. Shown in reverse when it is on, like the current tab. */
-export function Chip({ label, selected, onPress, role, accessibilityLabel = label }: Props) {
+export function Chip({ label, selected, onPress, role, accessibilityLabel = label, icon }: Props) {
   const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const hold = useHold();
   return (
     <Pressable
@@ -32,6 +36,7 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       onLongPress={hold}
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
+      {icon && <Glyph size={16.5} name={icon} color={colors[selected ? 'onSelected' : 'onSurfaceRaised']} />}
       <AppText variant="small" numberOfLines={2} tone={selected ? 'onSelected' : 'onSurfaceRaised'}>
         {label}
       </AppText>
@@ -46,7 +51,12 @@ export function Chips(props: ViewProps) {
 const row = StyleSheet.create({
   // As wide as the window, past the room it keeps around what is in it.
   scroller: { marginHorizontal: -12, flexGrow: 0 },
-  chips: { flexDirection: 'row', gap: space.sm, paddingHorizontal: 12, paddingBottom: 3 },
+  chips: {
+    flexDirection: 'row',
+    gap: space.sm,
+    paddingHorizontal: 12,
+    paddingBottom: 3,
+  },
 });
 
 /** Chips in one row that scrolls sideways, from one side of the window to the other. */
@@ -72,6 +82,9 @@ const makeStyles = (theme: Theme) => {
       // A long name wraps inside its box.
       maxWidth: '100%',
       minHeight: 38,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
       justifyContent: 'center',
       paddingHorizontal: 12,
       paddingVertical: 4,

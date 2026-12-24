@@ -18,12 +18,12 @@ import {
   type EntryKind,
   type Step,
 } from '@/domain/entry';
-import { filingsFor, isFact, type Filing, type FindGroup } from '@/domain/finds';
+import { filingsFor, groupOf, isFact, type Filing, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
 import { buzz } from '@/state/feel';
 import { useJournal, useOwnTabs } from '@/state/journal-provider';
-import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { Button } from './button';
@@ -33,6 +33,7 @@ import { Menu } from './menu';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
 import { useMore } from './use-more';
+import { Glyph } from './write-choice';
 
 export type WriteParams = {
   id: string;
@@ -151,7 +152,10 @@ export function useEntryActions(all: Entry[], isWhole = true) {
       }}
       items={
         isMoving
-          ? filings.map(({ label, filing }) => ({ label, onPress: () => void file(held, label, filing) }))
+          ? filings.map(({ label, filing }) => ({
+              label,
+              onPress: () => void file(held, label, filing),
+            }))
           : [
               {
                 label: held.pinned ? 'Unpin' : 'Pin to top',
@@ -176,7 +180,10 @@ export function useEntryActions(all: Entry[], isWhole = true) {
                     },
                   ]
                 : []),
-              { label: 'Open', onPress: () => writeEntry({ id: held.gameId, entry: held.id }) },
+              {
+                label: 'Open',
+                onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
+              },
               {
                 label: 'Delete',
                 onPress: () =>
@@ -236,9 +243,7 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
       {menu}
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       {section('To do', todos)}
-      {section('Discoveries', discoveries)}
-      {section('Found', facts)}
-      {section('Notes', notes)}
+      {section('Notes', [...discoveries, ...facts, ...notes])}
       {finished.length > 0 && (
         <Pressable
           accessibilityRole="button"
@@ -314,9 +319,17 @@ type RowProps = {
   onHold: () => void;
 };
 
+/** Only what leaves something open can be solved. A plain note has nothing to finish. */
+const canSolve = (entry: Entry) =>
+  entry.kind === 'discovery' &&
+  !isFact(entry) &&
+  (['mystery', 'puzzle'].includes(groupOf(entry) ?? '') ||
+    Boolean(entry.doneAt || entry.stage || entry.needs || entry.clues.length > 0 || entry.needsReturn));
+
 function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, ...on }: RowProps) {
   const { onToggle, onCount, onStep } = on;
   const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const done = Boolean(entry.doneAt);
   const about = [
     gameTitle,
@@ -348,8 +361,13 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   const held = useHeld(onHold);
   return (
     <Animated.View style={[styles.row, first && styles.first, held.style]}>
-      {entry.kind !== 'note' && !isFact(entry) && (
+      {entry.kind === 'todo' ? (
         <Check done={done} label={`${doneWord(entry)}: ${entry.text}`} onPress={onToggle} />
+      ) : (
+        // Only a to-do has a box to tick. The rest show which tab they are in.
+        <View style={styles.checkArea}>
+          <Glyph name={groupOf(entry) ?? 'notes'} color={colors.textMuted} />
+        </View>
       )}
       <View style={styles.entry}>
         <Pressable
@@ -382,6 +400,11 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           ))}
           <AppText variant="small">{about}</AppText>
         </Pressable>
+        {canSolve(entry) && (
+          <View style={{ alignSelf: 'flex-start', paddingBottom: space.sm }}>
+            <Button label={done ? 'Open again' : 'Solved'} kind="quiet" small onPress={onToggle} />
+          </View>
+        )}
         {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
         {entry.counter.count !== null && <CountRow entry={entry} onOpen={open} onCount={onCount} />}
         {entry.steps.length > 0 && (
@@ -532,7 +555,10 @@ function CountRow({
           onPress={onOpen}
           style={styles.count}>
           <AppText variant="control" style={styles.countText}>
-            {describeCount(counter)}
+            {/* The name is said once when it is also what is counted. */}
+            {describeCount(
+              counter.unit?.toLowerCase() === entry.text.toLowerCase() ? { ...counter, unit: null } : counter,
+            )}
           </AppText>
         </Pressable>
         <Button
@@ -558,13 +584,26 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
-    more: { width: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
+    more: {
+      width: 44,
+      minHeight: 44,
+      alignItems: 'flex-end',
+      justifyContent: 'center',
+    },
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-    row: { flexDirection: 'row', borderTopWidth: 1, borderColor: colors.panelLine },
+    row: {
+      flexDirection: 'row',
+      borderTopWidth: 1,
+      borderColor: colors.panelLine,
+    },
     first: { borderTopWidth: 0 },
     checkArea: { width: 44, minHeight: 48, paddingTop: 11 },
     entry: { flex: 1 },
-    words: { minHeight: 48, justifyContent: 'center', paddingVertical: space.sm },
+    words: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingVertical: space.sm,
+    },
     done: { textDecorationLine: 'line-through' },
     steps: { gap: space.sm, paddingBottom: space.md },
     step: { flexDirection: 'row' },

@@ -79,7 +79,9 @@ export function countTabs(entries: Entry[], places: number, people: number, achi
     ).length;
   return {
     journal: entries.length,
-    notes: 0,
+    notes: entries.filter(
+      (entry) => entry.kind !== 'todo' && !entry.parentId && !entry.tabId && groupOf(entry) === null,
+    ).length,
     misc: finds(null),
     place: places,
     person: people,
@@ -97,6 +99,8 @@ export function countTabs(entries: Entry[], places: number, people: number, achi
  */
 export function isTabOn(id: TabId, genre: Genre | null, choices: TabChoices, counts: TabCounts): boolean {
   if (id === 'journal') return true;
+  // Misc is a box in the Notes tab.
+  if (id === 'misc') return false;
   if (id === 'notes') return choices.notes ?? true;
   const starting = (genre && byGenre[genre]) ?? usual;
   return choices[id] ?? (counts[id] > 0 || starting.includes(id));
