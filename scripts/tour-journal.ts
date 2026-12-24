@@ -45,5 +45,19 @@ it('writes the journal for the simulator tour', async () => {
     playedAt: new Date().toISOString(),
     minutes: 95,
   });
+  // One that was left for weeks, for Welcome back.
+  const harbor = (await games.list()).find(({ title }) => title === 'Paper Harbor')!;
+  await journal.sessions.add({
+    id: 'harbor-session',
+    gameId: harbor.id,
+    place: null,
+    doing: 'Folding boats',
+    nextStep: 'Ask the lighthouse keeper',
+    accomplished: null,
+    notes: null,
+    playedAt: new Date(Date.now() - 49 * 86_400_000).toISOString(),
+    minutes: 40,
+  });
+  await games.setControls(harbor.id, 'Hold circle to fold');
   await journal.close();
 });

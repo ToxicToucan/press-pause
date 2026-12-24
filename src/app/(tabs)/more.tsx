@@ -72,7 +72,11 @@ export default function MoreScreen() {
   };
 
   return (
-    <BoxPage title={mainTabs.more} name="options" order="optionBoxes" boxes={boxes}>
+    <BoxPage
+      top={<AppText variant="screenTitle">{mainTabs.more}</AppText>}
+      name="options"
+      order="optionBoxes"
+      boxes={boxes}>
       {{
         settings: (
           <Panel label={boxes.settings}>

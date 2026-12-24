@@ -40,7 +40,7 @@ it('counts calendar days, not hours', () => {
   const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
   expect(describeDay(at(22, 0), now)).toBe('Today');
   expect(describeDay(at(21, 23), now)).toBe('Yesterday');
-  expect(describeDay(at(1, 12), now)).toBe('21 days ago');
+  expect(describeDay(at(1, 12), now)).toBe('3 weeks ago');
 });
 
 describe('layout', () => {

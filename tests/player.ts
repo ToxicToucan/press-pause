@@ -215,6 +215,12 @@ export class Player {
         notes: [input.notes],
       });
     },
+    writeControls: async () => {
+      const { id } = await this.game();
+      const before = await this.journal.games.findControls(id);
+      await this.journal.games.setControls(id, `${this.word()}\n${this.word()}`);
+      this.undo = () => this.journal.games.setControls(id, before);
+    },
     addPlace: async () => {
       const { maybe, any, roll } = this.dice_;
       const { id: gameId } = await this.game();

@@ -1,4 +1,5 @@
 import { describeClue, stages, whatItNeeds } from '@/domain/clues';
+import { linesOf } from '@/domain/controls';
 import { describeConnection } from '@/domain/connection';
 import { describeCount } from '@/domain/counter';
 import { discoveryTypes, placeIdsOf, sortEntries, withoutHiddenText, type Entry } from '@/domain/entry';
@@ -25,20 +26,33 @@ const day = (instant: string) => {
  */
 async function readableGame(journal: Journal, game: Game): Promise<string> {
   const { id } = game;
-  const [entries, sessions, places, people, links, ownTabs, page, achievements, runs, thoughts, connections] =
-    await Promise.all([
-      journal.entries.list(id),
-      journal.sessions.list(id),
-      journal.places.list(id),
-      journal.people.list(id),
-      journal.links.list(id),
-      journal.ownTabs.list(id),
-      journal.games.findNotes(id),
-      journal.achievements.list(id),
-      journal.playthroughs.list(id),
-      journal.reviews.list(id),
-      journal.connections.list(id),
-    ]);
+  const [
+    entries,
+    sessions,
+    places,
+    people,
+    links,
+    ownTabs,
+    page,
+    controls,
+    achievements,
+    runs,
+    thoughts,
+    connections,
+  ] = await Promise.all([
+    journal.entries.list(id),
+    journal.sessions.list(id),
+    journal.places.list(id),
+    journal.people.list(id),
+    journal.links.list(id),
+    journal.ownTabs.list(id),
+    journal.games.findNotes(id),
+    journal.games.findControls(id),
+    journal.achievements.list(id),
+    journal.playthroughs.list(id),
+    journal.reviews.list(id),
+    journal.connections.list(id),
+  ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
@@ -77,6 +91,10 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${line(text)}`),
   );
   if (page.trim()) parts.push(`## Notes page\n\n${page.trim()}`);
+  add(
+    'Controls',
+    linesOf(controls).map((control) => `- ${line(control)}`),
+  );
 
   const written = (entry: Entry) => {
     const about = [

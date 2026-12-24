@@ -716,6 +716,11 @@ export const migrations: readonly string[] = [
       UPDATE library_entries SET state_changed_at = new.updated_at WHERE game_id = new.game_id;
     END;
   `,
+
+  `
+  -- What the buttons of a game do, one on each line. Every playthrough shares them.
+  ALTER TABLE library_entries ADD COLUMN controls TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

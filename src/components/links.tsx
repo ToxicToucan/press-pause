@@ -14,13 +14,16 @@ import {
   type LinkOwner,
 } from '@/domain/link';
 import type { Game } from '@/domain/game';
-import { useLinks } from '@/state/journal-provider';
+import { linesOf } from '@/domain/controls';
+import { useControls, useLinks } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
 import { Button } from './button';
+import { writeControls } from './controls-box';
 import { Panel } from './panel';
+import { buttonRow } from './session-button';
 
 /** Only the ids that matter, for the address of the link page. */
 export type LinkParams = { id: string; link?: string; person?: string; place?: string; entry?: string };
@@ -87,8 +90,9 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
 /** The wikis, guides and videos about the whole game. */
 export function GameLinks({ gameId }: { gameId: string }) {
   const every = useLinks(gameId);
+  const controls = useControls(gameId);
   const browser = useBrowser();
-  if (!every) return null;
+  if (!every || controls === undefined) return null;
   const links = every.filter(({ personId, placeId, entryId }) => !personId && !placeId && !entryId);
   return (
     <Panel
@@ -103,7 +107,17 @@ export function GameLinks({ gameId }: { gameId: string }) {
           ))}
         </View>
       )}
-      <Button label="+ Link" kind="quiet" onPress={() => writeLink({ id: gameId })} />
+      <View style={buttonRow}>
+        <View style={styles.half}>
+          <Button label="+ Link" kind="quiet" onPress={() => writeLink({ id: gameId })} />
+        </View>
+        {/* Once something is written, Controls has a box of its own. */}
+        {linesOf(controls).length === 0 && (
+          <View style={styles.half}>
+            <Button label="+ Controls" kind="quiet" onPress={() => writeControls(gameId)} />
+          </View>
+        )}
+      </View>
     </Panel>
   );
 }
@@ -183,6 +197,7 @@ export function LinksAbout({ game, owner, name }: AboutProps) {
 }
 
 const styles = StyleSheet.create({
+  half: { flexGrow: 1 },
   line: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
   words: { flex: 1, minHeight: 48, justifyContent: 'center' },
   more: {

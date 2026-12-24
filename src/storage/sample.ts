@@ -9,7 +9,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 2;
+export const sampleVersion = 3;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -218,6 +218,10 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
   await games.setNotes(
     gameId,
     'The lanterns go out one at a time. Mill first, then the docks.\n\nPlay this one with headphones.',
+  );
+  await games.setControls(
+    gameId,
+    'Hold L2 to parry\nTap circle twice to roll\nD-pad down swaps lanterns\nHold triangle to light a lantern',
   );
   await achievements.add(gameId, { ...blankAchievement, title: 'Got into the castle', earnedOn: today() });
   await achievements.add(gameId, {

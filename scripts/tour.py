@@ -1390,6 +1390,36 @@ def closed_boxes():
     return [part for part in saved[0]["value"].split(",") if part] if saved else []
 
 
+def welcome_back():
+    """The page after weeks away: its boxes move and shut, and the button stays above the keys."""
+    game = journal("SELECT id FROM games WHERE title = 'Paper Harbor'")[0]["id"]
+    order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'backBoxes'") or [{"value": ""}])[0]["value"]
+    link(f"game/{game}/start", "Welcome back")
+    expect("Ask the lighthouse keeper")
+    shot("52-welcome-back")
+    assert not find("Hold circle to fold"), "Controls should start shut"
+    tap("Open Controls")
+    expect("Hold circle to fold")
+    assert closed_boxes() == ["back.controls.open"], f"closed: {closed_boxes()}"
+    tap("Minimize Controls")
+    # The page is a sheet, which must not follow the finger instead of the box.
+    _, y = scroll_to("Minimize Where you left off")
+    _, below = middle(expect("New goal"))
+    hold_and_drag((60, y), (70, min(below + 60, 560)))
+    shot("52-moved-down")
+    print("order:", order_of())
+    assert order_of() and not order_of().startswith("left"), "the box did not move"
+    expect("Welcome back")
+    ui("tap", *scroll_to("New goal"))
+    time.sleep(1.5)
+    shot("52-with-keys")
+    button = expect("Let's play!")
+    print("button:", button)
+    assert button["y"] + button["height"] < 520, "the keys cover the button"
+    hide_keyboard()
+    tap("Cancel")
+
+
 def reminder():
     link("game/id-1", "Add 1 to Bring gold spiders")
     for _ in range(3):
@@ -1458,7 +1488,7 @@ def dragging_a_game():
     for name, frame in elements():
         if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
             spots.setdefault(round(frame["y"]), []).append(middle(frame))
-    row = next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 600), None)
+    row = next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 640), None)
     print("covers:", spots)
     assert row, "no shelf with two games is on the screen"
     hold_and_drag(row[0], (row[1][0] + 25, row[1][1]))
@@ -1649,6 +1679,7 @@ check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Main page", main_page)
+check("Welcome back", welcome_back)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)

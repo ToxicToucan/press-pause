@@ -8,32 +8,36 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Screen } from './screen';
 
-/** A page for writing: a way out at the top, and room for the keyboard. */
-export function FormScreen({
-  title,
-  cancel = 'Cancel',
-  onCancel,
-  children,
-}: PropsWithChildren<{
+type TopProps = {
   title: string;
   /** Another word for it, where leaving keeps what was written. */
   cancel?: string;
   onCancel: () => void;
-}>) {
+};
+
+/** The way out of a page for writing, and which game it is about. */
+export function FormTop({ title, cancel = 'Cancel', onCancel }: TopProps) {
+  return (
+    <View style={styles.top}>
+      <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
+        <AppText tone="link">{cancel}</AppText>
+      </Pressable>
+      <AppText variant="small" numberOfLines={1} style={styles.title}>
+        {title}
+      </AppText>
+    </View>
+  );
+}
+
+/** A page for writing: a way out at the top, and room for the keyboard. */
+export function FormScreen({ title, cancel, onCancel, children }: PropsWithChildren<TopProps>) {
   const { colors } = useTheme();
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
-        <View style={styles.top}>
-          <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
-            <AppText tone="link">{cancel}</AppText>
-          </Pressable>
-          <AppText variant="small" numberOfLines={1} style={styles.title}>
-            {title}
-          </AppText>
-        </View>
+        <FormTop title={title} cancel={cancel} onCancel={onCancel} />
         {children}
       </Screen>
     </KeyboardAvoidingView>

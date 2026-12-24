@@ -10,6 +10,8 @@ export const sections = {
   rating: 'Progress and rating',
   status: 'Status',
   details: 'Details',
+  // Last, and shut until the player opens it.
+  controls: 'Controls',
 } as const;
 
 export type SectionId = keyof typeof sections;
@@ -17,8 +19,13 @@ export type Section = Part<SectionId>;
 
 const everySection = Object.keys(sections) as SectionId[];
 
-/** Notes, stopping points and status are enough to keep a journal. Details has Edit and Delete. */
-const simple: readonly SectionId[] = ['journal', 'stops', 'status', 'details'];
+/**
+ * Notes, stopping points and status are enough to keep a journal. Details has Edit and Delete, and
+ * Controls is only there once the player wrote some.
+ */
+const simple: readonly SectionId[] = ['journal', 'stops', 'controls', 'status', 'details'];
+/** Arrangements from before these could move, or were there, don't have them. */
+const newer: readonly SectionId[] = ['controls', 'details'];
 
 export const pageViews = {
   simple: { label: 'Simple', shows: (id: SectionId) => simple.includes(id) },
@@ -33,8 +40,7 @@ export type PageView = keyof typeof pageViews;
 export const toSections = (saved: string | null): Section[] =>
   toParts(saved, everySection, (id, listed) => {
     const isSimple =
-      // Arrangements from before Details could move don't have it.
-      simple.every((part) => part === 'details' || listed.some((other) => other.id === part)) &&
+      simple.every((part) => newer.includes(part) || listed.some((other) => other.id === part)) &&
       viewOf(listed) === 'simple';
     return !isSimple || pageViews.simple.shows(id);
   }).map((section) => (section.id === 'journal' ? { ...section, shown: true } : section));

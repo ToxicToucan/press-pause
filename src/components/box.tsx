@@ -21,6 +21,8 @@ type Props = PropsWithChildren<{
   isHidden: boolean;
   /** Left out where the box always shows. */
   onHide?: (hidden: boolean) => Promise<unknown>;
+  /** Shut until the player opens it once. `closedBoxes` then has its name with `.open`. */
+  startsShut?: boolean;
   /** The panel opens and closes in a way of its own. */
   folds?: boolean;
   isFull: boolean;
@@ -37,6 +39,7 @@ export function Box({
   onMove,
   isHidden,
   onHide,
+  startsShut,
   folds,
   isFull,
   onFull,
@@ -45,7 +48,8 @@ export function Box({
   const { settings } = useJournal();
   const offer = useUndo();
   const tourHold = useTourHold();
-  const isClosed = !folds && !isFull && closed.includes(id);
+  const name = startsShut ? `${id}.open` : id;
+  const isClosed = !folds && !isFull && closed.includes(name) !== Boolean(startsShut);
   const isArranging = arranger.isOn;
   const { slid, setSlide } = arranger;
   const slideThis = useCallback((next: Slide) => setSlide(part, next), [setSlide, part]);
@@ -55,7 +59,10 @@ export function Box({
   };
   const setClosed = (next: boolean) =>
     attempt(() =>
-      settings.set('closedBoxes', [...closed.filter((other) => other !== id), ...(next ? [id] : [])].join()),
+      settings.set(
+        'closedBoxes',
+        [...closed.filter((other) => other !== name), ...(next !== Boolean(startsShut) ? [name] : [])].join(),
+      ),
     );
   const hide = (title: string) => {
     if (!onHide) return;
