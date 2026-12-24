@@ -971,6 +971,16 @@ def copies_on_the_phone():
     shot("34-copy-preview")
 
 
+def open_files():
+    """A busy Mac can refuse this a few times."""
+    for _ in range(5):
+        simctl("launch", "com.apple.DocumentsApp")
+        if run("pgrep", "-f", "DocumentsApp.app").strip():
+            return
+        time.sleep(15)
+    raise AssertionError("the Files app didn't open")
+
+
 def restoring_from_files():
     """A sideloaded app gets nothing from the file picker, so a backup has to open from the Files app."""
     link("backup", "Save backup file")
@@ -983,7 +993,7 @@ def restoring_from_files():
     shot("35-share-sheet")
     # Files makes its folder the first time it opens, and simctl can't look it up.
     simctl("terminate", bundle)
-    simctl("launch", "com.apple.DocumentsApp")
+    open_files()
     time.sleep(8)
     simctl("terminate", "com.apple.DocumentsApp")
     groups = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Containers/Shared/AppGroup"
@@ -996,7 +1006,7 @@ def restoring_from_files():
     folder.mkdir(exist_ok=True)
     (folder / "old-journal.json").write_bytes(backup)
     launch()
-    simctl("launch", "com.apple.DocumentsApp")
+    open_files()
     time.sleep(6)
     for step in ("Continue", "Browse", "On My iPhone"):
         if find(step):
@@ -1252,6 +1262,10 @@ def holding_a_box():
 
 def main_page():
     """Home with the library in it: another game in front, the shelves above, and Undo that covers nothing."""
+    # Switching takes two games that are being played.
+    for title in ("Lantern Hollow (sample)", "Night Ferry"):
+        hold_card(title)
+        tap("Playing")
     link("", "Now playing")
     for name in ("Write a note for", "Switch game"):
         assert find(name), f"{name} is not on the page"
@@ -1318,11 +1332,18 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def hold_card(title):
+    """Opens the menu of a game on Home. On a slow Mac a hold can arrive as a tap, which opens the game."""
+    for _ in range(3):
+        link("", "Show, ")
+        hold(*scroll_to(title))
+        if not find("Banner picture"):
+            return
+    raise AssertionError(f"holding {title} opened its page")
+
+
 def long_press():
-    link("", "Show, ")
-    card = middle(expect("Lantern Hollow (sample)"))
-    ui("tap", "--duration", 1, *card)
-    time.sleep(1)
+    hold_card("Lantern Hollow (sample)")
     shot("26-long-press")
     # Tapping it would ask for the microphone, which nobody can answer here.
     expect("Voice memo for Lantern Hollow (sample)")
