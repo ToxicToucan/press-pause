@@ -87,7 +87,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
       )}
       {known && !hidesProgress && (
         <AppText variant="small">
-          {`To-dos: ${known.percent}% done${known.left > 0 ? `. ${known.left} without an end number ${known.left === 1 ? "isn't" : "aren't"} counted` : ''}`}
+          {`To-dos: ${known.percent}% done${known.left > 0 ? `. ${known.left} without an end number ${known.left === 1 ? "isn't" : "aren't"} counted.` : ''}`}
         </AppText>
       )}
       <View style={styles.actions}>
