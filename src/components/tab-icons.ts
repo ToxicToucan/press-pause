@@ -1,7 +1,7 @@
 import type { TabId } from '@/domain/tabs';
 
 /** `manage` is the button that turns tabs on and off. */
-export type TabIcon = TabId | 'manage' | 'home' | 'library' | 'more' | 'back';
+export type TabIcon = TabId | 'manage' | 'home' | 'library' | 'more' | 'back' | 'forward';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
 export const tabIcons: Record<TabIcon, string> = {
@@ -25,6 +25,7 @@ export const tabIcons: Record<TabIcon, string> = {
   achievement:
     'M2 0h7v1h-7zM0 1h11v1h-11zM0 2h1v1h-1zM2 2h7v1h-7zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h7v1h-7zM10 3h1v1h-1zM1 4h9v1h-9zM3 5h5v1h-5zM4 6h3v1h-3zM5 7h1v1h-1zM4 8h3v1h-3zM2 9h7v1h-7z',
   back: 'M0 4h1v2h-1zM1 3h1v4h-1zM2 2h1v6h-1zM3 1h1v8h-1zM4 4h7v2h-7z',
+  forward: 'M10 4h1v2h-1zM9 3h1v4h-1zM8 2h1v6h-1zM7 1h1v8h-1zM0 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
   home: 'M5 0h1v1h-1zM4 1h3v1h-3zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM0 5h11v1h-11zM1 6h9v1h-9zM1 7h3v1h-3zM7 7h3v1h-3zM1 8h3v1h-3zM7 8h3v1h-3zM1 9h3v1h-3zM7 9h3v1h-3z',

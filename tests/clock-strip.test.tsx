@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
 
@@ -52,4 +53,29 @@ it('moves the tabs down with the clock when a live activity needs room, and back
   });
   await act(async () => mockChange({ nativeEvent: { end: 174 } }));
   expect(topOf('Items')).toBe(176);
+});
+
+it('goes back and forth between Home and the last game from one spot', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'Ashfall Rally' });
+  await journal.close();
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByRole('tab', { name: 'Library' });
+  // Nothing was opened yet.
+  expect(screen.queryByRole('button', { name: /^Last game/ })).toBeNull();
+  await act(async () => router.push(`/game/${id}`));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Items' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Last game, Tidewatch' }));
+  expect(screen.getByRole('tab', { name: 'Items' }).props.accessibilityState).toMatchObject({
+    selected: true,
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  await screen.findByRole('button', { name: 'Last game, Tidewatch' });
+
+  // It is still known after the app closes.
+  const later = await openJournal(openNodeDriver(path()), fakeTools());
+  expect(await later.settings.get('lastGame')).toBe(id);
+  await later.close();
 });

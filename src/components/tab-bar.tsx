@@ -1,10 +1,14 @@
+import { router } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { Fragment, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useLastGame } from '@/state/journal-provider';
+import { lastTab } from '@/state/last-tab';
 import { space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useRailWidth, useScreenInsets } from '@/theme/layout';
 
+import { StripEnd } from './strip-back';
 import { TabBox, tabGap, useTabLine } from './tab-box';
 import type { TabIcon } from './tab-icons';
 
@@ -19,6 +23,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const { rail, inClockStrip } = useLayout();
   const width = useRailWidth();
   const clockHeight = useClockHeight();
+  const lastGame = useLastGame();
   const edge = rail === 'left' ? 'right' : rail === 'right' ? 'left' : 'top';
   const line = useTabLine(edge);
   const between = [line, rail ? { height: tabGap } : { width: tabGap }];
@@ -67,10 +72,20 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
         // The clock and battery are over the top of this strip.
         inClockStrip && { paddingTop: clockHeight },
       ]}>
-      {/* Low in the strip, where Back is on the other pages. On top in a rail. */}
-      <View style={[line, inClockStrip ? styles.fill : { height: insets.top + space.md }]} />
+      {!inClockStrip && <View style={[line, { height: insets.top + space.md }]} />}
       {tabs}
-      <View style={[line, inClockStrip ? { height: insets.bottom + space.sm } : styles.fill]} />
+      <View style={[line, styles.fill]} />
+      {inClockStrip && lastGame && (
+        // Where Back is on the game's page, so the same spot goes there and back.
+        <StripEnd
+          icon="forward"
+          label="Last game"
+          accessibilityLabel={`Last game, ${lastGame.title}`}
+          onPress={() =>
+            router.push({ pathname: '/game/[id]', params: { id: lastGame.id, tab: lastTab(lastGame.id) } })
+          }
+        />
+      )}
     </View>
   );
 }

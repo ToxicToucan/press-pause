@@ -37,18 +37,20 @@ export function EntryList({ game }: { game: Game }) {
   const entries = useEntries(game.id);
   const people = usePeople(game.id);
   if (!entries || !people) return null;
+  const search = () => router.push({ pathname: '/search', params: { game: game.id } });
   return (
-    <Panel main label="Journal" note={entries.length > 0 ? String(entries.length) : undefined}>
+    <Panel
+      main
+      label="Journal"
+      note={entries.length > 0 ? String(entries.length) : undefined}
+      menu={[
+        { label: '+ Note', onPress: () => writeEntry({ id: game.id, kind: 'note' }) },
+        { label: '+ To-do', onPress: () => writeEntry({ id: game.id, kind: 'todo' }) },
+        { label: 'Search', onPress: search },
+      ]}>
       <JournalGoals gameId={game.id} entries={entries} />
       <WriteButtons id={game.id} />
-      {entries.length > 5 && (
-        <Button
-          label="Search this game"
-          kind="quiet"
-          small
-          onPress={() => router.push({ pathname: '/search', params: { game: game.id } })}
-        />
-      )}
+      {entries.length > 5 && <Button label="Search this game" kind="quiet" small onPress={search} />}
       {entries.length === 0 && (
         <AppText tone="textMuted">
           Nothing written yet. Save a door to come back to, something to do next, or whatever you want to

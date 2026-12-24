@@ -21,6 +21,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 app, seed = Path(sys.argv[1]), Path(sys.argv[2])
@@ -156,6 +157,9 @@ def link(path, label):
         asked = find("Open", [e for e in on if e[0] == "Open"])
         # The question belongs to iOS, so it may not be listed. This is where it sits.
         ui("tap", *(middle(asked) if asked else (265, 345)))
+        # A slow Mac may still be opening the page, and another tap would land on it.
+        if wait_for(label, 6):
+            return
     expect(label)
 
 
@@ -561,6 +565,21 @@ def tabs():
     shot("21-places")
 
 
+def last_game():
+    """The same spot goes back from a game and to it again."""
+    link("game/id-1", "Journal")
+    back = middle(expect("Back"))
+    link("", "Now playing")
+    forward = middle(expect("Last game, "))
+    shot("21-last-game")
+    print("Back is at", back, "and Last game at", forward)
+    assert max(abs(a - b) for a, b in zip(back, forward)) <= 2, "the two buttons are not in the same spot"
+    ui("tap", *forward)
+    time.sleep(1.5)
+    expect("Let's play!")
+    expect("Back")
+
+
 def drag(start, end):
     ui("swipe", "--duration", 1, *start, *end)
     time.sleep(1.5)
@@ -851,6 +870,77 @@ def picture_for_a_friend():
     assert size[1] > size[0] * 0.8, f"it is {size}"
 
 
+def a_folder_in_files(name):
+    """A folder under On My iPhone, where Obsidian keeps vaults."""
+    groups = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Containers/Shared/AppGroup"
+    for mark in groups.glob("*/.com.apple.mobile_container_manager.metadata.plist"):
+        if plistlib.loads(mark.read_bytes())["MCMMetadataIdentifier"] == "group.com.apple.FileProvider.LocalStorage":
+            folder = mark.parent / "File Provider Storage" / name
+            (folder / ".obsidian").mkdir(parents=True, exist_ok=True)
+            return folder
+    raise AssertionError("the simulator has no On My iPhone folder")
+
+
+def pick_folder(name):
+    """The Files picker runs outside the app, so its buttons are never listed. These are their places on iPhone Duo."""
+    tap("Choose your vault")
+    time.sleep(6)
+    # It opens wherever it was last. The folder button goes up from there, and stays on Browse once it is there.
+    steps = [("folder", 417, 622)] * 3 + [("on-my-iphone", 137, 258), ("vault", 74, 192), ("open", 277, 48)]
+    for step, (what, x, y) in enumerate(steps):
+        shot(f"{name}-{step}-{what}")
+        ui("tap", x, y)
+        time.sleep(4)
+
+
+def obsidian():
+    """Only iOS can say whether the app may write in a folder that belongs to another app."""
+    vault = a_folder_in_files("Tour Vault")
+    link("obsidian", "Choose your vault")
+    shot("33-obsidian")
+    pick_folder("33-first")
+    expect("Done. ", 40)
+    shot("33-obsidian-done")
+    notes = sorted(str(file.relative_to(vault)) for file in vault.rglob("*.md"))
+    print("notes:", notes)
+    home = vault / "Press Pause/Press Pause.md"
+    assert "[[Press Pause/Games/" in home.read_text(), "the first note links to no games"
+    pictures = [file for file in vault.rglob("*.jpg") if file.read_bytes()[:2] == b"\xff\xd8"]
+    assert pictures, "no picture arrived whole"
+    mine = next(vault.rglob("Characters/*.md"))
+    mine.write_text(mine.read_text() + "\nMine.")
+    pick_folder("33-again")
+    expect("Everything there was up to date already. 1 note", 40)
+    assert mine.read_text().endswith("Mine."), "a note changed in the vault was overwritten"
+    tap("Make a ZIP")
+    time.sleep(4)
+    shot("33-obsidian-zip")
+    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    with zipfile.ZipFile(caches / "Press Pause.zip") as file:
+        assert file.testzip() is None and len(file.namelist()) > len(notes), "the ZIP is not whole"
+    simctl("terminate", bundle)
+    launch()
+
+
+def copies_on_the_phone():
+    """The app copies its own journal, with iOS's SQLite and real paths."""
+    link("backup", "Save backup file")
+    tap("Make a copy now")
+    expect("Made by you", 20)
+    folder = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/copies"
+    print("copies:", sorted((file.name, file.stat().st_size) for file in folder.iterdir()))
+    with sqlite3.connect(f"file:{folder / 'index.db'}?mode=ro", uri=True) as db:
+        kept = db.execute("SELECT reason, games, entries FROM copies ORDER BY id").fetchall()
+        pictures = db.execute("SELECT count(*) FROM pictures").fetchone()[0]
+    print("kept:", kept, "pictures:", pictures)
+    assert kept[0][0] == "day", "the copy of the day was not made"
+    assert pictures == journal("SELECT count(*) AS n FROM pictures")[0]["n"], "photos are missing from the copies"
+    shot("34-copies")
+    tap("Made by you")
+    expect("It matches your journal.", 20)
+    shot("34-copy-preview")
+
+
 def live_activity():
     """A timer in the Clock app pushes the clock down the strip. The tabs have to follow it."""
     link("game/id-1", "Journal")
@@ -913,15 +1003,35 @@ def page_colors():
 
 def holding_a_box():
     link("", "Now playing")
-    hold(*middle(expect("Now playing")))
-    expect("Minimize")
-    shot("21-box-menu")
-    tap("Minimize")
+    # Slow enough that the hold comes before the scroll, and then it is dragged below the next box.
+    x, y = middle(expect("Now playing"))
+    ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
+    # The message goes after six seconds, and asking where Undo is can take longer than that on a
+    # slow Mac. Nothing else is in this place, so it is tapped without looking.
+    ui("tap", 282, 610)
+    time.sleep(1)
+    shot("21-arranging")
+    saved = [row["value"] for row in journal("SELECT value FROM settings WHERE key = 'homeBoxes'")]
+    print("after Undo:", saved)
+    order = saved[0].split(",") if saved else []
+    assert order, "the box did not move"
+    assert order.index("now") < order.index("games"), "Undo did not put the box back"
+    tap("Hide Now playing")
+    expect("Stop hiding Now playing")
+    shot("21-hidden-box")
+    tap("Stop hiding Now playing")
+    tap("Done arranging")
+    # Sideways on the title bar shows what a box can do.
+    x, y = middle(expect("Now playing"))
+    ui("swipe", "--duration", 0.4, x + 60, y, x - 60, y)
+    expect("Arrange boxes, Now playing")
+    shot("21-box-options")
+    x, y = middle(expect("Now playing"))
+    ui("tap", max(x, 30), y)
+    time.sleep(1)
+    tap("Minimize Now playing")
     assert closed_boxes() == ["home.now"], f"closed: {closed_boxes()}"
-    # On a row the box still answers. With the first box closed, this one is on screen.
-    hold(*middle(expect("Paper Harbor")))
-    expect("Minimize")
-    tap("Minimize")
+    tap("Minimize More games")
     assert closed_boxes() == ["home.now", "home.games"], f"closed: {closed_boxes()}"
     tap("Open Now playing")
     tap("Open More games")
@@ -1070,6 +1180,7 @@ check("Better voices", better_voices)
 check("Listen", listening)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
+check("Last game", last_game)
 check("Maps", maps)
 check("Board", board)
 check("Own tab", own_tab)
@@ -1088,6 +1199,8 @@ check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
+check("Obsidian", obsidian)
+check("Copies on the phone", copies_on_the_phone)
 check("Large text and light mode", large_text_and_light)
 check("Live activity", live_activity)
 

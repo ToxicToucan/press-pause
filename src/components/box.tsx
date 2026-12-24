@@ -1,55 +1,54 @@
-import { useState, type PropsWithChildren } from 'react';
+import { useCallback, type PropsWithChildren } from 'react';
 
 import type { BoxMove } from '@/domain/boxes';
 import { useJournal } from '@/state/journal-provider';
 
-import { AppText } from './app-text';
-import { BoxContext } from './box-context';
-import { Menu, type MenuItem } from './menu';
+import { Slot, type Arranger } from './arrange';
+import { BoxContext, type Slide } from './box-context';
 import { TourSpot, useTourHold } from './tour-spot';
 import { useUndo } from './undo';
 
-/** How a box can be arranged among the others on its page. Leave out what it can't do. */
-export type BoxPlace = {
-  /** Where the changes count, such as "On every game". */
-  about?: string;
-  moves?: { label: string; to: BoxMove }[];
-  onMove?: (to: BoxMove) => Promise<unknown>;
-  isHidden?: boolean;
+type Props = PropsWithChildren<{
+  /** The name it is saved under when closed, such as "game.photos". */
+  id: string;
+  /** Its own name on the page, such as "photos". */
+  part: string;
+  closed: string[];
+  arranger: Arranger;
+  /** The moves that change something. VoiceOver has them, because it can't drag. */
+  moves: { label: string; to: BoxMove }[];
+  onMove: (to: BoxMove) => Promise<unknown>;
+  isHidden: boolean;
+  /** Left out where the box always shows. */
   onHide?: (hidden: boolean) => Promise<unknown>;
-};
+  /** The panel opens and closes in a way of its own. */
+  folds?: boolean;
+  isFull: boolean;
+  onFull: (full: boolean) => void;
+}>;
 
-type Props = PropsWithChildren<
-  BoxPlace & {
-    /** The name it is saved under when closed, such as "game.photos". */
-    id: string;
-    closed: string[];
-    /** The panel opens and closes in a way of its own. */
-    folds?: boolean;
-    isFull?: boolean;
-    onFull?: (full: boolean) => void;
-  }
->;
-
-/** Gives the panel inside it a menu: what it can do, where it goes, closed or hidden. */
+/** Gives the panel inside it a place on the page: it can be moved, closed, hidden and made full size. */
 export function Box({
   id,
+  part,
   closed,
-  folds,
-  about,
-  moves = [],
+  arranger,
+  moves,
   onMove,
   isHidden,
   onHide,
-  isFull = false,
+  folds,
+  isFull,
   onFull,
   children,
 }: Props) {
   const { settings } = useJournal();
   const offer = useUndo();
   const tourHold = useTourHold();
-  const [menu, setMenu] = useState<{ title: string; items: MenuItem[] } | null>(null);
   const isClosed = !folds && !isFull && closed.includes(id);
+  const isArranging = arranger.isOn;
+  const { slid, setSlide } = arranger;
+  const slideThis = useCallback((next: Slide) => setSlide(part, next), [setSlide, part]);
 
   const attempt = (save: () => Promise<unknown>, then?: () => void) => {
     save().then(then, () => offer("That didn't save", save, 'Try again'));
@@ -58,26 +57,19 @@ export function Box({
     attempt(() =>
       settings.set('closedBoxes', [...closed.filter((other) => other !== id), ...(next ? [id] : [])].join()),
     );
-  const itemsFor = (title: string): MenuItem[] => [
-    ...(onMove ? moves.map(({ label, to }) => ({ label, onPress: () => attempt(() => onMove(to)) })) : []),
-    ...(folds ? [] : [{ label: isClosed ? 'Open' : 'Minimize', onPress: () => setClosed(!isClosed) }]),
-    ...(onFull ? [{ label: isFull ? 'Back to its size' : 'Maximize', onPress: () => onFull(!isFull) }] : []),
-    ...(onHide
-      ? [
-          {
-            label: isHidden ? 'Stop hiding' : 'Hide',
-            onPress: () =>
-              attempt(
-                () => onHide(!isHidden),
-                isHidden
-                  ? undefined
-                  : () =>
-                      offer(`Hid ${title}. The button at the end of the page shows it`, () => onHide(false)),
-              ),
-          },
-        ]
-      : []),
-  ];
+  const hide = (title: string) => {
+    if (!onHide) return;
+    // Out of full size first, or a page of nothing else stays behind.
+    if (isFull) onFull(false);
+    attempt(
+      () => onHide(!isHidden),
+      // While arranging it stays in sight, with a plus.
+      isHidden || isArranging
+        ? undefined
+        : () =>
+            offer(`${title} hidden, not deleted. The end of the page can bring it back`, () => onHide(false)),
+    );
+  };
 
   return (
     <BoxContext
@@ -87,20 +79,21 @@ export function Box({
         onClose: () => setClosed(true),
         isFull,
         onFull,
-        openMenu: (title, items) => {
-          setMenu({ title, items });
+        isHidden,
+        onHide: onHide && hide,
+        moves: moves.map(({ label, to }) => ({ label, onPress: () => attempt(() => onMove(to)) })),
+        isArranging,
+        slide: slid?.id === part ? slid.slide : null,
+        setSlide: slideThis,
+        arrange: (grab) => {
+          if (isFull) onFull(false);
+          arranger.start(part, grab && !isFull);
           tourHold();
         },
       }}>
-      {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
-      {menu && (
-        <Menu
-          title={menu.title}
-          items={[...menu.items, ...itemsFor(menu.title)]}
-          onClose={() => setMenu(null)}>
-          {about && moves.length > 0 && <AppText variant="small">{about}</AppText>}
-        </Menu>
-      )}
+      <Slot id={part} arranger={arranger} dim={isHidden}>
+        {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
+      </Slot>
     </BoxContext>
   );
 }

@@ -85,7 +85,7 @@ it('shows a new player around with a made-up game, and takes it away again', asy
   expect(await screen.findByText(tourWords.hold)).toBeTruthy();
   await fireEvent(screen.getAllByRole('button', { name: /^Recap/ }).at(-1)!, 'longPress');
   expect(await screen.findByText(tourWords.end)).toBeTruthy();
-  await press('Cancel');
+  await press('Done arranging');
   await press('Delete it');
   await waitFor(() => expect(app.getPathname()).toBe('/'));
   expect(await screen.findByRole('button', { name: 'Show me around' })).toBeTruthy();

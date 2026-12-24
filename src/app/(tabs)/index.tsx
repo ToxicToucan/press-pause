@@ -9,12 +9,13 @@ import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
+import { ArrangeBar, useArranging } from '@/components/arrange';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { startMemo } from '@/components/memo-button';
 import { MicIcon } from '@/components/mic-icon';
 import { Panel } from '@/components/panel';
-import { Panes } from '@/components/panes';
+import { liftedPane, Panes } from '@/components/panes';
 import { PauseMark } from '@/components/pause-mark';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openListen, openRecap } from '@/components/session-list';
@@ -26,7 +27,17 @@ import { useStartTour } from '@/components/tour';
 import type { Game } from '@/domain/game';
 import { appInfo } from '@/config/app-info';
 import { canDictate } from '@/state/dictation';
-import { fromParts, homeBoxes, moveBox, movesFor, setShown, type HomeBoxId } from '@/domain/boxes';
+import { useUndo } from '@/components/undo';
+import {
+  fromParts,
+  homeBoxes,
+  moveBox,
+  movesFor,
+  placeBox,
+  setShown,
+  type HomeBoxId,
+  type Part,
+} from '@/domain/boxes';
 import { describeDay } from '@/domain/dates';
 import { filterGames, upNext } from '@/domain/library';
 import { latestSession } from '@/domain/recap';
@@ -121,8 +132,23 @@ export default function HomeScreen() {
   const startTour = useStartTour();
   const [showHidden, setShowHidden] = useState(false);
   const [full, setFull] = useState<HomeBoxId | null>(null);
-  const { scroller, remember, handlers } = useKeptPlace(full !== null);
+  const { scroller, place, remember, handlers } = useKeptPlace(full !== null);
   useScrollToTop(scroller);
+  const offer = useUndo();
+  const arrange = (next: Part<HomeBoxId>[]) => settings.set('homeBoxes', fromParts(next));
+  const arranger = useArranging({
+    scroller,
+    place,
+    onDrop: (id, spot) => {
+      const next = boxes && placeBox(boxes, id, spot);
+      if (!next || next === boxes) return;
+      const save = () => arrange(next);
+      save().then(
+        () => offer(`Moved ${homeBoxes[id as HomeBoxId]}`, () => arrange(boxes)),
+        () => offer("That didn't save", save, 'Try again'),
+      );
+    },
+  });
   const games = everyGame && filterGames(everyGame, 'all');
   if (!games || running === undefined || !open || !boxes || !closed) return <Screen scroller={scroller} />;
 
@@ -160,7 +186,12 @@ export default function HomeScreen() {
       <Panel
         main
         label={playing.length > 0 ? 'Now playing' : 'Latest game'}
-        note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}>
+        note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}
+        menu={[
+          { label: 'Open game', onPress: () => openGame(newest.id) },
+          { label: 'Listen', onPress: () => openListen(newest.id) },
+          { label: '+ Note', onPress: () => writeEntry({ id: newest.id, kind: 'note' }) },
+        ]}>
         <View style={styles.game}>
           <LatestGame game={newest} />
           <StatusBadge game={newest} />
@@ -219,7 +250,10 @@ export default function HomeScreen() {
       <Panel
         label="Up next"
         note={String(queue.length)}
-        menu={[{ label: 'Change the order', onPress: openQueue }]}>
+        menu={[
+          { label: 'Change the order', onPress: openQueue },
+          { label: 'Pick for me', onPress: () => router.push('/pick') },
+        ]}>
         <View>
           {queue.slice(0, full === 'queue' ? undefined : 3).map((game) => (
             <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
@@ -233,7 +267,13 @@ export default function HomeScreen() {
       </Panel>
     ),
     games: others.length > 0 && (
-      <Panel label="More games" note={String(others.length)}>
+      <Panel
+        label="More games"
+        note={String(others.length)}
+        menu={[
+          { label: '+ Game', onPress: addGame },
+          { label: 'Library', onPress: () => router.push('/library') },
+        ]}>
         {others.slice(0, full === 'games' ? undefined : 4).map((game) => (
           <LinkRow
             key={game.id}
@@ -245,7 +285,12 @@ export default function HomeScreen() {
       </Panel>
     ),
     journal: (
-      <Panel label="Your journal">
+      <Panel
+        label="Your journal"
+        menu={[
+          { label: 'Your numbers', onPress: () => router.push('/numbers') },
+          { label: 'Search', onPress: () => router.push('/search') },
+        ]}>
         <View>
           <LinkRow
             label="Collections"
@@ -260,17 +305,18 @@ export default function HomeScreen() {
     ),
   };
   const hidden = boxes.filter(({ id, shown }) => !shown && parts[id]);
-  const visible = boxes.filter(({ id, shown }) => (shown || showHidden) && parts[id]).map(({ id }) => id);
-  // Now playing has the first column on a wide screen, so it stays first.
-  const movable = visible.filter((id) => id !== 'now');
-  const arrange = (next: typeof boxes) => settings.set('homeBoxes', fromParts(next));
+  const visible = boxes
+    .filter(({ id, shown }) => (shown || showHidden || arranger.isOn) && parts[id])
+    .map(({ id }) => id);
   const show = (id: HomeBoxId) => (
     <Box
       key={id}
       id={`home.${id}`}
+      part={id}
+      arranger={arranger}
       closed={closed}
-      moves={movesFor(id, movable)}
-      onMove={(to) => arrange(moveBox(boxes, id, to, movable))}
+      moves={movesFor(id, visible)}
+      onMove={(to) => arrange(moveBox(boxes, id, to, visible))}
       isHidden={hidden.some((box) => box.id === id)}
       onHide={(hide) => arrange(setShown(boxes, id, !hide))}
       isFull={full === id}
@@ -286,53 +332,59 @@ export default function HomeScreen() {
     );
   }
   return (
-    <Screen
-      wide
-      scroller={scroller}
-      onScroll={({ nativeEvent }) => {
-        remember(nativeEvent.contentOffset.y);
-      }}
-      {...handlers}>
-      <View style={styles.brand}>
-        <PauseMark />
-        <AppText variant="control" style={styles.name}>
-          {appInfo.name}
-        </AppText>
-        <Button
-          label="Inbox"
-          accessibilityLabel={`Inbox${thoughts?.length ? `, ${thoughts.length}` : ''}`}
-          kind="quiet"
-          small
-          onPress={() => router.push('/inbox')}
-        />
-        <Button
-          label="Search"
-          accessibilityLabel="Search your journal"
-          kind="quiet"
-          small
-          onPress={() => router.push('/search')}
-        />
-      </View>
+    <View style={styles.page}>
+      <Screen
+        wide
+        locked={arranger.isLocked}
+        scroller={scroller}
+        onScroll={({ nativeEvent }) => {
+          remember(nativeEvent.contentOffset.y);
+        }}
+        {...handlers}>
+        <View style={styles.brand}>
+          <PauseMark />
+          <AppText variant="control" style={styles.name}>
+            {appInfo.name}
+          </AppText>
+          <Button
+            label="Inbox"
+            accessibilityLabel={`Inbox${thoughts?.length ? `, ${thoughts.length}` : ''}`}
+            kind="quiet"
+            small
+            onPress={() => router.push('/inbox')}
+          />
+          <Button
+            label="Search"
+            accessibilityLabel="Search your journal"
+            kind="quiet"
+            small
+            onPress={() => router.push('/search')}
+          />
+        </View>
 
-      <Panes
-        first={visible.includes('now') && show('now')}
-        second={movable.length > 0 && movable.map(show)}
-      />
-
-      {hidden.length > 0 && !showHidden && (
-        <Button
-          label={`Show ${hidden.length} hidden`}
-          kind="quiet"
-          accessibilityLabel={`Show what is hidden: ${hidden.map(({ id }) => homeBoxes[id]).join(', ')}`}
-          onPress={() => setShowHidden(true)}
+        <Panes
+          first={visible.slice(0, 1).map(show)}
+          second={visible.length > 1 && visible.slice(1).map(show)}
+          lifted={liftedPane(arranger.heldId, visible.slice(0, 1))}
         />
-      )}
-      <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" onPress={addGame} />
-    </Screen>
+
+        {hidden.length > 0 && !showHidden && !arranger.isOn && (
+          <Button
+            label={`Show ${hidden.length} hidden`}
+            kind="quiet"
+            accessibilityLabel={`Show what is hidden: ${hidden.map(({ id }) => homeBoxes[id]).join(', ')}`}
+            onPress={() => setShowHidden(true)}
+          />
+        )}
+        <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" onPress={addGame} />
+      </Screen>
+      {arranger.isOn && <ArrangeBar onDone={arranger.stop} />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   welcome: { flex: 1, justifyContent: 'center', gap: space.lg },
   // Buttons move to the next line when large text leaves no room.
   brand: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },

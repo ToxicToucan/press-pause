@@ -71,5 +71,27 @@ export function moveBox<P extends Part>(
   return rest;
 }
 
+export type Frame = { id: string; x: number; y: number; width: number; height: number };
+/** Next to which box something would land. */
+export type DropSpot = { id: string; side: 'before' | 'after' };
+
+/** Where a box lands when the finger lets go here: beside the nearest one in the column under it. */
+export function dropSpot(others: readonly Frame[], finger: { x: number; y: number }): DropSpot | null {
+  const below = others.filter(({ x, width }) => finger.x >= x && finger.x <= x + width);
+  const away = ({ y, height }: Frame) => Math.max(y - finger.y, finger.y - (y + height), 0);
+  const [near] = (below.length > 0 ? below : [...others]).sort((a, b) => away(a) - away(b));
+  return near ? { id: near.id, side: finger.y < near.y + near.height / 2 ? 'before' : 'after' } : null;
+}
+
+/** Puts a box next to another one. The same list comes back when nothing would change. */
+export function placeBox<P extends Part>(list: P[], id: string, { id: next, side }: DropSpot): P[] {
+  const moving = list.find((part) => part.id === id);
+  const rest = list.filter((part) => part !== moving);
+  const at = rest.findIndex((part) => part.id === next);
+  if (!moving || at < 0) return list;
+  rest.splice(at + (side === 'after' ? 1 : 0), 0, moving);
+  return rest.every((part, index) => part === list[index]) ? list : rest;
+}
+
 export const setShown = <P extends Part>(list: readonly P[], id: P['id'], shown: boolean): P[] =>
   list.map((part) => (part.id === id ? { ...part, shown } : part));

@@ -10,7 +10,7 @@ import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
 import { createConnectionRepository, type ConnectionRepository } from './connections';
 import { createMapRepository, type MapRepository } from './maps';
-import { migrate } from './migrations';
+import { isBehind, migrate } from './migrations';
 import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
@@ -52,7 +52,12 @@ export type Journal = {
   close: () => Promise<void>;
 };
 
-export async function openJournal(driver: SqlDriver, tools: RecordTools): Promise<Journal> {
+/** `beforeUpdate` runs when the journal is about to get a new format. If it fails, the journal still opens. */
+export async function openJournal(
+  driver: SqlDriver,
+  tools: RecordTools,
+  beforeUpdate?: () => Promise<unknown>,
+): Promise<Journal> {
   const db = new Database(driver);
   try {
     // FULL makes SQLite flush each save to disk before we report it as saved.
@@ -64,6 +69,7 @@ export async function openJournal(driver: SqlDriver, tools: RecordTools): Promis
       -- What is deleted for good gets written over, not only unlinked.
       PRAGMA secure_delete = ON;
     `);
+    if (beforeUpdate && (await isBehind(db))) await beforeUpdate().catch(() => undefined);
     await migrate(db);
     await cleanUpPhotos(db);
   } catch (error) {

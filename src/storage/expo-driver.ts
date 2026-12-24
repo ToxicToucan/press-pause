@@ -1,12 +1,17 @@
-import { openDatabaseAsync } from 'expo-sqlite';
+import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import type { SqlDriver } from './database';
 
 /** Changing this name would start an empty journal. It is not the app's display name. */
-const journalFile = 'journal.db';
+export const journalFile = 'journal.db';
 
-export async function openExpoDriver(): Promise<SqlDriver> {
-  const db = await openDatabaseAsync(journalFile);
+export const openExpoDriver = async () => driverFor(await openDatabaseAsync(journalFile));
+
+/** Another file, which nothing else has open. */
+export const openFile = async (name: string, folder: string) =>
+  driverFor(await openDatabaseAsync(name, { useNewConnection: true }, folder));
+
+function driverFor(db: SQLiteDatabase): SqlDriver {
   return {
     exec: (sql) => db.execAsync(sql),
     run: async (sql, params) => {

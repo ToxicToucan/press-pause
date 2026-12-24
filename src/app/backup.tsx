@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
 import { AppText } from '@/components/app-text';
+import { AutoCopiesBox } from '@/components/auto-copies-box';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
@@ -127,6 +128,18 @@ export default function BackupScreen() {
       "The backup wasn't restored. Your journal hasn't changed.",
     );
 
+  const chooseCopy = (read: () => Promise<string>) =>
+    run(
+      'restore',
+      async () => {
+        setChosen(null);
+        const text = await read();
+        setChosen({ text, preview: await backup.preview(text) });
+        return null;
+      },
+      "That copy couldn't be opened. Your journal hasn't changed.",
+    );
+
   const chooseEarlier = () =>
     run(
       'restore',
@@ -205,6 +218,8 @@ export default function BackupScreen() {
           </>
         )}
       </Panel>
+
+      {!chosen && <AutoCopiesBox disabled={working} onPick={chooseCopy} />}
 
       {hasEarlier && !chosen && (
         <Panel label="Before the last restore">

@@ -1,4 +1,5 @@
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
+import { AppState } from 'react-native';
 import {
   createContext,
   use,
@@ -18,6 +19,7 @@ import { toLibrarySort } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
+import { autoCopies } from './auto-copies';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -26,11 +28,43 @@ import { toThemeChoice } from '@/theme';
 const JournalContext = createContext<Journal | null>(null);
 
 const openOnDevice = async () =>
-  openJournal(await openExpoDriver(), {
-    now: () => new Date(),
-    newId: randomUUID,
-    digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
-  });
+  openJournal(
+    await openExpoDriver(),
+    {
+      now: () => new Date(),
+      newId: randomUUID,
+      digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+    },
+    async () => autoCopies()?.make('update'),
+  );
+
+/** The first pages are open by then, and a copy takes the storage for a moment. */
+const copyWaits = 5000;
+
+/** Makes the copy of the day soon after the app opens or comes back. One that fails is tried again next time. */
+function useDailyCopy(isOpen: boolean) {
+  useEffect(() => {
+    if (!isOpen) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        Promise.resolve()
+          .then(() => autoCopies()?.makeIfDue())
+          .catch(() => undefined);
+      }, copyWaits);
+    };
+    soon();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') soon();
+      else clearTimeout(timer);
+    });
+    return () => {
+      clearTimeout(timer);
+      listener.remove();
+    };
+  }, [isOpen]);
+}
 
 type Props = PropsWithChildren<{
   open?: () => Promise<Journal>;
@@ -63,6 +97,7 @@ export function JournalProvider({ children, open = openOnDevice, renderError, on
       void opened?.close();
     };
   }, [attempt, open, onSettled]);
+  useDailyCopy(journal !== null);
 
   if (error) {
     return renderError(error, () => {
@@ -404,6 +439,14 @@ const savedGameList = async (journal: Journal) => (await journal.settings.get('g
 
 /** Whether the library shows next to an open game, where there is room. */
 export const useGameList = () => useKept(savedGameList);
+
+const lastGame = async (journal: Journal) => {
+  const id = await journal.settings.get('lastGame');
+  return id ? journal.games.find(id) : null;
+};
+
+/** The game whose page was open last, while it is in the library. */
+export const useLastGame = () => useKept(lastGame);
 
 const sampleGame = async (journal: Journal) => {
   const id = await journal.settings.get('sampleGame');

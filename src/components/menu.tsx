@@ -8,7 +8,12 @@ import { Button } from './button';
 import { Arrive } from './feel';
 import { Panel } from './panel';
 
-export type MenuItem = { label: string; onPress: () => void };
+export type MenuItem = {
+  label: string;
+  onPress: () => void;
+  /** Shows something in the box it is about, so a closed one opens. */
+  inside?: boolean;
+};
 
 type Props = {
   title: string;
