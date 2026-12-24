@@ -543,11 +543,11 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Change what's next, pause, and switch games: the widget follows. Hide what's next: it is gone from the widget. Without a shared folder the widget only opens the app.
   - **Evidence** — 2026-12-23 · Jest · What's next comes from the last stopping point, else the first open to-do, else where the player stopped. Hidden words are nowhere in it. tests/glance.test.ts · 2026-12-23 · iPhone Duo simulator · Added from iOS’s own list. It showed the sample game, what’s next and the paused time, and the time was gone after I’m done · 2026-12-24 · iPhone Duo simulator · The new look with the game’s picture: the sample’s pixel art in the small and the medium one, and a photo cover filling the small one. The medium one with a photo was only partly in view · Left: a real iPhone, and whether the owner's signing tool gives the widget a shared folder
 
-- [~] **M3-82 · Share into the app**
+- [?] **M3-82 · Share into the app**
   - **Needs** — M1-18, M1-22, M3-80
   - **Build** — Press Pause in the share sheet of other apps, for pictures, web pages, videos and words. The app opens, asks which game, and files it as a photo, a link or a note. The game with a session on is picked already.
   - **Verify** — Share a screenshot, a page from Safari and a video link. Do it with the app closed, with a half-written note open, and with the lock on: no game shows before Face ID, and the note is still there. Without a shared folder it still arrives.
-  - **Evidence** — 2026-12-24 · branch claude/project-thread-rnkqre · Jest, with a made-up share sheet · pictures, links and text go to the right place, Cancel and Undo work, and nothing is saved twice. tests/shared-in.test.ts, tests/shared-screen.test.tsx · Next: the iPhone Duo simulator, then an iPhone
+  - **Evidence** — 2026-12-24 · branch claude/project-thread-rnkqre · Jest, with a made-up share sheet · pictures, links and text go to the right place, Cancel and Undo work, and nothing is saved twice. tests/shared-in.test.ts, tests/shared-screen.test.tsx · 2026-12-24 · iPhone Duo simulator, run 51629443624 · With the app closed, a page shared from Safari opened it, asked which game and was saved as a link, and nothing stayed behind in the shared folder. · Left: a picture on the simulator, because GitHub had no free Mac for it in five tries, and a real iPhone: a screenshot, a video link, the lock on, and RyukSign’s signing
 
 - [?] **M3-83 · Welcome back after a long break**
   - **Needs** — M2-61, M1-23
