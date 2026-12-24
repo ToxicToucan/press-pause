@@ -76,6 +76,20 @@ it('stops when another way of listening is picked', async () => {
   expect(said()).toHaveLength(1);
 });
 
+it('stays quiet when the speed changes after Stop, or after the words changed', async () => {
+  await openListen();
+  await waitFor(() => expect(said()).toHaveLength(1));
+  await press('Stop');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, one and a half' }));
+  await press('Play');
+  await waitFor(() => expect(said()).toHaveLength(2));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Full recap' }));
+  await screen.findByRole('button', { name: 'Play' });
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Speed, normal' }));
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(said()).toHaveLength(2);
+});
+
 it('shows the words when the phone has no voice', async () => {
   jest.mocked(Speech.getAvailableVoicesAsync).mockResolvedValueOnce([]);
   await openListen();

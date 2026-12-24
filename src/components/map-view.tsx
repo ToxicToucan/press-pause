@@ -110,6 +110,11 @@ export function MapView(props: Props) {
   const now = photo && box && (view ?? startView(photo, box, focus));
   const layout = now && placeMap(photo, box, now, aiming);
 
+  // The page has to know which spot is in the middle, also when the map was never moved.
+  useEffect(() => {
+    if (aiming && !view && now) onView(now);
+  });
+
   function onLayout({ nativeEvent }: LayoutChangeEvent) {
     const { width, height } = nativeEvent.layout;
     if (width > 0 && height > 0) setBox({ width, height });

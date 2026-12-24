@@ -105,6 +105,29 @@ it('drops a pin by holding a spot, and one by button for something already writt
   await after.close();
 });
 
+it('puts a new pin where the map opened, without moving it first', async () => {
+  const { journal, gameId, map } = await start();
+  const [{ pins }] = await journal.maps.list(gameId);
+  await journal.close();
+  const app = await renderRouter('./src/app', {
+    initialUrl: `/game/${gameId}/map?map=${map}&pin=${pins[0].id}`,
+  });
+  await layOut();
+  await press('+ Pin');
+  await press('Put it here');
+  await press(/^Mill/);
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}/map`));
+  app.unmount();
+
+  const after = await open();
+  const [{ pins: saved }] = await after.maps.list(gameId);
+  expect(saved.map(({ x, y }) => [x, y])).toEqual([
+    [0.25, 0.25],
+    [0.25, 0.25],
+  ]);
+  await after.close();
+});
+
 it('keeps a hidden map shut until it is asked for', async () => {
   const { journal, gameId, map } = await start();
   await journal.hidden.set(gameId, 'map', map, { parts: ['picture', 'name'], label: null });
