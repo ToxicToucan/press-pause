@@ -6,6 +6,7 @@ import { today } from '@/domain/dates';
 import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
+import { sheet } from '@/domain/map';
 import { createNamer, inItem, oneLine, properties, prose, wikiLink } from '@/domain/obsidian';
 import { photosAbout, wholeGame } from '@/domain/photo';
 import { photoIdOf } from '@/domain/picture';
@@ -285,7 +286,12 @@ async function writeGame(
     write(
       pathOf.get(map.id)!,
       properties({ type: 'map', game: gameLink }),
-      show(map.pictureId, map.name),
+      // A picture file has no fog over it, so it would show what isn't explored yet.
+      map.fog
+        ? 'Parts of this map are still covered by fog in the app, so its picture is left out.'
+        : map.pictureId === sheet
+          ? 'Drawn in the app.'
+          : show(map.pictureId, map.name),
       section(
         'Pins',
         map.pins.flatMap(({ target, x, y }) => {

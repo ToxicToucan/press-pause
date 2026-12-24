@@ -1,4 +1,6 @@
+import { readDrawing, type Drawing } from '@/domain/drawing';
 import { ValidationError } from '@/domain/errors';
+import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/fog';
 import { parseMapName, parseSpot, type GameMap, type Pin, type PinTarget, type Spot } from '@/domain/map';
 import type { Photo } from '@/domain/picture';
 
@@ -12,6 +14,8 @@ type MapRow = {
   playthrough_id: string;
   name: string;
   picture_id: string;
+  drawing: string | null;
+  fog: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -54,15 +58,18 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
        ) ORDER BY pins.created_at, pins.rowid`,
       map.id,
     );
+    const fog = readFog(map.fog);
     const pins = rows
       .map((row): Pin => ({ id: row.id, x: row.x, y: row.y, target: targetOf(row) }))
-      .filter(({ target }) => !givesAway(hides, target));
+      .filter(({ target, x, y }) => !givesAway(hides, target) && isExplored(fog, { x, y }));
     all.push({
       id: map.id,
       gameId: map.game_id,
       hidden: [],
       name: map.name,
       pictureId: map.picture_id,
+      drawing: readDrawing(map.drawing),
+      fog,
       pins,
       createdAt: map.created_at,
       updatedAt: map.updated_at,
@@ -98,6 +105,20 @@ export function createMapRepository(db: Database, tools: RecordTools) {
     return map;
   };
 
+  const change = (sql: Sql, id: string, column: 'drawing' | 'fog', value: string | null) =>
+    sql.run(
+      `UPDATE maps SET ${column} = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+      value,
+      now().toISOString(),
+      id,
+    );
+
+  /** A pin the player puts somewhere shows, so they must know the place. */
+  const explore = async (sql: Sql, map: MapRow, at: Spot) => {
+    const fog = readFog(map.fog);
+    if (fog && !isExplored(fog, at)) await change(sql, map.id, 'fog', writeFog(rubFog(fog, at, 'open')));
+  };
+
   const setDeleted = (table: 'maps' | 'pins', id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
       const at = now().toISOString();
@@ -130,7 +151,7 @@ export function createMapRepository(db: Database, tools: RecordTools) {
         return (await withPins(sql, [row], hides))[0];
       }),
 
-    /** `picture` is a new photo, or the id of one that is in the journal already. */
+    /** `picture` is a new photo, the id of one that is in the journal already, or `sheet` to draw on. */
     add: (gameId: string, name: string, picture: Photo | string): Promise<string> =>
       db.transaction(async (sql) => {
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
@@ -172,6 +193,16 @@ export function createMapRepository(db: Database, tools: RecordTools) {
         return { name: before.name, pictureId: before.picture_id };
       }),
 
+    /** Everything the player drew on it. Null when nothing is left. */
+    draw: (id: string, drawing: Drawing | null): Promise<void> =>
+      db.transaction((sql) =>
+        change(sql, id, 'drawing', drawing && drawing.shapes.length > 0 ? JSON.stringify(drawing) : null),
+      ),
+
+    /** The fog over it, or null to take it off. */
+    cover: (id: string, fog: Fog | null): Promise<void> =>
+      db.transaction((sql) => change(sql, id, 'fog', fog && writeFog(fog))),
+
     /** Its pins come back with it. The things they stand for are never touched. */
     remove: (id: string) => setDeleted('maps', id, true),
     restore: (id: string) => setDeleted('maps', id, false),
@@ -200,19 +231,22 @@ export function createMapRepository(db: Database, tools: RecordTools) {
           time,
           time,
         );
+        await explore(sql, map, { x, y });
         return id;
       }),
 
     movePin: (id: string, to: Spot): Promise<void> =>
-      db.transaction((sql) => {
+      db.transaction(async (sql) => {
         const { x, y } = parseSpot(to);
-        return sql.run(
+        await sql.run(
           'UPDATE pins SET x = ?, y = ?, updated_at = ?, version = version + 1 WHERE id = ?',
           x,
           y,
           now().toISOString(),
           id,
         );
+        const pin = await sql.first<{ map_id: string }>('SELECT map_id FROM pins WHERE id = ?', id);
+        if (pin) await explore(sql, await mustRead(sql, pin.map_id), { x, y });
       }),
 
     /** Only takes the pin off the map. What it stands for stays in the journal. */

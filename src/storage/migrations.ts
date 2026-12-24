@@ -721,6 +721,13 @@ export const migrations: readonly string[] = [
   -- What the buttons of a game do, one on each line. Every playthrough shares them.
   ALTER TABLE library_entries ADD COLUMN controls TEXT;
   `,
+
+  `
+  -- What the player drew on a map, as JSON. A map without a picture has 'sheet' as its picture_id.
+  ALTER TABLE maps ADD COLUMN drawing TEXT;
+  -- The explored squares, such as '24x32:0110...'. NULL while the fog is off.
+  ALTER TABLE maps ADD COLUMN fog TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

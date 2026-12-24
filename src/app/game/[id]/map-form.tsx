@@ -10,12 +10,13 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { HiddenGate, HideButton } from '@/components/hidden';
 import { usePinFacts } from '@/components/map-pin';
 import { MapPeek } from '@/components/map-view';
+import { WayButton } from '@/components/way-button';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
-import { backTo, openMap, openPlaces } from '@/components/world-links';
+import { backTo, drawMap, openMap, openPlaces } from '@/components/world-links';
 import type { Game } from '@/domain/game';
-import { isSmallMap, mapSearch, type GameMap } from '@/domain/map';
+import { isSmallMap, mapSearch, sheet, type GameMap } from '@/domain/map';
 import { centered, type Photo } from '@/domain/picture';
 import { foldName, placeTree } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
@@ -95,7 +96,9 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   const [hasSearched, setSearched] = useState(false);
   const places = usePlaces(gameId) ?? [];
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const shown = photo ? toShown(photo) : (map?.pictureId ?? picture);
+  const shown = map ?? { pictureId: picture ?? sheet, drawing: null, fog: null };
+  /** Nothing to look at yet: the player still says how to add one. */
+  const isStart = !map && !photo && !picture;
   const pins = map && find ? find(map.pins) : [];
 
   // A hidden name isn't offered, or it would end up in a search.
@@ -122,6 +125,12 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
     run(async () => {
       await searchForPicture(words);
       setSearched(true);
+    });
+  const draw = () =>
+    run(async () => {
+      const added = await journal.add(gameId, name, sheet);
+      await onClose();
+      drawMap(gameId, added);
     });
   const ways = [
     ['Choose', 'Choose from your photos', get(() => pickPhoto('library', mapSide))],
@@ -150,14 +159,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   return (
     <>
       <Panel main label={map ? 'Map' : 'New map'}>
-        {shown ? (
-          <MapPeek picture={shown} pins={pins} height={220} />
-        ) : (
-          <AppText>
-            A screenshot of the game&apos;s map works best. A photo of a paper map or your own drawing is fine
-            too.
-          </AppText>
-        )}
+        {!isStart && <MapPeek map={shown} picture={photo && toShown(photo)} pins={pins} height={220} />}
         {photo && pins.length > 0 && (
           <AppText variant="small">
             Your pins stay where they were. If they no longer fit, pick another picture or move them after.
@@ -189,21 +191,71 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
             ))}
           </Chips>
         )}
-        <View style={styles.ways}>
-          {ways.map(([label, about, onPress]) => (
-            <View key={label} style={styles.way}>
-              <Button
-                label={label}
-                kind={isNext(label) ? 'primary' : shown ? 'quiet' : 'outline'}
-                small
-                accessibilityLabel={about}
-                disabled={saving}
-                onPress={onPress}
-              />
-            </View>
-          ))}
-        </View>
-        {!photo && (
+        {isStart && (
+          <View style={{ gap: space.md }}>
+            <WayButton
+              icon="pen"
+              label="Draw it"
+              about="Scribble, or lay out rooms"
+              isMain={!hasSearched}
+              disabled={saving}
+              onPress={draw}
+            />
+            <WayButton
+              icon="search"
+              label="Find one online"
+              about={hasSearched ? `Looks for "${words}"` : 'Copy a picture, then paste it'}
+              accessibilityLabel={`Search web for ${words}`}
+              disabled={saving}
+              onPress={search}
+            />
+            {hasSearched && (
+              <AppText variant="small">
+                On the web, tap a picture to open it, hold it and tap Copy. Then tap Paste here.
+              </AppText>
+            )}
+            <WayButton
+              icon="paste"
+              label="Paste a picture"
+              about="The one you copied"
+              isMain={hasSearched}
+              disabled={saving}
+              onPress={ways[3][2]}
+            />
+            <WayButton
+              icon="photo"
+              label="Choose a picture"
+              about="A screenshot from your photos"
+              accessibilityLabel="Choose from your photos"
+              disabled={saving}
+              onPress={ways[0][2]}
+            />
+            <WayButton
+              icon="camera"
+              label="Take a photo"
+              about="Of a paper map or the TV"
+              disabled={saving}
+              onPress={ways[1][2]}
+            />
+          </View>
+        )}
+        {!isStart && (
+          <View style={styles.ways}>
+            {ways.map(([label, about, onPress]) => (
+              <View key={label} style={styles.way}>
+                <Button
+                  label={label}
+                  kind={isNext(label) ? 'primary' : 'quiet'}
+                  small
+                  accessibilityLabel={about}
+                  disabled={saving}
+                  onPress={onPress}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+        {!photo && !isStart && (
           <AppText variant="small">
             {`"Search web" opens Google with "${words}". Tap a picture to open it, hold it and tap Copy, then come back and tap Paste.`}
           </AppText>
@@ -214,7 +266,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
           </AppText>
         )}
         <Problem text={problem} />
-        {shown && <Button label="Save" disabled={saving} onPress={save} />}
+        {!isStart && <Button label="Save" disabled={saving} onPress={save} />}
       </Panel>
       {map && (
         <>
