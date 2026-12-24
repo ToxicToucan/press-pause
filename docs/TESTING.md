@@ -434,6 +434,20 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Do the same with a file from Export to Excel. The app shows what an import would change.
 5. Try Choose a backup file too. If nothing happens after Open, the page says how to do it from Files.
 
+### M3-82, sharing into the app
+
+Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns.
+
+1. Take a screenshot in any app. In Photos, open it, tap Share and pick Press Pause. If it isn't in the row of apps, tap More at its end. The app opens and asks which game.
+2. Pick a game, write what it shows and tap Save. It is under Photos on the game's page. Tap Undo and it is gone.
+3. In Safari, share a page of a guide. It comes with its name, and is under Links after Save. Share it again: the app says that the game already has it.
+4. Share a video from YouTube. It is a Video already.
+5. Tap Let's play! on a game first, then share something. That game is picked already, and Change picks another.
+6. Start a note in the app, leave it half written and share something from Safari. After Save, your note is still there.
+7. Tap Cancel on something you shared. Undo brings it back.
+8. Turn on the lock and share something. The app is covered until Face ID, and no game's name shows in the other app.
+9. If the app doesn't open by itself, a small window says that it's saved. Open Press Pause: it is there. Please say so if that happens.
+
 ### Tabs and moving notes
 
 1. Hold a tab on a game's page until the tabs wobble, keep holding and drag it. A line shows where it lands. Tap Undo.

@@ -117,7 +117,7 @@ Record elapsed time, taps, required fields, mistakes, backtracking, privacy fail
   - https://developer.apple.com/documentation/mediaplayer/mpremotecommandcenter
 
 - **Siri, shortcuts and share extensions.** Test Play Recap, capture, end session and Safari reference sharing. Test whether “Press Pause” conflicts with a playback command.
-  - **Tasks:** M3-43, M3-65. Share sheet M3-42
+  - **Tasks:** M3-43, M3-65. Share sheet M3-82
   - **Status:** The clash with the playback command is a guess until someone tests it.
   - https://developer.apple.com/documentation/appintents
   - https://developer.apple.com/documentation/appintents/app-shortcuts
