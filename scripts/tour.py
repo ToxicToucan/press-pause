@@ -1045,7 +1045,7 @@ def a_page_from_safari():
         share = find("Share")
     ui("tap", *(middle(share) if share else (233, 640)))
     try:
-        pick_from_the_share_sheet("36-link", [(71, 437), (155, 437), (239, 437), (323, 437)])
+        pick_from_the_share_sheet("36-link", [(154, 437)])
     finally:
         print("waiting:", shared_folder())
     shot("36-link-arrived")
@@ -1062,8 +1062,13 @@ def a_page_from_safari():
 
 def a_picture_from_photos():
     before = journal("SELECT count(*) AS n FROM photos")[0]["n"]
-    simctl("launch", "com.apple.mobileslideshow")
-    time.sleep(8)
+    ui("button", "HOME")
+    # iOS says no while it is still busy with something else.
+    for _ in range(4):
+        time.sleep(6)
+        if simctl("launch", "com.apple.mobileslideshow", timeout=120).strip():
+            break
+    time.sleep(12)
     if find("Continue"):
         tap("Continue")
     shot("36-photos")
@@ -1077,7 +1082,7 @@ def a_picture_from_photos():
     print("one photo:", [(label, middle(frame)) for label, frame in on][:30])
     share = find("Share", on)
     ui("tap", *(middle(share) if share else (40, 640)))
-    pick_from_the_share_sheet("36-photo", [(71, 437), (155, 437), (239, 437), (323, 437)])
+    pick_from_the_share_sheet("36-photo", [(154, 437)])
     shot("36-photo-arrived")
     if find("Which game?"):
         tap("Lantern Hollow")
