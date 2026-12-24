@@ -1,5 +1,7 @@
 import { blankEntry } from '@/domain/entry';
 import {
+  isSmallMap,
+  mapSearch,
   mostZoomOf,
   moveView,
   parseMapName,
@@ -217,4 +219,13 @@ it('finds a map by its name', async () => {
   expect(await journal.search.records()).toContainEqual(
     expect.objectContaining({ kind: 'map', id: mapId, title: 'Town' }),
   );
+});
+
+it('writes the search for a map from the game and the place', () => {
+  expect(mapSearch('Lantern Hollow', ' East  Hall ')).toBe('Lantern Hollow East Hall map');
+  expect(mapSearch('Lantern Hollow', '')).toBe('Lantern Hollow map');
+  expect(mapSearch('Lantern Hollow', 'World Map')).toBe('Lantern Hollow World Map');
+  expect(mapSearch('Lantern Hollow', 'Castle > Cellar')).toBe('Lantern Hollow Castle Cellar map');
+  expect(isSmallMap({ width: 320, height: 240 })).toBe(true);
+  expect(isSmallMap({ width: 400, height: 900 })).toBe(false);
 });

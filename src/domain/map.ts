@@ -37,6 +37,16 @@ export function parseMapName(typed: string, taken: string[]): string {
   return next();
 }
 
+/** What to look for on the web: "Lantern Hollow East Hall map". */
+export function mapSearch(game: string, name: string): string {
+  const place = name.replace(/[>›]/g, ' ').trim().replace(/\s+/g, ' ');
+  return [game, place, /\bmap$/i.test(place) ? '' : 'map'].filter(Boolean).join(' ');
+}
+
+/** Below this the writing on a map can't be read once it is zoomed in. */
+const readableSide = 700;
+export const isSmallMap = ({ width, height }: Size) => Math.max(width, height) < readableSide;
+
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export function parseSpot({ x, y }: Spot): Spot {

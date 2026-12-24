@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { HiddenGate, HideButton } from '@/components/hidden';
@@ -13,17 +14,14 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openMap, openPlaces } from '@/components/world-links';
-import type { GameMap } from '@/domain/map';
+import type { Game } from '@/domain/game';
+import { isSmallMap, mapSearch, type GameMap } from '@/domain/map';
 import { centered, type Photo } from '@/domain/picture';
-import { useGame, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
-import { mapSide, pastePhoto, pickPhoto, type ShownPhoto } from '@/state/photos';
+import { foldName, placeTree } from '@/domain/place';
+import { useDraft } from '@/state/drafts';
+import { useGame, useJournal, useMaps, usePlaces, useRevealed } from '@/state/journal-provider';
+import { mapSide, pastePhoto, pickPhoto, searchForPicture, type ShownPhoto } from '@/state/photos';
 import { space } from '@/theme';
-
-const ways = [
-  ['Choose', 'Pick from your photos', () => pickPhoto('library', mapSide)],
-  ['Camera', 'Take a photo', () => pickPhoto('camera', mapSide)],
-  ['Paste', 'Paste a picture', () => pastePhoto(mapSide)],
-] as const;
 
 /** A photo that isn't saved yet. */
 const toShown = ({ data, width, height }: Photo): ShownPhoto => ({
@@ -41,46 +39,98 @@ export default function MapFormScreen() {
   const saved = maps?.find((item) => item.id === mapId);
   const revealed = useRevealed('map', saved);
   const { record: map } = revealed;
+  const draft = useDraft<string>(['map', id, mapId].filter(Boolean).join('/'));
   const close = () => backTo(() => openPlaces(id));
-  if (!game || !maps || (saved && !map)) return <Screen />;
+  if (!game || !maps || draft.saved === undefined || (saved && !map)) return <Screen />;
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
     return <HiddenGate title={game.title} kind="map" record={saved} revealed={revealed} onCancel={close} />;
   }
   return (
-    <FormScreen title={game.title} onCancel={close}>
+    <FormScreen
+      title={game.title}
+      onCancel={() => {
+        void draft.clear();
+        close();
+      }}>
       {mapId && !map ? (
         <AppText variant="screenTitle">This map isn&apos;t in your journal</AppText>
       ) : (
-        <MapForm key={mapId} gameId={id} map={map ?? null} picture={picture ?? null} onClose={close} />
+        <MapForm
+          key={mapId}
+          game={game}
+          map={map ?? null}
+          picture={picture ?? null}
+          startName={draft.saved ?? map?.name ?? ''}
+          onDraft={draft.keep}
+          onClose={async () => {
+            await draft.clear();
+            close();
+          }}
+        />
       )}
     </FormScreen>
   );
 }
 
 type Props = {
-  gameId: string;
+  game: Game;
   /** Null for a new one. */
   map: GameMap | null;
   /** The id of a picture in the journal to start from. */
   picture: string | null;
-  onClose: () => void;
+  startName: string;
+  onDraft: (name: string) => void;
+  onClose: () => Promise<void>;
 };
 
-function MapForm({ gameId, map, picture, onClose }: Props) {
+const mostPlaces = 6;
+
+function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
+  const gameId = game.id;
   const { maps: journal } = useJournal();
   const find = usePinFacts(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
-  const [name, setName] = useState(map?.name ?? '');
+  const [name, setName] = useState(startName);
+  const [hasSearched, setSearched] = useState(false);
+  const places = usePlaces(gameId) ?? [];
   const [photo, setPhoto] = useState<Photo | null>(null);
   const shown = photo ? toShown(photo) : (map?.pictureId ?? picture);
   const pins = map && find ? find(map.pins) : [];
 
-  const get = (from: (typeof ways)[number][2]) =>
+  // A hidden name isn't offered, or it would end up in a search.
+  const known = placeTree(places).flatMap(({ place }) => (place.hidden.includes('name') ? [] : [place.name]));
+  const typed = foldName(name);
+  const isPicked = known.some((place) => foldName(place) === typed);
+  const offered = [...new Set(known)]
+    .filter((place) => isPicked || foldName(place).includes(typed))
+    .sort((a, b) => Number(foldName(b) === typed) - Number(foldName(a) === typed))
+    .slice(0, mostPlaces);
+  const words = mapSearch(game.title, name);
+
+  const change = (text: string) => {
+    setName(text);
+    clearProblem();
+    onDraft(text);
+  };
+  const get = (from: () => Promise<Photo | null>) => () =>
     run(async () => {
       const next = await from();
       if (next) setPhoto(next);
     });
+  const search = () =>
+    run(async () => {
+      await searchForPicture(words);
+      setSearched(true);
+    });
+  const ways = [
+    ['Choose', 'Choose from your photos', get(() => pickPhoto('library', mapSide))],
+    ['Camera', 'Take a photo', get(() => pickPhoto('camera', mapSide))],
+    ['Search web', `Search web for ${words}`, search],
+    ['Paste', 'Paste a picture', get(() => pastePhoto(mapSide))],
+  ] as const;
+  // The next thing to tap after copying one in the browser.
+  const isNext = (label: string) => label === 'Paste' && hasSearched && !photo;
   const save = () =>
     run(async () => {
       if (map) {
@@ -88,12 +138,12 @@ function MapForm({ gameId, map, picture, onClose }: Props) {
         if (photo) {
           offerUndo('Changed the map', () => journal.edit(map.id, before.name, before.pictureId));
         }
-        return onClose();
+        return await onClose();
       }
       const source = photo ?? picture;
       if (!source) return;
       const added = await journal.add(gameId, name, source);
-      onClose();
+      await onClose();
       openMap(gameId, added);
     });
 
@@ -113,34 +163,50 @@ function MapForm({ gameId, map, picture, onClose }: Props) {
             Your pins stay where they were. If they no longer fit, pick another picture or move them after.
           </AppText>
         )}
+        {photo && isSmallMap(photo) && (
+          <AppText variant="small">
+            This picture is small, so it gets blurry when you zoom in. On the web, tap a picture to open the
+            large one before you copy it.
+          </AppText>
+        )}
+        <Field
+          label="Which place or floor"
+          placeholder="Town, or Castle 2F"
+          autoCapitalize="words"
+          value={name}
+          onChangeText={change}
+        />
+        {offered.length > 0 && (
+          <Chips>
+            {offered.map((place) => (
+              <Chip
+                key={place}
+                role="checkbox"
+                label={place}
+                selected={foldName(place) === typed}
+                onPress={() => change(foldName(place) === typed ? '' : place)}
+              />
+            ))}
+          </Chips>
+        )}
         <View style={styles.ways}>
-          {ways.map(([label, about, from]) => (
+          {ways.map(([label, about, onPress]) => (
             <View key={label} style={styles.way}>
               <Button
                 label={label}
-                kind={shown ? 'quiet' : 'outline'}
+                kind={isNext(label) ? 'primary' : shown ? 'quiet' : 'outline'}
                 small
                 accessibilityLabel={about}
                 disabled={saving}
-                onPress={() => get(from)}
+                onPress={onPress}
               />
             </View>
           ))}
         </View>
-        {shown && (
-          <>
-            <Field
-              label="Name"
-              placeholder="Town, or Castle 2F"
-              autoCapitalize="words"
-              value={name}
-              onChangeText={(text) => {
-                setName(text);
-                clearProblem();
-              }}
-            />
-            <AppText variant="small">One map per floor or area works well.</AppText>
-          </>
+        {!photo && (
+          <AppText variant="small">
+            {`"Search web" opens Google with "${words}". Tap a picture to open it, hold it and tap Copy, then come back and tap Paste.`}
+          </AppText>
         )}
         {saving && (
           <AppText variant="small" accessibilityLiveRegion="polite">
@@ -175,5 +241,5 @@ function MapForm({ gameId, map, picture, onClose }: Props) {
 
 const styles = StyleSheet.create({
   ways: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  way: { flexGrow: 1 },
+  way: { flexGrow: 1, flexBasis: '45%' },
 });
