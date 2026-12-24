@@ -387,7 +387,8 @@ Save a full backup first.
 5. Write a line in a character's note in Obsidian. Change something else in the app and export again. Your line is still there.
 6. Now change that same character in the app and export again. The note is new, and yours is next to it with "(my changes)" in its name.
 7. Rename a place in the app and export again. The old note is gone and the new one is there.
-8. Tap Make a ZIP, send it to your PC and unpack it inside a vault there.
+8. Tap Make a ZIP, send it to your PC and unpack it inside a vault there. Links work, and also when you open the unpacked folder as a vault of its own.
+9. A sideloaded app may never get the folder after Open. The page then says that nothing was saved. Tap Make a ZIP, Save to Files, and pick the Obsidian folder. Tap the ZIP in Files, and Press Pause is in Obsidian's list of vaults.
 
 ### M3-80 and M3-81, the Island timer and the widget
 

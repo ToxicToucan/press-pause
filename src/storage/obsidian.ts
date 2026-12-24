@@ -32,6 +32,15 @@ const section = (heading: string, lines: string[], gap = '\n') =>
 const byAge = (a: { createdAt: string; id: string }, b: { createdAt: string; id: string }) =>
   a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
+/** Stands for the exported folder in a link, until it is known which note the link is in. */
+const top = '\uE000';
+/**
+ * Links go from one note to the next, so they work when the folder is inside a vault
+ * and also when it is the vault, which is what the Obsidian folder on an iPhone makes of it.
+ */
+const linksFrom = (path: string, text: string) =>
+  text.replaceAll(`[[${top}/`, `[[${'../'.repeat(path.split('/').length - 1) || './'}`);
+
 type Namer = ReturnType<typeof createNamer>;
 
 /**
@@ -41,7 +50,7 @@ type Namer = ReturnType<typeof createNamer>;
 async function writeGame(
   journal: Journal,
   game: Game,
-  { root, home, nameFor, collections }: { root: string; home: string; nameFor: Namer; collections: string[] },
+  { home, nameFor, collections }: { home: string; nameFor: Namer; collections: string[] },
 ): Promise<Pick<ObsidianExport, 'notes' | 'pictures'>> {
   const { id } = game;
   const all = {
@@ -96,7 +105,7 @@ async function writeGame(
     const words = target === null ? undefined : nameOf.get(target);
     if (target === null || words === undefined) return null;
     const path = pathOf.get(target);
-    return path ? wikiLink(`${root}/${path}`, words) : prose(oneLine(words));
+    return path ? wikiLink(`${top}/${path}`, words) : prose(oneLine(words));
   };
   const linksTo = (targets: string[]) => targets.map(linkTo).filter(isText);
 
@@ -108,7 +117,7 @@ async function writeGame(
       path = `${nameFor(`${folder}Pictures/`, `${Array.from(what).slice(0, 40).join('')} ${pictureId.slice(0, 8)}`)}.jpg`;
       pictures.set(pictureId, path);
     }
-    return `![[${root}/${path}${width ? `|${width}` : ''}]]`;
+    return `![[${top}/${path}${width ? `|${width}` : ''}]]`;
   };
   const linksAbout = (owner: LinkOwner) =>
     all.links
@@ -171,7 +180,7 @@ async function writeGame(
       .join('\n');
   };
 
-  const gameLink = wikiLink(`${root}/${gamePath}`, game.title);
+  const gameLink = wikiLink(`${top}/${gamePath}`, game.title);
   const notes: ObsidianExport['notes'] = [];
   const write = (path: string, ...parts: Parameters<typeof page>) =>
     notes.push({ path: `${path}.md`, text: page(...parts) });
@@ -334,15 +343,15 @@ async function writeGame(
       archived: Boolean(game.archivedAt),
       collections,
       playthrough: current && runs.length > 1 ? runTitle(current, runs) : null,
-      cover: cover && `[[${root}/${pictures.get(cover)}]]`,
-      library: wikiLink(home),
+      cover: cover && `[[${top}/${pictures.get(cover)}]]`,
+      library: wikiLink(`${top}/${home}`),
     }),
     name !== game.title && `# ${prose(game.title)}`,
     coverImage,
     current &&
       runs.length > 1 &&
       `This is the playthrough called ${prose(runTitle(current, runs))}. The others aren't in this folder.`,
-    sessions.length > 0 && wikiLink(`${root}/${journalPath}`, 'Journal of every session'),
+    sessions.length > 0 && wikiLink(`${top}/${journalPath}`, 'Journal of every session'),
     game.partStars.length > 0 &&
       game.partStars.map(({ name: part, stars }) => `${prose(part)}: ${stars} of 5 stars`).join(' · '),
     game.review && section('Review', [prose(game.review)]),
@@ -375,7 +384,7 @@ async function writeGame(
     ),
     section(
       'Maps',
-      maps.map((map) => `- ${wikiLink(`${root}/${pathOf.get(map.id)}`, map.name)}`),
+      maps.map((map) => `- ${wikiLink(`${top}/${pathOf.get(map.id)}`, map.name)}`),
     ),
     ...extras(wholeGame, 'Photo'),
   );
@@ -397,8 +406,7 @@ export async function obsidianExport(journal: Journal, folder: string): Promise<
   const shelves = new Map<PlayState, string[]>();
   for (const game of games) {
     const written = await writeGame(journal, game, {
-      root: folder,
-      home: `${folder}/${home}`,
+      home,
       nameFor,
       collections: collections.filter(({ gameIds }) => gameIds.includes(game.id)).map(({ name }) => name),
     });
@@ -406,7 +414,7 @@ export async function obsidianExport(journal: Journal, folder: string): Promise<
     pictures.push(...written.pictures);
     const path = written.notes.at(-1)!.path.replace(/\.md$/, '');
     const shelf = shelves.get(game.playState) ?? [];
-    shelves.set(game.playState, [...shelf, `- ${wikiLink(`${folder}/${path}`, game.title)}`]);
+    shelves.set(game.playState, [...shelf, `- ${wikiLink(`${top}/${path}`, game.title)}`]);
   }
   const waiting = await journal.inbox.list();
   notes.push({
@@ -423,5 +431,10 @@ export async function obsidianExport(journal: Journal, folder: string): Promise<
       ),
     ),
   });
-  return { folder, notes, pictures, games: games.length };
+  return {
+    folder,
+    notes: notes.map(({ path, text }) => ({ path, text: linksFrom(path, text) })),
+    pictures,
+    games: games.length,
+  };
 }

@@ -18,7 +18,7 @@ jest.mock('@/state/obsidian-files', () => ({
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
 
-it('says what happened in the vault, and stays quiet when the picker is closed', async () => {
+it('says what happened in the vault, and points to the ZIP when no folder came back', async () => {
   const save = jest.mocked(saveToVault);
   const app = await renderRouter('./src/app', { initialUrl: '/more' });
   await press('Export to Obsidian');
@@ -34,6 +34,7 @@ it('says what happened in the vault, and stays quiet when the picker is closed',
   await press('Choose your vault');
   await screen.findByRole('button', { name: 'Choose your vault' });
   expect(screen.queryByText(/^Done/)).toBeNull();
+  expect(await screen.findByText(/^Nothing was saved\. .* Make a ZIP below/)).toBeTruthy();
 
   save.mockResolvedValueOnce({ written: 9, kept: 0, copied: 0, games: 1, vault: 'Docs', isVault: false });
   await press('Choose your vault');

@@ -8,7 +8,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 
 import { unzipSync } from 'fflate';
 
@@ -62,9 +62,11 @@ const noteAt = ({ notes }: ObsidianExport, end: string) => {
 /** Every [[link]] and ![[picture]] has to lead to a file that is in the folder. */
 function brokenLinks({ folder, notes, pictures }: ObsidianExport): string[] {
   const files = new Set([...notes, ...pictures].map((file) => `${folder}/${file.path}`));
-  return notes.flatMap(({ text }) =>
+  return notes.flatMap(({ path: from, text }) =>
     [...text.matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g)]
-      .map(([, target]) => target)
+      .map(([, target]) =>
+        /^\.\.?\//.test(target) ? posix.join(folder, dirname(from), target) : `not relative: ${target}`,
+      )
       .filter((target) => !files.has(target) && !files.has(`${target}.md`)),
   );
 }
@@ -109,10 +111,10 @@ it('turns the sample game into notes that all link up, without its spoiler', asy
   expect(game).toContain('The lanterns go out one at a time.');
   const orla = noteAt(files, 'Characters/Captain Orla.md');
   expect(orla).toContain('Characters/Night Watch|Night Watch]]: Leads');
-  expect(orla).toContain('Shown by: [[Press Pause/Games/');
+  expect(orla).toContain('Shown by: [[../../../Games/');
   expect(noteAt(files, 'Maps/Lantern Hollow.md')).toContain('71% across, 30% down');
-  expect(noteAt(files, 'Places/East Hall.md')).toContain('inside: "[[Press Pause/Games/');
-  expect(noteAt(files, 'Press Pause.md')).toContain('## Playing\n\n- [[Press Pause/Games/');
+  expect(noteAt(files, 'Places/East Hall.md')).toContain('inside: "[[../../../Games/');
+  expect(noteAt(files, 'Press Pause.md')).toContain('## Playing\n\n- [[./Games/');
   // The same journal gives the same files, so nothing is written twice for no reason.
   expect(await obsidianExport(journal, 'Press Pause')).toEqual(files);
   await journal.close();
