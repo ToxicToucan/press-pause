@@ -340,6 +340,7 @@ Save a full backup first.
 10. Hide the name of a discovery that has a pin. The map shows only the harmless name.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
+13. Tap + Map, type or tap a place, then Search web. Google opens with the game, the place and "map". Tap a picture, hold it, tap Copy, close the browser and tap Paste. The name you typed is still there.
 
 ### M3-78, Face ID lock
 
