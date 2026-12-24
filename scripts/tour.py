@@ -198,6 +198,7 @@ def check(name, body):
         print(f"FAILED {problem}", flush=True)
         shot(f"failed-{re.sub(r'[^a-z]+', '-', name.lower())}")
         # An open menu or share sheet would stop every check after this one.
+        ui("button", "HOME")
         simctl("terminate", bundle)
         launch()
 
@@ -979,9 +980,6 @@ def print_island_log():
     rule = 'process == "SpringBoard" AND eventMessage CONTAINS "gamejournal" AND eventMessage CONTAINS[c] "activit"'
     said = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", rule, timeout=120)
     print("the Island shows the timer as:", sorted(set(re.findall(r"layoutMode = (\w+)", said))))
-    # iOS draws every timer and widget in its own process, and may ask for one from ours first.
-    print_crashes("WidgetRenderer")
-    print_crashes("GlanceWidgets")
 
 
 def outside_the_app():
@@ -1029,7 +1027,10 @@ def outside_the_app():
     assert not shared_with_the_widget()["clock"]["isRunning"], "the widget was not told about the pause"
     ui("button", "HOME")
     time.sleep(4)
-    shot("41-island-paused")
+    # Some pictures of the simulator leave the Island out.
+    for number in range(3):
+        shot(f"41-island-paused-{number}")
+        time.sleep(1)
     add_the_widget()
     link("game/id-1", "End the session of")
     tap("End the session of")
@@ -1052,10 +1053,11 @@ def add_the_widget():
     tap("Add Widget")
     time.sleep(3)
     shot("42-gallery")
-    tap("Press Pause")
+    # Reading this long list can take a slow Mac a minute.
+    tap("Press Pause", 150)
     time.sleep(3)
     shot("42-small")
-    tap("Add Widget")
+    tap("Add Widget", 60)
     time.sleep(2)
     tap("Done")
     time.sleep(3)
@@ -1303,6 +1305,9 @@ check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
 
 print_crashes()
+# iOS draws every timer and widget in a process of its own, from what ours hands it.
+print_crashes("WidgetRenderer")
+print_crashes("GlanceWidgets")
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")
