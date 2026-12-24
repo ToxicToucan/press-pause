@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { blankPerson } from '@/domain/person';
 import { rememberQuestions, toQuestions } from '@/domain/session-questions';
 import { openJournal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
@@ -119,6 +120,8 @@ it('goes through a whole evening of playing and is all there after a restart', a
 it('finds someone by their real name, and keeps goals when they are deleted', async () => {
   const journal = await open();
   const id = await addSampleGame(journal);
+  // Search is only there once the list is too long to see at once.
+  for (const name of ['The baker', 'The miller']) await journal.people.add(id, { ...blankPerson, name });
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}?tab=person` });

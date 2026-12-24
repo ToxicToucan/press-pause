@@ -289,8 +289,19 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const visible = there
     .filter(({ shown }) => shown || showHidden || isArranging)
     .map((section) => section.id);
-  // Most games use neither, so they wait behind a button until one is set.
-  const allLists = showLists || game.priority !== null || game.collectionIds.length > 0;
+  // Most games use none of these, so they wait behind a button until one is set.
+  const allLists =
+    showLists ||
+    game.priority !== null ||
+    game.collectionIds.length > 0 ||
+    game.wantsToPlay ||
+    game.wantsToBuy ||
+    game.wantsReplay;
+  /** Taking a game off its last list keeps the lists in view. */
+  const setWant = (change: Parameters<typeof set>[0]) => {
+    setShowLists(true);
+    void set(change);
+  };
   const parts: Record<SectionId, ReactNode> = {
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
@@ -317,29 +328,31 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               selected={game.favorite}
               onPress={() => set({ favorite: !game.favorite })}
             />
-            <Chip
-              role="checkbox"
-              label="Want to play"
-              selected={game.wantsToPlay}
-              onPress={() => set({ wantsToPlay: !game.wantsToPlay })}
-            />
-            <Chip
-              role="checkbox"
-              label="Want to buy"
-              selected={game.wantsToBuy}
-              onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
-            />
-            <Chip
-              role="checkbox"
-              label="Want to replay"
-              selected={game.wantsReplay}
-              onPress={() => set({ wantsReplay: !game.wantsReplay })}
-            />
+            {allLists && (
+              <>
+                <Chip
+                  role="checkbox"
+                  label="Want to play"
+                  selected={game.wantsToPlay}
+                  onPress={() => setWant({ wantsToPlay: !game.wantsToPlay })}
+                />
+                <Chip
+                  role="checkbox"
+                  label="Want to buy"
+                  selected={game.wantsToBuy}
+                  onPress={() => setWant({ wantsToBuy: !game.wantsToBuy })}
+                />
+                <Chip
+                  role="checkbox"
+                  label="Want to replay"
+                  selected={game.wantsReplay}
+                  onPress={() => setWant({ wantsReplay: !game.wantsReplay })}
+                />
+              </>
+            )}
           </Chips>
         </View>
-        {!allLists && (
-          <Button label="Priority and collections" kind="quiet" small onPress={() => setShowLists(true)} />
-        )}
+        {!allLists && <Button label="More lists" kind="quiet" small onPress={() => setShowLists(true)} />}
         {allLists && (
           <>
             <Choices

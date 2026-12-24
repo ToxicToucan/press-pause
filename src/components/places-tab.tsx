@@ -27,11 +27,6 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
   return (
     <>
       <MapsBox gameId={id} />
-      {goBack.length > 0 && (
-        <Panel label="Go back for" note={String(goBack.length)}>
-          <Entries entries={goBack} all={entries} people={people} />
-        </Panel>
-      )}
       <Panel
         main
         fills={maps.length + goBack.length + lost.length === 0}
@@ -70,6 +65,11 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
           </View>
         )}
       </Panel>
+      {goBack.length > 0 && (
+        <Panel label="Go back for" note={String(goBack.length)}>
+          <Entries entries={goBack} all={entries} people={people} />
+        </Panel>
+      )}
       {lost.length > 0 && (
         <Panel label="No place yet" note={String(lost.length)}>
           <Entries entries={lost} all={entries} people={people} />

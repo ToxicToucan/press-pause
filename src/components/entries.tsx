@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { describeClue, stages, usedFor, whatItNeeds } from '@/domain/clues';
+import { stages, usedFor, whatItNeeds } from '@/domain/clues';
 import { describeCount, fraction, nextReminder } from '@/domain/counter';
 import { describeDay } from '@/domain/dates';
 import {
@@ -54,7 +54,6 @@ export type WriteParams = {
 export const writeEntry = (params: WriteParams) => router.push({ pathname: '/game/[id]/write', params });
 
 const shownAtFirst = 6;
-const cluesShown = 3;
 
 const shorten = (text: string, most = 40) => {
   const letters = Array.from(text.replace(/\s+/g, ' '));
@@ -318,11 +317,11 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   const { onToggle, onCount, onStep } = on;
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
+  const written = describeDay(entry.createdAt);
   const about = [
     gameTitle,
     entry.pinned && !gameTitle && 'Pinned',
-    entry.needsReturn && 'Go back',
-    entry.stage && !done && stages[entry.stage],
+    entry.needsReturn && !entry.stage && 'Go back',
     entry.discoveryType && discoveryTypes[entry.discoveryType],
     ...names,
     entry.place,
@@ -331,17 +330,17 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
       `${entry.otherPlaceIds.length} other ${entry.otherPlaceIds.length === 1 ? 'place' : 'places'}`,
     ...usedFor(entry, all).map(({ text }) => `For “${shorten(text)}”`),
     ...sources.map(({ text }) => `From “${shorten(text)}”`),
-    describeDay(entry.createdAt),
+    entry.clues.length > 0 && `${entry.clues.length} ${entry.clues.length === 1 ? 'clue' : 'clues'}`,
+    // Most of what is on the page was written today, so only another day is worth saying.
+    written !== 'Today' && written,
   ]
     .filter(Boolean)
     .join(' · ');
   const needs = whatItNeeds(entry, all);
   const known = [
     done && entry.solution && `It turned out: ${entry.solution}`,
-    !done && needs && `Needs: ${needs}`,
-    ...entry.clues.slice(-cluesShown).map(describeClue),
-    entry.clues.length > cluesShown && `${entry.clues.length - cluesShown} more inside`,
-  ].filter((words) => typeof words === 'string');
+    !done && [entry.stage && stages[entry.stage], needs && `Needs: ${needs}`].filter(Boolean).join('. '),
+  ].filter((words) => typeof words === 'string' && words !== '');
   const isCode = entry.discoveryType === 'code';
   const checklist = checklistOf(entry.steps);
   const open = () => writeEntry({ id: entry.gameId, entry: entry.id });
@@ -380,7 +379,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
               {words}
             </AppText>
           ))}
-          <AppText variant="small">{about}</AppText>
+          {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
         {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
         {entry.counter.count !== null && <CountRow entry={entry} onOpen={open} onCount={onCount} />}
@@ -544,7 +543,9 @@ function CountRow({
       </View>
       {part !== null && <ProgressBar fraction={part} />}
       {next && (
-        <AppText variant="small">{next.text ? `At ${next.at}: ${next.text}` : `Tells you at ${next.at}`}</AppText>
+        <AppText variant="small">
+          {next.text ? `At ${next.at}: ${next.text}` : `Tells you at ${next.at}`}
+        </AppText>
       )}
     </View>
   );

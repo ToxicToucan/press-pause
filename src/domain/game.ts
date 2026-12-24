@@ -8,7 +8,7 @@ export type PageColors = keyof typeof pageColors;
 /** Saved values. Labels can change, these can't. */
 export const playStates = {
   notStarted: "Haven't started",
-  started: 'Started',
+  started: 'Tried it',
   playing: 'Playing',
   onHold: 'On hold',
   beaten: 'Beaten',

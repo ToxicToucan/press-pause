@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { buzz } from '@/state/feel';
@@ -13,10 +14,12 @@ type Props = {
   /** One choice out of several, or a switch of its own. */
   role: 'radio' | 'checkbox';
   accessibilityLabel?: string;
+  /** A small mark before the words. */
+  mark?: ReactNode;
 };
 
 /** A small choice. Shown in reverse when it is on, like the current tab. */
-export function Chip({ label, selected, onPress, role, accessibilityLabel = label }: Props) {
+export function Chip({ label, selected, onPress, role, accessibilityLabel = label, mark }: Props) {
   const styles = useStyles(makeStyles);
   const hold = useHold();
   return (
@@ -32,7 +35,12 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       onLongPress={hold}
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
-      <AppText variant="small" numberOfLines={2} tone={selected ? 'onSelected' : 'onSurfaceRaised'}>
+      {mark}
+      <AppText
+        variant="small"
+        numberOfLines={2}
+        tone={selected ? 'onSelected' : 'onSurfaceRaised'}
+        style={{ flexShrink: 1 }}>
         {label}
       </AppText>
     </Pressable>
@@ -72,7 +80,9 @@ const makeStyles = (theme: Theme) => {
       // A long name wraps inside its box.
       maxWidth: '100%',
       minHeight: 38,
-      justifyContent: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderWidth,

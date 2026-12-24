@@ -163,6 +163,19 @@ it('brings back only what was changed in Excel, and undoes it', async () => {
   expect(await journal.collections.list()).toEqual([]);
 });
 
+it('still reads files from when Tried it was called Started', async () => {
+  const tide = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(tide.id, { playState: 'started' });
+  const old = unzipSync(await createSpreadsheet(journal));
+  for (const [name, part] of Object.entries(old)) {
+    if (name.endsWith('.xml')) old[name] = strToU8(strFromU8(part).replaceAll('Tried it', 'Started'));
+  }
+  expect(readWorkbook(zipSync(old))[0].rows[1].cells.map((cell) => cell?.text)).toContain('Started');
+  expect(await preview(zipSync(old))).toMatchObject({ ...nothing, kept: 0, same: 1 });
+  await bringIn(csv('Title,Status', 'Night Ferry,Started'));
+  expect(await byTitle('Night Ferry')).toMatchObject({ playState: 'started' });
+});
+
 it('takes a copied row with a new title for a new game', async () => {
   await journal.games.add({ title: 'Tidewatch', platform: 'PC' });
   const file = await edited((rows) => rows.unshift({ ...rows[0], Title: 'Tidewatch 2' }));
