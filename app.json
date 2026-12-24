@@ -51,6 +51,7 @@
       "expo-asset",
       "./plugins/with-voice-engine",
       "./plugins/with-glance",
+      "./plugins/with-share-in",
       [
         "expo-audio",
         {

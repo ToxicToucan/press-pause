@@ -131,6 +131,10 @@ export async function pastePhoto(longest?: number): Promise<Photo> {
 export const downloadPhoto = (address: string): Promise<Photo> =>
   shrink({ uri: address, width: 0, height: 0 });
 
+/** A picture another app shared. It is still in its first size. */
+export const readSharedPicture = (address: string): Promise<Photo> =>
+  shrink({ uri: address, width: 0, height: 0 });
+
 /** A size of 0 means nobody knows it yet, as for a picture from the web. */
 async function shrink({ uri, width, height }: Size & { uri: string }, longest = longestSide): Promise<Photo> {
   const fit = (size: Size) => (size.width > size.height ? { width: longest } : { height: longest });

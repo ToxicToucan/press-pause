@@ -146,9 +146,9 @@ it('leads home from a link to nowhere', async () => {
 });
 
 test('a link to the old Library page opens Home, and other links stay as they are', () => {
-  expect(redirectSystemPath({ path: 'gamejournal://library' })).toBe('/');
-  expect(redirectSystemPath({ path: '/library?show=playing' })).toBe('/?show=playing');
-  expect(redirectSystemPath({ path: 'gamejournal://memo?kind=mystery' })).toBe(
+  expect(redirectSystemPath({ path: 'gamejournal://library', initial: false })).toBe('/');
+  expect(redirectSystemPath({ path: '/library?show=playing', initial: false })).toBe('/?show=playing');
+  expect(redirectSystemPath({ path: 'gamejournal://memo?kind=mystery', initial: false })).toBe(
     'gamejournal://memo?kind=mystery',
   );
 });

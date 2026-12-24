@@ -36,6 +36,7 @@ import {
 import { describeSize } from '@/domain/photo';
 import { canDictate } from '@/state/dictation';
 import { glance } from '@/state/glance';
+import { canShareIn } from '@/state/share-files';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { addSampleGame } from '@/storage/sample';
@@ -168,6 +169,12 @@ export default function MoreScreen() {
               ? 'There is a widget with your current game and what’s next. Hold an empty spot on the Home Screen, tap Edit, then Add Widget.'
               : 'The Home Screen widget can’t show your game here, because of the way this copy of the app was signed.'}
           </AppText>
+          {canShareIn && (
+            <AppText variant="small">
+              Pictures, web pages and videos can come in from other apps. Tap Share there and pick{' '}
+              {appInfo.name}. If it isn’t in the row of apps, tap More at the end of it.
+            </AppText>
+          )}
         </Panel>
       )}
 

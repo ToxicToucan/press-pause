@@ -20,6 +20,7 @@ import { ErrorScreen } from '@/components/error-screen';
 import { NeedsGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
+import { ShareOpener } from '@/components/share-opener';
 import { ShownSessionProvider } from '@/components/shown-session';
 import { StripBackPage } from '@/components/strip-back';
 import { TourCard } from '@/components/tour';
@@ -174,6 +175,7 @@ function Navigation() {
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="search" />
               <Stack.Screen name="memo" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="shared" options={{ presentation: 'modal' }} />
               <Stack.Screen name="voice-memos" />
               <Stack.Screen name="collections" />
               <Stack.Screen name="collection" options={{ presentation: 'modal' }} />
@@ -193,6 +195,7 @@ function Navigation() {
               <Stack.Screen name="report" />
               <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
             </Stack>
+            <ShareOpener />
             <TourCard at="top" />
           </UndoProvider>
         </ShownSessionProvider>

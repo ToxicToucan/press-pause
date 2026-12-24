@@ -71,6 +71,7 @@ const mainPages = [
     '/collections',
     '/collection',
     '/memo',
+    '/shared',
     '/backup',
     '/spreadsheet',
     '/obsidian',

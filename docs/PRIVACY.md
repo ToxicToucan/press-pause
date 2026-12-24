@@ -2,7 +2,7 @@
 
 Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Privacy.
 
-Last changed on December 23, 2026.
+Last changed on December 24, 2026.
 
 ## Your journal
 
@@ -11,6 +11,7 @@ Last changed on December 23, 2026.
 - If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.
 - The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. Options, Backup shows them and can delete them.
 - The session timer in the Island and on the Lock Screen, and the Home Screen widget, get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.
+- What you share with the app from other apps stays on this iPhone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.
 - A backup file, an Excel file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. The other two leave hidden parts out. So does the folder for Obsidian, which goes only into the vault you pick. A picture of a game or a year has only what you see on it before you share it.
 - A problem report has the app version, your phone's model and settings such as text size, with what you type for it. Nothing from your journal is added, and it goes only where you send it.
 
