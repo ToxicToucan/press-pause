@@ -14,14 +14,14 @@ const searchFrom = 8;
 
 const empty: Record<FindGroup | 'misc', string> = {
   misc: 'Notes without a category show up here.',
-  mystery: 'Anything you can’t explain yet. Tick it when you find out.',
+  mystery: 'Anything you can’t explain yet. Tap Solved when you find out.',
   item: 'Things you found, and what they might be for.',
-  puzzle: 'Puzzles you’re stuck on. Tick one when it’s solved.',
+  puzzle: 'Puzzles you’re stuck on. Tap Solved when you crack one.',
   code: 'Safe codes, passwords and door orders. Each one has a Copy button.',
   power: 'What you can do now, such as a double jump.',
 };
 
-/** Every discovery filed in one section, such as Codes. Misc has the ones filed in none. */
+/** Every note in one category, such as Codes. Misc has the ones without one. */
 export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGroup | null }) {
   const entries = useEntries(id);
   const people = usePeople(id);
@@ -62,12 +62,7 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
       {shown.length === 0 && (
         <AppText tone="textMuted">{mine.length > 0 ? 'Nothing matches.' : empty[group ?? 'misc']}</AppText>
       )}
-      <Entries
-        entries={shown}
-        all={entries}
-        people={people}
-        finished={group === 'mystery' || group === 'puzzle' ? 'solved' : 'resolved'}
-      />
+      <Entries entries={shown} all={entries} people={people} finished="solved" />
       {shown.length > 0 && <AppText variant="small">Tap one to change it or its category.</AppText>}
     </Panel>
   );

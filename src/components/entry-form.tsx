@@ -20,10 +20,13 @@ import {
   type EntryDetails,
   type EntryKind,
 } from '@/domain/entry';
-import { findGroupIds, findGroups, groupOfType, isFindGroup } from '@/domain/finds';
+import { findGroupIds, groupOfType, isFindGroup, saysMore } from '@/domain/finds';
+import { placeId as placeLine } from '@/domain/boxes';
+import { moveBy } from '@/domain/library';
 import { placePath, placeTree } from '@/domain/place';
 import type { OwnTab } from '@/domain/own-tab';
 import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
+import { buzz } from '@/state/feel';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
@@ -39,6 +42,9 @@ import { LinksAbout } from './links';
 import { Menu } from './menu';
 import { OnTheMap } from './maps-box';
 import { Panel } from './panel';
+import { Slot } from './arrange';
+import { HoldContext } from './box-context';
+import { useLines } from './page-scroll';
 import { PickField } from './pick-field';
 import { PeopleField } from './people-field';
 import { PhotoList } from './photo-list';
@@ -56,7 +62,7 @@ export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
   unit: string;
   autoFinish: boolean;
   reminders: TypedReminder[];
-  /** Set when a discovery is really a new place or character. */
+  /** Set when a note is really a new place or character. */
   filedAs?: FiledAs;
   /** A to-do counts, has steps, or does neither. */
   hasSteps: boolean;
@@ -73,7 +79,7 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
   autoFinish,
 });
 
-/** The other lists a discovery can go to instead. */
+/** What a note can be saved as instead. */
 export type FiledAs = 'place' | 'character';
 
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
@@ -196,7 +202,7 @@ type Props = {
   /** Left out when writing a new one. */
   entry?: Entry;
   draft: EntryDraft;
-  /** The discovery this belongs with. */
+  /** The note a to-do was made from. */
   source?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
   onCancel: () => void;
@@ -284,7 +290,6 @@ export function EntryForm(props: Props) {
     });
 
   const { kind } = draft;
-  // What kind it is can still be anything.
   const isNew = !entry && !source;
   const filedAs = kind === 'discovery' ? draft.filedAs : undefined;
   const isCode = kind === 'discovery' && draft.discoveryType === 'code';
@@ -295,24 +300,21 @@ export function EntryForm(props: Props) {
     filedAs === 'character'
       ? 'person'
       : filedAs || draft.tabId || (kind === 'discovery' && groupOfType(draft.discoveryType)) || 'misc';
-  /** Mysteries, items and the rest have more to fill in than a plain note. */
   function pickCategory(id: string) {
+    if (id === category) return;
     const isOwn = ownTabs.some((tab) => tab.id === id);
-    const named = id === 'place' ? 'place' : id === 'person' ? 'character' : undefined;
+    const isPlainNote = (isOwn || id === 'misc') && !saysMore(draft) && entry?.kind !== 'discovery';
     change({
-      kind: !entry && (isOwn || id === 'misc') ? 'note' : 'discovery',
-      filedAs: named,
+      // The rest have more to fill in than a plain note, and what was filled in stays.
+      kind: isPlainNote ? 'note' : 'discovery',
+      filedAs: id === 'place' ? 'place' : id === 'person' ? 'character' : undefined,
       tabId: isOwn ? id : null,
       discoveryType: isFindGroup(id) ? id : null,
     });
   }
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
-      <Panel
-        main
-        label={`${entry ? '' : 'New '}${kind === 'todo' ? 'To-do' : 'Note'}`
-          .replace('New T', 'New t')
-          .replace('New N', 'New n')}>
+      <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
         {source && <AppText variant="small">{`From the note “${source.text}”`}</AppText>}
         <Field
           ref={input}
@@ -329,7 +331,13 @@ export function EntryForm(props: Props) {
           onChangeText={(text) => change({ text })}
         />
         {kind !== 'todo' && !entry?.parentId && (
-          <CategoryChips value={category} own={ownTabs} onChange={pickCategory} />
+          <CategoryChips
+            value={category}
+            own={ownTabs}
+            // Only something new can become a place or a character.
+            canBeNamed={!entry && isPlain(draft)}
+            onChange={pickCategory}
+          />
         )}
         {filedAs === undefined && category === 'code' && (
           <Field
@@ -340,16 +348,6 @@ export function EntryForm(props: Props) {
             value={draft.details ?? ''}
             onChangeText={(details) => change({ details })}
           />
-        )}
-        {kind === 'todo' && !isNew && !entry?.parentId && ownTabs.length > 0 && (
-          <>
-            <AppText variant="small">
-              {ownTabs.length === 1 ? 'Also show it in your own tab' : 'Also show it in one of your own tabs'}
-            </AppText>
-            <Chips>
-              <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-            </Chips>
-          </>
         )}
         {kind === 'todo' && (
           <View style={{ flexDirection: 'row', gap: space.md }}>
@@ -414,8 +412,20 @@ export function EntryForm(props: Props) {
             personIds={draft.personIds}
             onChange={(personIds) => change({ personIds })}
           />
+          {kind === 'todo' && !entry?.parentId && ownTabs.length > 0 && (
+            <View style={{ gap: space.sm }}>
+              <AppText variant="small">
+                {ownTabs.length === 1
+                  ? 'Also show it in your own tab'
+                  : 'Also show it in one of your own tabs'}
+              </AppText>
+              <Chips>
+                <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+              </Chips>
+            </View>
+          )}
           {kind === 'todo' && (
-            <DiscoveriesField
+            <NotesField
               gameId={gameId}
               sourceId={entry?.sourceId ?? source?.id ?? null}
               draft={draft}
@@ -569,16 +579,16 @@ function OtherPlaces({ gameId, draft, change }: LinkProps) {
   );
 }
 
-function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
+function NotesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
   const entries = useEntries(gameId) ?? [];
   return (
     <PickField
-      label={sourceId ? 'Other discoveries' : 'Discoveries'}
-      add={sourceId ? 'Link another discovery' : 'Link a discovery'}
+      label={sourceId ? 'Other notes it’s about' : 'Notes it’s about'}
+      add={sourceId ? 'Link another note' : 'Link a note'}
       options={entries
         .filter(
           ({ id, kind, doneAt }) =>
-            kind === 'discovery' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
+            kind !== 'todo' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
         )
         .map(({ id, text }) => ({ id, name: text }))}
       picked={draft.discoveryIds}
@@ -590,13 +600,13 @@ function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sou
 /** The player already has these, so there is nothing to work out. */
 const hasIt: (DiscoveryType | null)[] = ['code', 'item', 'power'];
 
-/** What a discovery needs, what is known or guessed about it, and how it turned out. */
+/** What a mystery needs, what is known or guessed about it, and how it turned out. */
 function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Entry }) {
   const entries = useEntries(gameId) ?? [];
   const { clues } = draft;
   // Things the player has come first.
   const items = entries
-    .filter(({ id, kind }) => kind === 'discovery' && id !== entry?.id)
+    .filter(({ id, kind }) => kind !== 'todo' && id !== entry?.id)
     .sort((a, b) => Number(hasIt.includes(b.discoveryType)) - Number(hasIt.includes(a.discoveryType)));
   return (
     <Panel label="What you know">
@@ -681,55 +691,75 @@ const blankStep = { id: null, text: '', optional: false };
 const replaceAt = <T,>(list: T[], index: number, item: T | null) =>
   list.flatMap((old, i) => (i !== index ? [old] : item ? [item] : []));
 
-/** Set for the pictures only: the step that is being dragged. */
-const lifted = () => (globalThis as { liftedStep?: number }).liftedStep;
-
+/** The steps of a to-do. Holding one anywhere but in its text lets it be dragged. */
 function StepFields({ draft, change }: GoalProps) {
   const { colors } = useTheme();
   const { steps } = draft;
-  const [menuFor, setMenuFor] = useState<number | null>(null);
+  // A step has no ID until it is saved, and dragging needs to know which is which.
+  const [keys, setKeys] = useState(() => steps.map((_, index) => `${index}`));
+  const added = useRef(steps.length);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [showMore, setShowMore] = useState(false);
-  const add = () => change({ steps: [...steps, blankStep] });
-  const held = menuFor === null ? undefined : steps[menuFor];
+  const stepOf = (key: string) => steps[keys.indexOf(key)];
+  const arrange = (next: string[]) => {
+    if (next.join() === keys.join()) return false;
+    setKeys(next);
+    change({ steps: next.map(stepOf) });
+    return true;
+  };
+  const arranger = useLines(keys.join(), (key, spot) => arrange(placeLine(keys, key, spot)));
+  const add = () => {
+    setKeys([...keys, `${added.current++}`]);
+    change({ steps: [...steps, blankStep] });
+  };
+  const edit = (key: string, step: (typeof steps)[number]) =>
+    change({ steps: replaceAt(steps, keys.indexOf(key), step) });
+  const held = menuFor === null ? undefined : stepOf(menuFor);
   return (
     <>
-      {steps.map((step, index) => (
-        // Rows keep their place while typing, so their number is their key.
-        <View
-          key={index}
-          style={[
-            styles.line,
-            { alignItems: 'center' },
-            index === lifted() && [
-              styles.lifted,
-              { backgroundColor: colors.surface, borderColor: colors.accent },
-            ],
-          ]}>
-          <Glyph name="grip" color={colors.textMuted} />
-          <View style={styles.number}>
-            <Field
-              label={`Step ${index + 1}`}
-              hideLabel
-              placeholder={`Step ${index + 1}`}
-              autoCorrect
-              autoCapitalize="sentences"
-              autoFocus={index > 0 && index === steps.length - 1 && !step.text}
-              submitBehavior="submit"
-              returnKeyType="next"
-              onSubmitEditing={() => index === steps.length - 1 && step.text.trim() && add()}
-              value={step.text}
-              onChangeText={(text) => change({ steps: replaceAt(steps, index, { ...step, text }) })}
-            />
-            {step.optional && <AppText variant="small">Optional</AppText>}
-          </View>
-          <Button
-            label="..."
-            kind="quiet"
-            accessibilityLabel={`More for step ${index + 1}`}
-            onPress={() => setMenuFor(index)}
-          />
-        </View>
-      ))}
+      <View>
+        {keys.map((key, index) => {
+          const step = steps[index];
+          const lift = () => {
+            buzz('hold');
+            arranger.lift(key, () => setMenuFor(key));
+          };
+          return (
+            <Slot key={key} id={key} arranger={arranger}>
+              <HoldContext value={lift}>
+                <Pressable
+                  accessible={false}
+                  onLongPress={lift}
+                  style={[styles.step, arranger.heldId === key && { backgroundColor: colors.surface }]}>
+                  <Glyph name="grip" color={colors.textMuted} />
+                  <View style={styles.number}>
+                    <Field
+                      label={`Step ${index + 1}`}
+                      hideLabel
+                      placeholder={`Step ${index + 1}`}
+                      autoCorrect
+                      autoCapitalize="sentences"
+                      autoFocus={index > 0 && index === steps.length - 1 && !step.text}
+                      submitBehavior="submit"
+                      returnKeyType="next"
+                      onSubmitEditing={() => index === steps.length - 1 && step.text.trim() && add()}
+                      value={step.text}
+                      onChangeText={(text) => edit(key, { ...step, text })}
+                    />
+                    {step.optional && <AppText variant="small">Optional</AppText>}
+                  </View>
+                  <Button
+                    label="..."
+                    kind="quiet"
+                    accessibilityLabel={`More for step ${index + 1}`}
+                    onPress={() => setMenuFor(key)}
+                  />
+                </Pressable>
+              </HoldContext>
+            </Slot>
+          );
+        })}
+      </View>
       <Button label="+ Step" kind="quiet" small onPress={add} />
       {steps.length > 1 && <AppText variant="small">Hold a step and drag it to move it.</AppText>}
       {showMore ? (
@@ -746,15 +776,26 @@ function StepFields({ draft, change }: GoalProps) {
       )}
       {held && menuFor !== null && (
         <Menu
-          title={`Step ${menuFor + 1}`}
+          title={`Step ${keys.indexOf(menuFor) + 1}`}
           onClose={() => setMenuFor(null)}
           items={[
             {
               label: held.optional ? 'Not optional' : 'Optional',
-              onPress: () =>
-                change({ steps: replaceAt(steps, menuFor, { ...held, optional: !held.optional }) }),
+              onPress: () => edit(menuFor, { ...held, optional: !held.optional }),
             },
-            { label: 'Remove', onPress: () => change({ steps: replaceAt(steps, menuFor, null) }) },
+            ...(keys.indexOf(menuFor) > 0
+              ? [{ label: 'Move up', onPress: () => arrange(moveBy(keys, menuFor, -1)) }]
+              : []),
+            ...(keys.indexOf(menuFor) < keys.length - 1
+              ? [{ label: 'Move down', onPress: () => arrange(moveBy(keys, menuFor, 1)) }]
+              : []),
+            {
+              label: 'Remove',
+              onPress: () => {
+                setKeys(keys.filter((key) => key !== menuFor));
+                change({ steps: replaceAt(steps, keys.indexOf(menuFor), null) });
+              },
+            },
           ]}
         />
       )}
@@ -894,14 +935,6 @@ const styles = StyleSheet.create({
   number: { flex: 1 },
   line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   at: { width: 104 },
-  lifted: {
-    zIndex: 1,
-    borderWidth: 2,
-    padding: 6,
-    marginHorizontal: -8,
-    marginTop: 26,
-    marginBottom: -26,
-    transform: [{ scale: 1.03 }, { translateY: -14 }],
-  },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs },
   add: { flexGrow: 1 },
 });

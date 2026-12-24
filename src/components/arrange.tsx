@@ -407,6 +407,7 @@ export function Slot({
   arranger,
   dim,
   tab,
+  fills,
   children,
 }: PropsWithChildren<{
   id: string;
@@ -414,6 +415,8 @@ export function Slot({
   dim?: boolean;
   /** A tab is small, so it turns more. */
   tab?: boolean;
+  /** Takes what room is left on the page. */
+  fills?: boolean;
 }>) {
   const styles = useStyles(makeStyles);
   const { isOn, heldId, room, offset, register, touch, move, release, cancel } = arranger;
@@ -449,6 +452,7 @@ export function Slot({
     [id],
   );
   const degrees = tab ? 2 : 0.5;
+  const grow = (tab || fills) && styles.grow;
   return (
     <View
       ref={view}
@@ -457,15 +461,11 @@ export function Slot({
       onTouchMove={move}
       onTouchEnd={release}
       onTouchCancel={cancel}
-      style={[tab && styles.grow, isHeld && styles.above]}>
-      <MakesRoom
-        isOn={heldId !== null}
-        by={room[id]}
-        follows={isHeld ? offset : undefined}
-        style={tab && styles.grow}>
+      style={[grow, isHeld && styles.above]}>
+      <MakesRoom isOn={heldId !== null} by={room[id]} follows={isHeld ? offset : undefined} style={grow}>
         <Animated.View
           style={[
-            tab && styles.grow,
+            grow,
             {
               opacity: dim && isOn ? 0.55 : 1,
               transform: [

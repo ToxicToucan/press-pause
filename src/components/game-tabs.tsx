@@ -22,6 +22,7 @@ import {
   tabIds,
   tabs,
   toTabChoices,
+  turnTab,
   toTabOrder,
   type TabCounts,
   type TabId,
@@ -160,7 +161,7 @@ function useTabMoves(
       return;
     }
     attempt(
-      () => games.setTabs(gameId, fromTabChoices({ ...toTabChoices(game.tabs), [id]: false })),
+      () => games.setTabs(gameId, fromTabChoices(turnTab(toTabChoices(game.tabs), id, false))),
       `${label} is off. What was in it is kept`,
       () => games.setTabs(gameId, game.tabs),
     );

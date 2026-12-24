@@ -46,7 +46,8 @@ export function WriteChoice({ icon, label, about, selected, onPress }: Props) {
     <Pressable
       accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
-      accessibilityLabel={label.replace('+ ', 'New ')}
+      aria-checked={selected}
+      accessibilityLabel={label}
       accessibilityHint={about}
       onLongPress={hold}
       onPress={() => {

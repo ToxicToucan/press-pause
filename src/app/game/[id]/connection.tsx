@@ -273,7 +273,7 @@ function ConnectionForm(props: Props) {
           />
           <PickField
             label="What shows it"
-            add="+ Note or discovery that shows it"
+            add="+ Note that shows it"
             options={proof.map(({ id, text }) => ({ id, name: text }))}
             picked={draft.entryIds}
             onChange={(entryIds) => change({ entryIds })}

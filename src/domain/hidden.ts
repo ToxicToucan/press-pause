@@ -21,11 +21,11 @@ export const hideableParts = {
     clues: 'Facts, clues and theories',
     solution: 'How it turned out',
     type: 'What kind of thing it is',
-    steps: 'Steps, and what reminders say',
+    steps: 'Steps, and to-dos that come at a number',
     target: 'What it counts, and the total',
     place: 'Place',
     people: 'Who it’s about',
-    links: 'The discoveries it’s linked to',
+    links: 'The notes it’s linked to',
   },
   person: {
     name: 'Names',
@@ -98,7 +98,7 @@ export function parseHidden(kind: HideableKind, { parts, label }: HiddenParts): 
 const fallback = {
   note: 'Hidden note',
   todo: 'Hidden to-do',
-  discovery: 'Hidden discovery',
+  discovery: 'Hidden note',
   person: 'Hidden character',
   group: 'Hidden group',
   place: 'Hidden place',

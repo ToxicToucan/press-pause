@@ -14,6 +14,8 @@ import { placePath } from '@/domain/place';
 import { useBoard, useEntries, usePeople, usePlaces } from '@/state/journal-provider';
 
 const filters = { all: 'All', person: 'People', group: 'Groups' } as const;
+/** With this few, everyone is in view and there is nothing to search. */
+const fewPeople = 6;
 type Filter = keyof typeof filters;
 
 /** Everyone met in a game. */
@@ -35,34 +37,33 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   };
   return (
     <>
-      <BoardBox gameId={id} />
-      {people.length > 0 && (
-        <>
-          <Field
-            label="Find by any name"
-            placeholder="Nickname, real name or other names"
-            value={typed}
-            onChangeText={setTyped}
-          />
-          <Chips accessibilityRole="radiogroup">
-            {(Object.keys(filters) as Filter[]).map((name) => (
-              <Chip
-                key={name}
-                role="radio"
-                label={filters[name]}
-                selected={name === filter}
-                onPress={() => setFilter(name)}
-              />
-            ))}
-          </Chips>
-        </>
-      )}
       <Panel
         main
         fills={board.cards.length === 0}
         label="Characters"
         note={people.length > 0 ? String(shown.length) : undefined}>
         <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
+        {people.length > fewPeople && (
+          <>
+            <Field
+              label="Find by any name"
+              placeholder="Nickname, real name or other names"
+              value={typed}
+              onChangeText={setTyped}
+            />
+            <Chips accessibilityRole="radiogroup">
+              {(Object.keys(filters) as Filter[]).map((name) => (
+                <Chip
+                  key={name}
+                  role="radio"
+                  label={filters[name]}
+                  selected={name === filter}
+                  onPress={() => setFilter(name)}
+                />
+              ))}
+            </Chips>
+          </>
+        )}
         {people.length > 1 && board.cards.length === 0 && (
           <Button label="Connect them on a board" kind="quiet" onPress={() => openBoard(id)} />
         )}
@@ -90,6 +91,7 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
           />
         ))}
       </Panel>
+      <BoardBox gameId={id} />
     </>
   );
 }

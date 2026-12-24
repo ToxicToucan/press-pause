@@ -13,7 +13,7 @@ import { Panel } from '@/components/panel';
 import { PixelEmoji } from '@/components/pixel-emoji';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
-import { fromTabChoices, isTab, tabs, toTabChoices, type TabChoices } from '@/domain/tabs';
+import { fromTabChoices, isTab, tabs, toTabChoices, turnTab, type TabChoices } from '@/domain/tabs';
 import { useGame, useJournal } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
 
@@ -75,7 +75,7 @@ export default function TabsScreen() {
                   label={tabs[tab]}
                   about={count > 0 ? `${count} saved` : undefined}
                   checked={checked}
-                  onPress={() => void save({ ...toTabChoices(game.tabs), [tab]: !checked })}
+                  onPress={() => void save(turnTab(toTabChoices(game.tabs), tab, !checked))}
                 />
               );
             })}
@@ -85,8 +85,8 @@ export default function TabsScreen() {
         )}
         <AppText variant="small">
           On the game&apos;s page, hold a tab to move it or take it away. Turning a tab off keeps everything
-          in it. Discoveries stay in Journal too. A tab you haven&apos;t turned off comes on when you save
-          something in it.
+          in it. It stays in Journal too. A tab you haven&apos;t turned off comes on when you save something
+          in it.
         </AppText>
       </Panel>
     </Screen>

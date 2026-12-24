@@ -5,12 +5,12 @@ import type { TabId } from './tabs';
 
 /**
  * What a voice memo can be filed as. The names are in the links of players' shortcuts,
- * so they can't change. A find is named like its tab.
+ * so they can't change. `misc` is what a plain note was called there once.
  */
 export const memoKinds = {
   note: 'Note',
   todo: 'To-do',
-  misc: 'Discovery',
+  misc: 'Note',
   mystery: 'Mystery',
   item: 'Item',
   place: 'Place',
@@ -18,7 +18,10 @@ export const memoKinds = {
   puzzle: 'Puzzle',
   code: 'Code',
   power: 'Power',
-} as const satisfies Record<'note' | 'todo' | Exclude<TabId, 'journal' | 'notes' | 'achievement'>, string>;
+} as const satisfies Record<
+  'note' | 'todo' | 'misc' | Exclude<TabId, 'journal' | 'notes' | 'achievement'>,
+  string
+>;
 
 export type MemoKind = keyof typeof memoKinds;
 
@@ -56,7 +59,7 @@ export function allWords({ text, more }: Words): string {
 export const memoQuestions: Record<MemoKind, string> = {
   note: 'What do you want to remember?',
   todo: 'What do you want to do?',
-  misc: 'What did you find?',
+  misc: 'What do you want to remember?',
   mystery: "What don't you get yet?",
   item: 'What did you pick up?',
   place: "What's it called?",
@@ -66,25 +69,26 @@ export const memoQuestions: Record<MemoKind, string> = {
   power: 'What can you do now?',
 };
 
-/** The kinds that make sense for a game: the usual three, and the tabs it shows. */
+/** The kinds that make sense for a game: a note, a to-do, and the tabs it shows. */
 export const memoKindsFor = (shown: TabId[]): MemoKind[] =>
-  memoKindIds.filter((id) => id === 'note' || id === 'todo' || id === 'misc' || shown.includes(id));
+  memoKindIds.filter((id) => id === 'note' || id === 'todo' || (id !== 'misc' && shown.includes(id)));
 
 /** Where a memo goes. The player's own tab goes by its id. */
 export function fileAs(
   kind: string,
   ownTabs: OwnTab[],
 ): { kind: EntryKind; discoveryType: DiscoveryType | null; tabId: string | null } {
-  if (kind === 'note' || kind === 'todo') return { kind, discoveryType: null, tabId: null };
+  if (kind === 'todo') return { kind, discoveryType: null, tabId: null };
   if (ownTabs.some(({ id }) => id === kind)) return { kind: 'note', discoveryType: null, tabId: kind };
   const type = kind as DiscoveryType;
-  return { kind: 'discovery', discoveryType: groupOfType(type) ? type : null, tabId: null };
+  if (!groupOfType(type)) return { kind: 'note', discoveryType: null, tabId: null };
+  return { kind: 'discovery', discoveryType: type, tabId: null };
 }
 
-/** The name of the place `fileAs` puts it. Notes are in the Journal itself. */
+/** The name of the place `fileAs` puts it. */
 export const filedIn = (kind: string, ownTabs: OwnTab[]): string =>
   ownTabs.find(({ id }) => id === kind)?.name ??
-  (isMemoKind(kind) && kind !== 'note' ? memoKinds[kind] : 'Journal');
+  (isMemoKind(kind) && kind !== 'note' && kind !== 'misc' ? memoKinds[kind] : 'Notes');
 
 /** The link a shortcut opens. Leaving a part out makes the app ask for it. */
 export function memoLink(scheme: string, { game, kind }: { game?: string; kind?: MemoKind }): string {

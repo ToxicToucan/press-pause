@@ -17,6 +17,7 @@ import { backTo, openMap } from '@/components/world-links';
 import { blankEntry } from '@/domain/entry';
 import { findGroups, type FindGroup } from '@/domain/finds';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/map';
+import { fileAs } from '@/domain/memo';
 import { fold, namesOf } from '@/domain/person';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
@@ -30,10 +31,10 @@ import {
   useRevealed,
 } from '@/state/journal-provider';
 
-type Kind = 'discovery' | 'place' | 'person' | FindGroup;
+type Kind = 'note' | 'place' | 'person' | FindGroup;
 
 const kinds: [Kind, string][] = [
-  ['discovery', 'Discovery'],
+  ['note', 'Note'],
   ['place', 'Place'],
   ['person', 'Character'],
   ['item', findGroups.item.label],
@@ -67,7 +68,7 @@ export default function PinScreen() {
         <PinForm
           map={map}
           at={parseSpot({ x: Number(x) || 0, y: Number(y) || 0 })}
-          start={draft.saved ?? { text: '', kind: 'discovery' }}
+          start={draft.saved ?? { text: '', kind: 'note' }}
           onDraft={draft.keep}
           onDone={async () => {
             await draft.clear();
@@ -99,7 +100,11 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
   const entries = useEntries(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
-  const [{ text, kind }, setDraft] = useState(start);
+  const [{ text, kind }, setDraft] = useState<Draft>(() => ({
+    text: start.text,
+    // An older draft can have a kind that is called something else now.
+    kind: kinds.some(([id]) => id === start.kind) ? start.kind : 'note',
+  }));
   /** Kept when the pin itself fails, so trying again doesn't write the same thing twice. */
   const written = useRef<{ target: PinTarget; undo: () => Promise<unknown>; from: string } | null>(null);
   if (!places || !people || !entries) return null;
@@ -151,9 +156,8 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
     const { id } = await journal.entries.add({
       ...blankEntry,
       gameId,
-      kind: 'discovery',
       text,
-      discoveryType: kind === 'discovery' ? null : kind,
+      ...fileAs(kind, []),
     });
     return { target: { kind: 'entry', id }, undo: () => journal.entries.remove(id) };
   }
@@ -170,7 +174,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
       await finish(target, text.trim(), undo);
     });
 
-  const icon: PinIcon = kind;
+  const icon: PinIcon = kind === 'note' ? 'notes' : kind;
   return (
     <>
       <Panel main label="New pin">

@@ -283,8 +283,8 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     );
     for (const discoveryId of kind === 'note' ? [] : new Set(discoveryIds)) {
       const found = await read(sql, discoveryId);
-      if (found?.kind !== 'discovery' || found.gameId !== gameId || found.id === id) {
-        throw new ValidationError('A discovery picked here is no longer in this game.');
+      if (!found || found.kind === 'todo' || found.gameId !== gameId || found.id === id) {
+        throw new ValidationError('A note picked here is no longer in this game.');
       }
       await sql.run('INSERT INTO entry_discoveries (entry_id, discovery_id) VALUES (?, ?)', id, discoveryId);
     }
@@ -570,11 +570,14 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     addIn: insert,
     add: (input: NewEntry): Promise<Entry> => db.transaction((sql) => insert(sql, input)),
 
-    edit(id: string, input: EntryDetails): Promise<Entry> {
+    /** With a `kind` a note can go to another category, which may be saved as another kind. */
+    edit(id: string, { kind: wanted, ...input }: EntryDetails & { kind?: EntryKind }): Promise<Entry> {
       return db.transaction(async (sql) => {
         const next = parseEntryDetails(input);
         const entry = await mustRead(sql, id);
         const { gameId } = entry;
+        // A to-do stays one, and nothing else becomes one.
+        const kind = wanted && wanted !== 'todo' && entry.kind !== 'todo' ? wanted : entry.kind;
         // One level only, so a checklist can never end up inside itself.
         if (entry.parentId && next.steps.length > 0) {
           throw new ValidationError('A step can’t have steps of its own.');
@@ -598,9 +601,10 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         );
         await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
-          `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
+          `UPDATE entries SET kind = ?, text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
              tab_id = ?, needs_return = ?, stage = ?, needs = ?, clues = ?, solution = ?, pinned = ?, updated_at = ?, version = version + 1
            WHERE id = ?`,
+          kind,
           next.text,
           next.details,
           next.place,
@@ -608,13 +612,13 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           next.discoveryType,
           next.tabId ?? goneTab?.id ?? null,
           Number(next.needsReturn),
-          ...discoveryParts(entry.kind, next),
+          ...discoveryParts(kind, next),
           Number(next.pinned),
           now().toISOString(),
           id,
         );
         await savePeople(sql, gameId, id, next.personIds);
-        await saveLinks(sql, entry, next);
+        await saveLinks(sql, { id, gameId, kind }, next);
         if (entry.kind === 'todo') {
           await saveProgress(sql, id, progressAfter(entry, next.counter));
           await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, entry.steps, next.steps);
@@ -724,6 +728,26 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           id,
         ),
       ),
+
+    /** Puts the steps of a checklist in this order. Any that aren't named keep their place after them. */
+    orderSteps: (id: string, stepIds: string[]): Promise<void> =>
+      db.transaction(async (sql) => {
+        const { steps } = await mustRead(sql, id);
+        const known = steps.map((step) => step.id);
+        const order = [
+          ...stepIds.filter((step) => known.includes(step)),
+          ...known.filter((step) => !stepIds.includes(step)),
+        ];
+        for (const [position, step] of order.entries()) {
+          await sql.run(
+            `UPDATE entries SET position = ?1, updated_at = ?2, version = version + 1
+             WHERE id = ?3 AND position <> ?1`,
+            position,
+            now().toISOString(),
+            step,
+          );
+        }
+      }),
 
     /** Moves one to another tab. Everything written in it, and what is linked to it, stays as it is. */
     file: (id: string, { kind, discoveryType, tabId }: Filing): Promise<void> =>

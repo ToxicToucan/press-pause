@@ -72,8 +72,8 @@ export default function WriteScreen() {
         key={entry.id}
         entry={entry}
         draft={{ ...toDraft(entry), ...draft.saved }}
-        onSave={async (_, details) => {
-          const after = await entries.edit(entry.id, details);
+        onSave={async (savedKind, details) => {
+          const after = await entries.edit(entry.id, { ...details, kind: savedKind });
           await draft.clear();
           const reached = describeReached(entry, after);
           if (reached) offerUndo(reached, () => entries.putBack(entry.id, entry));
@@ -86,7 +86,7 @@ export default function WriteScreen() {
           close();
         }}
         onMakeTodo={
-          entry.kind === 'discovery'
+          entry.kind !== 'todo'
             ? () => router.replace({ pathname: '/game/[id]/write', params: { id, source: entry.id } })
             : undefined
         }
@@ -94,7 +94,7 @@ export default function WriteScreen() {
     );
   }
 
-  // A to-do made from a discovery starts out about the same place and people.
+  // A to-do made from a note starts out about the same place and people.
   const start = {
     personIds: person ? [person] : (source?.personIds ?? []),
     placeId: place ?? source?.placeId ?? null,

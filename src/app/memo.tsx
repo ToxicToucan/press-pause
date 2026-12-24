@@ -258,7 +258,7 @@ function WhatKind({ kinds, own, disabled, onPick }: KindProps) {
               disabled={disabled}
               icon={(color) => (
                 <Svg width={22} height={20} viewBox="0 0 11 10">
-                  <Path fill={color} d={id === 'todo' ? tick : tabIcons[id === 'note' ? 'journal' : id]} />
+                  <Path fill={color} d={id === 'todo' ? tick : tabIcons[id === 'note' ? 'notes' : id]} />
                 </Svg>
               )}
               onPress={() => onPick(id)}
@@ -373,11 +373,7 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
           />
         )}
         <Problem text={problem} />
-        <Button
-          label={kinds ? 'Save to Journal' : 'Save'}
-          disabled={saving || empty}
-          onPress={() => save(file)}
-        />
+        <Button label={kinds ? 'Save note' : 'Save'} disabled={saving || empty} onPress={() => save(file)} />
         {kinds?.(save) ?? (
           <Button
             label="Save and say another"

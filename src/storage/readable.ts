@@ -2,7 +2,15 @@ import { describeClue, stages, whatItNeeds } from '@/domain/clues';
 import { linesOf } from '@/domain/controls';
 import { describeConnection } from '@/domain/connection';
 import { describeCount } from '@/domain/counter';
-import { discoveryTypes, placeIdsOf, sortEntries, withoutHiddenText, type Entry } from '@/domain/entry';
+import {
+  discoveryTypes,
+  openNotes,
+  placeIdsOf,
+  sortEntries,
+  withoutHiddenText,
+  type Entry,
+} from '@/domain/entry';
+import { canSolve } from '@/domain/finds';
 import { playStates, type Game } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { placeChain, placePath, placeTree } from '@/domain/place';
@@ -108,7 +116,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     ].filter(Boolean);
     // An item with a hidden name isn't mentioned at all.
     const needs = whatItNeeds(entry, visible);
-    const box = entry.kind === 'note' ? '' : entry.doneAt ? '[x] ' : '[ ] ';
+    const box = entry.kind !== 'todo' && !canSolve(entry) ? '' : entry.doneAt ? '[x] ' : '[ ] ';
     return [
       `- ${box}${line(entry.text)} (${about.join(', ')})`,
       ...(entry.details ? [`  ${line(entry.details)}`] : []),
@@ -122,9 +130,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   };
   const open = sortEntries(visible);
   add('To do', open.todos.map(written));
-  add('Discoveries', open.discoveries.map(written));
-  add('Codes, items and powers', open.facts.map(written));
-  add('Notes', open.notes.map(written));
+  add('Notes', openNotes(open).map(written));
   add('Finished', open.finished.map(written));
 
   add(

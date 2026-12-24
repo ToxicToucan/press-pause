@@ -25,6 +25,8 @@ type Props = PropsWithChildren<{
   startsShut?: boolean;
   /** The panel opens and closes in a way of its own. */
   folds?: boolean;
+  /** Open, it takes what room is left on the page. */
+  fills?: boolean;
   isFull: boolean;
   onFull: (full: boolean) => void;
 }>;
@@ -41,6 +43,7 @@ export function Box({
   onHide,
   startsShut,
   folds,
+  fills,
   isFull,
   onFull,
   children,
@@ -108,7 +111,7 @@ export function Box({
         // Its place on the page behind it is the one that can be moved.
         children
       ) : (
-        <Slot id={part} arranger={arranger} dim={isHidden}>
+        <Slot id={part} arranger={arranger} dim={isHidden} fills={fills && !isClosed && !isArranging}>
           {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
         </Slot>
       )}

@@ -55,18 +55,20 @@ export default function VoiceMemosScreen() {
               setNote(null);
             }}
           />
-          {memoKindIds.map((id) => (
-            <Chip
-              key={id}
-              role="radio"
-              label={memoKinds[id]}
-              selected={kind === id}
-              onPress={() => {
-                setKind(id);
-                setNote(null);
-              }}
-            />
-          ))}
+          {memoKindIds
+            .filter((id) => id !== 'misc')
+            .map((id) => (
+              <Chip
+                key={id}
+                role="radio"
+                label={memoKinds[id]}
+                selected={kind === id}
+                onPress={() => {
+                  setKind(id);
+                  setNote(null);
+                }}
+              />
+            ))}
         </Chips>
         <AppText selectable>{link}</AppText>
         <Button

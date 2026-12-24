@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { buzz } from '@/state/feel';
@@ -16,10 +17,12 @@ type Props = {
   accessibilityLabel?: string;
   /** The icon of the tab it stands for. */
   icon?: WriteIcon;
+  /** Any other small mark before the words. */
+  mark?: ReactNode;
 };
 
 /** A small choice. Shown in reverse when it is on, like the current tab. */
-export function Chip({ label, selected, onPress, role, accessibilityLabel = label, icon }: Props) {
+export function Chip({ label, selected, onPress, role, accessibilityLabel = label, icon, mark }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -37,7 +40,12 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
       {icon && <Glyph size={16.5} name={icon} color={colors[selected ? 'onSelected' : 'onSurfaceRaised']} />}
-      <AppText variant="small" numberOfLines={2} tone={selected ? 'onSelected' : 'onSurfaceRaised'}>
+      {mark}
+      <AppText
+        variant="small"
+        numberOfLines={2}
+        tone={selected ? 'onSelected' : 'onSurfaceRaised'}
+        style={{ flexShrink: 1 }}>
         {label}
       </AppText>
     </Pressable>
@@ -85,7 +93,6 @@ const makeStyles = (theme: Theme) => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      justifyContent: 'center',
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderWidth,

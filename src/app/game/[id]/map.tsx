@@ -16,7 +16,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
-import { isFact } from '@/domain/finds';
+import { canSolve } from '@/domain/finds';
 import type { GameMap, MapView as Where, Spot } from '@/domain/map';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
@@ -215,7 +215,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
     else writeEntry({ id: gameId, entry: record.entry.id });
   };
   const entry =
-    record.kind === 'entry' && record.entry.kind !== 'note' && !isFact(record.entry) ? record.entry : null;
+    record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;
   return (
     <Panel main label={what} note={done ? 'Finished' : undefined}>
       <View>
@@ -230,7 +230,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
         {entry && (
           <View style={styles.fill}>
             <Button
-              label={done ? 'Reopen' : doneWord(entry)}
+              label={done ? 'Open again' : doneWord(entry)}
               kind="quiet"
               small
               onPress={() => void toggle(entry)}

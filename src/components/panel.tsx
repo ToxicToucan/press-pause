@@ -85,7 +85,8 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   const patch = (main || quietLines) && styles.mainTitle;
   const isOpen = props.fold?.isOpen ?? !box?.isClosed;
   const isFull = box?.isFull ?? false;
-  const reaches = (isFull || fills) && styles.full;
+  const grows = isFull || (fills && isOpen);
+  const reaches = grows && styles.full;
   const minimize = () => {
     // Out of full size first, so what is minimized is seen among the others.
     if (isFull) box?.onFull?.(false);
@@ -134,7 +135,7 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
     <InsideWindow value={true}>
       <BoxContext value={null}>
         <HoldContext value={hold}>
-          <View style={[styles.body, fills && styles.full]}>{children}</View>
+          <View style={[styles.body, grows && styles.full]}>{children}</View>
         </HoldContext>
       </BoxContext>
     </InsideWindow>
@@ -221,7 +222,7 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
           )}
         </View>
         {box ? (
-          <Snap open={!box.isClosed && !isArranging} keeps={box.isHeld}>
+          <Snap open={!box.isClosed && !isArranging} keeps={box.isHeld} fills={grows}>
             {body}
           </Snap>
         ) : (
@@ -232,7 +233,7 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   );
   if (!box) return panel;
   return (
-    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x}>
+    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x} fills={grows}>
       {panel}
       {menuIsOpen && <Menu title={label} items={held} onClose={() => setMenuIsOpen(false)} />}
     </SlideOver>

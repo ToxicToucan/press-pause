@@ -8,6 +8,7 @@ import { MapsBox } from './maps-box';
 import { Panel } from './panel';
 import { openPlace, writeMap, writePlace } from './world-links';
 import { placeIdsOf } from '@/domain/entry';
+import { canSolve } from '@/domain/finds';
 import { isInside, placeTree } from '@/domain/place';
 import { useEntries, useMaps, usePeople, usePlaces } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -20,18 +21,14 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
   const maps = useMaps(id);
   if (!places || !entries || !people || !maps) return null;
 
-  const open = entries.filter(({ kind, doneAt }) => kind !== 'note' && !doneAt);
+  const open = entries.filter((entry) => !entry.doneAt && (entry.kind === 'todo' || canSolve(entry)));
   const goBack = open.filter(({ needsReturn }) => needsReturn);
   const lost = open.filter((entry) => entry.kind === 'discovery' && placeIdsOf(entry).length === 0);
   const leads = (count: number) => (count > 0 ? `${count} to do` : undefined);
   return (
     <>
+      {/* A map says where everything is, so it comes first. */}
       <MapsBox gameId={id} />
-      {goBack.length > 0 && (
-        <Panel label="Go back for" note={String(goBack.length)}>
-          <Entries entries={goBack} all={entries} people={people} />
-        </Panel>
-      )}
       <Panel
         main
         fills={maps.length + goBack.length + lost.length === 0}
@@ -70,6 +67,11 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
           </View>
         )}
       </Panel>
+      {goBack.length > 0 && (
+        <Panel label="Go back for" note={String(goBack.length)}>
+          <Entries entries={goBack} all={entries} people={people} />
+        </Panel>
+      )}
       {lost.length > 0 && (
         <Panel label="No place yet" note={String(lost.length)}>
           <Entries entries={lost} all={entries} people={people} />
