@@ -91,9 +91,12 @@ def middle(frame):
 
 def wait_for(label, seconds=8):
     end = time.time() + seconds
-    while time.time() < end:
+    looks = 0
+    # On a slow Mac one answer can take longer than the whole wait, so look a few times anyway.
+    while time.time() < end or looks < 3:
         if frame := find(label):
             return frame
+        looks += 1
         time.sleep(0.5)
     return None
 
