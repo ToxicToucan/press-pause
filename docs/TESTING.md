@@ -447,7 +447,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Home, Notes and Options
 
 1. The menu has Home, Notes and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
-2. Tap Switch game and pick another. It is in front now, and closing the app keeps your pick.
+2. Tap Switch game and pick another. It is in front now, and closing the app keeps your pick. Hold its cover for the same menu as on a shelf.
 3. Tap + Note. The keyboard opens, and Save stays above it with the phone closed. Slide the row under the text sideways and pick To-do or Discovery.
 4. In Notes, write something, pick a game and a category, and save. It says where it went, and Undo takes it back.
 5. Save a second one without a game. It is listed under No game yet. Tap it and move it to a game.

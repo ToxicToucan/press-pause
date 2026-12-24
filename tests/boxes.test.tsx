@@ -111,6 +111,18 @@ it('switches the game in Now playing without starting its timer', async () => {
   await after.close();
 });
 
+it('opens the menu of the game in Now playing by holding its cover', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent(await screen.findByRole('button', { name: 'Open Tidewatch' }), 'longPress');
+  await press('Archive');
+  expect(await screen.findByText('Archived Tidewatch')).toBeTruthy();
+  await act(async () => app.unmount());
+});
+
 it('hides, closes and moves boxes by holding them', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });

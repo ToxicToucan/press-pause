@@ -222,7 +222,7 @@ export default function HomeScreen() {
     <View>
       {isWhole && playing.length > 0 && (
         <View style={[styles.width, sides, styles.now]}>
-          <NowPlaying key={playing[0].id} playing={playing} />
+          <NowPlaying key={playing[0].id} playing={playing} onMenu={menu.open} />
         </View>
       )}
       <View style={[styles.width, styles.choices, isStacked && styles.stacked, sides]}>

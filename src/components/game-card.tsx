@@ -24,7 +24,7 @@ export function describeGame(game: Game): string {
   return facts.length > 0 ? facts.join(' · ') : `Added ${describeDay(game.createdAt).toLowerCase()}`;
 }
 
-const menuActions = [{ name: 'menu', label: 'More actions' }];
+export const menuActions = [{ name: 'menu', label: 'More actions' }];
 
 /** The cover in the light of its play state. Haven't started stays dark. */
 function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; pressed: boolean }) {

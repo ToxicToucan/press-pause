@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
 import { latestSession } from '@/domain/recap';
@@ -12,7 +12,8 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Cover } from './cover';
 import { writeEntry } from './entries';
-import { openGame } from './game-card';
+import { useHeld } from './feel';
+import { menuActions, openGame } from './game-card';
 import { MemoButton } from './memo-button';
 import { Menu } from './menu';
 import { Panel } from './panel';
@@ -30,9 +31,13 @@ function useLeftOff(gameId: string) {
   return { where, next, isEmpty: !where && !next };
 }
 
-/** The game being played, with everything for picking it up again. `playing` is every game that could be here. */
-export function NowPlaying({ playing }: { playing: Game[] }) {
+/**
+ * The game being played, with everything for picking it up again. `playing` is every game that could be
+ * here. Holding the cover or the title opens the same menu as on a shelf.
+ */
+export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game: Game) => void }) {
   const [game] = playing;
+  const held = useHeld(() => onMenu(game));
   const { settings } = useJournal();
   const offer = useUndo();
   const largeText = useLargeText();
@@ -53,18 +58,24 @@ export function NowPlaying({ playing }: { playing: Game[] }) {
   return (
     <Panel main label="Now playing" note={total}>
       <View style={[styles.game, largeText && styles.stacked]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open ${title}`}
-          onPress={() => openGame(id)}
-          style={({ pressed }) => [styles.cover, pressed && styles.pressed]}>
-          <Cover game={game} />
-        </Pressable>
+        <Animated.View style={[styles.cover, held.style]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${title}`}
+            accessibilityActions={menuActions}
+            onAccessibilityAction={() => onMenu(game)}
+            onPress={() => openGame(id)}
+            onLongPress={held.hold}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Cover game={game} />
+          </Pressable>
+        </Animated.View>
         <View style={!largeText && styles.words}>
           <Pressable
             // The cover says the same to VoiceOver.
             accessible={false}
             onPress={() => openGame(id)}
+            onLongPress={held.hold}
             style={({ pressed }) => pressed && styles.pressed}>
             <AppText variant="label" numberOfLines={3}>
               {title}
