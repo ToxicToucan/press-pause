@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
 import { partNames, type HideableKind, type HideableRecords } from '@/domain/hidden';
 import { useJournal, type Revealed } from '@/state/journal-provider';
@@ -7,6 +8,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { Panel } from './panel';
+import { buttonRow } from './session-button';
 
 export const chooseHidden = (id: string, kind: HideableKind, record: string) =>
   router.push({ pathname: '/game/[id]/hide', params: { id, kind, record } });
@@ -69,3 +71,22 @@ export function HideButton<K extends HideableKind>({ kind, record }: Pick<Props<
     />
   );
 }
+
+/** Edit and HideButton side by side, for the bottom of a page. */
+export function EditOrHide<K extends HideableKind>({
+  onEdit,
+  ...hide
+}: Pick<Props<K>, 'kind' | 'record'> & { onEdit: () => void }) {
+  return (
+    <View style={buttonRow}>
+      <View style={styles.half}>
+        <Button label="Edit" kind="quiet" onPress={onEdit} />
+      </View>
+      <View style={styles.half}>
+        <HideButton {...hide} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ half: { flexGrow: 1 } });

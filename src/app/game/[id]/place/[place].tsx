@@ -7,7 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
-import { HiddenNotice, HideButton } from '@/components/hidden';
+import { EditOrHide, HiddenNotice } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { OnTheMap } from '@/components/maps-box';
@@ -118,8 +118,7 @@ export default function PlaceScreen() {
               owner={{ personId: null, placeId: place.id, entryId: null }}
               name={saved.hidden.includes('name') && !revealed.isOpen ? undefined : place.name}
             />
-            <Button label="Edit" kind="quiet" onPress={() => writePlace(id, { place: place.id })} />
-            <HideButton kind="place" record={saved} />
+            <EditOrHide kind="place" record={saved} onEdit={() => writePlace(id, { place: place.id })} />
             <Button
               label="Delete place"
               kind="quiet"

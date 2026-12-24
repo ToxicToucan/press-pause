@@ -55,7 +55,7 @@ export function CopyFields({ copy, onChange }: Props) {
       />
       <Field
         label="Where it is"
-        placeholder="Steam, top shelf, lent to a friend"
+        placeholder="Steam, top shelf, lent out"
         autoCapitalize="sentences"
         value={copy.store ?? ''}
         onChangeText={(store) => onChange({ store })}

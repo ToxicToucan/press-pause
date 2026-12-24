@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AppText } from '@/components/app-text';
@@ -243,12 +243,15 @@ type KindProps = { kinds: MemoKind[]; own: OwnTab[]; disabled: boolean; onPick: 
 
 /** Where a memo can go. One tap saves it there. */
 function WhatKind({ kinds, own, disabled, onPick }: KindProps) {
+  // One under the other where a pair would squeeze the icons.
+  const { fontScale } = useWindowDimensions();
+  const kind = [styles.kind, { minWidth: 146 * Math.max(1, fontScale) }];
   return (
     <>
       <AppText variant="small">Or save it as</AppText>
       <View style={buttonRow}>
         {kinds.map((id) => (
-          <View key={id} style={styles.kind}>
+          <View key={id} style={kind}>
             <Button
               label={memoKinds[id]}
               kind="quiet"
@@ -263,7 +266,7 @@ function WhatKind({ kinds, own, disabled, onPick }: KindProps) {
           </View>
         ))}
         {own.map(({ id, name, emoji }) => (
-          <View key={id} style={styles.kind}>
+          <View key={id} style={kind}>
             <Button
               label={name}
               kind="quiet"
@@ -389,8 +392,7 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
 }
 
 const styles = StyleSheet.create({
-  // One under the other where a pair would squeeze the icons.
-  kind: { flexGrow: 1, flexBasis: '45%', minWidth: 146 },
+  kind: { flexGrow: 1, flexBasis: '45%' },
   answer: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   words: { flex: 1 },
 });

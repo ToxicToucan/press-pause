@@ -17,17 +17,18 @@ import { formatDate } from '@/domain/dates';
 import { filterGames } from '@/domain/library';
 import { addUp, yearsIn } from '@/domain/numbers';
 import { describePlayTime } from '@/domain/session';
-import { useGames, usePlayedDays } from '@/state/journal-provider';
+import { useGames, usePlayedDays, useSampleGame } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 /** What the journal adds up to. Everything is counted from what the player saved. */
 export default function NumbersScreen() {
   const games = useGames();
   const days = usePlayedDays();
+  const sample = useSampleGame();
   const [year, setYear] = useState<number | null>(null);
   const cutMost = useMore(8);
   const cutFinished = useMore(8);
-  if (!games || !days) return <Screen />;
+  if (!games || !days || sample === undefined) return <Screen />;
 
   const years = yearsIn(days.spent, days.finishes);
   const { minutes, most, played, when, undated, unknown, finished } = addUp(
@@ -39,7 +40,10 @@ export default function NumbersScreen() {
   const top = cutMost(most);
   const done = cutFinished(finished);
   const beaten = filterGames(games, 'all').filter(({ id }) => days.beaten.includes(id)).length;
-  const picture = year ?? years.at(0);
+  // The made-up game never gets into the picture, so a year with nothing else has none.
+  const isMine = ({ gameId }: { gameId: string }) => gameId !== sample?.id;
+  const mine = yearsIn(days.spent.filter(isMine), days.finishes.filter(isMine));
+  const picture = year === null ? mine.at(0) : mine.find((each) => each === year);
   const isEmpty = minutes === 0 && finished.length === 0;
 
   return (
@@ -62,15 +66,25 @@ export default function NumbersScreen() {
 
       <Panel main label={year === null ? 'All time' : String(year)}>
         <View style={styles.facts}>
-          <Fact label="Played" value={minutes > 0 ? describePlayTime(minutes) : 'No time yet'} />
-          <Fact label="Games played" value={String(played)} />
+          <View style={styles.fact}>
+            <Fact label="Played" value={minutes > 0 ? describePlayTime(minutes) : 'No time yet'} />
+          </View>
+          <View style={styles.fact}>
+            <Fact label="Games played" value={String(played)} />
+          </View>
           {year === null ? (
             <>
-              <Fact label="In your library" value={String(filterGames(games, 'all').length)} />
-              <Fact label="Beaten" value={String(beaten)} />
+              <View style={styles.fact}>
+                <Fact label="In your library" value={String(filterGames(games, 'all').length)} />
+              </View>
+              <View style={styles.fact}>
+                <Fact label="Beaten" value={String(beaten)} />
+              </View>
             </>
           ) : (
-            <Fact label="Finished" value={String(finished.length)} />
+            <View style={styles.fact}>
+              <Fact label="Finished" value={String(finished.length)} />
+            </View>
           )}
         </View>
         {isEmpty && (
@@ -134,5 +148,7 @@ export default function NumbersScreen() {
 
 const styles = StyleSheet.create({
   pick: { flexDirection: 'row' },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.md },
+  // Two to a row, or more where they fit, so the numbers line up.
+  fact: { flexGrow: 1, flexBasis: '45%' },
 });

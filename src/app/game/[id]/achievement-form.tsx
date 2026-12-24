@@ -124,7 +124,7 @@ function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, on
       <Panel main label={saved ? 'Achievement' : 'New achievement'}>
         <Field
           label="What do you want to pull off?"
-          placeholder="Beat the first boss without healing"
+          placeholder="Beat a boss without healing"
           autoCorrect
           autoCapitalize="sentences"
           maxLength={longestTitle}
