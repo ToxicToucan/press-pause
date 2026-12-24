@@ -1455,7 +1455,7 @@ def lock():
             time.sleep(1)
         return False
 
-    link("more", "Games saved")
+    link("lock", "Lock with")
     def why():
         said = 'eventMessage CONTAINS "AppLock: iOS said"'
         print(simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", said, timeout=180)[-2000:])
@@ -1480,7 +1480,7 @@ def lock():
         shot(name)
         seen = [label for label, _ in elements()]
         print(f"{name}:", seen[:12])
-        assert not any("Games saved" in s or "Lantern" in s for s in seen), "the journal can be read while locked"
+        assert not any("Lock with" in s or "Lantern" in s for s in seen), "the journal can be read while locked"
 
     ui("button", "HOME")
     time.sleep(2)
@@ -1490,7 +1490,7 @@ def lock():
     shot("43-wrong-face")
     show_a_face()
     # The page is where it was.
-    expect("Games saved")
+    expect("Lock with")
 
     ui("button", "HOME")
     time.sleep(2)
@@ -1505,7 +1505,7 @@ def lock():
     show_a_face()
     expect("Open Lantern Hollow (sample)", 20)
 
-    link("more", "Games saved")
+    link("lock", "Lock with")
     tap("Lock with")
     time.sleep(2)
     show_a_face()

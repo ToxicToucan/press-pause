@@ -224,7 +224,7 @@ it('buzzes when something is held, unless that is turned off', async () => {
   await press('Cancel');
 
   await act(async () => app.unmount());
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/look' });
   await fireEvent.press((await screen.findAllByRole('switch', { name: 'Buzz on taps and holds' })).at(-1)!);
   await waitFor(() =>
     expect(
