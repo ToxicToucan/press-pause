@@ -297,9 +297,14 @@ export function EntryForm(props: Props) {
           />
         )}
         {kind !== 'discovery' && !entry?.parentId && ownTabs.length > 0 && (
-          <Chips>
-            <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-          </Chips>
+          <>
+            <AppText variant="small">
+              {ownTabs.length === 1 ? 'Also show it in your own tab' : 'Also show it in one of your own tabs'}
+            </AppText>
+            <Chips>
+              <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+            </Chips>
+          </>
         )}
         {kind === 'todo' && (
           <Chips>

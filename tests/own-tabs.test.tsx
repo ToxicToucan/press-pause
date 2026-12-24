@@ -98,6 +98,7 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   const tab = async (name: string) => (await screen.findAllByRole('tab', { name })).at(-1)!;
   expect(await tab('Recipes')).toBeSelected();
   await press('+ Note');
+  expect((await screen.findAllByText('Also show it in your own tab')).length).toBeGreaterThan(0);
   await type('Note text', 'Fish and herbs');
   await press('Save');
   expect(await tab('Recipes, 1')).toBeSelected();
