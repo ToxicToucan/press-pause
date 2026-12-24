@@ -200,6 +200,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+  const [movesTabs, setMovesTabs] = useState(false);
 
   if (game === undefined || !picture || !start || !shared || !closed || (game && !shownTabs))
     return <Screen />;
@@ -254,7 +255,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
   const tabProps = {
     shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
-    gameId: id,
+    order: shownTabs.order,
+    game,
+    onArranging: setMovesTabs,
     open,
     onOpen: (next: string) => {
       if (next === open && !full) {
@@ -490,7 +493,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         tabs={
           inClockStrip ? undefined : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
         }
-        locked={isMoving || arranger.isLocked}
+        locked={isMoving || movesTabs || arranger.isLocked}
         banner={
           hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
         }
@@ -507,7 +510,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               options={{
                 statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
                 // Dragging the picture or a box sideways must not go back.
-                gestureEnabled: !isMoving && !arranger.isOn && !arranger.slid,
+                gestureEnabled: !isMoving && !movesTabs && !arranger.isOn && !arranger.slid,
               }}
             />
             {!hasBanner && (

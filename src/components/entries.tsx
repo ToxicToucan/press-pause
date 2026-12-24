@@ -18,11 +18,11 @@ import {
   type EntryKind,
   type Step,
 } from '@/domain/entry';
-import { isFact, type FindGroup } from '@/domain/finds';
+import { filingsFor, isFact, type Filing, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
 import { buzz } from '@/state/feel';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal, useOwnTabs } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
@@ -78,8 +78,8 @@ export function doneWord({ kind, discoveryType }: Entry): string {
   return discoveryType === 'puzzle' || discoveryType === 'mystery' ? 'Solved' : 'Resolved';
 }
 
-/** Everything that can be done to an entry without opening it. */
-export function useEntryActions(all: Entry[]) {
+/** Everything that can be done to an entry without opening it. `isWhole` is false when `all` isn't the whole game. */
+export function useEntryActions(all: Entry[], isWhole = true) {
   const { entries: journal } = useJournal();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
@@ -130,33 +130,65 @@ export function useEntryActions(all: Entry[]) {
     });
 
   const [held, setHeld] = useState<Entry | null>(null);
+  /** The menu shows where it can go instead of what can be done. */
+  const [isMoving, setIsMoving] = useState(false);
+  const ownTabs = useOwnTabs(held?.gameId ?? '');
+  const filings = held
+    ? filingsFor(held, ownTabs ?? [], (id) => !isWhole || all.some((other) => isFrom(other, id)))
+    : [];
+  const file = ({ id, text, kind, discoveryType, tabId }: Entry, label: string, filing: Filing) =>
+    attempt(async () => {
+      await journal.file(id, filing);
+      offerUndo(`Moved “${shorten(text, 24)}” to ${label}`, () =>
+        journal.file(id, { kind, discoveryType, tabId }),
+      );
+    });
   const menu = held && (
     <Menu
-      title={entryKinds[held.kind]}
-      onClose={() => setHeld(null)}
-      items={[
-        {
-          label: held.pinned ? 'Unpin' : 'Pin to top',
-          onPress: () =>
-            void attempt(async () => {
-              const { id, pinned, text } = held;
-              await journal.setPinned(id, !pinned);
-              offerUndo(`${pinned ? 'Unpinned' : 'Pinned'} “${shorten(text)}”`, () =>
-                journal.setPinned(id, pinned),
-              );
-            }),
-        },
-        { label: 'Open', onPress: () => writeEntry({ id: held.gameId, entry: held.id }) },
-        {
-          label: 'Delete',
-          onPress: () =>
-            void attempt(async () => {
-              const { id, text } = held;
-              await journal.remove(id);
-              offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
-            }),
-        },
-      ]}>
+      title={isMoving ? 'Move to' : entryKinds[held.kind]}
+      onClose={() => {
+        setHeld(null);
+        setIsMoving(false);
+      }}
+      items={
+        isMoving
+          ? filings.map(({ label, filing }) => ({ label, onPress: () => void file(held, label, filing) }))
+          : [
+              {
+                label: held.pinned ? 'Unpin' : 'Pin to top',
+                onPress: () =>
+                  void attempt(async () => {
+                    const { id, pinned, text } = held;
+                    await journal.setPinned(id, !pinned);
+                    offerUndo(`${pinned ? 'Unpinned' : 'Pinned'} “${shorten(text)}”`, () =>
+                      journal.setPinned(id, pinned),
+                    );
+                  }),
+              },
+              ...(filings.length > 0
+                ? [
+                    {
+                      label: 'Move to...',
+                      // The same menu stays up, with other choices in it.
+                      onPress: () => {
+                        setHeld(held);
+                        setIsMoving(true);
+                      },
+                    },
+                  ]
+                : []),
+              { label: 'Open', onPress: () => writeEntry({ id: held.gameId, entry: held.id }) },
+              {
+                label: 'Delete',
+                onPress: () =>
+                  void attempt(async () => {
+                    const { id, text } = held;
+                    await journal.remove(id);
+                    offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
+                  }),
+              },
+            ]
+      }>
       <AppText numberOfLines={3}>{held.text}</AppText>
     </Menu>
   );
@@ -437,7 +469,7 @@ const pinnedAtFirst = 4;
 /** Pinned entries of every game, for Home. */
 export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
   const styles = useStyles(makeStyles);
-  const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(entries);
+  const { failed, toggle, toggleStep, count, hold, menu } = useEntryActions(entries, false);
   const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
   return (
     <Panel label="Pinned" note={String(entries.length)}>

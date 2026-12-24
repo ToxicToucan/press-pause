@@ -10,6 +10,7 @@ import {
   type EntryKind,
   type Progress,
 } from '@/domain/entry';
+import type { Filing } from '@/domain/finds';
 import { toClues, toStage } from '@/domain/clues';
 import { ValidationError } from '@/domain/errors';
 import { placePath } from '@/domain/place';
@@ -723,6 +724,22 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           id,
         ),
       ),
+
+    /** Moves one to another tab. Everything written in it, and what is linked to it, stays as it is. */
+    file: (id: string, { kind, discoveryType, tabId }: Filing): Promise<void> =>
+      db.transaction(async (sql) => {
+        const { gameId } = await mustRead(sql, id);
+        await checkOwnTab(sql, gameId, tabId);
+        await sql.run(
+          `UPDATE entries SET kind = ?, discovery_type = ?, tab_id = ?, updated_at = ?, version = version + 1
+           WHERE id = ?`,
+          kind,
+          discoveryType,
+          tabId,
+          now().toISOString(),
+          id,
+        );
+      }),
 
     remove: (id: string) => setDeleted(id, true),
     restore: (id: string) => setDeleted(id, false),

@@ -25,7 +25,16 @@ export function useTabLine(edge: Edge) {
 /** Light themes always fill the open tab. The page's own color is too close to the other tabs there. */
 const isFilled = ({ dark, openTab }: Theme) => !dark || openTab === 'filled';
 
-type TabBoxProps = Pick<PressableProps, 'onPress' | 'accessibilityLabel'> & {
+type TabBoxProps = Pick<
+  PressableProps,
+  | 'onPress'
+  | 'onLongPress'
+  | 'delayLongPress'
+  | 'accessibilityLabel'
+  | 'accessibilityHint'
+  | 'accessibilityActions'
+  | 'onAccessibilityAction'
+> & {
   icon: TabIcon | ((color: string) => ReactNode);
   label: string;
   selected: boolean;

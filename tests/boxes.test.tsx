@@ -47,6 +47,8 @@ it('finds where a dragged box lands', () => {
   expect(dropSpot(frames, { x: 50, y: 65 })).toEqual({ id: 'b', side: 'before' });
   expect(dropSpot(frames, { x: 50, y: 500 })).toEqual({ id: 'b', side: 'after' });
   expect(dropSpot(frames, { x: 150, y: 500 })).toEqual({ id: 'c', side: 'after' });
+  // A single row only looks at left and right.
+  expect(dropSpot(frames, { x: 190, y: 500 }, true)).toEqual({ id: 'c', side: 'after' });
   expect(dropSpot([], { x: 0, y: 0 })).toBeNull();
   const list = toHomeBoxes(null);
   expect(fromParts(placeBox(list, 'journal', { id: 'now', side: 'before' }))).toBe(

@@ -701,6 +701,11 @@ export const migrations: readonly string[] = [
   ) STRICT;
   CREATE INDEX board_cards_by_person ON board_cards (person_id);
   `,
+
+  `
+  -- The order the player dragged a game's tabs into. Empty is the usual one.
+  ALTER TABLE library_entries ADD COLUMN tab_order TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

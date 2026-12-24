@@ -1,3 +1,4 @@
+import { toParts, type Part } from './boxes';
 import type { Entry } from './entry';
 import { findGroupIds, groupOf } from './finds';
 import type { Genre } from './game';
@@ -61,6 +62,13 @@ export const fromTabChoices = (choices: TabChoices): string | null =>
     .filter((id) => choices[id] !== undefined)
     .map((id) => (choices[id] ? id : `-${id}`))
     .join(',') || null;
+
+/**
+ * Every tab of a game in the order the player dragged them into, also the ones that are off, so they
+ * come back where they were. New ones go where they would without a choice: the player's own at the end.
+ */
+export const toTabOrder = (saved: string | null, own: readonly string[]): Part[] =>
+  toParts<string>(saved, [...tabIds, ...own]);
 
 export type TabCounts = Record<TabId, number>;
 

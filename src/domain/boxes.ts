@@ -75,8 +75,19 @@ export type Frame = { id: string; x: number; y: number; width: number; height: n
 /** Next to which box something would land. */
 export type DropSpot = { id: string; side: 'before' | 'after' };
 
-/** Where a box lands when the finger lets go here: beside the nearest one in the column under it. */
-export function dropSpot(others: readonly Frame[], finger: { x: number; y: number }): DropSpot | null {
+/**
+ * Where a box lands when the finger lets go here: beside the nearest one in the column under it.
+ * `across` is for a single row, where only left and right count.
+ */
+export function dropSpot(
+  others: readonly Frame[],
+  finger: { x: number; y: number },
+  across = false,
+): DropSpot | null {
+  if (across) {
+    const turned = others.map(({ id, x, width }) => ({ id, x: 0, y: x, width: 0, height: width }));
+    return dropSpot(turned, { x: 0, y: finger.x });
+  }
   const below = others.filter(({ x, width }) => finger.x >= x && finger.x <= x + width);
   const away = ({ y, height }: Frame) => Math.max(y - finger.y, finger.y - (y + height), 0);
   const [near] = (below.length > 0 ? below : [...others]).sort((a, b) => away(a) - away(b));

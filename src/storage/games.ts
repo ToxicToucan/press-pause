@@ -68,6 +68,7 @@ type GameRow = CopyRow & {
   collection_ids: string | null;
   sections: string | null;
   tabs: string | null;
+  tab_order: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -115,6 +116,7 @@ const toGame = (row: GameRow): Game => ({
   collectionIds: row.collection_ids?.split(' ') ?? [],
   sections: row.sections,
   tabs: row.tabs,
+  tabOrder: row.tab_order,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -156,7 +158,7 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.stars, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections, entries.tabs, entries.page_colors,
+    entries.sections, entries.tabs, entries.tab_order, entries.page_colors,
     (
       SELECT colors FROM pictures WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
     ) AS cover_colors,
@@ -318,11 +320,7 @@ export function gameWriter({ now, newId }: RecordTools) {
     return mustRead(sql, id);
   }
 
-  async function edit(
-    sql: Sql,
-    id: string,
-    input: Partial<GameDetails> & { title: string },
-  ): Promise<Game> {
+  async function edit(sql: Sql, id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> {
     const details = parseGameDetails(input);
     const at = now().toISOString();
     await mustRead(sql, id);
@@ -539,6 +537,17 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         sql.run(
           'UPDATE library_entries SET tabs = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
           tabs,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** The order of one game's tabs. Null is the usual one. */
+    setTabOrder: (id: string, order: string | null): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          'UPDATE library_entries SET tab_order = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
+          order,
           now().toISOString(),
           id,
         ),
