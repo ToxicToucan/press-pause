@@ -66,7 +66,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 1. Install the new build over the old one. Your games are all still there.
 2. Open a game and swipe right to go back. (Swiping between Home, Library and More was taken out after build 71.)
-3. Open a game, tap + Discovery, type a line, tap Save. It shows on the game page.
+3. Open a game, tap + Note, type a line, tap Save. It shows on the game page.
 4. Tap its box to resolve it, then Undo.
 5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
 6. Write a long note. The keyboard never covers the line you are typing.
@@ -340,6 +340,7 @@ Save a full backup first.
 10. Hide the name of a discovery that has a pin. The map shows only the harmless name.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
+13. Tap + Map, type or tap a place, then Search web. Google opens with the game, the place and "map". Tap a picture, hold it, tap Copy, close the browser and tap Paste. The name you typed is still there.
 
 ### M3-78, Face ID lock
 
@@ -439,7 +440,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns.
 
 1. Take a screenshot in any app. In Photos, open it, tap Share and pick Press Pause. If it isn't in the row of apps, tap More at its end. The app opens and asks which game.
-2. Pick a game, write what it shows and tap Save. It is under Photos on the game's page. Tap Undo and it is gone.
+2. Pick a game, write what it shows and tap Save. It is under Photos on the game's page. Tap Undo and it is gone. Share one picture again, tap Map and name the place: it is at the top of Places.
 3. In Safari, share a page of a guide. It comes with its name, and is under Links after Save. Share it again: the app says that the game already has it.
 4. Share a video from YouTube. It is a Video already.
 5. Tap Let's play! on a game first, then share something. That game is picked already, and Change picks another.

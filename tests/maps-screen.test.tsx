@@ -10,6 +10,13 @@ const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+const mockSearch = jest.fn();
+const mockPaste = jest.fn();
+jest.mock('@/state/photos', () => ({
+  ...jest.requireActual('@/state/photos'),
+  searchForPicture: (words: string) => mockSearch(words),
+  pastePhoto: (longest: number) => mockPaste(longest),
+}));
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
@@ -137,4 +144,45 @@ it('keeps a hidden map shut until it is asked for', async () => {
   expect(screen.queryByTestId('map')).toBeNull();
   await press('Show once');
   expect(await screen.findByTestId('map')).toBeTruthy();
+});
+
+it('looks on the web for a map of the place, and saves the picture the player copied', async () => {
+  const { journal, gameId } = await start();
+  const secret = await journal.places.add(gameId, { name: 'Sunken Throne', parentId: null, notes: null });
+  await journal.hidden.set(gameId, 'place', secret, { parts: ['name'], label: null });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map-form` });
+  await press('Search web for Lantern Hollow map');
+  expect(mockSearch).toHaveBeenLastCalledWith('Lantern Hollow map');
+
+  // Places from the journal are a tap away, but not one that gives something away.
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Mill' }));
+  await press('Search web for Lantern Hollow Mill map');
+  expect(mockSearch).toHaveBeenLastCalledWith('Lantern Hollow Mill map');
+
+  mockPaste.mockResolvedValue({ data: 'QUJD', width: 300, height: 200 });
+  await press('Paste a picture');
+  expect(await screen.findByText(/This picture is small/)).toBeTruthy();
+  mockPaste.mockResolvedValue({ data: 'QUJD', width: 1600, height: 900 });
+  await press('Paste a picture');
+  await waitFor(() => expect(screen.queryByText(/This picture is small/)).toBeNull());
+  expect(mockPaste).toHaveBeenLastCalledWith(2400);
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}/map`));
+  await app.unmount();
+
+  const after = await open();
+  expect((await after.maps.list(gameId)).map(({ name }) => name)).toEqual(['Town', 'Mill']);
+  await after.close();
+});
+
+it('keeps the name of a map when the app closes during the search', async () => {
+  const { journal, gameId } = await start();
+  await journal.close();
+  const first = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map-form` });
+  await fireEvent.changeText(await screen.findByLabelText('Which place or floor'), 'Castle 2F');
+  await first.unmount();
+  await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map-form` });
+  expect(await screen.findByDisplayValue('Castle 2F')).toBeTruthy();
 });

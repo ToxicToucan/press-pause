@@ -30,7 +30,7 @@ jest.mock('@/state/share-files', () => ({
 const mockRead = jest.fn();
 jest.mock('@/state/photos', () => ({
   ...jest.requireActual('@/state/photos'),
-  readSharedPicture: (address: string) => mockRead(address),
+  readSharedPicture: (...asked: unknown[]) => mockRead(...asked),
 }));
 
 let count = 0;
@@ -84,13 +84,18 @@ it('opens by itself with a screenshot, asks which game, and saves it with a word
   share({ pictures: ['file:///1.png', 'file:///2.heic'] });
   await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('Which game?')).toBeTruthy();
+  // Several at once can't be one map.
+  expect(screen.queryByRole('checkbox', { name: 'Map' })).toBeNull();
   // A picture can't wait in Notes.
   expect(screen.queryByRole('button', { name: 'No game yet' })).toBeNull();
   await press(/^Lantern Hollow/);
   await fireEvent.changeText(await screen.findByLabelText('What it shows, if you like'), 'The bell tower');
   await press('Save');
   await isHome();
-  expect(mockRead.mock.calls).toEqual([['file:///1.png'], ['file:///2.heic']]);
+  expect(mockRead.mock.calls).toEqual([
+    ['file:///1.png', undefined],
+    ['file:///2.heic', undefined],
+  ]);
   expect(await screen.findByText('Saved to Lantern Hollow, Photos')).toBeTruthy();
   const photos = () => fill((journal) => journal.photos.list(id));
   expect((await photos()).map(({ description }) => description)).toEqual([
@@ -103,6 +108,27 @@ it('opens by itself with a screenshot, asks which game, and saves it with a word
   await press('Undo');
   await waitFor(() => expect(screen.queryByText('Saved to Lantern Hollow, Photos')).toBeNull());
   expect(await photos()).toEqual([]);
+  await screen.unmount();
+});
+
+it('can make a map of one picture, and Undo takes it away', async () => {
+  const [{ id }] = await twoGames();
+  share({ pictures: ['file:///castle.png'] });
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await press(/^Lantern Hollow/);
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Map' }));
+  await fireEvent.changeText(await screen.findByLabelText('Which place or floor'), 'Castle 2F');
+  await press('Save');
+  await isHome();
+  // Maps are kept larger than photos, so their small print can be read.
+  expect(mockRead.mock.calls).toEqual([['file:///castle.png', 2400]]);
+  expect(await screen.findByText('Saved to Lantern Hollow, Places')).toBeTruthy();
+  const maps = () => fill((journal) => journal.maps.list(id));
+  expect((await maps()).map(({ name }) => name)).toEqual(['Castle 2F']);
+  expect(await fill((journal) => journal.photos.list(id))).toEqual([]);
+  await press('Undo');
+  await waitFor(() => expect(screen.queryByText('Saved to Lantern Hollow, Places')).toBeNull());
+  expect(await maps()).toEqual([]);
   await screen.unmount();
 });
 
