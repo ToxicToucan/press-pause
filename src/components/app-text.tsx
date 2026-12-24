@@ -11,8 +11,11 @@ export const InsideWindow = createContext(false);
 
 const headings: readonly string[] = ['screenTitle', 'cardTitle', 'label'];
 
+/** Facts are joined with dots. When they wrap, the dot stays at the end of its line. */
+const keepDots = (text: string) => text.replaceAll(' · ', '\u00a0· ');
+
 /** Text follows the phone's text size. Characters the font lacks, such as Japanese, use the system font. */
-export function AppText({ variant = 'body', tone, bold, style, ...rest }: Props) {
+export function AppText({ variant = 'body', tone, bold, style, children, ...rest }: Props) {
   const { colors, type, boldFont, bevel } = useTheme();
   const inside = use(InsideWindow);
   const wanted = tone ?? (variant === 'small' && !bold ? 'textMuted' : 'text');
@@ -27,7 +30,8 @@ export function AppText({ variant = 'body', tone, bold, style, ...rest }: Props)
         { color: colors[toneFor(wanted, { inside, bevel })] },
         bold && boldFont && { fontFamily: boldFont },
         style,
-      ]}
-    />
+      ]}>
+      {typeof children === 'string' ? keepDots(children) : children}
+    </Text>
   );
 }

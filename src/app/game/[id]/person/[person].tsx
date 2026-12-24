@@ -9,7 +9,7 @@ import { ConnectionsOf } from '@/components/connections';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
-import { HiddenNotice, HideButton } from '@/components/hidden';
+import { EditOrHide, HiddenNotice } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { OnTheMap } from '@/components/maps-box';
@@ -169,8 +169,7 @@ export default function PersonScreen() {
                   : (person.officialName ?? person.name)
               }
             />
-            <Button label="Edit" kind="quiet" onPress={() => writePerson(id, person.id)} />
-            <HideButton kind="person" record={saved} />
+            <EditOrHide kind="person" record={saved} onEdit={() => writePerson(id, person.id)} />
             <Button
               label={person.kind === 'group' ? 'Delete group' : 'Delete character'}
               kind="quiet"

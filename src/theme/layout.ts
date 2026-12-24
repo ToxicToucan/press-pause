@@ -76,7 +76,7 @@ export const BesideList = createContext<Beside | null>(null);
 export { usualClockHeight, maxContentWidth, maxReadingWidth, minTop };
 
 /** Accessibility text sizes. Rows with a picture beside words stack at these. */
-export const useLargeText = () => useWindowDimensions().fontScale >= 1.6;
+export const useLargeText = () => useWindowDimensions().fontScale >= 1.3;
 
 function useClockStrip() {
   const edge = useVerticalBarEdgeIOS();

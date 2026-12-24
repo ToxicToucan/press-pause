@@ -60,7 +60,7 @@ function CollectionForm({ collection, games, start }: Props) {
           label="Collection name"
           hideLabel
           autoCapitalize="sentences"
-          placeholder="Cozy games, Weekend, With friends"
+          placeholder="Cozy games, With friends"
           value={name}
           onChangeText={(text) => {
             setName(text);

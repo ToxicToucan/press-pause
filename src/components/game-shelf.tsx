@@ -12,6 +12,9 @@ import { MinimizeButton } from './window-buttons';
 export const glowRoom = 20;
 const gap = 24;
 
+/** Any bigger and the name, the count and the button run into each other on a narrow screen. */
+const largest = 1.4;
+
 type HeadingProps = {
   /** Drawn before the name. */
   mark: ReactNode;
@@ -42,10 +45,13 @@ export function ShelfHeading({
       {/* The button on the right does the same for VoiceOver. */}
       <Pressable accessible={false} onPress={onToggle} style={styles.name}>
         <View style={styles.mark}>{mark}</View>
-        <AppText variant="label" accessibilityLabel={`${name}, ${count} ${things[count === 1 ? 0 : 1]}`}>
+        <AppText
+          variant="label"
+          maxFontSizeMultiplier={largest}
+          accessibilityLabel={`${name}, ${count} ${things[count === 1 ? 0 : 1]}`}>
           {name}
         </AppText>
-        <AppText variant="small" accessible={false}>
+        <AppText variant="small" maxFontSizeMultiplier={largest} accessible={false}>
           {count}
         </AppText>
         <View style={styles.line} />
@@ -57,7 +63,7 @@ export function ShelfHeading({
           onPress={action.onPress}
           hitSlop={8}
           style={({ pressed }) => [styles.all, pressed && { opacity: 0.6 }]}>
-          <AppText variant="control" tone="link" style={styles.allText}>
+          <AppText variant="control" tone="link" maxFontSizeMultiplier={largest} style={styles.allText}>
             {action.label}
           </AppText>
         </Pressable>

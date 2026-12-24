@@ -36,7 +36,7 @@ import {
   type Theme,
 } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, InsideWindow } from './app-text';
 import { Thumbnail } from './photo-list';
 import { tabIcons } from './tab-icons';
 
@@ -122,15 +122,17 @@ function CardFace({ person, isOn }: { person: Person; isOn: boolean }) {
           </Svg>
         </View>
       )}
-      <AppText
-        variant="small"
-        tone={isOn ? 'onSelected' : 'text'}
-        numberOfLines={2}
-        // The card can't grow. The list of connections has large text.
-        maxFontSizeMultiplier={1}
-        style={styles.name}>
-        {person.name}
-      </AppText>
+      <InsideWindow value={true}>
+        <AppText
+          variant="small"
+          tone={isOn ? 'onSelected' : 'text'}
+          numberOfLines={2}
+          // The card can't grow. The list of connections has large text.
+          maxFontSizeMultiplier={1}
+          style={styles.name}>
+          {person.name}
+        </AppText>
+      </InsideWindow>
     </View>
   );
 }
@@ -391,14 +393,16 @@ export function BoardView(props: Props) {
                     { borderColor: inkOf(theme)[colorOf(connection)] },
                     isOn && styles.faceOn,
                   ]}>
-                  <AppText
-                    variant="small"
-                    tone={isOn ? 'onSelected' : 'text'}
-                    numberOfLines={2}
-                    maxFontSizeMultiplier={1}
-                    style={styles.name}>
-                    {stringLabel(connection)}
-                  </AppText>
+                  <InsideWindow value={true}>
+                    <AppText
+                      variant="small"
+                      tone={isOn ? 'onSelected' : 'text'}
+                      numberOfLines={2}
+                      maxFontSizeMultiplier={1}
+                      style={styles.name}>
+                      {stringLabel(connection)}
+                    </AppText>
+                  </InsideWindow>
                 </Pressable>
               </View>
             );

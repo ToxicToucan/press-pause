@@ -51,7 +51,7 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
   const { pause, resume } = usePauseSession();
   const endSession = useEndSession();
   const [failed, setFailed] = useState(false);
-  // With large text they go under each other, so the words stay on one line.
+  // With large text they go under each other, so the words stay on one line. The microphone still fits.
   const large = useWindowDimensions().fontScale > 1.2;
   if (!session) return null;
 
@@ -88,7 +88,7 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
   return (
     <>
       {main && (
-        <View style={[styles.timer, large && styles.wide]}>
+        <View style={[styles.timer, large && !(memo && state === 'none') && styles.wide]}>
           <TourSpot step={['play', 'pause']} gameId={id}>
             <Button
               label={main.label}
