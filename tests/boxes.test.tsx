@@ -1,4 +1,5 @@
 import { impactAsync } from 'expo-haptics';
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankEntry } from '@/domain/entry';
@@ -129,8 +130,9 @@ it('hides, closes and moves boxes by holding them', async () => {
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  // Held, they all shut. What gets hidden stays in sight with a way back.
+  // Moving, they all shut. What gets hidden stays in sight with a way back.
   await hold('Details');
+  await press('Move boxes');
   // Nothing around the X is one thing to VoiceOver, or it could reach neither the X nor the moves.
   for (let around = (await screen.findByLabelText('Hide Photos')).parent; around; around = around.parent)
     expect(around.props.accessible).not.toBe(true);
@@ -150,6 +152,39 @@ it('hides, closes and moves boxes by holding them', async () => {
   const after = await open();
   expect(await after.settings.get('gameSections')).toContain('-photos');
   await after.close();
+});
+
+it('lifts a held box, drags it when the finger moves, and opens its menu when it stays', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const title = () => screen.getAllByText('Details').at(-1)!;
+  await screen.findByText('Details');
+  const touch = (name: string, y: number) =>
+    fireEvent(title(), name, { nativeEvent: { pageX: 50, pageY: y, touches: [{ pageX: 50, pageY: y }] } });
+
+  // Let go without moving: the menu, and nothing was moved.
+  await touch('touchStart', 100);
+  await hold('Details');
+  await touch('touchEnd', 100);
+  await press('Change picture');
+  await act(async () => router.back());
+
+  // Moving shuts the others. Letting go opens them again.
+  await screen.findByText('Details');
+  await touch('touchStart', 100);
+  await hold('Details');
+  await touch('touchMove', 103);
+  expect(screen.getAllByRole('button', { name: 'Minimize Photos' })).toBeTruthy();
+  await touch('touchMove', 140);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Minimize Photos' })).toBeNull());
+  expect(screen.queryByRole('button', { name: 'Done arranging' })).toBeNull();
+  await touch('touchEnd', 140);
+  expect(await screen.findByRole('button', { name: 'Minimize Photos' })).toBeTruthy();
+  // It was dragged, so its menu never came.
+  expect(screen.queryByRole('button', { name: 'Move boxes' })).toBeNull();
+  await act(async () => app.unmount());
 });
 
 it('deletes several photos of a game at once', async () => {
@@ -186,10 +221,10 @@ it('buzzes when something is held, unless that is turned off', async () => {
   buzz.mockClear();
   await hold('Details');
   expect(buzz).toHaveBeenCalledTimes(1);
-  await press('Done arranging');
+  await press('Cancel');
 
   await act(async () => app.unmount());
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/look' });
   await fireEvent.press((await screen.findAllByRole('switch', { name: 'Buzz on taps and holds' })).at(-1)!);
   await waitFor(() =>
     expect(
@@ -202,7 +237,7 @@ it('buzzes when something is held, unless that is turned off', async () => {
   await screen.findByText('Details');
   buzz.mockClear();
   await hold('Details');
-  expect(await screen.findByRole('button', { name: 'Done arranging' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Move boxes' })).toBeTruthy();
   expect(buzz).not.toHaveBeenCalled();
 });
 
@@ -303,4 +338,79 @@ test('the bar of a session stays off Home while Home shows that game', async () 
   await fireEvent.press((await screen.findAllByRole('radio', { name: /^Tidewatch/ })).at(-1)!);
   await waitFor(() => expect(bars()).toBe(1));
   await act(async () => app.unmount());
+});
+
+it('gives Now playing the buttons of every other window', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.playTime.start(id);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const isOpen = () => screen.queryAllByRole('button', { name: 'Write a note for Tidewatch' }).length;
+  const bars = () => screen.queryAllByRole('button', { name: /^Session on, Tidewatch/ }).length;
+  await press('Minimize Now playing');
+  await waitFor(() => expect(isOpen()).toBe(0));
+  // The clock went with it, so the bar has it.
+  await waitFor(() => expect(bars()).toBe(1));
+  await press('Open Now playing');
+  await waitFor(() => expect(isOpen()).toBe(1));
+  await waitFor(() => expect(bars()).toBe(0));
+
+  await press('Fill the screen with Now playing');
+  await waitFor(() => expect(screen.queryByText('Glass Orchard')).toBeNull());
+  expect(isOpen()).toBe(1);
+  await press('Make Now playing smaller');
+  expect(await screen.findByText('Glass Orchard')).toBeTruthy();
+  expect(bars()).toBe(0);
+
+  await press('Hide Now playing');
+  await waitFor(() => expect(isOpen()).toBe(0));
+  await press('Undo');
+  await waitFor(() => expect(isOpen()).toBe(1));
+  await press('Hide Now playing');
+  await waitFor(() => expect(isOpen()).toBe(0));
+  await press('Show Now playing');
+  await waitFor(() => expect(isOpen()).toBe(1));
+
+  await hold('Now playing');
+  await press('More');
+  await press('Archive');
+  expect(await screen.findByText('Archived Tidewatch')).toBeTruthy();
+  await act(async () => app.unmount());
+});
+
+it('gives the boxes of Options the same buttons and menu, without a way to hide one', async () => {
+  const app = await renderRouter('./src/app', { initialUrl: '/more' });
+  await screen.findByText('Collections');
+  await press('Minimize Your games');
+  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  for (const name of ['Settings', 'Your games', 'Backup and files', 'Help']) {
+    expect(screen.queryByRole('button', { name: `Hide ${name}` })).toBeNull();
+  }
+
+  // Holding a row lifts its box, as on a game's page.
+  await fireEvent(await screen.findByRole('button', { name: 'Backup and restore' }), 'longPress');
+  expect(await screen.findByRole('button', { name: 'Full page' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
+  await press('Full page');
+  await press('Make Backup and files smaller');
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Make Backup and files smaller' })).toBeNull(),
+  );
+
+  const move = async (label: string, actionName: string) =>
+    fireEvent(await screen.findByRole('header', { name: label }), 'accessibilityAction', {
+      nativeEvent: { actionName },
+    });
+  await move('Help', 'Move to top');
+  const titles = () => screen.getAllByRole('header').map((bar) => bar.props.accessibilityLabel);
+  await waitFor(() => expect(titles().indexOf('Help')).toBeLessThan(titles().indexOf('Settings')));
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.settings.get('optionBoxes')).toBe('help,settings,games,files');
+  expect(await after.settings.get('closedBoxes')).toBe('options.games');
+  await after.close();
 });

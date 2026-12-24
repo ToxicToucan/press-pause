@@ -6,20 +6,20 @@ import { latestSession } from '@/domain/recap';
 import { buzz } from '@/state/feel';
 import { useJournal, useSessions } from '@/state/journal-provider';
 import { borderWidth, space, useTheme } from '@/theme';
-import { useLargeText } from '@/theme/layout';
+import { useLargeText, useLayout } from '@/theme/layout';
 
 import { AppText } from './app-text';
+import { BoxContext, type BoxControls } from './box-context';
 import { Button } from './button';
 import { Cover } from './cover';
 import { writeEntry } from './entries';
 import { useHeld } from './feel';
 import { menuActions, openGame } from './game-card';
 import { MemoButton } from './memo-button';
-import { Menu } from './menu';
+import { Menu, type MenuItem } from './menu';
 import { Panel } from './panel';
 import { buttonRow, SessionButtons } from './session-button';
 import { openRecap } from './session-list';
-import { useShowsSession } from './shown-session';
 import { useSessionClock } from './timer';
 import { useUndo } from './undo';
 
@@ -31,11 +31,19 @@ function useLeftOff(gameId: string) {
   return { where, next, isEmpty: !where && !next };
 }
 
+type Props = {
+  /** Every game that could be here, starting with the one that is. */
+  playing: Game[];
+  onMenu: (game: Game) => void;
+  /** Its window. It stays above the shelves, so holding it only opens its menu. */
+  box: Omit<BoxControls, 'moves' | 'isArranging' | 'arrange' | 'lift'>;
+};
+
 /**
- * The game being played, with everything for picking it up again. `playing` is every game that could be
- * here. Holding the cover or the title opens the same menu as on a shelf.
+ * The game being played, with everything for picking it up again. Holding the cover or the title opens
+ * the same menu as on a shelf. Filling the page, it has every game to switch to as well.
  */
-export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game: Game) => void }) {
+export function NowPlaying({ playing, onMenu, box }: Props) {
   const [game] = playing;
   const held = useHeld(() => onMenu(game));
   const { settings } = useJournal();
@@ -44,7 +52,6 @@ export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game
   const [isSwitching, setIsSwitching] = useState(false);
   const { where, next, isEmpty } = useLeftOff(game.id);
   const { id, title } = game;
-  useShowsSession(id);
   const time = useSessionClock(id);
   const total = time?.hasTime ? `${time.total} played` : undefined;
 
@@ -55,10 +62,26 @@ export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game
     const save = () => settings.set('nowPicked', `${picked} ${new Date().toISOString()}`);
     save().catch(() => offer("That didn't save", save, 'Try again'));
   };
-  return (
-    <Panel main label="Now playing" note={total}>
+  const { isFull, isClosed } = box;
+  // A narrow title bar would cut both names off.
+  const { twoPane } = useLayout();
+  const choices = (
+    <View accessibilityRole="radiogroup" style={styles.choices}>
+      {playing.map((one) => (
+        <Choice key={one.id} game={one} isNow={one.id === id} onPick={() => show(one.id)} />
+      ))}
+    </View>
+  );
+  const items: MenuItem[] = [
+    { label: 'Open game', onPress: () => openGame(id) },
+    { label: 'Recap', onPress: () => openRecap(id) },
+    ...(playing.length > 1 ? [{ label: 'Switch game', onPress: () => setIsSwitching(true) }] : []),
+    { label: 'More', onPress: () => onMenu(game) },
+  ];
+  const panel = (
+    <Panel main label="Now playing" note={isClosed && twoPane ? title : undefined} menu={items}>
       <View style={[styles.game, largeText && styles.stacked]}>
-        <Animated.View style={[styles.cover, held.style]}>
+        <Animated.View style={[styles.cover, isFull && styles.large, held.style]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Open ${title}`}
@@ -81,8 +104,7 @@ export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game
               {title}
             </AppText>
           </Pressable>
-          {/* The title bar has no room for it then. */}
-          {largeText && total && <AppText variant="small">{total}</AppText>}
+          {total && <AppText variant="small">{total}</AppText>}
           {!isEmpty && (
             <Pressable
               accessibilityRole="button"
@@ -91,11 +113,11 @@ export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game
               onPress={() => openRecap(id)}
               style={({ pressed }) => [styles.leftOff, pressed && styles.pressed]}>
               {where && (
-                <AppText variant="small" numberOfLines={next ? 1 : 2}>
+                <AppText variant="small" numberOfLines={isFull ? undefined : next ? 1 : 2}>
                   {where}
                 </AppText>
               )}
-              {next && <AppText numberOfLines={2}>{next}</AppText>}
+              {next && <AppText numberOfLines={isFull ? undefined : 2}>{next}</AppText>}
             </Pressable>
           )}
         </View>
@@ -114,22 +136,30 @@ export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game
           />
         </View>
         <MemoButton game={id} title={title} />
-        {playing.length > 1 && (
+        {playing.length > 1 && !isFull && (
           <View style={styles.action}>
             <Button label="Switch game" kind="quiet" small onPress={() => setIsSwitching(true)} />
           </View>
         )}
       </View>
-      {isSwitching && (
-        <Menu title="Switch game" onClose={() => setIsSwitching(false)}>
-          <View accessibilityRole="radiogroup" style={styles.choices}>
-            {playing.map((one) => (
-              <Choice key={one.id} game={one} isNow={one.id === id} onPick={() => show(one.id)} />
-            ))}
-          </View>
-        </Menu>
+      {isFull && playing.length > 1 && (
+        <View style={styles.others}>
+          <AppText variant="small">Switch game</AppText>
+          {choices}
+        </View>
       )}
     </Panel>
+  );
+  return (
+    <BoxContext value={{ ...box, moves: [], isArranging: false }}>
+      {panel}
+      {/* Outside the window, which may be shut. */}
+      {isSwitching && (
+        <Menu title="Switch game" onClose={() => setIsSwitching(false)}>
+          {choices}
+        </Menu>
+      )}
+    </BoxContext>
   );
 }
 
@@ -168,6 +198,7 @@ const styles = StyleSheet.create({
   game: { flexDirection: 'row', gap: 12 },
   stacked: { flexDirection: 'column' },
   cover: { width: 66 },
+  large: { width: 120 },
   words: { flex: 1, gap: 2 },
   leftOff: { minHeight: 44 },
   // Keeps the badge on the timer clear of the cover.
@@ -175,6 +206,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space.sm },
   wrap: { flexWrap: 'wrap' },
   action: { flexGrow: 1 },
+  others: { gap: space.sm, marginTop: space.sm },
   choices: { gap: space.sm },
   choice: {
     minHeight: 62,

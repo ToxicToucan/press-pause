@@ -28,7 +28,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { AppText } from './app-text';
 import type { Slide } from './box-context';
 import { Button } from './button';
-import { useMovement } from './feel';
+import { stayMs, useMovement } from './feel';
 
 const tickMs = 33;
 /** Close to the top or bottom of the screen the page starts to scroll. */
@@ -38,6 +38,12 @@ const smallEdge = 36;
 const scrollStep = 14;
 /** The windows have shut by then. */
 const snapped = 220;
+/** They have opened again, as good as. */
+const reopened = 360;
+/** A finger that holds still moves this much anyway. */
+const steady = 8;
+/** A box held by its middle comes up to the finger when it shuts, with this much of it below. */
+const lowestGrip = 14;
 
 type Point = { x: number; y: number };
 type Drag = {
@@ -45,6 +51,8 @@ type Drag = {
   finger: Point;
   /** From the corner of the box to the finger. Known once the box is measured. */
   grip: Point | null;
+  /** Set until the finger moves: what happens when it stays where it is, and where that was. */
+  waiting?: { from: Point; onStay: () => void };
 };
 
 /** The browser preview has the place only in the list of fingers. */
@@ -61,6 +69,8 @@ export type Arranger = {
   away: TapAway | null;
   /** The boxes are shut, wobble, and can be moved. */
   isOn: boolean;
+  /** One box is dragged and that's all, so it ends when the finger lets go. */
+  isOnce: boolean;
   /** The page has to keep still: something on it is under the finger. */
   isLocked: boolean;
   /** The box that is pulled to the side, if any. */
@@ -73,8 +83,11 @@ export type Arranger = {
   offset: Animated.ValueXY;
   /** `grab` lifts the box that is being held as well. */
   start: (id: string, grab: boolean) => void;
+  /** Picks up what is held, as on the Home Screen: moving the finger drags it, holding still is `onStay`. */
+  lift: (id: string, onStay: () => void) => void;
   stop: () => void;
   register: (id: string, view: ViewInstance | null) => void;
+  viewOf: (id: string) => ViewInstance | undefined;
   touch: (event: GestureResponderEvent) => void;
   move: (event: GestureResponderEvent) => void;
   release: () => void;
@@ -108,7 +121,8 @@ export function useArranging({
 }: Options): Arranger {
   const { height } = useWindowDimensions();
   const limits = useRef<[number, number] | null>(null);
-  const [isOn, setIsOn] = useState(false);
+  const [mode, setMode] = useState<'once' | 'many' | null>(null);
+  const isOn = mode !== null;
   const [heldId, setHeldId] = useState<string | null>(null);
   const [spot, setSpot] = useState<DropSpot | null>(null);
   const [slid, setSlid] = useState<Arranger['slid']>(null);
@@ -117,6 +131,8 @@ export function useArranging({
   const frames = useRef(new Map<string, Frame>());
   const finger = useRef<Point>({ x: 0, y: 0 });
   const drag = useRef<Drag | null>(null);
+  const stay = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(stay.current), []);
 
   const measure = useCallback(() => {
     areaRef?.current?.measureInWindow((x, y, width, tall) => {
@@ -130,19 +146,20 @@ export function useArranging({
   const follow = useCallback(() => {
     const now = drag.current;
     const frame = now && frames.current.get(now.id);
-    if (!now || !frame) return;
+    if (!now || !frame || now.waiting) return;
     now.grip ??= { x: now.finger.x - frame.x, y: now.finger.y - frame.y };
+    if (what === 'boxes') now.grip.y = Math.min(now.grip.y, Math.max(lowestGrip, frame.height - lowestGrip));
     offset.setValue({ x: now.finger.x - now.grip.x - frame.x, y: now.finger.y - now.grip.y - frame.y });
     const others = [...frames.current.values()].filter(({ id }) => id !== now.id && views.current.has(id));
     const next = dropSpot(others, now.finger, across);
     setSpot((old) => (old?.id === next?.id && old?.side === next?.side ? old : next));
-  }, [offset, across]);
+  }, [offset, across, what]);
 
   useEffect(() => {
     if (!heldId) return;
     const timer = setInterval(() => {
       const at = drag.current?.finger[across ? 'x' : 'y'];
-      if (at === undefined) return;
+      if (at === undefined || drag.current?.waiting) return;
       const [first, last] = (areaRef && limits.current) ?? [0, height];
       const near = areaRef ? smallEdge : edge;
       const by = at < first + near ? -scrollStep : at > last - near ? scrollStep : 0;
@@ -154,10 +171,11 @@ export function useArranging({
     return () => clearInterval(timer);
   }, [heldId, height, scroller, place, measure, follow, across, areaRef]);
 
-  /** Shutting every box moves the page. This one stays where it was on the screen. */
+  /** Shutting every box moves the page. This one stays where it was on the screen, or at the finger. */
   const keep = (id: string) => {
-    const before = frames.current.get(id)?.y;
-    if (before === undefined) return;
+    const top = frames.current.get(id)?.y;
+    if (top === undefined) return;
+    const before = drag.current ? Math.max(top, drag.current.finger.y - 2 * lowestGrip) : top;
     setTimeout(() => {
       views.current.get(id)?.measureInWindow((_, y) => {
         scroller.current?.scrollTo({ y: Math.max(0, place() + y - before), animated: false });
@@ -165,7 +183,18 @@ export function useArranging({
     }, snapped);
   };
 
+  /** The boxes open again above and below the one that was dropped, so it may need to be scrolled back. */
+  const show = (id: string) => {
+    setTimeout(() => {
+      views.current.get(id)?.measureInWindow((_, y) => {
+        if (y > edge && y < height - 2 * edge) return;
+        scroller.current?.scrollTo({ y: Math.max(0, place() + y - 2 * edge), animated: !isStill() });
+      });
+    }, reopened);
+  };
+
   const letGo = useCallback(() => {
+    clearTimeout(stay.current);
     drag.current = null;
     offset.setValue({ x: 0, y: 0 });
     setHeldId(null);
@@ -174,7 +203,7 @@ export function useArranging({
   // Shut, the page was short, so it is near the top already and stays there.
   const end = useCallback(() => {
     letGo();
-    setIsOn(false);
+    setMode(null);
   }, [letGo]);
   const holds = useCallback(
     (target: unknown) => [...views.current.values()].some((view) => view.contains(target as ViewInstance)),
@@ -189,33 +218,38 @@ export function useArranging({
     [],
   );
 
+  const grab = (id: string) => {
+    drag.current = { id, finger: finger.current, grip: null };
+    follow();
+    setHeldId(id);
+  };
+  const start: Arranger['start'] = (id, grabs) => {
+    setSlid(null);
+    frames.current.clear();
+    measure();
+    if (!isOn) {
+      setMode('many');
+      if (what === 'boxes') keep(id);
+      AccessibilityInfo.announceForAccessibility(
+        what === 'boxes'
+          ? 'Moving the boxes. Done is at the top.'
+          : 'Arranging the tabs. Done is beside them.',
+      );
+    }
+    if (grabs) grab(id);
+  };
+
   return {
     away,
     isOn,
+    isOnce: mode === 'once',
     isLocked: heldId !== null || slid?.slide === 'moving',
     slid,
     setSlide,
     heldId,
     spot,
     offset,
-    start: (id, grab) => {
-      setSlid(null);
-      frames.current.clear();
-      measure();
-      if (!isOn) {
-        setIsOn(true);
-        if (what === 'boxes') keep(id);
-        AccessibilityInfo.announceForAccessibility(
-          what === 'boxes'
-            ? 'Arranging the boxes. Done is at the top.'
-            : 'Arranging the tabs. Done is beside them.',
-        );
-      }
-      if (!grab) return;
-      drag.current = { id, finger: finger.current, grip: null };
-      follow();
-      setHeldId(id);
-    },
+    start,
     stop: () => {
       if (isOn) end();
     },
@@ -226,24 +260,54 @@ export function useArranging({
         frames.current.delete(id);
       }
     },
+    viewOf: (id) => views.current.get(id),
+    lift: (id, onStay) => {
+      if (isOn) return start(id, true);
+      setSlid(null);
+      frames.current.clear();
+      measure();
+      drag.current = { id, finger: finger.current, grip: null, waiting: { from: finger.current, onStay } };
+      setHeldId(id);
+      clearTimeout(stay.current);
+      stay.current = setTimeout(() => {
+        letGo();
+        onStay();
+      }, stayMs);
+    },
     touch: (event) => {
       finger.current = where(event);
     },
     move: (event) => {
       finger.current = where(event);
-      if (!drag.current) return;
-      drag.current.finger = finger.current;
+      const now = drag.current;
+      if (!now) return;
+      now.finger = finger.current;
+      if (now.waiting) {
+        const { from } = now.waiting;
+        if (Math.max(Math.abs(now.finger.x - from.x), Math.abs(now.finger.y - from.y)) < steady) return;
+        clearTimeout(stay.current);
+        now.waiting = undefined;
+        setMode('once');
+        keep(now.id);
+      }
       follow();
     },
     release: () => {
-      const id = drag.current?.id;
-      if (!id) return;
+      const now = drag.current;
+      if (!now) return;
       letGo();
-      if (spot) onDrop(id, spot);
+      // Let go without moving it: the same as holding on.
+      if (now.waiting) return now.waiting.onStay();
+      if (spot) onDrop(now.id, spot);
+      if (mode !== 'once') return;
+      end();
+      show(now.id);
     },
     // The system took the touch, so nothing was chosen.
     cancel: () => {
-      if (drag.current) letGo();
+      if (!drag.current) return;
+      if (mode === 'once') end();
+      else letGo();
     },
   };
 }
@@ -299,6 +363,12 @@ export function Slot({
   const isHeld = heldId === id;
   const turn = useMovement(0);
   const wobbles = isOn && !isHeld;
+  const size = useMovement(1);
+  useEffect(() => {
+    const toValue = isHeld ? 1.04 : 1;
+    if (isStill()) return size.setValue(toValue);
+    Animated.spring(size, { toValue, stiffness: 320, damping: 18, mass: 1, useNativeDriver: true }).start();
+  }, [isHeld, size]);
   useEffect(() => {
     if (!wobbles || isStill()) return;
     // Neighbors out of step, as on the Home Screen.
@@ -352,7 +422,7 @@ export function Slot({
                     outputRange: [`-${degrees}deg`, `${degrees}deg`],
                   }),
                 },
-                { scale: isHeld ? 1.03 : 1 },
+                { scale: size },
               ],
             },
           ]}>

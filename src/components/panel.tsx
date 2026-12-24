@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PropsWithChildren } from 'react';
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { buzz } from '@/state/feel';
@@ -17,8 +17,8 @@ import { useLargeText } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
-import { Snap, useGrowth, useHeld } from './feel';
-import type { MenuItem } from './menu';
+import { holdMs, Snap, useGrown } from './feel';
+import { Menu, type MenuItem } from './menu';
 import { SlideOver, useSlide } from './slide-over';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
@@ -37,13 +37,15 @@ type Props = PropsWithChildren<{
    * these, and VoiceOver has them as actions. Each needs another way that is easier to find.
    */
   menu?: MenuItem[];
+  /** The only window on its page, so it reaches down to the end of it. */
+  fills?: boolean;
 }>;
 
 /** As short as two taps allow, so one tap doesn't feel slow. */
 const doubleTapMs = 220;
 
 /** A desktop window with a title bar. */
-export function Panel({ label, note, main, lined, menu, children, ...props }: Props) {
+export function Panel({ label, note, main, lined, menu, fills, children, ...props }: Props) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   // Large letters leave room for one of them, and the name matters more. VoiceOver says both.
@@ -52,24 +54,30 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const box = useBox();
   const fold = props.fold ?? (box?.isClosed ? { isOpen: false, onToggle: box.onOpen } : undefined);
   const isArranging = box?.isArranging ?? false;
-  const held = useHeld(box ? () => box.arrange(false) : undefined);
-  const lift = useHeld(box ? () => box.arrange(true) : undefined);
+  const [menuIsOpen, setMenuIsOpen] = useState(false);
+  const openMenu = () => setMenuIsOpen(true);
+  const grown = useGrown(openMenu);
+  const lift = box?.lift;
+  const hold = lift
+    ? () => {
+        buzz('hold');
+        lift(openMenu);
+      }
+    : box
+      ? grown.hold
+      : undefined;
   // Dragging needs eyes, so VoiceOver has every move as an action.
-  const actions = box
-    ? [
-        ...(menu ?? []).map((item) => ({
-          label: item.label,
-          onPress: () => {
-            if (item.inside && box.isClosed) box.onOpen();
-            item.onPress();
-          },
-        })),
-        ...box.moves,
-        ...(box.onHide
-          ? [{ label: box.isHidden ? 'Stop hiding' : 'Hide', onPress: () => box.onHide?.(label) }]
-          : []),
-      ]
+  const own = (menu ?? []).map((item) => ({
+    label: item.label,
+    onPress: () => {
+      if (item.inside && box?.isClosed) box.onOpen();
+      item.onPress();
+    },
+  }));
+  const hide = box?.onHide
+    ? [{ label: box.isHidden ? 'Stop hiding' : 'Hide', onPress: () => box.onHide?.(label) }]
     : [];
+  const actions = box ? [...own, ...box.moves, ...hide] : [];
   const quietLines = !main && lined && titleBar === 'striped';
   const striped = quietLines || (main && titleBar === 'striped');
   const tone = main ? 'mainTitle' : quietLines ? 'text' : 'onHeader';
@@ -77,7 +85,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const patch = (main || quietLines) && styles.mainTitle;
   const isOpen = props.fold?.isOpen ?? !box?.isClosed;
   const isFull = box?.isFull ?? false;
-  const growth = useGrowth(isFull);
+  const reaches = (isFull || fills) && styles.full;
   const minimize = () => {
     // Out of full size first, so what is minimized is seen among the others.
     if (isFull) box?.onFull?.(false);
@@ -92,6 +100,12 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
       if (!isFull && props.fold && !props.fold.isOpen) props.fold.onToggle();
       box.onFull?.(!isFull);
     });
+  const held = [
+    ...own,
+    ...(maximize ? [{ label: isFull ? 'Make smaller' : 'Full page', onPress: maximize }] : []),
+    ...hide,
+    ...(box?.arrange ? [{ label: 'Move boxes', onPress: box.arrange }] : []),
+  ];
   const lastTap = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(lastTap.current), []);
   /** One tap on the title bar shuts or opens the window, two fill the page with it. */
@@ -116,30 +130,34 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   const slide = useSlide(box);
   const Bar = fold || box ? Pressable : View;
   const Window = box ? Pressable : View;
+  const body = (
+    <InsideWindow value={true}>
+      <BoxContext value={null}>
+        <HoldContext value={hold}>
+          <View style={[styles.body, fills && styles.full]}>{children}</View>
+        </HoldContext>
+      </BoxContext>
+    </InsideWindow>
+  );
   const panel = (
-    <Animated.View
-      style={[
-        styles.outer,
-        isFull && styles.full,
-        { transform: [...held.style.transform, ...lift.style.transform, growth] },
-      ]}>
+    <Animated.View style={[styles.outer, reaches, !lift && grown.style]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
         // What is inside is read on its own. The title bar has the actions for VoiceOver.
-        {...(box && { accessible: false, onLongPress: isArranging ? undefined : held.hold })}
-        style={[styles.window, main && styles.mainBorder, isFull && styles.full]}>
+        {...(box && { accessible: false, onLongPress: hold, delayLongPress: holdMs })}
+        style={[styles.window, main && styles.mainBorder, reaches]}>
         <View {...(box && slide.handlers)}>
           <Bar
             {...(box && {
               accessibilityRole: 'header',
               accessibilityLabel: note ? `${label}, ${note}` : label,
-              accessibilityHint: 'Hold to arrange the boxes. Swipe left for options',
+              accessibilityHint: 'Hold for the menu',
               accessibilityActions: actions.map((action) => ({ name: action.label, label: action.label })),
               onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) =>
                 actions.find((action) => action.label === nativeEvent.actionName)?.onPress(),
-              onLongPress: lift.hold,
+              onLongPress: hold,
               // A swipe still scrolls, and a short hold is enough once they wobble.
-              delayLongPress: isArranging ? 120 : 500,
+              delayLongPress: isArranging ? 120 : holdMs,
             })}
             {...(fold && {
               accessibilityRole: 'button',
@@ -202,15 +220,13 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
             />
           )}
         </View>
-        <Snap open={!box?.isClosed && !isArranging}>
-          <InsideWindow value={true}>
-            <BoxContext value={null}>
-              <HoldContext value={held.hold}>
-                <View style={styles.body}>{children}</View>
-              </HoldContext>
-            </BoxContext>
-          </InsideWindow>
-        </Snap>
+        {box ? (
+          <Snap open={!box.isClosed && !isArranging} keeps={box.isHeld}>
+            {body}
+          </Snap>
+        ) : (
+          body
+        )}
       </Window>
     </Animated.View>
   );
@@ -218,6 +234,7 @@ export function Panel({ label, note, main, lined, menu, children, ...props }: Pr
   return (
     <SlideOver box={box} label={label} items={menu ?? []} x={slide.x}>
       {panel}
+      {menuIsOpen && <Menu title={label} items={held} onClose={() => setMenuIsOpen(false)} />}
     </SlideOver>
   );
 }
@@ -254,7 +271,8 @@ const makeStyles = (theme: Theme) => {
     stripes: { position: 'absolute', top: 1, left: 0, right: 0, gap: 3 },
     stripe: { height: 1, backgroundColor: colors.mainStripe },
     quietStripe: { backgroundColor: colors.textMuted },
-    full: { flexGrow: 1 },
+    // Not wider in a row, only as high as there is room. It can get lower than what is in it.
+    full: { flexGrow: 1, flexShrink: 1 },
     boxBar: { minHeight: 34 },
     boxTitle: { marginRight: 'auto' },
     title: { flexShrink: 1 },

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { space } from '@/theme';
 
+import { BoxContext } from './box-context';
 import { Button } from './button';
 import { Arrive } from './feel';
 import { Panel } from './panel';
@@ -49,27 +50,30 @@ export function Menu({ title, children, items = [], onClose }: Props) {
           {/* Scrolls when large text makes it taller than the screen. */}
           <ScrollView bounces={false} style={styles.scroll}>
             <Arrive from="small">
-              <Panel main label={title}>
-                {children}
-                {items.length > 0 && (
-                  <View style={styles.items}>
-                    {items.map(({ label, onPress }) => (
-                      <View key={label} style={styles.item}>
-                        <Button
-                          label={label}
-                          kind="quiet"
-                          small
-                          onPress={() => {
-                            onClose();
-                            onPress();
-                          }}
-                        />
-                      </View>
-                    ))}
-                  </View>
-                )}
-                <Button label="Cancel" kind="quiet" onPress={onClose} />
-              </Panel>
+              {/* It can be opened from a box, and isn't one. */}
+              <BoxContext value={null}>
+                <Panel main label={title}>
+                  {children}
+                  {items.length > 0 && (
+                    <View style={styles.items}>
+                      {items.map(({ label, onPress }) => (
+                        <View key={label} style={styles.item}>
+                          <Button
+                            label={label}
+                            kind="quiet"
+                            small
+                            onPress={() => {
+                              onClose();
+                              onPress();
+                            }}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  <Button label="Cancel" kind="quiet" onPress={onClose} />
+                </Panel>
+              </BoxContext>
             </Arrive>
           </ScrollView>
         </View>

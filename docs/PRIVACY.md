@@ -1,6 +1,6 @@
 # Privacy
 
-Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Privacy.
+Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Lock and privacy.
 
 Last changed on December 24, 2026.
 

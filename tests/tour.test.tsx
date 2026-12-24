@@ -85,7 +85,6 @@ it('shows a new player around with a made-up game, and takes it away again', asy
   expect(await screen.findByText(tourWords.hold)).toBeTruthy();
   await fireEvent(screen.getAllByRole('button', { name: /^Recap/ }).at(-1)!, 'longPress');
   expect(await screen.findByText(tourWords.end)).toBeTruthy();
-  await press('Done arranging');
   await press('Delete it');
   await waitFor(() => expect(app.getPathname()).toBe('/'));
   expect(await screen.findByRole('button', { name: 'Show me around' })).toBeTruthy();
@@ -107,7 +106,7 @@ it('stays out of the way of someone who has games, and leaves theirs alone', asy
   await act(async () => app.unmount());
 
   await renderRouter('./src/app', { initialUrl: '/more' });
-  await press('Show me around');
+  await press('Show me around, A short tour with a made-up game');
   expect(await screen.findByText(tourWords.library)).toBeTruthy();
   await press('Stop');
   expect(await screen.findByText('Deleted the made-up game')).toBeTruthy();

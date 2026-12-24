@@ -127,7 +127,7 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 - [ ] Mitch settles the name. A web search found no game journal called Press Pause. No trademark search has been done.
 - [ ] iPad: test the app on one, or set `supportsTablet` to false. It has only been laid out for iPhone.
 - [ ] The privacy and support links open for someone who is signed out.
-- [ ] Run `scripts/credits.py`, so Options, Credits lists every package.
+- [ ] Run `scripts/credits.py`, so Options, About, Credits lists every package.
 - [ ] Every open line in `docs/TESTING.md` is checked on a real iPhone, with VoiceOver and with large text.
 - [ ] The build is made with Mitch's signing, and has the same bundle ID.
 - [ ] A backup from the last test build opens in it.

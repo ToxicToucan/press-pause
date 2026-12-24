@@ -14,7 +14,7 @@ import type { PageColors } from '@/domain/game';
 import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { isSame } from '@/domain/same';
-import { toLibrarySort, toNowPicked } from '@/domain/library';
+import { toLibraryOrder, toLibrarySort, toNowPicked } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
@@ -355,6 +355,12 @@ const savedLibrarySort = async (journal: Journal) => toLibrarySort(await journal
 
 export const useLibrarySort = () => useKept(savedLibrarySort);
 
+const savedLibraryOrder = async (journal: Journal) =>
+  toLibraryOrder(await journal.settings.get('libraryOrder'));
+
+/** The IDs of the games in the player's own order, for the sort called Custom. */
+export const useLibraryOrder = () => useKept(savedLibraryOrder);
+
 /** How a game's picture shows on its page. */
 export const gamePictures = { banner: 'Banner', backdrop: 'Backdrop', both: 'Both' } as const;
 export type GamePicture = keyof typeof gamePictures;
@@ -385,6 +391,16 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useKept(savedSections);
+
+/** The settings that keep the order of the boxes on a page of their own. */
+export type BoxOrder = 'optionBoxes';
+
+/** The order as it was saved, null while the boxes were never moved. */
+export const useBoxOrder = (order: BoxOrder) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.settings.get(order), [order]),
+    `order/${order}`,
+  );
 
 const savedNowPicked = async (journal: Journal) => toNowPicked(await journal.settings.get('nowPicked'));
 

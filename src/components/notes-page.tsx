@@ -97,7 +97,7 @@ export function NotesPage({ gameId, onScrollBy }: Props) {
 
   return (
     <>
-      <Panel main label="Notes">
+      <Panel main label="Notes" fills={!keys}>
         {problem === 'read' && <AppText tone="danger">These notes can&apos;t be read right now.</AppText>}
         {problem === 'save' && (
           <AppText tone="danger" accessibilityLiveRegion="polite">
@@ -112,6 +112,7 @@ export function NotesPage({ gameId, onScrollBy }: Props) {
             hideLabel
             lines={12}
             height={keys?.room}
+            fills={!keys}
             autoCorrect
             autoCapitalize="sentences"
             placeholder="Write anything."

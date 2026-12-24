@@ -185,6 +185,10 @@ function Navigation() {
               <Stack.Screen name="backup" />
               <Stack.Screen name="obsidian" />
               <Stack.Screen name="spreadsheet" />
+              <Stack.Screen name="look" />
+              <Stack.Screen name="timer" />
+              <Stack.Screen name="lock" />
+              <Stack.Screen name="about" />
               <Stack.Screen name="colors" />
               <Stack.Screen name="game-page" />
               <Stack.Screen name="credits" />

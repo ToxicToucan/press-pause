@@ -148,6 +148,34 @@ def hold(x, y):
     time.sleep(1)
 
 
+# idb can press or swipe, but not do one after the other without letting go. This swipe does.
+held_swipe = """
+import idb.grpc.client as client
+from idb.cli.main import main
+from idb.common.types import HIDDelay, HIDDirection, HIDPress, HIDTouch, Point
+
+def held(start, end, duration, delta):
+    at = lambda part: HIDTouch(point=Point(*(a + (b - a) * part for a, b in zip(start, end))))
+    yield HIDPress(action=at(0), direction=HIDDirection.DOWN)
+    yield HIDDelay(duration=0.6)
+    for step in range(1, 31):
+        yield HIDPress(action=at(step / 30), direction=HIDDirection.DOWN)
+        yield HIDDelay(duration=0.03)
+    yield HIDDelay(duration=duration)
+    yield HIDPress(action=at(1), direction=HIDDirection.UP)
+
+client.swipe_to_events = held
+main()
+"""
+
+
+def hold_and_drag(start, end, rest=0.6):
+    """Holds until it is picked up, drags it, and rests a moment before letting go."""
+    python = Path(shutil.which("idb")).parent / "python3"
+    run(python, "-c", held_swipe, "ui", "swipe", "--duration", str(rest), *map(str, (*start, *end)), "--udid", udid)
+    time.sleep(1.5)
+
+
 def shot(name):
     simctl("io", "screenshot", *(["--display=1"] if model == "iPhone Duo" else []), str(out / f"{name}.png"))
 
@@ -1282,7 +1310,17 @@ def holding_a_box():
     link("game/id-1?tab=journal", "Let's play!")
     order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": ""}])[0]["value"].split(",")
     _, y = scroll_to("Minimize Details")
-    ui("tap", "--duration", 1, 60, y)
+    # Up over the box before it, in one go.
+    before = order_of()
+    hold_and_drag((60, y), (70, y - 160))
+    shot("21-dragged-box")
+    print("order:", before, "to", order_of())
+    assert order_of() != before, "the box did not move"
+    _, y = scroll_to("Minimize Details")
+    hold(60, y)
+    expect("Move boxes")
+    shot("21-box-menu")
+    tap("Move boxes")
     expect("Done arranging")
     shot("21-arranging")
     tap("Hide Photos")
@@ -1332,6 +1370,12 @@ def main_page():
     tap("Cancel")
     link("inbox", "Write it down")
     shot("51-notes")
+    tap("Note, ") if find("Note, ") else ui("tap", 160, 220)
+    time.sleep(1.5)
+    shot("51-notes-with-keys")
+    save = middle(expect("Save"))
+    print("Save is at", save)
+    hide_keyboard()
 
 
 def voice_memo():
@@ -1388,6 +1432,41 @@ def hold_card(title):
         if not find("Banner picture"):
             return
     raise AssertionError(f"holding {title} opened its page")
+
+
+def dragging_a_game():
+    """Drags a game to another shelf, then to another place on its own."""
+    states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
+    saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
+    link("", "Show, ")
+    before = states()
+    x, y = scroll_to("Lantern Hollow (sample), ")
+    # Onto a shelf that is on the screen as well.
+    names = ("Playing", "On hold", "Haven't started", "Beaten", "Dropped")
+    heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
+    print("game at", (x, y), "shelves at", heads)
+    target = max((head for head in heads if 130 < head[1] < 600), key=lambda head: abs(head[1] - y))
+    hold_and_drag((x, y), (150, target[1]))
+    shot("26-dragged-to-shelf")
+    after = states()
+    print("states:", before, "to", after)
+    assert before != after, "the game stayed on its shelf"
+    tap("Undo")
+    assert states() == before, "Undo did not put it back"
+    link("", "Show, ")
+    spots = {}
+    for name, frame in elements():
+        if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
+            spots.setdefault(round(frame["y"]), []).append(middle(frame))
+    row = next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 600), None)
+    print("covers:", spots)
+    assert row, "no shelf with two games is on the screen"
+    hold_and_drag(row[0], (row[1][0] + 25, row[1][1]))
+    shot("26-dragged-in-shelf")
+    print("sort:", saved("librarySort"), saved("libraryOrder"))
+    assert saved("librarySort") == "custom", "the order was not saved"
+    tap("Undo")
+    assert saved("librarySort") != "custom", "Undo did not bring the sort back"
 
 
 def long_press():
@@ -1455,7 +1534,7 @@ def lock():
             time.sleep(1)
         return False
 
-    link("more", "Games saved")
+    link("lock", "Lock with")
     def why():
         said = 'eventMessage CONTAINS "AppLock: iOS said"'
         print(simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", said, timeout=180)[-2000:])
@@ -1480,7 +1559,7 @@ def lock():
         shot(name)
         seen = [label for label, _ in elements()]
         print(f"{name}:", seen[:12])
-        assert not any("Games saved" in s or "Lantern" in s for s in seen), "the journal can be read while locked"
+        assert not any("Lock with" in s or "Lantern" in s for s in seen), "the journal can be read while locked"
 
     ui("button", "HOME")
     time.sleep(2)
@@ -1490,7 +1569,7 @@ def lock():
     shot("43-wrong-face")
     show_a_face()
     # The page is where it was.
-    expect("Games saved")
+    expect("Lock with")
 
     ui("button", "HOME")
     time.sleep(2)
@@ -1505,7 +1584,7 @@ def lock():
     show_a_face()
     expect("Open Lantern Hollow (sample)", 20)
 
-    link("more", "Games saved")
+    link("lock", "Lock with")
     tap("Lock with")
     time.sleep(2)
     show_a_face()
@@ -1574,6 +1653,7 @@ check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
+check("Dragging a game", dragging_a_game)
 check("Page arrangement", page_arrangement)
 check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
