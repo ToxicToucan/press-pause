@@ -22,11 +22,12 @@ export function ShownSessionProvider({ children }: PropsWithChildren) {
 /** The game whose clock the main tabs show on their own page right now. */
 export const useSessionOnTabs = () => use(ShownContext).onTabs;
 
-/** For the part of Home that has the clock of this game. */
-export function useShowsSession(gameId: string) {
+/** Put it on Home while the clock of this game shows there. */
+export function ShowsSession({ gameId }: { gameId: string }) {
   const { show } = use(ShownContext);
   useEffect(() => {
     show(gameId);
     return () => show(null);
   }, [gameId, show]);
+  return null;
 }

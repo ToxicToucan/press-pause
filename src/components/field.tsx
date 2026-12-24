@@ -15,6 +15,8 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   lines?: number;
   /** Exactly this tall. Longer text then scrolls inside the box. */
   height?: number;
+  /** Takes what room is left in a window that fills its page. `lines` is the least. */
+  fills?: boolean;
   /** False for a box where talking makes no sense. Numbers and links never have a microphone. */
   mic?: boolean;
   /** Starts listening as soon as the box appears. */
@@ -80,13 +82,13 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
 
 type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { beside?: ReactNode; below?: ReactNode };
 
-function Box({ label, hideLabel, large, lines, height, beside, below, ...rest }: BoxProps) {
+function Box({ label, hideLabel, large, lines, height, fills, beside, below, ...rest }: BoxProps) {
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, fills && styles.fills]}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
-      <View style={styles.row}>
+      <View style={[styles.row, fills && styles.fills]}>
         <TextInput
           accessibilityLabel={label}
           autoCorrect={false}
@@ -113,6 +115,7 @@ function Box({ label, hideLabel, large, lines, height, beside, below, ...rest }:
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     field: { gap: space.xs },
+    fills: { flexGrow: 1, flexShrink: 1 },
     // The microphone is as tall as its box.
     row: { flexDirection: 'row' },
     input: {

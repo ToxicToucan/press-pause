@@ -1,0 +1,475 @@
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  Dimensions,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native';
+
+import { cardSpot, type DropSpot, type Frame } from '@/domain/boxes';
+import type { Game, PlayState } from '@/domain/game';
+import { buzz, isStill } from '@/state/feel';
+import { borderWidth, heavyBorder, space, useStyles, useTheme, type Theme } from '@/theme';
+
+import { AppText } from './app-text';
+import { Cover } from './cover';
+import { coverHeight, coverWidth } from './cover-scenes';
+import { stayMs, useMovement } from './feel';
+import { rectOf, type Rect } from './rect';
+
+/** A play state, the line of games to play next, or every game together. */
+export type ShelfId = PlayState | 'upNext' | 'all';
+
+export type GameDrop = {
+  game: Game;
+  from: ShelfId;
+  to: ShelfId;
+  /** Next to which game, by its ID. */
+  spot: DropSpot | null;
+};
+
+type Point = { x: number; y: number };
+type Held = { game: Game; from: ShelfId; rect: Rect | null };
+
+type State = {
+  held: Held | null;
+  /** The finger has moved since, so it is being dragged. */
+  isMoving: boolean;
+  over: { shelf: ShelfId; spot: DropSpot | null } | null;
+};
+
+type Host = {
+  onDrop: (drop: GameDrop) => void;
+  /** Held, and never moved. */
+  onStay: (game: Game) => void;
+  /** Whether a game gets a place between the others there. */
+  canPlace: (from: ShelfId, to: ShelfId) => boolean;
+  scrollBy: (distance: number) => void;
+};
+
+const nothing: State = { held: null, isMoving: false, over: null };
+const tickMs = 33;
+/** A finger that holds still moves this much anyway. */
+const steady = 8;
+const scrollStep = 14;
+/** Close to an edge things start to scroll. The heading of the page takes up more at the top. */
+const near = { top: 150, bottom: 80, side: 44 };
+/** Something held there already has to be moved this much further first. */
+const meant = 24;
+
+const where = ({ nativeEvent }: GestureResponderEvent): Point => {
+  const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
+  return { x: pageX, y: pageY };
+};
+
+/**
+ * Dragging a game to another place or shelf. The game itself stays in its shelf, because taking it
+ * out would lose the touch. A picture of it follows the finger instead, over the whole page.
+ */
+export class GameDragger {
+  state = nothing;
+  readonly offset = new Animated.ValueXY();
+  private host: Host | null = null;
+  private listeners = new Set<() => void>();
+  private cards = new Map<string, { shelf: ShelfId; id: string; view: ViewInstance }>();
+  private areas = new Map<string, { shelf: ShelfId; view: ViewInstance }>();
+  private shelves = new Map<ShelfId, (distance: number) => void>();
+  private finger: Point = { x: 0, y: 0 };
+  private start: Point = { x: 0, y: 0 };
+  private stay: ReturnType<typeof setTimeout> | undefined;
+  private ticking: ReturnType<typeof setInterval> | undefined;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+  get = () => this.state;
+  private set(next: State) {
+    this.state = next;
+    for (const listener of this.listeners) listener();
+  }
+
+  serve(host: Host) {
+    this.host = host;
+  }
+  addCard(shelf: ShelfId, id: string, view: ViewInstance | null) {
+    const key = `${shelf}/${id}`;
+    if (view) this.cards.set(key, { shelf, id, view });
+    else this.cards.delete(key);
+  }
+  /** A shelf is its heading and its row. The heading stays on top, so it comes first. */
+  addArea(shelf: ShelfId, part: string, view: ViewInstance | null) {
+    const key = `${part}/${shelf}`;
+    if (view) this.areas.set(key, { shelf, view });
+    else this.areas.delete(key);
+  }
+  addShelf(shelf: ShelfId, scrollBy: ((distance: number) => void) | null) {
+    if (scrollBy) this.shelves.set(shelf, scrollBy);
+    else this.shelves.delete(shelf);
+  }
+
+  lift(game: Game, from: ShelfId) {
+    buzz('hold');
+    clearTimeout(this.stay);
+    this.start = this.finger;
+    this.offset.setValue({ x: 0, y: 0 });
+    this.set({
+      held: { game, from, rect: rectOf(this.cards.get(`${from}/${game.id}`)?.view) },
+      isMoving: false,
+      over: null,
+    });
+    this.stay = setTimeout(() => this.keepHolding(), stayMs);
+  }
+  private keepHolding() {
+    const { held } = this.state;
+    this.stop();
+    if (held) this.host?.onStay(held.game);
+  }
+  touch = (event: GestureResponderEvent) => {
+    this.finger = where(event);
+  };
+  move = (event: GestureResponderEvent) => {
+    this.finger = where(event);
+    if (!this.state.held) return;
+    const by = { x: this.finger.x - this.start.x, y: this.finger.y - this.start.y };
+    if (!this.state.isMoving) {
+      if (Math.max(Math.abs(by.x), Math.abs(by.y)) < steady) return;
+      clearTimeout(this.stay);
+      this.set({ ...this.state, isMoving: true });
+      this.ticking = setInterval(() => this.tick(), tickMs);
+    }
+    this.offset.setValue(by);
+    this.look();
+  };
+  /** Also without a finger, from an action for VoiceOver. */
+  drop(drop: GameDrop) {
+    this.host?.onDrop(drop);
+  }
+  release = () => {
+    const { held, isMoving, over } = this.state;
+    if (!held) return;
+    if (!isMoving) return this.keepHolding();
+    this.stop();
+    if (!over) return;
+    buzz('tick');
+    this.drop({ game: held.game, from: held.from, to: over.shelf, spot: over.spot });
+  };
+  stop = () => {
+    clearTimeout(this.stay);
+    clearInterval(this.ticking);
+    if (this.state.held) this.set(nothing);
+  };
+
+  private tick() {
+    const { x, y } = this.finger;
+    const window = Dimensions.get('window');
+    const isUp = y < Math.min(near.top, this.start.y - meant);
+    const isDown = y > Math.max(window.height - near.bottom, this.start.y + meant);
+    const down = isUp ? -scrollStep : isDown ? scrollStep : 0;
+    if (down) this.host?.scrollBy(down);
+    const { over } = this.state;
+    const row = over && rectOf(this.areas.get(`row/${over.shelf}`)?.view);
+    if (row && y >= row.y && y <= row.y + row.height) {
+      const across = x < row.x + near.side ? -scrollStep : x > row.x + row.width - near.side ? scrollStep : 0;
+      if (across) this.shelves.get(over.shelf)?.(across);
+    }
+    this.look();
+  }
+
+  /** What is under the finger now. */
+  private look() {
+    const { held, over } = this.state;
+    if (!held) return;
+    let shelf: ShelfId | null = null;
+    let least = Infinity;
+    const inOrder = [...this.areas].sort(([a], [b]) => a.localeCompare(b));
+    for (const [, area] of inOrder) {
+      const rect = rectOf(area.view);
+      if (!rect) continue;
+      const away = Math.max(rect.y - this.finger.y, this.finger.y - (rect.y + rect.height), 0);
+      if (away < least) [shelf, least] = [area.shelf, away];
+    }
+    if (!shelf) return;
+    let spot: DropSpot | null = null;
+    if (this.host?.canPlace(held.from, shelf)) {
+      const frames: Frame[] = [];
+      for (const card of this.cards.values()) {
+        const rect = card.shelf === shelf && card.id !== held.game.id && rectOf(card.view);
+        if (rect) frames.push({ id: card.id, ...rect });
+      }
+      spot = cardSpot(frames, this.finger);
+    }
+    if (over?.shelf === shelf && over.spot?.id === spot?.id && over.spot?.side === spot?.side) return;
+    this.set({ ...this.state, over: { shelf, spot } });
+  }
+}
+
+const DraggerContext = createContext<GameDragger | null>(null);
+
+/** Everything on the page that can be dragged or dropped on goes inside. `host` says what happens. */
+export function GameDragArea({
+  dragger,
+  host,
+  style,
+  children,
+}: PropsWithChildren<{ dragger: GameDragger; host: Host; style: ViewStyle }>) {
+  useEffect(() => dragger.serve(host));
+  useEffect(() => dragger.stop, [dragger]);
+  const [page, setPage] = useState<ViewInstance | null>(null);
+  return (
+    <DraggerContext value={dragger}>
+      <View ref={setPage} collapsable={false} style={style}>
+        {children}
+        <Ghosts dragger={dragger} page={page} />
+      </View>
+    </DraggerContext>
+  );
+}
+
+export const useGameDragger = () => useState(() => new GameDragger())[0];
+
+/** Whether a game is held, and whether it is on its way. */
+export function useDragging(dragger: GameDragger) {
+  const isHeld = useSyncExternalStore(dragger.subscribe, () => dragger.get().held !== null);
+  const isMoving = useSyncExternalStore(dragger.subscribe, () => dragger.get().isMoving);
+  return { isHeld, isMoving };
+}
+
+type SpotProps = {
+  game: Game;
+  shelf: ShelfId;
+  /** All games there, in order, for moving one with VoiceOver. */
+  among: Game[];
+  /** They are under each other. */
+  isList?: boolean;
+  style?: ViewStyle;
+  children: (hold: () => void, moves: { label: string; onPress: () => void }[]) => ReactNode;
+};
+
+/** The place of one game on a shelf. */
+export function GameSpot({ game, shelf, among, isList, style, children }: SpotProps) {
+  const dragger = use(DraggerContext);
+  if (!dragger) throw new Error('GameSpot needs a GameDragArea around it');
+  const { id } = game;
+  const styles = useStyles(makeStyles);
+  const isHeld = useSyncExternalStore(dragger.subscribe, () => {
+    const { held } = dragger.get();
+    return held?.game.id === id && held.from === shelf;
+  });
+  const side = useSyncExternalStore(dragger.subscribe, () => {
+    const { over } = dragger.get();
+    return over?.shelf === shelf && over.spot?.id === id ? over.spot.side : null;
+  });
+  const view = useCallback(
+    (next: ViewInstance | null) => dragger.addCard(shelf, id, next),
+    [dragger, shelf, id],
+  );
+  const at = among.findIndex((one) => one.id === id);
+  const beside = (label: string, next: Game | undefined, where: DropSpot['side']) =>
+    next
+      ? [
+          {
+            label,
+            onPress: () => dragger.drop({ game, from: shelf, to: shelf, spot: { id: next.id, side: where } }),
+          },
+        ]
+      : [];
+  return (
+    <View
+      ref={view}
+      collapsable={false}
+      onTouchStart={dragger.touch}
+      onTouchMove={dragger.move}
+      onTouchEnd={dragger.release}
+      onTouchCancel={dragger.stop}
+      style={[style, isHeld && styles.held]}>
+      {children(
+        () => dragger.lift(game, shelf),
+        [...beside('Move earlier', among[at - 1], 'before'), ...beside('Move later', among[at + 1], 'after')],
+      )}
+      {side && (
+        <View
+          testID="drop-line"
+          pointerEvents="none"
+          style={[
+            styles.line,
+            isList ? styles.across : styles.upright,
+            isList ? (side === 'before' ? styles.above : styles.below) : styles[side],
+          ]}
+        />
+      )}
+    </View>
+  );
+}
+
+/** A part of a shelf that a game can be dropped on. */
+export function DropArea({
+  shelf,
+  part,
+  children,
+}: PropsWithChildren<{ shelf: ShelfId; part: 'head' | 'row' }>) {
+  const dragger = use(DraggerContext);
+  if (!dragger) throw new Error('DropArea needs a GameDragArea around it');
+  const styles = useStyles(makeStyles);
+  // The other shelves light up. In its own only the place matters.
+  const isOver = useSyncExternalStore(dragger.subscribe, () => {
+    const { held, over } = dragger.get();
+    return over?.shelf === shelf && held?.from !== shelf;
+  });
+  const view = useCallback(
+    (next: ViewInstance | null) => dragger.addArea(shelf, part, next),
+    [dragger, shelf, part],
+  );
+  return (
+    <View ref={view} collapsable={false}>
+      {children}
+      {isOver && (
+        <View
+          testID="drop-shelf"
+          pointerEvents="none"
+          style={[styles.over, part === 'head' ? styles.overHead : styles.overRow]}
+        />
+      )}
+    </View>
+  );
+}
+
+/** Lets a shelf that scrolls sideways do so while a game is held near its end. */
+export function useShelfScroll(shelf: ShelfId, scrollBy: (distance: number) => void) {
+  const dragger = use(DraggerContext);
+  useEffect(() => {
+    dragger?.addShelf(shelf, scrollBy);
+    return () => dragger?.addShelf(shelf, null);
+  });
+  return useSyncExternalStore(
+    dragger?.subscribe ?? (() => () => undefined),
+    () => dragger?.get().held !== null && dragger !== null,
+  );
+}
+
+const leaveMs = 140;
+
+/** What follows the finger. */
+function Ghosts({ dragger, page }: { dragger: GameDragger; page: ViewInstance | null }) {
+  const held = useSyncExternalStore(dragger.subscribe, () => dragger.get().held);
+  const [shown, setShown] = useState(held);
+  if (held && held !== shown) setShown(held);
+  useEffect(() => {
+    if (held || !shown) return;
+    const timer = setTimeout(() => setShown(null), isStill() ? 0 : leaveMs);
+    return () => clearTimeout(timer);
+  }, [held, shown]);
+  if (!shown?.rect) return null;
+  return (
+    <Ghost
+      key={`${shown.from}/${shown.game.id}`}
+      game={shown.game}
+      rect={shown.rect}
+      corner={rectOf(page)}
+      offset={dragger.offset}
+      isLeaving={held === null}
+    />
+  );
+}
+
+type GhostProps = {
+  game: Game;
+  rect: Rect;
+  corner: Rect | null;
+  offset: Animated.ValueXY;
+  isLeaving: boolean;
+};
+
+function Ghost({ game, rect, corner, offset, isLeaving }: GhostProps) {
+  const styles = useStyles(makeStyles);
+  const { status } = useTheme();
+  const size = useMovement(1);
+  const there = useMovement(1);
+  // A line of the list is wide and low, a cover is upright.
+  const isRow = rect.width > rect.height * 1.5;
+  useEffect(() => {
+    if (isStill()) return size.setValue(1.08);
+    Animated.spring(size, {
+      toValue: isRow ? 1.03 : 1.12,
+      stiffness: 320,
+      damping: 16,
+      mass: 1,
+      useNativeDriver: true,
+    }).start();
+  }, [size, isRow]);
+  useEffect(() => {
+    if (!isLeaving) return there.setValue(1);
+    Animated.timing(there, { toValue: 0, duration: leaveMs, useNativeDriver: true }).start();
+  }, [isLeaving, there]);
+  return (
+    <Animated.View
+      testID="held-game"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      aria-hidden
+      style={[
+        styles.ghost,
+        {
+          left: rect.x - (corner?.x ?? 0),
+          top: rect.y - (corner?.y ?? 0),
+          width: rect.width,
+          transform: offset.getTranslateTransform(),
+        },
+      ]}>
+      <Animated.View style={{ opacity: there, transform: [{ scale: size }] }}>
+        {isRow ? (
+          <View style={[styles.row, { height: rect.height }]}>
+            <AppText bold numberOfLines={1}>
+              {game.title}
+            </AppText>
+          </View>
+        ) : (
+          <View style={[styles.cover, { height: (rect.width * coverHeight) / coverWidth }]}>
+            <Cover
+              game={game}
+              outline={game.playState === 'notStarted' ? undefined : status[game.playState].fill}
+            />
+          </View>
+        )}
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    held: { opacity: 0.3 },
+    line: { position: 'absolute', backgroundColor: colors.onBackground },
+    upright: { top: 0, bottom: 0, width: 4 },
+    before: { left: -13 },
+    after: { right: -13 },
+    across: { left: 0, right: 0, height: 4 },
+    above: { top: -6 },
+    below: { bottom: -6 },
+    over: { ...StyleSheet.absoluteFill, borderColor: colors.onBackground, borderWidth: heavyBorder },
+    // Together they are one frame around the shelf.
+    overHead: { left: 4, right: 4, borderBottomWidth: 0 },
+    overRow: { left: 4, right: 4, borderTopWidth: 0 },
+    row: {
+      borderWidth,
+      borderColor: colors.panelLine,
+      backgroundColor: colors.surface,
+      justifyContent: 'center',
+      paddingHorizontal: space.md,
+      boxShadow: '0 8px 16px rgba(0, 0, 0, 0.45)',
+    },
+    ghost: { position: 'absolute' },
+    cover: { boxShadow: '0 10px 18px rgba(0, 0, 0, 0.5)' },
+  });

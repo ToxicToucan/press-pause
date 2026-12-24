@@ -32,7 +32,11 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
           <Entries entries={goBack} all={entries} people={people} />
         </Panel>
       )}
-      <Panel main label="Places" note={places.length > 0 ? String(places.length) : undefined}>
+      <Panel
+        main
+        fills={maps.length + goBack.length + lost.length === 0}
+        label="Places"
+        note={places.length > 0 ? String(places.length) : undefined}>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <View style={{ flex: 1 }}>
             <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />

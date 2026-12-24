@@ -1,0 +1,129 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import type { GestureResponderEvent, ViewInstance } from 'react-native';
+
+import { GameDragger, type GameDrop } from '@/components/game-drag';
+import { cardSpot, placeId } from '@/domain/boxes';
+import { sortGames, toLibraryOrder } from '@/domain/library';
+import { openJournal } from '@/storage/journal';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+const mockOpen = jest.fn();
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+
+const open = () => openJournal(openNodeDriver(path()), fakeTools());
+
+it('finds the place between covers in rows, and between lines of a list', () => {
+  const covers = ['a', 'b', 'c', 'd'].map((id, index) => ({
+    id,
+    x: (index % 2) * 100,
+    y: Math.floor(index / 2) * 150,
+    width: 80,
+    height: 130,
+  }));
+  expect(cardSpot(covers, { x: 90, y: 200 })).toEqual({ id: 'c', side: 'after' });
+  expect(cardSpot(covers, { x: 110, y: 20 })).toEqual({ id: 'b', side: 'before' });
+  const lines = ['a', 'b'].map((id, index) => ({ id, x: 0, y: index * 60, width: 300, height: 50 }));
+  expect(cardSpot(lines, { x: 290, y: 62 })).toEqual({ id: 'b', side: 'before' });
+  expect(cardSpot([], { x: 0, y: 0 })).toBeNull();
+  expect(placeId(['a', 'b', 'c'], 'c', { id: 'a', side: 'after' })).toEqual(['a', 'c', 'b']);
+  expect(placeId(['a', 'b'], 'new', { id: 'a', side: 'before' })).toEqual(['new', 'a', 'b']);
+});
+
+it('keeps the order made by hand, with games added since in front', async () => {
+  const journal = await open();
+  const ids: string[] = [];
+  for (const title of ['Tidewatch', 'Glass Orchard', 'Iron Meridian', 'Quiet Line'])
+    ids.push((await journal.games.add({ title })).id);
+  const order = toLibraryOrder([ids[2], 'gone', ids[0]].join());
+  const titles = sortGames(await journal.games.list(), 'custom', order).map(({ title }) => title);
+  expect(titles.slice(2)).toEqual(['Iron Meridian', 'Tidewatch']);
+  expect(titles.slice(0, 2).sort()).toEqual(['Glass Orchard', 'Quiet Line']);
+  await journal.close();
+});
+
+it('drags a game to another shelf, and opens its menu when the finger stays', async () => {
+  jest.useFakeTimers();
+  const journal = await open();
+  await journal.games.add({ title: 'Tidewatch' });
+  const [game] = await journal.games.list();
+  await journal.close();
+  const view = (y: number, height: number) =>
+    ({ getBoundingClientRect: () => ({ x: 0, y, width: 300, height }) }) as unknown as ViewInstance;
+  const at = (x: number, y: number) =>
+    ({
+      nativeEvent: { pageX: x, pageY: y, touches: [{ pageX: x, pageY: y }] },
+    }) as unknown as GestureResponderEvent;
+  const drops: GameDrop[] = [];
+  const onStay = jest.fn();
+  const dragger = new GameDragger();
+  dragger.serve({
+    onDrop: (drop) => drops.push(drop),
+    onStay,
+    canPlace: (from, to) => from === to,
+    scrollBy: () => undefined,
+  });
+  dragger.addCard('playing', game.id, view(240, 100));
+  dragger.addArea('playing', 'head', view(200, 40));
+  dragger.addArea('playing', 'row', view(240, 100));
+  dragger.addArea('beaten', 'head', view(340, 40));
+
+  dragger.touch(at(50, 250));
+  dragger.lift(game, 'playing');
+  dragger.move(at(52, 252));
+  jest.advanceTimersByTime(1000);
+  expect(onStay).toHaveBeenCalledTimes(1);
+  dragger.release();
+
+  dragger.touch(at(50, 250));
+  dragger.lift(game, 'playing');
+  dragger.release();
+  expect(onStay).toHaveBeenCalledTimes(2);
+
+  dragger.touch(at(50, 250));
+  dragger.lift(game, 'playing');
+  dragger.move(at(50, 360));
+  jest.advanceTimersByTime(1000);
+  expect(dragger.get().over).toEqual({ shelf: 'beaten', spot: null });
+  dragger.release();
+  expect(onStay).toHaveBeenCalledTimes(2);
+  expect(drops).toEqual([{ game, from: 'playing', to: 'beaten', spot: null }]);
+
+  // A call or a swipe from the edge takes the touch: nothing is dropped.
+  dragger.lift(game, 'playing');
+  dragger.move(at(50, 200));
+  dragger.stop();
+  dragger.release();
+  expect(drops).toHaveLength(1);
+  jest.useRealTimers();
+});
+
+it('moves a game for VoiceOver, sorts by Custom from then on, and can undo both', async () => {
+  const journal = await open();
+  const { id: first } = await journal.games.add({ title: 'Glass Orchard' });
+  const { id: second } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent(
+    (await screen.findAllByRole('button', { name: /^Glass Orchard,/ })).at(-1)!,
+    'accessibilityAction',
+    {
+      nativeEvent: { actionName: 'Move later' },
+    },
+  );
+  expect(await screen.findByText('Moved Glass Orchard. Sort is Custom now')).toBeTruthy();
+  const saved = async () => {
+    const after = await open();
+    const found = [await after.settings.get('librarySort'), await after.settings.get('libraryOrder')];
+    await after.close();
+    return found;
+  };
+  expect(await saved()).toEqual(['custom', `${second},${first}`]);
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Undo' }).at(-1)!);
+  await waitFor(async () => expect(await saved()).toEqual(['lastPlayed', '']));
+  await act(async () => app.unmount());
+});
