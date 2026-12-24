@@ -55,7 +55,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   await press('Add 1 to Bring gold spiders');
   expect(await screen.findByText('Finished “Bring gold spiders”')).toBeTruthy();
   await press('Undo');
-  expect(await screen.findByText('9/10')).toBeTruthy();
+  expect(await screen.findByText('9 of 10')).toBeTruthy();
 
   // A checklist whose steps are ticked in place.
   await press('+ To-do');
@@ -95,7 +95,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
 
   await renderRouter('./src/app', { initialUrl: `${game}/recap` });
   expect((await screen.findAllByText(/Ask the ferryman/)).length).toBeGreaterThan(0);
-  expect(screen.getByText('9/10 · Today')).toBeTruthy();
+  expect(screen.getByText('9 of 10 · Today')).toBeTruthy();
   await screen.unmount();
 
   const journal = await open();

@@ -180,9 +180,9 @@ describe('counters', () => {
     const goal = await journal.entries.add({ gameId, kind: 'todo', text: 'Gold spiders', counter: start });
     expect(describeCount(goal.counter)).toBe('17 spiders');
     for (const [count, target, shown] of [
-      [17, 100, '17/100 spiders'],
-      [34, 100, '34/100 spiders'],
-      [34, 20, '34/20 spiders'],
+      [17, 100, '17 of 100 spiders'],
+      [34, 100, '34 of 100 spiders'],
+      [34, 20, '34 of 20 spiders'],
       [34, null, '34 spiders'],
     ] as const) {
       const edited = await journal.entries.edit(goal.id, { ...goal, counter: { ...start, count, target } });

@@ -88,7 +88,7 @@ export function fileAs(
 /** The name of the place `fileAs` puts it. */
 export const filedIn = (kind: string, ownTabs: OwnTab[]): string =>
   ownTabs.find(({ id }) => id === kind)?.name ??
-  (isMemoKind(kind) && kind !== 'note' && kind !== 'misc' ? memoKinds[kind] : 'Notes');
+  (isMemoKind(kind) && kind !== 'note' && kind !== 'misc' ? memoKinds[kind] : 'Misc');
 
 /** The link a shortcut opens. Leaving a part out makes the app ask for it. */
 export function memoLink(scheme: string, { game, kind }: { game?: string; kind?: MemoKind }): string {
