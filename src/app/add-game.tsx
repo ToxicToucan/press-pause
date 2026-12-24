@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { GameForm } from '@/components/game-form';
 import { useJournal } from '@/state/journal-provider';
@@ -6,6 +6,8 @@ import { keepFound } from '@/state/lookup';
 
 export default function AddGameScreen() {
   const journal = useJournal();
+  /** Set when something from another app waits for this game. */
+  const { shared } = useLocalSearchParams<{ shared?: string }>();
   return (
     <GameForm
       heading="Add a game"
@@ -14,7 +16,8 @@ export default function AddGameScreen() {
         const game = await journal.games.add(details);
         // The game is saved by now, so its cover can arrive later or not at all.
         if (found) keepFound(journal, game.id, found).catch(() => undefined);
-        router.replace({ pathname: '/game/[id]', params: { id: game.id } });
+        if (shared) router.dismissTo({ pathname: '/shared', params: { game: game.id } });
+        else router.replace({ pathname: '/game/[id]', params: { id: game.id } });
       }}
     />
   );
