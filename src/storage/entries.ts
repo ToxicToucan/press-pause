@@ -579,7 +579,22 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           throw new ValidationError('A step can’t have steps of its own.');
         }
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
-        const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, next);
+        const before = await sql.first<Pick<EntryRow, 'place_id' | 'tab_id'>>(
+          'SELECT place_id, tab_id FROM entries WHERE id = ?',
+          id,
+        );
+        const placeId = await resolvePlace(
+          sql,
+          tools,
+          { gameId, playthroughId: playthrough.id },
+          next,
+          before?.place_id,
+        );
+        // Like a place, a deleted tab can still come back.
+        const goneTab = await sql.first<{ id: string }>(
+          'SELECT id FROM own_tabs WHERE id = ? AND deleted_at IS NOT NULL',
+          before?.tab_id ?? null,
+        );
         await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
           `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
@@ -590,7 +605,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           next.place,
           placeId,
           next.discoveryType,
-          next.tabId,
+          next.tabId ?? goneTab?.id ?? null,
           Number(next.needsReturn),
           ...discoveryParts(entry.kind, next),
           Number(next.pinned),

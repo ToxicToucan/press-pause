@@ -49,9 +49,16 @@ export async function pickBackupFile(): Promise<string | null> {
 const safetyCopy = () => new File(Paths.document, 'before-restore.json');
 
 export const keepSafetyCopy = async (text: string): Promise<void> => {
-  const file = safetyCopy();
-  if (file.exists) file.delete();
-  await file.write(text);
+  // Written next to the earlier one first, so a full phone can't cost the player both.
+  const next = new File(Paths.document, 'before-restore.new.json');
+  if (next.exists) next.delete();
+  try {
+    await next.write(text);
+    await next.move(safetyCopy(), { overwrite: true });
+  } catch (error) {
+    if (next.exists) next.delete();
+    throw error;
+  }
 };
 
 export const readSafetyCopy = async (): Promise<string | null> => {

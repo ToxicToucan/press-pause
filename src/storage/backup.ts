@@ -146,6 +146,12 @@ const compared = {
   achievements: ['achievement', 'achievements'],
   reviews: ['set of thoughts', 'sets of thoughts'],
   links: ['link', 'links'],
+  thoughts: ['thought in the Inbox', 'thoughts in the Inbox'],
+  collections: ['collection', 'collections'],
+  own_tabs: ['tab you made', 'tabs you made'],
+  plays: ['stretch of play time', 'stretches of play time'],
+  // Has no id of its own, and comes and goes with its game.
+  library_entries: ['game’s Notes page, stars or progress', 'games’ Notes page, stars or progress'],
 } as const;
 
 /** What restoring would do to the journal as it is now, in words such as "2 games, 1 photo". */
@@ -159,27 +165,73 @@ export type BackupPreview = BackupSummary & {
   comesBack: string | null;
   /** Changed since the backup, so these would get their older version back. */
   getsOlder: string | null;
+  /** False when anything at all is different, down to a setting or the order of a list. */
+  isSame: boolean;
 };
+
+/** Compares every row. A backup from an older format only says something about the columns it has. */
+async function isSameAs(sql: Sql, backup: Backup): Promise<boolean> {
+  for (const table of tables) {
+    const then = backup.tables[table];
+    const now = await sql.all<Row>(
+      // A picture never changes once it is saved.
+      `SELECT ${table === 'pictures' ? 'id' : '*'} FROM ${table}`,
+    );
+    if (now.length !== then.length) return false;
+    if (then.length === 0) continue;
+    const columns = Object.keys(now[0]).filter((name) => name in then[0]);
+    const written = (rows: Row[]) =>
+      rows.map((row) => JSON.stringify(columns.map((name) => row[name]))).sort();
+    const [mine, theirs] = [written(now), written(then)];
+    if (mine.some((row, at) => row !== theirs[at])) return false;
+  }
+  return true;
+}
+
+/** Leaves out what another line already counts, such as time a stopping point holds. */
+const isCounted = (table: keyof typeof compared, row: Row) =>
+  (table !== 'plays' || row.session_id === null) && (table !== 'thoughts' || row.entry_id === null);
 
 async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
   const [goes, comesBack, getsOlder]: string[][] = [[], [], []];
   let gamesThatGo: string[] = [];
+  const more: Partial<Record<Table, string>> = {
+    games: ', title',
+    plays: ', session_id',
+    thoughts: ', entry_id',
+  };
+  const shownGames = new Set(visible(backup.tables.games).map(({ id }) => id));
   for (const table of Object.keys(compared) as (keyof typeof compared)[]) {
-    const now = await sql.all<Row>(
-      `SELECT id, updated_at${table === 'games' ? ', title' : ''} FROM ${table} WHERE deleted_at IS NULL`,
+    const isDetails = table === 'library_entries';
+    const now = (
+      await sql.all<Row>(
+        isDetails
+          ? `SELECT game_id AS id, library_entries.updated_at FROM library_entries
+             JOIN games ON games.id = game_id AND games.deleted_at IS NULL`
+          : `SELECT id, updated_at${more[table] ?? ''} FROM ${table} WHERE deleted_at IS NULL`,
+      )
+    ).filter((row) => isDetails || isCounted(table, row));
+    const then = new Map(
+      visible(backup.tables[table])
+        .filter((row) => isDetails || isCounted(table, row))
+        .map((row) => [isDetails ? row.game_id : row.id, row]),
     );
-    const then = new Map(visible(backup.tables[table]).map((row) => [row.id, row]));
     const ids = new Set(now.map(({ id }) => id));
     const count = (list: string[], number: number) => {
       if (number > 0) list.push(`${number} ${compared[table][number === 1 ? 0 : 1]}`);
     };
     const missing = now.filter(({ id }) => !then.has(id));
     if (table === 'games') gamesThatGo = missing.map(({ title }) => String(title));
-    count(goes, missing.length);
-    count(comesBack, [...then.keys()].filter((id) => !ids.has(id)).length);
+    if (!isDetails) {
+      count(goes, missing.length);
+      count(comesBack, [...then.keys()].filter((id) => !ids.has(id)).length);
+    }
     count(
       getsOlder,
-      now.filter(({ id, updated_at: at }) => String(at) > String(then.get(id)?.updated_at ?? at)).length,
+      now.filter(
+        ({ id, updated_at: at }) =>
+          (!isDetails || shownGames.has(id)) && String(at) > String(then.get(id)?.updated_at ?? at),
+      ).length,
     );
   }
   const words = (list: string[]) => list.join(', ') || null;
@@ -190,6 +242,7 @@ async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
     gamesThatGo,
     comesBack: words(comesBack),
     getsOlder: words(getsOlder),
+    isSame: await isSameAs(sql, backup),
   };
 }
 
@@ -261,16 +314,17 @@ export function createBackupRepository(db: Database, tools: BackupTools) {
 
     /**
      * Replaces the journal with a backup, completely or not at all. Returns the
-     * journal it replaced, so that can be undone. `keep` puts that somewhere safe
-     * first, and nothing is replaced if it can't.
+     * journal it replaced, so that can be undone. `keep` puts that somewhere safe,
+     * and nothing is replaced if it can't.
      */
     async restore(text: string, keep?: (before: string) => Promise<void>): Promise<string> {
       const backup = await openBackup(text, tools.digest);
       try {
         return await db.transaction(async (sql) => {
           const before = JSON.stringify(await readAll(sql, tools));
-          await keep?.(before);
           await replaceAll(sql, backup);
+          // Last, so a restore that fails leaves the copy from an earlier one alone.
+          await keep?.(before);
           return before;
         });
       } catch (error) {

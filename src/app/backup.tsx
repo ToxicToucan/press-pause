@@ -36,12 +36,17 @@ const today = () => {
 
 /** What restoring would do to the journal as it is now. */
 function Changes({ preview }: { preview: BackupPreview }) {
-  const { goes, gamesThatGo, comesBack, getsOlder } = preview;
+  const { goes, gamesThatGo, comesBack, getsOlder, isSame } = preview;
   const named = gamesThatGo.slice(0, 5).join(', ');
   const more = gamesThatGo.length - 5;
-  if (!goes && !comesBack && !getsOlder) return <AppText>It matches your journal.</AppText>;
+  if (isSame) return <AppText>It matches your journal.</AppText>;
   return (
     <>
+      {!goes && !comesBack && !getsOlder && (
+        <AppText>
+          Only small things are different, such as settings, the order of a list or what is deleted.
+        </AppText>
+      )}
       {comesBack && <AppText>{`Comes back: ${comesBack}.`}</AppText>}
       {getsOlder && <AppText>{`Changed since then, and goes back to how it was: ${getsOlder}.`}</AppText>}
       {goes && (

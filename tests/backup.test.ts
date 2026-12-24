@@ -164,6 +164,38 @@ it('says what a restore would change before it does', async () => {
   await journal.close();
 });
 
+it('never calls a backup the same when it would take something away', async () => {
+  const { journal, gameId } = await filled();
+  const text = await journal.backup.create();
+  expect((await journal.backup.preview(text)).isSame).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await journal.games.setNotes(gameId, 'Three pages about the lantern');
+  await journal.inbox.add('Which game was the one with the bell?');
+  const notes = await journal.backup.preview(text);
+  expect(notes).toMatchObject({
+    isSame: false,
+    goes: '1 thought in the Inbox',
+    getsOlder: '1 game’s Notes page, stars or progress',
+  });
+  await journal.backup.restore(text);
+  expect((await journal.backup.preview(text)).isSame).toBe(true);
+  // Too small to name, and still not the same.
+  await journal.games.setQueued(gameId, true);
+  expect(await journal.backup.preview(text)).toMatchObject({ isSame: false, goes: null, getsOlder: null });
+  await journal.close();
+});
+
+it('leaves the copy from an earlier restore alone when this one fails', async () => {
+  const { journal } = await filled();
+  const file = JSON.parse(await journal.backup.create());
+  file.formatVersion = 1;
+  file.tables.entries[0].playthrough_id = 'nowhere';
+  const keep = jest.fn(async () => undefined);
+  await expect(journal.backup.restore(JSON.stringify(file), keep)).rejects.toThrow('damaged');
+  expect(keep).not.toHaveBeenCalled();
+  await journal.close();
+});
+
 it('replaces nothing when the copy of the old journal can’t be kept', async () => {
   const { journal, gameId } = await filled();
   const text = await journal.backup.create();

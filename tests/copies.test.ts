@@ -160,3 +160,19 @@ it('leaves nothing behind when a copy fails, and the next one works', async () =
   expect(await copies.list()).toHaveLength(1);
   await journal.close();
 });
+
+it('keeps the older copies when the same journal is copied again and again', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const copies = keeper();
+  for (day = 1; day < 4; day++) {
+    await journal.games.add({ title: `Game ${day}` });
+    await copies.makeIfDue();
+  }
+  for (let tap = 0; tap < copiesKept + 1; tap++) expect(await copies.make('asked')).toBe(true);
+  const list = await copies.list();
+  expect(list.map(({ games }) => games)).toEqual([3, 2, 1]);
+  expect(list[0].reason).toBe('asked');
+  expect(files()).toHaveLength(3);
+  expect(JSON.parse(await copies.read(list[0])).tables.games).toHaveLength(3);
+  await journal.close();
+});

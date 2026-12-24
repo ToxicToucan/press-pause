@@ -3,7 +3,11 @@ import { blankPerson } from '@/domain/person';
 import { buildRecap } from '@/domain/recap';
 import type { Journal } from '@/storage/journal';
 import { openJournal } from '@/storage/journal';
+import { obsidianExport } from '@/storage/obsidian';
 import { readableCopy } from '@/storage/readable';
+import { createSpreadsheet } from '@/storage/spreadsheet';
+import { readGlance } from '@/state/glance';
+import { strFromU8, unzipSync } from 'fflate';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
@@ -106,6 +110,9 @@ async function shown(journal: Journal, gameId: string): Promise<string> {
     await journal.search.records(),
     await journal.trash.list(),
     await readableCopy(journal),
+    Object.values(unzipSync(await createSpreadsheet(journal))).map((bytes) => strFromU8(bytes)),
+    await obsidianExport(journal, 'Journal'),
+    await readGlance(journal),
   ]);
 }
 
@@ -137,6 +144,40 @@ it('never gives a hidden word to anything that shows, searches or shares', async
   expect(await shown(journal, gameId)).not.toContain(secret);
   // The private backup does have it, or it couldn't bring it back.
   expect(await journal.backup.create()).toContain(secret);
+});
+
+it('keeps a link and steps out of the files when what they are about is hidden', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  // So the widget is about it too.
+  await journal.games.setStatus(gameId, { playState: 'playing' });
+  const personId = await journal.people.add(gameId, { ...blankPerson, name: 'Lamp Man' });
+  const list = await journal.entries.add({
+    gameId,
+    kind: 'todo',
+    text: 'Unmask the Lamp Man',
+    steps: [{ id: null, text: 'Take his lamp', optional: false }],
+  });
+  const url = 'https://wiki.example.com/Lamp_Man';
+  const details = { kind: 'wiki', url, label: null, language: null, start: null } as const;
+  for (const owner of [
+    { personId, placeId: null, entryId: null },
+    { personId: null, placeId: null, entryId: list.id },
+  ]) {
+    await journal.links.add(gameId, details, owner, false);
+  }
+  const files = async () =>
+    JSON.stringify([
+      await readableCopy(journal),
+      Object.values(unzipSync(await createSpreadsheet(journal))).map((bytes) => strFromU8(bytes)),
+      (await obsidianExport(journal, 'Journal')).notes,
+      (await readGlance(journal)).content.next,
+    ]);
+  expect(await files()).toMatch(/Lamp_Man[^]*Take his lamp/);
+  await journal.hidden.set(gameId, 'person', personId, { parts: ['name'], label: null });
+  await journal.hidden.set(gameId, 'entry', list.id, { parts: ['text'], label: null });
+  expect(await files()).not.toMatch(/lamp/i);
+  await journal.close();
 });
 
 it('hides one part without touching the rest, and calls it what the player says', async () => {

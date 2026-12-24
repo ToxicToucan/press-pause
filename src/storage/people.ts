@@ -191,10 +191,17 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
         await checkPeople(sql, gameId, [id]);
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
         const owner = { gameId, playthroughId: playthrough.id };
-        const placeId = await resolvePlace(sql, tools, owner, {
-          placeId: details.placeId,
-          place: input.place ?? null,
-        });
+        const before = await sql.first<{ place_id: string | null }>(
+          'SELECT place_id FROM people WHERE id = ?',
+          id,
+        );
+        const placeId = await resolvePlace(
+          sql,
+          tools,
+          owner,
+          { placeId: details.placeId, place: input.place ?? null },
+          before?.place_id,
+        );
         await sql.run(
           `UPDATE people SET kind = ?, name = ?, official_name = ?, aliases = ?, description = ?,
              affiliation = ?, status = ?, first_met = ?, last_seen = ?, place_id = ?, notes = ?,

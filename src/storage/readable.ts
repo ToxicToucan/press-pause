@@ -1,9 +1,9 @@
 import { describeClue, stages, whatItNeeds } from '@/domain/clues';
 import { describeConnection } from '@/domain/connection';
 import { describeCount } from '@/domain/counter';
-import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
+import { discoveryTypes, placeIdsOf, sortEntries, withoutHiddenText, type Entry } from '@/domain/entry';
 import { playStates, type Game } from '@/domain/game';
-import { addressOf, nameOfLink } from '@/domain/link';
+import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { placeChain, placePath, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
 import { thoughtKinds } from '@/domain/review';
@@ -43,7 +43,14 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
       : placePath(placeId, places);
+  const visible = withoutHiddenText(entries);
   const known = people.filter(({ hidden }) => !hidden.includes('name'));
+
+  /** A link about someone whose name is hidden can give that name away. */
+  const isAboutShown = ({ personId, placeId, entryId }: LinkOwner) =>
+    (!personId || known.some((person) => person.id === personId)) &&
+    (!placeId || placeOf(placeId) !== null) &&
+    (!entryId || visible.some((entry) => entry.id === entryId));
 
   const parts: string[] = [`# ${line(game.title)}`];
   const add = (heading: string, lines: string[]) => {
@@ -82,10 +89,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       day(entry.createdAt),
     ].filter(Boolean);
     // An item with a hidden name isn't mentioned at all.
-    const needs = whatItNeeds(
-      entry,
-      entries.filter(({ hidden }) => !hidden.includes('text')),
-    );
+    const needs = whatItNeeds(entry, visible);
     const box = entry.kind === 'note' ? '' : entry.doneAt ? '[x] ' : '[ ] ';
     return [
       `- ${box}${line(entry.text)} (${about.join(', ')})`,
@@ -98,7 +102,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
         .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${line(step.text)}`),
     ].join('\n');
   };
-  const open = sortEntries(entries.filter(({ hidden }) => !hidden.includes('text')));
+  const open = sortEntries(visible);
   add('To do', open.todos.map(written));
   add('Discoveries', open.discoveries.map(written));
   add('Codes, items and powers', open.facts.map(written));
@@ -161,7 +165,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   add(
     'Links',
     links
-      .filter(({ hidden }) => hidden.length === 0)
+      .filter((link) => link.hidden.length === 0 && isAboutShown(link))
       .map((link) => `- [${nameOfLink(link)}](${addressOf(link)})`),
   );
   return parts.filter(Boolean).join('\n\n');

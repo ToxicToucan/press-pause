@@ -1,6 +1,6 @@
 import type { Palette } from '@/theme/theme';
 
-import type { Entry } from './entry';
+import { withoutHiddenText, type Entry } from './entry';
 import type { Game } from './game';
 import type { Place } from './place';
 import { asksAt, runningPlay, sittingLength, type PlayTime } from './play-time';
@@ -78,8 +78,7 @@ const mostLetters = 200;
  * where they stopped. Takes records whose hidden parts are gone, and leaves out what only says "Hidden to-do".
  */
 export function glanceNext(sessions: Session[], entries: Entry[], places: Place[]) {
-  const seen = entries.filter(({ hidden }) => !hidden.includes('text'));
-  const { sections } = buildRecap(sessions, seen, places);
+  const { sections } = buildRecap(sessions, withoutHiddenText(entries), places);
   for (const wanted of ['next', 'todos', 'stopped'] as const) {
     const section = sections.find(({ id }) => id === wanted);
     if (section) {

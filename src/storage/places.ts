@@ -80,8 +80,16 @@ export async function resolvePlace(
   tools: RecordTools,
   owner: { gameId: string; playthroughId: string },
   picked: { placeId: string | null; place: string | null },
+  /** Where the record points now. */
+  current: string | null = null,
 ): Promise<string | null> {
   const places = await readPlaces(sql, owner.gameId);
+  // A deleted place doesn't show in a form, so leaving it as it is isn't a choice. Restoring it brings the link back.
+  const gone = await sql.first<{ id: string }>(
+    'SELECT id FROM places WHERE id = ? AND deleted_at IS NOT NULL',
+    current,
+  );
+  if (gone && picked.placeId === gone.id) return gone.id;
   if (picked.placeId) {
     if (!places.some(({ id }) => id === picked.placeId)) {
       throw new ValidationError('That place is no longer here. Pick another one.');
@@ -89,7 +97,7 @@ export async function resolvePlace(
     return picked.placeId;
   }
   const names = parsePlacePath(picked.place ?? '');
-  if (names.length === 0) return null;
+  if (names.length === 0) return gone?.id ?? null;
 
   // Start from the most of the path that already exists.
   for (let known = names.length; known >= 0; known--) {

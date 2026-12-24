@@ -165,6 +165,12 @@ export const blankEntry: EntryDetails = {
 const topLevel = (entries: Entry[]) =>
   entries.filter(({ parentId }) => !parentId || !entries.some(({ id }) => id === parentId));
 
+/** For whatever leaves the app: without the ones whose words are hidden, and without the steps of those. */
+export function withoutHiddenText(entries: Entry[]): Entry[] {
+  const hidden = new Set(entries.filter((entry) => entry.hidden.includes('text')).map(({ id }) => id));
+  return entries.filter(({ id, parentId }) => !hidden.has(id) && !(parentId && hidden.has(parentId)));
+}
+
 /** Finished steps out of the ones that count. Null when there are none, which isn't the same as 0. */
 export function checklistOf(steps: Pick<Step, 'optional' | 'doneAt'>[]) {
   const counted = steps.filter(({ optional }) => !optional);
