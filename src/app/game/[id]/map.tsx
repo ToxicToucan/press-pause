@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -80,6 +80,7 @@ function MapPage({ map, others, startPin, startsDrawing }: PageProps) {
     startPin ? { id: startPin, isLow: false } : null,
   );
   const [aim, setAim] = useState<Aim | null>(null);
+  const names = useRef<ScrollViewInstance>(null);
   const [mode, setMode] = useState<'look' | 'draw' | 'fog'>(startsDrawing ? 'draw' : 'look');
   const [showsMenu, setShowsMenu] = useState(false);
   const { size } = useGround(map.pictureId);
@@ -148,16 +149,26 @@ function MapPage({ map, others, startPin, startsDrawing }: PageProps) {
 
   const title =
     others.length > 1 && !inHand ? (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={inClockStrip && styles.fill}>
+      <ScrollView
+        ref={names}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={inClockStrip && styles.fill}>
         <View accessibilityRole="radiogroup" style={styles.row}>
           {others.map((other) => (
-            <Chip
+            <View
               key={other.id}
-              role="radio"
-              label={other.id === id ? map.name : other.name}
-              selected={other.id === id}
-              onPress={() => router.setParams({ map: other.id, pin: undefined })}
-            />
+              onLayout={({ nativeEvent }) => {
+                // A new map is the last one, past the edge when there are more.
+                if (other.id === id) names.current?.scrollTo({ x: nativeEvent.layout.x, animated: false });
+              }}>
+              <Chip
+                role="radio"
+                label={other.id === id ? map.name : other.name}
+                selected={other.id === id}
+                onPress={() => router.setParams({ map: other.id, pin: undefined, draw: undefined })}
+              />
+            </View>
           ))}
         </View>
       </ScrollView>

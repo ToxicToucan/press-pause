@@ -54,7 +54,9 @@ const Fogged = memo(function Fogged({ fog }: { fog: Fog }) {
   return (
     <>
       <Path d={dark} fill={colors.surfaceRaised} />
-      <Path d={light} fill={colors.textMuted} fillOpacity={0.22} />
+      {/* Darker than paper in a light theme, and lighter than it in a dark one. */}
+      <Path d={dark} fill={colors.textMuted} fillOpacity={0.3} />
+      <Path d={light} fill={colors.textMuted} fillOpacity={0.16} />
     </>
   );
 });
