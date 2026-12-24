@@ -974,5 +974,6 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 =======
 | 2026-12-24 | Obsidian export without the folder picker | On the owner’s iPhone, Open in the folder picker didn’t work. Most likely the known limit of apps signed again for sideloading, not confirmed. The page now says so and explains the ZIP, and links are relative, so the folder also works as a vault of its own. | Try the ZIP on the iPhone. |
 | 2026-12-24 | Restoring without the file picker | The owner says loading a backup had a similar problem on the iPhone. A backup or an Excel file now opens from the Files app with Share, and the app shows what would change first. | Restore once on the iPhone this way. |
+| 2026-12-24 | Moving boxes, on the iPhone | The owner tested moving windows on the iPhone and says it worked well. They didn’t name the build, and 74 is the only one they have with it. Hiding, full size and the pull to the left weren’t mentioned. | None for moving. |
 | 2026-12-24 | Moving things on a game’s page | Asked for by the owner: holding a tab moves it, turns it off or deletes it, and Move to... in an entry’s menu files it in another tab. Both can be undone. Only a new note, a new game and search open the keyboard by themselves. | Try both on the iPhone. |
 >>>>>>> origin/claude/project-thread-hn3vhw
