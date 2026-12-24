@@ -21,7 +21,7 @@ struct GamePicture {
       image.cropping(to: CGRect(x: left, y: 0, width: image.height, height: image.height)).map { UIImage(cgImage: $0) }
     }
     middle = square(image.width - image.height)
-    corner = square(46)
+    corner = square(57)
   }
 
   var isEmpty: Bool { cover == nil && art == nil }
