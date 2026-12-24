@@ -90,6 +90,10 @@ const theSwitch = (name = 'Lock with Face ID') => screen.findByRole('switch', { 
 
 it('is off until it is turned on, and asks for Face ID both ways', async () => {
   await renderRouter('./src/app', { initialUrl: '/more' });
+  // Named in Options itself, so it can be found without opening anything.
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Lock and privacy, Lock with Face ID, Off' }),
+  );
   expect(await theSwitch()).not.toBeChecked();
   await fireEvent.press(await theSwitch());
   expect(mockLock.setOn).toHaveBeenLastCalledWith(true, 'Turn on the lock');
@@ -103,7 +107,7 @@ it('is off until it is turned on, and asks for Face ID both ways', async () => {
 
 it('says what is missing on an iPhone without a passcode', async () => {
   Object.assign(mockLock, { asks: 'none', answer: 'noPasscode' });
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/lock' });
   await fireEvent.press(await theSwitch('Lock with passcode'));
   expect(await screen.findByText(/Your iPhone has no passcode/)).toBeTruthy();
   expect(await theSwitch('Lock with passcode')).not.toBeChecked();
@@ -111,7 +115,7 @@ it('says what is missing on an iPhone without a passcode', async () => {
 
 it('says so when the iPhone could not ask, and follows what it is set up for', async () => {
   Object.assign(mockLock, { asks: 'passcode', answer: 'failed' });
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/lock' });
   await fireEvent.press(await theSwitch('Lock with passcode'));
   expect(await screen.findByText(/That didn't work/)).toBeTruthy();
   mockLock.asks = 'Touch ID';
@@ -121,7 +125,7 @@ it('says so when the iPhone could not ask, and follows what it is set up for', a
 });
 
 it('gives the locked page the colors of the theme', async () => {
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/lock' });
   await theSwitch();
   const look = mockLock.dress.mock.calls.at(-1)![0];
   for (const name of ['background', 'text', 'mark', 'button', 'onButton', 'line']) {

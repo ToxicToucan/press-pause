@@ -106,7 +106,7 @@ it('stays out of the way of someone who has games, and leaves theirs alone', asy
   await act(async () => app.unmount());
 
   await renderRouter('./src/app', { initialUrl: '/more' });
-  await press('Show me around');
+  await press('Show me around, A short tour with a made-up game');
   expect(await screen.findByText(tourWords.library)).toBeTruthy();
   await press('Stop');
   expect(await screen.findByText('Deleted the made-up game')).toBeTruthy();

@@ -7,9 +7,8 @@ import { appLock, useLockIsOn } from '@/state/app-lock';
 import { AppText } from './app-text';
 import { SwitchRow } from './switch-row';
 
-/** Turns the lock on and off. Both ask for Face ID first, so it is known to work, and only the owner can turn it off. */
-export function LockSwitch() {
-  const isOn = useLockIsOn();
+/** What the lock asks for here, such as Face ID. Undefined where the app has no lock. */
+export function useLockName() {
   const [asksFor, setAsksFor] = useState(() => appLock?.asksFor());
   // Face ID can be set up, or allowed for this app, in the iPhone's Settings in the meantime.
   useFocusEffect(
@@ -22,10 +21,17 @@ export function LockSwitch() {
       return () => listener.remove();
     }, []),
   );
-  const [problem, setProblem] = useState<string | null>(null);
-  if (!appLock || !asksFor) return null;
+  if (!asksFor) return undefined;
+  return asksFor === 'none' ? 'passcode' : asksFor;
+}
 
-  const name = asksFor === 'none' ? 'passcode' : asksFor;
+/** Turns the lock on and off. Both ask for Face ID first, so it is known to work, and only the owner can turn it off. */
+export function LockSwitch() {
+  const isOn = useLockIsOn();
+  const name = useLockName();
+  const [problem, setProblem] = useState<string | null>(null);
+  if (!appLock || !name) return null;
+
   async function change(on: boolean) {
     setProblem(null);
     try {

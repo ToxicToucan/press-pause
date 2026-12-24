@@ -28,7 +28,7 @@ it('lets the player choose what shows outside the app', async () => {
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
   await journal.playTime.start(id);
   await journal.close();
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/timer' });
 
   await waitFor(() => expect(sent().content?.title).toBe('Lantern Hollow'));
   expect(sent()).toMatchObject({ isLive: true, isNamedWhenLocked: false });
@@ -43,7 +43,7 @@ it('lets the player choose what shows outside the app', async () => {
 
 it('says so when the widget can’t be told about the game', async () => {
   mockCanShare.mockReturnValue(false);
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/timer' });
   expect(await screen.findByText(/widget can’t show your game here/)).toBeTruthy();
   await screen.unmount();
 });

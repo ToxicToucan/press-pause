@@ -59,7 +59,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 3. Swipe the app away, open it again from Expo Go. Both games are still there.
 4. With the app open, turn on airplane mode and turn off Wi-Fi. Add a third game. It saves.
 5. Turn the connection back on, close and reopen. All three games are there.
-6. In Options, open Colors and try a few themes. Close and reopen, and the one you picked is still in use.
+6. In Options, open Look and feel, then Colors and try a few themes. Close and reopen, and the one you picked is still in use.
 7. Turn the phone sideways while adding a game. The text you typed stays.
 
 ### M0-03 to M0-07
@@ -95,12 +95,12 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 ### Build 40, changes after build 30
 
-1. In Options, open Colors and turn on Match cover (in builds up to 69 it was under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
+1. In Options, open Look and feel, then Colors and turn on Match cover (in builds up to 69 it was under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
 2. Hold the banner of one game and pick Theme. Only that game goes back.
 3. Hold a box on one of its rows or buttons, on a game's page. The box's menu opens, and the row's own page doesn't.
 4. Hold a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. A box or a cover on a shelf grows first. Tick a goal: its box pops. Press any button: it goes in.
 5. Tap Let's play! and I'm done. Each gives a double buzz.
-6. In Options, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
+6. In Options, under Look and feel, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
 8. Give a game a square cover, such as a PlayStation case. The whole picture shows, with a blurred copy above and below. Tap Change picture, then "Fit, move or zoom", and switch between Fit and Fill. Scroll a full Library: it stays smooth.
 9. The battery at the side no longer touches the Journal tab.
@@ -122,7 +122,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 ### Build 71, changes after build 69
 
-1. In Options, open Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
+1. In Options, open Look and feel, then Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
 2. Your sample game from before offers a newer one, on its page and in Options. Add it. The old one stays, named "old sample".
 3. In the new one, look at Characters and its board, the map under Places, Notes, Recipes and Achievements. Tap First playthrough to see the second one.
 4. Tap Show me around on its page. Each step opens the tab it talks about. At the end, tap Delete it, then Undo.
@@ -138,9 +138,9 @@ Save a full backup first. The relationship board has its own list below, under M
 3. Tick a to-do. The tick shows at once, and the line stays a moment before it moves away.
 4. Open a menu and pick something that opens a page, such as More under Details, then Change picture. The page opens.
 5. Tap the tab you are already on, then the clock. Both go back to the top of the page.
-6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz on taps and holds off in Options: there are none.
+6. Give stars, tick to-dos and use a counter. The small buzzes feel right and aren't too many. Turn Buzz on taps and holds off in Options, Look and feel: there are none.
 7. Make a voice memo, tap Save and say another, and talk again. Both are kept.
-8. In Options, under Colors, pick Cereal Lane. Look at Home and a game's page.
+8. In Options, under Look and feel, Colors, pick Cereal Lane. Look at Home and a game's page.
 9. Look at the app's icon with the phone in light and in dark mode. If it stays the light one, hold the Home Screen, tap Edit, Customize, then Dark or Automatic.
 
 ### Build 55, changes after build 40
@@ -148,7 +148,7 @@ Save a full backup first. The relationship board has its own list below, under M
 Save a full backup first.
 
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
-2. In Options, open Game page and pick Notes under Opens on. Games now start on that page.
+2. In Options, open Look and feel, then Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
 4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
@@ -160,7 +160,7 @@ Save a full backup first.
 11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to change its day or delete it.
 12. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
 13. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
-14. In Options, open Privacy and Credits. Tap a name in Credits: its license opens under it.
+14. In Options, open Lock and privacy, Privacy, and then About, Credits. Tap a name in Credits: its license opens under it.
 
 ### Build 30, changes after build 27
 
@@ -202,7 +202,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
 14. Tap + Discovery, type a name, tap Character and save. They are in Characters.
 15. Tap the Tabs button at the end. Turn one off and another on. Nothing in a hidden tab is lost, and Journal still lists it.
-16. Notes and lists use pixel letters now. Check they are easy enough to read, also with larger text. In Options, turn on Easy-to-read text to compare.
+16. Notes and lists use pixel letters now. Check they are easy enough to read, also with larger text. In Options, under Look and feel, turn on Easy-to-read text to compare.
 17. In dark mode the app is Midnight now, a blue-black look. Brown is still under Colors. Hold a cover: its glow gets brighter.
 
 ### M1-69
@@ -241,8 +241,8 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 ### M1-15 to M1-22, M1-73 and M1-74
 
 1. Install over the old build. Your games, notes, photos and play time are all still there.
-2. On Home, scroll down through the shelves and sideways along one. Try Show and Sort. In Options, turn the glow off and on.
-3. In Options, open Game page and try Backdrop and Both on a game with a photo.
+2. On Home, scroll down through the shelves and sideways along one. Try Show and Sort. In Options, under Look and feel, turn the glow off and on.
+3. In Options, open Look and feel, then Game page and try Backdrop and Both on a game with a photo.
 4. Open a game, tap Find wiki, search, copy the address of the page you like, come back and tap "Paste link". One tap opens it from then on.
 5. Write a to-do, tap "Add a counter", set 17, add a reminder at 20 with a to-do. Pin it. On Home, count to 20. The to-do appears once. Undo.
 6. Write another to-do, tap "Make it a checklist" and add three steps. Tick two.
@@ -343,7 +343,7 @@ Save a full backup first.
 
 ### M3-78, Face ID lock
 
-1. In Options, under Your journal, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.
+1. In Options, under Lock and privacy, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.
 2. Turn it on. The iPhone asks once, and the first time also whether the app may use Face ID.
 3. Go to the Home Screen and come back. The locked page shows, then Face ID opens the app where you were. A note you were writing is still there.
 4. Open the app switcher from another app. The picture of Press Pause shows the locked page and nothing you wrote.
@@ -418,7 +418,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. Tap Let's play! and leave the app. The Island shows a play sign and the time. Hold it: the game's name is there. Tap it: the game opens.
 2. Go back, tap Press Pause and leave again. The sign is a pause and the time stands still. Unpause, and it goes on from there.
-3. Lock the phone. The time is on the Lock Screen without the game's name. In Options, turn on Game's name on the Lock Screen and look again.
+3. Lock the phone. The time is on the Lock Screen without the game's name. In Options, under Timer and widget, turn on Game's name on the Lock Screen and look again.
 4. Swipe it off the Lock Screen. It stays away until you pause and unpause.
 5. Tap I'm done. It is gone from the Island and the Lock Screen.
 6. Try 1 and 2 with the iPhone Duo closed, open and sideways. The time can be read each time.
@@ -455,6 +455,13 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
 8. In Notes the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
 
+### Options in four boxes
+
+1. Options has Settings, Your games, Backup and files, and Help. Lock and privacy is the third row, and says whether the lock is on.
+2. Tap a title bar: the box shuts. Two taps fill the page. Hold a box and drag it, then tap Undo. Hold one still: its menu has Full page and Move boxes, and no Hide.
+3. Shut one and move one, then close the app and open it again. Both are as you left them.
+4. Look and feel, Timer and widget, and Lock and privacy have every setting from before, set the way you left it.
+
 ### Home, Notes and Options
 
 1. The menu has Home, Notes and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
@@ -464,4 +471,4 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. Save a second one without a game. It is listed under No game yet. Tap it and move it to a game.
 6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
-8. In Options, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
+8. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.

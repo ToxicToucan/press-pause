@@ -224,7 +224,7 @@ it('buzzes when something is held, unless that is turned off', async () => {
   await press('Cancel');
 
   await act(async () => app.unmount());
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/look' });
   await fireEvent.press((await screen.findAllByRole('switch', { name: 'Buzz on taps and holds' })).at(-1)!);
   await waitFor(() =>
     expect(
@@ -379,4 +379,38 @@ it('gives Now playing the buttons of every other window', async () => {
   await press('Archive');
   expect(await screen.findByText('Archived Tidewatch')).toBeTruthy();
   await act(async () => app.unmount());
+});
+
+it('gives the boxes of Options the same buttons and menu, without a way to hide one', async () => {
+  const app = await renderRouter('./src/app', { initialUrl: '/more' });
+  await screen.findByText('Collections');
+  await press('Minimize Your games');
+  await waitFor(() => expect(screen.queryByText('Collections')).toBeNull());
+  for (const name of ['Settings', 'Your games', 'Backup and files', 'Help']) {
+    expect(screen.queryByRole('button', { name: `Hide ${name}` })).toBeNull();
+  }
+
+  // Holding a row lifts its box, as on a game's page.
+  await fireEvent(await screen.findByRole('button', { name: 'Backup and restore' }), 'longPress');
+  expect(await screen.findByRole('button', { name: 'Full page' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull();
+  await press('Full page');
+  await press('Make Backup and files smaller');
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Make Backup and files smaller' })).toBeNull(),
+  );
+
+  const move = async (label: string, actionName: string) =>
+    fireEvent(await screen.findByRole('header', { name: label }), 'accessibilityAction', {
+      nativeEvent: { actionName },
+    });
+  await move('Help', 'Move to top');
+  const titles = () => screen.getAllByRole('header').map((bar) => bar.props.accessibilityLabel);
+  await waitFor(() => expect(titles().indexOf('Help')).toBeLessThan(titles().indexOf('Settings')));
+  await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.settings.get('optionBoxes')).toBe('help,settings,games,files');
+  expect(await after.settings.get('closedBoxes')).toBe('options.games');
+  await after.close();
 });

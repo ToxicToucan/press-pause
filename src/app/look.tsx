@@ -1,0 +1,67 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { LinkRow } from '@/components/link-row';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { SwitchRow } from '@/components/switch-row';
+import { useTurn } from '@/components/use-turn';
+import {
+  gamePictures,
+  useBuzz,
+  useCoverGlow,
+  useEasyText,
+  useGamePicture,
+  useSavedTheme,
+} from '@/state/journal-provider';
+import { choiceName } from '@/theme';
+
+/** How the app looks and feels. */
+export default function LookScreen() {
+  const choice = useSavedTheme();
+  const picture = useGamePicture();
+  const glow = useCoverGlow();
+  const easy = useEasyText();
+  const buzz = useBuzz();
+  const turn = useTurn();
+  return (
+    <Screen>
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+      <AppText variant="screenTitle">Look and feel</AppText>
+      <Panel main label="Look">
+        <View>
+          <LinkRow
+            label="Colors"
+            value={choice && choiceName(choice)}
+            onPress={() => router.push('/colors')}
+          />
+          <LinkRow
+            label="Game page"
+            value={picture && gamePictures[picture]}
+            onPress={() => router.push('/game-page')}
+          />
+          <SwitchRow label="Glow on covers" on={glow} onChange={(on) => turn('coverGlow', on)} />
+          <SwitchRow
+            label="Easy-to-read text"
+            hint="Swaps the pixel letters in notes and lists for plainer ones."
+            on={easy}
+            onChange={(on) => turn('easyText', on)}
+          />
+        </View>
+        <AppText variant="small">
+          Easy-to-read text swaps the pixel letters in notes and lists for plainer ones.
+        </AppText>
+      </Panel>
+      <Panel label="Feel">
+        <SwitchRow
+          label="Buzz on taps and holds"
+          hint="A light tap from the phone when you hold or tick something."
+          on={buzz}
+          onChange={(on) => turn('buzz', on)}
+        />
+      </Panel>
+    </Screen>
+  );
+}

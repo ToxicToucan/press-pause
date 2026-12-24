@@ -20,7 +20,7 @@ it('plays a session without a clock when the player turned it off', async () => 
   const { id } = await before.games.add({ title: 'Lantern Hollow' });
   await before.close();
 
-  await renderRouter('./src/app', { initialUrl: '/more' });
+  await renderRouter('./src/app', { initialUrl: '/timer' });
   const time = await screen.findByRole('switch', { name: 'Time my sessions' });
   expect(time).toBeChecked();
   await fireEvent.press(time);

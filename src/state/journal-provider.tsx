@@ -392,6 +392,16 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useKept(savedSections);
 
+/** The settings that keep the order of the boxes on a page of their own. */
+export type BoxOrder = 'optionBoxes';
+
+/** The order as it was saved, null while the boxes were never moved. */
+export const useBoxOrder = (order: BoxOrder) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.settings.get(order), [order]),
+    `order/${order}`,
+  );
+
 const savedNowPicked = async (journal: Journal) => toNowPicked(await journal.settings.get('nowPicked'));
 
 /** The game the player put in Now playing, and when. */
