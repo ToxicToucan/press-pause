@@ -206,7 +206,7 @@ export default function HomeScreen() {
     toRows(some, twoPane ? 2 : 1).map((row) => (
       <View key={row[0].id} style={[styles.row, { gap: space.sm }]}>
         {row.map((game) => (
-          <GameSpot key={game.id} game={game} shelf={shelf} among={among} isList style={styles.fillRow}>
+          <GameSpot key={game.id} game={game} shelf={shelf} among={among} style={styles.fillRow}>
             {(hold, moves) => (
               <GameRow game={game} onMenu={() => menu.open(game)} onHold={hold} moves={moves} />
             )}
@@ -476,7 +476,11 @@ export default function HomeScreen() {
   );
 
   return (
-    <GameDragArea dragger={dragger} host={host} style={styles.fill}>
+    <GameDragArea
+      dragger={dragger}
+      host={host}
+      order={[...shown.map(({ id, playState }) => `${id} ${playState}`), ...queue.map(({ id }) => id)].join()}
+      style={styles.fill}>
       <View style={[styles.fill, { paddingTop: insets.top + space.md }]} {...coveredBy(full)}>
         {/* Outside the list, so the heading can never scroll out of reach. */}
         <View style={[styles.width, styles.header, isStacked && styles.stacked, sides]}>

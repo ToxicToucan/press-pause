@@ -3,41 +3,65 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Slot, useArranging } from '@/components/arrange';
 import { BackLink } from '@/components/back-link';
+import { HoldContext } from '@/components/box-context';
 import { Button } from '@/components/button';
 import { describeGame, openGame } from '@/components/game-card';
+import { useGameMenu } from '@/components/game-menu';
+import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { useMore } from '@/components/use-more';
+import { placeId } from '@/domain/boxes';
 import type { Game } from '@/domain/game';
 import { filterGames, moveBy, sortGames, upNext } from '@/domain/library';
+import { buzz } from '@/state/feel';
 import { useGames, useJournal } from '@/state/journal-provider';
-import { space } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 const shownAtFirst = 8;
 
-/** The order to play things in, moved with buttons. */
+/** The order to play things in. A game is moved by holding and dragging it, or with its buttons. */
 export default function UpNextScreen() {
   const { games: journal } = useJournal();
   const games = useGames();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   const cut = useMore(shownAtFirst);
+  const { colors } = useTheme();
+  const attempt = (action: Promise<unknown>) => {
+    setFailed(false);
+    return action.catch(() => setFailed(true));
+  };
+  const menu = useGameMenu();
+  const { scroller, place, remember } = useKeptPlace();
+  const queue = upNext(games ?? []);
+  const order = queue.map(({ id }) => id);
+  const arranger = useArranging({
+    scroller,
+    place,
+    what: 'lines',
+    order: order.join(),
+    onDrop: (id, spot) => {
+      const next = placeId(order, id, spot);
+      if (next.join() === order.join()) return false;
+      const title = queue.find((game) => game.id === id)?.title ?? '';
+      void attempt(
+        journal.saveQueue(next).then(() => offerUndo(`Moved ${title}`, () => journal.saveQueue(order))),
+      );
+      return true;
+    },
+  });
   if (!games) return <Screen />;
 
-  const queue = upNext(games);
-  const order = queue.map(({ id }) => id);
   const others = sortGames(
     filterGames(games, 'all').filter(({ id }) => !order.includes(id)),
     'priority',
   );
   const { shown, moreLabel, showMore } = cut(others);
-  const attempt = (action: Promise<unknown>) => {
-    setFailed(false);
-    return action.catch(() => setFailed(true));
-  };
   const remove = ({ id, title }: Game) =>
     attempt(
       journal
@@ -45,8 +69,16 @@ export default function UpNextScreen() {
         .then(() => offerUndo(`Took ${title} out of Up next`, () => journal.saveQueue(order))),
     );
 
+  const lift = (game: Game) => {
+    buzz('hold');
+    arranger.lift(game.id, () => menu.open(game));
+  };
+
   return (
-    <Screen>
+    <Screen
+      scroller={scroller}
+      locked={arranger.isLocked}
+      onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <AppText variant="screenTitle">Up next</AppText>
       <Panel
@@ -54,40 +86,44 @@ export default function UpNextScreen() {
         fills={others.length === 0}
         label="In this order"
         note={queue.length > 0 ? String(queue.length) : undefined}>
-        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+        {(failed || menu.failed) && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         {queue.length === 0 && (
           <AppText tone="textMuted">Nothing lined up. Pick what you want to play after this.</AppText>
         )}
         {queue.map((game, index) => (
-          <View key={game.id} style={styles.row}>
-            <AppText variant="control">{index + 1}</AppText>
-            <View style={styles.name}>
-              <LinkRow label={game.title} onPress={() => openGame(game.id)} />
-            </View>
-            <Button
-              label="▲"
-              kind="quiet"
-              small
-              disabled={index === 0}
-              accessibilityLabel={`Move ${game.title} up`}
-              onPress={() => attempt(journal.saveQueue(moveBy(order, game.id, -1)))}
-            />
-            <Button
-              label="▼"
-              kind="quiet"
-              small
-              disabled={index === queue.length - 1}
-              accessibilityLabel={`Move ${game.title} down`}
-              onPress={() => attempt(journal.saveQueue(moveBy(order, game.id, 1)))}
-            />
-            <Button
-              label="×"
-              kind="quiet"
-              small
-              accessibilityLabel={`Take ${game.title} out`}
-              onPress={() => remove(game)}
-            />
-          </View>
+          <Slot key={game.id} id={game.id} arranger={arranger}>
+            <HoldContext value={() => lift(game)}>
+              <View style={[styles.row, arranger.heldId === game.id && { backgroundColor: colors.surface }]}>
+                <AppText variant="control">{index + 1}</AppText>
+                <View style={styles.name}>
+                  <LinkRow label={game.title} onPress={() => openGame(game.id)} />
+                </View>
+                <Button
+                  label="▲"
+                  kind="quiet"
+                  small
+                  disabled={index === 0}
+                  accessibilityLabel={`Move ${game.title} up`}
+                  onPress={() => attempt(journal.saveQueue(moveBy(order, game.id, -1)))}
+                />
+                <Button
+                  label="▼"
+                  kind="quiet"
+                  small
+                  disabled={index === queue.length - 1}
+                  accessibilityLabel={`Move ${game.title} down`}
+                  onPress={() => attempt(journal.saveQueue(moveBy(order, game.id, 1)))}
+                />
+                <Button
+                  label="×"
+                  kind="quiet"
+                  small
+                  accessibilityLabel={`Take ${game.title} out`}
+                  onPress={() => remove(game)}
+                />
+              </View>
+            </HoldContext>
+          </Slot>
         ))}
       </Panel>
       {others.length > 0 && (
@@ -110,6 +146,7 @@ export default function UpNextScreen() {
           {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
         </Panel>
       )}
+      {menu.menu}
     </Screen>
   );
 }

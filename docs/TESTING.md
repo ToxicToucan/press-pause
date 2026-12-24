@@ -45,7 +45,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 2. Tap the X on a box. It goes at once, and the message offers Undo. The button at the end of the page shows it again, with a plus that keeps it.
 3. The line in Minimize sits in the middle of its button. No tap on Minimize or Maximize hides the box by mistake, also on the closed Duo.
 4. Swipe a message such as "Deleted a note" to the left, right or down. It goes. The small X on it does the same, and left alone it goes after 6 seconds.
-5. Hold a title bar, then Move boxes in its menu. Every box shuts and wobbles. Drag one: a line shows where it lands. Let go, and Undo puts it back.
+5. Hold a title bar, then Move boxes in its menu. Every box shuts and wobbles. Drag one: a gap opens where it lands and the others slide aside. Let go, and Undo puts it back.
 6. While they wobble, drag others, hide one with the X, bring it back with the plus, then tap Done. Scrolling with a quick swipe moves no box.
 7. On a game's page, Details moves and hides like the others. On the open Duo, a box dragged below Details goes to the right column.
 8. Swipe left on a title bar. The box slides over, and its options are underneath: Listen for Recap, + Photo ways and Select for Photos, and so on. Swiping right, or tapping the bar, puts it back, and on a game it doesn't go back to the Library.
@@ -436,7 +436,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Tabs and moving notes
 
-1. Hold a tab on a game's page until the tabs wobble, keep holding and drag it. A line shows where it lands. Tap Undo.
+1. Hold a tab on a game's page until the tabs wobble, keep holding and drag it. A gap opens where it lands, and the other tabs move up and down, or sideways in a row. Letting go moves nothing twice. Tap Undo.
 2. While they wobble, tap the X on Items. The tab goes, and everything in it is still in Journal. Tap Undo.
 3. On one of your own tabs the X deletes the tab. What was in it stays in Journal. Tap Undo, then Done.
 4. Hold a tab or a title bar again, then tap an empty spot or another button. The moving ends, and that button does nothing until you tap it again.
@@ -448,12 +448,13 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. Open, shut and fill the page with a box on a game's page, then with Now playing. It moves smoothly, nothing jumps at the end, and the words don't stretch. With Reduce Motion on, nothing moves.
 2. Now playing has the three buttons too. Shut or hide it while the timer runs: the small bar with the time comes back at the bottom. Show Now playing is at the end of the page.
-3. Hold a box until it grows, then drag. The others shut, a line shows where it lands, and letting go opens them again. Undo puts it back. Try it by the title bar and by the middle of a long box.
+3. Hold a box until it grows, then drag. The others shut and slide aside for it, and letting go opens them again. Undo puts it back. Try it by the title bar and by the middle of a long box.
 4. Hold a box and keep still. Its menu opens, also when you let go before it does. Move boxes makes them all wobble until Done.
-5. On Home, hold a game until it grows and drag it along its shelf. Sort says Custom now. Undo brings the old sort back.
+5. On Home, hold a game until it grows and drag it along its shelf. The other games make room. Sort says Custom now. Undo brings the old sort back.
 6. Drag a game to another shelf. Its status changes, with Undo. States without games show at the end of the page while you drag. Holding near the top or bottom scrolls.
-7. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
-8. In Notes the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
+7. In Up next, tap Reorder. Hold a game until it grows and drag it: the others slide aside. Held still, it opens the game's menu.
+8. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
+9. In Notes the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
 
 ### Options in four boxes
 
