@@ -3,7 +3,17 @@ import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankEntry } from '@/domain/entry';
-import { dropSpot, fromParts, moveBox, movesFor, placeBox, setShown, toParts } from '@/domain/boxes';
+import {
+  dropSpot,
+  fromParts,
+  makeCardRoom,
+  makeRoom,
+  moveBox,
+  movesFor,
+  placeBox,
+  setShown,
+  toParts,
+} from '@/domain/boxes';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -57,6 +67,81 @@ it('finds where a dragged box lands', () => {
     'journal,now,pinned,queue,games',
   );
   expect(placeBox(list, 'now', { id: 'pinned', side: 'before' })).toBe(list);
+});
+
+it('opens a gap where a dragged box lands, and closes the one it left', () => {
+  const frame = (id: string, y: number, height: number, x = 0) => ({ id, x, y, width: 100, height });
+  const column = [frame('a', 0, 40), frame('b', 60, 60), frame('c', 140, 40), frame('d', 200, 40)];
+  // Down past two of them, which move up by the held one and its gap.
+  expect(makeRoom(column, 'a', { id: 'c', side: 'after' })).toEqual({
+    others: { b: { x: 0, y: -60 }, c: { x: 0, y: -60 } },
+    held: { x: 0, y: 140 },
+  });
+  expect(makeRoom(column, 'd', { id: 'b', side: 'before' })).toEqual({
+    others: { b: { x: 0, y: 60 }, c: { x: 0, y: 60 } },
+    held: { x: 0, y: -140 },
+  });
+  // Its own place, said in either way.
+  const same = { others: {}, held: { x: 0, y: 0 } };
+  expect(makeRoom(column, 'b', { id: 'a', side: 'after' })).toEqual(same);
+  expect(makeRoom(column, 'b', { id: 'c', side: 'before' })).toEqual(same);
+  // To the second column of a wide page.
+  const wide = [...column, frame('e', 0, 40, 120), frame('f', 60, 40, 120)];
+  expect(makeRoom(wide, 'b', { id: 'f', side: 'before' })).toEqual({
+    others: { c: { x: 0, y: -80 }, d: { x: 0, y: -80 }, f: { x: 0, y: 80 } },
+    held: { x: 120, y: 0 },
+  });
+  const row = [0, 50, 110].map((x, index) => ({
+    id: 'abc'[index],
+    x,
+    y: 0,
+    width: [40, 50, 30][index],
+    height: 44,
+  }));
+  expect(makeRoom(row, 'c', { id: 'a', side: 'before' }, true)).toEqual({
+    others: { a: { x: 40, y: 0 }, b: { x: 40, y: 0 } },
+    held: { x: -110, y: 0 },
+  });
+});
+
+it('moves covers on to the next place, also in the next row', () => {
+  const covers = ['a', 'b', 'c', 'd'].map((id, index) => ({
+    id,
+    x: (index % 2) * 100,
+    y: Math.floor(index / 2) * 150,
+    width: 80,
+    height: 130,
+  }));
+  expect(makeCardRoom(covers, 'a', { id: 'c', side: 'after' })).toEqual({
+    b: { x: -100, y: 0 },
+    c: { x: 100, y: -150 },
+  });
+  expect(makeCardRoom(covers, 'b', { id: 'a', side: 'after' })).toEqual({});
+  // Gone to another shelf, and one that comes from there.
+  expect(makeCardRoom(covers.slice(0, 2), 'a', null)).toEqual({ b: { x: -100, y: 0 } });
+  expect(makeCardRoom(covers.slice(0, 2), 'new', { id: 'a', side: 'before' })).toEqual({
+    a: { x: 100, y: 0 },
+    b: { x: 100, y: 0 },
+  });
+  // Three beside each other, with the last row not full.
+  const five = [0, 1, 2, 3, 4].map((at) => ({
+    ...covers[0],
+    id: String(at),
+    x: (at % 3) * 100,
+    y: at < 3 ? 0 : 150,
+  }));
+  expect(makeCardRoom(five, 'new', { id: '4', side: 'before' })).toEqual({ 4: { x: 100, y: 0 } });
+});
+
+it('opens the menu of a game in Up next when the finger stays', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setQueued(id, true);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/up-next' });
+  await hold('Tidewatch');
+  expect(await screen.findByRole('button', { name: 'Archive' })).toBeTruthy();
+  await act(async () => app.unmount());
 });
 
 it('opens and shuts Pinned and Up next, and unpins from there', async () => {

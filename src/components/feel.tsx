@@ -8,6 +8,7 @@ import Moving, {
   withTiming,
 } from 'react-native-reanimated';
 
+import type { Shift } from '@/domain/boxes';
 import { buzz, isStill } from '@/state/feel';
 
 /** One value for as long as the component lives. The browser preview lacks React Native's own hook. */
@@ -273,4 +274,35 @@ export function useLingering(items: { id: string; doneAt: string | null }[]): st
     return () => clearTimeout(timer);
   }, [staying]);
   return staying;
+}
+
+type RoomProps = PropsWithChildren<{
+  /** Something is dragged here. When that ends, everything is in its real place at once. */
+  isOn: boolean;
+  /** How far it moves out of the way. */
+  by?: Shift;
+  /** The held one itself, which goes with the finger. */
+  follows?: Animated.ValueXY;
+  style?: StyleProp<ViewStyle>;
+}>;
+
+/** Slides aside for what is dragged, as on the Home Screen. */
+export function MakesRoom({ isOn, by, follows, style, children }: RoomProps) {
+  const [moved] = useState(() => new Animated.ValueXY());
+  const { x, y } = by ?? { x: 0, y: 0 };
+  useEffect(() => {
+    if (!isOn || isStill()) return moved.setValue({ x: isOn ? x : 0, y: isOn ? y : 0 });
+    Animated.spring(moved, {
+      toValue: { x, y },
+      stiffness: 380,
+      damping: 32,
+      mass: 1,
+      useNativeDriver: true,
+    }).start();
+  }, [isOn, x, y, moved]);
+  return (
+    <Animated.View style={[style, isOn && { transform: (follows ?? moved).getTranslateTransform() }]}>
+      {children}
+    </Animated.View>
+  );
 }
