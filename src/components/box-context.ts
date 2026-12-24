@@ -18,24 +18,25 @@ export type BoxControls = {
   /** Up, down or to the top, for VoiceOver. */
   moves: MenuItem[];
   isArranging: boolean;
+  /** Under the finger. */
+  isHeld?: boolean;
   /** Pulled to the left, with its options showing, or on its way. */
   slide: Slide;
   setSlide: (next: Slide) => void;
   /**
-   * Lets every box on the page be moved. `grab` also lifts this one, which is under the finger.
-   * Left out on a page where nothing moves.
+   * Lets every box on the page be moved, until the player is done. Left out on a page where nothing moves.
    */
-  arrange?: (grab: boolean) => void;
-  /** What holding does there instead. */
-  onHold?: () => void;
+  arrange?: () => void;
+  /** This one is held: it can be dragged at once, and holding it still is `onStay`. */
+  lift?: (onStay: () => void) => void;
 };
 
-/** Read by the panel inside a box, so holding it lets the boxes be moved. */
+/** Read by the panel inside a box, so holding it lifts it. */
 export const BoxContext = createContext<BoxControls | null>(null);
 export const useBox = () => use(BoxContext);
 
 /**
- * Lets the boxes be moved when something inside one is held. A button takes the touch from its box, and without
+ * Lifts the box when something inside it is held. A button takes the touch from its box, and without
  * this it would do its own thing after a long hold. Give it to `onLongPress`.
  */
 export const HoldContext = createContext<(() => void) | undefined>(undefined);

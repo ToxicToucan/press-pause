@@ -83,13 +83,19 @@ export function Box({
         onHide: onHide && hide,
         moves: moves.map(({ label, to }) => ({ label, onPress: () => attempt(() => onMove(to)) })),
         isArranging,
+        isHeld: arranger.heldId === part,
         slide: slid?.id === part ? slid.slide : null,
         setSlide: slideThis,
-        arrange: (grab) => {
+        arrange: () => {
           if (isFull) onFull(false);
-          arranger.start(part, grab && !isFull);
-          tourHold();
+          arranger.start(part, false);
         },
+        lift: isFull
+          ? undefined
+          : (onStay) => {
+              arranger.lift(part, onStay);
+              tourHold();
+            },
       }}>
       {isFull ? (
         // Its place on the page behind it is the one that can be moved.

@@ -35,8 +35,8 @@ type Props = {
   /** Every game that could be here, starting with the one that is. */
   playing: Game[];
   onMenu: (game: Game) => void;
-  /** Its window. Nothing on Home can be moved, so holding it opens the menu of the game. */
-  box: Omit<BoxControls, 'moves' | 'isArranging' | 'arrange' | 'onHold'>;
+  /** Its window. It stays above the shelves, so holding it only opens its menu. */
+  box: Omit<BoxControls, 'moves' | 'isArranging' | 'arrange' | 'lift'>;
 };
 
 /**
@@ -151,7 +151,7 @@ export function NowPlaying({ playing, onMenu, box }: Props) {
     </Panel>
   );
   return (
-    <BoxContext value={{ ...box, moves: [], isArranging: false, onHold: () => onMenu(game) }}>
+    <BoxContext value={{ ...box, moves: [], isArranging: false }}>
       {panel}
       {/* Outside the window, which may be shut. */}
       {isSwitching && (

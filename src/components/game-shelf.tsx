@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
@@ -6,6 +6,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { GameCard } from './game-card';
+import { GameSpot, useShelfScroll, type ShelfId } from './game-drag';
 import { MinimizeButton } from './window-buttons';
 
 /** Scroll views cut off shadows, so each shelf has room around it for the glow. */
@@ -24,8 +25,9 @@ type HeadingProps = {
   things?: [one: string, many: string];
   /** Something to do with the whole shelf, while it is open. */
   action?: { label: string; about: string; onPress: () => void };
-  isClosed: boolean;
-  onToggle: () => void;
+  isClosed?: boolean;
+  /** Left out where there is nothing to open. */
+  onToggle?: () => void;
 };
 
 /** The line over a shelf, which opens and shuts it. */
@@ -35,7 +37,7 @@ export function ShelfHeading({
   count,
   things = ['game', 'games'],
   action,
-  isClosed,
+  isClosed = false,
   onToggle,
 }: HeadingProps) {
   const styles = useStyles(makeStyles);
@@ -68,15 +70,17 @@ export function ShelfHeading({
           </AppText>
         </Pressable>
       )}
-      <View style={styles.button}>
-        <MinimizeButton
-          glyph={isClosed ? 'open' : 'minimize'}
-          label={isClosed ? `Open ${name}` : `Minimize ${name}`}
-          ink={colors.onBackground}
-          fill={colors.background}
-          onPress={onToggle}
-        />
-      </View>
+      {onToggle && (
+        <View style={styles.button}>
+          <MinimizeButton
+            glyph={isClosed ? 'open' : 'minimize'}
+            label={isClosed ? `Open ${name}` : `Minimize ${name}`}
+            ink={colors.onBackground}
+            fill={colors.background}
+            onPress={onToggle}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -85,6 +89,7 @@ export const fitsOnShelf = (count: number, coverWidth: number, width: number) =>
   count * (coverWidth + gap) - gap <= width;
 
 type Props = {
+  id: ShelfId;
   games: Game[];
   coverWidth: number;
   /** From the edge of the screen to the first and last cover. */
@@ -94,10 +99,21 @@ type Props = {
 };
 
 /** Covers side by side. The next one peeks in when there are more. */
-export function GameShelf({ games, coverWidth, sides, isShared, onMenu }: Props) {
+export function GameShelf({ id: shelf, games, coverWidth, sides, isShared, onMenu }: Props) {
+  const list = useRef<FlatList<Game>>(null);
+  const scrolled = useRef(0);
+  const isHolding = useShelfScroll(shelf, (distance) =>
+    list.current?.scrollToOffset({ offset: Math.max(0, scrolled.current + distance), animated: false }),
+  );
   return (
     <FlatList
+      ref={list}
       horizontal
+      scrollEnabled={!isHolding}
+      scrollEventThrottle={32}
+      onScroll={({ nativeEvent }) => {
+        scrolled.current = nativeEvent.contentOffset.x;
+      }}
       // Tapping the clock scrolls the page, not this.
       scrollsToTop={false}
       data={games}
@@ -106,16 +122,20 @@ export function GameShelf({ games, coverWidth, sides, isShared, onMenu }: Props)
       initialNumToRender={6}
       contentContainerStyle={[{ gap, paddingVertical: glowRoom }, sides]}
       renderItem={({ item: game }) => (
-        <View style={{ width: coverWidth }}>
-          <GameCard
-            game={game}
-            compact
-            titleLines={2}
-            shared={isShared(game)}
-            onShelf
-            onMenu={() => onMenu(game)}
-          />
-        </View>
+        <GameSpot game={game} shelf={shelf} among={games} style={{ width: coverWidth }}>
+          {(hold, moves) => (
+            <GameCard
+              game={game}
+              compact
+              titleLines={2}
+              shared={isShared(game)}
+              onShelf
+              onMenu={() => onMenu(game)}
+              onHold={hold}
+              moves={moves}
+            />
+          )}
+        </GameSpot>
       )}
     />
   );

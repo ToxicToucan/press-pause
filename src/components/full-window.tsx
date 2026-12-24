@@ -12,6 +12,7 @@ import { isStill } from '@/state/feel';
 import { space, useTheme } from '@/theme';
 import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
+import { rectOf, type Rect } from './rect';
 import { useCovered } from './undo';
 
 /** The spring slows down long after it looks done, so the page waits for more than its length. */
@@ -19,14 +20,6 @@ const growth = { spring: { duration: 380, dampingRatio: 0.82 }, ends: 700 };
 const shrinkMs = 260;
 /** What is in it is read from the journal first, or it would fill in while it grows. */
 const readMs = 50;
-
-type Rect = { x: number; y: number; width: number; height: number };
-
-/** Null while it isn't on the screen, and in tests, where nothing has a size. */
-function rectOf(view: ViewInstance | null | undefined): Rect | null {
-  const rect = view?.getBoundingClientRect?.();
-  return rect && rect.width > 0 ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
-}
 
 type Props<T extends string> = {
   /** Which window fills the page, or null for none. */
@@ -115,7 +108,11 @@ function Growing<T extends string>({
     if (!isMoving || !small || !large) {
       return {
         // Only while it waits to start.
-        opacity: at > 0 ? 1 : 0, width: '100%', height: 'auto', transform: [{ translateX: 0 }, { translateY: 0 }] };
+        opacity: at > 0 ? 1 : 0,
+        width: '100%',
+        height: 'auto',
+        transform: [{ translateX: 0 }, { translateY: 0 }],
+      };
     }
     const rest = 1 - at;
     return {

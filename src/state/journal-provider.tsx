@@ -14,7 +14,7 @@ import type { PageColors } from '@/domain/game';
 import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { isSame } from '@/domain/same';
-import { toLibrarySort, toNowPicked } from '@/domain/library';
+import { toLibraryOrder, toLibrarySort, toNowPicked } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
@@ -354,6 +354,12 @@ export const useLibraryView = () => useKept(savedLibraryView);
 const savedLibrarySort = async (journal: Journal) => toLibrarySort(await journal.settings.get('librarySort'));
 
 export const useLibrarySort = () => useKept(savedLibrarySort);
+
+const savedLibraryOrder = async (journal: Journal) =>
+  toLibraryOrder(await journal.settings.get('libraryOrder'));
+
+/** The IDs of the games in the player's own order, for the sort called Custom. */
+export const useLibraryOrder = () => useKept(savedLibraryOrder);
 
 /** How a game's picture shows on its page. */
 export const gamePictures = { banner: 'Banner', backdrop: 'Backdrop', both: 'Both' } as const;

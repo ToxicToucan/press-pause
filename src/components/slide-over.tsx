@@ -65,7 +65,7 @@ export function SlideOver({ box, label, items, x, children }: Props): ReactNode 
   const [height, setHeight] = useState(0);
   const isPulled = box.slide !== null;
   const { arrange } = box;
-  const options = arrange ? [...items, { label: 'Arrange boxes', onPress: () => arrange(false) }] : items;
+  const options = arrange ? [...items, { label: 'Move boxes', onPress: arrange }] : items;
   const run = (item: MenuItem) => {
     box.setSlide(null);
     if (item.inside && box.isClosed) box.onOpen();

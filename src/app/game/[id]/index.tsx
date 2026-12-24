@@ -268,10 +268,11 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     },
   };
 
+  const isArranging = arranger.isOn && !arranger.isOnce;
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   const hidden = arrangement.filter(({ shown }) => !shown).map((section) => section.id);
   const visible = arrangement
-    .filter(({ shown }) => shown || showHidden || arranger.isOn)
+    .filter(({ shown }) => shown || showHidden || isArranging)
     .map((section) => section.id);
   // Most games use neither, so they wait behind a button until one is set.
   const allLists = showLists || game.priority !== null || game.collectionIds.length > 0;
@@ -561,7 +562,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
                   <SampleRow gameId={id} />
                   <RunRow gameId={id} />
                   {left.map((part) => section(part))}
-                  {hidden.length > 0 && !showHidden && !arranger.isOn && (
+                  {hidden.length > 0 && !showHidden && !isArranging && (
                     <Button
                       label={`Show ${hidden.length} hidden`}
                       kind="quiet"
@@ -599,7 +600,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
       )}
     </>
   );
-  const arrangeBar = arranger.isOn && open === 'journal' && (
+  const arrangeBar = isArranging && open === 'journal' && (
     <ArrangeBar
       about={game.sections === null ? 'On every game' : 'Only on this game'}
       onDone={arranger.stop}

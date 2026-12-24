@@ -33,6 +33,31 @@ export function useHeld(onHold: (() => void) | undefined) {
   return { hold, style: { transform: [{ translateX: x }] } };
 }
 
+/** Until a held box or game is picked up. A little sooner than iOS, because its menu comes later. */
+export const holdMs = 400;
+/** A held box or game has grown by then. Holding on for this long opens its menu. */
+export const stayMs = 420;
+
+/** Grows, as something that can be moved does, and then does what holding on does. */
+export function useGrown(onStay: () => void) {
+  const size = useMovement(1);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const to = (toValue: number) =>
+    Animated.spring(size, { toValue, stiffness: 320, damping: 18, mass: 1, useNativeDriver: true }).start();
+  const hold = () => {
+    buzz('hold');
+    if (isStill()) return onStay();
+    to(1.02);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      to(1);
+      onStay();
+    }, stayMs);
+  };
+  return { hold, style: { transform: [{ scale: size }] } };
+}
+
 type HeldProps = {
   onHold: () => void;
   style?: StyleProp<ViewStyle>;
@@ -82,8 +107,15 @@ const shutMs = 190;
 /** A tall box would run far past its end, and everything under it with it. */
 const mostPast = 10;
 
+type SnapProps = {
+  open: boolean;
+  /** Shut, it stays there without any height. For while a finger is on it, or the touch would be lost. */
+  keeps?: boolean;
+  children: ReactNode;
+};
+
 /** Opens and shuts smoothly, pushing what is under it along. Nothing moves when it first shows. */
-export function Snap({ open, children }: { open: boolean; children: ReactNode }) {
+export function Snap({ open, keeps, children }: SnapProps) {
   const [goal, setGoal] = useState(open);
   const [isMoving, setIsMoving] = useState(false);
   if (goal !== open) {
@@ -113,7 +145,7 @@ export function Snap({ open, children }: { open: boolean; children: ReactNode })
     return () => clearTimeout(timer);
   }, [open, amount]);
   const frame = useAnimatedStyle(() => {
-    if (!isMoving) return { height: 'auto' };
+    if (!isMoving) return { height: open ? 'auto' : 0 };
     const at = amount.get();
     return {
       height: Math.max(
@@ -126,9 +158,9 @@ export function Snap({ open, children }: { open: boolean; children: ReactNode })
     const at = isMoving ? Math.min(1, amount.get()) : 1;
     return { opacity: at, transform: [{ translateY: (at - 1) * 14 }] };
   });
-  if (!open && !isMoving) return null;
+  if (!open && !isMoving && !keeps) return null;
   return (
-    <Moving.View style={[isMoving && { overflow: 'hidden' }, frame]}>
+    <Moving.View style={[(isMoving || !open) && { overflow: 'hidden' }, frame]}>
       <Moving.View onLayout={({ nativeEvent }) => height.set(nativeEvent.layout.height)} style={inside}>
         {children}
       </Moving.View>

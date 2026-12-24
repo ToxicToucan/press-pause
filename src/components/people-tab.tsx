@@ -57,7 +57,11 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
           </Chips>
         </>
       )}
-      <Panel main label="Characters" note={people.length > 0 ? String(shown.length) : undefined}>
+      <Panel
+        main
+        fills={board.cards.length === 0}
+        label="Characters"
+        note={people.length > 0 ? String(shown.length) : undefined}>
         <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
         {people.length > 1 && board.cards.length === 0 && (
           <Button label="Connect them on a board" kind="quiet" onPress={() => openBoard(id)} />

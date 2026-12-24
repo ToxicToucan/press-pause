@@ -81,6 +81,26 @@ export function dropSpot(
   return near ? { id: near.id, side: finger.y < near.y + near.height / 2 ? 'before' : 'after' } : null;
 }
 
+/** Where a card lands among others in rows, or in a list when they are far wider than high. */
+export function cardSpot(others: readonly Frame[], finger: { x: number; y: number }): DropSpot | null {
+  const gap = (at: number, from: number, size: number) => Math.max(from - at, at - (from + size), 0);
+  const down = ({ y, height }: Frame) => gap(finger.y, y, height);
+  const across = ({ x, width }: Frame) => gap(finger.x, x, width);
+  const [near] = [...others].sort((a, b) => down(a) - down(b) || across(a) - across(b));
+  if (!near) return null;
+  const isRow = near.width > near.height * 1.5;
+  const isFirst = isRow ? finger.y < near.y + near.height / 2 : finger.x < near.x + near.width / 2;
+  return { id: near.id, side: isFirst ? 'before' : 'after' };
+}
+
+/** The same for a list of IDs. One that isn't in it yet goes in. */
+export function placeId(list: readonly string[], id: string, spot: DropSpot): string[] {
+  const rest = list.filter((other) => other !== id);
+  const at = rest.indexOf(spot.id);
+  rest.splice(at < 0 ? rest.length : at + (spot.side === 'after' ? 1 : 0), 0, id);
+  return rest;
+}
+
 /** Puts a box next to another one. The same list comes back when nothing would change. */
 export function placeBox<P extends Part>(list: P[], id: string, { id: next, side }: DropSpot): P[] {
   const moving = list.find((part) => part.id === id);

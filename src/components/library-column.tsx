@@ -3,7 +3,7 @@ import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'reac
 
 import { playStates, type Game } from '@/domain/game';
 import { filterGames, sortGames } from '@/domain/library';
-import { useJournal, useLibrarySort } from '@/state/journal-provider';
+import { useJournal, useLibraryOrder, useLibrarySort } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets, type Beside } from '@/theme/layout';
 
@@ -23,10 +23,14 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
   const insets = useScreenInsets();
   const { settings } = useJournal();
   const sort = useLibrarySort();
+  const order = useLibraryOrder();
   const menu = useGameMenu();
   const { fontScale } = useWindowDimensions();
   const height = Math.round(row * Math.max(1, fontScale));
-  const shown = useMemo(() => (sort ? sortGames(filterGames(games, 'all'), sort) : []), [games, sort]);
+  const shown = useMemo(
+    () => (sort && order ? sortGames(filterGames(games, 'all'), sort, order) : []),
+    [games, sort, order],
+  );
   // Only where it starts. Tapping a game here must not move the list under the finger.
   const list = useRef<FlatList<Game>>(null);
   const hasStarted = useRef(false);
@@ -60,7 +64,7 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
         />
       </View>
       {menu.failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
-      {sort && (
+      {sort && order && (
         <InsideWindow value={true}>
           <FlatList
             ref={list}

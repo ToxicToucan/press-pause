@@ -140,6 +140,7 @@ export const librarySorts = {
     label: 'Priority',
     value: ({ priority }) => priority && { high: 3, medium: 2, low: 1 }[priority],
   },
+  custom: { label: 'Custom', value: () => null },
 } satisfies Record<string, Sort>;
 
 export type LibrarySort = keyof typeof librarySorts;
@@ -147,8 +148,21 @@ export type LibrarySort = keyof typeof librarySorts;
 export const toLibrarySort = (saved: string | null): LibrarySort =>
   saved !== null && saved in librarySorts ? (saved as LibrarySort) : 'lastPlayed';
 
-/** Games with nothing to sort by go last. Ties go by title. */
-export function sortGames(games: Game[], sort: LibrarySort): Game[] {
+/** Reads the order the player dragged the games into. */
+export const toLibraryOrder = (saved: string | null): string[] => saved?.split(',').filter(Boolean) ?? [];
+
+/**
+ * Games with nothing to sort by go last. Ties go by title. `order` is for Custom, where games that
+ * were added since come first, so they aren't missed.
+ */
+export function sortGames(games: Game[], sort: LibrarySort, order: readonly string[] = []): Game[] {
+  if (sort === 'custom') {
+    const places = new Map(order.map((id, index) => [id, index]));
+    const place = ({ id }: Game) => places.get(id) ?? -1;
+    return [...games].sort(
+      (a, b) => place(a) - place(b) || b.createdAt.localeCompare(a.createdAt) || byTitle(a, b),
+    );
+  }
   const { value }: Sort = librarySorts[sort];
   return [...games].sort((a, b) => {
     const [first, second] = [value(a), value(b)];
@@ -159,7 +173,8 @@ export function sortGames(games: Game[], sort: LibrarySort): Game[] {
   });
 }
 
-const shelfOrder = ['playing', 'onHold', 'started', 'notStarted', 'beaten', 'dropped'] as const;
+/** The play states, from the ones to pick up again to the ones that are over. */
+export const shelfOrder = ['playing', 'onHold', 'started', 'notStarted', 'beaten', 'dropped'] as const;
 
 /** One shelf per play state that has games in it. */
 export const toShelves = (games: Game[]): { state: PlayState; games: Game[] }[] =>

@@ -45,7 +45,7 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 2. Tap the X on a box. It goes at once, and the message offers Undo. The button at the end of the page shows it again, with a plus that keeps it.
 3. The line in Minimize sits in the middle of its button. No tap on Minimize or Maximize hides the box by mistake, also on the closed Duo.
 4. Swipe a message such as "Deleted a note" to the left, right or down. It goes. The small X on it does the same, and left alone it goes after 6 seconds.
-5. Hold a title bar. Every box shuts and wobbles, and the held one lifts. Drag it without letting go: a line shows where it lands. Let go, and Undo puts it back.
+5. Hold a title bar, then Move boxes in its menu. Every box shuts and wobbles. Drag one: a line shows where it lands. Let go, and Undo puts it back.
 6. While they wobble, drag others, hide one with the X, bring it back with the plus, then tap Done. Scrolling with a quick swipe moves no box.
 7. On a game's page, Details moves and hides like the others. On the open Duo, a box dragged below Details goes to the right column.
 8. Swipe left on a title bar. The box slides over, and its options are underneath: Listen for Recap, + Photo ways and Select for Photos, and so on. Swiping right, or tapping the bar, puts it back, and on a game it doesn't go back to the Library.
@@ -98,7 +98,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 1. In Options, open Colors and turn on Match cover (in builds up to 69 it was under Game page). Open a few games with real box art. Each page takes its cover's colors, and everything is easy to read. Note any game whose colors look wrong.
 2. Hold the banner of one game and pick Theme. Only that game goes back.
 3. Hold a box on one of its rows or buttons, on a game's page. The box's menu opens, and the row's own page doesn't.
-4. Hold a box, a cover, a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. Tick a goal: its box pops. Press any button: it goes in.
+4. Hold a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. A box or a cover on a shelf grows first. Tick a goal: its box pops. Press any button: it goes in.
 5. Tap Let's play! and I'm done. Each gives a double buzz.
 6. In Options, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
@@ -172,7 +172,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
-7. Hold a box on a game's page. Move it, collapse it, hide it. Show hidden is at the end of the page.
+7. Move, collapse and hide a box on a game's page. Show hidden is at the end of the page.
 8. On Home, open Pinned, tap ... on something in it and tap Unpin. It stays in the game.
 9. Hold a photo in Photos, tick another and delete both. Undo. They are still in the iPhone's Photos app.
 10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
@@ -443,6 +443,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. Hold a note and tap Move to... Pick Items. It is on that tab now, with its photos and links. Tap Undo.
 6. Start a new to-do. The whole page shows first, and the keyboard comes when you tap the text box. A new note opens the keyboard right away.
 7. Pause a game without tapping I'm done and start another. Home shows the new one first under Now playing.
+
+### Windows and shelves, after build 84
+
+1. Open, shut and fill the page with a box on a game's page, then with Now playing. It moves smoothly, nothing jumps at the end, and the words don't stretch. With Reduce Motion on, nothing moves.
+2. Now playing has the three buttons too. Shut or hide it while the timer runs: the small bar with the time comes back at the bottom. Show Now playing is at the end of the page.
+3. Hold a box until it grows, then drag. The others shut, a line shows where it lands, and letting go opens them again. Undo puts it back. Try it by the title bar and by the middle of a long box.
+4. Hold a box and keep still. Its menu opens, also when you let go before it does. Move boxes makes them all wobble until Done.
+5. On Home, hold a game until it grows and drag it along its shelf. Sort says Custom now. Undo brings the old sort back.
+6. Drag a game to another shelf. Its status changes, with Undo. States without games show at the end of the page while you drag. Holding near the top or bottom scrolls.
+7. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
+8. In Notes the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
 
 ### Home, Notes and Options
 

@@ -4,6 +4,7 @@ type SettingKey =
   | 'theme'
   | 'libraryView'
   | 'librarySort'
+  | 'libraryOrder'
   | 'gamePicture'
   | 'gameOpens'
   | 'pageColors'

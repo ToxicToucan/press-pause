@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -17,6 +17,8 @@ import { blankEntry } from '@/domain/entry';
 import { fileAs, filedIn } from '@/domain/memo';
 import { useDraft } from '@/state/drafts';
 import { useGames, useInbox, useJournal } from '@/state/journal-provider';
+import { space } from '@/theme';
+import { useScreenInsets } from '@/theme/layout';
 import type { Thought } from '@/storage/inbox';
 
 type NoteDraft = Filing & { text: string };
@@ -27,16 +29,55 @@ const blank: NoteDraft = { text: '', gameId: null, category: 'note' };
 const toNoteDraft = (saved: NoteDraft | string | null): NoteDraft =>
   typeof saved === 'string' ? { ...blank, text: saved } : (saved ?? blank);
 
+/** How much of the screen the keys take, or null while they are down. */
+function useKeys() {
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
+      setHeight(endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(null));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return height;
+}
+
+/** Room for a few lines, the choices under them and Save. */
+const leastHeight = 300;
+
 /** A note pad for everything. Saying which game it belongs to can wait. */
 export default function NotesScreen() {
   const thoughts = useInbox();
   const draft = useDraft<NoteDraft | string>('inbox');
   const [picked, setPicked] = useState<Thought | null>(null);
+  const keys = useKeys();
+  const { height, fontScale } = useWindowDimensions();
+  const { top } = useScreenInsets();
+  const scroller = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (keys !== null) scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [keys]);
   if (!thoughts || draft.saved === undefined) return <Screen />;
   return (
-    <Screen>
-      <AppText variant="screenTitle">{mainTabs.inbox}</AppText>
-      <NewNote start={toNoteDraft(draft.saved)} onDraft={draft.keep} onSaved={draft.clear} />
+    <Screen scroller={scroller}>
+      {keys === null && <AppText variant="screenTitle">{mainTabs.inbox}</AppText>}
+      <View
+        style={
+          keys === null
+            ? { flexGrow: 1 }
+            : // Save stays above the keys, and the line being written with it.
+              { height: Math.max(leastHeight * fontScale, height - keys - top - space.md - space.sm) }
+        }>
+        <NewNote
+          isShort={keys !== null}
+          start={toNoteDraft(draft.saved)}
+          onDraft={draft.keep}
+          onSaved={draft.clear}
+        />
+      </View>
       {thoughts.length > 0 && (
         <Panel label="No game yet" note={String(thoughts.length)}>
           <View>
@@ -51,18 +92,22 @@ export default function NotesScreen() {
           </View>
         </Panel>
       )}
+      {/* What is below can still be scrolled to. */}
+      {keys !== null && <View style={{ height: keys }} />}
       {picked && <ThoughtMenu thought={picked} onClose={() => setPicked(null)} />}
     </Screen>
   );
 }
 
 type NewProps = {
+  /** The keys are up. */
+  isShort: boolean;
   start: NoteDraft;
   onDraft: (draft: NoteDraft) => void;
   onSaved: () => Promise<void>;
 };
 
-function NewNote({ start, onDraft, onSaved }: NewProps) {
+function NewNote({ isShort, start, onDraft, onSaved }: NewProps) {
   const { inbox, entries, ownTabs } = useJournal();
   const games = useGames() ?? [];
   const offerUndo = useUndo();
@@ -105,13 +150,14 @@ function NewNote({ start, onDraft, onSaved }: NewProps) {
     });
 
   return (
-    <Panel main label="Write it down">
+    <Panel main fills label="Write it down">
       <Field
         label="Note"
         hideLabel
         autoCorrect
         autoCapitalize="sentences"
-        lines={7}
+        lines={isShort ? 3 : 7}
+        fills
         gameId={filing.gameId ?? undefined}
         placeholder="Anything. A game can wait."
         value={draft.text}
