@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry, openNotes, type Entry } from '@/domain/entry';
+import { blankEntry, openNotes, sortEntries, type Entry, type EntryDetails } from '@/domain/entry';
+import { buildRecap } from '@/domain/recap';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -177,4 +178,38 @@ it('has a Notepad and Misc on the Notes tab, which shut and fill the page like e
   const after = await open('later');
   expect((await after.settings.get('closedBoxes')) ?? '').toContain('notes.pad');
   await after.close();
+});
+
+it('keeps an older discovery without a category open while something about it is', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const add = (text: string, details: Partial<EntryDetails> = {}) =>
+    journal.entries.add({ ...blankEntry, gameId, kind: 'discovery', text, ...details });
+  const crank = await add('Rusty crank');
+  await add('Round hatch', { clues: [{ kind: 'clue', text: 'It hums' }] });
+  await add('Dry well', { needs: 'A rope' });
+  await add('Old lift', { discoveryIds: [crank.id] });
+  await add('Quiet bell', { stage: 'investigating' });
+  await add('Far gate', { needsReturn: true });
+  const unsolved = ['Dry well', 'Far gate', 'Old lift', 'Quiet bell', 'Round hatch'];
+  const entries = await journal.entries.list(gameId);
+  expect(
+    sortEntries(entries)
+      .discoveries.map(({ text }) => text)
+      .sort(),
+  ).toEqual(unsolved);
+  // Each on its own, because the recap names only a few of many.
+  for (const entry of entries) {
+    const lines = buildRecap([], [entry]).sections.flatMap(({ id, lines }) =>
+      id === 'elsewhere' ? lines.map(({ text }) => text) : [],
+    );
+    expect(lines).toEqual(unsolved.includes(entry.text) ? [entry.text] : []);
+  }
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=notes` });
+  for (const text of unsolved) expect(await last('button', `Solved: ${text}`)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Solved: Rusty crank' })).toBeNull();
+  expect(screen.getByText('Needs: A rope')).toBeTruthy();
+  await act(async () => app.unmount());
 });

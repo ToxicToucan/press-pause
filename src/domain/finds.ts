@@ -32,14 +32,21 @@ const facts: readonly (DiscoveryType | null)[] = ['code', 'item', 'power'];
 /** Open by what they are. The last three are from before notes had a category. */
 const leads: readonly (DiscoveryType | null)[] = ['mystery', 'puzzle', 'obstacle', 'lockedDoor', 'path'];
 
-type Lead = Pick<Entry, 'kind' | 'discoveryType' | 'needsReturn' | 'doneAt' | 'stage' | 'needs' | 'clues'>;
+type Lead = Pick<
+  Entry,
+  'kind' | 'discoveryType' | 'needsReturn' | 'doneAt' | 'stage' | 'needs' | 'clues' | 'discoveryIds'
+>;
 
 /** True for a note that leaves something open, or did. Only these can be solved. */
 export function canSolve(entry: Lead): boolean {
   if (entry.kind !== 'discovery') return false;
   if (entry.doneAt || entry.needsReturn) return true;
   if (facts.includes(entry.discoveryType)) return false;
-  return Boolean(entry.stage || entry.needs || entry.clues.length > 0 || leads.includes(entry.discoveryType));
+  // What it needs is written down, or linked from what was found.
+  const needsSomething = entry.needs || entry.discoveryIds.length > 0;
+  return Boolean(
+    entry.stage || needsSomething || entry.clues.length > 0 || leads.includes(entry.discoveryType),
+  );
 }
 
 /** Something to know, rather than something to solve, so it is no loose end. */
