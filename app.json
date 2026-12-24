@@ -15,6 +15,9 @@
         "tinted": "./assets/images/icon-tinted.png"
       },
       "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Opens your journal, if you turn on the lock."
+      },
       "bundleIdentifier": "com.toxictoucan.gamejournal",
       "config": {
         "usesNonExemptEncryption": false

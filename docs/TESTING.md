@@ -341,6 +341,20 @@ Save a full backup first.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
 
+### M3-78, Face ID lock
+
+1. In More, under Your journal, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.
+2. Turn it on. The iPhone asks once, and the first time also whether the app may use Face ID.
+3. Go to the Home Screen and come back. The locked page shows, then Face ID opens the app where you were. A note you were writing is still there.
+4. Open the app switcher from another app. The picture of Press Pause shows the locked page and nothing you wrote.
+5. Swipe the app away and open it again. It asks before anything of the journal shows.
+6. Cover the camera, or use the wrong finger, until it gives up. The iPhone offers the passcode, and that opens the app. Tap Cancel instead, and Unlock asks again.
+7. Start Listen and lock the phone. It goes on reading, and pause on headphones works.
+8. Leave a menu or a form open, go away and come back. The locked page covers that too.
+9. Run the voice memo shortcut. It asks first, and only then listens.
+10. Fold or unfold the phone on the locked page. It fills the screen.
+11. Turn the lock off. It asks once more.
+
 ### M3-76, Excel export and import
 
 Save a full backup first.
