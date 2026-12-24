@@ -44,11 +44,7 @@ export async function readGlance(journal: Journal, now = Date.now()): Promise<Se
   const photo = photoId ? await photos.findSmall(photoId) : null;
   const art = game && widgetArt(game);
   const about = game && {
-    next: glanceNext(
-      await sessions.list(game.id),
-      await entries.list(game.id),
-      await places.list(game.id),
-    ),
+    next: glanceNext(await sessions.list(game.id), await entries.list(game.id), await places.list(game.id)),
     clock: running || timer !== 'off' ? glanceClock(await playTime.find(game.id), now) : null,
     scene: photo ? null : art!.cells,
   };

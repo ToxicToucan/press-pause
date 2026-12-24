@@ -149,7 +149,7 @@ export default function BackupScreen() {
       "That copy couldn't be opened. Your journal hasn't changed.",
     );
 
-  useOpenedFile((name) => {
+  useOpenedFile(busy, (name) => {
     setCameIn(true);
     void run(
       'restore',

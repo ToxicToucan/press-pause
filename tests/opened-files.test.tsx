@@ -30,6 +30,10 @@ jest.mock('expo-file-system', () => ({
     path: string;
     constructor(...parts: string[]) {
       const name = parts.join('-');
+      if (name.startsWith('file://')) {
+        this.path = decodeURI(name.slice(7));
+        return;
+      }
       this.path = jest.requireActual('node:path').join(jest.requireActual('node:os').tmpdir(), name);
     }
     get exists() {
@@ -52,7 +56,11 @@ it('finds the page for a file, and leaves every other address alone', () => {
   expect(pageForFile(`${here}Ann%20&%20Bo+1.json`)).toBe('/backup?opened=Ann%20%26%20Bo%2B1.json');
   expect(pageForFile(`${here}Games.XLSX`)).toBe('/spreadsheet?opened=Games.XLSX');
   expect(pageForFile(`${here}list.csv`)).toBe('/spreadsheet?opened=list.csv');
-  expect(pageForFile('file:///private/var/mobile/Documents/SQLite/journal.db')).toBeNull();
+  // Not a copy, but the file itself.
+  expect(pageForFile('file:///private/var/Caches/my%20backup.json')).toBe(
+    '/backup?opened=file%3A%2F%2F%2Fprivate%2Fvar%2FCaches%2Fmy%2520backup.json',
+  );
+  expect(pageForFile('https://example.com/backup.json')).toBeNull();
   expect(pageForFile('gamejournal://memo?kind=mystery')).toBeNull();
   const types = appJson.expo.ios.infoPlist.CFBundleDocumentTypes.flatMap((type) => type.LSItemContentTypes);
   expect(types).toEqual([
@@ -108,12 +116,32 @@ it('shows a backup and an Excel file that were opened with the app, before anyth
   expect(screen.getByText('Glass Orchard')).toBeTruthy();
   await screen.unmount();
 
+  // The file itself is read and stays where it is.
+  const outside = join(tmpdir(), 'my own backup.json');
+  const other = await openJournal(openNodeDriver(otherPath()), fakeTools('other'));
+  writeFileSync(outside, await other.backup.create());
+  await other.close();
+  const itself = pageForFile(`file://${outside.replaceAll(' ', '%20')}`);
+  await renderRouter('./src/app', { initialUrl: itself ?? '' });
+  expect(await screen.findByRole('button', { name: 'Replace my journal' })).toBeTruthy();
+  expect(existsSync(outside)).toBe(true);
+  rmSync(outside);
+  await screen.unmount();
+
   // A link from somewhere else can't reach a file outside that folder.
   writeFileSync(inbox('x'), 'mine');
   await renderRouter('./src/app', { initialUrl: '/backup?opened=..%2Fx' });
   expect(await screen.findByText("That file couldn't be opened. Your journal hasn't changed.")).toBeTruthy();
   expect(readFileSync(inbox('x'), 'utf8')).toBe('mine');
   rmSync(inbox('x'));
+  await screen.unmount();
+});
+
+it('leads home from a link to nowhere', async () => {
+  mockOpen.mockImplementation(async () => openNodeDriver(path()));
+  await renderRouter('./src/app', { initialUrl: '/no/such/page' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Go to Home' }));
+  expect(await screen.findByRole('button', { name: 'Add a game' })).toBeTruthy();
   await screen.unmount();
 });
 

@@ -2,6 +2,8 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+import { dropSoon } from './shared-file';
+
 const kinds = {
   json: { mimeType: 'application/json', UTI: 'public.json' },
   md: { mimeType: 'text/markdown', UTI: 'net.daringfireball.markdown' },
@@ -15,8 +17,7 @@ export async function shareFile(name: string, kind: keyof typeof kinds, text: st
   try {
     await shareAsync(file.uri, kinds[kind]);
   } finally {
-    // The copy in the app's own folder isn't a backup, so don't leave it around.
-    if (file.exists) file.delete();
+    dropSoon(file);
   }
 }
 

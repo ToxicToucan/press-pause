@@ -147,7 +147,7 @@ export default function SpreadsheetScreen() {
       "That file couldn't be opened. Your journal hasn't changed.",
     );
 
-  useOpenedFile((name) => {
+  useOpenedFile(busy, (name) => {
     setCameIn(true);
     void run(
       'import',

@@ -2,6 +2,8 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+import { dropSoon } from './shared-file';
+
 /** Opens the share sheet for an Excel file. The player picks where it goes. */
 export async function shareSpreadsheet(name: string, bytes: Uint8Array): Promise<void> {
   const file = new File(Paths.cache, `${name}.xlsx`);
@@ -13,7 +15,7 @@ export async function shareSpreadsheet(name: string, bytes: Uint8Array): Promise
       UTI: 'org.openxmlformats.spreadsheetml.sheet',
     });
   } finally {
-    if (file.exists) file.delete();
+    dropSoon(file);
   }
 }
 
