@@ -1,6 +1,6 @@
-import { router, useScrollToTop } from 'expo-router';
-import { useRef, useState } from 'react';
-import { View, type ScrollViewInstance } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BoxPage } from '@/components/box-page';
@@ -10,7 +10,6 @@ import { LinkRow } from '@/components/link-row';
 import { useLockName } from '@/components/lock-switch';
 import { Panel } from '@/components/panel';
 import { NewSample } from '@/components/sample-row';
-import { Screen } from '@/components/screen';
 import { useStartTour } from '@/components/tour';
 import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';

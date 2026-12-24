@@ -405,11 +405,12 @@ it('gives the boxes of Options the same buttons and menu, without a way to hide 
       nativeEvent: { actionName },
     });
   await move('Help', 'Move to top');
-  await waitFor(async () => {
-    const saved = await open();
-    expect(await saved.settings.get('optionBoxes')).toBe('help,settings,games,files');
-    expect(await saved.settings.get('closedBoxes')).toBe('options.games');
-    await saved.close();
-  });
+  const titles = () => screen.getAllByRole('header').map((bar) => bar.props.accessibilityLabel);
+  await waitFor(() => expect(titles().indexOf('Help')).toBeLessThan(titles().indexOf('Settings')));
   await act(async () => app.unmount());
+
+  const after = await open();
+  expect(await after.settings.get('optionBoxes')).toBe('help,settings,games,files');
+  expect(await after.settings.get('closedBoxes')).toBe('options.games');
+  await after.close();
 });
