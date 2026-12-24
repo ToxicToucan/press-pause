@@ -8,11 +8,20 @@ import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
 import { ValidationError } from '@/domain/errors';
-import { isForgotten, runningPlay, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
+import {
+  isForgotten,
+  runningPlay,
+  sittingLength,
+  sittingPlays,
+  toMinutes,
+  totalLength,
+} from '@/domain/play-time';
 import type { PlayTime } from '@/domain/play-time';
 import { describePlayTime, parsePlayTime, toTimeFields } from '@/domain/session';
+import { buzz } from '@/state/feel';
 import { useGame, useJournal, usePlayTime } from '@/state/journal-provider';
 import { space } from '@/theme';
 
@@ -25,12 +34,16 @@ export default function TimeScreen() {
   return <TimeForm id={id} title={game.title} time={time} ending={Boolean(ending)} />;
 }
 
+/** Minutes a tap adds to a session or takes off it. */
+const steps = [-1, 1, -5, 5];
+
 type Typed = { hours: string; minutes: string };
 
 type FormProps = { id: string; title: string; time: PlayTime; ending: boolean };
 
 function TimeForm({ id, title, time, ending }: FormProps) {
   const { playTime } = useJournal();
+  const offer = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
   // What it was when the page opened. A running timer keeps counting behind it.
   const [start] = useState(() => {
@@ -42,13 +55,23 @@ function TimeForm({ id, title, time, ending }: FormProps) {
       isLate,
       sitting,
       total: toMinutes(totalLength(time, now)),
-      hasSitting: sittingLength(time, now) > 0,
+      hasSitting: sittingPlays(time).length > 0,
     };
   });
   // Null until the player changes it, so only that is saved.
   const [sitting, setSitting] = useState<Typed | null>(null);
   const [total, setTotal] = useState<Typed | null>(null);
+  /** Minutes from the buttons. The clock keeps its seconds this way, and what it counts meanwhile. */
+  const [moved, setMoved] = useState(0);
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+
+  const move = (by: number) => {
+    buzz('pick');
+    clearProblem();
+    if (!sitting) return setMoved((old) => Math.max(-start.sitting, old + by));
+    const typed = Number(sitting.hours || 0) * 60 + Number(sitting.minutes || 0);
+    setSitting(toTimeFields(Math.max(0, (Number.isFinite(typed) ? typed : 0) + by)));
+  };
 
   const save = () =>
     run(async () => {
@@ -58,9 +81,14 @@ function TimeForm({ id, title, time, ending }: FormProps) {
         throw new ValidationError('Write how long you played, or tap Still playing.');
       }
       if (minutes !== null) await playTime.setSitting(id, minutes);
+      else if (moved) await playTime.moveSitting(id, moved);
       if (all !== null) await playTime.setTotal(id, all);
       if (ending) router.replace({ pathname: '/game/[id]/stop', params: { id, ended: 'paused' } });
       else close();
+      if (moved && minutes === null && all === null && !ending) {
+        const words = moved > 0 ? 'Added' : 'Took off';
+        offer(`${words} ${describePlayTime(Math.abs(moved))}`, () => playTime.moveSitting(id, -moved));
+      }
     });
 
   const fields = (name: string, value: Typed, onChange: (value: Typed) => void) => (
@@ -105,10 +133,25 @@ function TimeForm({ id, title, time, ending }: FormProps) {
         {(start.hasSitting || start.isLate) &&
           fields(
             'This session',
-            sitting ?? (start.isLate ? { hours: '', minutes: '' } : toTimeFields(start.sitting)),
+            sitting ?? (start.isLate ? { hours: '', minutes: '' } : toTimeFields(start.sitting + moved)),
             setSitting,
           )}
-        {!start.isLate && fields('Total', total ?? toTimeFields(start.total), setTotal)}
+        {start.hasSitting && !start.isLate && (
+          <View style={styles.steps}>
+            {steps.map((by) => (
+              <View key={by} style={styles.step}>
+                <Button
+                  label={`${by < 0 ? '−' : '+'}${Math.abs(by)} min`}
+                  accessibilityLabel={`${by < 0 ? 'Take off' : 'Add'} ${describePlayTime(Math.abs(by))}`}
+                  kind="quiet"
+                  small
+                  onPress={() => move(by)}
+                />
+              </View>
+            ))}
+          </View>
+        )}
+        {!start.isLate && fields('Total', total ?? toTimeFields(Math.max(0, start.total + moved)), setTotal)}
         {!start.isLate && (
           <AppText variant="small">Put hours from before you had this app in the total.</AppText>
         )}
@@ -120,6 +163,10 @@ function TimeForm({ id, title, time, ending }: FormProps) {
 }
 
 const styles = StyleSheet.create({
-  time: { flexDirection: 'row', gap: space.md },
+  // One name can take two lines where the other takes one.
+  time: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+  steps: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Two in a row: less on the left, more on the right.
+  step: { flexGrow: 1, flexBasis: '40%' },
   half: { flex: 1 },
 });
