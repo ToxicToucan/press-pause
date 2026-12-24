@@ -49,6 +49,53 @@ export function filterGames(games: Game[], filter: LibraryFilter): Game[] {
 export const upNext = (games: Game[]) =>
   filterGames(games, 'upNext').sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0));
 
+/** The last time it was played, or was set to Playing. */
+const lastStarted = ({ lastPlayedAt, playState, stateChangedAt, createdAt }: Game) =>
+  [lastPlayedAt ?? '', playState === 'playing' ? (stateChangedAt ?? createdAt) : ''].sort()[1];
+
+/** "3 playing, 2 on hold, 2 finished". Leaves out what there is none of, and names `most` states at most. */
+export function describeLibrary(games: Game[], most: number): string {
+  const words = { playing: 'playing', onHold: 'on hold', beaten: 'finished', notStarted: 'not started' };
+  const counts = (Object.keys(words) as (keyof typeof words)[])
+    .map((state) => ({ count: filterGames(games, state).length, word: words[state] }))
+    .filter(({ count }) => count > 0)
+    .slice(0, most)
+    .map(({ count, word }) => `${count} ${word}`);
+  const { length } = filterGames(games, 'all');
+  return counts.join(', ') || (length === 1 ? '1 game' : `${length} games`);
+}
+
+/** A game the player chose to see first, until another one is played or started after that. */
+export type NowPicked = { id: string; at: string };
+
+/** Reads what Switch game saved: an ID and a time. */
+export function toNowPicked(saved: string | null): NowPicked | null {
+  const [id, at] = saved?.split(' ') ?? [];
+  return id && at ? { id, at } : null;
+}
+
+/**
+ * Games being played: the one with the timer on, then whatever was played or started last. A session
+ * that was paused and never ended keeps its game in here, but not in front of a newer one. A game the
+ * player picked since then comes before all of them.
+ */
+export function nowPlaying(
+  games: Game[],
+  runningId: string | undefined,
+  open: string[],
+  picked: NowPicked | null = null,
+): Game[] {
+  const isPicked = picked !== null && !games.some((game) => lastStarted(game) > picked.at);
+  const runs = ({ id }: Game) => Number(id === runningId);
+  const comesFirst = ({ id }: Game) => Number(isPicked && id === picked.id);
+  return filterGames(games, 'all')
+    .filter((game) => game.playState === 'playing' || runs(game) || open.includes(game.id))
+    .sort(
+      (a, b) =>
+        comesFirst(b) - comesFirst(a) || runs(b) - runs(a) || lastStarted(b).localeCompare(lastStarted(a)),
+    );
+}
+
 /** The list with one item moved up or down. */
 export function moveBy<T>(list: T[], item: T, by: -1 | 1): T[] {
   const from = list.indexOf(item);

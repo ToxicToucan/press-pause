@@ -7,14 +7,17 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
+import { LockSwitch } from '@/components/lock-switch';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { NewSample } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
+import { openTime } from '@/components/timer';
 import { useStartTour } from '@/components/tour';
 import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
+import { mainTabs } from '@/config/main-tabs';
 import {
   gamePictures,
   useBuzz,
@@ -23,6 +26,8 @@ import {
   useGamePicture,
   useGames,
   useJournal,
+  useOutside,
+  useTimed,
   usePhotoRoom,
   useSampleGame,
   useSavedTheme,
@@ -30,6 +35,7 @@ import {
 } from '@/state/journal-provider';
 import { describeSize } from '@/domain/photo';
 import { canDictate } from '@/state/dictation';
+import { glance } from '@/state/glance';
 import { hasLookup } from '@/state/lookup';
 import { latestSchemaVersion } from '@/storage/migrations';
 import { addSampleGame } from '@/storage/sample';
@@ -53,6 +59,8 @@ export default function MoreScreen() {
   const glow = useCoverGlow();
   const easy = useEasyText();
   const buzz = useBuzz();
+  const outside = useOutside();
+  const timed = useTimed();
   const sample = useSampleGame();
   const journal = useJournal();
   const offerUndo = useUndo();
@@ -80,12 +88,14 @@ export default function MoreScreen() {
       openGame(await addSampleGame(journal));
     }
   };
-  const turn = (setting: 'coverGlow' | 'easyText' | 'buzz', on: boolean) =>
-    void attempt(() => journal.settings.set(setting, on ? 'on' : 'off'));
+  const turn = (
+    setting: 'coverGlow' | 'easyText' | 'buzz' | 'islandTimer' | 'namedWhenLocked',
+    on: boolean,
+  ) => void attempt(() => journal.settings.set(setting, on ? 'on' : 'off'));
 
   return (
     <Screen scroller={scroller}>
-      <AppText variant="screenTitle">More</AppText>
+      <AppText variant="screenTitle">{mainTabs.more}</AppText>
 
       <Panel label="Look">
         <View>
@@ -107,13 +117,59 @@ export default function MoreScreen() {
             onChange={(on) => turn('easyText', on)}
           />
           <SwitchRow
-            label="Buzz"
+            label="Buzz on taps and holds"
             hint="A light tap from the phone when you hold or tick something."
             on={buzz}
             onChange={(on) => turn('buzz', on)}
           />
         </View>
       </Panel>
+
+      <Panel label="Sessions">
+        <SwitchRow
+          label="Time my sessions"
+          hint={
+            timed === false
+              ? 'Let’s play! and I’m done work without a clock. The time you already have stays.'
+              : 'Let’s play! starts a clock, and I’m done stops it.'
+          }
+          on={timed}
+          onChange={(on) =>
+            void attempt(async () => {
+              const forgotten = await journal.playTime.setTimed(on);
+              if (forgotten) openTime(forgotten.gameId);
+            })
+          }
+        />
+      </Panel>
+
+      {glance && (
+        <Panel label="Outside the app">
+          <View>
+            {timed && (
+              <SwitchRow
+                label="Session timer in the Island"
+                hint="It shows on the Lock Screen too."
+                on={outside?.island}
+                onChange={(on) => turn('islandTimer', on)}
+              />
+            )}
+            {timed && outside?.island && (
+              <SwitchRow
+                label="Game's name on the Lock Screen"
+                hint="Its picture shows too. Anyone who picks up your phone can see them."
+                on={outside.named}
+                onChange={(on) => turn('namedWhenLocked', on)}
+              />
+            )}
+          </View>
+          <AppText variant="small">
+            {glance.canShare()
+              ? 'There is a widget with your current game and what’s next. Hold an empty spot on the Home Screen, tap Edit, then Add Widget.'
+              : 'The Home Screen widget can’t show your game here, because of the way this copy of the app was signed.'}
+          </AppText>
+        </Panel>
+      )}
 
       <Panel label="Your journal">
         <View>
@@ -135,8 +191,9 @@ export default function MoreScreen() {
           <LinkRow label="Export to Obsidian" onPress={() => router.push('/obsidian')} />
           <LinkRow label="Backup and restore" onPress={() => router.push('/backup')} />
           <LinkRow label="Excel" about="Export and import" onPress={() => router.push('/spreadsheet')} />
-          <Line label="Kept" value="On this phone only" />
+          <Line label="Where it’s kept" value="On this phone only" />
         </View>
+        <LockSwitch />
         <AppText variant="small">
           Deleting the app deletes your journal too, so save a backup file now and then.
         </AppText>
@@ -181,6 +238,7 @@ export default function MoreScreen() {
               <Row label="Game data from" value="IGDB.com >" />
             </Pressable>
           )}
+          <LinkRow label="Report a problem" onPress={() => router.push('/report')} />
           <LinkRow label="Privacy" onPress={() => router.push('/privacy')} />
           <LinkRow label="Credits" about="Whose work is in the app" onPress={() => router.push('/credits')} />
           <Line label="Journal format" value={String(latestSchemaVersion)} />

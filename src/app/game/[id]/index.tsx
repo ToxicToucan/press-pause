@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AchievementsTab } from '@/components/achievements';
+import { mainTabs } from '@/config/main-tabs';
 import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
 import { Box } from '@/components/box';
@@ -16,15 +17,15 @@ import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
-import { ArrangeBar, useArranging } from '@/components/arrange';
+import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
 import { Menu } from '@/components/menu';
-import { MemoButton } from '@/components/memo-button';
 import { NotesPage } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
+import { MissingGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
 import { liftedPane, Panes } from '@/components/panes';
@@ -39,7 +40,7 @@ import { Screen } from '@/components/screen';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
-import { Timer, useSessionClock } from '@/components/timer';
+import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { useUndo } from '@/components/undo';
 import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
@@ -69,7 +70,7 @@ import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
 import { BesideList, useBeside, useLayout } from '@/theme/layout';
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace('/library'));
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -200,17 +201,12 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+  /** Set while the tabs can be moved. */
+  const [tabsAway, setTabsAway] = useState<TapAway | null>(null);
 
   if (game === undefined || !picture || !start || !shared || !closed || (game && !shownTabs))
     return <Screen />;
-  if (game === null || !shownTabs) {
-    return (
-      <Screen>
-        <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
-        <Button label="Go to Library" onPress={() => router.replace('/library')} />
-      </Screen>
-    );
-  }
+  if (game === null || !shownTabs) return <MissingGame />;
 
   async function attempt(save: Promise<unknown>) {
     setFailed(false);
@@ -254,7 +250,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
   const tabProps = {
     shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
-    gameId: id,
+    order: shownTabs.order,
+    game,
+    onArranging: setTabsAway,
     open,
     onOpen: (next: string) => {
       if (next === open && !full) {
@@ -382,6 +380,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             {details.map(([label, value]) => (
               <Fact key={label} label={label} value={value} />
             ))}
+            <AddTime gameId={id} />
           </View>
         </View>
         {copies && copies.length > 1 && (
@@ -479,7 +478,11 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     full && open === 'journal' && visible.includes(full) ? (
       <Screen key="full" wide>
         <Stack.Screen options={{ statusBarStyle: statusBar }} />
-        {session && session.state !== 'none' && <Timer gameId={id} />}
+        {session && session.state !== 'none' && (
+          <View style={buttonRow}>
+            <SessionButtons small game={game} />
+          </View>
+        )}
         {section(full)}
       </Screen>
     ) : (
@@ -490,7 +493,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         tabs={
           inClockStrip ? undefined : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
         }
-        locked={isMoving || arranger.isLocked}
+        locked={isMoving || tabsAway !== null || arranger.isLocked}
         banner={
           hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
         }
@@ -507,7 +510,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               options={{
                 statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
                 // Dragging the picture or a box sideways must not go back.
-                gestureEnabled: !isMoving && !arranger.isOn && !arranger.slid,
+                gestureEnabled: !isMoving && !tabsAway && !arranger.isOn && !arranger.slid,
               }}
             />
             {!hasBanner && (
@@ -519,10 +522,11 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             <View style={styles.top}>
               <View style={styles.title}>
                 <AppText variant="screenTitle">{game.title}</AppText>
+                <TotalTime gameId={id} tone={hasBanner ? undefined : 'onBackground'} />
                 {game.archivedAt && (
                   // Muted text would be hard to read on the backdrop.
                   <AppText variant="small" tone="onBackground">
-                    Archived. Hidden from Home and Library.
+                    Archived. Hidden from {mainTabs.index}.
                   </AppText>
                 )}
               </View>
@@ -557,18 +561,12 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
             first={
               <>
                 <View style={buttonRow}>
-                  <SessionButtons small game={game} />
+                  <SessionButtons small memo game={game} />
                 </View>
                 {hidden.includes('stops') && (
                   // Hiding the box leaves a way to what it held.
                   <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
                 )}
-                <View style={styles.time}>
-                  <View style={styles.timer}>
-                    <Timer gameId={id} />
-                  </View>
-                  <MemoButton game={id} title={title} />
-                </View>
                 <SampleRow gameId={id} />
                 <RunRow gameId={id} />
                 {left.map(section)}
@@ -599,20 +597,21 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
       onDone={arranger.stop}
     />
   );
+  const away = tabsAway ?? arranger.away;
   if (!inClockStrip) {
     return (
-      <View style={styles.fill}>
+      <TapAwayView away={away} style={styles.fill}>
         {page}
         {arrangeBar}
-      </View>
+      </TapAwayView>
     );
   }
   return (
-    <View style={styles.fill}>
+    <TapAwayView away={away} style={styles.fill}>
       {page}
       {arrangeBar}
       <TabColumn {...tabProps} onBack={full ? () => setFull(null) : goBack} />
-    </View>
+    </TapAwayView>
   );
 }
 
@@ -630,8 +629,6 @@ const styles = StyleSheet.create({
   },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
   action: { flexGrow: 1 },
-  time: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  timer: { flex: 1 },
   pair: { flexGrow: 1, flexBasis: '40%' },
   flags: { gap: space.sm },
   details: { flexDirection: 'row', gap: space.md },

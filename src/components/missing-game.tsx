@@ -1,0 +1,21 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+
+import { mainTabs } from '@/config/main-tabs';
+import { useGame } from '@/state/journal-provider';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Screen } from './screen';
+
+/** What a page of a game says when the game was deleted, or a restored backup doesn't have it. */
+export const MissingGame = () => (
+  <Screen>
+    <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
+    <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
+  </Screen>
+);
+
+/** A page that needs its game. Without this it would stay empty, with no way out. */
+export const NeedsGame = ({ gameId, children }: { gameId: string; children: ReactNode }) =>
+  useGame(gameId) === null ? <MissingGame /> : children;

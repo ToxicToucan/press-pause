@@ -28,8 +28,8 @@ it('adds a game by title and still has it after a restart', async () => {
   await waitFor(() => expect(app.getPathname()).toMatch(/^\/game\//));
   await app.unmount();
 
-  await renderRouter('./src/app', { initialUrl: '/library' });
-  expect(await screen.findByText('1 game')).toBeTruthy();
+  await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('1 not started')).toBeTruthy();
   expect(screen.getByLabelText(/^Lantern Hollow/)).toBeTruthy();
   expect(fetchSpy).not.toHaveBeenCalled();
 });
@@ -61,9 +61,9 @@ it('deletes a game and brings it back with Undo', async () => {
   await fireEvent.press(await screen.findByLabelText('More for Tidewatch'));
   await fireEvent.press(await screen.findByText('Delete game'));
   expect(await screen.findByText('Deleted Tidewatch')).toBeTruthy();
-  expect(await screen.findByText(/Every game you add shows up here/)).toBeTruthy();
+  expect(await screen.findByText(/A title is enough/)).toBeTruthy();
   await fireEvent.press(screen.getByText('Undo'));
-  expect(await screen.findByText('1 game')).toBeTruthy();
+  expect(await screen.findByText('1 not started')).toBeTruthy();
 });
 
 it('shows a way back when the journal cannot be opened', async () => {

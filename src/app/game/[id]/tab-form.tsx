@@ -64,7 +64,6 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
       <Panel main label={tab ? 'Change tab' : 'New tab'}>
         <Field
           label="Tab name"
-          autoFocus={!tab}
           autoCapitalize="sentences"
           placeholder="Recipes, Theories, Builds"
           maxLength={longestTabName}

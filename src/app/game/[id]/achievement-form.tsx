@@ -125,7 +125,6 @@ function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, on
         <Field
           label="What do you want to pull off?"
           placeholder="Beat the first boss without healing"
-          autoFocus={!saved}
           autoCorrect
           autoCapitalize="sentences"
           maxLength={longestTitle}

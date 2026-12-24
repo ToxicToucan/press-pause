@@ -49,7 +49,7 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
       ]}>
       <View style={styles.header}>
         <AppText variant="control" accessibilityRole="header">
-          Library
+          Games
         </AppText>
         <Button
           label="Hide"

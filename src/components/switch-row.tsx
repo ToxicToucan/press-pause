@@ -12,11 +12,13 @@ type Props = {
   hint?: string;
   /** Undefined while it loads. */
   on: boolean | undefined;
+  /** Something is asked first, so it only changes once that is answered. */
+  waits?: boolean;
   onChange: (on: boolean) => void;
 };
 
 /** A setting that is on or off. */
-export function SwitchRow({ label, hint, on: saved, onChange }: Props) {
+export function SwitchRow({ label, hint, on: saved, waits, onChange }: Props) {
   const [early, flip] = useEarly(saved ?? false);
   const on = saved === undefined ? undefined : early;
   return (
@@ -28,7 +30,7 @@ export function SwitchRow({ label, hint, on: saved, onChange }: Props) {
       aria-checked={on}
       onPress={() => {
         buzz('tick');
-        flip();
+        if (!waits) flip();
         onChange(!on);
       }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>

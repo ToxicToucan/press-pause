@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Pressable, type PressableProps } from 'react-native';
+import { StyleSheet, Pressable, View, type PressableProps } from 'react-native';
 
 import {
   borderWidth,
@@ -15,6 +15,7 @@ import {
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
+import { badgeOverhang } from './timer-badge';
 
 type Props = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
@@ -24,9 +25,11 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   small?: boolean;
   /** Drawn before the label, in the same color. */
   icon?: (color: string) => ReactNode;
+  /** Sits over the top left corner and moves with the button. */
+  badge?: ReactNode;
 };
 
-export function Button({ label, kind = 'primary', small, icon, disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, icon, badge, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -49,6 +52,11 @@ export function Button({ label, kind = 'primary', small, icon, disabled, ...rest
       <AppText variant="control" tone={tone} style={[styles.label, small && styles.smallLabel]}>
         {label}
       </AppText>
+      {badge && (
+        <View pointerEvents="none" style={styles.badge}>
+          {badge}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -78,7 +86,8 @@ const makeStyles = (theme: Theme) =>
       ...(theme.bevel && edges(theme, 'sunken', theme.colors.line)),
       ...keyDown(theme, keyDepth),
     },
+    badge: { position: 'absolute', top: -badgeOverhang, left: -badgeOverhang },
     small: { paddingHorizontal: space.sm },
     smallLabel: { fontSize: 15 },
-    label: { textAlign: 'center', flexShrink: 1 },
+    label: { textAlign: 'center', flexShrink: 1, fontVariant: ['tabular-nums'] },
   });

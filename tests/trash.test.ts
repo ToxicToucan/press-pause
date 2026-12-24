@@ -152,3 +152,30 @@ it('erases a whole game and nothing of the others', async () => {
   expect(await journal.trash.list()).toEqual([]);
   expect({ ...(await rows(journal)), settings: 0 }).toEqual({ ...before, settings: 0 });
 });
+
+it('keeps the way back to a deleted place and tab when what was there is edited in between', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const placeId = await journal.places.add(gameId, { name: 'Mill', parentId: null, notes: null });
+  const tabId = await journal.ownTabs.save(gameId, null, { name: 'Bells', emoji: '🔔' });
+  const personId = await journal.people.add(gameId, { ...blankPerson, name: 'Lamp Man', placeId });
+  const { id } = await journal.entries.add({ gameId, kind: 'note', text: 'Rings twice', placeId, tabId });
+  await journal.places.remove(placeId);
+  await journal.ownTabs.remove(tabId);
+
+  const [entry] = await journal.entries.list(gameId);
+  expect(entry).toMatchObject({ placeId: null, tabId: null });
+  await journal.entries.edit(id, { ...entry, text: 'Rings three times' });
+  const [person] = await journal.people.list(gameId);
+  await journal.people.edit(gameId, personId, { ...person, name: 'Lamplighter' });
+
+  await journal.trash.restore('place', placeId);
+  await journal.trash.restore('tab', tabId);
+  const [after] = await journal.entries.list(gameId);
+  expect(after).toMatchObject({ text: 'Rings three times', placeId, tabId });
+  expect(await journal.people.list(gameId)).toMatchObject([{ name: 'Lamplighter', placeId }]);
+  // With the place in sight again, taking it off is a choice.
+  await journal.entries.edit(id, { ...after, placeId: null, place: null });
+  expect((await journal.entries.list(gameId))[0].placeId).toBeNull();
+  await journal.close();
+});

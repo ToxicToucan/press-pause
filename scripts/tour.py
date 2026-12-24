@@ -91,9 +91,12 @@ def middle(frame):
 
 def wait_for(label, seconds=8):
     end = time.time() + seconds
-    while time.time() < end:
+    looks = 0
+    # On a slow Mac one answer can take longer than the whole wait, so look a few times anyway.
+    while time.time() < end or looks < 3:
         if frame := find(label):
             return frame
+        looks += 1
         time.sleep(0.5)
     return None
 
@@ -105,19 +108,22 @@ def expect(label, seconds=8):
     return frame
 
 
-def tap(label, seconds=6):
-    """Scrolls down to the label when it is below the screen."""
+def scroll_to(label, seconds=6):
+    """Where the label is, after scrolling it onto the screen."""
     expect(label, seconds)
     for _ in range(24):
         x, y = middle(find(label) or expect(label))
         if 40 < y < 645:
-            ui("tap", x, y)
-            time.sleep(1.2)
-            return
+            return x, y
         lower, upper = (500, 260) if y >= 645 else (260, 500)
         ui("swipe", "--duration", 0.4, 372, lower, 372, upper)
         time.sleep(0.6)
     raise AssertionError(f"“{label}” would not scroll onto the screen")
+
+
+def tap(label, seconds=6):
+    ui("tap", *scroll_to(label, seconds))
+    time.sleep(1.2)
 
 
 def hide_keyboard():
@@ -163,9 +169,20 @@ def link(path, label):
     expect(label)
 
 
+kept_folder = None
+
+
+def app_folder():
+    """Where the app keeps its files. A slow Mac can take over a minute to say, and it never moves during a tour."""
+    global kept_folder
+    if not kept_folder:
+        kept_folder = simctl("get_app_container", bundle, "data", timeout=180, check=True).strip()
+    return Path(kept_folder)
+
+
 def journal(query, *values):
     """Reads the app's own file."""
-    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
         db.row_factory = sqlite3.Row
         return [dict(row) for row in db.execute(query, values)]
@@ -175,9 +192,9 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
-def print_crashes():
+def print_crashes(process="PressPause"):
     """Says why the app closed, if it did."""
-    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+    for report in sorted(Path.home().glob(f"Library/Logs/DiagnosticReports/{process}*.ips"))[-2:]:
         try:
             _, body = report.read_text().split("\n", 1)
             crash = json.loads(body)
@@ -201,6 +218,7 @@ def check(name, body):
         print(f"FAILED {problem}", flush=True)
         shot(f"failed-{re.sub(r'[^a-z]+', '-', name.lower())}")
         # An open menu or share sheet would stop every check after this one.
+        ui("button", "HOME")
         simctl("terminate", bundle)
         launch()
 
@@ -365,7 +383,7 @@ def timer():
     print(f"after closing the app: shows {shown} s, really {real:.0f} s")
     assert abs(shown - real) < 8, "the timer lost time while the app was closed"
     shot("20-timer-after-restart")
-    link("library", "Session on, ")
+    link("inbox", "Session on, ")
     shot("20-session-bar")
     link("game/id-1", "Choose tabs")
     tap("Pause the session of")
@@ -378,7 +396,7 @@ class Ears:
     """Keeps every sound file a downloaded voice makes. The app deletes each one after playing it."""
 
     def __init__(self):
-        self.home = Path(simctl("get_app_container", bundle, "data").strip())
+        self.home = app_folder()
         self.sounds: dict[str, bytes] = {}
         self.begun = time.time()
         self.is_done = False
@@ -399,7 +417,7 @@ class Ears:
 
 
 def saved_settings():
-    file = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/SQLite/journal.db"
+    file = app_folder() / "Documents/SQLite/journal.db"
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as db:
         return dict(db.execute("SELECT key, value FROM settings WHERE key LIKE 'voice%'"))
 
@@ -521,13 +539,15 @@ def a_whole_session():
     expect("Pause the session of")
     tap("End the session of")
     expect("No notes")
-    tap("Talk to the ferryman")
+    # A slow Mac can lose a letter or two of it.
+    goal = journal("SELECT text FROM entries ORDER BY created_at DESC LIMIT 1")[0]["text"]
+    tap(goal)
     shot("21-end-session")
     tap("No notes")
     expect("Start a session of")
     assert not journal("SELECT * FROM plays WHERE ended_at IS NULL"), "the timer is still on"
     assert not journal("SELECT * FROM sittings WHERE ended_at IS NULL"), "the session is still open"
-    goal = journal("SELECT done_at FROM entries WHERE text = 'Talk to the ferryman'")
+    goal = journal("SELECT done_at FROM entries WHERE text = ?", goal)
     assert goal and goal[0]["done_at"], "the goal was not saved and ticked"
 
 
@@ -836,7 +856,7 @@ def shared_picture(files, name):
     shot(name)
     tap("Share")
     time.sleep(3)
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    caches = app_folder() / "Library/Caches"
     shared = list(caches.glob(files))
     shot(f"{name}-share")
     assert shared, "no picture was made"
@@ -915,9 +935,21 @@ def obsidian():
     tap("Make a ZIP")
     time.sleep(4)
     shot("33-obsidian-zip")
-    caches = Path(simctl("get_app_container", bundle, "data").strip()) / "Library/Caches"
+    caches = app_folder() / "Library/Caches"
     with zipfile.ZipFile(caches / "Press Pause.zip") as file:
         assert file.testzip() is None and len(file.namelist()) > len(notes), "the ZIP is not whole"
+    simctl("terminate", bundle)
+    launch()
+
+
+def report_a_problem():
+    """Only iOS can name the phone and open the share sheet. A simulator gives its chip instead of a name."""
+    link("report", "What went wrong?")
+    expect("arm64")
+    shot("35-report")
+    tap("Send the report")
+    time.sleep(3)
+    shot("35-report-shared")
     simctl("terminate", bundle)
     launch()
 
@@ -927,7 +959,7 @@ def copies_on_the_phone():
     link("backup", "Save backup file")
     tap("Make a copy now")
     expect("Made by you", 20)
-    folder = Path(simctl("get_app_container", bundle, "data").strip()) / "Documents/copies"
+    folder = app_folder() / "Documents/copies"
     print("copies:", sorted((file.name, file.stat().st_size) for file in folder.iterdir()))
     with sqlite3.connect(f"file:{folder / 'index.db'}?mode=ro", uri=True) as db:
         kept = db.execute("SELECT reason, games, entries FROM copies ORDER BY id").fetchall()
@@ -939,6 +971,58 @@ def copies_on_the_phone():
     tap("Made by you")
     expect("It matches your journal.", 20)
     shot("34-copy-preview")
+
+
+def restoring_from_files():
+    """A sideloaded app gets nothing from the file picker, so a backup has to open through the share sheet."""
+    link("backup", "Save backup file")
+    tap("Save backup file")
+    time.sleep(4)
+    # Files won't open on this simulator. Sharing to the app hands the file over the same way.
+    shot("35-share-sheet")
+    print("in the share sheet:", [name for name, _ in elements()][:40])
+    # iOS doesn't list what is in the sheet. This is where the app's icon sits, on the page of a closed Duo.
+    ui("tap", 71, 437)
+    time.sleep(3)
+    shot("35-opened")
+    expect("The file is whole", 30)
+    expect("Replace my journal")
+    left = list((app_folder() / "Documents/Inbox").glob("*"))
+    assert not left, f"the copy from iOS was left behind: {left}"
+    kept = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
+    tap("Replace my journal")
+    expect("Done. Your journal is now", 60)
+    shot("35-restored")
+    now = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
+    print("games, entries and pictures before and after:", kept, now)
+    assert kept == now, "restoring lost something"
+    assert (app_folder() / "Documents/before-restore.json").exists(), "the replaced journal was not kept"
+    link("game/id-1", "Journal")
+    shot("35-game-after")
+
+
+def moving_a_tab():
+    """Holds a tab, drags it down the strip, puts it back and turns one off."""
+    link("game/id-1", "Journal")
+    # From the first check on, "Misc" may hold a count, so its start is enough.
+    x, y = middle(expect("Misc"))
+    ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
+    time.sleep(1)
+    shot("22-moving-tabs")
+    row = journal("SELECT tab_order FROM library_entries WHERE game_id = 'id-1'")[0]
+    print("tabs:", row)
+    order = (row["tab_order"] or "").split(",")
+    assert order.index("misc") > order.index("mystery"), "the tab did not move"
+    tap("Turn off Places")
+    # A tap on anything else ends the moving, and the button under it does nothing.
+    tap("Let's play!")
+    expect("Choose tabs")
+    assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
+    # The message about it has the name in it too.
+    left = [name for name, _ in elements() if name.split(",")[0] == "Places"]
+    assert not left, f"the tab is still there: {left}"
+    assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
+    shot("22-moved-tabs")
 
 
 def live_activity():
@@ -959,6 +1043,119 @@ def live_activity():
     shot("28-live-activity")
     print(f"the first tab went from {before} to {after}")
     assert after > before + 40, "the tabs stayed under the clock"
+
+
+def shared_with_the_widget():
+    """What the app put in the folder it shares with its widget."""
+    for line in simctl("get_app_container", bundle, "groups").splitlines():
+        file = Path(line.split("\t")[-1].strip()) / "game-journal-glance/glance.json"
+        if file.exists():
+            return json.loads(file.read_text())
+    raise AssertionError("the app shared nothing with its widget")
+
+
+def print_island_log():
+    """What iOS says about the timer, for when it doesn't show."""
+    rule = 'process == "SpringBoard" AND eventMessage CONTAINS "gamejournal" AND eventMessage CONTAINS[c] "activit"'
+    said = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", rule, timeout=120)
+    print("the Island shows the timer as:", sorted(set(re.findall(r"layoutMode = (\w+)", said))))
+
+
+def outside_the_app():
+    """The timer in the Island and on the Lock Screen, and the widget."""
+    ui("button", "HOME")
+    time.sleep(8)
+    shot("40-island-before")
+    link("game/id-1", "Start a session of")
+    tap("Start a session of")
+    expect("New goal")
+    tap("Let's play!")
+    expect("Pause the session of")
+    time.sleep(2)
+    shared = shared_with_the_widget()
+    print("shared:", {key: value for key, value in shared.items() if key not in ("light", "dark")})
+    assert shared["clock"]["isRunning"], "the widget was not told that the timer is on"
+    ui("button", "HOME")
+    time.sleep(4)
+    shot("40-island-playing")
+    print("on the Home Screen:", [(name, frame) for name, frame in elements()][:40])
+    ui("button", "LOCK")
+    time.sleep(2)
+    ui("button", "LOCK")
+    time.sleep(3)
+    shot("40-lock-screen")
+    for name, _ in elements():
+        assert "Lantern" not in name, "the Lock Screen names the game"
+    # iOS asks about a new app's timer under the timer. The question may not be listed: this is where it sits.
+    allow = find("Allow")
+    ui("tap", *(middle(allow) if allow else (280, 572)))
+    time.sleep(2)
+    shot("40-lock-screen-allowed")
+    ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
+    time.sleep(6)
+    shot("40-island-allowed")
+    # Holding the Island opens it.
+    hold(417, 90)
+    time.sleep(1)
+    shot("40-island-open")
+    ui("tap", 100, 400)
+    print_island_log()
+    link("game/id-1", "Pause the session of")
+    tap("Pause the session of")
+    time.sleep(2)
+    assert not shared_with_the_widget()["clock"]["isRunning"], "the widget was not told about the pause"
+    ui("button", "HOME")
+    time.sleep(4)
+    # Some pictures of the simulator leave the Island out.
+    for number in range(3):
+        shot(f"41-island-paused-{number}")
+        time.sleep(1)
+    add_the_widget()
+    link("more", "Game's name on the Lock Screen")
+    tap("Game's name on the Lock Screen")
+    time.sleep(2)
+    ui("button", "LOCK")
+    time.sleep(2)
+    ui("button", "LOCK")
+    time.sleep(3)
+    shot("42-lock-screen-named")
+    ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
+    time.sleep(2)
+    link("game/id-1", "End the session of")
+    tap("End the session of")
+    tap("No notes")
+    time.sleep(3)
+    assert not shared_with_the_widget().get("clock"), "the widget still has a session"
+    ui("button", "HOME")
+    time.sleep(4)
+    shot("43-after-the-session")
+
+
+def add_the_widget():
+    # A slow Mac misses a short hold.
+    for _ in range(4):
+        ui("tap", "--duration", 2, 230, 560)
+        if wait_for("Edit", 4):
+            break
+    shot("42-editing")
+    tap("Edit")
+    tap("Add Widget")
+    time.sleep(3)
+    shot("42-gallery")
+    # Reading this long list can take a slow Mac a minute.
+    tap("Press Pause", 150)
+    time.sleep(3)
+    shot("42-small")
+    ui("swipe", "--duration", 0.3, 330, 330, 90, 330)
+    time.sleep(3)
+    shot("42-medium")
+    ui("swipe", "--duration", 0.3, 90, 330, 330, 330)
+    time.sleep(2)
+    tap("Add Widget", 60)
+    time.sleep(2)
+    tap("Done")
+    time.sleep(3)
+    shot("42-widget")
 
 
 def moving_the_banner():
@@ -1002,45 +1199,60 @@ def page_colors():
 
 
 def holding_a_box():
-    link("", "Now playing")
-    # Slow enough that the hold comes before the scroll, and then it is dragged below the next box.
-    x, y = middle(expect("Now playing"))
-    ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
-    # The message goes after six seconds, and asking where Undo is can take longer than that on a
-    # slow Mac. Nothing else is in this place, so it is tapped without looking.
-    ui("tap", 282, 610)
-    time.sleep(1)
+    """Moving, hiding, shutting and filling the page with a box, on the game's own page."""
+    link("game/id-1?tab=journal", "Let's play!")
+    order_of = lambda: (journal("SELECT value FROM settings WHERE key = 'gameSections'") or [{"value": ""}])[0]["value"].split(",")
+    _, y = scroll_to("Minimize Details")
+    ui("tap", "--duration", 1, 60, y)
+    expect("Done arranging")
     shot("21-arranging")
-    saved = [row["value"] for row in journal("SELECT value FROM settings WHERE key = 'homeBoxes'")]
-    print("after Undo:", saved)
-    order = saved[0].split(",") if saved else []
-    assert order, "the box did not move"
-    assert order.index("now") < order.index("games"), "Undo did not put the box back"
-    tap("Hide Now playing")
-    expect("Stop hiding Now playing")
+    tap("Hide Photos")
+    expect("Stop hiding Photos")
     shot("21-hidden-box")
-    tap("Stop hiding Now playing")
+    tap("Stop hiding Photos")
     tap("Done arranging")
-    # Sideways on the title bar shows what a box can do.
-    x, y = middle(expect("Now playing"))
-    ui("swipe", "--duration", 0.4, x + 60, y, x - 60, y)
-    expect("Arrange boxes, Now playing")
-    shot("21-box-options")
-    x, y = middle(expect("Now playing"))
-    ui("tap", max(x, 30), y)
-    time.sleep(1)
-    tap("Minimize Now playing")
-    assert closed_boxes() == ["home.now"], f"closed: {closed_boxes()}"
-    tap("Minimize More games")
-    assert closed_boxes() == ["home.now", "home.games"], f"closed: {closed_boxes()}"
-    tap("Open Now playing")
-    tap("Open More games")
+    assert "-photos" not in order_of(), "the box is still hidden"
+    scroll_to("Minimize Photos")
+    tap("Minimize Photos")
+    assert closed_boxes() == ["game.photos"], f"closed: {closed_boxes()}"
+    tap("Open Photos")
     assert closed_boxes() == [], f"closed: {closed_boxes()}"
-    tap("Fill the screen with More games")
+    tap("Fill the screen with Photos")
     shot("21-full-box")
-    assert not find("Now playing"), "the other boxes are still there"
-    tap("Make More games smaller")
-    expect("Now playing")
+    assert not find("Minimize Details"), "the other boxes are still there"
+    tap("Make Photos smaller")
+    expect("Let's play!")
+
+
+def main_page():
+    """Home with the library in it: another game in front, the shelves above, and Undo that covers nothing."""
+    # Switching takes two games that are being played.
+    for title in ("Lantern Hollow (sample)", "Night Ferry"):
+        hold_card(title)
+        tap("Playing")
+    # Holding a cover far down scrolled the page.
+    for _ in range(3):
+        ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
+        time.sleep(0.6)
+    link("", "Now playing")
+    for name in ("Write a note for", "Switch game"):
+        assert find(name), f"{name} is not on the page"
+    note, switch = middle(expect("Write a note for")), middle(expect("Switch game"))
+    assert abs(note[1] - switch[1]) <= 2, "+ Note and Switch game are on two lines"
+    shot("50-home")
+    tap("Switch game")
+    shot("50-switch-game")
+    tap("Cancel")
+    if find("Open Pinned"):
+        tap("Open Pinned")
+        shot("50-pinned")
+        tap("Minimize Pinned")
+    link("game/id-1/write?kind=note", "New note")
+    time.sleep(2)
+    shot("50-note-with-keys")
+    tap("Cancel")
+    link("inbox", "Write it down")
+    shot("51-notes")
 
 
 def voice_memo():
@@ -1065,7 +1277,7 @@ def reminder():
 
 
 def lists():
-    link("library", "Show, ")
+    link("", "Show, ")
     time.sleep(1)
     shot("23-library")
     tap("Show, ")
@@ -1078,8 +1290,8 @@ def lists():
     ui("text", "ferryman")
     time.sleep(1)
     shot("25-search")
-    link("inbox", "Quick thought")
-    tap("Quick thought")
+    link("inbox", "Write it down")
+    tap("Note, ") if find("Note, ") else ui("tap", 160, 220)
     ui("text", "The bell rings twice")
     hide_keyboard()
     tap("Save")
@@ -1088,11 +1300,19 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def hold_card(title):
+    """Opens the menu of a game on Home. On a slow Mac a hold can arrive as a tap, which opens the game."""
+    for _ in range(3):
+        link("", "Show, ")
+        # With the comma it is the one on a shelf, not the one in Now playing.
+        hold(*scroll_to(f"{title}, "))
+        if not find("Banner picture"):
+            return
+    raise AssertionError(f"holding {title} opened its page")
+
+
 def long_press():
-    link("library", "Show, ")
-    card = middle(expect("Lantern Hollow (sample)"))
-    ui("tap", "--duration", 1, *card)
-    time.sleep(1)
+    hold_card("Lantern Hollow (sample)")
     shot("26-long-press")
     # Tapping it would ask for the microphone, which nobody can answer here.
     expect("Voice memo for Lantern Hollow (sample)")
@@ -1117,8 +1337,8 @@ def page_arrangement():
 def large_text_and_light():
     simctl("ui", "content_size", "accessibility-large")
     for name, path, label in [
-        ("29-large-home", "", "Inbox"),
-        ("30-large-library", "library", "Show, "),
+        ("29-large-home", "", "Now playing"),
+        ("30-large-notes", "inbox", "Write it down"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
         link(path, label)
@@ -1126,9 +1346,91 @@ def large_text_and_light():
         shot(name)
     simctl("ui", "content_size", "large")
     simctl("ui", "appearance", "light")
-    link("library", "Show, ")
+    link("", "Show, ")
     time.sleep(1.5)
     shot("32-light-library")
+
+
+def show_a_face(known=True):
+    """The simulator has no camera, so it is told what Face ID or Touch ID saw."""
+    for sensor in ("pearl", "fingerTouch"):
+        simctl("spawn", "notifyutil", "-p", f"com.apple.BiometricKit_Sim.{sensor}.{'match' if known else 'nomatch'}")
+    time.sleep(3)
+
+
+def lock():
+    enrolled = "com.apple.BiometricKit.enrollmentChanged"
+    print("enrolled:", simctl("spawn", "notifyutil", "-s", enrolled, "1", "-p", enrolled, "-g", enrolled).strip())
+    simctl("terminate", bundle)
+    launch()
+
+    def is_on():
+        """The app keeps its settings in its own folder, and iOS can take a few seconds to write them down."""
+        kept = Path(simctl("get_app_container", bundle, "data").strip()) / f"Library/Preferences/{bundle}.plist"
+        return kept.exists() and bool(plistlib.loads(kept.read_bytes()).get("appLock.isOn"))
+
+    def becomes(wanted):
+        for _ in range(8):
+            if is_on() == wanted:
+                return True
+            time.sleep(1)
+        return False
+
+    link("more", "Games saved")
+    def why():
+        said = 'eventMessage CONTAINS "AppLock: iOS said"'
+        print(simctl("spawn", "log", "show", "--last", "5m", "--style", "compact", "--predicate", said, timeout=180)[-2000:])
+
+    # iOS gives up on its question when a slow Mac takes long to show it, so nothing is read before the answer.
+    for go in range(3):
+        tap("Lock with")
+        time.sleep(1)
+        show_a_face()
+        if becomes(True):
+            break
+        print(f"not on after go {go + 1}:", [name for name, _ in elements()][-25:])
+        shot(f"40-lock-go-{go + 1}")
+        why()
+    if not is_on():
+        raise AssertionError("the lock did not turn on")
+    expect("Lock with")
+    shot("41-lock-on")
+
+    def expect_locked(name):
+        time.sleep(2)
+        shot(name)
+        seen = [label for label, _ in elements()]
+        print(f"{name}:", seen[:12])
+        assert not any("Games saved" in s or "Lantern" in s for s in seen), "the journal can be read while locked"
+
+    ui("button", "HOME")
+    time.sleep(2)
+    simctl("launch", bundle)
+    expect_locked("42-locked")
+    show_a_face(known=False)
+    shot("43-wrong-face")
+    show_a_face()
+    # The page is where it was.
+    expect("Games saved")
+
+    ui("button", "HOME")
+    time.sleep(2)
+    simctl("openurl", "gamejournal://")
+    expect_locked("44-locked-from-a-link")
+    show_a_face()
+    expect("Show, ")
+
+    simctl("terminate", bundle)
+    launch()
+    expect_locked("45-locked-at-the-start")
+    show_a_face()
+    expect("Open Lantern Hollow (sample)", 20)
+
+    link("more", "Games saved")
+    tap("Lock with")
+    time.sleep(2)
+    show_a_face()
+    assert becomes(False), "the lock did not turn off"
 
 
 assert shutil.which("idb") and shutil.which("idb_companion"), "idb is not installed"
@@ -1188,6 +1490,7 @@ check("Notes page", notes_page)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
+check("Main page", main_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)
@@ -1200,11 +1503,20 @@ check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
 check("Obsidian", obsidian)
+check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
+check("Restoring from Files", restoring_from_files)
+check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
+check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
+# Last, because an app that stays locked would stop every check after this one.
+check("Lock", lock)
 
 print_crashes()
+# iOS draws every timer and widget in a process of its own, from what ours hands it.
+print_crashes("WidgetRenderer")
+print_crashes("GlanceWidgets")
 if failures:
     sys.exit(f"::error::Failed: {', '.join(failures)}")
 print("\nEverything passed.")

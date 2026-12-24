@@ -45,7 +45,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: simulator-app
-          key: simulator-app-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', 'patches/**', 'plugins/**', 'pods/**') }}
+          key: simulator-app-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', 'patches/**', 'plugins/**', 'pods/**', 'modules/**') }}
       - name: Build for the simulator
         if: steps.built.outputs.cache-hit != 'true'
         env:

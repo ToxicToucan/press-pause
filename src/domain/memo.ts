@@ -81,6 +81,11 @@ export function fileAs(
   return { kind: 'discovery', discoveryType: groupOfType(type) ? type : null, tabId: null };
 }
 
+/** The name of the place `fileAs` puts it. Notes are in the Journal itself. */
+export const filedIn = (kind: string, ownTabs: OwnTab[]): string =>
+  ownTabs.find(({ id }) => id === kind)?.name ??
+  (isMemoKind(kind) && kind !== 'note' ? memoKinds[kind] : 'Journal');
+
 /** The link a shortcut opens. Leaving a part out makes the app ask for it. */
 export function memoLink(scheme: string, { game, kind }: { game?: string; kind?: MemoKind }): string {
   const parts = [game && `game=${encodeURIComponent(game)}`, kind && `kind=${kind}`].filter(Boolean);

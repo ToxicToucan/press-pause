@@ -1,19 +1,51 @@
 import { router } from 'expo-router';
-import { Fragment, useRef, type ComponentProps } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Fragment, useEffect, useRef, type ComponentProps, type RefObject } from 'react';
+import {
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type ScrollViewInstance,
+  type ViewInstance,
+} from 'react-native';
 
+import { moveBox, movesFor, placeBox, type Part } from '@/domain/boxes';
 import type { Game } from '@/domain/game';
 import type { OwnTab } from '@/domain/own-tab';
-import { countTabs, isTabOn, tabIds, tabs, toTabChoices, type TabCounts, type TabId } from '@/domain/tabs';
+import {
+  countTabs,
+  fromTabChoices,
+  isTab,
+  isTabOn,
+  tabIds,
+  tabs,
+  toTabChoices,
+  toTabOrder,
+  type TabCounts,
+  type TabId,
+} from '@/domain/tabs';
 import type { TourStep } from '@/domain/tour';
-import { useAchievements, useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
-import { space } from '@/theme';
+import {
+  useAchievements,
+  useEntries,
+  useJournal,
+  useOwnTabs,
+  usePeople,
+  usePlaces,
+} from '@/state/journal-provider';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
+import { AppText } from './app-text';
+import { Slot, useArranging, type TapAway } from './arrange';
+import { useHeld } from './feel';
 import { PixelEmoji } from './pixel-emoji';
-import { StripBack } from './strip-back';
+import { StripBack, StripEnd } from './strip-back';
 import { ActionBox, TabBox, tabGap, useTabLine } from './tab-box';
 import { TourSpot } from './tour-spot';
+import { useUndo } from './undo';
 
 /** One tab as it is drawn. `emoji` is set on the player's own. */
 export type ShownTab = { id: string; label: string; count: number; emoji?: string };
@@ -29,8 +61,10 @@ export type GameTabs = {
   ids: TabId[];
   counts: TabCounts;
   own: OwnTab[];
-  /** Everything to show, in order. The player's own come last. */
+  /** Everything to show, in the player's order. */
   all: ShownTab[];
+  /** The same with the ones that are off. */
+  order: Part[];
 };
 
 /** The tabs a game shows and how much is in each. Null until it has loaded. */
@@ -51,18 +85,109 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
     emoji,
     count: entries.filter(({ tabId, parentId }) => tabId === tab && !parentId).length,
   }));
-  return { ids, counts, own, all: [...ids.map((tab) => describeTab(tab, counts)), ...mine] };
+  const order = toTabOrder(
+    game.tabOrder,
+    own.map((tab) => tab.id),
+  );
+  const shown = [...ids.map((tab) => describeTab(tab, counts)), ...mine];
+  const all = order.flatMap((part) => shown.find((tab) => tab.id === part.id) ?? []);
+  return { ids, counts, own, all, order };
 }
 
 type Props = {
-  gameId: string;
+  game: Game;
   shown: ShownTab[];
+  /** Every tab, also the ones that are off. */
+  order: Part[];
   open: string;
   onOpen: (tab: string) => void;
+  /** Set while the tabs can be moved, when the page under them has to keep still. */
+  onArranging: (away: TapAway | null) => void;
 };
 
+/** Moving tabs by dragging, and taking one away. Every step can be undone. */
+function useTabMoves(
+  { game, shown, order, open, onOpen, onArranging }: Props,
+  scroll: { scroller: RefObject<ScrollViewInstance | null>; areaRef: RefObject<ViewInstance | null> },
+  across: boolean,
+) {
+  const { games, ownTabs } = useJournal();
+  const offer = useUndo();
+  const scrolled = useRef(0);
+  const { id: gameId } = game;
+  const visible = shown.map((tab) => tab.id);
+  const attempt = (save: () => Promise<unknown>, done: string, undo: () => Promise<unknown>) => {
+    save().then(
+      () => offer(done, undo),
+      () => offer("That didn't save", save, 'Try again'),
+    );
+  };
+  const nameOf = (id: string) => shown.find((tab) => tab.id === id)?.label ?? '';
+  const reorder = (id: string, next: Part[]) => {
+    if (next === order) return;
+    const saved = next.map((part) => part.id).join();
+    attempt(
+      () => games.setTabOrder(gameId, saved),
+      `Moved ${nameOf(id)}`,
+      () => games.setTabOrder(gameId, game.tabOrder),
+    );
+  };
+  const arranger = useArranging({
+    ...scroll,
+    place: () => scrolled.current,
+    across,
+    what: 'tabs',
+    onDrop: (id, spot) => reorder(id, placeBox(order, id, spot)),
+  });
+  const { away } = arranger;
+  useEffect(() => {
+    if (!away) return;
+    onArranging(away);
+    return () => onArranging(null);
+  }, [away, onArranging]);
+
+  /** Deletes one of the player's own, and only turns off a built-in one. Nothing in it is lost. */
+  const takeAway = ({ id, label }: ShownTab) => {
+    if (id === open) onOpen('journal');
+    if (!isTab(id)) {
+      attempt(
+        () => ownTabs.remove(id),
+        `Deleted the ${label} tab. What was in it stays in Journal`,
+        () => ownTabs.restore(id),
+      );
+      return;
+    }
+    attempt(
+      () => games.setTabs(gameId, fromTabChoices({ ...toTabChoices(game.tabs), [id]: false })),
+      `${label} is off. What was in it is kept`,
+      () => games.setTabs(gameId, game.tabs),
+    );
+  };
+  const words = across ? { up: 'Move left', down: 'Move right' } : { up: 'Move up', down: 'Move down' };
+  return {
+    arranger,
+    onScroll: (offset: number) => {
+      scrolled.current = offset;
+    },
+    /** Everything that a hold gives, for VoiceOver. */
+    actionsFor: (tab: ShownTab) => [
+      ...movesFor(tab.id, visible).flatMap(({ to }) =>
+        to === 'top'
+          ? []
+          : [{ label: words[to], onPress: () => reorder(tab.id, moveBox(order, tab.id, to, visible)) }],
+      ),
+      ...(tab.id === 'journal' ? [] : [{ label: takeAwayWords(tab), onPress: () => takeAway(tab) }]),
+    ],
+    takeAway,
+  };
+}
+
+const takeAwayWords = ({ id, label }: ShownTab) =>
+  isTab(id) ? `Turn off ${label}` : `Delete the ${label} tab`;
+
 /** Down the strip that holds the clock on iPhone Duo, below it. */
-export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onBack: () => void }) {
+export function TabColumn({ onBack, ...props }: Props & { onBack: () => void }) {
+  const { game, shown, open, onOpen } = props;
   const insets = useScreenInsets();
   const { rail } = useLayout();
   const top = useClockHeight();
@@ -70,13 +195,19 @@ export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onB
   const edge = side === 'right' ? 'left' : 'right';
   const line = useTabLine(edge);
   const scroller = useRef<ScrollViewInstance>(null);
+  const area = useRef<ViewInstance>(null);
   const height = useRef(0);
+  const moves = useTabMoves(props, { scroller, areaRef: area }, false);
+  const { arranger } = moves;
   return (
-    <View style={[styles.column, { top, [side]: 0, width: insets[side] }]}>
+    <View ref={area} style={[styles.column, { top, [side]: 0, width: insets[side] }]}>
       <ScrollView
         ref={scroller}
         style={styles.fill}
         showsVerticalScrollIndicator={false}
+        scrollEnabled={!arranger.isLocked}
+        scrollEventThrottle={32}
+        onScroll={({ nativeEvent }) => moves.onScroll(nativeEvent.contentOffset.y)}
         onLayout={({ nativeEvent }) => {
           height.current = nativeEvent.layout.height;
         }}
@@ -85,7 +216,7 @@ export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onB
           {shown.map((tab) => (
             <Fragment key={tab.id}>
               <View
-                style={tab.id === open ? undefined : line}
+                style={[tab.id !== open && line, arranger.heldId === tab.id && styles.above]}
                 onLayout={({ nativeEvent: { layout } }) => {
                   // The page can open on a tab that is further down than fits.
                   const end = layout.y + layout.height + tabGap;
@@ -95,7 +226,8 @@ export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onB
                 }}>
                 <Tab
                   tab={tab}
-                  gameId={gameId}
+                  gameId={game.id}
+                  moves={moves}
                   selected={tab.id === open}
                   onPress={() => onOpen(tab.id)}
                   edge={edge}
@@ -106,67 +238,94 @@ export function TabColumn({ gameId, shown, open, onOpen, onBack }: Props & { onB
             </Fragment>
           ))}
         </View>
-        <View style={line}>
-          <ManageTab gameId={gameId} fixed />
-        </View>
+        {!arranger.isOn && (
+          <View style={line}>
+            <ManageTab gameId={game.id} fixed />
+          </View>
+        )}
         <View style={[line, styles.rest]} />
       </ScrollView>
-      <StripBack onPress={onBack} />
+      {arranger.isOn ? (
+        // Where Back is, so it never scrolls out of sight.
+        <StripEnd {...done} onPress={arranger.stop} />
+      ) : (
+        <StripBack onPress={onBack} />
+      )}
     </View>
   );
 }
 
 /** One row that scrolls sideways, everywhere else. `onBack` puts Back before it, once the banner's own is gone. */
-export function TabRow({ gameId, shown, open, onOpen, onBack }: Props & { onBack?: () => void }) {
+export function TabRow({ onBack, ...props }: Props & { onBack?: () => void }) {
+  const { game, shown, open, onOpen } = props;
   const scroller = useRef<ScrollViewInstance>(null);
+  const area = useRef<ViewInstance>(null);
+  const moves = useTabMoves(props, { scroller, areaRef: area }, true);
+  const { arranger } = moves;
   const line = useTabLine('bottom');
-  const row = (
-    <ScrollView
-      ref={scroller}
-      horizontal
-      // Tapping the clock scrolls the page, not this.
-      scrollsToTop={false}
-      // Out to the edge of the screen, so a tab that is cut off shows there are more.
-      style={[onBack && styles.fill, styles.bleed]}
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.grow, styles.bled]}>
-      <View accessibilityRole="tablist" style={styles.row}>
-        {shown.map((tab) => (
-          <Fragment key={tab.id}>
-            <View
-              style={[styles.stretch, tab.id !== open && line]}
-              onLayout={({ nativeEvent }) => {
-                // The open tab stays in view, with a bit of the one before it.
-                if (tab.id === open) {
-                  scroller.current?.scrollTo({ x: Math.max(0, nativeEvent.layout.x - 60), animated: false });
-                }
-              }}>
-              <Tab
-                tab={tab}
-                gameId={gameId}
-                selected={tab.id === open}
-                onPress={() => onOpen(tab.id)}
-                edge="bottom"
-              />
-            </View>
-            <View style={[line, { width: tabGap }]} />
-          </Fragment>
-        ))}
-      </View>
-      <View style={line}>
-        <ManageTab gameId={gameId} />
-      </View>
-    </ScrollView>
-  );
-  if (!onBack) return row;
+  const { isOn } = arranger;
   return (
-    <View style={styles.beside}>
-      <View style={line}>
-        <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onBack} />
-      </View>
-      <View style={[line, { width: tabGap }]} />
-      {row}
+    <View ref={area} style={styles.beside}>
+      {onBack && (
+        <>
+          <View style={line}>
+            <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onBack} />
+          </View>
+          <View style={[line, { width: tabGap }]} />
+        </>
+      )}
+      <ScrollView
+        ref={scroller}
+        horizontal
+        // Tapping the clock scrolls the page, not this.
+        scrollsToTop={false}
+        scrollEnabled={!arranger.isLocked}
+        scrollEventThrottle={32}
+        onScroll={({ nativeEvent }) => moves.onScroll(nativeEvent.contentOffset.x)}
+        // Out to the edge of the screen, so a tab that is cut off shows there are more.
+        style={[styles.fill, !isOn && styles.bleed]}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.grow, !isOn && styles.bled]}>
+        <View accessibilityRole="tablist" style={styles.row}>
+          {shown.map((tab) => (
+            <Fragment key={tab.id}>
+              <View
+                style={[styles.stretch, tab.id !== open && line, arranger.heldId === tab.id && styles.above]}
+                onLayout={({ nativeEvent }) => {
+                  // The open tab stays in view, with a bit of the one before it.
+                  if (tab.id === open) {
+                    scroller.current?.scrollTo({
+                      x: Math.max(0, nativeEvent.layout.x - 60),
+                      animated: false,
+                    });
+                  }
+                }}>
+                <Tab
+                  tab={tab}
+                  gameId={game.id}
+                  moves={moves}
+                  selected={tab.id === open}
+                  onPress={() => onOpen(tab.id)}
+                  edge="bottom"
+                />
+              </View>
+              <View style={[line, { width: tabGap }]} />
+            </Fragment>
+          ))}
+        </View>
+        {!isOn && (
+          <View style={line}>
+            <ManageTab gameId={game.id} />
+          </View>
+        )}
+      </ScrollView>
+      {isOn && (
+        // Beside the tabs, so it never scrolls out of sight.
+        <View style={line}>
+          <ActionBox {...done} onPress={arranger.stop} />
+        </View>
+      )}
     </View>
   );
 }
@@ -174,29 +333,71 @@ export function TabRow({ gameId, shown, open, onOpen, onBack }: Props & { onBack
 const tabSteps: Record<string, TourStep> = { notes: 'write', person: 'people', place: 'places' };
 
 function Tab({
-  tab: { id, label, count, emoji },
+  tab,
   gameId,
+  moves: { arranger, actionsFor, takeAway },
+  onPress,
   ...props
 }: Pick<ComponentProps<typeof TabBox>, 'selected' | 'onPress' | 'edge' | 'fixed'> & {
   tab: ShownTab;
   gameId: string;
+  moves: ReturnType<typeof useTabMoves>;
 }) {
+  const own = useStyles(makeStyles);
+  const { id, label, count, emoji } = tab;
+  const { isOn } = arranger;
+  const held = useHeld(() => arranger.start(id, true));
+  const actions = actionsFor(tab);
   const box = (
     <TabBox
       {...props}
+      // Once they wobble a tap must not open one, or a slip of the finger would.
+      onPress={(event) => {
+        if (!isOn) onPress?.(event);
+      }}
+      onLongPress={held.hold}
+      isLifted={arranger.heldId === id}
+      delayLongPress={isOn ? 120 : 500}
+      accessibilityHint="Hold to move the tabs"
+      accessibilityActions={actions.map((action) => ({ name: action.label, label: action.label }))}
+      onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) =>
+        actions.find((action) => action.label === nativeEvent.actionName)?.onPress()
+      }
       icon={emoji ? (color) => <PixelEmoji emoji={emoji} color={color} /> : (id as TabId)}
       label={label}
       accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
     />
   );
   const step = tabSteps[id];
-  if (!step) return box;
   return (
-    <TourSpot step={step} gameId={gameId} inside>
-      {box}
-    </TourSpot>
+    <Slot id={id} arranger={arranger} tab={props.edge === 'bottom' ? 'row' : 'strip'}>
+      <Animated.View style={[styles.stretch, held.style]}>
+        {step ? (
+          <TourSpot step={step} gameId={gameId} inside>
+            {box}
+          </TourSpot>
+        ) : (
+          box
+        )}
+      </Animated.View>
+      {isOn && id !== 'journal' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={takeAwayWords(tab)}
+          hitSlop={{ left: 10, bottom: 10 }}
+          onPress={() => takeAway(tab)}
+          style={own.remove}>
+          <AppText variant="control" tone="onSurfaceRaised" maxFontSizeMultiplier={1} style={own.cross}>
+            ×
+          </AppText>
+        </Pressable>
+      )}
+    </Slot>
   );
 }
+
+/** The way out while the tabs can be moved. */
+const done = { icon: 'done', label: 'Done', accessibilityLabel: 'Done moving tabs' } as const;
 
 const ManageTab = ({ gameId, fixed }: { gameId: string; fixed?: boolean }) => (
   <ActionBox
@@ -219,4 +420,22 @@ const styles = StyleSheet.create({
   rest: { flexGrow: 1 },
   row: { flexDirection: 'row', flexGrow: 1 },
   stretch: { flexGrow: 1 },
+  above: { zIndex: 1 },
 });
+
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    remove: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      width: 20,
+      height: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth,
+      borderColor: colors.panelLine,
+      backgroundColor: colors.surfaceRaised,
+    },
+    cross: { fontSize: 16, lineHeight: 16 },
+  });

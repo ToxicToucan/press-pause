@@ -13,6 +13,7 @@ import { today, writesDayFirst } from '@/domain/dates';
 import { ValidationError } from '@/domain/errors';
 import type { ImportPlan } from '@/domain/spreadsheet';
 import { useJournal } from '@/state/journal-provider';
+import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
 import { pickSpreadsheet, shareSpreadsheet } from '@/state/spreadsheet-files';
 import { createSpreadsheet } from '@/storage/spreadsheet';
 import { space } from '@/theme';
@@ -104,6 +105,8 @@ export default function SpreadsheetScreen() {
   const [place, setPlace] = useState<'export' | 'import'>('export');
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [working, setWorking] = useState(false);
+  /** The page was opened with a file, from Files or a share sheet. */
+  const [cameIn, setCameIn] = useState(false);
   const busy = useRef(false);
 
   async function run(where: typeof place, action: () => Promise<Message | null>, failure: string) {
@@ -137,11 +140,26 @@ export default function SpreadsheetScreen() {
       'import',
       async () => {
         const file = await pickSpreadsheet();
-        if (file) setPlan(await spreadsheet.preview(file, writesDayFirst()));
+        if (!file) return { text: nothingPicked };
+        setPlan(await spreadsheet.preview(file, writesDayFirst()));
         return null;
       },
       "That file couldn't be opened. Your journal hasn't changed.",
     );
+
+  useOpenedFile(busy, (name) => {
+    setCameIn(true);
+    void run(
+      'import',
+      async () => {
+        setPlan(null);
+        const bytes = await readOpened(name, (file) => file.bytes());
+        setPlan(await spreadsheet.preview(bytes, writesDayFirst()));
+        return null;
+      },
+      "That file couldn't be opened. Your journal hasn't changed.",
+    );
+  });
 
   const apply = (chosen: ImportPlan) =>
     run(
@@ -151,7 +169,8 @@ export default function SpreadsheetScreen() {
         setPlan(null);
         const done = [
           chosen.added.length > 0 && `Added ${gamesOf(chosen.added.length)}`,
-          chosen.changed.length > 0 && `${chosen.added.length > 0 ? 'c' : 'C'}hanged ${gamesOf(chosen.changed.length)}`,
+          chosen.changed.length > 0 &&
+            `${chosen.added.length > 0 ? 'c' : 'C'}hanged ${gamesOf(chosen.changed.length)}`,
         ]
           .filter(Boolean)
           .join(' and ');
@@ -173,11 +192,47 @@ export default function SpreadsheetScreen() {
     );
   const doesNothing = plan !== null && plan.added.length + plan.changed.length === 0;
 
+  const importing = (
+    <Panel label="Import">
+      {messageIn('import')}
+      {plan ? (
+        <>
+          <Preview plan={plan} />
+          {!doesNothing && (
+            <Button label="Bring these games in" disabled={working} onPress={() => apply(plan)} />
+          )}
+          <Button
+            label={doesNothing ? 'Close' : 'Cancel'}
+            kind="quiet"
+            disabled={working}
+            onPress={() => setPlan(null)}
+          />
+        </>
+      ) : (
+        <>
+          <AppText>
+            Change your games in the exported file and bring them back, or bring in a list you already have.
+            You see what would change first.
+          </AppText>
+          <Button label="Choose a spreadsheet" kind="quiet" disabled={working} onPress={choose} />
+          <AppText variant="small">{otherWay('spreadsheet')}</AppText>
+          <AppText variant="small">
+            Any .xlsx or .csv file works if it has a column called Title. Platform, Status, Stars, Hours
+            played and the other headings from the export are read too. Only the Games sheet is read, and a
+            game missing from the file is never deleted.
+          </AppText>
+        </>
+      )}
+    </Panel>
+  );
+
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Excel</AppText>
 
+      {/* A file that was opened with the app is what the player came for. */}
+      {cameIn && importing}
       <Panel main label="Export">
         {messageIn('export')}
         <AppText>
@@ -186,39 +241,12 @@ export default function SpreadsheetScreen() {
         </AppText>
         <Button label="Export to Excel" disabled={working} onPress={save} />
         <AppText variant="small">
-          It opens in Google Sheets and Numbers too. Photos, maps, earlier playthroughs and whatever you hid or
-          deleted aren&apos;t in it, so keep saving backups as well.
+          It opens in Google Sheets and Numbers too. Photos, maps, earlier playthroughs and whatever you hid
+          or deleted aren&apos;t in it, so keep saving backups as well.
         </AppText>
       </Panel>
 
-      <Panel label="Import">
-        {messageIn('import')}
-        {plan ? (
-          <>
-            <Preview plan={plan} />
-            {!doesNothing && <Button label="Bring it in" disabled={working} onPress={() => apply(plan)} />}
-            <Button
-              label={doesNothing ? 'Close' : 'Cancel'}
-              kind="quiet"
-              disabled={working}
-              onPress={() => setPlan(null)}
-            />
-          </>
-        ) : (
-          <>
-            <AppText>
-              Change your games in the exported file and bring them back, or bring in a list you already have.
-              You see what would change first.
-            </AppText>
-            <Button label="Choose a spreadsheet" kind="quiet" disabled={working} onPress={choose} />
-            <AppText variant="small">
-              Any .xlsx or .csv file works if it has a column called Title. Platform, Status, Stars, Hours played
-              and the other headings from the export are read too. Only the Games sheet is read, and a game
-              missing from the file is never deleted.
-            </AppText>
-          </>
-        )}
-      </Panel>
+      {!cameIn && importing}
     </Screen>
   );
 }

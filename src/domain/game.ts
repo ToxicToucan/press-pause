@@ -111,11 +111,15 @@ export type Game = GameDetails &
     sections: string | null;
     /** The tabs the player turned on or off, as `src/domain/tabs.ts` saves them. */
     tabs: string | null;
+    /** The order of its tabs, read by toTabOrder. Null is the usual one. */
+    tabOrder: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */
     playMinutes: number;
     lastPlayedAt: string | null;
+    /** When it last went to another state. */
+    stateChangedAt: string | null;
     /** UTC instants, ISO 8601. */
     archivedAt: string | null;
     createdAt: string;

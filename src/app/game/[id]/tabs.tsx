@@ -13,7 +13,7 @@ import { Panel } from '@/components/panel';
 import { PixelEmoji } from '@/components/pixel-emoji';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
-import { fromTabChoices, tabIds, tabs, toTabChoices, type TabChoices } from '@/domain/tabs';
+import { fromTabChoices, isTab, tabs, toTabChoices, type TabChoices } from '@/domain/tabs';
 import { useGame, useJournal } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
 
@@ -27,10 +27,11 @@ export default function TabsScreen() {
   const [failed, setFailed] = useState(false);
   if (!game || !shown) return <Screen />;
 
-  async function save(choices: TabChoices) {
+  async function save(choices: TabChoices, usualOrder = false) {
     setFailed(false);
     try {
       await games.setTabs(id, fromTabChoices(choices));
+      if (usualOrder) await games.setTabOrder(id, null);
     } catch {
       setFailed(true);
     }
@@ -61,7 +62,9 @@ export default function TabsScreen() {
       <Panel label="Built-in tabs">
         {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         <View>
-          {tabIds
+          {shown.order
+            .map((part) => part.id)
+            .filter((tab) => isTab(tab))
             .filter((tab) => tab !== 'journal')
             .map((tab) => {
               const checked = shown.ids.includes(tab);
@@ -77,12 +80,13 @@ export default function TabsScreen() {
               );
             })}
         </View>
-        {game.tabs && (
-          <Button label="Use the usual tabs for its genre" kind="quiet" onPress={() => void save({})} />
+        {(game.tabs || game.tabOrder) && (
+          <Button label="Use the usual tabs for its genre" kind="quiet" onPress={() => void save({}, true)} />
         )}
         <AppText variant="small">
-          Turning a tab off keeps everything in it. Discoveries stay in Journal too. A tab you haven&apos;t
-          turned off comes on when you save something in it.
+          On the game&apos;s page, hold a tab to move it or take it away. Turning a tab off keeps everything
+          in it. Discoveries stay in Journal too. A tab you haven&apos;t turned off comes on when you save
+          something in it.
         </AppText>
       </Panel>
     </Screen>

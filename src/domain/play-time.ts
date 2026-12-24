@@ -49,9 +49,12 @@ export const totalLength = ({ plays, otherMinutes }: PlayTime, now: number) =>
 export const runningPlay = ({ plays }: Pick<PlayTime, 'plays'>) =>
   plays.find(({ endedAt }) => !endedAt) ?? null;
 
-/** Left on for so long that it was probably not all playing. */
+/** When a stretch that is still running has been on for so long that it was probably not all playing. */
+export const asksAt = ({ startedAt, confirmedAt }: Pick<Play, 'startedAt' | 'confirmedAt'>) =>
+  Math.max(at(startedAt), at(confirmedAt ?? startedAt)) + askAfter;
+
 export const isForgotten = (play: Omit<Play, 'sittingId'>, now: number) =>
-  !play.endedAt && now - Math.max(at(play.startedAt), at(play.confirmedAt ?? play.startedAt)) > askAfter;
+  !play.endedAt && now > asksAt(play);
 
 export const toMinutes = (milliseconds: number) => Math.floor(milliseconds / 60_000);
 

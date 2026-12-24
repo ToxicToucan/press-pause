@@ -14,7 +14,7 @@ export const trashKinds = {
   link: 'Link',
   collection: 'Collection',
   copy: 'Copy of a game',
-  thought: 'Inbox note',
+  thought: 'Note without a game',
 } as const;
 export type TrashKind = keyof typeof trashKinds;
 

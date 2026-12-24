@@ -2,7 +2,8 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { isDrawn } from '@/components/pixel-emoji';
 import { emojiCode, readEmoji } from '@/domain/own-tab';
-import { countTabs } from '@/domain/tabs';
+import { filingsFor } from '@/domain/finds';
+import { countTabs, tabIds, toTabOrder } from '@/domain/tabs';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -98,6 +99,7 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   const tab = async (name: string) => (await screen.findAllByRole('tab', { name })).at(-1)!;
   expect(await tab('Recipes')).toBeSelected();
   await press('+ Note');
+  expect((await screen.findAllByLabelText('Recipes tab')).at(-1)!).toBeChecked();
   await type('Note text', 'Fish and herbs');
   await press('Save');
   expect(await tab('Recipes, 1')).toBeSelected();
@@ -110,8 +112,98 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   await waitFor(() => expect(screen.getAllByRole('tab', { name: 'Recipes, 2' }).length).toBeGreaterThan(0));
   expect(app.getPathname()).toBe(`/game/${id}`);
   await act(async () => app.unmount());
+});
 
-  await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByRole('button', { name: 'Recipes, 2' })).toBeTruthy();
+it('moves tabs, turns them off and deletes them by holding one, with Undo', async () => {
+  const usual = toTabOrder(null, ['mine']).map(({ id }) => id);
+  expect(usual).toEqual([...tabIds, 'mine']);
+  // A tab made later comes after the others the player made.
+  expect(toTabOrder('mine,notes,journal', ['mine', 'new']).map(({ id }) => id)).toEqual(
+    expect.arrayContaining([...tabIds, 'mine', 'new']),
+  );
+
+  let journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const recipes = await journal.ownTabs.save(id, null, { name: 'Recipes', emoji: '🍳' });
+  await journal.entries.add({ gameId: id, kind: 'note', text: 'Fish soup', tabId: recipes });
+  await journal.close();
+
+  await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const names = () => screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel as string);
+  await screen.findByRole('tab', { name: 'Recipes, 1' });
+  const before = names();
+  const doAction = async (tab: string, actionName: string) =>
+    fireEvent(screen.getByRole('tab', { name: tab }), 'accessibilityAction', { nativeEvent: { actionName } });
+  await doAction('Recipes, 1', 'Move left');
+  await screen.findByText('Moved Recipes');
+  await waitFor(() => expect(names().at(-2)).toBe('Recipes, 1'));
+  await press('Undo');
+  await waitFor(() => expect(names()).toEqual(before));
+
+  // Holding one lets them all be moved, and a tap no longer opens one.
+  await fireEvent(screen.getByRole('tab', { name: 'Items' }), 'longPress');
+  await screen.findByRole('button', { name: 'Done moving tabs' });
+  await fireEvent.press(screen.getByRole('tab', { name: 'Items' }));
+  expect(screen.getByRole('tab', { name: /^Journal/ })).toBeSelected();
+  expect(screen.queryByRole('button', { name: 'Turn off Journal' })).toBeNull();
+  await press('Turn off Items');
+  await waitFor(() => expect(names()).not.toContain('Items'));
+  await press('Delete the Recipes tab');
+  await waitFor(() => expect(names()).not.toContain('Recipes, 1'));
+  await press('Undo');
+  await waitFor(() => expect(names()).toContain('Recipes, 1'));
+  await press('Done moving tabs');
+  await screen.findByRole('button', { name: 'Choose tabs' });
   await screen.unmount();
+
+  journal = await open('b');
+  expect((await journal.entries.list(id))[0].tabId).toBe(recipes);
+  expect((await journal.games.list())[0]).toMatchObject({ tabs: '-item' });
+  await journal.close();
+});
+
+it('moves a note to another tab from its menu and keeps everything about it', async () => {
+  let journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.ownTabs.save(id, null, { name: 'Recipes', emoji: '🍳' });
+  const note = await journal.entries.add({ gameId: id, kind: 'note', text: 'Brass key', place: 'Pier' });
+  await journal.close();
+
+  await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const row = () => screen.findByRole('button', { name: /^Brass key/ });
+  await fireEvent(await row(), 'longPress');
+  await press('Move to...');
+  expect(screen.queryByRole('button', { name: 'Pin to top' })).toBeNull();
+  await press('Items');
+  await screen.findByText('Moved “Brass key” to Items');
+  await screen.findByRole('tab', { name: 'Items, 1' });
+  await press('Undo');
+  await screen.findByRole('tab', { name: 'Items' });
+  await fireEvent(await row(), 'longPress');
+  await press('Move to...');
+  await press('Recipes');
+  await screen.findByRole('tab', { name: 'Recipes, 1' });
+  await screen.unmount();
+
+  journal = await open('b');
+  const own = await journal.ownTabs.list(id);
+  const [moved] = await journal.entries.list(id);
+  expect(moved).toEqual({ ...note, tabId: own[0].id, updatedAt: moved.updatedAt });
+  const labels = (entry: typeof moved, linked = false) =>
+    filingsFor(entry, own, () => linked).map(({ label }) => label);
+  expect(labels(moved)).toEqual(['Journal only', 'Codes', 'Items', 'Mysteries', 'Powers', 'Puzzles']);
+  expect(labels({ ...moved, kind: 'todo', tabId: null })).toEqual(['Recipes']);
+  const find = { ...moved, kind: 'discovery' as const, tabId: null };
+  expect(labels(find)[0]).toBe('Journal, as a note');
+  expect(labels(find, true)[0]).toBe('Codes');
+  expect(labels({ ...find, solution: 'The cook did it' })[0]).toBe('Codes');
+  expect(labels({ ...find, discoveryType: 'keyItem' }, true)).toEqual([
+    'Misc',
+    'Codes',
+    'Mysteries',
+    'Powers',
+    'Puzzles',
+    'Recipes',
+  ]);
+  await journal.close();
 });

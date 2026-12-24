@@ -1,4 +1,4 @@
-import { parseEntryText, type EntryKind } from '@/domain/entry';
+import { parseEntryText, type EntryDetails, type EntryKind } from '@/domain/entry';
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';
@@ -43,14 +43,18 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
       }),
 
     /** Makes an entry of it, word for word. It can only be moved once. Returns the entry's id. */
-    move: (id: string, gameId: string, kind: EntryKind): Promise<string> =>
+    move: (
+      id: string,
+      gameId: string,
+      filing: Pick<EntryDetails, 'discoveryType' | 'tabId'> & { kind: EntryKind },
+    ): Promise<string> =>
       db.transaction(async (sql) => {
         const thought = await sql.first<{ text: string }>(
           `SELECT text FROM thoughts WHERE id = ? AND ${waiting}`,
           id,
         );
-        if (!thought) throw new Error('This thought is no longer in the inbox.');
-        const entry = await entries.addIn(sql, { gameId, kind, text: thought.text });
+        if (!thought) throw new Error('This thought is no longer in Notes.');
+        const entry = await entries.addIn(sql, { ...filing, gameId, text: thought.text });
         await change(sql, id, 'entry_id', entry.id);
         return entry.id;
       }),

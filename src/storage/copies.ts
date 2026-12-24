@@ -157,14 +157,16 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
         }
       }
       const next = await sql.first<{ seq: number }>("SELECT seq FROM sqlite_sequence WHERE name = 'copies'");
-      return { id: (next?.seq ?? 0) + 1, signature };
+      // The same journal again replaces the last copy, or a few of those would push out all the older ones.
+      const twin = last?.signature === signature ? last.id : null;
+      return { id: (next?.seq ?? 0) + 1, signature, twin };
     });
   }
 
   async function make(reason: CopyReason): Promise<boolean> {
     const next = await prepare(reason !== 'day');
     if (!next) return false;
-    const { id, signature } = next;
+    const { id, signature, twin } = next;
     // Left by a try that didn't finish.
     files.remove(fileOf(id));
     const driver = await files.open(fileOf(id));
@@ -225,7 +227,8 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
       files.remove(fileOf(id));
       throw error;
     }
-    const old = (await list()).slice(copiesKept).map((copy) => copy.id);
+    const others = (await list()).filter((copy) => copy.id !== twin);
+    const old = [...(twin === null ? [] : [twin]), ...others.slice(copiesKept).map((copy) => copy.id)];
     if (old.length > 0) await drop(old);
     return true;
   }

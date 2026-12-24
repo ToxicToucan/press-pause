@@ -59,7 +59,6 @@ function CollectionForm({ collection, games, start }: Props) {
         <Field
           label="Collection name"
           hideLabel
-          autoFocus={!collection}
           autoCapitalize="sentences"
           placeholder="Cozy games, Weekend, With friends"
           value={name}

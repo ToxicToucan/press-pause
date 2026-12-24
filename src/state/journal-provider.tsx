@@ -11,15 +11,15 @@ import {
 } from 'react';
 
 import type { PageColors } from '@/domain/game';
-import { toHomeBoxes } from '@/domain/boxes';
 import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { isSame } from '@/domain/same';
-import { toLibrarySort } from '@/domain/library';
+import { toLibrarySort, toNowPicked } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
 import { autoCopies } from './auto-copies';
+import { followJournal } from './glance';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -98,6 +98,7 @@ export function JournalProvider({ children, open = openOnDevice, renderError, on
     };
   }, [attempt, open, onSettled]);
   useDailyCopy(journal !== null);
+  useEffect(() => (journal ? followJournal(journal) : undefined), [journal]);
 
   if (error) {
     return renderError(error, () => {
@@ -385,10 +386,10 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useKept(savedSections);
 
-const savedHomeBoxes = async (journal: Journal) => toHomeBoxes(await journal.settings.get('homeBoxes'));
+const savedNowPicked = async (journal: Journal) => toNowPicked(await journal.settings.get('nowPicked'));
 
-/** The boxes on Home, in the player's order. */
-export const useHomeBoxes = () => useKept(savedHomeBoxes);
+/** The game the player put in Now playing, and when. */
+export const useNowPicked = () => useKept(savedNowPicked);
 
 const savedClosedBoxes = async (journal: Journal) =>
   ((await journal.settings.get('closedBoxes')) ?? '').split(',').filter(Boolean);
@@ -434,6 +435,19 @@ const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz'
 
 /** Whether the phone buzzes a little when something is held or ticked. */
 export const useBuzz = () => useKept(savedBuzz);
+
+const savedTimed = async (journal: Journal) => (await journal.settings.get('timer')) !== 'off';
+
+/** Whether sessions are timed. */
+export const useTimed = () => useKept(savedTimed);
+
+const savedOutside = async ({ settings }: Journal) => ({
+  island: (await settings.get('islandTimer')) !== 'off',
+  named: (await settings.get('namedWhenLocked')) === 'on',
+});
+
+/** Whether the timer shows outside the app, and whether the game's name shows on a locked phone. */
+export const useOutside = () => useKept(savedOutside);
 
 const savedGameList = async (journal: Journal) => (await journal.settings.get('gameList')) !== 'off';
 

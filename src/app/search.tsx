@@ -16,6 +16,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { writeStop } from '@/components/session-list';
 import { openMap, openPerson, openPlace, writeConnection, writeThought } from '@/components/world-links';
+import { mainTabs } from '@/config/main-tabs';
 import { search, type RecordKind, type SearchHit } from '@/domain/search';
 import { useGames, useSearchRecords } from '@/state/journal-provider';
 
@@ -31,14 +32,14 @@ const sections: [RecordKind, string][] = [
   ['session', 'Stopping points'],
   ['link', 'Links'],
   ['collection', 'Collections'],
-  ['thought', 'Inbox'],
+  ['thought', mainTabs.inbox],
 ];
 
 const shownAtFirst = 5;
 
 function open({ kind, id, gameId, texts }: SearchHit) {
   if (kind === 'collection') return router.push({ pathname: '/collection', params: { id } });
-  if (kind === 'thought') return router.push('/inbox');
+  if (kind === 'thought') return router.dismissTo('/inbox');
   if (!gameId) return;
   if (kind === 'game') openGame(gameId);
   else if (kind === 'entry') writeEntry({ id: gameId, entry: id });

@@ -67,10 +67,18 @@ jobs:
           test -s "$inside/main.jsbundle"
           read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$inside/Info.plist"; }
           # Without its reason, iOS closes the app the moment it asks for one of these.
-          for reason in Microphone SpeechRecognition Camera PhotoLibrary; do
+          for reason in Microphone SpeechRecognition Camera PhotoLibrary FaceID; do
             read_plist "NS${reason}UsageDescription"
           done
           read_plist UIBackgroundModes | grep -q audio
+          # The Island timer and the widget. iOS refuses an app whose extension has another version.
+          widgets="$inside/PlugIns/GlanceWidgets.appex"
+          test -s "$widgets/GlanceWidgets" && test -s "$widgets/DepartureMono-Regular.otf" &&
+            test -s "$widgets/fusion-pixel-12px-proportional-ja.ttf"
+          read_plist NSSupportsLiveActivities | grep -q true
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$widgets/Info.plist")" = "$(read_plist $key)"
+          done
           version=$(read_plist CFBundleShortVersionString)
           build=$(read_plist CFBundleVersion)
           ipa="PressPause-$version-$build-unsigned.ipa"

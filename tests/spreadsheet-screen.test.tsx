@@ -48,12 +48,14 @@ it('exports, shows what an import would do, does it and undoes it', async () => 
   expect(screen.getByText("Status: Haven't started → Playing")).toBeTruthy();
   expect(screen.getByText('Row 3, Tidewatch: Status says “Vibing”')).toBeTruthy();
   expect(screen.getByText('Columns the app has no place for: Mood.')).toBeTruthy();
-  await press('Bring it in');
+  await press('Bring these games in');
   expect(await screen.findByText('Added 1 game and changed 1 game.')).toBeTruthy();
   await press('Undo');
   await waitFor(() => expect(screen.queryByText('Added 1 game and changed 1 game.')).toBeNull());
   app.unmount();
   const after = await open('later');
-  expect(await after.games.list()).toMatchObject([{ title: 'Lantern Hollow', playState: 'notStarted', stars: null }]);
+  expect(await after.games.list()).toMatchObject([
+    { title: 'Lantern Hollow', playState: 'notStarted', stars: null },
+  ]);
   await after.close();
 });

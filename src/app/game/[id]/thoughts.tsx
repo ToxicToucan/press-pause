@@ -114,7 +114,6 @@ function ThoughtForm({ title, saved, start, onDraft, onCancel, onSave, onRemove 
         </View>
         <Field
           label="What do you think of it?"
-          autoFocus={!saved}
           autoCorrect
           autoCapitalize="sentences"
           lines={5}

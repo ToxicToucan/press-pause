@@ -15,6 +15,7 @@ import { VoiceOffer } from '@/components/voice-offer';
 import { buttonRow } from '@/components/session-button';
 import { writeStop } from '@/components/session-list';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
+import { whenUnlocked } from '@/state/app-lock';
 import {
   useEntries,
   useGame,
@@ -57,8 +58,10 @@ export default function ListenScreen() {
     if (play !== 'yes' || started.current || !voice || statements.length === 0) return;
     // The question about a better voice comes first, the very first time.
     if (asksForVoice) return;
-    started.current = true;
-    start();
+    return whenUnlocked(() => {
+      started.current = true;
+      start();
+    });
   }, [play, voice, statements, start, asksForVoice]);
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });

@@ -75,7 +75,7 @@ export default function StartScreen() {
           </AppText>
         )}
         {sections.length > lastTime.length && (
-          <Button label="See everything" kind="quiet" small onPress={() => openRecap(id)} />
+          <Button label="See the full recap" kind="quiet" small onPress={() => openRecap(id)} />
         )}
       </Panel>
       {time.sitting && <SessionGoals entries={entries} ids={goalIds} />}

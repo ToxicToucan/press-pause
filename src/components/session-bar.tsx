@@ -1,12 +1,13 @@
 import { router, usePathname } from 'expo-router';
 import { use, useMemo, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { canDictate } from '@/state/dictation';
 import { buzz } from '@/state/feel';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+import { TabbedScreen, useScreenInsets } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { openGame } from './game-card';
@@ -15,6 +16,7 @@ import { MicIcon } from './mic-icon';
 import { PauseMark } from './pause-mark';
 import { usePauseSession } from './session-button';
 import { sessionWords } from './session-words';
+import { useSessionOnTabs } from './shown-session';
 import { openTime, StateIcon, useSessionClock } from './timer';
 import { sessionBarHeight, useUndo } from './undo';
 
@@ -22,12 +24,12 @@ import { sessionBarHeight, useUndo } from './undo';
 function SessionBar({ gameId, title }: { gameId: string; title: string }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const insets = useScreenInsets();
   const path = usePathname();
   const offer = useUndo();
   const session = useSessionClock(gameId);
   const { pause, resume } = usePauseSession();
-  if (!session || session.state === 'none') return null;
+  if (!session || session.state === 'none' || session.state === 'untimed') return null;
 
   const { state, clock } = session;
   const forgotten = state === 'forgotten';
@@ -109,6 +111,39 @@ export function AboveSessionBar({ hiddenFor, children }: PropsWithChildren<{ hid
         </InsideWindow>
       )}
     </View>
+  );
+}
+
+/** The game in the bar of the main tabs. Home may show the same clock, and then there is no bar. */
+function useTabsBar() {
+  const running = useRunningGame();
+  const onTabs = useSessionOnTabs();
+  return running && running.gameId !== onTabs ? running : null;
+}
+
+/** The bar for the main tabs. It goes next to the tabs, so they stay put when it comes and goes. */
+export function TabsSessionBar() {
+  const shown = useTabsBar();
+  return (
+    shown && (
+      <InsideWindow value={true}>
+        <TabbedScreen value={true}>
+          <SessionBar gameId={shown.gameId} title={shown.title} />
+        </TabbedScreen>
+      </InsideWindow>
+    )
+  );
+}
+
+/** One of the main tabs, which ends at the bar while there is one. */
+export function AboveTabsBar({ children }: PropsWithChildren) {
+  const shown = useTabsBar();
+  const insets = use(SafeAreaInsetsContext);
+  const inside = useMemo(() => (shown && insets ? { ...insets, bottom: 0 } : insets), [shown, insets]);
+  return (
+    <SafeAreaInsetsContext value={inside}>
+      <TabbedScreen value={true}>{children}</TabbedScreen>
+    </SafeAreaInsetsContext>
   );
 }
 

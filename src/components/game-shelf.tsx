@@ -1,11 +1,11 @@
+import type { ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { playStates, type Game, type PlayState } from '@/domain/game';
+import type { Game } from '@/domain/game';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { GameCard } from './game-card';
-import { StatusTag } from './status-tag';
 import { MinimizeButton } from './window-buttons';
 
 /** Scroll views cut off shadows, so each shelf has room around it for the glow. */
@@ -13,24 +13,36 @@ export const glowRoom = 20;
 const gap = 24;
 
 type HeadingProps = {
-  state: PlayState;
+  /** Drawn before the name. */
+  mark: ReactNode;
+  name: string;
   count: number;
-  /** Left out when every game is already in view. */
-  onSeeAll?: () => void;
+  /** What is counted, for VoiceOver. */
+  things?: [one: string, many: string];
+  /** Something to do with the whole shelf, while it is open. */
+  action?: { label: string; about: string; onPress: () => void };
   isClosed: boolean;
   onToggle: () => void;
 };
 
-export function ShelfHeading({ state, count, onSeeAll, isClosed, onToggle }: HeadingProps) {
+/** The line over a shelf, which opens and shuts it. */
+export function ShelfHeading({
+  mark,
+  name,
+  count,
+  things = ['game', 'games'],
+  action,
+  isClosed,
+  onToggle,
+}: HeadingProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
-  const name = playStates[state];
   return (
     <View style={styles.heading}>
       {/* The button on the right does the same for VoiceOver. */}
       <Pressable accessible={false} onPress={onToggle} style={styles.name}>
-        <StatusTag state={state} />
-        <AppText variant="label" accessibilityLabel={`${name}, ${count === 1 ? '1 game' : `${count} games`}`}>
+        <View style={styles.mark}>{mark}</View>
+        <AppText variant="label" accessibilityLabel={`${name}, ${count} ${things[count === 1 ? 0 : 1]}`}>
           {name}
         </AppText>
         <AppText variant="small" accessible={false}>
@@ -38,15 +50,15 @@ export function ShelfHeading({ state, count, onSeeAll, isClosed, onToggle }: Hea
         </AppText>
         <View style={styles.line} />
       </Pressable>
-      {onSeeAll && !isClosed && (
+      {action && !isClosed && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`See all in ${name}`}
-          onPress={onSeeAll}
+          accessibilityLabel={action.about}
+          onPress={action.onPress}
           hitSlop={8}
           style={({ pressed }) => [styles.all, pressed && { opacity: 0.6 }]}>
           <AppText variant="control" tone="link" style={styles.allText}>
-            See all
+            {action.label}
           </AppText>
         </Pressable>
       )}
@@ -118,6 +130,8 @@ const makeStyles = ({ colors }: Theme) =>
       alignItems: 'center',
       gap: space.sm,
     },
+    // As wide as a play state, so the names line up.
+    mark: { minWidth: 26, alignItems: 'center' },
     // Lines up with the last cover. The rest of the room to tap is past it.
     button: { marginHorizontal: -11 },
     line: { flex: 1, height: borderWidth, backgroundColor: colors.panelLine },

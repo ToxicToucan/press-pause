@@ -17,6 +17,7 @@ import {
   useSession,
   useSessionQuestions,
   useSittingMinutes,
+  useTimed,
 } from '@/state/journal-provider';
 
 export default function StopScreen() {
@@ -33,6 +34,7 @@ export default function StopScreen() {
   const revealed = useRevealed('session', saved);
   const { record: session } = revealed;
   const sitting = useSittingMinutes(id);
+  const timed = useTimed();
   const goals = usePlayTime(id)?.sitting?.goalIds;
   const entries = useEntries(id);
   const draft = useDraft<SessionDraft>(['stop', id, sessionId].filter(Boolean).join('/'));
@@ -40,7 +42,7 @@ export default function StopScreen() {
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
-  if (!entries || remembered === undefined) return <Screen />;
+  if (!entries || remembered === undefined || timed === undefined) return <Screen />;
   if (!game || session === undefined || draft.saved === undefined || sitting === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -50,11 +52,11 @@ export default function StopScreen() {
   }
 
   // Only End session takes the time. A note written any other way leaves the session open.
-  const timed = ended
+  const time = ended
     ? { ...toTimeFields(sitting), fromTimer: sitting !== null }
     : { ...toTimeFields(null), fromTimer: false };
   const { saved: typed } = draft;
-  const kept = typed && (typed.fromTimer || !(typed.hours || typed.minutes)) ? { ...typed, ...timed } : typed;
+  const kept = typed && (typed.fromTimer || !(typed.hours || typed.minutes)) ? { ...typed, ...time } : typed;
   const empty = (): SessionDraft => ({
     id: sessions.newId(),
     place: null,
@@ -63,7 +65,7 @@ export default function StopScreen() {
     accomplished: null,
     notes: null,
     playedAt: new Date().toISOString(),
-    ...timed,
+    ...time,
   });
   return (
     <SessionForm
@@ -86,6 +88,7 @@ export default function StopScreen() {
             }
           : undefined
       }
+      isUntimed={!timed && sitting === null}
       onKeepPlaying={
         ended
           ? async () => {

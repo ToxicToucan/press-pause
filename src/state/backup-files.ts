@@ -2,6 +2,8 @@ import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
 
+import { dropSoon } from './shared-file';
+
 const kinds = {
   json: { mimeType: 'application/json', UTI: 'public.json' },
   md: { mimeType: 'text/markdown', UTI: 'net.daringfireball.markdown' },
@@ -15,8 +17,7 @@ export async function shareFile(name: string, kind: keyof typeof kinds, text: st
   try {
     await shareAsync(file.uri, kinds[kind]);
   } finally {
-    // The copy in the app's own folder isn't a backup, so don't leave it around.
-    if (file.exists) file.delete();
+    dropSoon(file);
   }
 }
 
@@ -49,9 +50,16 @@ export async function pickBackupFile(): Promise<string | null> {
 const safetyCopy = () => new File(Paths.document, 'before-restore.json');
 
 export const keepSafetyCopy = async (text: string): Promise<void> => {
-  const file = safetyCopy();
-  if (file.exists) file.delete();
-  await file.write(text);
+  // Written next to the earlier one first, so a full phone can't cost the player both.
+  const next = new File(Paths.document, 'before-restore.new.json');
+  if (next.exists) next.delete();
+  try {
+    await next.write(text);
+    await next.move(safetyCopy(), { overwrite: true });
+  } catch (error) {
+    if (next.exists) next.delete();
+    throw error;
+  }
 };
 
 export const readSafetyCopy = async (): Promise<string | null> => {

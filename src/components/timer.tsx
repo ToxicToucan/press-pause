@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { use, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -11,12 +11,11 @@ import {
   totalLength,
 } from '@/domain/play-time';
 import { describePlayTime } from '@/domain/session';
-import { usePlayTime } from '@/state/journal-provider';
-import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+import { usePlayTime, useTimed } from '@/state/journal-provider';
+import { borderWidth, space, useTheme } from '@/theme';
 
-import { AppText, InsideWindow } from './app-text';
+import { AppText } from './app-text';
 import { useHold } from './box-context';
-import { Pop } from './feel';
 import { PauseMark, StartMark } from './pause-mark';
 
 export const openTime = (id: string) => router.push({ pathname: '/game/[id]/time', params: { id } });
@@ -31,36 +30,44 @@ const thisSecond = () => Math.floor(Date.now() / 1000) * 1000;
 /** The time in whole seconds. Draws again every second only while `ticking`. */
 const useNow = (ticking: boolean) => useSyncExternalStore(ticking ? everySecond : never, thisSecond);
 
-/** Where a game's session stands. `forgotten` means the timer was left on for hours. */
-export type SessionState = 'none' | 'playing' | 'paused' | 'forgotten';
+/**
+ * Where a game's session stands. `forgotten` means the timer was left on for hours, and `untimed`
+ * is a session without a clock, for players who turned it off in Options.
+ */
+export type SessionState = 'none' | 'playing' | 'paused' | 'forgotten' | 'untimed';
 
 /** The session of a game and its clock, kept up to date. Undefined while it loads. */
 export function useSessionClock(gameId: string) {
   const time = usePlayTime(gameId);
+  const timed = useTimed();
   const running = time ? runningPlay(time) : null;
   const now = useNow(running !== null);
-  if (!time) return undefined;
+  if (!time || timed === undefined) return undefined;
   const state: SessionState = running
     ? isForgotten(running, now)
       ? 'forgotten'
       : 'playing'
     : time.sitting
-      ? 'paused'
+      ? timed
+        ? 'paused'
+        : 'untimed'
       : 'none';
+  const total = toMinutes(totalLength(time, now));
   return {
     state,
     clock: describeClock(sittingLength(time, now)),
-    total: describePlayTime(toMinutes(totalLength(time, now))),
+    total: describePlayTime(total),
+    hasTime: total > 0,
   };
 }
 
 /**
- * Playing in green or paused in yellow, the colors the Library uses. The sign is drawn in ink on its
- * color, so it is easy to see in every theme.
+ * Whether a session is on, in the theme's own colors: filled in while it plays, plain while paused.
  */
-export function StateIcon({ state }: { state: Exclude<SessionState, 'none'> }) {
-  const { colors, status } = useTheme();
-  const { fill, ink } = state === 'paused' ? status.onHold : status.playing;
+export function StateIcon({ state }: { state: Exclude<SessionState, 'none' | 'untimed'> }) {
+  const { colors } = useTheme();
+  const paused = state === 'paused';
+  const ink = paused ? colors.onSurfaceRaised : colors.onAccent;
   return (
     <View
       style={{
@@ -70,94 +77,51 @@ export function StateIcon({ state }: { state: Exclude<SessionState, 'none'> }) {
         justifyContent: 'center',
         borderWidth,
         borderColor: colors.line,
-        backgroundColor: fill,
+        backgroundColor: paused ? colors.surfaceRaised : colors.accent,
       }}>
-      {state === 'paused' ? <PauseMark height={16} color={ink} /> : <StartMark height={16} color={ink} />}
+      {paused ? <PauseMark height={16} color={ink} /> : <StartMark height={16} color={ink} />}
     </View>
   );
 }
 
-const words = { playing: 'Playing', paused: 'Paused', forgotten: 'Still playing?' };
-
-/** Whether a session is on, its time and the total, in one line. Tap it to correct the time. */
-export function Timer({ gameId }: { gameId: string }) {
-  const hold = useHold();
-  const styles = useStyles(makeStyles);
-  const inside = use(InsideWindow);
+/** All the time in a game, as a quiet line under its title. Tap it to correct the time. */
+export function TotalTime({ gameId, tone }: { gameId: string; tone?: 'onBackground' }) {
   const session = useSessionClock(gameId);
-  if (!session) return <View style={styles.empty} />;
-
-  const { state, clock, total } = session;
-  const isOn = state === 'playing' || state === 'forgotten';
+  if (!session?.hasTime) return null;
   return (
-    <InsideWindow value={inside || state !== 'none'}>
-      <Pressable
-        onLongPress={hold}
-        accessibilityRole="button"
-        accessibilityLabel={
-          state === 'none' ? `Total ${total}` : `${words[state]}. This session ${clock}. Total ${total}`
-        }
-        accessibilityHint="Opens it to correct the time"
-        onPress={() => openTime(gameId)}
-        style={({ pressed }) => [styles.timer, state !== 'none' && styles.framed, pressed && styles.pressed]}>
-        <View style={state !== 'none' && styles.icon}>
-          <Pop value={state} behind="none">
-            {state !== 'none' && <StateIcon state={state} />}
-          </Pop>
-        </View>
-        {state !== 'none' && (
-          <>
-            {/* In the theme's own colors for on and off. */}
-            <View style={[styles.state, isOn && styles.stateOn]}>
-              <AppText variant="small" bold tone={isOn ? 'onAccent' : 'onHeader'} numberOfLines={1}>
-                {words[state]}
-              </AppText>
-            </View>
-          </>
-        )}
-        <View style={[styles.times, state === 'none' && styles.alone]}>
-          {state !== 'none' && (
-            <AppText variant="control" numberOfLines={1} style={styles.clock}>
-              {clock}
-            </AppText>
-          )}
-          <AppText variant="small" numberOfLines={1}>
-            {`Total ${total}`}
-          </AppText>
-        </View>
-      </Pressable>
-    </InsideWindow>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${session.total} played`}
+      accessibilityHint="Opens it to change the time"
+      // One line of text is low for a finger.
+      hitSlop={{ top: 8, bottom: 16, right: 16 }}
+      onPress={() => openTime(gameId)}
+      style={({ pressed }) => [styles.total, pressed && styles.pressed]}>
+      <AppText variant="small" tone={tone}>{`${session.total} played`}</AppText>
+    </Pressable>
   );
 }
 
-const makeStyles = ({ colors }: Theme) =>
-  StyleSheet.create({
-    empty: { minHeight: 44 },
-    timer: {
-      minHeight: 44,
-      flexDirection: 'row',
-    },
-    framed: { borderWidth, borderColor: colors.line, backgroundColor: colors.surface },
-    icon: { justifyContent: 'center', paddingHorizontal: space.sm },
-    state: {
-      justifyContent: 'center',
-      paddingHorizontal: space.sm,
-      backgroundColor: colors.header,
-    },
-    stateOn: { backgroundColor: colors.accent },
-    // With large text the total goes under the clock.
-    times: {
-      flex: 1,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      alignContent: 'center',
-      justifyContent: 'space-between',
-      columnGap: space.sm,
-      paddingHorizontal: space.sm,
-      paddingVertical: space.xs,
-    },
-    alone: { paddingHorizontal: 0 },
-    clock: { fontVariant: ['tabular-nums'] },
-    pressed: { opacity: 0.6 },
-  });
+/** For Details, where time from before the app can be filled in. Gone once there is some. */
+export function AddTime({ gameId }: { gameId: string }) {
+  const hold = useHold();
+  const session = useSessionClock(gameId);
+  if (!session || session.hasTime) return null;
+  return (
+    <Pressable
+      onLongPress={hold}
+      accessibilityRole="button"
+      accessibilityLabel="Add the time you played"
+      onPress={() => openTime(gameId)}
+      style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+      <AppText variant="small">Time played</AppText>
+      <AppText tone="link">Add</AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  total: { alignSelf: 'flex-start', marginTop: space.xs },
+  add: { minHeight: 44 },
+  pressed: { opacity: 0.6 },
+});

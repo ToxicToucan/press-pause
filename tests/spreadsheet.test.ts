@@ -59,7 +59,11 @@ it('writes text, numbers, percentages and days, and reads them back', () => {
     writeWorkbook([
       {
         name: 'A & B',
-        columns: (['text', 'number', 'percent', 'date'] as const).map((kind) => ({ title: kind, kind, width: 9 })),
+        columns: (['text', 'number', 'percent', 'date'] as const).map((kind) => ({
+          title: kind,
+          kind,
+          width: 9,
+        })),
         rows,
       },
     ]),
@@ -74,7 +78,12 @@ it('writes text, numbers, percentages and days, and reads them back', () => {
 
 it('exports the journal and finds nothing to change when it comes straight back', async () => {
   await addSampleGame(journal);
-  const { id } = await journal.games.add({ title: '1942', platform: 'NES', genre: 'shooter', releaseYear: 1984 });
+  const { id } = await journal.games.add({
+    title: '1942',
+    platform: 'NES',
+    genre: 'shooter',
+    releaseYear: 1984,
+  });
   await journal.games.setStatus(id, {
     playState: 'beaten',
     story: 47.3,
@@ -104,7 +113,9 @@ it('leaves what is hidden out of the file', async () => {
   const secret = await journal.entries.add({ ...blankEntry, gameId: id, kind: 'note', text: 'The twist' });
   await journal.hidden.set(id, 'entry', secret.id, { parts: ['text'], label: null });
   const file = await createSpreadsheet(journal);
-  const all = Object.values(unzipSync(file)).map((bytes) => strFromU8(bytes)).join('');
+  const all = Object.values(unzipSync(file))
+    .map((bytes) => strFromU8(bytes))
+    .join('');
   expect(all).not.toMatch(/twist|0\.731/);
   // And the empty cell doesn't erase it.
   expect(await preview(file)).toMatchObject({ ...nothing, same: 1 });
@@ -144,7 +155,11 @@ it('brings back only what was changed in Excel, and undoes it', async () => {
     ['Short', [id]],
   ]);
   await undo();
-  expect(await journal.games.find(id)).toEqual({ ...before, updatedAt: expect.any(String) });
+  expect(await journal.games.find(id)).toEqual({
+    ...before,
+    updatedAt: expect.any(String),
+    stateChangedAt: expect.any(String),
+  });
   expect(await journal.collections.list()).toEqual([]);
 });
 
@@ -201,7 +216,9 @@ it('says so when a title fits more than one game', async () => {
   await journal.games.add({ title: 'Tidewatch', platform: 'PC' });
   await journal.games.add({ title: 'Tidewatch', platform: 'PS5' });
   const plan = await preview(csv('Title,Platform,Stars', 'Tidewatch,,4', 'Tidewatch,PS5,3'));
-  expect(plan.problems).toEqual(['Row 2: you have more than one game called Tidewatch, so this row was left out']);
+  expect(plan.problems).toEqual([
+    'Row 2: you have more than one game called Tidewatch, so this row was left out',
+  ]);
   expect(plan.changed).toMatchObject([{ set: { stars: 3 } }]);
 });
 
@@ -210,9 +227,14 @@ it.each([
   ['semicolons', csv('Title;Review', 'Fire, Walk;"He said ""hi""\r\nand left"')],
   [
     'the alphabet of an older Excel',
-    Uint8Array.from(Buffer.from('Title\tReview\nFire, Walk\t"He said ""hi""\r\nand left"\nPok\xe9\x92s\t', 'latin1')),
+    Uint8Array.from(
+      Buffer.from('Title\tReview\nFire, Walk\t"He said ""hi""\r\nand left"\nPok\xe9\x92s\t', 'latin1'),
+    ),
   ],
-  ['UTF-16', Uint8Array.from(Buffer.from('\uFEFFTitle\tReview\nFire, Walk\t"He said ""hi""\r\nand left"', 'utf16le'))],
+  [
+    'UTF-16',
+    Uint8Array.from(Buffer.from('\uFEFFTitle\tReview\nFire, Walk\t"He said ""hi""\r\nand left"', 'utf16le')),
+  ],
 ])('reads CSV with %s', async (name, file) => {
   const { added } = await preview(file);
   expect(added[0].values).toMatchObject({ title: 'Fire, Walk', review: 'He said "hi"\r\nand left' });
@@ -222,7 +244,10 @@ it.each([
 it('works out which way round a list writes its days', async () => {
   const days = async (dayFirst: boolean, ...written: string[]) =>
     (
-      await journal.spreadsheet.preview(csv('Title,Finished', ...written.map((day, i) => `G${i},${day}`)), dayFirst)
+      await journal.spreadsheet.preview(
+        csv('Title,Finished', ...written.map((day, i) => `G${i},${day}`)),
+        dayFirst,
+      )
     ).added.map(({ values }) => values.finishedOn);
   expect(await days(false, '3/4/2026', '24/12/2025')).toEqual(['2026-04-03', '2025-12-24']);
   expect(await days(true, '3/4/2026', '12/24/25')).toEqual(['2026-03-04', '2025-12-24']);

@@ -10,6 +10,7 @@ import {
   type EntryKind,
   type Progress,
 } from '@/domain/entry';
+import type { Filing } from '@/domain/finds';
 import { toClues, toStage } from '@/domain/clues';
 import { ValidationError } from '@/domain/errors';
 import { placePath } from '@/domain/place';
@@ -579,7 +580,22 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           throw new ValidationError('A step can’t have steps of its own.');
         }
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
-        const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, next);
+        const before = await sql.first<Pick<EntryRow, 'place_id' | 'tab_id'>>(
+          'SELECT place_id, tab_id FROM entries WHERE id = ?',
+          id,
+        );
+        const placeId = await resolvePlace(
+          sql,
+          tools,
+          { gameId, playthroughId: playthrough.id },
+          next,
+          before?.place_id,
+        );
+        // Like a place, a deleted tab can still come back.
+        const goneTab = await sql.first<{ id: string }>(
+          'SELECT id FROM own_tabs WHERE id = ? AND deleted_at IS NOT NULL',
+          before?.tab_id ?? null,
+        );
         await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
           `UPDATE entries SET text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
@@ -590,7 +606,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           next.place,
           placeId,
           next.discoveryType,
-          next.tabId,
+          next.tabId ?? goneTab?.id ?? null,
           Number(next.needsReturn),
           ...discoveryParts(entry.kind, next),
           Number(next.pinned),
@@ -676,13 +692,13 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         await followSteps(sql, row?.parent_id ?? null);
       }),
 
-    /** Pinned and still open, from every game that isn't archived. Newest first. */
+    /** Pinned and still open, from every game that isn't archived. The newest is first, and a tap on + moves none. */
     listPinned: (): Promise<Entry[]> =>
       db.read(async (sql) => {
         const rows = await sql.all<EntryRow>(
           `${selectEntries} AND entries.pinned = 1 AND entries.done_at IS NULL AND NOT EXISTS (
              SELECT 1 FROM library_entries WHERE game_id = entries.game_id AND archived_at IS NOT NULL
-           ) ORDER BY entries.updated_at DESC, entries.id`,
+           ) ORDER BY entries.created_at DESC, entries.id`,
         );
         const entries: Entry[] = [];
         for (const gameId of new Set(rows.map((row) => row.game_id))) {
@@ -698,7 +714,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         return (await withoutHidden(sql, entries)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
       }),
 
-    /** Keeps it at the top of its lists and on Home, or lets it go back to its place. */
+    /** Keeps it at the top of its lists and on the main page, or lets it go back to its place. */
     setPinned: (id: string, pinned: boolean): Promise<void> =>
       db.transaction((sql) =>
         sql.run(
@@ -708,6 +724,22 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           id,
         ),
       ),
+
+    /** Moves one to another tab. Everything written in it, and what is linked to it, stays as it is. */
+    file: (id: string, { kind, discoveryType, tabId }: Filing): Promise<void> =>
+      db.transaction(async (sql) => {
+        const { gameId } = await mustRead(sql, id);
+        await checkOwnTab(sql, gameId, tabId);
+        await sql.run(
+          `UPDATE entries SET kind = ?, discovery_type = ?, tab_id = ?, updated_at = ?, version = version + 1
+           WHERE id = ?`,
+          kind,
+          discoveryType,
+          tabId,
+          now().toISOString(),
+          id,
+        );
+      }),
 
     remove: (id: string) => setDeleted(id, true),
     restore: (id: string) => setDeleted(id, false),

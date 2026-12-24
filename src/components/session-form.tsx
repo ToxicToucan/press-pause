@@ -52,6 +52,8 @@ type Props = {
   onSave: (id: string, details: SessionDetails) => Promise<void>;
   /** Set after End session. Ends one too short to keep. */
   onSkip?: () => Promise<void>;
+  /** Sessions have no timer, so a session without notes still leaves a line. */
+  isUntimed?: boolean;
   /** Set after End session. The timer goes on. */
   onKeepPlaying?: () => Promise<void>;
   /** The extra ones to ask right away. */
@@ -77,6 +79,7 @@ export function SessionForm({
   onCancel,
   onSave,
   onSkip,
+  isUntimed,
   onKeepPlaying,
   goals,
   onDelete,
@@ -121,7 +124,7 @@ export function SessionForm({
   );
 
   const played = Number(draft.hours) * 60 + Number(draft.minutes);
-  const noNotes = hasTime ? () => save({ notes: nothingNew }) : () => run(async () => onSkip?.());
+  const noNotes = hasTime || isUntimed ? () => save({ notes: nothingNew }) : () => run(async () => onSkip?.());
 
   if (onSkip && !isWriting) {
     return (
@@ -131,7 +134,7 @@ export function SessionForm({
           {/* The same size and look, because neither is the better answer. */}
           <Button
             label="No notes"
-            accessibilityHint={hasTime ? `Saves "${nothingNew}"` : undefined}
+            accessibilityHint={hasTime || isUntimed ? `Saves "${nothingNew}"` : undefined}
             kind="outline"
             disabled={saving}
             onPress={noNotes}

@@ -184,6 +184,11 @@
      "text": 14
     },
     {
+     "name": "expo-device",
+     "license": "MIT",
+     "text": 14
+    },
+    {
      "name": "expo-document-picker",
      "license": "MIT",
      "text": 14

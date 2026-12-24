@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { mainTabs } from '@/config/main-tabs';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
@@ -35,7 +36,7 @@ export default function SectionsScreen() {
     return (
       <Screen>
         <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
-        <Button label="Go to Library" onPress={() => router.replace('/library')} />
+        <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
       </Screen>
     );
   }

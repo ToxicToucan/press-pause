@@ -32,7 +32,7 @@ export function useStartTour() {
     }
     busy.current = true;
     // First, so nobody watches the game being put together on the page behind.
-    router.navigate('/library');
+    router.navigate('/');
     try {
       const gameId = sample?.id ?? (await addSampleGame(journal));
       setTour({ step: 'library', first: 'library', gameId, added: !sample });
@@ -45,7 +45,7 @@ export function useStartTour() {
   return start;
 }
 
-const tabPages = ['/', '/library', '/more'];
+const tabPages = ['/', '/inbox', '/more'];
 
 /**
  * The tour's window. It shows on the main pages and waits while another one is open. It moves to the
@@ -88,7 +88,14 @@ function Card({ tour, path }: { tour: Tour; path: string }) {
 
   const go = useCallback((next: TourStep) => setTour({ ...tour, step: next }), [setTour, tour]);
 
-  const state = session && (session.state === 'none' || session.state === 'paused' ? session.state : 'on');
+  // A session without a clock has nothing to pause, so the tour goes straight to I'm done.
+  const state =
+    session &&
+    (session.state === 'untimed'
+      ? 'paused'
+      : session.state === 'none' || session.state === 'paused'
+        ? session.state
+        : 'on');
   useEffect(() => {
     const next = state && stepAfterSession(step, state);
     if (next && next !== step) go(next);

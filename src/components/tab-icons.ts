@@ -1,7 +1,17 @@
 import type { TabId } from '@/domain/tabs';
 
 /** `manage` is the button that turns tabs on and off. */
-export type TabIcon = TabId | 'manage' | 'home' | 'library' | 'more' | 'back' | 'forward';
+export type TabIcon =
+  | TabId
+  | 'manage'
+  | 'done'
+  | 'home'
+  | 'pad'
+  | 'options'
+  | 'search'
+  | 'back'
+  | 'forward'
+  | 'pin';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
 export const tabIcons: Record<TabIcon, string> = {
@@ -28,8 +38,12 @@ export const tabIcons: Record<TabIcon, string> = {
   forward: 'M10 4h1v2h-1zM9 3h1v4h-1zM8 2h1v6h-1zM7 1h1v8h-1zM0 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
+  done: 'M9 1h2v1h-2zM8 2h2v1h-2zM7 3h2v1h-2zM0 4h2v1h-2zM6 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM2 6h4v1h-4zM3 7h2v1h-2z',
   home: 'M5 0h1v1h-1zM4 1h3v1h-3zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM0 5h11v1h-11zM1 6h9v1h-9zM1 7h3v1h-3zM7 7h3v1h-3zM1 8h3v1h-3zM7 8h3v1h-3zM1 9h3v1h-3zM7 9h3v1h-3z',
-  library:
-    'M0 0h3v1h-3zM0 1h3v1h-3zM4 1h3v1h-3zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h3v1h-3zM8 2h3v1h-3zM0 3h1v1h-1zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h3v1h-3zM0 4h3v1h-3zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM0 5h3v1h-3zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h1v1h-1zM0 6h3v1h-3zM4 6h3v1h-3zM8 6h3v1h-3zM0 7h3v1h-3zM4 7h3v1h-3zM8 7h3v1h-3zM0 9h11v1h-11z',
-  more: 'M0 3h3v1h-3zM4 3h3v1h-3zM8 3h3v1h-3zM0 4h3v1h-3zM4 4h3v1h-3zM8 4h3v1h-3zM0 5h3v1h-3zM4 5h3v1h-3zM8 5h3v1h-3z',
+  pin: 'M3 0h5v1h-5zM4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM3 4h5v1h-5zM2 5h7v1h-7zM5 6h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM5 9h1v1h-1z',
+  search:
+    'M2 0h5v1h-5zM1 1h2v1h-2zM6 1h2v1h-2zM1 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM7 4h1v1h-1zM1 5h2v1h-2zM6 5h2v1h-2zM2 6h6v1h-6zM7 7h2v1h-2zM8 8h2v1h-2zM9 9h2v1h-2z',
+  pad: 'M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM7 0h1v1h-1zM9 0h1v1h-1zM0 1h11v1h-11zM0 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h7v1h-7zM10 3h1v1h-1zM0 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM2 5h7v1h-7zM10 5h1v1h-1zM0 6h1v1h-1zM10 6h1v1h-1zM0 7h1v1h-1zM2 7h4v1h-4zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM0 9h11v1h-11z',
+  options:
+    'M6 1h3v1h-3zM0 2h11v1h-11zM6 3h3v1h-3zM2 4h3v1h-3zM0 5h11v1h-11zM2 6h3v1h-3zM6 7h3v1h-3zM0 8h11v1h-11zM6 9h3v1h-3z',
 };

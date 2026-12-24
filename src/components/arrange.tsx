@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type RefObject } from 'react';
+import { useFocusEffect } from 'expo-router';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type RefObject,
+} from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -8,6 +17,7 @@ import {
   type GestureResponderEvent,
   type ScrollViewInstance,
   type ViewInstance,
+  type ViewStyle,
 } from 'react-native';
 
 import { dropSpot, type DropSpot, type Frame } from '@/domain/boxes';
@@ -23,6 +33,8 @@ import { useMovement } from './feel';
 const tickMs = 33;
 /** Close to the top or bottom of the screen the page starts to scroll. */
 const edge = 90;
+/** The same for a row or strip of tabs. */
+const smallEdge = 36;
 const scrollStep = 14;
 /** The windows have shut by then. */
 const snapped = 220;
@@ -41,7 +53,12 @@ const where = ({ nativeEvent }: GestureResponderEvent): Point => {
   return { x: pageX, y: pageY };
 };
 
+/** What the page needs to end the moving when something else is tapped. */
+export type TapAway = { holds: (target: unknown) => boolean; end: () => void };
+
 export type Arranger = {
+  /** Null while nothing can be moved. */
+  away: TapAway | null;
   /** The boxes are shut, wobble, and can be moved. */
   isOn: boolean;
   /** The page has to keep still: something on it is under the finger. */
@@ -69,14 +86,28 @@ type Options = {
   /** How far the page is scrolled. */
   place: () => number;
   onDrop: (id: string, spot: DropSpot) => void;
+  /** A row that is dragged and scrolled sideways. */
+  across?: boolean;
+  /** What scrolls, when that isn't the whole screen. */
+  areaRef?: RefObject<ViewInstance | null>;
+  /** Boxes shut while they are moved. Tabs stay as they are. */
+  what?: 'boxes' | 'tabs';
 };
 
 /**
  * Moving the boxes of a page by dragging. Nothing trades places until the finger lets go, so the
  * held box is never taken off the page, which would lose the touch.
  */
-export function useArranging({ scroller, place, onDrop }: Options): Arranger {
+export function useArranging({
+  scroller,
+  place,
+  onDrop,
+  across = false,
+  areaRef,
+  what = 'boxes',
+}: Options): Arranger {
   const { height } = useWindowDimensions();
+  const limits = useRef<[number, number] | null>(null);
   const [isOn, setIsOn] = useState(false);
   const [heldId, setHeldId] = useState<string | null>(null);
   const [spot, setSpot] = useState<DropSpot | null>(null);
@@ -88,10 +119,13 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
   const drag = useRef<Drag | null>(null);
 
   const measure = useCallback(() => {
+    areaRef?.current?.measureInWindow((x, y, width, tall) => {
+      limits.current = across ? [x, x + width] : [y, y + tall];
+    });
     for (const [id, view] of views.current) {
       view.measureInWindow((x, y, width, tall) => frames.current.set(id, { id, x, y, width, height: tall }));
     }
-  }, []);
+  }, [areaRef, across]);
 
   const follow = useCallback(() => {
     const now = drag.current;
@@ -100,22 +134,25 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
     now.grip ??= { x: now.finger.x - frame.x, y: now.finger.y - frame.y };
     offset.setValue({ x: now.finger.x - now.grip.x - frame.x, y: now.finger.y - now.grip.y - frame.y });
     const others = [...frames.current.values()].filter(({ id }) => id !== now.id && views.current.has(id));
-    const next = dropSpot(others, now.finger);
+    const next = dropSpot(others, now.finger, across);
     setSpot((old) => (old?.id === next?.id && old?.side === next?.side ? old : next));
-  }, [offset]);
+  }, [offset, across]);
 
   useEffect(() => {
     if (!heldId) return;
     const timer = setInterval(() => {
-      const y = drag.current?.finger.y;
-      if (y === undefined) return;
-      const by = y < edge ? -scrollStep : y > height - edge ? scrollStep : 0;
-      if (by) scroller.current?.scrollTo({ y: Math.max(0, place() + by), animated: false });
+      const at = drag.current?.finger[across ? 'x' : 'y'];
+      if (at === undefined) return;
+      const [first, last] = (areaRef && limits.current) ?? [0, height];
+      const near = areaRef ? smallEdge : edge;
+      const by = at < first + near ? -scrollStep : at > last - near ? scrollStep : 0;
+      if (by)
+        scroller.current?.scrollTo({ [across ? 'x' : 'y']: Math.max(0, place() + by), animated: false });
       measure();
       follow();
     }, tickMs);
     return () => clearInterval(timer);
-  }, [heldId, height, scroller, place, measure, follow]);
+  }, [heldId, height, scroller, place, measure, follow, across, areaRef]);
 
   /** Shutting every box moves the page. This one stays where it was on the screen. */
   const keep = (id: string) => {
@@ -128,12 +165,24 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
     }, snapped);
   };
 
-  const letGo = () => {
+  const letGo = useCallback(() => {
     drag.current = null;
     offset.setValue({ x: 0, y: 0 });
     setHeldId(null);
     setSpot(null);
-  };
+  }, [offset]);
+  // Shut, the page was short, so it is near the top already and stays there.
+  const end = useCallback(() => {
+    letGo();
+    setIsOn(false);
+  }, [letGo]);
+  const holds = useCallback(
+    (target: unknown) => [...views.current.values()].some((view) => view.contains(target as ViewInstance)),
+    [],
+  );
+  const away = useMemo(() => (isOn ? { holds, end } : null), [isOn, holds, end]);
+  // Another page is somewhere else too.
+  useFocusEffect(useCallback(() => end, [end]));
 
   const setSlide = useCallback(
     (id: string, slide: Slide) => setSlid((old) => (slide ? { id, slide } : old?.id === id ? null : old)),
@@ -141,6 +190,7 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
   );
 
   return {
+    away,
     isOn,
     isLocked: heldId !== null || slid?.slide === 'moving',
     slid,
@@ -154,8 +204,12 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
       measure();
       if (!isOn) {
         setIsOn(true);
-        keep(id);
-        AccessibilityInfo.announceForAccessibility('Arranging the boxes. Done is at the top.');
+        if (what === 'boxes') keep(id);
+        AccessibilityInfo.announceForAccessibility(
+          what === 'boxes'
+            ? 'Arranging the boxes. Done is at the top.'
+            : 'Arranging the tabs. Done is beside them.',
+        );
       }
       if (!grab) return;
       drag.current = { id, finger: finger.current, grip: null };
@@ -163,10 +217,7 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
       setHeldId(id);
     },
     stop: () => {
-      if (!isOn) return;
-      letGo();
-      // Shut, the page was short, so it is near the top already and stays there.
-      setIsOn(false);
+      if (isOn) end();
     },
     register: (id, view) => {
       if (view) views.current.set(id, view);
@@ -197,6 +248,36 @@ export function useArranging({ scroller, place, onDrop }: Options): Arranger {
   };
 }
 
+/** Farther than a finger moves in a tap. */
+const slack = 10;
+
+/**
+ * Around a page with things that can be moved. As on the Home Screen, a tap anywhere else ends the
+ * moving, and does nothing more: the button under it isn't pressed. Scrolling still works.
+ */
+export function TapAwayView({
+  away,
+  style,
+  children,
+}: PropsWithChildren<{ away: TapAway | null; style: ViewStyle }>) {
+  const start = useRef<Point>({ x: 0, y: 0 });
+  return (
+    <View
+      style={style}
+      onStartShouldSetResponderCapture={(event) => {
+        if (!away || away.holds(event.target)) return false;
+        start.current = where(event);
+        return true;
+      }}
+      onResponderRelease={({ nativeEvent: { pageX, pageY } }) => {
+        const far = Math.max(Math.abs(pageX - start.current.x), Math.abs(pageY - start.current.y));
+        if (far <= slack) away?.end();
+      }}>
+      {children}
+    </View>
+  );
+}
+
 const wobbleMs = 130;
 
 /** Where a box is on the page, and the part of it that wobbles and follows the finger. */
@@ -204,8 +285,15 @@ export function Slot({
   id,
   arranger,
   dim,
+  tab,
   children,
-}: PropsWithChildren<{ id: string; arranger: Arranger; dim?: boolean }>) {
+}: PropsWithChildren<{
+  id: string;
+  arranger: Arranger;
+  dim?: boolean;
+  /** A tab is small, so it turns more and the line sits closer: beside it in a row, above or below it in a strip. */
+  tab?: 'row' | 'strip';
+}>) {
   const styles = useStyles(makeStyles);
   const { isOn, heldId, spot, offset, register, touch, move, release, cancel } = arranger;
   const isHeld = heldId === id;
@@ -234,6 +322,7 @@ export function Slot({
     [id],
   );
   const line = !isHeld && spot?.id === id ? spot.side : null;
+  const degrees = tab ? 2 : 0.5;
   return (
     <View
       ref={view}
@@ -242,17 +331,31 @@ export function Slot({
       onTouchMove={move}
       onTouchEnd={release}
       onTouchCancel={cancel}
-      style={isHeld && styles.above}>
-      {line && <View testID="drop-line" pointerEvents="none" style={[styles.line, styles[line]]} />}
-      <Animated.View style={isHeld && { transform: offset.getTranslateTransform() }}>
+      style={[tab && styles.grow, isHeld && styles.above]}>
+      {line && (
+        <View
+          testID="drop-line"
+          pointerEvents="none"
+          style={[styles.line, styles[line], tab && styles[`${tab}Line`], tab && styles[`${tab}_${line}`]]}
+        />
+      )}
+      <Animated.View style={[tab && styles.grow, isHeld && { transform: offset.getTranslateTransform() }]}>
         <Animated.View
-          style={{
-            opacity: dim && isOn ? 0.55 : 1,
-            transform: [
-              { rotate: turn.interpolate({ inputRange: [-1, 1], outputRange: ['-0.5deg', '0.5deg'] }) },
-              { scale: isHeld ? 1.03 : 1 },
-            ],
-          }}>
+          style={[
+            tab && styles.grow,
+            {
+              opacity: dim && isOn ? 0.55 : 1,
+              transform: [
+                {
+                  rotate: turn.interpolate({
+                    inputRange: [-1, 1],
+                    outputRange: [`-${degrees}deg`, `${degrees}deg`],
+                  }),
+                },
+                { scale: isHeld ? 1.03 : 1 },
+              ],
+            },
+          ]}>
           {children}
         </Animated.View>
       </Animated.View>
@@ -289,6 +392,13 @@ const makeStyles = ({ colors }: Theme) =>
     line: { position: 'absolute', left: 0, right: 0, height: 4, backgroundColor: colors.text },
     before: { top: -11 },
     after: { bottom: -11 },
+    grow: { flexGrow: 1 },
+    stripLine: { left: 4, right: 4 },
+    strip_before: { top: -4 },
+    strip_after: { bottom: -4 },
+    rowLine: { top: 0, bottom: 0, left: undefined, right: undefined, width: 4, height: undefined },
+    row_before: { left: -4 },
+    row_after: { right: -4 },
     bar: {
       position: 'absolute',
       top: 0,

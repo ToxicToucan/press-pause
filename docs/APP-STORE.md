@@ -67,7 +67,7 @@ LOOKS LIKE AN OLD COMPUTER
 | What | Where |
 |---|---|
 | Privacy policy | `docs/PRIVACY.md` on GitHub, as long as the repo is public |
-| Support | GitHub issues, or an email address Mitch picks |
+| Support | The email address made for the app, the same as `reportEmail` in `app.json`. Mitch still has to make it |
 
 If the repo goes private again, both pages need another home first. Apple checks that they open.
 
@@ -79,6 +79,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 ## App privacy answers
 
 - Does the app collect data? The title typed for "Look it up" goes to our server, only to answer that one search, and is not kept. Apple doesn't count data as collected when it is used only to answer a request right then. So the draft answer is **Data Not Collected**. Read Apple's definition again with the finished server before answering.
+- Report a problem opens an email that the player sends. Read what Apple says about support emails before answering, because the report has the phone model in it.
 - Tracking: No.
 - Encryption: only what iOS has built in. `usesNonExemptEncryption` is already false in `app.json`.
 
@@ -98,11 +99,12 @@ There are no analytics or crash reports, and the app writes nothing from the jou
 ```
 No account or sign-in is needed.
 
-1. Open the app, tap More, then "Add a sample game". It makes a made-up game with notes, a map, connected characters and a recap. "Show me around" on its page starts a short tour.
+1. Open the app, tap Options, then "Add a sample game". It makes a made-up game with notes, a map, connected characters and a recap. "Show me around" on its page starts a short tour.
 2. On the game's page, tap Let's play!, then Press Pause, then I'm done.
 3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
 4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
-5. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
+5. Options has a lock with Face ID or Touch ID. It is off by default, and the iPhone's passcode opens it too.
+6. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
 ```
 
 ## Screenshots
@@ -125,7 +127,7 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 - [ ] Mitch settles the name. A web search found no game journal called Press Pause. No trademark search has been done.
 - [ ] iPad: test the app on one, or set `supportsTablet` to false. It has only been laid out for iPhone.
 - [ ] The privacy and support links open for someone who is signed out.
-- [ ] Run `scripts/credits.py`, so More, Credits lists every package.
+- [ ] Run `scripts/credits.py`, so Options, Credits lists every package.
 - [ ] Every open line in `docs/TESTING.md` is checked on a real iPhone, with VoiceOver and with large text.
 - [ ] The build is made with Mitch's signing, and has the same bundle ID.
 - [ ] A backup from the last test build opens in it.

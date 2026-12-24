@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+
+import type { Game } from '@/domain/game';
+import { latestSession } from '@/domain/recap';
+import { buzz } from '@/state/feel';
+import { useJournal, useSessions } from '@/state/journal-provider';
+import { borderWidth, space, useTheme } from '@/theme';
+import { useLargeText } from '@/theme/layout';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Cover } from './cover';
+import { writeEntry } from './entries';
+import { useHeld } from './feel';
+import { menuActions, openGame } from './game-card';
+import { MemoButton } from './memo-button';
+import { Menu } from './menu';
+import { Panel } from './panel';
+import { buttonRow, SessionButtons } from './session-button';
+import { openRecap } from './session-list';
+import { useShowsSession } from './shown-session';
+import { useSessionClock } from './timer';
+import { useUndo } from './undo';
+
+/** Where a game was left, in a line or two. */
+function useLeftOff(gameId: string) {
+  const session = latestSession(useSessions(gameId) ?? []);
+  const where = session && (session.place || session.doing || session.notes);
+  const next = session?.nextStep && `Next: ${session.nextStep}`;
+  return { where, next, isEmpty: !where && !next };
+}
+
+/**
+ * The game being played, with everything for picking it up again. `playing` is every game that could be
+ * here. Holding the cover or the title opens the same menu as on a shelf.
+ */
+export function NowPlaying({ playing, onMenu }: { playing: Game[]; onMenu: (game: Game) => void }) {
+  const [game] = playing;
+  const held = useHeld(() => onMenu(game));
+  const { settings } = useJournal();
+  const offer = useUndo();
+  const largeText = useLargeText();
+  const [isSwitching, setIsSwitching] = useState(false);
+  const { where, next, isEmpty } = useLeftOff(game.id);
+  const { id, title } = game;
+  useShowsSession(id);
+  const time = useSessionClock(id);
+  const total = time?.hasTime ? `${time.total} played` : undefined;
+
+  const show = (picked: string) => {
+    setIsSwitching(false);
+    if (picked === id) return;
+    buzz('pick');
+    const save = () => settings.set('nowPicked', `${picked} ${new Date().toISOString()}`);
+    save().catch(() => offer("That didn't save", save, 'Try again'));
+  };
+  return (
+    <Panel main label="Now playing" note={total}>
+      <View style={[styles.game, largeText && styles.stacked]}>
+        <Animated.View style={[styles.cover, held.style]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${title}`}
+            accessibilityActions={menuActions}
+            onAccessibilityAction={() => onMenu(game)}
+            onPress={() => openGame(id)}
+            onLongPress={held.hold}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <Cover game={game} />
+          </Pressable>
+        </Animated.View>
+        <View style={!largeText && styles.words}>
+          <Pressable
+            // The cover says the same to VoiceOver.
+            accessible={false}
+            onPress={() => openGame(id)}
+            onLongPress={held.hold}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <AppText variant="label" numberOfLines={3}>
+              {title}
+            </AppText>
+          </Pressable>
+          {/* The title bar has no room for it then. */}
+          {largeText && total && <AppText variant="small">{total}</AppText>}
+          {!isEmpty && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Where you left off. ${[where, next].filter(Boolean).join('. ')}`}
+              accessibilityHint="Opens the recap"
+              onPress={() => openRecap(id)}
+              style={({ pressed }) => [styles.leftOff, pressed && styles.pressed]}>
+              {where && (
+                <AppText variant="small" numberOfLines={next ? 1 : 2}>
+                  {where}
+                </AppText>
+              )}
+              {next && <AppText numberOfLines={2}>{next}</AppText>}
+            </Pressable>
+          )}
+        </View>
+      </View>
+      <View style={[buttonRow, styles.session]}>
+        <SessionButtons small game={game} />
+      </View>
+      <View style={[styles.actions, largeText && styles.wrap]}>
+        <View style={styles.action}>
+          <Button
+            label="+ Note"
+            kind="quiet"
+            small
+            accessibilityLabel={`Write a note for ${title}`}
+            onPress={() => writeEntry({ id, kind: 'note' })}
+          />
+        </View>
+        <MemoButton game={id} title={title} />
+        {playing.length > 1 && (
+          <View style={styles.action}>
+            <Button label="Switch game" kind="quiet" small onPress={() => setIsSwitching(true)} />
+          </View>
+        )}
+      </View>
+      {isSwitching && (
+        <Menu title="Switch game" onClose={() => setIsSwitching(false)}>
+          <View accessibilityRole="radiogroup" style={styles.choices}>
+            {playing.map((one) => (
+              <Choice key={one.id} game={one} isNow={one.id === id} onPick={() => show(one.id)} />
+            ))}
+          </View>
+        </Menu>
+      )}
+    </Panel>
+  );
+}
+
+function Choice({ game, isNow, onPick }: { game: Game; isNow: boolean; onPick: () => void }) {
+  const { colors } = useTheme();
+  const { next } = useLeftOff(game.id);
+  const about = isNow ? 'Showing now' : next;
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: isNow }}
+      aria-checked={isNow}
+      accessibilityLabel={[game.title, about].filter(Boolean).join(', ')}
+      onPress={onPick}
+      style={({ pressed }) => [
+        styles.choice,
+        { borderColor: isNow ? colors.accent : colors.panelLine },
+        pressed && styles.pressed,
+      ]}>
+      <View style={styles.small}>
+        <Cover game={game} />
+      </View>
+      <View style={styles.words}>
+        <AppText numberOfLines={2}>{game.title}</AppText>
+        {about && (
+          <AppText variant="small" numberOfLines={1}>
+            {about}
+          </AppText>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  game: { flexDirection: 'row', gap: 12 },
+  stacked: { flexDirection: 'column' },
+  cover: { width: 66 },
+  words: { flex: 1, gap: 2 },
+  leftOff: { minHeight: 44 },
+  // Keeps the badge on the timer clear of the cover.
+  session: { marginTop: 6 },
+  actions: { flexDirection: 'row', gap: space.sm },
+  wrap: { flexWrap: 'wrap' },
+  action: { flexGrow: 1 },
+  choices: { gap: space.sm },
+  choice: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 6,
+    borderWidth,
+  },
+  small: { width: 36 },
+  pressed: { opacity: 0.6 },
+});

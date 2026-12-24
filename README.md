@@ -13,10 +13,10 @@ Press Pause is a personal game journal and backlog tracker for iPhone. Put a gam
 ## The app
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows the game being played, where the player left off and a Let's play button. Library shows shelves named Playing, On hold and Haven't started, with pixel art covers. A game page has a banner, a row of tabs with pixel icons, a Recap box and a Journal box. Recap lists where the player stopped, what comes next, what is still to do and what is unresolved.">
+  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows a count of games by status, the game being played, where the player left off, a Let's play button and a shelf of pixel art covers named Up next. Notes is a big box to type or talk in, with a row to pick a game, a row to pick what kind of note it is, and older notes that have no game yet. A game page has a banner, a row of tabs with pixel icons, a Recap box and a Journal box. Recap lists where the player stopped, what comes next, what is still to do and what is unresolved.">
 </p>
 
-Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were.
+Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were. **Notes** takes anything else, and you can pick the game later.
 
 <p align="center">
   <img src="docs/images/app-more.png" alt="Four more screens. Places shows a map with two pins. A board joins five cards with labeled strings such as Wants revenge, Leads and Old friends. Achievements has one to earn and one earned. Notes is a blank page to type on.">
@@ -37,10 +37,10 @@ One retro layout, nineteen themes. Press Pause is Beige by day and Midnight by n
 ## iPhone Duo
 
 <p align="center">
-  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home fills one column with the menu down the right side. Open, the library is on the left, the chosen game is in the middle and its tabs run down the right side.">
+  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home fills one column with the menu down the right side. Open, the list of games is on the left, the chosen game is in the middle and its tabs run down the right side.">
 </p>
 
-Closed, you get one column, with the menu in the strip beside the camera. Open, your library sits next to the game you picked. These are real screens too, captured in a browser at the Duo's sizes.
+Closed, you get one column, with the menu in the strip beside the camera and a button back to your last game. Open, your games sit next to the one you picked. These are real screens too, captured in a browser at the Duo's sizes.
 
 ## What it does
 
@@ -48,7 +48,7 @@ Closed, you get one column, with the menu in the strip beside the camera. Open, 
 
 - **Recap.** Where you stopped, what to do next and what you hadn't solved, from your own notes.
 - **Listen.** Hear the recap while the game loads, with the phone's voice or a better one you can download.
-- **Quick notes.** Type "weird door" and save. Every text box has a microphone if you'd rather talk.
+- **Quick notes.** Type "weird door" and save. It can wait on the Notes page until you pick a game. Every text box has a microphone if you'd rather talk.
 
 **Keep track**
 
@@ -61,14 +61,15 @@ Closed, you get one column, with the menu in the strip beside the camera. Open, 
 
 **Sort your backlog**
 
-- **Library.** Shelves, collections, an Up next list, star ratings and reviews. You never have to write a journal to use it.
-- **Play time.** Time each session, and see your hours by game, month and year.
+- **All your games on Home.** Shelves, collections, an Up next list, star ratings and reviews. You never have to write a journal to use it.
+- **Play time.** Time each session with one button that starts, pauses and shows the clock, and see your hours by game, month and year.
 - **What should I play?** Picks something from your backlog and says why.
 
 **Yours**
 
 - **No spoilers.** The recap uses only what you wrote or chose to reveal, and you can hide any part of a note.
 - **Your pictures.** Use a photo as a cover, or one of 52 pixel art scenes.
+- **At a glance.** The session timer in the Dynamic Island, and a Home Screen widget with your current game and what's next.
 - **Excel, both ways.** Export your games and notes to a spreadsheet, or bring in a list you already have.
 - **On your phone.** No account and no tracking. Your notes work offline, with a backup file you can save and restore.
 
@@ -126,6 +127,7 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Longer recaps
 - [ ] Export to Obsidian as linked notes (built)
 - [ ] Excel export and import (built)
+- [ ] A lock with Face ID (built)
 
 ### M4: Connections
 
@@ -165,7 +167,7 @@ It is free. You need a Windows PC and an iPhone on the same Wi-Fi.
 1. Double-click `start-windows.cmd` in this folder. The first run takes a few minutes and asks you to sign in to the same Expo account. If Windows asks about network access, allow private networks.
 2. Point the iPhone camera at the QR code and tap the link.
 
-Keep the PC window open while you use the app. Deleting Expo Go deletes the journal, so save a backup file from More first. [Testing](docs/TESTING.md) explains what works without a connection.
+Keep the PC window open while you use the app. Deleting Expo Go deletes the journal, so save a backup file from Options first. [Testing](docs/TESTING.md) explains what works without a connection.
 
 **If the phone can't connect,** check that both are on the same Wi-Fi and that any VPN is off.
 

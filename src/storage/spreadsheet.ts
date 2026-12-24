@@ -1,6 +1,6 @@
 import { describeClue, stages, whatItNeeds } from '@/domain/clues';
 import { today } from '@/domain/dates';
-import { discoveryTypes, entryKinds, placeIdsOf, type Entry } from '@/domain/entry';
+import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
 import { addressOf, linkKinds, nameOfLink } from '@/domain/link';
 import { personKinds } from '@/domain/person';
@@ -101,23 +101,25 @@ function inPieces(words: string): string[] {
 
 /** Like a readable copy, it only asks for what a screen may show, and never says that a hidden thing exists. */
 async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows): Promise<void> {
-  const [entries, sessions, places, people, links, ownTabs, page, achievements, thoughts] = await Promise.all([
-    journal.entries.list(id),
-    journal.sessions.list(id),
-    journal.places.list(id),
-    journal.people.list(id),
-    journal.links.list(id),
-    journal.ownTabs.list(id),
-    journal.games.findNotes(id),
-    journal.achievements.list(id),
-    journal.reviews.list(id),
-  ]);
+  const [entries, sessions, places, people, links, ownTabs, page, achievements, thoughts] = await Promise.all(
+    [
+      journal.entries.list(id),
+      journal.sessions.list(id),
+      journal.places.list(id),
+      journal.people.list(id),
+      journal.links.list(id),
+      journal.ownTabs.list(id),
+      journal.games.findNotes(id),
+      journal.achievements.list(id),
+      journal.reviews.list(id),
+    ],
+  );
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
       ? null
       : placePath(placeId, places);
   const known = people.filter(({ hidden }) => !hidden.includes('name'));
-  const open = entries.filter(({ hidden }) => !hidden.includes('text'));
+  const open = withoutHiddenText(entries);
   const parentOf = (entry: Entry) => entries.find((other) => other.id === entry.parentId);
 
   if (page.trim()) for (const piece of inPieces(page.trim())) rows.Journal.push([game, 'Notes page', piece]);
@@ -143,15 +145,15 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       whatItNeeds(entry, open),
       joined(entry.clues.map(describeClue), '\n'),
       entry.solution,
-      parent && !parent.hidden.includes('text') ? parent.text : null,
+      parent?.text ?? null,
       entry.counter.count,
       entry.counter.target,
       day(entry.createdAt),
       day(entry.doneAt),
     ]);
   }
-  for (const { playedAt, minutes, place, doing, nextStep, accomplished, notes } of [...sessions].sort((a, b) =>
-    a.playedAt.localeCompare(b.playedAt),
+  for (const { playedAt, minutes, place, doing, nextStep, accomplished, notes } of [...sessions].sort(
+    (a, b) => a.playedAt.localeCompare(b.playedAt),
   )) {
     rows.Sessions.push([game, day(playedAt), minutes, place, doing, nextStep, accomplished, notes]);
   }
@@ -176,7 +178,12 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
     if (!hidden.includes('title')) rows.Achievements.push([game, title, earnedOn, notes]);
   }
   for (const link of links) {
-    if (link.hidden.length === 0) {
+    // A link about someone whose name is hidden can give that name away.
+    const isAboutShown =
+      (!link.personId || known.some((person) => person.id === link.personId)) &&
+      (!link.placeId || placeOf(link.placeId) !== null) &&
+      (!link.entryId || open.some((entry) => entry.id === link.entryId));
+    if (link.hidden.length === 0 && isAboutShown) {
       rows.Links.push([game, nameOfLink(link), link.kind && linkKinds[link.kind], addressOf(link)]);
     }
   }
@@ -294,8 +301,9 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     if (Object.keys(status).length > 0) await writer.setStatus(sql, id, status);
     if (values.hours !== undefined) {
       await sql.run(
-        'UPDATE library_entries SET extra_minutes = extra_minutes + ? WHERE game_id = ?',
+        'UPDATE library_entries SET extra_minutes = extra_minutes + ?, updated_at = ? WHERE game_id = ?',
         Math.round((values.hours ?? 0) * 60) - game.playMinutes,
+        now().toISOString(),
         id,
       );
     }
@@ -313,7 +321,12 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     undo.games.push(id);
   }
 
-  async function change(sql: Sql, { id, set, copies, title }: GameChange, library: LibraryGame[], undo: Undo) {
+  async function change(
+    sql: Sql,
+    { id, set, copies, title }: GameChange,
+    library: LibraryGame[],
+    undo: Undo,
+  ) {
     const game = library.find((one) => one.id === id);
     if (!game) throw new Error('This game is no longer in the library.');
     // To the minute, where a spreadsheet rounds.

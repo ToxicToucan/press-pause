@@ -28,7 +28,7 @@ import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { Chip, Chips } from './chip';
+import { Chip, Chips, SideChips } from './chip';
 import { Choices } from './choices';
 import type { WriteParams } from './entries';
 import { Field } from './field';
@@ -255,14 +255,31 @@ export function EntryForm(props: Props) {
     });
 
   const { kind } = draft;
+  // What kind it is can still be anything.
+  const isNew = !entry && !source;
   const filedAs = kind === 'discovery' ? draft.filedAs : undefined;
   const isCode = kind === 'discovery' && draft.discoveryType === 'code';
   const empty = !draft.text.trim();
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
-        {!entry && !source && (
-          <Chips accessibilityRole="radiogroup">
+        {source && <AppText variant="small">{`From the discovery “${source.text}”`}</AppText>}
+        <Field
+          ref={input}
+          label={`${entryKinds[kind]} text`}
+          hideLabel
+          // The keys would cover the choices that the other kinds start with.
+          autoFocus={!entry && kind === 'note'}
+          autoCorrect={!isCode}
+          autoCapitalize={isCode ? 'none' : 'sentences'}
+          placeholder={prompts[kind]}
+          // Short enough on a new one for Save to stay above the keys.
+          lines={entry && kind === 'note' ? 6 : 3}
+          value={draft.text}
+          onChangeText={(text) => change({ text })}
+        />
+        {isNew && (
+          <SideChips accessibilityRole="radiogroup">
             {(Object.keys(entryKinds) as EntryKind[]).map((id) => (
               <Chip
                 key={id}
@@ -272,40 +289,35 @@ export function EntryForm(props: Props) {
                 onPress={() => change({ kind: id })}
               />
             ))}
-          </Chips>
+            <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+          </SideChips>
         )}
-        {source && <AppText variant="small">{`From the discovery “${source.text}”`}</AppText>}
-        <Field
-          ref={input}
-          label={`${entryKinds[kind]} text`}
-          hideLabel
-          autoFocus={!entry}
-          autoCorrect={!isCode}
-          autoCapitalize={isCode ? 'none' : 'sentences'}
-          placeholder={prompts[kind]}
-          lines={kind === 'note' ? 6 : 3}
-          value={draft.text}
-          onChangeText={(text) => change({ text })}
-        />
         {kind === 'discovery' && (
           <FindPicker
             draft={draft}
             // Only something new can become a place or a character.
             canLeave={!entry && isPlain(draft)}
-            ownTabs={ownTabs}
+            // On a new one they are in the row above.
+            ownTabs={isNew ? [] : ownTabs}
+            inOneRow={isNew}
             change={change}
           />
         )}
-        {kind !== 'discovery' && !entry?.parentId && ownTabs.length > 0 && (
-          <Chips>
-            <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-          </Chips>
+        {kind !== 'discovery' && !isNew && !entry?.parentId && ownTabs.length > 0 && (
+          <>
+            <AppText variant="small">
+              {ownTabs.length === 1 ? 'Also show it in your own tab' : 'Also show it in one of your own tabs'}
+            </AppText>
+            <Chips>
+              <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+            </Chips>
+          </>
         )}
         {kind === 'todo' && (
           <Chips>
             <Chip
               role="checkbox"
-              label="Count it"
+              label="Add a counter"
               selected={draft.counts}
               onPress={() => change({ counts: !draft.counts, hasSteps: false })}
             />
@@ -334,7 +346,7 @@ export function EntryForm(props: Props) {
           </AppText>
         )}
         <Button label="Save" disabled={saving || empty} onPress={() => save(false)} />
-        {!entry && !source && (
+        {isNew && (
           <Button
             label="Save and add another"
             kind="quiet"
@@ -394,7 +406,7 @@ export function EntryForm(props: Props) {
             {kind === 'discovery' && (
               <Chip
                 role="checkbox"
-                label="Go back here"
+                label="Go back here later"
                 selected={draft.needsReturn}
                 onPress={() => change({ needsReturn: !draft.needsReturn })}
               />
@@ -450,11 +462,13 @@ type FindProps = {
   draft: EntryDraft;
   canLeave: boolean;
   ownTabs: OwnTab[];
+  /** Scrolls sideways, so what is below stays in reach. */
+  inOneRow: boolean;
   change: (part: Partial<EntryDraft>) => void;
 };
 
 /** The player's own tabs, one of which can hold it. */
-function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave'>) {
+function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave' | 'inOneRow'>) {
   const { discoveryType } = draft;
   return ownTabs.map(({ id, name }) => {
     const selected = !draft.filedAs && draft.tabId === id;
@@ -462,8 +476,7 @@ function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave'>) {
       <Chip
         key={id}
         role="checkbox"
-        label={name}
-        accessibilityLabel={`${name} tab`}
+        label={`${name} tab`}
         selected={selected}
         onPress={() =>
           change({
@@ -479,13 +492,14 @@ function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave'>) {
 }
 
 /** Where to file a discovery. Tapping nothing leaves it unsorted. */
-function FindPicker({ draft, canLeave, ownTabs, change }: FindProps) {
+function FindPicker({ draft, canLeave, ownTabs, inOneRow, change }: FindProps) {
+  const Row = inOneRow ? SideChips : Chips;
   const { filedAs, discoveryType } = draft;
   const group = filedAs || draft.tabId ? null : groupOfType(discoveryType);
   return (
     <>
-      <AppText variant="small">File it under, if you like</AppText>
-      <Chips>
+      {!inOneRow && <AppText variant="small">File it under, if you like</AppText>}
+      <Row>
         {(canLeave || filedAs) &&
           (['place', 'character'] as const).map((id) => (
             <Chip
@@ -510,7 +524,7 @@ function FindPicker({ draft, canLeave, ownTabs, change }: FindProps) {
           />
         ))}
         <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-      </Chips>
+      </Row>
       {group === 'code' && (
         <Field
           label="What it's for"

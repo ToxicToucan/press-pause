@@ -1,403 +1,452 @@
 import { router, useScrollToTop } from 'expo-router';
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import {
+  FlatList,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { AppText } from '@/components/app-text';
-import { Box } from '@/components/box';
-import { useHold } from '@/components/box-context';
 import { Button } from '@/components/button';
-import { Cover } from '@/components/cover';
-import { PinnedEntries, writeEntry } from '@/components/entries';
-import { describeGame, openGame } from '@/components/game-card';
-import { ArrangeBar, useArranging } from '@/components/arrange';
-import { useKeptPlace } from '@/components/kept-place';
-import { LinkRow } from '@/components/link-row';
-import { startMemo } from '@/components/memo-button';
-import { MicIcon } from '@/components/mic-icon';
-import { Panel } from '@/components/panel';
-import { liftedPane, Panes } from '@/components/panes';
+import { Dropdown } from '@/components/dropdown';
+import { PinnedEntries } from '@/components/entries';
+import { Snap } from '@/components/feel';
+import { GameCard, GameRow } from '@/components/game-card';
+import { useGameMenu } from '@/components/game-menu';
+import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
+import { IconButton } from '@/components/icon-button';
+import { NowPlaying } from '@/components/now-playing';
 import { PauseMark } from '@/components/pause-mark';
-import { buttonRow, SessionButtons } from '@/components/session-button';
-import { openListen, openRecap } from '@/components/session-list';
 import { Screen } from '@/components/screen';
-import { Shortcuts } from '@/components/shortcuts';
-import { StatusBadge } from '@/components/status-menu';
-import { Timer } from '@/components/timer';
+import { StatusTag } from '@/components/status-tag';
+import { TabGlyph } from '@/components/tab-box';
+import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
-import type { Game } from '@/domain/game';
+import { useCovered } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
-import { canDictate } from '@/state/dictation';
-import { useUndo } from '@/components/undo';
+import { mainTabs } from '@/config/main-tabs';
+import { playStates, type Game } from '@/domain/game';
 import {
-  fromParts,
-  homeBoxes,
-  moveBox,
-  movesFor,
-  placeBox,
-  setShown,
-  type HomeBoxId,
-  type Part,
-} from '@/domain/boxes';
-import { describeDay } from '@/domain/dates';
-import { filterGames, upNext } from '@/domain/library';
-import { latestSession } from '@/domain/recap';
+  collectionOf,
+  describeLibrary,
+  filterGames,
+  librarySorts,
+  nowPlaying,
+  sortGames,
+  toShelves,
+  upNext,
+  usefulFilters,
+  type LibraryFilter,
+  type LibrarySort,
+} from '@/domain/library';
+import { pickSources } from '@/domain/pick';
 import {
   useClosedBoxes,
   useCollections,
+  useCoverGlow,
   useGames,
-  useHomeBoxes,
-  useInbox,
   useJournal,
+  useLibrarySort,
+  useLibraryView,
+  useNowPicked,
   useOpenSessions,
-  usePhotoRoom,
   usePinned,
   useRunningGame,
-  useSessions,
 } from '@/state/journal-provider';
-import { space } from '@/theme';
-import { useLargeText } from '@/theme/layout';
+import { space, useStyles, useTheme, type Theme } from '@/theme';
+import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
+import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
 
-const openQueue = () => router.push('/up-next');
 const addGame = () => router.push('/add-game');
 
-/** Smaller for a title with a long word in it, which would break in the middle beside the cover. */
-function fitted(title: string) {
-  const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
-  if (longest <= 9) return undefined;
-  const size = Math.max(15, Math.floor((22 * 9) / longest));
-  return { fontSize: size, lineHeight: size + 6 };
-}
+const sorts = (Object.keys(librarySorts) as LibrarySort[]).map((id) => ({
+  id,
+  label: librarySorts[id].label,
+}));
 
-/** The cover and title of the first game. */
-function LatestGame({ game }: { game: Game }) {
-  const largeText = useLargeText();
-  const hold = useHold();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Open ${game.title}`}
-      onPress={() => openGame(game.id)}
-      onLongPress={hold}
-      style={({ pressed }) => [styles.latest, largeText && styles.stacked, pressed && styles.pressed]}>
-      <View style={styles.cover}>
-        <Cover game={game} />
-      </View>
-      <View style={!largeText && styles.latestTitle}>
-        <AppText variant="cardTitle" numberOfLines={5} style={fitted(game.title)}>
-          {game.title}
-        </AppText>
-        <AppText variant="small">{describeGame(game)}</AppText>
-      </View>
-    </Pressable>
-  );
-}
-
-/** The last stopping point in a line or two. It opens the rest. */
-function LeftOff({ gameId }: { gameId: string }) {
-  const hold = useHold();
-  const session = latestSession(useSessions(gameId) ?? []);
-  if (!session) return null;
-  const { place, doing, nextStep, notes } = session;
-  const where = [place, doing].filter(Boolean).join(': ');
-  const lines = [where || notes, nextStep && `Next: ${nextStep}`].filter(Boolean);
-  if (lines.length === 0) return null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Where you left off. ${lines.join('. ')}`}
-      onPress={() => openRecap(gameId)}
-      onLongPress={hold}
-      style={({ pressed }) => [styles.other, pressed && styles.pressed]}>
-      <AppText variant="small">Where you left off</AppText>
-      {lines.map((line) => (
-        <AppText key={line} numberOfLines={2}>
-          {line}
-        </AppText>
-      ))}
-    </Pressable>
-  );
-}
-
-export default function HomeScreen() {
-  const everyGame = useGames();
-  const running = useRunningGame();
-  const pinned = usePinned();
-  const thoughts = useInbox();
-  const open = useOpenSessions();
-  const collections = useCollections();
-  const room = usePhotoRoom();
-  const { settings } = useJournal();
-  const boxes = useHomeBoxes();
-  const closed = useClosedBoxes();
-  const startTour = useStartTour();
-  const [showHidden, setShowHidden] = useState(false);
-  const [full, setFull] = useState<HomeBoxId | null>(null);
-  const { scroller, place, remember, handlers } = useKeptPlace(full !== null);
-  useScrollToTop(scroller);
-  const offer = useUndo();
-  const arrange = (next: Part<HomeBoxId>[]) => settings.set('homeBoxes', fromParts(next));
-  const arranger = useArranging({
-    scroller,
-    place,
-    onDrop: (id, spot) => {
-      const next = boxes && placeBox(boxes, id, spot);
-      if (!next || next === boxes) return;
-      const save = () => arrange(next);
-      save().then(
-        () => offer(`Moved ${homeBoxes[id as HomeBoxId]}`, () => arrange(boxes)),
-        () => offer("That didn't save", save, 'Try again'),
-      );
-    },
-  });
-  const games = everyGame && filterGames(everyGame, 'all');
-  if (!games || running === undefined || !open || !boxes || !closed) return <Screen scroller={scroller} />;
-
-  if (games.length === 0) {
-    return (
-      <Screen>
-        <View style={styles.welcome}>
-          <PauseMark height={80} />
-          <AppText variant="screenTitle">{appInfo.tagline}</AppText>
-          <AppText tone="textMuted">
-            Start with a game you&apos;re playing, or one you put down ages ago. A title is enough.
-          </AppText>
-        </View>
-        <Button label="Add a game" onPress={addGame} />
-        <Button
-          label="Show me around"
-          kind="quiet"
-          accessibilityHint="A short tour with a made-up game. You can stop it at any step."
-          onPress={() => void startTour()}
-        />
-      </Screen>
-    );
+function toRows(games: Game[], columns: number): Game[][] {
+  const rows: Game[][] = [];
+  for (let start = 0; start < games.length; start += columns) {
+    rows.push(games.slice(start, start + columns));
   }
+  return rows;
+}
 
-  // The game with the timer on comes first, then open sessions, then the ones being played, then the newest.
-  const rank = ({ id }: { id: string }) => (id === running?.gameId ? 2 : Number(open.includes(id)));
-  const playing = games
-    .filter((game) => game.playState === 'playing' || rank(game) > 0)
-    .sort((a, b) => rank(b) - rank(a) || b.updatedAt.localeCompare(a.updatedAt));
+/** Pinned starts shut, so its name in `closedBoxes` says that it was opened. */
+const pinnedShelf = 'library.pinned.open';
+
+function Welcome() {
+  const startTour = useStartTour();
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
+        <PauseMark height={80} />
+        <AppText variant="screenTitle">{appInfo.tagline}</AppText>
+        <AppText tone="textMuted">
+          Start with a game you&apos;re playing, or one you put down ages ago. A title is enough.
+        </AppText>
+      </View>
+      <Button label="Add a game" onPress={addGame} />
+      <Button
+        label="Show me around"
+        kind="quiet"
+        accessibilityHint="A short tour with a made-up game. You can stop it at any step."
+        onPress={() => void startTour()}
+      />
+    </Screen>
+  );
+}
+
+/** The game being played, then every game on a shelf. */
+export default function HomeScreen() {
+  const { settings } = useJournal();
+  const games = useGames();
+  const running = useRunningGame();
+  const open = useOpenSessions();
+  const picked = useNowPicked();
+  const pinned = usePinned();
+  const view = useLibraryView();
+  const sort = useLibrarySort();
+  const glow = useCoverGlow();
+  const theme = useTheme();
+  const collections = useCollections();
+  const menu = useGameMenu();
+  const closed = useClosedBoxes();
+  const insets = useScreenInsets();
+  const covered = useCovered();
+  const styles = useStyles(makeStyles);
+  const { columns, contentWidth, rail, twoPane } = useLayout();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
+  // Measured once drawn. Until then, a close guess keeps the covers from jumping.
+  const [listHeight, setListHeight] = useState<number>();
+  const [filter, setFilter] = useState<LibraryFilter>('all');
+  // Tapping the tab again goes back to the top.
+  const scroller = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scroller);
+  if (
+    !games ||
+    !view ||
+    !sort ||
+    !open ||
+    !closed ||
+    !collections ||
+    glow === undefined ||
+    running === undefined ||
+    picked === undefined
+  )
+    return <View style={styles.fill} />;
+  if (games.length === 0) return <Welcome />;
+
+  const collectionId = collectionOf(filter);
+  const shown = filter === 'upNext' ? upNext(games) : sortGames(filterGames(games, filter), sort);
+  const isShared = ({ title }: Game) => games.filter((game) => game.title === title).length > 1;
+  const toggleShelf = (id: string) =>
+    void settings.set(
+      'closedBoxes',
+      (closed.includes(id) ? closed.filter((other) => other !== id) : [...closed, id]).join(),
+    );
+  const isList = view === 'list';
+  const isWhole = filter === 'all';
+  const onShelves = !isList && isWhole && sort !== 'title' && shown.length > 0;
+  const bottom = insets.bottom + space.md + covered;
+  const sides = { paddingLeft: space.lg + insets.left, paddingRight: space.lg + insets.right };
+  const grid = shelfFor({
+    width: contentWidth,
+    // The two choices scroll with the covers and take some of the room.
+    height: (listHeight ?? windowHeight - insets.top - (rail ? 80 : 160)) - bottom + covered - glowRoom - 52,
+    columns,
+    titles: shown.map((game) => game.title),
+    fontScale,
+    text: theme,
+  });
+  // Letting the iPhone decide when a row wraps left a gap under it, or a heading one letter wide.
+  const isStacked = contentWidth < 300 * fontScale;
+  const onShelfWidth = Math.round((twoPane ? 124 : 92) * Math.min(1.5, Math.max(1, fontScale)));
+  const seeAll = (count: number, name: string, onPress: () => void) =>
+    fitsOnShelf(count, onShelfWidth, contentWidth)
+      ? undefined
+      : { label: 'See all', about: `See all in ${name}`, onPress };
+
+  const rows = (some: Game[]) =>
+    toRows(some, twoPane ? 2 : 1).map((row) => (
+      <View key={row[0].id} style={[styles.row, { gap: space.sm }]}>
+        {row.map((game) => (
+          <GameRow key={game.id} game={game} onMenu={() => menu.open(game)} />
+        ))}
+      </View>
+    ));
+  /** A shelf above the play states. */
+  const extraShelf = (id: string, isClosed: boolean, heading: ReactNode, content: ReactNode) => (
+    <View key={id}>
+      <View style={[styles.width, sides]}>{heading}</View>
+      <View style={styles.width}>
+        <Snap open={!isClosed}>{content}</Snap>
+      </View>
+    </View>
+  );
+  const playing = nowPlaying(games, running?.gameId, open, picked);
   const queue = upNext(games);
-  const newest = playing[0] ?? games[0];
-  const others = [...playing, ...games.filter((game) => !playing.includes(game))].slice(1);
-  const parts: Record<HomeBoxId, ReactNode> = {
-    now: (
-      <Panel
-        main
-        label={playing.length > 0 ? 'Now playing' : 'Latest game'}
-        note={playing.length > 0 ? undefined : describeDay(newest.createdAt)}
-        menu={[
-          { label: 'Open game', onPress: () => openGame(newest.id) },
-          { label: 'Listen', onPress: () => openListen(newest.id) },
-          { label: '+ Note', onPress: () => writeEntry({ id: newest.id, kind: 'note' }) },
-        ]}>
-        <View style={styles.game}>
-          <LatestGame game={newest} />
-          <StatusBadge game={newest} />
+  const isPinnedShut = !closed.includes(pinnedShelf);
+  const isQueueShut = closed.includes('library.upNext');
+  const hasMore = filter === 'upNext' || filter in pickSources || Boolean(collectionId);
+  const more = hasMore && (
+    <>
+      {filter === 'upNext' && (
+        <Button label="Reorder" kind="quiet" small onPress={() => router.push('/up-next')} />
+      )}
+      {filter in pickSources && (
+        <Button
+          label="Pick for me"
+          kind="quiet"
+          small
+          onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}
+        />
+      )}
+      {collectionId && (
+        <Button
+          label="Edit"
+          accessibilityLabel="Edit this collection"
+          kind="quiet"
+          small
+          onPress={() => router.push({ pathname: '/collection', params: { id: collectionId } })}
+        />
+      )}
+    </>
+  );
+  // Everything above the shelves. A search for some of the games starts with those games.
+  const top = (
+    <View>
+      {isWhole && playing.length > 0 && (
+        <View style={[styles.width, sides, styles.now]}>
+          <NowPlaying key={playing[0].id} playing={playing} onMenu={menu.open} />
         </View>
-        <LeftOff gameId={newest.id} />
-        <View style={buttonRow}>
-          <SessionButtons small game={newest} />
+      )}
+      <View style={[styles.width, styles.choices, isStacked && styles.stacked, sides]}>
+        <Dropdown
+          label="Show"
+          options={usefulFilters(games, filter, collections)}
+          value={filter}
+          onChange={setFilter}
+        />
+        <Dropdown
+          label="Sort"
+          options={sorts}
+          value={sort}
+          onChange={(next) => settings.set('librarySort', next)}
+        />
+        {twoPane && more}
+      </View>
+      {!twoPane && more && <View style={[styles.width, styles.choices, sides]}>{more}</View>}
+      {isWhole &&
+        pinned &&
+        pinned.length > 0 &&
+        extraShelf(
+          'pinned',
+          isPinnedShut,
+          <ShelfHeading
+            mark={<TabGlyph name="pin" color={theme.colors.onBackground} />}
+            name="Pinned"
+            count={pinned.length}
+            things={['thing', 'things']}
+            isClosed={isPinnedShut}
+            onToggle={() => toggleShelf(pinnedShelf)}
+          />,
+          <View style={[sides, styles.pinned]}>
+            <PinnedEntries entries={pinned} games={games} />
+          </View>,
+        )}
+      {isWhole &&
+        queue.length > 0 &&
+        extraShelf(
+          'upNext',
+          isQueueShut,
+          <ShelfHeading
+            mark={<TabGlyph name="forward" color={theme.colors.onBackground} />}
+            name="Up next"
+            count={queue.length}
+            action={
+              queue.length > 1
+                ? {
+                    label: 'Reorder',
+                    about: 'Change the order of Up next',
+                    onPress: () => router.push('/up-next'),
+                  }
+                : undefined
+            }
+            isClosed={isQueueShut}
+            onToggle={() => toggleShelf('library.upNext')}
+          />,
+          isList ? (
+            <View style={[sides, styles.list]}>{rows(queue)}</View>
+          ) : (
+            <GameShelf
+              games={queue}
+              coverWidth={onShelfWidth}
+              sides={sides}
+              isShared={isShared}
+              onMenu={menu.open}
+            />
+          ),
+        )}
+    </View>
+  );
+
+  return (
+    <View style={[styles.fill, { paddingTop: insets.top + space.md }]}>
+      {/* Outside the list, so the heading can never scroll out of reach. */}
+      <View style={[styles.width, styles.header, isStacked && styles.stacked, sides]}>
+        <AppText variant="screenTitle" style={styles.headerText}>
+          {mainTabs.index}
+        </AppText>
+        <View style={styles.actions}>
+          <Button
+            label={isList ? 'Covers' : 'List'}
+            accessibilityLabel={isList ? 'Show covers' : 'Show a list without covers'}
+            kind="quiet"
+            small
+            onPress={() => settings.set('libraryView', isList ? 'covers' : 'list')}
+          />
+          <IconButton icon="search" label="Search your journal" onPress={() => router.push('/search')} />
+          <TourSpot step="library">
+            <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
+          </TourSpot>
         </View>
-        <Timer gameId={newest.id} />
-        <View style={buttonRow}>
-          <View style={canDictate ? styles.pair : styles.action}>
-            <Button
-              label="Recap"
-              kind="quiet"
-              small
-              accessibilityLabel={`Recap of ${newest.title}`}
-              onPress={() => openRecap(newest.id)}
-            />
-          </View>
-          <View style={canDictate ? styles.pair : styles.action}>
-            <Button
-              label="Listen"
-              kind="quiet"
-              small
-              accessibilityLabel={`Listen to the recap of ${newest.title}`}
-              onPress={() => openListen(newest.id)}
-            />
-          </View>
-          <View style={canDictate ? styles.pair : styles.action}>
-            <Button
-              label="+ Note"
-              kind="quiet"
-              small
-              accessibilityLabel={`Write a note for ${newest.title}`}
-              onPress={() => writeEntry({ id: newest.id, kind: 'note' })}
-            />
-          </View>
-          {canDictate && (
-            <View style={canDictate ? styles.pair : styles.action}>
-              <Button
-                label="Voice memo"
-                kind="quiet"
-                small
-                icon={(color) => <MicIcon color={color} />}
-                accessibilityLabel={`Voice memo for ${newest.title}`}
-                onPress={() => startMemo(newest.id)}
-              />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Opens Your numbers"
+        onPress={() => router.push('/numbers')}
+        style={({ pressed }) => [styles.width, styles.stats, sides, pressed && styles.pressed]}>
+        <AppText variant="small" numberOfLines={1} style={styles.statsText}>
+          {describeLibrary(games, twoPane ? 4 : 3)}
+        </AppText>
+        <AppText variant="small" tone="link">
+          &gt;
+        </AppText>
+      </Pressable>
+      {menu.failed && (
+        <AppText tone="danger" style={sides}>
+          That didn&apos;t save. Try again.
+        </AppText>
+      )}
+      {onShelves ? (
+        <SectionList
+          ref={(list) => {
+            scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
+          }}
+          ListHeaderComponent={top}
+          sections={toShelves(shown).map((shelf) => ({
+            ...shelf,
+            data: [shelf.games],
+          }))}
+          keyExtractor={(_, index) => String(index)}
+          stickySectionHeadersEnabled
+          contentContainerStyle={{ paddingBottom: bottom }}
+          renderSectionHeader={({ section: { state, games: onShelf } }) => (
+            <View style={styles.cover}>
+              <View style={[styles.width, sides]}>
+                <ShelfHeading
+                  mark={<StatusTag state={state} />}
+                  name={playStates[state]}
+                  count={onShelf.length}
+                  isClosed={closed.includes(`library.${state}`)}
+                  onToggle={() => toggleShelf(`library.${state}`)}
+                  action={seeAll(onShelf.length, playStates[state], () => setFilter(state))}
+                />
+              </View>
             </View>
           )}
-        </View>
-        <Shortcuts game={newest} />
-      </Panel>
-    ),
-    pinned: pinned && pinned.length > 0 && <PinnedEntries entries={pinned} games={games} />,
-    queue: queue.length > 0 && (
-      <Panel
-        label="Up next"
-        note={String(queue.length)}
-        menu={[
-          { label: 'Change the order', onPress: openQueue },
-          { label: 'Pick for me', onPress: () => router.push('/pick') },
-        ]}>
-        <View>
-          {queue.slice(0, full === 'queue' ? undefined : 3).map((game) => (
-            <LinkRow key={game.id} label={game.title} onPress={() => openGame(game.id)} />
-          ))}
-        </View>
-        <Button
-          label={queue.length > 3 ? `See all ${queue.length}` : 'Change the order'}
-          kind="quiet"
-          onPress={openQueue}
-        />
-      </Panel>
-    ),
-    games: others.length > 0 && (
-      <Panel
-        label="More games"
-        note={String(others.length)}
-        menu={[
-          { label: '+ Game', onPress: addGame },
-          { label: 'Library', onPress: () => router.push('/library') },
-        ]}>
-        {others.slice(0, full === 'games' ? undefined : 4).map((game) => (
-          <LinkRow
-            key={game.id}
-            label={game.title}
-            about={describeGame(game)}
-            onPress={() => openGame(game.id)}
-          />
-        ))}
-      </Panel>
-    ),
-    journal: (
-      <Panel
-        label="Your journal"
-        menu={[
-          { label: 'Your numbers', onPress: () => router.push('/numbers') },
-          { label: 'Search', onPress: () => router.push('/search') },
-        ]}>
-        <View>
-          <LinkRow
-            label="Collections"
-            value={collections?.length ? String(collections.length) : undefined}
-            onPress={() => router.push('/collections')}
-          />
-          {room && room.count > 0 && (
-            <LinkRow label="Photos" value={String(room.count)} onPress={() => router.push('/photos')} />
+          renderItem={({ item, section: { state } }) => (
+            <View style={styles.width}>
+              <Snap open={!closed.includes(`library.${state}`)}>
+                <GameShelf
+                  games={item}
+                  coverWidth={onShelfWidth}
+                  sides={sides}
+                  isShared={isShared}
+                  onMenu={menu.open}
+                />
+              </Snap>
+            </View>
           )}
-        </View>
-      </Panel>
-    ),
-  };
-  const hidden = boxes.filter(({ id, shown }) => !shown && parts[id]);
-  const visible = boxes
-    .filter(({ id, shown }) => (shown || showHidden || arranger.isOn) && parts[id])
-    .map(({ id }) => id);
-  const show = (id: HomeBoxId) => (
-    <Box
-      key={id}
-      id={`home.${id}`}
-      part={id}
-      arranger={arranger}
-      closed={closed}
-      moves={movesFor(id, visible)}
-      onMove={(to) => arrange(moveBox(boxes, id, to, visible))}
-      isHidden={hidden.some((box) => box.id === id)}
-      onHide={(hide) => arrange(setShown(boxes, id, !hide))}
-      isFull={full === id}
-      onFull={(next) => setFull(next ? id : null)}>
-      {parts[id]}
-    </Box>
-  );
-  if (full && visible.includes(full)) {
-    return (
-      <Screen key="full" wide>
-        {show(full)}
-      </Screen>
-    );
-  }
-  return (
-    <View style={styles.page}>
-      <Screen
-        wide
-        locked={arranger.isLocked}
-        scroller={scroller}
-        onScroll={({ nativeEvent }) => {
-          remember(nativeEvent.contentOffset.y);
-        }}
-        {...handlers}>
-        <View style={styles.brand}>
-          <PauseMark />
-          <AppText variant="control" style={styles.name}>
-            {appInfo.name}
-          </AppText>
-          <Button
-            label="Inbox"
-            accessibilityLabel={`Inbox${thoughts?.length ? `, ${thoughts.length}` : ''}`}
-            kind="quiet"
-            small
-            onPress={() => router.push('/inbox')}
-          />
-          <Button
-            label="Search"
-            accessibilityLabel="Search your journal"
-            kind="quiet"
-            small
-            onPress={() => router.push('/search')}
-          />
-        </View>
-
-        <Panes
-          first={visible.slice(0, 1).map(show)}
-          second={visible.length > 1 && visible.slice(1).map(show)}
-          lifted={liftedPane(arranger.heldId, visible.slice(0, 1))}
         />
-
-        {hidden.length > 0 && !showHidden && !arranger.isOn && (
-          <Button
-            label={`Show ${hidden.length} hidden`}
-            kind="quiet"
-            accessibilityLabel={`Show what is hidden: ${hidden.map(({ id }) => homeBoxes[id]).join(', ')}`}
-            onPress={() => setShowHidden(true)}
-          />
-        )}
-        <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" onPress={addGame} />
-      </Screen>
-      {arranger.isOn && <ArrangeBar onDone={arranger.stop} />}
+      ) : (
+        <FlatList
+          ref={(list) => {
+            scroller.current = (list?.getScrollResponder() ?? null) as ScrollViewInstance | null;
+          }}
+          onLayout={(event) => setListHeight(event.nativeEvent.layout.height)}
+          ListHeaderComponent={top}
+          contentContainerStyle={[isList ? styles.list : styles.rows, { paddingBottom: bottom }]}
+          // Rows are built here because FlatList can't change numColumns while open,
+          // and unfolding the phone does exactly that.
+          data={toRows(shown, isList ? (twoPane ? 2 : 1) : grid.columns)}
+          keyExtractor={(row) => row[0].id}
+          renderItem={({ item: row }) => (
+            <View style={[styles.width, sides]}>
+              {isList ? (
+                rows(row)
+              ) : (
+                <View style={[styles.row, { gap: gapFor(grid, contentWidth) }]}>
+                  {row.map((game) => (
+                    <View key={game.id} style={{ width: grid.coverWidth }}>
+                      <GameCard
+                        game={game}
+                        compact={grid.compact}
+                        titleLines={grid.titleLines}
+                        shared={isShared(game)}
+                        onMenu={() => menu.open(game)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
+          ListEmptyComponent={
+            <AppText tone="textMuted" style={sides}>
+              Nothing here right now.
+            </AppText>
+          }
+        />
+      )}
+      {menu.menu}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1 },
-  welcome: { flex: 1, justifyContent: 'center', gap: space.lg },
-  // Buttons move to the next line when large text leaves no room.
-  brand: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  // With large text iOS squeezes the name to one letter a line instead of moving the buttons down.
-  name: { flexGrow: 1, flexShrink: 1, minWidth: '35%' },
-  latest: { flex: 1, flexDirection: 'row', gap: space.md },
-  cover: { width: 112 },
-  stacked: { flexDirection: 'column' },
-  latestTitle: { flex: 1 },
-  game: { flexDirection: 'row', alignItems: 'flex-start' },
-  action: { flexGrow: 1 },
-  // Four of them go two in a row.
-  pair: { flexGrow: 1, flexBasis: '40%' },
-  other: { minHeight: 44, justifyContent: 'center' },
-  pressed: { opacity: 0.6 },
-});
+const makeStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    fill: { flex: 1, backgroundColor: colors.background },
+    width: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingBottom: space.xs,
+    },
+    stacked: { flexDirection: 'column', alignItems: 'stretch' },
+    stats: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: space.sm,
+    },
+    statsText: { flexShrink: 1 },
+    now: { paddingBottom: space.md },
+    pinned: { paddingBottom: space.md },
+    choices: { flexDirection: 'row', gap: space.sm, paddingBottom: space.sm },
+    // Headings stay on top while their shelf scrolls away under them.
+    cover: { backgroundColor: colors.background },
+    headerText: { flexGrow: 1, flexShrink: 1 },
+    rows: { gap: rowGap },
+    list: { gap: space.sm, paddingBottom: space.sm },
+    actions: { flexDirection: 'row', gap: space.sm },
+    row: { flexDirection: 'row' },
+    pressed: { opacity: 0.6 },
+  });

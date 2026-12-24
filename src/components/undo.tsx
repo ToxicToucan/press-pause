@@ -11,18 +11,24 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { mainPages } from '@/config/main-tabs';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { Arrive, SwipeAway } from './feel';
+import { useSessionOnTabs } from './shown-session';
 import { CloseMark } from './window-buttons';
 
 type Undo = () => Promise<unknown>;
 type Offer = { message: string; undo: Undo; label: string };
 
 const UndoContext = createContext<(message: string, undo: Undo, label?: string) => void>(() => undefined);
+
+/** How much of the page's end the message covers. The page gets that much longer, so it can scroll clear. */
+const CoveredContext = createContext(0);
+export const useCovered = () => use(CoveredContext);
 
 /** Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo. */
 export const useUndo = () => use(UndoContext);
@@ -42,7 +48,12 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const { rail } = useLayout();
   const running = useRunningGame();
   const path = usePathname();
+  const onTabs = useSessionOnTabs();
+  const isTab = mainPages.includes(path);
+  // The page of the game being played has no bar, and neither has Home while it shows that game.
+  const hasBar = running && path !== `/game/${running.gameId}` && !(isTab && running.gameId === onTabs);
   const [offer, setOffer] = useState<Offer | null>(null);
+  const [height, setHeight] = useState(0);
 
   const show = useCallback((message: string, undo: Undo, label = 'Undo') => {
     setOffer({ message, undo, label });
@@ -79,7 +90,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 
   return (
     <UndoContext value={show}>
-      {children}
+      <CoveredContext value={offer ? height + space.sm : 0}>{children}</CoveredContext>
       <View
         pointerEvents="box-none"
         style={[
@@ -88,9 +99,8 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
             bottom:
               insets.bottom +
               space.sm +
-              (rail || path.startsWith('/game/') ? 0 : tabBarHeight) +
-              // The page of the game being played has no bar.
-              (running && path !== `/game/${running.gameId}` ? sessionBarHeight : 0),
+              (rail || !isTab ? 0 : tabBarHeight) +
+              (hasBar ? sessionBarHeight : 0),
             paddingLeft: insets.left + space.md,
             paddingRight: insets.right + space.md,
           },
@@ -98,26 +108,28 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         {offer && (
           <InsideWindow value={true}>
             <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={styles.swipe}>
-              <Arrive from="below" style={styles.bar}>
-                <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
-                  {offer.message}
-                </AppText>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => undo(offer)}
-                  style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-                  <AppText variant="control" tone="onSelected" style={styles.underline}>
-                    {offer.label}
+              <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
+                <Arrive from="below" style={styles.bar}>
+                  <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
+                    {offer.message}
                   </AppText>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Close this message"
-                  onPress={() => setOffer(null)}
-                  style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
-                  <CloseMark color={colors.onSelected} />
-                </Pressable>
-              </Arrive>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => undo(offer)}
+                    style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+                    <AppText variant="control" tone="onSelected" style={styles.underline}>
+                      {offer.label}
+                    </AppText>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close this message"
+                    onPress={() => setOffer(null)}
+                    style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
+                    <CloseMark color={colors.onSelected} />
+                  </Pressable>
+                </Arrive>
+              </View>
             </SwipeAway>
           </InsideWindow>
         )}

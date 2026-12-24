@@ -15,6 +15,27 @@
         "tinted": "./assets/images/icon-tinted.png"
       },
       "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Opens your journal, if you turn on the lock.",
+        "LSSupportsOpeningDocumentsInPlace": false,
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Backup",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.json"]
+          },
+          {
+            "CFBundleTypeName": "Spreadsheet",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "org.openxmlformats.spreadsheetml.sheet",
+              "public.comma-separated-values-text"
+            ]
+          }
+        ]
+      },
       "bundleIdentifier": "com.toxictoucan.gamejournal",
       "config": {
         "usesNonExemptEncryption": false
@@ -25,10 +46,11 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "sitemap": false }],
       "expo-sqlite",
       "expo-asset",
       "./plugins/with-voice-engine",
+      "./plugins/with-glance",
       [
         "expo-audio",
         {
@@ -71,7 +93,8 @@
     },
     "extra": {
       "tagline": "Pick up where you left off.",
-      "lookupUrl": "https://press-pause-lookup.presspausejournal.workers.dev"
+      "lookupUrl": "https://press-pause-lookup.presspausejournal.workers.dev",
+      "reportEmail": ""
     }
   }
 }

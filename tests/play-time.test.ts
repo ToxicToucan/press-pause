@@ -1,5 +1,6 @@
 import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
 import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
+import { nowPlaying, type NowPicked } from '@/domain/library';
 import { openJournal } from '@/storage/journal';
 
 import { useTemporaryJournalPath, digest } from './helpers';
@@ -164,6 +165,44 @@ it('runs one game at a time', async () => {
   await t.journal.close();
 });
 
+it('puts the game that was played or started last first, also when older sessions never ended', async () => {
+  const t = await atNoon();
+  const add = async (title: string) => (await t.journal.games.add({ title })).id;
+  const [old, second, fresh] = [await add('Old'), await add('Second'), await add('Fresh')];
+  let picked: NowPicked | null = null;
+  const first = async () => {
+    const running = await t.journal.playTime.running();
+    const open = await t.journal.playTime.openGames();
+    return nowPlaying(await t.journal.games.list(), running?.gameId, open, picked).map(({ title }) => title);
+  };
+  for (const id of [old, second]) {
+    t.wait(5);
+    await t.journal.playTime.start(id);
+    t.wait(5);
+    await t.journal.playTime.pause(id);
+  }
+  expect(await first()).toEqual(['Second', 'Old']);
+  t.wait(5);
+  await t.journal.games.setStatus(fresh, { playState: 'playing' });
+  expect(await first()).toEqual(['Fresh', 'Second', 'Old']);
+  // Changing something else about a game doesn't bring it forward.
+  t.wait(5);
+  await t.journal.games.setStatus(old, { favorite: true });
+  expect(await first()).toEqual(['Fresh', 'Second', 'Old']);
+  await t.journal.playTime.start(old);
+  expect(await first()).toEqual(['Old', 'Fresh', 'Second']);
+
+  // Switch game puts one in front, until a session starts on another.
+  await t.journal.playTime.pause(old);
+  t.wait(5);
+  picked = { id: second, at: t.now() };
+  expect(await first()).toEqual(['Second', 'Old', 'Fresh']);
+  t.wait(5);
+  await t.journal.playTime.start(fresh);
+  expect(await first()).toEqual(['Fresh', 'Old', 'Second']);
+  await t.journal.close();
+});
+
 it('asks about a timer left on overnight instead of counting it', async () => {
   const t = await atNoon();
   const a = await t.journal.games.add({ title: 'Lantern Hollow' });
@@ -293,4 +332,51 @@ it('shows a square cover whole, unless the player filled the frame', () => {
   expect(whole(600, 800, fit)).toBe(true);
   expect(photoIdOf(fit)).toBe('p');
   expect(cropOf(fit)).toEqual(middle);
+});
+
+it('opens and ends a session without a clock when the timer is off, and keeps the time there is', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  const { id: other } = await t.journal.games.add({ title: 'Tidewatch' });
+  await t.journal.playTime.start(id);
+  t.wait(30);
+  // Turning it off stops the clock and leaves the session open.
+  expect(await t.journal.playTime.setTimed(false)).toBeNull();
+  t.wait(30);
+  expect(await t.journal.playTime.running()).toBeNull();
+  expect(await t.read(id)).toEqual([30, 30]);
+  expect(await t.journal.playTime.openGames()).toEqual([id]);
+  await t.journal.playTime.end(id);
+
+  t.wait(5);
+  const goals = { picked: [], added: ['Find the pier'] };
+  expect(await t.journal.playTime.start(other, goals)).toEqual({ started: true, paused: null });
+  t.wait(45);
+  expect(await t.journal.playTime.running()).toBeNull();
+  expect(await t.read(other)).toEqual([0, 0]);
+  expect((await t.journal.playTime.find(other)).sitting?.goalIds).toHaveLength(1);
+  const games = await t.journal.games.list();
+  const started = games.find((game) => game.id === other)!;
+  expect(started.playState).toBe('playing');
+  expect(started.lastPlayedAt).not.toBeNull();
+  expect(nowPlaying(games, undefined, await t.journal.playTime.openGames())[0].id).toBe(other);
+  expect(await t.journal.playTime.sittingMinutes(other)).toBeNull();
+
+  // On again in the middle of one, it counts from there.
+  await t.journal.playTime.setTimed(true);
+  await t.journal.playTime.start(other);
+  t.wait(10);
+  expect(await t.read(other)).toEqual([10, 10]);
+  await t.journal.close();
+});
+
+it('asks about a timer left on for hours before it can be turned off', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  await t.journal.playTime.start(id);
+  t.wait(9 * 60);
+  expect(await t.journal.playTime.setTimed(false)).toEqual({ gameId: id, title: 'Lantern Hollow' });
+  expect(await t.journal.settings.get('timer')).toBeNull();
+  expect(await t.journal.playTime.running()).not.toBeNull();
+  await t.journal.close();
 });
