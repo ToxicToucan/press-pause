@@ -9,7 +9,7 @@ import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { PinnedEntries, writeEntry } from '@/components/entries';
 import { describeGame, openGame } from '@/components/game-card';
-import { ArrangeBar, useArranging } from '@/components/arrange';
+import { ArrangeBar, TapAwayView, useArranging } from '@/components/arrange';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { startMemo } from '@/components/memo-button';
@@ -329,7 +329,7 @@ export default function HomeScreen() {
     );
   }
   return (
-    <View style={styles.page}>
+    <TapAwayView away={arranger.away} style={styles.page}>
       <Screen
         wide
         locked={arranger.isLocked}
@@ -376,7 +376,7 @@ export default function HomeScreen() {
         <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" onPress={addGame} />
       </Screen>
       {arranger.isOn && <ArrangeBar onDone={arranger.stop} />}
-    </View>
+    </TapAwayView>
   );
 }
 

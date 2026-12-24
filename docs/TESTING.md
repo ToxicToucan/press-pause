@@ -439,6 +439,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. Hold a tab on a game's page until the tabs wobble, keep holding and drag it. A line shows where it lands. Tap Undo.
 2. While they wobble, tap the X on Items. The tab goes, and everything in it is still in Journal. Tap Undo.
 3. On one of your own tabs the X deletes the tab. What was in it stays in Journal. Tap Undo, then Done.
-4. Hold a note and tap Move to... Pick Items. It is on that tab now, with its photos and links. Tap Undo.
-5. Start a new to-do. The whole page shows first, and the keyboard comes when you tap the text box. A new note opens the keyboard right away.
-6. Pause a game without tapping I'm done and start another. Home shows the new one first under Now playing.
+4. Hold a tab or a title bar again, then tap an empty spot or another button. The moving ends, and that button does nothing until you tap it again.
+5. Hold a note and tap Move to... Pick Items. It is on that tab now, with its photos and links. Tap Undo.
+6. Start a new to-do. The whole page shows first, and the keyboard comes when you tap the text box. A new note opens the keyboard right away.
+7. Pause a game without tapping I'm done and start another. Home shows the new one first under Now playing.

@@ -16,7 +16,7 @@ import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
 import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
-import { ArrangeBar, useArranging } from '@/components/arrange';
+import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
@@ -200,7 +200,8 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
-  const [movesTabs, setMovesTabs] = useState(false);
+  /** Set while the tabs can be moved. */
+  const [tabsAway, setTabsAway] = useState<TapAway | null>(null);
 
   if (game === undefined || !picture || !start || !shared || !closed || (game && !shownTabs))
     return <Screen />;
@@ -257,7 +258,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     shown: extra ? [...shownTabs.all, describeTab(extra, shownTabs.counts)] : shownTabs.all,
     order: shownTabs.order,
     game,
-    onArranging: setMovesTabs,
+    onArranging: setTabsAway,
     open,
     onOpen: (next: string) => {
       if (next === open && !full) {
@@ -493,7 +494,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
         tabs={
           inClockStrip ? undefined : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
         }
-        locked={isMoving || movesTabs || arranger.isLocked}
+        locked={isMoving || tabsAway !== null || arranger.isLocked}
         banner={
           hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
         }
@@ -510,7 +511,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               options={{
                 statusBarStyle: hasBanner && clock && !pastBanner ? 'light' : statusBar,
                 // Dragging the picture or a box sideways must not go back.
-                gestureEnabled: !isMoving && !movesTabs && !arranger.isOn && !arranger.slid,
+                gestureEnabled: !isMoving && !tabsAway && !arranger.isOn && !arranger.slid,
               }}
             />
             {!hasBanner && (
@@ -602,20 +603,21 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
       onDone={arranger.stop}
     />
   );
+  const away = tabsAway ?? arranger.away;
   if (!inClockStrip) {
     return (
-      <View style={styles.fill}>
+      <TapAwayView away={away} style={styles.fill}>
         {page}
         {arrangeBar}
-      </View>
+      </TapAwayView>
     );
   }
   return (
-    <View style={styles.fill}>
+    <TapAwayView away={away} style={styles.fill}>
       {page}
       {arrangeBar}
       <TabColumn {...tabProps} onBack={full ? () => setFull(null) : goBack} />
-    </View>
+    </TapAwayView>
   );
 }
 

@@ -1019,7 +1019,10 @@ def moving_a_tab():
     order = (row["tab_order"] or "").split(",")
     assert order.index("misc") > order.index("mystery"), "the tab did not move"
     tap("Turn off Places")
-    tap("Done moving tabs")
+    # A tap on anything else ends the moving, and the button under it does nothing.
+    tap("Let's play!")
+    expect("Choose tabs")
+    assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
     assert not find("Places"), "the tab is still there"
     assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
     shot("22-moved-tabs")

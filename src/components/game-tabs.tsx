@@ -39,7 +39,7 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
-import { Slot, useArranging } from './arrange';
+import { Slot, useArranging, type TapAway } from './arrange';
 import { useHeld } from './feel';
 import { PixelEmoji } from './pixel-emoji';
 import { StripBack, StripEnd } from './strip-back';
@@ -101,8 +101,8 @@ type Props = {
   order: Part[];
   open: string;
   onOpen: (tab: string) => void;
-  /** The tabs can be moved now, so the page under them has to keep still. */
-  onArranging: (isOn: boolean) => void;
+  /** Set while the tabs can be moved, when the page under them has to keep still. */
+  onArranging: (away: TapAway | null) => void;
 };
 
 /** Moving tabs by dragging, and taking one away. Every step can be undone. */
@@ -139,12 +139,12 @@ function useTabMoves(
     what: 'tabs',
     onDrop: (id, spot) => reorder(id, placeBox(order, id, spot)),
   });
-  const { isOn } = arranger;
+  const { away } = arranger;
   useEffect(() => {
-    if (!isOn) return;
-    onArranging(true);
-    return () => onArranging(false);
-  }, [isOn, onArranging]);
+    if (!away) return;
+    onArranging(away);
+    return () => onArranging(null);
+  }, [away, onArranging]);
 
   /** Deletes one of the player's own, and only turns off a built-in one. Nothing in it is lost. */
   const takeAway = ({ id, label }: ShownTab) => {

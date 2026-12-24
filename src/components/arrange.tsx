@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type RefObject } from 'react';
+import { useFocusEffect } from 'expo-router';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type RefObject,
+} from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -8,6 +17,7 @@ import {
   type GestureResponderEvent,
   type ScrollViewInstance,
   type ViewInstance,
+  type ViewStyle,
 } from 'react-native';
 
 import { dropSpot, type DropSpot, type Frame } from '@/domain/boxes';
@@ -43,7 +53,12 @@ const where = ({ nativeEvent }: GestureResponderEvent): Point => {
   return { x: pageX, y: pageY };
 };
 
+/** What the page needs to end the moving when something else is tapped. */
+export type TapAway = { holds: (target: unknown) => boolean; end: () => void };
+
 export type Arranger = {
+  /** Null while nothing can be moved. */
+  away: TapAway | null;
   /** The boxes are shut, wobble, and can be moved. */
   isOn: boolean;
   /** The page has to keep still: something on it is under the finger. */
@@ -150,12 +165,24 @@ export function useArranging({
     }, snapped);
   };
 
-  const letGo = () => {
+  const letGo = useCallback(() => {
     drag.current = null;
     offset.setValue({ x: 0, y: 0 });
     setHeldId(null);
     setSpot(null);
-  };
+  }, [offset]);
+  // Shut, the page was short, so it is near the top already and stays there.
+  const end = useCallback(() => {
+    letGo();
+    setIsOn(false);
+  }, [letGo]);
+  const holds = useCallback(
+    (target: unknown) => [...views.current.values()].some((view) => view.contains(target as ViewInstance)),
+    [],
+  );
+  const away = useMemo(() => (isOn ? { holds, end } : null), [isOn, holds, end]);
+  // Another page is somewhere else too.
+  useFocusEffect(useCallback(() => end, [end]));
 
   const setSlide = useCallback(
     (id: string, slide: Slide) => setSlid((old) => (slide ? { id, slide } : old?.id === id ? null : old)),
@@ -163,6 +190,7 @@ export function useArranging({
   );
 
   return {
+    away,
     isOn,
     isLocked: heldId !== null || slid?.slide === 'moving',
     slid,
@@ -189,10 +217,7 @@ export function useArranging({
       setHeldId(id);
     },
     stop: () => {
-      if (!isOn) return;
-      letGo();
-      // Shut, the page was short, so it is near the top already and stays there.
-      setIsOn(false);
+      if (isOn) end();
     },
     register: (id, view) => {
       if (view) views.current.set(id, view);
@@ -221,6 +246,36 @@ export function useArranging({
       if (drag.current) letGo();
     },
   };
+}
+
+/** Farther than a finger moves in a tap. */
+const slack = 10;
+
+/**
+ * Around a page with things that can be moved. As on the Home Screen, a tap anywhere else ends the
+ * moving, and does nothing more: the button under it isn't pressed. Scrolling still works.
+ */
+export function TapAwayView({
+  away,
+  style,
+  children,
+}: PropsWithChildren<{ away: TapAway | null; style: ViewStyle }>) {
+  const start = useRef<Point>({ x: 0, y: 0 });
+  return (
+    <View
+      style={style}
+      onStartShouldSetResponderCapture={(event) => {
+        if (!away || away.holds(event.target)) return false;
+        start.current = where(event);
+        return true;
+      }}
+      onResponderRelease={({ nativeEvent: { pageX, pageY } }) => {
+        const far = Math.max(Math.abs(pageX - start.current.x), Math.abs(pageY - start.current.y));
+        if (far <= slack) away?.end();
+      }}>
+      {children}
+    </View>
+  );
 }
 
 const wobbleMs = 130;
