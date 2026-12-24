@@ -99,7 +99,7 @@ export default function MoreScreen() {
                 onPress={() => router.push('/lock')}
               />
               <LinkRow
-                label="Listen’s voice"
+                label="Listen's voice"
                 about="Voice, speed, saying names"
                 onPress={() => router.push('/voice')}
               />
