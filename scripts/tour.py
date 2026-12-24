@@ -1003,7 +1003,8 @@ def restoring_from_files():
 
 def pick_from_the_share_sheet(name, spots):
     """Taps Press Pause in a share sheet that is open. iOS may not list what is in it, so `spots` says where it sits."""
-    time.sleep(4)
+    # The first sheet after a start stays empty for a while on a slow Mac.
+    time.sleep(30)
     shot(f"{name}-sheet")
     on = elements()
     print("in the share sheet:", [(label, middle(frame)) for label, frame in on][:60])
@@ -1027,8 +1028,8 @@ def shared_folder():
     return None
 
 
-def from_another_app():
-    """Shares a page from Safari and a picture from Photos, with the app closed and with it open."""
+def a_page_from_safari():
+    """With the app closed, so it has to start for it."""
     simctl("terminate", bundle)
     simctl("openurl", "https://example.com/")
     time.sleep(10)
@@ -1058,6 +1059,8 @@ def from_another_app():
     print("link:", saved)
     assert saved["url"] == "https://example.com/", "the link was not saved"
 
+
+def a_picture_from_photos():
     before = journal("SELECT count(*) AS n FROM photos")[0]["n"]
     simctl("launch", "com.apple.mobileslideshow")
     time.sleep(8)
@@ -1593,7 +1596,8 @@ check("Obsidian", obsidian)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
-check("From another app", from_another_app)
+check("A page from Safari", a_page_from_safari)
+check("A picture from Photos", a_picture_from_photos)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
