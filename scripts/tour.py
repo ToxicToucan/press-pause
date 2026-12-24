@@ -172,9 +172,9 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
-def print_crashes():
+def print_crashes(process="PressPause"):
     """Says why the app closed, if it did."""
-    for report in sorted(Path.home().glob("Library/Logs/DiagnosticReports/PressPause*.ips"))[-2:]:
+    for report in sorted(Path.home().glob(f"Library/Logs/DiagnosticReports/{process}*.ips"))[-2:]:
         try:
             _, body = report.read_text().split("\n", 1)
             crash = json.loads(body)
@@ -979,22 +979,16 @@ def print_island_log():
     rule = 'process == "SpringBoard" AND eventMessage CONTAINS "gamejournal" AND eventMessage CONTAINS[c] "activit"'
     said = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", rule, timeout=120)
     print("the Island shows the timer as:", sorted(set(re.findall(r"layoutMode = (\w+)", said))))
-
-
-def shot_with_island(name):
-    """A screenshot from simctl leaves the Island out, so this photographs the Simulator's own window too."""
-    shot(name)
-    window = out / f"{name}-window.png"
-    simctl("io", "screenshot", "--display=1", "--mask=black", str(out / f"{name}-masked.png"))
-    run("screencapture", "-x", str(window))
+    # iOS draws every timer and widget in its own process, and may ask for one from ours first.
+    print_crashes("WidgetRenderer")
+    print_crashes("GlanceWidgets")
 
 
 def outside_the_app():
     """The timer in the Island and on the Lock Screen, and the widget."""
-    run("open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", udid)
     ui("button", "HOME")
     time.sleep(8)
-    shot_with_island("40-island-before")
+    shot("40-island-before")
     link("game/id-1", "Start a session of")
     tap("Start a session of")
     expect("New goal")
@@ -1022,11 +1016,11 @@ def outside_the_app():
     shot("40-lock-screen-allowed")
     ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
     time.sleep(6)
-    shot_with_island("40-island-allowed")
+    shot("40-island-allowed")
     # Holding the Island opens it.
     hold(417, 90)
     time.sleep(1)
-    shot_with_island("40-island-open")
+    shot("40-island-open")
     ui("tap", 100, 400)
     print_island_log()
     link("game/id-1", "Pause the session of")
@@ -1035,7 +1029,7 @@ def outside_the_app():
     assert not shared_with_the_widget()["clock"]["isRunning"], "the widget was not told about the pause"
     ui("button", "HOME")
     time.sleep(4)
-    shot_with_island("41-island-paused")
+    shot("41-island-paused")
     add_the_widget()
     link("game/id-1", "End the session of")
     tap("End the session of")
@@ -1044,7 +1038,7 @@ def outside_the_app():
     assert not shared_with_the_widget().get("clock"), "the widget still has a session"
     ui("button", "HOME")
     time.sleep(4)
-    shot_with_island("43-after-the-session")
+    shot("43-after-the-session")
 
 
 def add_the_widget():
