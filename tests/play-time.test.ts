@@ -237,6 +237,33 @@ it('can be corrected by hand, running or not', async () => {
   await t.journal.close();
 });
 
+it('moves a session by a few minutes, running or paused, and never below nothing', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  const { playTime } = t.journal;
+  await playTime.moveSitting(id, 5);
+  expect(await t.read(id)).toEqual([0, 0]);
+  await playTime.start(id);
+  t.wait(10);
+  await playTime.pause(id);
+  t.wait(30);
+  await playTime.start(id);
+  t.wait(3);
+  await playTime.moveSitting(id, 5);
+  expect(await t.read(id)).toEqual([18, 18]);
+  // More than this stretch has, so the rest comes off the one before the break.
+  await playTime.moveSitting(id, -10);
+  t.wait(1);
+  expect(await t.read(id)).toEqual([9, 9]);
+  expect(await playTime.running()).toMatchObject({ gameId: id });
+  await playTime.pause(id);
+  await playTime.moveSitting(id, -60);
+  expect(await t.read(id)).toEqual([0, 0]);
+  await playTime.moveSitting(id, 1);
+  expect(await t.read(id)).toEqual([1, 1]);
+  await t.journal.close();
+});
+
 it('never shows negative time when the clock was turned back', () => {
   const startedAt = '2026-01-01T12:00:00.000Z';
   const plays = [{ id: 'a', startedAt, endedAt: null, confirmedAt: null, sittingId: 's' }];
