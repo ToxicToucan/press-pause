@@ -979,14 +979,22 @@ def restoring_from_files():
     # The file is only there while the share sheet is open.
     made = sorted((app_folder() / "Library/Caches").glob("journal-backup-*.json"))
     assert made, "no backup file was made"
-    groups = simctl("get_app_container", "com.apple.DocumentsApp", "groups", timeout=180)
-    storage = [line.split("\t")[-1].strip() for line in groups.splitlines() if "LocalStorage" in line]
-    print("Files keeps its own in", storage or groups)
-    folder = Path(storage[0]) / "File Provider Storage"
-    folder.mkdir(exist_ok=True)
-    (folder / "old-journal.json").write_bytes(made[-1].read_bytes())
+    backup = made[-1].read_bytes()
     shot("35-share-sheet")
+    # Files makes its folder the first time it opens, and simctl can't look it up.
     simctl("terminate", bundle)
+    simctl("launch", "com.apple.DocumentsApp")
+    time.sleep(8)
+    simctl("terminate", "com.apple.DocumentsApp")
+    groups = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Containers/Shared/AppGroup"
+    named = {}
+    for about in groups.glob("*/.com.apple.mobile_container_manager.metadata.plist"):
+        named[plistlib.loads(about.read_bytes())["MCMMetadataIdentifier"]] = about.parent
+    storage = [folder for name, folder in named.items() if name.endswith("FileProvider.LocalStorage")]
+    assert storage, f"Files has no folder of its own: {sorted(named)}"
+    folder = storage[0] / "File Provider Storage"
+    folder.mkdir(exist_ok=True)
+    (folder / "old-journal.json").write_bytes(backup)
     launch()
     simctl("launch", "com.apple.DocumentsApp")
     time.sleep(6)
@@ -1026,7 +1034,9 @@ def moving_a_tab():
     tap("Let's play!")
     expect("Choose tabs")
     assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
-    assert not find("Places"), "the tab is still there"
+    # The message about it has the name in it too.
+    left = [name for name, _ in elements() if name.split(",")[0] == "Places"]
+    assert not left, f"the tab is still there: {left}"
     assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
     shot("22-moved-tabs")
 
