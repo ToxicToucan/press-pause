@@ -25,7 +25,7 @@ import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
 import { Menu } from '@/components/menu';
-import { NotesPage } from '@/components/notes-page';
+import { useNotesTab } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { MissingGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
@@ -68,7 +68,7 @@ import { keepLastTab } from '@/state/last-tab';
 import { wholeGame } from '@/domain/photo';
 import { moveBox, movesFor, placeBox, setShown } from '@/domain/boxes';
 import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/sections';
-import { isTab } from '@/domain/tabs';
+import { isTab, tabFor } from '@/domain/tabs';
 import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
 import { BesideList, useBeside, useLayout } from '@/theme/layout';
@@ -116,7 +116,8 @@ export default function GameScreen() {
   );
 }
 
-function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () => void }) {
+function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () => void }) {
+  const wanted = tabFor(linked);
   const journal = useJournal();
   const { games } = journal;
   const collections = useCollections();
@@ -202,6 +203,13 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const [pastBanner, setPastBanner] = useState(false);
   const closed = useClosedBoxes();
   const controls = useControls(id);
+  const notes = useNotesTab({
+    gameId: id,
+    isOpen: picked === 'notes',
+    closed: closed ?? [],
+    scroller,
+    place,
+  });
   const [showHidden, setShowHidden] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const [showLists, setShowLists] = useState(false);
@@ -260,6 +268,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const isShown = shownTabs.all.some((tab) => tab.id === picked);
   const open = isShown || ((picked === wanted || picked === tour?.tab) && isTab(picked)) ? picked : 'journal';
   const own = shownTabs.own.find((tab) => tab.id === open);
+  // The boxes that can be moved now, and the one that fills the page.
+  const boxes = open === 'notes' ? notes.arranger : arranger;
+  const isFilled = open === 'notes' ? notes.full !== null : full !== null;
   // One that is off still shows while a link has it open.
   const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
   const tabProps = {
@@ -269,14 +280,15 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     onArranging: setTabsAway,
     open,
     onOpen: (next: string) => {
-      if (next === open && !full) {
+      if (next === open && !isFilled) {
         // The open tab again, as in other apps: back to the top.
         scroller.current?.scrollTo({ y: 0, animated: !isStill() });
         return;
       }
       at.current[open] = place();
       setFull(null);
-      arranger.stop();
+      notes.setFull(null);
+      boxes.stop();
       setPicked(next);
     },
   };
@@ -289,8 +301,19 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const visible = there
     .filter(({ shown }) => shown || showHidden || isArranging)
     .map((section) => section.id);
-  // Most games use neither, so they wait behind a button until one is set.
-  const allLists = showLists || game.priority !== null || game.collectionIds.length > 0;
+  // Most games use none of these, so they wait behind a button until one is set.
+  const allLists =
+    showLists ||
+    game.priority !== null ||
+    game.collectionIds.length > 0 ||
+    game.wantsToPlay ||
+    game.wantsToBuy ||
+    game.wantsReplay;
+  /** Taking a game off its last list keeps the lists in view. */
+  const setWant = (change: Parameters<typeof set>[0]) => {
+    setShowLists(true);
+    void set(change);
+  };
   const parts: Record<SectionId, ReactNode> = {
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
@@ -317,29 +340,31 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               selected={game.favorite}
               onPress={() => set({ favorite: !game.favorite })}
             />
-            <Chip
-              role="checkbox"
-              label="Want to play"
-              selected={game.wantsToPlay}
-              onPress={() => set({ wantsToPlay: !game.wantsToPlay })}
-            />
-            <Chip
-              role="checkbox"
-              label="Want to buy"
-              selected={game.wantsToBuy}
-              onPress={() => set({ wantsToBuy: !game.wantsToBuy })}
-            />
-            <Chip
-              role="checkbox"
-              label="Want to replay"
-              selected={game.wantsReplay}
-              onPress={() => set({ wantsReplay: !game.wantsReplay })}
-            />
+            {allLists && (
+              <>
+                <Chip
+                  role="checkbox"
+                  label="Want to play"
+                  selected={game.wantsToPlay}
+                  onPress={() => setWant({ wantsToPlay: !game.wantsToPlay })}
+                />
+                <Chip
+                  role="checkbox"
+                  label="Want to buy"
+                  selected={game.wantsToBuy}
+                  onPress={() => setWant({ wantsToBuy: !game.wantsToBuy })}
+                />
+                <Chip
+                  role="checkbox"
+                  label="Want to replay"
+                  selected={game.wantsReplay}
+                  onPress={() => setWant({ wantsReplay: !game.wantsReplay })}
+                />
+              </>
+            )}
           </Chips>
         </View>
-        {!allLists && (
-          <Button label="Priority and collections" kind="quiet" small onPress={() => setShowLists(true)} />
-        )}
+        {!allLists && <Button label="More lists" kind="quiet" small onPress={() => setShowLists(true)} />}
         {allLists && (
           <>
             <Choices
@@ -493,7 +518,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
   const shownFull = full && visible.includes(full) ? full : null;
   const page = (
     <>
-      <View style={styles.fill} {...coveredBy(shownFull)}>
+      <View style={styles.fill} {...coveredBy(open === 'notes' ? notes.full : shownFull)}>
         <Screen
           wide
           scroller={scroller}
@@ -502,7 +527,7 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               ? undefined
               : (pinned) => <TabRow {...tabProps} onBack={pinned ? goBack : undefined} />
           }
-          locked={isMoving || tabsAway !== null || arranger.isLocked}
+          locked={isMoving || tabsAway !== null || boxes.isLocked}
           banner={
             hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
           }
@@ -517,9 +542,9 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               {/* The picture is dark behind the clock, whatever the theme. */}
               <Stack.Screen
                 options={{
-                  statusBarStyle: hasBanner && clock && !pastBanner && !full ? 'light' : statusBar,
+                  statusBarStyle: hasBanner && clock && !pastBanner && !isFilled ? 'light' : statusBar,
                   // Dragging the picture or a box sideways must not go back.
-                  gestureEnabled: !isMoving && !tabsAway && !arranger.isOn && !arranger.slid,
+                  gestureEnabled: !isMoving && !tabsAway && !boxes.isOn && !boxes.slid,
                 }}
               />
               {!hasBanner && (
@@ -551,19 +576,12 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
               </View>
             </>
           }>
-          {open === 'notes' && (
-            <NotesPage
-              gameId={id}
-              onScrollBy={(distance) => scroller.current?.scrollTo({ y: place() + distance, animated: true })}
-            />
-          )}
+          {open === 'notes' && <View style={styles.notes}>{notes.order.map((part) => notes.box(part))}</View>}
           {open === 'place' && <PlacesTab gameId={id} />}
           {open === 'person' && <PeopleTab gameId={id} />}
           {open === 'achievement' && <AchievementsTab gameId={id} />}
           {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
-          {(open === 'misc' || isFindGroup(open)) && (
-            <FindsTab key={open} gameId={id} group={open === 'misc' ? null : open} />
-          )}
+          {isFindGroup(open) && <FindsTab key={open} gameId={id} group={open} />}
           {/* The journal is long, so it stays ready behind the others and keeps its place. */}
           <View style={open !== 'journal' && styles.behind}>
             <Panes
@@ -615,15 +633,20 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
           {(part) => section(part, true)}
         </FullWindow>
       )}
+      {open === 'notes' && (
+        <FullWindow full={notes.full} viewOf={notes.arranger.viewOf}>
+          {(part) => notes.box(part, true)}
+        </FullWindow>
+      )}
     </>
   );
-  const arrangeBar = isArranging && open === 'journal' && (
+  const arrangeBar = boxes.isOn && !boxes.isOnce && (open === 'journal' || open === 'notes') && (
     <ArrangeBar
-      about={game.sections === null ? 'On every game' : 'Only on this game'}
-      onDone={arranger.stop}
+      about={open === 'notes' || game.sections === null ? 'On every game' : 'Only on this game'}
+      onDone={boxes.stop}
     />
   );
-  const away = tabsAway ?? arranger.away;
+  const away = tabsAway ?? boxes.away;
   if (!inClockStrip) {
     return (
       <TapAwayView away={away} style={styles.fill}>
@@ -636,7 +659,17 @@ function GamePage({ id, tab: wanted, onShowList }: Params & { onShowList?: () =>
     <TapAwayView away={away} style={styles.fill}>
       {page}
       {arrangeBar}
-      <TabColumn {...tabProps} onBack={full ? () => setFull(null) : goBack} />
+      <TabColumn
+        {...tabProps}
+        onBack={
+          isFilled
+            ? () => {
+                setFull(null);
+                notes.setFull(null);
+              }
+            : goBack
+        }
+      />
     </TapAwayView>
   );
 }
@@ -646,6 +679,7 @@ const styles = StyleSheet.create({
   beside: { flex: 1, flexDirection: 'row' },
   besideRight: { flexDirection: 'row-reverse' },
   behind: { display: 'none' },
+  notes: { flexGrow: 1, gap: 18 },
   top: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -78,7 +78,7 @@ export async function addSampleBasics({
   const door = await add({
     kind: 'discovery',
     text: 'Door behind the waterfall with no handle',
-    discoveryType: 'lockedDoor',
+    discoveryType: 'mystery',
     place: 'Castle > East Hall',
     needsReturn: true,
     stage: 'ready',
@@ -89,9 +89,8 @@ export async function addSampleBasics({
     ],
   });
   await add({
-    kind: 'discovery',
+    kind: 'note',
     text: 'Same moon symbol as the one in the mill',
-    discoveryType: 'symbol',
     place: 'Castle > East Hall',
   });
   await add({
@@ -268,6 +267,7 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
   const secret = await add({
     kind: 'discovery',
     text: 'Captain Orla put out the lanterns herself',
+    discoveryType: 'mystery',
     place: 'Castle',
     otherPlaceIds: [docks.id],
   });

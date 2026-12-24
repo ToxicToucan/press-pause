@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } fro
 import Svg, { Path } from 'react-native-svg';
 
 import { discoveryTypes, placeIdsOf, type Entry } from '@/domain/entry';
-import { groupOf, isFact } from '@/domain/finds';
+import { canSolve, groupOf } from '@/domain/finds';
 import type { Pin, PinTarget } from '@/domain/map';
 import type { Person } from '@/domain/person';
 import { isInside, placePath, type Place } from '@/domain/place';
@@ -17,9 +17,7 @@ import { tabIcons } from './tab-icons';
 /** On the same 11 by 10 grid as the icons of the tabs. */
 const icons = {
   ...tabIcons,
-  discovery: 'M4 0h3v6h-3zM4 8h3v2h-3z',
   todo: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
-  note: tabIcons.notes,
   hidden: 'M3 0h5v1h-5zM2 1h2v3h-2zM7 1h2v3h-2zM1 4h9v6h-9z',
 };
 const tick = 'M6 1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z';
@@ -50,9 +48,8 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     if (!place) return null;
     const open = entries.filter(
       (entry) =>
-        entry.kind !== 'note' &&
         !entry.doneAt &&
-        !isFact(entry) &&
+        (entry.kind === 'todo' || canSolve(entry)) &&
         placeIdsOf(entry).some((at) => isInside(at, id, places)),
     ).length;
     return {
@@ -79,9 +76,9 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
   const entry = entries.find((item) => item.id === id);
   if (!entry) return null;
   const kinds = {
-    note: { word: 'Note', icon: 'journal' },
+    note: { word: 'Note', icon: 'notes' },
     todo: { word: 'To-do', icon: 'todo' },
-    discovery: { word: 'Note', icon: groupOf(entry) ?? 'discovery' },
+    discovery: { word: 'Note', icon: groupOf(entry) ?? 'notes' },
   } as const;
   return {
     label: entry.text,

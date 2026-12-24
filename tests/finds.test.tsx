@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { discoveryTypes, sortEntries, type DiscoveryType } from '@/domain/entry';
-import { findGroupIds, findGroups, groupOf, isFact } from '@/domain/finds';
+import { blankEntry, discoveryTypes, sortEntries, type DiscoveryType } from '@/domain/entry';
+import { canSolve, findGroupIds, findGroups, groupOf, isFact } from '@/domain/finds';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -21,6 +21,8 @@ const press = async (name: string | RegExp) =>
   fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
 const pick = async (name: string) =>
   fireEvent.press((await screen.findAllByRole('checkbox', { name })).at(-1)!);
+const choose = async (name: string) =>
+  fireEvent.press((await screen.findAllByRole('radio', { name })).at(-1)!);
 const openTab = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('tab', { name }));
 const type = async (label: string, text: string) =>
   fireEvent.changeText((await screen.findAllByLabelText(label)).at(-1)!, text);
@@ -31,14 +33,19 @@ it('files each type in at most one section, and every section can be picked', ()
   // Tapping a section saves its own id as the type.
   for (const id of findGroupIds) expect(Object.keys(discoveryTypes)).toContain(id);
   const find = (discoveryType: DiscoveryType | null) =>
-    ({ kind: 'discovery', discoveryType, tabId: null }) as const;
+    ({ ...blankEntry, kind: 'discovery', discoveryType }) as const;
   expect(groupOf(find('keyItem'))).toBe('item');
   expect(groupOf(find('lockedDoor'))).toBeNull();
   expect(groupOf(find(null))).toBeNull();
   expect(groupOf({ ...find('code'), tabId: 'mine' })).toBeNull();
-  expect(isFact({ ...find('code'), needsReturn: false, doneAt: null })).toBe(true);
-  expect(isFact({ ...find('code'), needsReturn: true, doneAt: null })).toBe(false);
-  expect(isFact({ ...find('puzzle'), needsReturn: false, doneAt: null })).toBe(false);
+  const state = (details: Partial<ReturnType<typeof find>>) => ({ ...find(null), doneAt: null, ...details });
+  expect(isFact(state({ discoveryType: 'code' }))).toBe(true);
+  expect(isFact(state({ discoveryType: 'code', needsReturn: true }))).toBe(false);
+  expect(isFact(state({ discoveryType: 'puzzle' }))).toBe(false);
+  // A plain note asks nothing, until it says what is missing.
+  expect(canSolve(state({}))).toBe(false);
+  expect(canSolve(state({ needs: 'A crank' }))).toBe(true);
+  expect(canSolve({ ...state({ needs: 'A crank' }), kind: 'note' })).toBe(false);
 });
 
 it('moves a find between sections without losing anything else about it', async () => {
@@ -62,25 +69,25 @@ it('moves a find between sections without losing anything else about it', async 
   await journal.close();
 });
 
-it('files discoveries from one form, copies a code and solves a puzzle', async () => {
+it('files notes from one form, copies a code and solves a puzzle', async () => {
   const seeded = await open();
   const { id: gameId } = await seeded.games.add({ title: 'Lantern Hollow' });
   await seeded.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}` });
   const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}`));
-  await screen.findByRole('button', { name: '+ Discovery' });
+  await screen.findByRole('button', { name: '+ Note' });
   // Codes aren't among the usual tabs, so there is none until there is a code.
   expect(screen.queryByRole('tab', { name: 'Codes' })).toBeNull();
 
-  await press('+ Discovery');
-  await type('Discovery text', '4172');
-  await pick('Code');
+  await press('+ Note');
+  await type('Note text', '4172');
+  await choose('Code');
   await type("What it's for", 'The mill gate');
   await press('Save');
   await back();
-  await press('+ Discovery');
-  await type('Discovery text', 'Moon dial');
-  await pick('Puzzle');
+  await press('+ Note');
+  await type('Note text', 'Moon dial');
+  await choose('Puzzle');
   await press('Save');
   await back();
 
@@ -90,24 +97,24 @@ it('files discoveries from one form, copies a code and solves a puzzle', async (
   expect(mockCopy).toHaveBeenCalledWith('4172');
   expect(screen.queryByRole('checkbox', { name: /4172/ })).toBeNull();
   await openTab('Puzzles, 1');
-  await pick('Solved: Moon dial');
+  await press('Solved: Moon dial');
   expect(await screen.findByText('Solved “Moon dial”')).toBeTruthy();
   await openTab(/^Journal/);
 
-  // Some discoveries turn out to be a place or someone.
-  await press('+ Discovery');
-  await type('Discovery text', 'Old mill');
-  await pick('Place');
+  // Some notes turn out to be a place or someone.
+  await press('+ Note');
+  await type('Note text', 'Old mill');
+  await choose('Place');
   await press('Save');
   await back();
-  await press('+ Discovery');
-  await type('Discovery text', 'Ferryman');
-  await pick('Character');
+  await press('+ Note');
+  await type('Note text', 'Ferryman');
+  await choose('Character');
   await press('Save');
   await back();
-  await press('+ Discovery');
-  await type('Discovery text', 'ferryman');
-  await pick('Character');
+  await press('+ Note');
+  await type('Note text', 'ferryman');
+  await choose('Character');
   await press('Save');
   expect(await screen.findByText('Ferryman is already in Characters.')).toBeTruthy();
   await act(async () => app.unmount());

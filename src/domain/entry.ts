@@ -1,13 +1,14 @@
 import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from './errors';
-import { isFact } from './finds';
+import { canSolve, isFact } from './finds';
 
 /** Saved values. Labels can change, these can't. */
 export const entryKinds = {
   note: 'Note',
   todo: 'To-do',
-  discovery: 'Discovery',
+  /** A note with a category, or one from before notes had them. */
+  discovery: 'Note',
 } as const;
 export type EntryKind = keyof typeof entryKinds;
 
@@ -43,7 +44,7 @@ export type EntryDetails = {
   placeId: string | null;
   /** Everywhere else it is about. */
   otherPlaceIds: string[];
-  /** Discoveries a to-do is about, besides the one it was made from. For a discovery, the items it needs. */
+  /** Notes a to-do is about, besides the one it was made from. For a mystery, the things it needs. */
   discoveryIds: string[];
   personIds: string[];
   discoveryType: DiscoveryType | null;
@@ -198,7 +199,7 @@ export function sortEntries(every: Entry[]) {
   return {
     todos: of('todo'),
     discoveries: of('discovery').filter((entry) => !isFact(entry)),
-    /** Codes, items and powers, which leave nothing open. */
+    /** Notes in a category that leave nothing open, such as codes. */
     facts: open.filter(isFact),
     notes: of('note'),
     finished: entries
@@ -207,7 +208,16 @@ export function sortEntries(every: Entry[]) {
   };
 }
 
-/** True when a to-do is about this discovery. */
+/** Every open note in one list: pinned first, then what is still to be solved, then the newest. */
+export function openNotes({ discoveries, facts, notes }: ReturnType<typeof sortEntries>): Entry[] {
+  const rank = (entry: Entry) => (entry.stage === 'aside' ? -1 : Number(canSolve(entry)));
+  return [...discoveries, ...facts, ...notes].sort(
+    (a, b) =>
+      Number(b.pinned) - Number(a.pinned) || rank(b) - rank(a) || b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
+/** True when a to-do is about this note. */
 export const isFrom = ({ sourceId, discoveryIds }: Pick<Entry, 'sourceId' | 'discoveryIds'>, id: string) =>
   sourceId === id || discoveryIds.includes(id);
 

@@ -58,10 +58,15 @@ it('never shows one game the entries of another', async () => {
   await journal.close();
 });
 
-it('finishing a to-do leaves the discovery it came from open', async () => {
+it('finishing a to-do leaves the note it came from open', async () => {
   const journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
-  const door = await journal.entries.add({ gameId, kind: 'discovery', text: 'Locked door' });
+  const door = await journal.entries.add({
+    gameId,
+    kind: 'discovery',
+    text: 'Locked door',
+    discoveryType: 'lockedDoor',
+  });
   const key = await journal.entries.add({ gameId, kind: 'todo', text: 'Find the key', sourceId: door.id });
   const done = await journal.entries.setDone(key.id, true);
   const entries = await journal.entries.list(gameId);

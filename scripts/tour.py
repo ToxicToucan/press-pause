@@ -580,8 +580,8 @@ def a_whole_session():
 
 
 def filing_a_find():
-    link("game/id-1/write?kind=discovery&find=code", "Discovery text")
-    tap("Discovery text")
+    link("game/id-1/write?kind=discovery&find=code", "Note text")
+    tap("Note text")
     ui("text", "MOON-88")
     hide_keyboard()
     tap("Save")
@@ -600,7 +600,7 @@ def tabs():
     link("game/id-1/tabs", "Puzzles")
     tap("Puzzles")
     shot("21-choose-tabs")
-    link("game/id-1?tab=misc", "Choose tabs")
+    link("game/id-1?tab=mystery", "Choose tabs")
     shot("21-tabs")
     column = {name: frame for name, frame in elements() if name.startswith(("Journal", "Powers", "Choose tabs"))}
     print("tabs:", column)
@@ -704,6 +704,45 @@ def saved_pin(text):
     return rows[0]["x"], rows[0]["y"]
 
 
+def new_pin(text):
+    """Pins something that isn't in the journal yet."""
+    expect("What's here?")
+    shot("33-pin-list")
+    tap("+ Something new")
+    tap("What is it?")
+    write(text)
+    shot("33-new-pin")
+    hide_keyboard()
+    tap("Drop the pin")
+
+
+def draw():
+    """A room, a path and a line with a finger, then fog that is rubbed away."""
+    link("game/id-1/map-form", "Draw it")
+    shot("37-ways")
+    tap("Draw it")
+    page = expect("Map: Map")
+    at = lambda x, y: [round(page["x"] + page["width"] * x), round(page["y"] + page["height"] * y)]
+    drag = lambda start, end: (ui("swipe", "--duration", 0.8, *at(*start), *at(*end)), time.sleep(1))
+    drag((0.2, 0.6), (0.7, 0.7))
+    tap("Room")
+    drag((0.2, 0.15), (0.45, 0.35))
+    tap("Path")
+    drag((0.4, 0.25), (0.8, 0.25))
+    shot("37-drawn")
+    saved = lambda: journal("SELECT drawing, fog FROM maps WHERE picture_id = 'sheet' ORDER BY created_at DESC")[0]
+    kinds = [shape["kind"] for shape in json.loads(saved()["drawing"])["shapes"]]
+    assert kinds == ["pen", "room", "path"], f"drew {kinds}"
+    tap("Undo")
+    tap("Done")
+    tap("Edit")
+    tap("Turn on fog")
+    drag((0.2, 0.25), (0.6, 0.25))
+    shot("37-fog")
+    assert "1" in saved()["fog"].split(":")[1], "the fog did not go away under the finger"
+    tap("Done")
+
+
 def maps():
     link("game/id-1?tab=place", "Cellar, ")
     shot("33-maps-box")
@@ -729,11 +768,7 @@ def maps():
 
     held = [round(at) for at in on_screen((0.3, 0.6))]
     hold(*held)
-    expect("What's here?")
-    write("Moon on the gate")
-    shot("33-new-pin")
-    hide_keyboard()
-    tap("Save")
+    new_pin("Moon on the gate")
     expect("Map: Cellar")
     spot = saved_pin("Moon on the gate")
     print("held at (0.3, 0.6), saved at", spot)
@@ -749,15 +784,21 @@ def maps():
     time.sleep(1)
     shot("33-aiming")
     tap("Put it here")
-    expect("What's here?")
-    write("Loose stone")
-    hide_keyboard()
-    tap("Save")
+    new_pin("Loose stone")
     expect("Map: Cellar")
     spot = saved_pin("Loose stone")
     wanted = 0.5 - 60 / (size[0] * 1.5)
     print("moved to", (wanted, 0.5), "saved at", spot)
     assert abs(spot[0] - wanted) < 0.03 and abs(spot[1] - 0.5) < 0.03, "the map did not follow the finger"
+    # Held and dragged, a pin goes along and lands where its tip was let go.
+    frame, before = expect("Loose stone. "), spot
+    grab = [round(at) for at in (frame["x"] + frame["width"] / 2, frame["y"] + 14)]
+    hold_and_drag(grab, [grab[0] - 60, grab[1] + 50])
+    spot = saved_pin("Loose stone")
+    wanted = before[0] - 60 / (size[0] * 1.5), before[1] + 50 / (size[1] * 1.5)
+    print("dragged to", wanted, "saved at", spot)
+    assert all(abs(spot[i] - wanted[i]) < 0.03 for i in (0, 1)), "the pin did not go where it was dragged"
+    shot("33-dragged")
     tap("Moon on the gate. ")
     expect("Open Moon on the gate")
     shot("33-pin-window")
@@ -1111,15 +1152,15 @@ def a_picture_from_another_app():
 def moving_a_tab():
     """Holds a tab, drags it down the strip, puts it back and turns one off."""
     link("game/id-1", "Journal")
-    # From the first check on, "Misc" may hold a count, so its start is enough.
-    x, y = middle(expect("Misc"))
+    # From the first check on, "Mysteries" may hold a count, so its start is enough.
+    x, y = middle(expect("Mysteries"))
     ui("swipe", "--duration", 6, "--delta", 2, x, y, x, y + 75)
     time.sleep(1)
     shot("22-moving-tabs")
     row = journal("SELECT tab_order FROM library_entries WHERE game_id = 'id-1'")[0]
     print("tabs:", row)
     order = (row["tab_order"] or "").split(",")
-    assert order.index("misc") > order.index("mystery"), "the tab did not move"
+    assert order.index("mystery") > order.index("item"), "the tab did not move"
     tap("Turn off Places")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")
@@ -1672,6 +1713,7 @@ check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Last game", last_game)
 check("Maps", maps)
+check("Draw a map", draw)
 check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)

@@ -66,9 +66,9 @@ This build is the one to use for the cold start check: turn on airplane mode, tu
 
 1. Install the new build over the old one. Your games are all still there.
 2. Open a game and swipe right to go back. (Swiping between Home, Library and More was taken out after build 71.)
-3. Open a game, tap + Discovery, type a line, tap Save. It shows on the game page.
-4. Tap its box to resolve it, then Undo.
-5. Open the discovery, tap "Make a to-do from this" and save one. Finish the to-do. The discovery stays open.
+3. Open a game, tap + Note, type a line, tap Save. It shows on the game page.
+4. Open it, pick Mystery and save. Tap Solved, then Undo.
+5. Open the note, tap "Make a to-do from this" and save one. Finish the to-do. The note stays open.
 6. Write a long note. The keyboard never covers the line you are typing.
 7. Delete a game, then Undo. Delete it again and bring it back from Options, Deleted.
 8. Swipe the app away and open it. Everything is as you left it.
@@ -330,8 +330,8 @@ Save a full backup first.
 
 1. Open a game, tap Places, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
 2. Pinch and drag. It follows your fingers without stutter or blur. Tap + and - too.
-3. Hold a spot. The pin form opens. Type a new discovery and save. The pin is exactly where you held.
-4. Hold another spot and pick something under Already in your journal.
+3. Hold a spot. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held.
+4. Hold another spot and pick something from the list. It has everything you wrote down, sorted by kind. Then hold a pin until it grows, and drag it somewhere else.
 5. Tap + Pin. Move the map under the pin and tap Put it here.
 6. Tap a pin. Try Open, Resolved, Move and Remove, then Undo.
 7. Open the place or discovery you pinned. On the map shows its spot. Tap it: the map opens there.
@@ -341,6 +341,18 @@ Save a full backup first.
 11. Save a full backup and restore it. The maps and pins come back.
 12. Turn on VoiceOver. Swipe through the pins, and place one with + Pin.
 13. Tap + Map, type or tap a place, then Search web. Google opens with the game, the place and "map". Tap a picture, hold it, tap Copy, close the browser and tap Paste. The name you typed is still there.
+
+### M3-37, drawing maps and fog
+
+1. Open a game without a map and tap Places. A made-up map says No map yet. Tap it, then Draw it.
+2. Scribble with Pen. The line follows your finger without lag. Move and zoom with two fingers: that draws nothing.
+3. Tap Room and drag. The room snaps to the dots, and you feel each square. Tap Path and drag from one room into another. Both walls open where it goes in.
+4. Tap Erase and touch a line over a room. Only the line goes. Undo brings it back.
+5. Close the app in the middle of drawing and open it again. Everything up to the last line is there.
+6. Tap Done, then Edit and Turn on fog. Rub over the map. Pins under the fog show only once you rub there. Those that were there before you turned it on stay.
+7. Do the same on a map that is a screenshot. Drawing goes on top, and a second scribble there stays sharp when you zoom in.
+8. Fold and unfold while drawing. Nothing moves away from its place on the map.
+9. Edit, Turn off fog. All of it shows, and Undo covers it again.
 
 ### M3-78, Face ID lock
 

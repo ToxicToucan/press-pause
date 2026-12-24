@@ -70,8 +70,8 @@ it('stops when another way of listening is picked', async () => {
   await openListen();
   await waitFor(() => expect(said()).toHaveLength(1));
   jest.mocked(Speech.stop).mockClear();
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Discoveries' }));
-  expect(await screen.findByText('Nothing unresolved.')).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'To solve' }));
+  expect(await screen.findByText('Nothing left to solve.')).toBeTruthy();
   expect(Speech.stop).toHaveBeenCalled();
   expect(said()).toHaveLength(1);
 });

@@ -19,6 +19,7 @@ export function StatusChoices({ value, onChange }: ChoicesProps) {
           key={state}
           role="radio"
           label={playStates[state]}
+          mark={<StatusTag state={state} size={20} />}
           selected={value === state}
           onPress={() => onChange(state)}
         />

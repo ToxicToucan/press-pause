@@ -113,7 +113,7 @@ async function saveNote(journal: Journal, game: Game | null, text: string): Prom
     gameId: game.id,
   });
   return {
-    message: `Saved to ${game.title}, Journal`,
+    message: `Saved to ${game.title}, Notes`,
     undo: () => journal.entries.remove(id),
   };
 }

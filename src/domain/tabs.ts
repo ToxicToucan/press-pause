@@ -6,10 +6,8 @@ import type { Genre } from './game';
 /** The tabs on a game's page, in the owner's order. The ones named like a find group hold those finds. */
 export const tabs = {
   journal: 'Journal',
-  /** One page to write on, with nothing to fill in. */
+  /** A page to write on, and under it Misc, with the notes that have no category. */
   notes: 'Notes',
-  /** Discoveries filed nowhere yet. */
-  misc: 'Misc',
   mystery: 'Mysteries',
   item: 'Items',
   place: 'Places',
@@ -27,41 +25,54 @@ export const tabIds = Object.keys(tabs) as TabId[];
 
 export const isTab = (id: string | undefined): id is TabId => Boolean(id && id in tabs);
 
-const usual: readonly TabId[] = ['misc', 'mystery', 'item', 'place', 'person'];
+const usual: readonly TabId[] = ['mystery', 'item', 'place', 'person'];
 
 /** Genres that start with other tabs than the usual ones. */
 const byGenre: Partial<Record<Genre, readonly TabId[]>> = {
   action: [...usual, 'power'],
   adventure: [...usual, 'puzzle'],
-  fighting: ['misc', 'item', 'person', 'power'],
+  fighting: ['item', 'person', 'power'],
   horror: [...usual, 'puzzle'],
   mystery: [...usual, 'code'],
   platformer: [...usual, 'power'],
   puzzle: [...usual, 'puzzle', 'code'],
-  racing: ['misc', 'item', 'place'],
+  racing: ['item', 'place'],
   rpg: [...usual, 'power'],
   scifi: [...usual, 'code'],
-  sports: ['misc', 'item', 'person'],
+  sports: ['item', 'person'],
 };
 
-/** Only what the player turned on or off. The genre decides the rest, so changing it can't undo a choice. */
-export type TabChoices = Partial<Record<TabId, boolean>>;
+/**
+ * Only what the player turned on or off. The genre decides the rest, so changing it can't undo a choice.
+ * Misc was a tab of its own once, and is part of Notes now.
+ */
+export type TabChoices = Partial<Record<TabId | 'misc', boolean>>;
 
 /** Reads what `fromTabChoices` wrote, such as "code,-place". Names it doesn't know are dropped. */
 export function toTabChoices(saved: string | null): TabChoices {
   const choices: TabChoices = {};
   for (const part of saved?.split(',') ?? []) {
     const id = part.replace(/^-/, '');
-    if (isTab(id) && id !== 'journal') choices[id] = !part.startsWith('-');
+    if (id === 'misc' || (isTab(id) && id !== 'journal')) choices[id] = !part.startsWith('-');
   }
   return choices;
 }
 
 export const fromTabChoices = (choices: TabChoices): string | null =>
-  tabIds
+  ([...tabIds, 'misc'] as const)
     .filter((id) => choices[id] !== undefined)
     .map((id) => (choices[id] ? id : `-${id}`))
     .join(',') || null;
+
+/** Turns a tab on or off. Turning Notes off is about Misc as well. */
+export const turnTab = (choices: TabChoices, id: TabId, on: boolean): TabChoices => ({
+  ...choices,
+  [id]: on,
+  ...(id === 'notes' && { misc: on }),
+});
+
+/** A saved link or shortcut may still ask for Misc. */
+export const tabFor = (asked: string | undefined) => (asked === 'misc' ? 'notes' : asked);
 
 /**
  * Every tab of a game in the order the player dragged them into, also the ones that are off, so they
@@ -70,7 +81,7 @@ export const fromTabChoices = (choices: TabChoices): string | null =>
 export const toTabOrder = (saved: string | null, own: readonly string[]): Part[] =>
   toParts<string>(saved, [...tabIds, ...own]);
 
-export type TabCounts = Record<TabId, number>;
+export type TabCounts = Record<TabId | 'misc', number>;
 
 export function countTabs(entries: Entry[], places: number, people: number, achievements: number): TabCounts {
   const finds = (group: ReturnType<typeof groupOf>) =>
@@ -79,7 +90,10 @@ export function countTabs(entries: Entry[], places: number, people: number, achi
     ).length;
   return {
     journal: entries.length,
-    notes: 0,
+    notes: entries.filter(
+      (entry) => entry.kind !== 'todo' && !entry.parentId && !entry.tabId && groupOf(entry) === null,
+    ).length,
+    /** From before notes had a category, for `isTabOn`. */
     misc: finds(null),
     place: places,
     person: people,
@@ -93,11 +107,11 @@ export function countTabs(entries: Entry[], places: number, people: number, achi
 
 /**
  * The player's choice first, then anything with something in it, then what the genre starts with.
- * The notes page is on until it is turned off.
+ * Notes is on until it is turned off. Someone who did that while Misc was a tab beside it keeps Misc.
  */
 export function isTabOn(id: TabId, genre: Genre | null, choices: TabChoices, counts: TabCounts): boolean {
   if (id === 'journal') return true;
-  if (id === 'notes') return choices.notes ?? true;
+  if (id === 'notes') return choices.notes !== false || (choices.misc ?? counts.misc > 0);
   const starting = (genre && byGenre[genre]) ?? usual;
   return choices[id] ?? (counts[id] > 0 || starting.includes(id));
 }

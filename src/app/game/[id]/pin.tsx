@@ -17,6 +17,7 @@ import { backTo, openMap } from '@/components/world-links';
 import { blankEntry } from '@/domain/entry';
 import { findGroups, groupOf, type FindGroup } from '@/domain/finds';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/map';
+import { fileAs } from '@/domain/memo';
 import { fold, namesOf } from '@/domain/person';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
@@ -116,7 +117,12 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
   const entries = useEntries(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
-  const [{ text, kind, isNew }, setDraft] = useState(start);
+  const [{ text, kind, isNew }, setDraft] = useState<Draft>(() => ({
+    text: start.text,
+    // An older draft can have a kind that is called something else now.
+    kind: kinds.some(([id]) => id === start.kind) ? start.kind : null,
+    isNew: Boolean(start.isNew),
+  }));
   const [shelf, setShelf] = useState<Shelf | null>(null);
   /** Kept when the pin itself fails, so trying again doesn't write the same thing twice. */
   const written = useRef<{ target: PinTarget; undo: () => Promise<unknown>; from: string } | null>(null);
@@ -180,9 +186,8 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
     const { id } = await journal.entries.add({
       ...blankEntry,
       gameId,
-      kind: kind ? 'discovery' : 'note',
       text,
-      discoveryType: kind,
+      ...fileAs(kind ?? 'note', []),
     });
     return { target: { kind: 'entry', id }, undo: () => journal.entries.remove(id) };
   }
@@ -203,7 +208,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
   if (isNew || offered.length === 0) {
     return (
       <Panel main label="Something new">
-        <MapPeek map={map} at={at} icon={kind ?? 'note'} height={140} />
+        <MapPeek map={map} at={at} icon={kind ?? 'notes'} height={140} />
         <Field
           label="What is it?"
           placeholder="Door with a moon on it"

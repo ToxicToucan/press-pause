@@ -34,18 +34,19 @@ it('adds a game by title and still has it after a restart', async () => {
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
-it('saves a discovery in two taps plus typing, then resolves it and undoes that', async () => {
+it('saves a mystery in three taps plus typing, then solves it and undoes that', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await fireEvent.press(await screen.findByText('+ Discovery'));
-  await fireEvent.changeText(await screen.findByLabelText('Discovery text'), 'Weird door near waterfall');
+  await fireEvent.press(await screen.findByText('+ Note'));
+  await fireEvent.changeText(await screen.findByLabelText('Note text'), 'Weird door near waterfall');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Mystery' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
 
-  await fireEvent.press(await screen.findByLabelText('Resolved: Weird door near waterfall'));
+  await fireEvent.press(await screen.findByLabelText('Solved: Weird door near waterfall'));
   expect(await screen.findByText('Show finished (1)')).toBeTruthy();
   await fireEvent.press(screen.getByText('Undo'));
   await waitFor(() => expect(screen.queryByText('Show finished (1)')).toBeNull());

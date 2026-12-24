@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { placeId } from '@/domain/boxes';
+import type { Step } from '@/domain/entry';
+import { moveBy } from '@/domain/library';
+import { buzz } from '@/state/feel';
+import { useTheme } from '@/theme';
+
+import { AppText } from './app-text';
+import { Slot } from './arrange';
+import { Check } from './check-row';
+import { Menu, type MenuItem } from './menu';
+import { useLines } from './page-scroll';
+
+type Props = {
+  steps: Step[];
+  onStep: (step: Step) => void;
+  onOrder: (order: string[], moved: Step) => void;
+  /** Opens the to-do they belong to. */
+  onOpen: () => void;
+};
+
+/** The steps of a to-do, to tick off. Holding one lets it be dragged, or opens its menu. */
+export function StepList({ steps, onStep, onOrder, onOpen }: Props) {
+  const { colors } = useTheme();
+  const [held, setHeld] = useState<Step | null>(null);
+  const order = steps.map(({ id }) => id);
+  const save = (step: Step, next: string[]) => {
+    if (next.join() === order.join()) return false;
+    onOrder(next, step);
+    return true;
+  };
+  const arranger = useLines(order.join(), (id, spot) =>
+    save(steps.find((step) => step.id === id)!, placeId(order, id, spot)),
+  );
+  const movesOf = (step: Step): MenuItem[] => {
+    const index = order.indexOf(step.id);
+    return [
+      ...(index > 0 ? [{ label: 'Move up', onPress: () => save(step, moveBy(order, step.id, -1)) }] : []),
+      ...(index < order.length - 1
+        ? [{ label: 'Move down', onPress: () => save(step, moveBy(order, step.id, 1)) }]
+        : []),
+    ];
+  };
+  return (
+    <View>
+      {steps.map((step) => {
+        const lift = () => {
+          buzz('hold');
+          arranger.lift(step.id, () => setHeld(step));
+        };
+        return (
+          <Slot key={step.id} id={step.id} arranger={arranger}>
+            <Pressable
+              accessible={false}
+              onLongPress={lift}
+              style={[styles.step, arranger.heldId === step.id && { backgroundColor: colors.surface }]}>
+              <Check
+                done={Boolean(step.doneAt)}
+                label={`Finished: ${step.text}`}
+                actions={movesOf(step)}
+                onPress={() => onStep(step)}
+                onHold={lift}
+              />
+              <AppText
+                tone={step.doneAt ? 'textMuted' : 'text'}
+                style={[styles.text, Boolean(step.doneAt) && styles.done]}>
+                {`${step.text}${step.optional ? ' (optional)' : ''}`}
+              </AppText>
+            </Pressable>
+          </Slot>
+        );
+      })}
+      {held && (
+        <Menu
+          title="Step"
+          onClose={() => setHeld(null)}
+          items={[...movesOf(held), { label: 'Edit', onPress: onOpen }]}>
+          <AppText numberOfLines={3}>{held.text}</AppText>
+        </Menu>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  step: { flexDirection: 'row' },
+  text: { flex: 1, paddingVertical: 12 },
+  done: { textDecorationLine: 'line-through' },
+});

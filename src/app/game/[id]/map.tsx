@@ -19,7 +19,7 @@ import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
 import { emptyDrawing, type Drawing, type DrawTool } from '@/domain/drawing';
-import { isFact } from '@/domain/finds';
+import { canSolve } from '@/domain/finds';
 import { fullFog, rubFog, type Fog } from '@/domain/fog';
 import { sheetSize, type GameMap, type MapView as Where, type Spot } from '@/domain/map';
 import { buzz } from '@/state/feel';
@@ -369,7 +369,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
     else writeEntry({ id: gameId, entry: record.entry.id });
   };
   const entry =
-    record.kind === 'entry' && record.entry.kind !== 'note' && !isFact(record.entry) ? record.entry : null;
+    record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;
   return (
     <Panel main label={what} note={done ? 'Finished' : undefined}>
       <View>
@@ -384,7 +384,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
         {entry && (
           <View style={styles.fill}>
             <Button
-              label={done ? 'Reopen' : doneWord(entry)}
+              label={done ? 'Open again' : doneWord(entry)}
               kind="quiet"
               small
               onPress={() => void toggle(entry)}

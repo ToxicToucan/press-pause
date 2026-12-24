@@ -23,7 +23,7 @@ export const longestWords = 140;
 
 const headings: Record<PlayState, string> = {
   notStarted: 'Not started yet',
-  started: 'Started',
+  started: 'Tried it',
   playing: 'Now playing',
   onHold: 'On hold',
   beaten: 'Finished!',

@@ -89,7 +89,10 @@ it('leaves what was set aside out of the recap, and last in its list', async () 
   await journal.entries.add({ gameId, kind: 'discovery', text: 'Loose brick', stage: 'aside' });
   const entries = await journal.entries.list(gameId);
   expect(buildRecap([], entries).sections[0].lines.map(({ text }) => text)).toEqual(['Old well']);
-  expect(narrate('discoveries', [], entries).map(({ text }) => text)).toEqual(['Unresolved.', 'Old well.']);
+  expect(narrate('discoveries', [], entries).map(({ text }) => text)).toEqual([
+    'Still to solve.',
+    'Old well.',
+  ]);
   await journal.close();
 });
 

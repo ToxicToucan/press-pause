@@ -108,14 +108,14 @@ it('asks which game, listens, and files it in the tab that is tapped after', asy
   });
 });
 
-it('starts from the menu of a game, and saves to the Journal without a kind', async () => {
+it('starts from the menu of a game, and saves a plain note without a kind', async () => {
   const [{ id }] = await fill(twoGames);
   await go('/');
   await fireEvent(await screen.findByRole('button', { name: /^Lantern Hollow/ }), 'longPress');
   await press('Voice memo for Lantern Hollow');
   await listening();
   await say('The bridge is out.');
-  await press('Save to Journal');
+  await press('Save note');
   await waitFor(async () => expect(await written(id)).toEqual([['note', 'The bridge is out.']]));
 });
 
@@ -126,7 +126,7 @@ it('keeps a memo that is closed without a kind, and can take it back', async () 
   await listening();
   await say('Come back with rope', false);
   await press('Close');
-  expect(await screen.findByText('Saved to Lantern Hollow, Journal')).toBeTruthy();
+  expect(await screen.findByText('Saved to Lantern Hollow, Notes')).toBeTruthy();
   expect(await written(id)).toEqual([['note', 'Come back with rope']]);
   await press('Undo');
   await waitFor(async () => expect(await written(id)).toEqual([]));
@@ -314,7 +314,7 @@ it('writes a note for a game, or for none yet, and finds a game for it later', a
   await fireEvent.changeText(await box('Note'), 'The mill lantern is warm');
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'Lantern Hollow' })).at(-1)!);
   await press('Save');
-  expect(await screen.findByText('Saved to Lantern Hollow, Journal')).toBeTruthy();
+  expect(await screen.findByText('Saved to Lantern Hollow, Notes')).toBeTruthy();
   expect(await written(id)).toEqual([['note', 'The mill lantern is warm']]);
 });
 

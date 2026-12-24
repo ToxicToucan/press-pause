@@ -11,7 +11,8 @@ export type TabIcon =
   | 'search'
   | 'back'
   | 'forward'
-  | 'pin';
+  | 'pin'
+  | 'misc';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
 export const tabIcons: Record<TabIcon, string> = {

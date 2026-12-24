@@ -78,7 +78,7 @@ it('keeps to-dos and discoveries apart, and skips finished and deleted ones', as
   for (let at = 1; at <= 10; at++) await journal.entries.add({ gameId, kind: 'todo', text: `Errand ${at}` });
 
   expect(await words(journal, gameId, 'discoveries')).toEqual([
-    'Unresolved.',
+    'Still to solve.',
     'A sealed door! a link. In Castle, East Hall. You wanted to go back.',
   ]);
   const todos = await words(journal, gameId, 'objectives');

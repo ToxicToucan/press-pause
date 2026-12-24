@@ -5,6 +5,7 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Pop, useEarly } from './feel';
+import type { MenuItem } from './menu';
 
 export function CheckBox({ checked }: { checked: boolean }) {
   const styles = useStyles(makeStyles);
@@ -12,6 +13,45 @@ export function CheckBox({ checked }: { checked: boolean }) {
     <Pop value={checked}>
       <View style={styles.box}>{checked && <View style={styles.mark} />}</View>
     </Pop>
+  );
+}
+
+/** A box to tick in front of something that does more than that itself. */
+export function Check({
+  done: saved,
+  label,
+  actions,
+  onPress,
+  onHold,
+}: {
+  done: boolean;
+  label: string;
+  /** What VoiceOver can do with it besides ticking. */
+  actions?: MenuItem[];
+  onPress: () => void;
+  onHold?: () => void;
+}) {
+  const [done, tick] = useEarly(saved);
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: done }}
+      aria-checked={done}
+      accessibilityLabel={label}
+      accessibilityActions={actions?.map((action) => ({ name: action.label, label: action.label }))}
+      onAccessibilityAction={({ nativeEvent }) =>
+        actions?.find((action) => action.label === nativeEvent.actionName)?.onPress()
+      }
+      onPress={() => {
+        if (!done) buzz('tick');
+        tick();
+        onPress();
+      }}
+      onLongPress={onHold}
+      style={styles.check}>
+      <CheckBox checked={done} />
+    </Pressable>
   );
 }
 
@@ -53,6 +93,9 @@ export function CheckRow({
   );
 }
 
+/** The room in front of a line, also where it holds an icon instead. */
+export const checkArea = { width: 44, minHeight: 48, paddingTop: 11 } as const;
+
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     box: {
@@ -64,6 +107,7 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.box,
     },
     mark: { flex: 1, backgroundColor: colors.text },
+    check: checkArea,
     row: {
       minHeight: 48,
       flexDirection: 'row',

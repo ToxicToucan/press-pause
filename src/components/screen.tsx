@@ -1,9 +1,10 @@
-import { useState, type PropsWithChildren, type ReactNode, type Ref } from 'react';
+import { useMemo, useRef, useState, type PropsWithChildren, type ReactNode, type RefObject } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ScrollViewProps } from 'react-native';
 
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
+import { PageScroll } from './page-scroll';
 import { useCovered } from './undo';
 
 /**
@@ -32,7 +33,7 @@ export function Screen({
   top?: ReactNode;
   /** A row that stays below the clock once the page scrolls past it. */
   tabs?: (pinned: boolean) => ReactNode;
-  scroller?: Ref<ScrollViewInstance>;
+  scroller?: RefObject<ScrollViewInstance | null>;
   /** Keeps the page still while something on it is dragged. */
   locked?: boolean;
 }>) {
@@ -43,13 +44,19 @@ export function Screen({
   const [tabsTop, setTabsTop] = useState(0);
   const [pastTabs, setPastTabs] = useState(false);
   const pinned = Boolean(tabs) && pastTabs;
-  const page = (
+  const own = useRef<ScrollViewInstance>(null);
+  const page = scroller ?? own;
+  const offset = useRef(0);
+  const [isHeld, setIsHeld] = useState(false);
+  const scroll = useMemo(() => ({ scroller: page, place: () => offset.current, lock: setIsHeld }), [page]);
+  const view = (
     <ScrollView
-      ref={scroller}
-      scrollEnabled={!locked}
+      ref={page}
+      scrollEnabled={!locked && !isHeld}
       style={backdrop ? styles.over : styles.fill}
       contentContainerStyle={styles.grow}
       onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.y;
         setPastTabs(event.nativeEvent.contentOffset.y > bodyTop + tabsTop - insets.top);
         onScroll?.(event);
       }}
@@ -81,16 +88,16 @@ export function Screen({
               {tabs(false)}
             </View>
           )}
-          {children}
+          <PageScroll value={scroll}>{children}</PageScroll>
         </View>
       </View>
     </ScrollView>
   );
-  if (!backdrop && !tabs) return page;
+  if (!backdrop && !tabs) return view;
   return (
     <View style={styles.fill}>
       {backdrop}
-      {page}
+      {view}
       {pinned && tabs && (
         <View
           style={[
