@@ -155,10 +155,8 @@ it('draws a map from the pretend one, and Undo takes back one thing at a time', 
   await press('Add a map');
   await press('Draw it');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}/map`));
-  // The sheet is 300 by 400 in the middle of this screen once all of it shows.
+  // The sheet is 300 by 400 in the middle of this screen.
   const map = await layOut();
-  await press('Zoom out');
-  await press('Zoom out');
   const drag = async (...points: [number, number][]) => {
     await fireEvent(map, 'responderGrant', touch(...points[0]));
     for (const point of points.slice(1)) await fireEvent(map, 'responderMove', touch(...point));

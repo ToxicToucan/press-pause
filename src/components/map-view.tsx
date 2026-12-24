@@ -77,6 +77,8 @@ export type FingerTool = {
   middle: { label: string; act: (spot: Spot) => void } | null;
 };
 
+const wholeMap: Where = { x: 0.5, y: 0.5, zoom: 1 };
+
 /** Moving less than this is still a tap or a hold. */
 const slack = 8;
 const holdFor = 450;
@@ -136,7 +138,9 @@ export function MapView(props: Props) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const now = size && box && (view ?? startView(size, box, focus));
+  // A sheet shows whole, because its edges are where the drawing ends.
+  const start = isSheet && !focus ? wholeMap : size && box && startView(size, box, focus);
+  const now = size && box && start && (view ?? start);
   const layout = now && placeMap(size, box, now, aiming);
 
   // Those that were there when the map opened don't fall into place, only what comes later.
@@ -295,22 +299,25 @@ export function MapView(props: Props) {
           );
         })}
       {aiming && box && <PinMark x={box.width / 2} y={box.height / 2} icon="manage" selected />}
-      <View style={styles.zoom}>
-        <Button
-          label="+"
-          kind="quiet"
-          small
-          accessibilityLabel="Zoom in"
-          onPress={() => nudge(moves.in.by)}
-        />
-        <Button
-          label="-"
-          kind="quiet"
-          small
-          accessibilityLabel="Zoom out"
-          onPress={() => nudge(moves.out.by)}
-        />
-      </View>
+      {/* While drawing they would cover a corner of the map, and two fingers do the same. */}
+      {!tool && (
+        <View style={styles.zoom}>
+          <Button
+            label="+"
+            kind="quiet"
+            small
+            accessibilityLabel="Zoom in"
+            onPress={() => nudge(moves.in.by)}
+          />
+          <Button
+            label="-"
+            kind="quiet"
+            small
+            accessibilityLabel="Zoom out"
+            onPress={() => nudge(moves.out.by)}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -333,8 +340,7 @@ export function MapPeek({ map, picture, pins = [], at, icon = 'manage', height }
   const photo = picture ?? ground.photo;
   const size = picture ?? ground.size;
   const [box, setBox] = useState<Size | null>(null);
-  const layout =
-    size && box && placeMap(size, box, at ? startView(size, box, at) : { x: 0.5, y: 0.5, zoom: 1 });
+  const layout = size && box && placeMap(size, box, at ? startView(size, box, at) : wholeMap);
   const point = layout && at && pointOf(layout, at);
   return (
     <View
