@@ -163,6 +163,8 @@ export default function HomeScreen() {
     fontScale,
     text: theme,
   });
+  // Letting the iPhone decide when a row wraps left a gap under it, or a heading one letter wide.
+  const isStacked = contentWidth < 300 * fontScale;
   const onShelfWidth = Math.round((twoPane ? 124 : 92) * Math.min(1.5, Math.max(1, fontScale)));
   const seeAll = (count: number, name: string, onPress: () => void) =>
     fitsOnShelf(count, onShelfWidth, contentWidth)
@@ -190,6 +192,31 @@ export default function HomeScreen() {
   const queue = upNext(games);
   const isPinnedShut = !closed.includes(pinnedShelf);
   const isQueueShut = closed.includes('library.upNext');
+  const hasMore = filter === 'upNext' || filter in pickSources || Boolean(collectionId);
+  const more = hasMore && (
+    <>
+      {filter === 'upNext' && (
+        <Button label="Reorder" kind="quiet" small onPress={() => router.push('/up-next')} />
+      )}
+      {filter in pickSources && (
+        <Button
+          label="Pick for me"
+          kind="quiet"
+          small
+          onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}
+        />
+      )}
+      {collectionId && (
+        <Button
+          label="Edit"
+          accessibilityLabel="Edit this collection"
+          kind="quiet"
+          small
+          onPress={() => router.push({ pathname: '/collection', params: { id: collectionId } })}
+        />
+      )}
+    </>
+  );
   // Everything above the shelves. A search for some of the games starts with those games.
   const top = (
     <View>
@@ -198,7 +225,7 @@ export default function HomeScreen() {
           <NowPlaying key={playing[0].id} playing={playing} />
         </View>
       )}
-      <View style={[styles.width, styles.choices, sides]}>
+      <View style={[styles.width, styles.choices, isStacked && styles.stacked, sides]}>
         <Dropdown
           label="Show"
           options={usefulFilters(games, filter, collections)}
@@ -211,27 +238,9 @@ export default function HomeScreen() {
           value={sort}
           onChange={(next) => settings.set('librarySort', next)}
         />
-        {filter === 'upNext' && (
-          <Button label="Reorder" kind="quiet" small onPress={() => router.push('/up-next')} />
-        )}
-        {filter in pickSources && (
-          <Button
-            label="Pick for me"
-            kind="quiet"
-            small
-            onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}
-          />
-        )}
-        {collectionId && (
-          <Button
-            label="Edit"
-            accessibilityLabel="Edit this collection"
-            kind="quiet"
-            small
-            onPress={() => router.push({ pathname: '/collection', params: { id: collectionId } })}
-          />
-        )}
+        {twoPane && more}
       </View>
+      {!twoPane && more && <View style={[styles.width, styles.choices, sides]}>{more}</View>}
       {isWhole &&
         pinned &&
         pinned.length > 0 &&
@@ -289,7 +298,7 @@ export default function HomeScreen() {
   return (
     <View style={[styles.fill, { paddingTop: insets.top + space.md }]}>
       {/* Outside the list, so the heading can never scroll out of reach. */}
-      <View style={[styles.width, styles.header, sides]}>
+      <View style={[styles.width, styles.header, isStacked && styles.stacked, sides]}>
         <AppText variant="screenTitle" style={styles.headerText}>
           {mainTabs.index}
         </AppText>
@@ -416,11 +425,11 @@ const makeStyles = ({ colors }: Theme) =>
     width: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
     header: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       alignItems: 'center',
       gap: space.sm,
       paddingBottom: space.xs,
     },
+    stacked: { flexDirection: 'column', alignItems: 'stretch' },
     stats: {
       minHeight: 44,
       flexDirection: 'row',
@@ -431,7 +440,7 @@ const makeStyles = ({ colors }: Theme) =>
     statsText: { flexShrink: 1 },
     now: { paddingBottom: space.md },
     pinned: { paddingBottom: space.md },
-    choices: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingBottom: space.sm },
+    choices: { flexDirection: 'row', gap: space.sm, paddingBottom: space.sm },
     // Headings stay on top while their shelf scrolls away under them.
     cover: { backgroundColor: colors.background },
     headerText: { flexGrow: 1, flexShrink: 1 },
