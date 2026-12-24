@@ -383,7 +383,7 @@ def timer():
     print(f"after closing the app: shows {shown} s, really {real:.0f} s")
     assert abs(shown - real) < 8, "the timer lost time while the app was closed"
     shot("20-timer-after-restart")
-    link("", "Session on, ")
+    link("inbox", "Session on, ")
     shot("20-session-bar")
     link("game/id-1", "Choose tabs")
     tap("Pause the session of")
