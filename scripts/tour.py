@@ -904,7 +904,7 @@ def obsidian():
     notes = sorted(str(file.relative_to(vault)) for file in vault.rglob("*.md"))
     print("notes:", notes)
     home = vault / "Press Pause/Press Pause.md"
-    assert "[[Press Pause/Games/" in home.read_text(), "the first note links to no games"
+    assert "[[./Games/" in home.read_text(), "the first note links to no games"
     pictures = [file for file in vault.rglob("*.jpg") if file.read_bytes()[:2] == b"\xff\xd8"]
     assert pictures, "no picture arrived whole"
     mine = next(vault.rglob("Characters/*.md"))
