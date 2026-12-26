@@ -8,6 +8,8 @@ import { canSolve } from '@/domain/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { readSheet } from '@/domain/map';
+import { labelsOn, shutDoors } from '@/domain/map-words';
+import { nameStamp } from '@/domain/stamps';
 import { createNamer, inItem, oneLine, properties, prose, wikiLink } from '@/domain/obsidian';
 import { photosAbout, wholeGame } from '@/domain/photo';
 import { photoIdOf } from '@/domain/picture';
@@ -299,6 +301,16 @@ async function writeGame(
           const link = linkTo(target.id);
           return link ? [`- ${link}: ${percent(x)} across, ${percent(y)} down`] : [];
         }),
+      ),
+      section(
+        'Written on it',
+        labelsOn(map).map(({ text }) => `- ${prose(text)}`),
+      ),
+      section(
+        'Come back to',
+        shutDoors([map]).map(
+          ({ door }) => `- ${nameStamp(door)}${door.needs ? `. Needs ${prose(door.needs)}` : ''}`,
+        ),
       ),
     );
   }

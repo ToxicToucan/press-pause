@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { firstPart, followGrowth, sizeOn, writeCanvas, type Canvas } from '@/domain/canvas';
-import type { Grid } from '@/domain/drawing';
+import { stampReach, type Grid } from '@/domain/drawing';
 import {
   fit,
   moveView,
@@ -31,6 +31,7 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { MapLabels } from './map-labels';
 import { MapLayers } from './map-layers';
 import { PinButton, PinDrop, PinMark, underPage, type PinIcon, type ShownPin } from './map-pin';
 
@@ -86,7 +87,8 @@ export function useGround(pictureId: string | null, canvas: Canvas | null = null
 export type FingerTool = {
   /** Shows the squares it snaps to. */
   grid?: Grid;
-  start: (spot: Spot) => void;
+  /** `wide` is how much further a finger reaches, because the squares are small on the screen. */
+  start: (spot: Spot, wide: number) => void;
   move: (spot: Spot) => void;
   end: () => void;
   /** A second finger came down, so the first one wasn't meant. */
@@ -101,6 +103,8 @@ const wholeMap: Where = { x: 0.5, y: 0.5, zoom: 1 };
 
 /** How far past the edge counts, as a part of the map. */
 const past = 0.4;
+/** How near a finger has to be to what it means, in points of the screen. */
+const fingerReach = 18;
 /** Moving less than this is still a tap or a hold. */
 const slack = 8;
 const holdFor = 450;
@@ -142,9 +146,9 @@ type Props = {
   aim?: PinIcon | null;
   /** `isLow` is true when the pin is in the lower half, where a window would cover it. */
   onPin: (pin: ShownPin | null, isLow: boolean) => void;
-  onHold: (spot: Spot) => void;
+  onHold: (spot: Spot, wide: number) => void;
   /** A tap beside the pins. */
-  onTap: (spot: Spot) => void;
+  onTap: (spot: Spot, isLow: boolean, wide: number) => void;
   /** The marker for where the player is was tapped, or dragged somewhere else. */
   onHere: () => void;
   onMoveHere: (to: Spot) => void;
@@ -172,6 +176,9 @@ export function MapView(props: Props) {
   const start = isSheet && !focus ? wholeMap : size && box && startView(size, box, focus);
   const now = size && box && start && (view ?? start);
   const layout = now && placeMap(size, box, now, aiming);
+
+  const across = map.drawing?.across ?? tool?.grid?.across ?? 1;
+  const wide = layout ? Math.max(1, fingerReach / (stampReach * (layout.width / across))) : 1;
 
   // Those that were there when the map opened don't fall into place, only what comes later.
   const [first, setFirst] = useState<string[] | null>(null);
@@ -238,7 +245,7 @@ export function MapView(props: Props) {
     gesture.current = { fingers, view: now, isTap: fingers.count === 1, isOver: false };
     if (tool) {
       const spot = nearest(fingers);
-      if (fingers.count === 1 && spot) tool.start(spot);
+      if (fingers.count === 1 && spot) tool.start(spot, wide);
       return;
     }
     if (aiming || fingers.count > 1) return;
@@ -248,7 +255,7 @@ export function MapView(props: Props) {
       // The finger is still down, and moving it now shouldn't move the map.
       gesture.current.isOver = true;
       buzz('hold');
-      onHold(spot);
+      onHold(spot, wide);
     }, holdFor);
   }
 
@@ -285,7 +292,7 @@ export function MapView(props: Props) {
     } else if (gesture.current?.isTap && !gesture.current.isOver && !aiming) {
       const spot = layout && spotAt(layout, inBox(gesture.current.fingers));
       onPin(null, false);
-      if (spot) onTap(spot);
+      if (spot && layout && box) onTap(spot, pointOf(layout, spot).y > box.height / 2, wide);
     }
     gesture.current = null;
   }
@@ -352,6 +359,7 @@ export function MapView(props: Props) {
           )}
         </View>
       </View>
+      {layout && <MapLabels map={map} layout={layout} isDrawing={Boolean(tool?.grid)} />}
       {size === null && <AppText style={styles.missing}>The picture is missing.</AppText>}
       {layout &&
         box &&
@@ -424,6 +432,9 @@ export function MapView(props: Props) {
   );
 }
 
+/** On a small map with smaller squares than this, words would only be in the way. */
+const leastSquare = 7;
+
 type PeekProps = {
   map: Pick<GameMap, 'pictureId' | 'drawing' | 'fog' | 'here' | 'offLayers' | 'canvas'>;
   /** A new picture that isn't saved yet, shown in place of the map's own. */
@@ -468,6 +479,9 @@ export function MapPeek({ map, picture, pins = [], at, icon = 'manage', height }
           off={map.offLayers}
           fog={map.fog}
         />
+      )}
+      {layout && layout.width >= leastSquare * (map.drawing?.across ?? 1) && (
+        <MapLabels map={map} layout={layout} />
       )}
       {layout &&
         !map.offLayers.includes('pins') &&

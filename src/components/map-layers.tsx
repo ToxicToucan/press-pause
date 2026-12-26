@@ -24,13 +24,13 @@ const box = { side: 1.8, line: 0.14 };
 const iconScale = 1.25 / 11;
 
 /** A small plate, so it reads on a picture too. Stairs that lead somewhere are filled in. */
-function StampMark({ stamp }: { stamp: Stamp }) {
+function StampMark({ stamp, scale }: { stamp: Stamp; scale: number }) {
   const { colors } = useTheme();
   const { icon, x, y, to } = stamp;
   const door = icon === 'door' ? doorLooks[stateOf(stamp)] : null;
   const ink = door?.fill ? doorInk : to ? colors.onAccent : colors.text;
   return (
-    <G transform={`translate(${x} ${y})`}>
+    <G transform={`translate(${x} ${y}) scale(${scale})`}>
       <Rect
         x={-box.side / 2}
         y={-box.side / 2}
@@ -47,7 +47,11 @@ function StampMark({ stamp }: { stamp: Stamp }) {
   );
 }
 
-type DrawnProps = { drawing: Drawing; isSheet: boolean; off: readonly OffLayer[] };
+type DrawnProps = {
+  drawing: Drawing;
+  isSheet: boolean;
+  off: readonly OffLayer[];
+};
 
 const Drawn = memo(function Drawn({ drawing, isSheet, off }: DrawnProps) {
   const { colors } = useTheme();
@@ -70,10 +74,24 @@ const Drawn = memo(function Drawn({ drawing, isSheet, off }: DrawnProps) {
           </G>
         );
       })}
-      {shapes.map((shape, i) => shape.kind === 'stamp' && <StampMark key={`stamp-${i}`} stamp={shape} />)}
     </>
   );
 });
+
+type StampsProps = Pick<DrawnProps, 'drawing' | 'off'> & { scale: number };
+
+/** On their own, because only they change size while a large map is zoomed. */
+const Stamps = memo(function Stamps({ drawing, off, scale }: StampsProps) {
+  if (off.includes('stamps')) return null;
+  return drawing.shapes.map(
+    (shape, i) => shape.kind === 'stamp' && <StampMark key={i} stamp={shape} scale={scale} />,
+  );
+});
+
+/** Stamps never get smaller than this on the screen, whatever the size of the squares. */
+const leastStamp = 14;
+/** In steps, so they aren't drawn again at each move of a pinch. */
+const stampScale = (side: number) => Math.max(1, Math.ceil((leastStamp / (box.side * side)) * 4) / 4);
 
 type Range = { left: number; top: number; right: number; bottom: number; step: number };
 
@@ -148,6 +166,7 @@ export function MapLayers({ box, layout, isSheet, drawing, off = noLayers, fog, 
   const drawn = drawing && (
     <G transform={toScreen(drawing, layout)}>
       <Drawn drawing={drawing} isSheet={isSheet} off={off} />
+      <Stamps drawing={drawing} off={off} scale={stampScale(layout.width / drawing.across)} />
     </G>
   );
   if (!isSheet && !drawing && !fog && !grid) return null;

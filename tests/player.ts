@@ -1,4 +1,5 @@
 import { growDrawing } from '@/domain/canvas';
+import { withLabel } from '@/domain/map-words';
 import { linkStairs, stampAt, withStamp } from '@/domain/stamps';
 import { emptyDrawing, roomBetween } from '@/domain/drawing';
 import { fullFog, rubFog } from '@/domain/fog';
@@ -317,6 +318,18 @@ export class Player {
           { id: map.id, drawing: before },
           { id: other.id, drawing: other.drawing },
         ]);
+    },
+    writeOnMap: async () => {
+      const { roll, any } = this.dice_;
+      const map = any(await this.journal.maps.list((await this.game()).id));
+      if (!map?.drawing || !map.pictureId) return;
+      const { drawing } = map;
+      const spot = { x: roll(), y: roll() };
+      const words = this.word();
+      const door = { ...stampAt('door', drawing, spot), state: 'locked' as const, needs: words };
+      const next = withLabel(withStamp(drawing, door), { x: roll(), y: roll() }, words);
+      await this.journal.maps.draw(map.id, next);
+      this.undo = () => this.journal.maps.draw(map.id, drawing);
     },
     markHere: async () => {
       const { roll, any } = this.dice_;

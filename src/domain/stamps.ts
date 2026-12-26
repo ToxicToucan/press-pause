@@ -63,7 +63,10 @@ export const setDoor = (drawing: Drawing, door: Stamp, state: DoorState): Drawin
   shapes: drawing.shapes.map((shape) => (isSame(shape, door) ? { ...door, state } : shape)),
 });
 
-export const spotOf = ({ x, y }: Stamp, { across, down }: Drawing): Spot => ({ x: x / across, y: y / down });
+export const spotOf = ({ x, y }: { x: number; y: number }, { across, down }: Drawing): Spot => ({
+  x: x / across,
+  y: y / down,
+});
 
 /** The stairs a player can see, with where they lead. Nothing for a map that is gone. */
 export function stairsOn(map: GameMap, maps: GameMap[]): { stamp: Stamp; spot: Spot; to: GameMap | null }[] {

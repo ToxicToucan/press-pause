@@ -389,12 +389,54 @@ it('gets larger when a room is drawn past its edge, and Undo still works after',
   };
   await drag([150, 100], [220, 100], [220, 160], [150, 160], [150, 102]);
   await drag([300, 200], [380, 200], [380, 280], [300, 280], [300, 202]);
-  await waitFor(async () => expect((await saved()).canvas).toMatchObject({ across: 32, left: 0 }));
+  await screen.findByText(/^The map grew/);
+  expect((await saved()).canvas).toMatchObject({ across: 32, left: 0 });
   expect((await saved()).drawing!.shapes).toHaveLength(2);
   await press('Undo');
   await press('Done');
   await screen.findByRole('button', { name: '+ Pin' });
   const { drawing } = await saved();
   expect(drawing).toMatchObject({ across: 32, down: 32, shapes: [{ kind: 'room', x: 8, y: 8 }] });
+  await app.unmount();
+});
+
+it('writes on a map while drawing, keeps the stamp before it, and says what a door needs', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}&draw=1` });
+  // The sheet is 300 by 400, from 50 to 350.
+  const map = await layOut();
+  const tap = async (x: number, y: number) => {
+    await fireEvent(map, 'responderGrant', touch(x, y));
+    await fireEvent(map, 'responderRelease', touch(x, y));
+  };
+  const pick = async (name: string) => fireEvent.press(await screen.findByRole('radio', { name }));
+  await pick('Stamps');
+  await tap(200, 200);
+  await pick('Text');
+  await tap(150, 100);
+  await fireEvent.changeText(await screen.findByLabelText('What should it say?'), 'Boss here');
+  await press('Save');
+  expect(await screen.findByText('Boss here')).toBeTruthy();
+  // One more stamp must not take the words away again.
+  await pick('Key');
+  await tap(250, 300);
+  await press('Done');
+  await screen.findByRole('button', { name: '+ Pin' });
+  await tap(200, 200);
+  await pick('Locked');
+  await press(/What does it need/);
+  await fireEvent.changeText(await screen.findByLabelText('What does it need?'), 'Dragon key');
+  await press('Save');
+  expect(await screen.findByRole('button', { name: /Needs Dragon key/ })).toBeTruthy();
+  const after = await open();
+  const saved = (await after.maps.list(gameId)).find(({ id }) => id === cave)!;
+  await after.close();
+  expect(saved.drawing!.shapes).toMatchObject([
+    { icon: 'door', state: 'locked', needs: 'Dragon key' },
+    { kind: 'label', text: 'Boss here' },
+    { icon: 'key' },
+  ]);
   await app.unmount();
 });
