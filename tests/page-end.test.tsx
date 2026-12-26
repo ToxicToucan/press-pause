@@ -51,6 +51,18 @@ it('leaves settings, short lists and short forms at their own size', async () =>
   expect(ends()).toEqual([]);
 });
 
+it('gives it to a tab of a game with any number of things in it', async () => {
+  await render(
+    page(
+      <>
+        <Panel fills label="Story" />
+        <Panel list={1} label="A short list" />
+      </>,
+    ),
+  );
+  expect(ends()).toEqual(['Story']);
+});
+
 it('gives nothing to a list while the keys are up under the text box', async () => {
   await render(
     page(
