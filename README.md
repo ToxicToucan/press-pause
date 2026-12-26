@@ -54,7 +54,7 @@ Closed, you get one column, with the menu in the strip beside the camera and a b
 
 - **To-dos, checklists and counters.** Count 17 gold spiders and get a reminder at 20.
 - **Characters and places.** Use your own nicknames. The same to-do shows up everywhere it matters.
-- **Maps.** Turn a screenshot into a map and pin what you find.
+- **Maps.** Draw rooms and hallways with a finger, or start from a screenshot. Mark doors, keys and stairs, and pin what you find.
 - **Board.** Drag characters around and draw strings between them.
 - **Achievements.** Make your own, with a pixel icon.
 - **Playthroughs.** Start again with a clean journal and keep the old one.
@@ -121,7 +121,7 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 
 - [ ] Separate journals for replays (built)
 - [ ] Relationship board with strings between characters (built)
-- [ ] Maps you draw yourself
+- [ ] Maps you draw yourself (mostly built)
 - [ ] Siri and Shortcuts
 - [ ] Statistics and review history (partly built)
 - [ ] Longer recaps

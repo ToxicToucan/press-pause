@@ -19,12 +19,12 @@ export function LayerChips({ map }: { map: GameMap }) {
     lines: false,
     stamps: false,
     pins: map.pins.length > 0,
+    compass: true,
   };
   for (const shape of map.drawing?.shapes ?? []) has[layerOf(shape)] = true;
   const listed = (Object.keys(mapLayers) as MapLayer[]).filter(
     (id) => has[id] || (id !== 'picture' && map.offLayers.includes(id)),
   );
-  if (listed.length === 0) return null;
   const turn = (id: OffLayer) => {
     const isOff = map.offLayers.includes(id);
     const next = isOff ? map.offLayers.filter((other) => other !== id) : [...map.offLayers, id];

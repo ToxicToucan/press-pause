@@ -2,7 +2,9 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 
 import { blankEntry } from '@/domain/entry';
 import { isExplored } from '@/domain/fog';
-import { sheet } from '@/domain/map';
+import { emptyDrawing } from '@/domain/drawing';
+import { sheet, sheetSize } from '@/domain/map';
+import { stampAt, withStamp } from '@/domain/stamps';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -367,4 +369,109 @@ it('shows a map on the journal, and only a title bar there while there is nothin
   expect(screen.queryByText('No map yet')).toBeNull();
   await press('Open Maps');
   expect(await screen.findByText('No map yet')).toBeTruthy();
+});
+
+it('gets larger when a room is drawn past its edge, and Undo still works after', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}&draw=1` });
+  // The sheet is 300 by 400, from 50 to 350.
+  const map = await layOut();
+  const drag = async (...points: [number, number][]) => {
+    await fireEvent(map, 'responderGrant', touch(...points[0]));
+    for (const point of points.slice(1)) await fireEvent(map, 'responderMove', touch(...point));
+    await fireEvent(map, 'responderRelease', touch(...points.at(-1)!));
+  };
+  const saved = async () => {
+    const now = await open();
+    const found = (await now.maps.list(gameId)).find(({ id }) => id === cave)!;
+    await now.close();
+    return found;
+  };
+  await drag([150, 100], [220, 100], [220, 160], [150, 160], [150, 102]);
+  await drag([300, 200], [380, 200], [380, 280], [300, 280], [300, 202]);
+  await screen.findByText(/^The map grew/);
+  expect((await saved()).canvas).toMatchObject({ across: 32, left: 0 });
+  expect((await saved()).drawing!.shapes).toHaveLength(2);
+  await press('Undo');
+  await press('Done');
+  await screen.findByRole('button', { name: '+ Pin' });
+  const { drawing } = await saved();
+  expect(drawing).toMatchObject({ across: 32, down: 32, shapes: [{ kind: 'room', x: 8, y: 8 }] });
+  await app.unmount();
+});
+
+it('writes on a map while drawing, keeps the stamp before it, and says what a door needs', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}&draw=1` });
+  // The sheet is 300 by 400, from 50 to 350.
+  const map = await layOut();
+  const tap = async (x: number, y: number) => {
+    await fireEvent(map, 'responderGrant', touch(x, y));
+    await fireEvent(map, 'responderRelease', touch(x, y));
+  };
+  const pick = async (name: string) => fireEvent.press(await screen.findByRole('radio', { name }));
+  await pick('Stamps');
+  await tap(200, 200);
+  await pick('Text');
+  await tap(150, 100);
+  await fireEvent.changeText(await screen.findByLabelText('What should it say?'), 'Boss here');
+  await press('Save');
+  expect(await screen.findByText('Boss here')).toBeTruthy();
+  // One more stamp must not take the words away again.
+  await pick('Key');
+  await tap(250, 300);
+  await press('Done');
+  await screen.findByRole('button', { name: '+ Pin' });
+  await tap(200, 200);
+  await pick('Locked');
+  await press(/What does it need/);
+  await fireEvent.changeText(await screen.findByLabelText('What does it need?'), 'Dragon key');
+  await press('Save');
+  expect(await screen.findByRole('button', { name: /Needs Dragon key/ })).toBeTruthy();
+  const after = await open();
+  const saved = (await after.maps.list(gameId)).find(({ id }) => id === cave)!;
+  await after.close();
+  expect(saved.drawing!.shapes).toMatchObject([
+    { icon: 'door', state: 'locked', needs: 'Dragon key' },
+    { kind: 'label', text: 'Boss here' },
+    { icon: 'key' },
+  ]);
+  await app.unmount();
+});
+
+it('makes a floor from stairs, ready to draw, with the way back on it', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  const grid = emptyDrawing(sheetSize);
+  await journal.maps.draw(cave, withStamp(grid, stampAt('stairs', grid, { x: 0.5, y: 0.5 })));
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}` });
+  const map = await layOut();
+  await fireEvent(map, 'responderGrant', touch(200, 200));
+  await fireEvent(map, 'responderRelease', touch(200, 200));
+  await press('New floor');
+  await screen.findByText(/^Draw around a space/);
+  // Drawing there right away must not take the stairs back away.
+  await layOut();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Stamps' }));
+  const floorMap = await screen.findByTestId('map');
+  await fireEvent(floorMap, 'responderGrant', touch(100, 100));
+  await fireEvent(floorMap, 'responderRelease', touch(100, 100));
+  await press('Done');
+  await screen.findByRole('button', { name: '+ Pin' });
+  const after = await open();
+  const maps = await after.maps.list(gameId);
+  await after.close();
+  const floor = maps.find(({ drawing }) =>
+    drawing?.shapes.some((shape) => 'to' in shape && shape.to === cave),
+  );
+  expect(floor!.drawing!.shapes).toMatchObject([{ icon: 'stairs' }, { icon: 'door' }]);
+  expect(maps.find(({ id }) => id === cave)!.drawing!.shapes).toMatchObject([
+    { icon: 'stairs', to: floor!.id },
+  ]);
+  await app.unmount();
 });

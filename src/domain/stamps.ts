@@ -5,13 +5,23 @@ import { sheetSize, type GameMap, type Spot } from './map';
 /** The marks for a map, one tap each. The words are said out loud and never drawn. */
 export const stamps = {
   door: 'Door',
-  locked: 'Locked door',
   key: 'Key',
   item: 'Item',
   stairs: 'Stairs',
   chest: 'Chest',
   save: 'Save point',
 } as const;
+
+/** In the order a tap goes through them, so one tap opens a locked door once the key is found. */
+export const doors = {
+  closed: 'Closed',
+  blocked: 'Can’t get in',
+  locked: 'Locked',
+  open: 'Open',
+} as const;
+
+export type DoorState = keyof typeof doors;
+export const doorStates = Object.keys(doors) as DoorState[];
 
 export type StampIcon = keyof typeof stamps;
 export type Stamp = Extract<Shape, { kind: 'stamp' }>;
@@ -23,18 +33,40 @@ export function stampAt(icon: StampIcon, { across, down }: Drawing, { x, y }: Sp
   return { kind: 'stamp', icon, x: snap(x * across, across), y: snap(y * down, down) };
 }
 
-/** A new stamp takes the place of one on the same spot. */
-export const withStamp = (drawing: Drawing, stamp: Stamp): Drawing => ({
+/** One saved without a state is closed. */
+export const stateOf = ({ state }: Stamp): DoorState => (state && state in doors ? state : 'closed');
+
+export const nextState = (door: Stamp): DoorState =>
+  doorStates[(doorStates.indexOf(stateOf(door)) + 1) % doorStates.length];
+
+/** What it is called, such as "door, locked". */
+export const nameStamp = (stamp: Stamp) =>
+  stamp.icon === 'door' ? `Door, ${doors[stateOf(stamp)].toLowerCase()}` : (stamps[stamp.icon] ?? 'Stamp');
+
+/** A new stamp takes the place of one on the same spot. A door on a door changes the one that is there. */
+export function withStamp(drawing: Drawing, stamp: Stamp): Drawing {
+  const isOn = (shape: Shape): shape is Stamp =>
+    shape.kind === 'stamp' && Math.hypot(shape.x - stamp.x, shape.y - stamp.y) < 1;
+  const old = drawing.shapes.find(isOn);
+  const isDoor = stamp.icon === 'door' && old?.icon === 'door';
+  return {
+    ...drawing,
+    shapes: [
+      ...drawing.shapes.filter((shape) => !isOn(shape)),
+      isDoor ? { ...old, state: nextState(old) } : stamp,
+    ],
+  };
+}
+
+export const setDoor = (drawing: Drawing, door: Stamp, state: DoorState): Drawing => ({
   ...drawing,
-  shapes: [
-    ...drawing.shapes.filter(
-      (shape) => shape.kind !== 'stamp' || Math.hypot(shape.x - stamp.x, shape.y - stamp.y) >= 1,
-    ),
-    stamp,
-  ],
+  shapes: drawing.shapes.map((shape) => (isSame(shape, door) ? { ...door, state } : shape)),
 });
 
-export const spotOf = ({ x, y }: Stamp, { across, down }: Drawing): Spot => ({ x: x / across, y: y / down });
+export const spotOf = ({ x, y }: { x: number; y: number }, { across, down }: Drawing): Spot => ({
+  x: x / across,
+  y: y / down,
+});
 
 /** The stairs a player can see, with where they lead. Nothing for a map that is gone. */
 export function stairsOn(map: GameMap, maps: GameMap[]): { stamp: Stamp; spot: Spot; to: GameMap | null }[] {

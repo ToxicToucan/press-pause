@@ -609,7 +609,7 @@ def tabs():
     assert saved == "puzzle", f"the choice is {saved}"
     tap("Characters, 2")
     expect("+ Character or group")
-    tap("Places, ")
+    tap("Maps, ")
     expect("+ Place")
     shot("21-places")
 
@@ -803,27 +803,41 @@ def new_pin(text):
 
 
 def draw():
-    """A room, a path and a line with a finger, then fog that is rubbed away."""
+    """A hallway, a line and a door, a map that grows, then fog that is rubbed away."""
     link("game/id-1/map-form", "Draw it")
     shot("37-ways")
     tap("Draw it")
     page = expect("Map: Map")
     at = lambda x, y: [round(page["x"] + page["width"] * x), round(page["y"] + page["height"] * y)]
     drag = lambda start, end: (ui("swipe", "--duration", 0.8, *at(*start), *at(*end)), time.sleep(1))
-    drag((0.2, 0.6), (0.7, 0.7))
-    tap("Room")
-    drag((0.2, 0.15), (0.45, 0.35))
-    tap("Path")
-    drag((0.4, 0.25), (0.8, 0.25))
+    drag((0.3, 0.25), (0.6, 0.25))
+    tap("Pen")
+    drag((0.3, 0.6), (0.6, 0.7))
+    tap("Stamps")
+    tap("Door")
+    door = at(0.45, 0.4)
+    ui("tap", *door)
+    time.sleep(1)
+    ui("tap", *door)
+    time.sleep(1)
     shot("37-drawn")
-    saved = lambda: journal("SELECT drawing, fog FROM maps WHERE picture_id = 'sheet' ORDER BY created_at DESC")[0]
-    kinds = [shape["kind"] for shape in json.loads(saved()["drawing"])["shapes"]]
-    assert kinds == ["pen", "room", "path"], f"drew {kinds}"
+    saved = lambda: journal(
+        "SELECT drawing, fog, canvas FROM maps WHERE picture_id = 'sheet' ORDER BY created_at DESC"
+    )[0]
+    shapes = json.loads(saved()["drawing"])["shapes"]
+    kinds = [shape["kind"] for shape in shapes]
+    assert kinds == ["path", "pen", "stamp"], f"drew {kinds}"
+    assert shapes[2].get("state") == "blocked", f"a second tap left the door as {shapes[2]}"
+    # The sheet fills the width, so this ends at its edge.
+    tap("Rooms")
+    drag((0.6, 0.5), (0.98, 0.5))
+    shot("37-grown")
+    assert saved()["canvas"], "the map did not grow"
     tap("Undo")
     tap("Done")
-    tap("Edit")
+    tap("Options")
     tap("Turn on fog")
-    drag((0.2, 0.25), (0.6, 0.25))
+    drag((0.2, 0.35), (0.6, 0.35))
     shot("37-fog")
     assert "1" in saved()["fog"].split(":")[1], "the fog did not go away under the finger"
     tap("Done")
@@ -854,6 +868,8 @@ def maps():
 
     held = [round(at) for at in on_screen((0.3, 0.6))]
     hold(*held)
+    shot("33-held")
+    tap("Drop a pin here")
     new_pin("Moon on the gate")
     expect("Map: Cellar")
     spot = saved_pin("Moon on the gate")
@@ -1248,14 +1264,15 @@ def moving_a_tab():
     print("tabs:", row)
     order = (row["tab_order"] or "").split(",")
     assert order.index("mystery") > order.index("item"), "the tab did not move"
-    tap("Turn off Places")
+    # The Journal page has a box with that name too.
+    count = lambda: sum(name.split(",")[0] == "Maps" for name, _ in elements())
+    before = count()
+    tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")
     expect("Choose tabs")
     assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
-    # The message about it has the name in it too.
-    left = [name for name, _ in elements() if name.split(",")[0] == "Places"]
-    assert not left, f"the tab is still there: {left}"
+    assert count() < before, "the tab is still there"
     assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
     shot("22-moved-tabs")
 

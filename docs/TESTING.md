@@ -124,7 +124,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 
 1. In Options, open Look and feel, then Colors. Match cover is at the top, above the themes, and is set the way you left it. Turn it off and on, and look at a game.
 2. Your sample game from before offers a newer one, on its page and in Options. Add it. The old one stays, named "old sample".
-3. In the new one, look at Characters and its board, the map under Places, Notes, Recipes and Achievements. Tap First playthrough to see the second one.
+3. In the new one, look at Characters and its board, the maps under Maps, Notes, Recipes and Achievements. Tap First playthrough to see the second one.
 4. Tap Show me around on its page. Each step opens the tab it talks about. At the end, tap Delete it, then Undo.
 5. Press buttons, chips and pickers in Midnight, Beige and Cereal Lane. They stand up from the page and drop when pressed. Nothing overlaps the button beside it.
 6. Under Colors, pick Poster. It has thick lines and bright colors. Look at Home, a game and its board.
@@ -214,10 +214,10 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 
 ### M0-05, M0-10, M1-11 to M1-14
 
-1. Install over the old build. Your games and notes are still there, and any place you had typed is now under Places.
+1. Install over the old build. Your games and notes are still there, and any place you had typed is now under Maps.
 2. In Library, tap List. Hold a game, or tap its ... button, and delete it. Tap Undo.
 3. In Options, tap "Add a sample game" and look around in it.
-4. Open Places. Tap East Hall and resolve something there. It's resolved on the game page too.
+4. Open Maps. Tap East Hall and resolve something there. It's resolved on the game page too.
 5. Open Characters and find Spider Faces by typing "mirelle". Tap + to count a spider.
 6. Edit that to-do and set "Out of" to 20. A bar appears. Count to 20. It finishes itself, and Undo brings it back.
 7. In your own game, save a discovery with a place such as "Castle > East Hall" and someone new.
@@ -339,9 +339,9 @@ Save a full backup first.
 
 ### M3-36, maps with pins
 
-1. Open a game, tap Places, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
+1. Open a game, tap Maps, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
 2. Pinch and drag. It follows your fingers without stutter or blur. Tap + and - too.
-3. Hold a spot. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held.
+3. Hold a spot and tap Drop a pin here. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held.
 4. Hold another spot and pick something from the list. It has everything you wrote down, sorted by kind. Then hold a pin until it grows, and drag it somewhere else.
 5. Tap + Pin. Move the map under the pin and tap Put it here.
 6. Tap a pin. Try Open, Resolved, Move and Remove, then Undo.
@@ -355,15 +355,24 @@ Save a full backup first.
 
 ### M3-37, drawing maps and fog
 
-1. Open a game without a map and tap Places. A made-up map says No map yet. Tap it, then Draw it.
-2. Scribble with Pen. The line follows your finger without lag. Move and zoom with two fingers: that draws nothing.
-3. Tap Room and drag. The room snaps to the dots, and you feel each square. Tap Path and drag from one room into another. Both walls open where it goes in.
-4. Tap Erase and touch a line over a room. Only the line goes. Undo brings it back.
-5. Close the app in the middle of drawing and open it again. Everything up to the last line is there.
-6. Tap Done, then Edit and Turn on fog. Rub over the map. Pins under the fog show only once you rub there. Those that were there before you turned it on stay.
-7. Do the same on a map that is a screenshot. Drawing goes on top, and a second scribble there stays sharp when you zoom in.
-8. Fold and unfold while drawing. Nothing moves away from its place on the map.
-9. Edit, Turn off fog. All of it shows, and Undo covers it again.
+1. Open a game without a map or a place. On the Journal tab the Maps box is shut. Open it: a made-up map says No map yet. Tap it, then Draw it.
+2. With Rooms, draw a rough box, a circle and an L with your finger. Each becomes a room on the squares. Draw a line from one to another: it becomes a hallway, and the walls open where it goes in.
+3. Draw a room over the edge of the sheet. The map gets larger on that side, nothing jumps, and Undo still works. Do it on all four sides, then zoom out.
+4. Tap Pen and scribble. The line follows your finger without lag. Move and zoom with two fingers: that draws nothing.
+5. Tap Stamps. Put a door, and tap it again for can't get in, locked and open. Put a key, an item, stairs, a chest and a save point. Tap Aa, tap the map and type a few words.
+6. Tap Erase and rub over a part of a room, a line and a stamp. Only what you touch goes. Try Undo, then Erase all.
+7. Tap Layers. Turn things off and on, then draw on one that is off: it shows again.
+8. Close the app in the middle of drawing and open it again. Everything up to the last line is there.
+9. Tap Done. Tap a door: its card has the four states. Pick Locked, tap What does it need? and type a key. On the Maps tab the door is under Come back to, and a tap opens the map there.
+10. Tap the stairs, then New floor. The new map has stairs that lead back. Tap Done, and tap them.
+11. Hold an empty spot, then a room, a door and some text. The menu fits what is there. I am here puts your marker. Drag the marker somewhere else.
+12. Play and tap I'm done. Mark where I am on the map takes you there and back. The Journal tab's map opens around the marker.
+13. Tap the compass. It turns a little each time.
+14. In Options, turn on fog. Rub over the map. Pins, doors and text under the fog show only once you rub there. Pins that were there before you turned it on stay.
+15. On a map that is a screenshot, draw over it. In Options try Faint picture, then Remove picture: the drawing, pins and fog stay. Undo brings the picture back.
+16. Hold the map on the Maps tab for its options, and use Erase drawing and Delete map, each with Undo.
+17. Fold and unfold while drawing, also on a map that grew. Nothing moves away from its place.
+18. Save a full backup and restore it. The larger map, doors, text and stairs come back as they were.
 
 ### M3-87, map picture into rooms
 
@@ -474,7 +483,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns.
 
 1. Take a screenshot in any app. In Photos, open it, tap Share and pick Press Pause. If it isn't in the row of apps, tap More at its end. The app opens and asks which game.
-2. Pick a game, write what it shows and tap Save. It is under Photos on the game's page. Tap Undo and it is gone. Share one picture again, tap Map and name the place: it is at the top of Places.
+2. Pick a game, write what it shows and tap Save. It is under Photos on the game's page. Tap Undo and it is gone. Share one picture again, tap Map and name the place: it is at the top of Maps.
 3. In Safari, share a page of a guide. It comes with its name, and is under Links after Save. Share it again: the app says that the game already has it.
 4. Share a video from YouTube. It is a Video already.
 5. Tap Let's play! on a game first, then share something. That game is picked already, and Change picks another.

@@ -1,6 +1,6 @@
 import type { Spot } from './map';
 import type { Size } from './picture';
-import type { StampIcon } from './stamps';
+import type { DoorState, StampIcon } from './stamps';
 
 /** A square of the grid, counted from the top left. */
 export type Cell = [x: number, y: number];
@@ -13,8 +13,10 @@ export type Shape =
   | { kind: 'area'; cells: Cell[] }
   /** Squares next to each other, in the order they were walked. */
   | { kind: 'path'; cells: Cell[] }
-  /** Its middle, in squares. `to` is the map that stairs lead to. */
-  | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string };
+  /** Its middle, in squares. `to` is the map that stairs lead to, and `state` is for doors. */
+  | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string; state?: DoorState; needs?: string }
+  /** Words with their middle here, in squares. */
+  | { kind: 'label'; text: string; x: number; y: number };
 
 /** Squares across and down. */
 export type Grid = { across: number; down: number };
@@ -43,6 +45,8 @@ function isShape(shape: Shape): boolean {
   if (shape?.kind === 'room') return [shape.x, shape.y, shape.width, shape.height].every(isCount);
   if (shape?.kind === 'stamp')
     return typeof shape.icon === 'string' && [shape.x, shape.y].every(Number.isFinite);
+  if (shape?.kind === 'label')
+    return typeof shape.text === 'string' && [shape.x, shape.y].every(Number.isFinite);
   const hasCells = shape?.kind === 'path' || shape?.kind === 'area';
   return hasCells && Array.isArray(shape.cells) && shape.cells.flat().every(isCount);
 }
@@ -80,7 +84,7 @@ export function roomBetween([ax, ay]: Cell, [bx, by]: Cell): Shape {
 
 /** Points closer than this say nothing, and would only make the journal larger. */
 const closest = 0.004;
-const rounded = (value: number) => Math.round(clamp(value, 0, 1) * 10_000) / 10_000;
+const rounded = (value: number) => Math.round(value * 10_000) / 10_000;
 
 export function lineTo(points: number[], { x, y }: Spot): number[] {
   const [lastX, lastY] = points.slice(-2);
@@ -90,7 +94,7 @@ export function lineTo(points: number[], { x, y }: Spot): number[] {
 
 /** The squares a room or a path covers. */
 export function floorCells(shape: Shape): Cell[] {
-  if (shape.kind === 'pen' || shape.kind === 'stamp') return [];
+  if (shape.kind === 'pen' || shape.kind === 'stamp' || shape.kind === 'label') return [];
   if (shape.kind !== 'room') return shape.cells;
   const { x, y, width, height } = shape;
   return Array.from({ length: width * height }, (_, i) => [x + (i % width), y + Math.floor(i / width)]);
@@ -101,9 +105,10 @@ const reach = 0.9;
 /** A stamp is larger than a square. */
 export const stampReach = 1.2;
 
-function isUnder(shape: Shape, grid: Grid, spot: Spot): boolean {
-  if (shape.kind === 'stamp')
-    return Math.hypot(shape.x - spot.x * grid.across, shape.y - spot.y * grid.down) <= stampReach;
+/** `wide` makes a finger reach further, for squares that are tiny on the screen. */
+function isUnder(shape: Shape, grid: Grid, spot: Spot, wide = 1): boolean {
+  if (shape.kind === 'stamp' || shape.kind === 'label')
+    return Math.hypot(shape.x - spot.x * grid.across, shape.y - spot.y * grid.down) <= stampReach * wide;
   if (shape.kind !== 'pen') {
     const [x, y] = cellAt(grid, spot);
     return floorCells(shape).some((at) => at[0] === x && at[1] === y);
@@ -118,7 +123,7 @@ function isUnder(shape: Shape, grid: Grid, spot: Spot): boolean {
     ];
     const long = (bx - ax) ** 2 + (by - ay) ** 2;
     const along = long === 0 ? 0 : clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / long, 0, 1);
-    if (Math.hypot(px - ax - along * (bx - ax), py - ay - along * (by - ay)) <= reach) return true;
+    if (Math.hypot(px - ax - along * (bx - ax), py - ay - along * (by - ay)) <= reach * wide) return true;
   }
   return false;
 }
@@ -127,15 +132,22 @@ function isUnder(shape: Shape, grid: Grid, spot: Spot): boolean {
 export const layers = ['stamps', 'lines', 'floors'] as const;
 export type Layer = (typeof layers)[number];
 export const layerOf = ({ kind }: Shape): Layer =>
-  kind === 'stamp' ? 'stamps' : kind === 'pen' ? 'lines' : 'floors';
+  kind === 'stamp' || kind === 'label' ? 'stamps' : kind === 'pen' ? 'lines' : 'floors';
 
 /** The shape at a spot: the newest one, and lines before the rooms under them. */
 export function shapeAt(
   { shapes, ...grid }: Drawing,
   spot: Spot,
   among: readonly Layer[] = layers,
+  wide = 1,
 ): Shape | null {
-  const found = shapes.filter((shape) => isUnder(shape, grid, spot)).reverse();
+  const found = shapes.filter((shape) => isUnder(shape, grid, spot, wide)).reverse();
+  // Two stamps can both be in reach, and the nearest is the one that was meant.
+  const off = (shape: Shape) =>
+    shape.kind === 'stamp' || shape.kind === 'label'
+      ? Math.hypot(shape.x - spot.x * grid.across, shape.y - spot.y * grid.down)
+      : 0;
+  found.sort((a, b) => off(a) - off(b));
   return among.flatMap((layer) => found.filter((shape) => layerOf(shape) === layer))[0] ?? null;
 }
 
@@ -143,10 +155,15 @@ export function shapeAt(
 const cut = 0.25;
 
 /** What is left of a line around a spot: nothing, one piece or two. */
-function cutLine({ points }: Shape & { kind: 'pen' }, { across, down }: Grid, spot: Spot): Shape[] {
+function cutLine(
+  { points }: Shape & { kind: 'pen' },
+  { across, down }: Grid,
+  spot: Spot,
+  wide: number,
+): Shape[] {
   const pieces: number[][] = [[]];
   const add = (x: number, y: number) => {
-    if (Math.hypot((x - spot.x) * across, (y - spot.y) * down) > reach) pieces.at(-1)!.push(x, y);
+    if (Math.hypot((x - spot.x) * across, (y - spot.y) * down) > reach * wide) pieces.at(-1)!.push(x, y);
     else if (pieces.at(-1)!.length > 0) pieces.push([]);
   };
   for (let i = 0; i < points.length; i += 2) {
@@ -156,7 +173,7 @@ function cutLine({ points }: Shape & { kind: 'pen' }, { across, down }: Grid, sp
       const steps = Math.ceil(Math.hypot(right * across, below * down) / cut);
       // Only a long side needs points in between, and only near the spot.
       const side: Shape = { kind: 'pen', points: points.slice(i - 2, i + 2) };
-      if (steps > 1 && isUnder(side, { across, down }, spot)) {
+      if (steps > 1 && isUnder(side, { across, down }, spot, wide)) {
         for (let step = 1; step < steps; step++)
           add(
             rounded(points[i - 2] + (right * step) / steps),
@@ -171,8 +188,9 @@ function cutLine({ points }: Shape & { kind: 'pen' }, { across, down }: Grid, sp
 }
 
 /** What is left of a room or a path without the squares around a spot. */
-function cutFloor(shape: Shape, { across, down }: Grid, spot: Spot): Shape[] {
-  const isGone = ([x, y]: Cell) => Math.hypot(x + 0.5 - spot.x * across, y + 0.5 - spot.y * down) <= reach;
+function cutFloor(shape: Shape, { across, down }: Grid, spot: Spot, wide: number): Shape[] {
+  const isGone = ([x, y]: Cell) =>
+    Math.hypot(x + 0.5 - spot.x * across, y + 0.5 - spot.y * down) <= reach * wide;
   const cells = floorCells(shape);
   if (!cells.some(isGone)) return [shape];
   if (shape.kind !== 'path') {
@@ -195,6 +213,7 @@ export function rubOut(
   drawing: Drawing,
   spot: Spot,
   among: readonly Layer[] = layers,
+  wide = 1,
 ): { drawing: Drawing; layer: Layer } | null {
   const { shapes, across, down } = drawing;
   const grid = { across, down };
@@ -202,13 +221,14 @@ export function rubOut(
     let isCut = false;
     const left = shapes.flatMap((shape) => {
       if (layerOf(shape) !== layer) return [shape];
-      const isWhole = shape.kind === 'pen' || shape.kind === 'stamp';
-      if (isWhole && !isUnder(shape, grid, spot)) return [shape];
-      if (shape.kind === 'stamp') {
+      const isWhole = shape.kind === 'pen' || shape.kind === 'stamp' || shape.kind === 'label';
+      if (isWhole && !isUnder(shape, grid, spot, wide)) return [shape];
+      if (shape.kind === 'stamp' || shape.kind === 'label') {
         isCut = true;
         return [];
       }
-      const rest = shape.kind === 'pen' ? cutLine(shape, grid, spot) : cutFloor(shape, grid, spot);
+      const rest =
+        shape.kind === 'pen' ? cutLine(shape, grid, spot, wide) : cutFloor(shape, grid, spot, wide);
       if (rest[0] !== shape) isCut = true;
       return rest;
     });

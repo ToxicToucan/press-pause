@@ -1,7 +1,8 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { gridOn, growDrawing } from '@/domain/canvas';
 import type { Pixels } from '@/domain/map-reader';
-import { sheet } from '@/domain/map';
+import { readSheet, sheet } from '@/domain/map';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -59,9 +60,24 @@ it('saves the rooms of a picture as a new map, and leaves the picture alone', as
   const maps = await saved(gameId);
   const made = maps.find(({ name }) => name === 'Cellar, drawn')!;
   expect(made.drawing).toMatchObject({ across: 20, down: 10 });
+  // The map tools ask for its squares, which are fewer than a map of this size gets by itself.
+  expect(gridOn(readSheet(made.pictureId)!, made.canvas)).toEqual({ across: 20, down: 10 });
   expect(made.drawing!.shapes.flatMap((shape) => ('cells' in shape ? shape.cells : []))).toHaveLength(56);
   expect(maps.find(({ id }) => id === map)).toMatchObject({ name: 'Cellar', drawing: null });
   app.unmount();
+});
+
+it('grows past its edge with the same squares', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  const drawing = { across: 20, down: 10, shapes: [{ kind: 'area' as const, cells: [[0, 4] as [number, number]] }] };
+  const map = await journal.maps.add(id, 'Cellar', 'sheet:480x240', drawing);
+  const by = { left: 8, top: 0, right: 0, bottom: 0 };
+  await journal.maps.grow(map, by, growDrawing(drawing, by));
+  const [grown] = await journal.maps.list(id);
+  await journal.close();
+  expect(grown.canvas).toEqual({ across: 28, down: 10, left: 8, top: 0, wide: 20, tall: 10 });
+  expect(grown.drawing).toMatchObject({ across: 28, down: 10, shapes: [{ cells: [[8, 4]] }] });
 });
 
 it('takes taps, and starts empty when only taps count', async () => {

@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { ComeBackTo } from './come-back-to';
 import { Entries } from './entries';
 import { LinkRow } from './link-row';
 import { MapsBox, PretendMap } from './maps-box';
@@ -52,11 +53,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
           </View>
         )}
       </Panel>
-      {goBack.length > 0 && (
-        <Panel label="Go back for" note={String(goBack.length)}>
-          <Entries entries={goBack} all={entries} people={people} />
-        </Panel>
-      )}
+      <ComeBackTo gameId={id} maps={maps} goBack={goBack} all={entries} people={people} />
       {lost.length > 0 && (
         <Panel label="No place yet" note={String(lost.length)}>
           <Entries entries={lost} all={entries} people={people} />

@@ -70,6 +70,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...(await each(maps, (map) => `map?map=${map}`)),
     ...(await each(maps, (map) => `map-form?map=${map}`)),
     ...(await each(maps, (map) => `map-convert?map=${map}`)),
+    ...(await each(maps, (map) => `map-text?map=${map}&at=0.5,0.5`)),
     ...(await each(maps, (map) => `pin?map=${map}&x=0.5&y=0.5`)),
     ...(await each(connections, (connection) => `connection?connection=${connection}`)),
     ...(await each(achievements, (achievement) => `achievement-form?achievement=${achievement}`)),

@@ -13,6 +13,7 @@ export function useMapActions(map: GameMap, onDeleted?: () => void): MenuItem[] 
   const { maps } = useJournal();
   const offerUndo = useUndo();
   const { id, gameId, name, drawing } = map;
+  // Without the canvas, because a picture that is taken away leaves a sheet of its own size.
   const { size } = useGround(map.pictureId === '' ? null : map.pictureId);
   // A hidden map comes without what is on it.
   const isHidden = map.pictureId === '';

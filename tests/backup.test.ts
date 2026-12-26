@@ -512,6 +512,8 @@ it('doesn’t call an older backup the same when it lacks something that is in t
       delete row.drawing;
       delete row.fog;
       delete row.here;
+      delete row.canvas;
+      delete row.north;
       delete row.off_layers;
     }
   });
@@ -524,6 +526,8 @@ it('doesn’t call an older backup the same when it lacks something that is in t
       delete row.drawing;
       delete row.fog;
       delete row.here;
+      delete row.canvas;
+      delete row.north;
       delete row.off_layers;
     }
   });

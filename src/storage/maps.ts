@@ -1,3 +1,4 @@
+import { growCanvas, growFog, growSpot, readCanvas, writeCanvas, type Growth } from '@/domain/canvas';
 import { readDrawing, type Drawing } from '@/domain/drawing';
 import { ValidationError } from '@/domain/errors';
 import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/fog';
@@ -30,6 +31,8 @@ type MapRow = {
   fog: string | null;
   here: string | null;
   off_layers: string | null;
+  north: number | null;
+  canvas: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -86,6 +89,8 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
       fog,
       pins,
       here: readSpot(map.here),
+      north: map.north ?? 0,
+      canvas: readCanvas(map.canvas),
       offLayers: readLayers(map.off_layers),
       createdAt: map.created_at,
       updatedAt: map.updated_at,
@@ -124,8 +129,8 @@ export function createMapRepository(db: Database, tools: RecordTools) {
   const change = (
     sql: Sql,
     id: string,
-    column: 'drawing' | 'fog' | 'here' | 'off_layers',
-    value: string | null,
+    column: 'drawing' | 'fog' | 'here' | 'off_layers' | 'north' | 'canvas',
+    value: string | number | null,
   ) =>
     sql.run(
       `UPDATE maps SET ${column} = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
@@ -200,7 +205,13 @@ export function createMapRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
-        if (drawing) await redraw(sql, id, drawing);
+        if (drawing) {
+          await redraw(sql, id, drawing);
+          // It can have other squares than the map would get for its size.
+          const { across, down } = drawing;
+          const canvas = { across, down, left: 0, top: 0, wide: across, tall: down };
+          await change(sql, id, 'canvas', writeCanvas(canvas));
+        }
         return id;
       }),
 
@@ -233,6 +244,30 @@ export function createMapRepository(db: Database, tools: RecordTools) {
       db.transaction(async (sql) => {
         for (const { id, drawing } of changes) await redraw(sql, id, drawing);
       }),
+
+    /** Makes it larger around what is on it, and saves the drawing that needed the room. */
+    grow: (id: string, by: Growth, drawing: Drawing): Promise<void> =>
+      db.transaction(async (sql) => {
+        const map = await mustRead(sql, id);
+        const grid = {
+          across: drawing.across - by.left - by.right,
+          down: drawing.down - by.top - by.bottom,
+        };
+        await change(sql, id, 'canvas', writeCanvas(growCanvas(readCanvas(map.canvas), grid, by)));
+        await redraw(sql, id, drawing);
+        const fog = readFog(map.fog);
+        if (fog) await change(sql, id, 'fog', writeFog(growFog(fog, grid, by)));
+        const here = readSpot(map.here);
+        if (here) await change(sql, id, 'here', writeSpot(growSpot(here, grid, by)));
+        // Also the ones that were taken off, because Undo can bring them back.
+        for (const pin of await sql.all<PinRow>('SELECT id, x, y FROM pins WHERE map_id = ?', id)) {
+          const { x, y } = growSpot(pin, grid, by);
+          await sql.run('UPDATE pins SET x = ?, y = ? WHERE id = ?', x, y, pin.id);
+        }
+      }),
+
+    setNorth: (id: string, north: number): Promise<void> =>
+      db.transaction(async (sql) => void (await change(sql, id, 'north', north || null))),
 
     /** Which layers don't show for now. */
     setOffLayers: (id: string, off: OffLayer[]): Promise<void> =>

@@ -96,7 +96,15 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   const [hasSearched, setSearched] = useState(false);
   const places = usePlaces(gameId) ?? [];
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const shown = map ?? { pictureId: picture ?? sheet, drawing: null, fog: null, here: null, offLayers: [] };
+  const shown = map ?? {
+    pictureId: picture ?? sheet,
+    canvas: null,
+    drawing: null,
+    fog: null,
+    here: null,
+    north: 0,
+    offLayers: [],
+  };
   /** Nothing to look at yet: the player still says how to add one. */
   const isStart = !map && !photo && !picture;
   const pins = map && find ? find(map.pins) : [];
