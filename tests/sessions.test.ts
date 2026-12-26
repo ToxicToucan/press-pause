@@ -155,3 +155,86 @@ it('reads play time as typed', () => {
   expect(describePlayTime(90)).toBe('1 h 30 min');
   expect(() => parsePlayTime('two', '')).toThrow('whole hours');
 });
+
+it('saves a stopping point and lets go of its draft in one step, or does neither', async () => {
+  const driver = openNodeDriver(path());
+  let isFull = false;
+  const journal = await openJournal(
+    {
+      ...driver,
+      exec: async (sql) => {
+        if (isFull && sql === 'COMMIT') throw new Error('database or disk is full');
+        return driver.exec(sql);
+      },
+    },
+    fakeTools(),
+  );
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const draft = `stop/${gameId}`;
+  const written = { ...blank, id: 'one', gameId, notes: 'Found a door', draft };
+  await journal.drafts.set(draft, written);
+  isFull = true;
+  await expect(journal.sessions.add(written)).rejects.toThrow('full');
+  expect(await journal.sessions.list(gameId)).toEqual([]);
+  expect(await journal.drafts.get(draft)).toMatchObject({ notes: 'Found a door' });
+  isFull = false;
+  await journal.sessions.add(written);
+  expect(await journal.sessions.list(gameId)).toHaveLength(1);
+  expect(await journal.drafts.get(draft)).toBeNull();
+
+  const edit = `stop/${gameId}/one`;
+  await journal.drafts.set(edit, { notes: 'Found a gate' });
+  await journal.sessions.edit('one', { ...blank, notes: 'Found a gate' }, edit);
+  expect(await journal.drafts.get(edit)).toBeNull();
+  await journal.playTime.start(gameId);
+  await journal.drafts.set(draft, { ...blank, id: 'two' });
+  await journal.playTime.end(gameId, draft);
+  expect(await journal.drafts.get(draft)).toBeNull();
+  await journal.close();
+});
+
+it('leaves a later session and its time alone when an old save is sent again', async () => {
+  const { journal, gameId } = await withGame();
+  const { sessions, playTime } = journal;
+  await playTime.start(gameId);
+  const first = { ...blank, id: 'one', gameId, notes: 'Found a door', minutes: 20, ends: true };
+  await sessions.add(first);
+  await playTime.start(gameId);
+  const later = await playTime.find(gameId);
+  expect(later.sitting).not.toBeNull();
+
+  expect(await sessions.add(first)).toMatchObject({ id: 'one', notes: 'Found a door' });
+  expect(await playTime.find(gameId)).toEqual(later);
+
+  // Other words are not the same save. They end the session they were written in, and get a line of their own.
+  const next = await sessions.add({ ...first, notes: 'The door was a trap', minutes: 35 });
+  expect(next.id).not.toBe('one');
+  const list = await sessions.list(gameId);
+  expect(list.map(({ notes, minutes }) => [notes, minutes]).sort()).toEqual([
+    ['Found a door', 20],
+    ['The door was a trap', 35],
+  ]);
+  const { sitting, plays, otherMinutes } = await playTime.find(gameId);
+  expect(sitting).toBeNull();
+  // Each stretch of time belongs to its own note, so both count once.
+  expect(plays).toEqual([]);
+  expect(otherMinutes).toBe(55);
+  await journal.close();
+});
+
+it('tells a draft that was saved after all from one with new words', async () => {
+  const { journal, gameId } = await withGame();
+  const { sessions } = journal;
+  await sessions.add({ ...blank, id: 'one', gameId, notes: 'Found a door ' });
+  const draft = { ...blank, notes: ' Found a door' };
+  expect(await sessions.recognize('two', draft)).toBe('unsaved');
+  expect(await sessions.recognize('one', draft)).toBe('saved');
+  expect(await sessions.recognize('one', { ...draft, nextStep: 'Open it' })).toBe('changed');
+  // A deleted one still has its id, and new words don't bring it back.
+  await sessions.remove('one');
+  expect(await sessions.add({ ...draft, id: 'one', gameId, notes: 'Another door' })).toMatchObject({
+    notes: 'Another door',
+  });
+  expect((await sessions.list(gameId)).map(({ notes }) => notes)).toEqual(['Another door']);
+  await journal.close();
+});

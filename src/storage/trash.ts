@@ -36,6 +36,8 @@ type TitleRow = {
   what: Parameters<typeof nameWhenHidden>[0] | null;
   run_kind?: string | null;
   game_title: string | null;
+  /** The checklist it was a step of. */
+  parent_id?: string | null;
   /** From a playthrough that isn't the current one. */
   other_run?: number;
   deleted_at: string;
@@ -48,8 +50,8 @@ const ofGame = (table: string, title: string, what = 'NULL', more = '0 AS other_
    WHERE ${table}.deleted_at IS NOT NULL`;
 
 /** The same for what belongs to one playthrough. A deleted one brings all of it along too. */
-const ofRun = (table: string, title: string, what = 'NULL') =>
-  `${ofGame(table, title, what, `NOT ${inCurrentRun(table)} AS other_run`)}
+const ofRun = (table: string, title: string, what = 'NULL', more = '') =>
+  `${ofGame(table, title, what, `NOT ${inCurrentRun(table)} AS other_run${more}`)}
    AND (${table}.playthrough_id IS NULL OR ${notInDeletedRun(table)})`;
 
 const loose = (table: string, title: string) =>
@@ -59,7 +61,7 @@ const queries: Record<TrashKind, string> = {
   game: loose('games', 'title'),
   run: ofGame('playthroughs', 'playthroughs.name', 'NULL', 'playthroughs.kind AS run_kind'),
   // A step goes with its checklist.
-  entry: `${ofRun('entries', 'text', 'kind')} AND NOT EXISTS (
+  entry: `${ofRun('entries', 'text', 'kind', ', entries.parent_id')} AND NOT EXISTS (
     SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
   )`,
   person: ofRun('people', 'name', 'kind'),
@@ -136,7 +138,9 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       return row.title?.startsWith('http') ? siteOf(row.title) : row.title!;
     }
     const part = titlePart[kind];
-    if (part && hides(kind as HideableKind, row.id, part)) {
+    // A step says what its checklist hides, also once it was taken off it.
+    const isHiddenStep = kind === 'entry' && row.parent_id && hides('entry', row.parent_id, 'steps');
+    if (isHiddenStep || (part && hides(kind as HideableKind, row.id, part))) {
       return nameWhenHidden(row.what ?? 'place', await label());
     }
     return row.title!;

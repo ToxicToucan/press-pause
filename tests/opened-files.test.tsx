@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { router } from 'expo-router';
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import appJson from '../app.json';
 import { redirectSystemPath } from '@/app/+native-intent';
@@ -25,9 +25,26 @@ jest.mock('expo-crypto', () => ({
     jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex'),
 }));
 jest.mock('expo-file-system', () => ({
-  Paths: { document: 'documents', cache: 'cache' },
+  Paths: {
+    document: {
+      toString: () => 'documents',
+      list: () =>
+        jest
+          .requireActual('node:fs')
+          .readdirSync(jest.requireActual('node:os').tmpdir())
+          .filter((name: string) => name.startsWith('documents-'))
+          .map((name: string) => ({ name: name.slice('documents-'.length) })),
+    },
+    cache: 'cache',
+  },
   File: class {
     path: string;
+    get name() {
+      return this.path
+        .split('/')
+        .at(-1)!
+        .replace(/^documents-/, '');
+    }
     constructor(...parts: string[]) {
       const name = parts.join('-');
       if (name.startsWith('file://')) {
@@ -41,6 +58,12 @@ jest.mock('expo-file-system', () => ({
     }
     text = async () => jest.requireActual('node:fs').readFileSync(this.path, 'utf8');
     bytes = async () => new Uint8Array(jest.requireActual('node:fs').readFileSync(this.path));
+    digest = async () =>
+      jest
+        .requireActual('node:crypto')
+        .createHash('sha256')
+        .update(jest.requireActual('node:fs').readFileSync(this.path))
+        .digest('hex');
     delete = () => jest.requireActual('node:fs').rmSync(this.path);
     create = () => undefined;
     write = (text: string) => jest.requireActual('node:fs').writeFileSync(this.path, text);
@@ -93,6 +116,41 @@ it('restores a backup from a file, from start to finish', async () => {
   expect(screen.queryByText('Tidewatch')).toBeNull();
   rmSync(join(tmpdir(), 'documents-before-restore.json'));
   await screen.unmount();
+});
+
+it('says what a restore shows and leaves behind, and Undo brings back what was half written', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const { id: note } = await journal.entries.add({ gameId: id, kind: 'note', text: 'The keeper did it' });
+  writeFileSync(inbox('before.json'), await journal.backup.create());
+  await journal.hidden.set(id, 'entry', note, { parts: ['text'], label: null });
+  await journal.close();
+  mockOpen.mockImplementation(async () => openNodeDriver(path()));
+
+  await renderRouter('./src/app', { initialUrl: '/inbox' });
+  await fireEvent.changeText(await screen.findByLabelText('Note'), 'Ask about the lam');
+  await act(async () => router.push('/backup?opened=before.json'));
+  expect(
+    await screen.findByText('Hidden now but not in the backup, so spoilers show again: 1 thing.'),
+  ).toBeTruthy();
+  expect(screen.getByText(/something half written/)).toBeTruthy();
+  expect(screen.queryByText('It matches your journal.')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Replace my journal' }));
+  await screen.findByText('Done. Your journal is now the one from the backup.');
+  // The words went with the journal they were for, also on the page that was still open.
+  await act(async () => router.back());
+  expect((await screen.findByLabelText('Note')).props.value).toBe('');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(screen.getByLabelText('Note').props.value).toBe('Ask about the lam'));
+  await screen.unmount();
+
+  const after = await openJournal(openNodeDriver(path()), fakeTools('after'));
+  expect((await after.entries.find(note))!.text).toBe('Hidden note');
+  await after.close();
+  expect(readdirSync(tmpdir()).filter((name) => name.startsWith('documents-before-restore'))).toEqual([
+    'documents-before-restore.json',
+  ]);
+  rmSync(join(tmpdir(), 'documents-before-restore.json'));
 });
 
 it('shows a backup and an Excel file that were opened with the app, before anything changes', async () => {

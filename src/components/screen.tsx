@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ScrollViewP
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
+import { DraftTrouble } from './draft-trouble';
 import { PageScroll } from './page-scroll';
 import { StillSheet } from './still-sheet';
 import { useCovered } from './undo';
@@ -79,6 +80,7 @@ export function Screen({
               paddingRight: space.lg + insets.right,
             },
           ]}>
+          <DraftTrouble />
           {top}
           {tabs && (
             <View

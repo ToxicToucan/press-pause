@@ -14,14 +14,15 @@ import { NewerJournalError, ValidationError } from '@/domain/errors';
 import {
   dropSafetyCopy,
   hasSafetyCopy,
-  keepSafetyCopy,
   pickBackupFile,
   readSafetyCopy,
+  safetyCopies,
   shareFile,
 } from '@/state/backup-files';
 import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
+import { useDraftKeeper } from '@/state/drafts';
 import { useHiddenCount, useJournal } from '@/state/journal-provider';
-import type { BackupPreview } from '@/storage/backup';
+import type { BackupPreview, SafetyCopies } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable';
 
 /** Shown in the window whose button was tapped, or it could be out of sight. */
@@ -37,32 +38,51 @@ const today = () => {
 
 /** What restoring would do to the journal as it is now. */
 function Changes({ preview }: { preview: BackupPreview }) {
-  const { goes, gamesThatGo, comesBack, getsOlder, isSame } = preview;
+  const { goes, gamesThatGo, comesBack, getsOlder, getsNewer, showsAgain, hidesAgain, isSame } = preview;
   const named = gamesThatGo.slice(0, 5).join(', ');
   const more = gamesThatGo.length - 5;
-  if (isSame) return <AppText>It matches your journal.</AppText>;
+  const isNamed = goes || comesBack || getsOlder || getsNewer || showsAgain || hidesAgain;
   return (
     <>
-      {!goes && !comesBack && !getsOlder && (
+      {isSame && <AppText>It matches your journal.</AppText>}
+      {!isSame && !isNamed && (
         <AppText>
           Only small things are different, such as settings, the order of a list or what is deleted.
         </AppText>
       )}
       {comesBack && <AppText>{`Comes back: ${comesBack}.`}</AppText>}
       {getsOlder && <AppText>{`Changed since then, and goes back to how it was: ${getsOlder}.`}</AppText>}
+      {getsNewer && <AppText>{`Different in the backup, and changes to that: ${getsNewer}.`}</AppText>}
+      {hidesAgain > 0 && <AppText>{`Gets hidden: ${things(hidesAgain)}.`}</AppText>}
+      {showsAgain > 0 && (
+        <AppText tone="danger">
+          {`Hidden now but not in the backup, so spoilers show again: ${things(showsAgain)}.`}
+        </AppText>
+      )}
       {goes && (
         <AppText tone="danger">
           {`Isn't in the backup, so it goes: ${goes}.${named ? ` Games: ${named}${more > 0 ? ` and ${more} more` : ''}.` : ''}`}
         </AppText>
       )}
-      <AppText variant="small">Your journal as it is now stays on this phone as a copy.</AppText>
+      {preview.bringsDrafts && <AppText>What you were still writing comes back too.</AppText>}
+      {preview.hasDrafts && (
+        <AppText>
+          You have something half written. It stays with the copy of your journal, and comes back with it.
+        </AppText>
+      )}
+      {(!isSame || preview.hasDrafts) && (
+        <AppText variant="small">Your journal as it is now stays on this phone as a copy.</AppText>
+      )}
     </>
   );
 }
 
+const things = (count: number) => (count === 1 ? '1 thing' : `${count} things`);
+
 export default function BackupScreen() {
   const journal = useJournal();
   const { backup } = journal;
+  const drafts = useDraftKeeper();
   const hidden = useHiddenCount();
   const offerUndo = useUndo();
   const [message, setMessage] = useState<Message | null>(null);
@@ -124,14 +144,22 @@ export default function BackupScreen() {
       "That file couldn't be opened. Your journal hasn't changed.",
     );
 
+  /** What was typed just now belongs to the journal that goes, so it is saved with it first. */
+  async function replace(text: string, copies?: SafetyCopies): Promise<string> {
+    await drafts.settle();
+    const before = await backup.restore(text, copies);
+    drafts.startOver();
+    return before;
+  }
+
   const restore = (text: string) =>
     run(
       'restore',
       async () => {
-        const before = await backup.restore(text, keepSafetyCopy);
+        const before = await replace(text, safetyCopies);
         setChosen(null);
         setHasEarlier(true);
-        offerUndo('Restored the backup', () => backup.restore(before));
+        offerUndo('Restored the backup', () => replace(before));
         return { text: 'Done. Your journal is now the one from the backup.' };
       },
       "The backup wasn't restored. Your journal hasn't changed.",
@@ -167,6 +195,7 @@ export default function BackupScreen() {
     run(
       'restore',
       async () => {
+        await backup.settle(safetyCopies);
         const text = await readSafetyCopy();
         if (text !== null) setChosen({ text, preview: await backup.preview(text) });
         return null;
@@ -178,6 +207,7 @@ export default function BackupScreen() {
     run(
       'restore',
       async () => {
+        await backup.settle(safetyCopies);
         dropSafetyCopy();
         setHasEarlier(false);
         return null;

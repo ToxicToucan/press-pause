@@ -19,16 +19,17 @@ import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { toSections } from '@/domain/sections';
 import { autoCopies } from './auto-copies';
+import { safetyCopies } from './backup-files';
 import { followJournal } from './glance';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
 
-const JournalContext = createContext<Journal | null>(null);
+export const JournalContext = createContext<Journal | null>(null);
 
-const openOnDevice = async () =>
-  openJournal(
+const openOnDevice = async () => {
+  const journal = await openJournal(
     await openExpoDriver(),
     {
       now: () => new Date(),
@@ -37,6 +38,10 @@ const openOnDevice = async () =>
     },
     async () => autoCopies()?.make('update'),
   );
+  // The app may have stopped in the middle of a restore. The journal is whole either way.
+  await journal.backup.settle(safetyCopies).catch(() => undefined);
+  return journal;
+};
 
 /** The first pages are open by then, and a copy takes the storage for a moment. */
 const copyWaits = 5000;

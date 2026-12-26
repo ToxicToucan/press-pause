@@ -78,7 +78,9 @@ If the repo goes private again, both pages need another home first. Apple checks
 
 ## App privacy answers
 
-- Does the app collect data? The title typed for "Look it up" goes to our server, only to answer that one search, and is not kept. Apple doesn't count data as collected when it is used only to answer a request right then. So the draft answer is **Data Not Collected**. Read Apple's definition again with the finished server before answering.
+- Does the app collect data? **Yes, while "Look it up" is on.** The title typed there goes to our server at Cloudflare, which asks IGDB for the game. The server uses a saved search again for 24 hours and then deletes it, usually within an hour. Cloudflare can restore that storage to any point in the past 30 days. Apple counts data as collected when it is kept for longer than it takes to answer the request, so "Data Not Collected" doesn't fit.
+- Draft answer: **Search History**, used for **App Functionality**, **not linked to the user** and **not used for tracking**. The server saves the title and IGDB's answer, and no account, address or device with them.
+- **Mitch has to check this answer before submitting**, against the server as it runs that day and [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/). Look in the Cloudflare dashboard that logs are still off, and check what Cloudflare and IGDB keep themselves. With an empty `lookupUrl` the lookup is off, and the answer can be Data Not Collected again.
 - Report a problem opens an email that the player sends. Read what Apple says about support emails before answering, because the report has the phone model in it.
 - Tracking: No.
 - Encryption: only what iOS has built in. `usesNonExemptEncryption` is already false in `app.json`.
@@ -87,7 +89,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 
 | Where | When | What is sent |
 |---|---|---|
-| `press-pause-lookup.presspausejournal.workers.dev` | "Look it up" is tapped | The title in the box |
+| `press-pause-lookup.presspausejournal.workers.dev` | "Look it up" is tapped | The title in the box. Kept as described under App privacy answers |
 | `images.igdb.com` | A cover from the lookup is shown | A request for that picture |
 | `huggingface.co` and its file servers | A better voice is downloaded | A request for that file |
 | Any web page | A link or a search is tapped | Whatever that page asks a browser for |
@@ -124,6 +126,7 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 
 - [ ] Mitch says go, joins the Apple Developer Program and accepts its terms.
 - [ ] Mitch has IGDB's partnership, or the lookup is turned off with an empty `lookupUrl`.
+- [ ] Mitch checks the App privacy answers against the server as it runs, and Cloudflare's logs are off.
 - [ ] Mitch settles the name. A web search found no game journal called Press Pause. No trademark search has been done.
 - [ ] iPad: test the app on one, or set `supportsTablet` to false. It has only been laid out for iPhone.
 - [ ] The privacy and support links open for someone who is signed out.

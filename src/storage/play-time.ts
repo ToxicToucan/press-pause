@@ -12,6 +12,7 @@ import {
 } from '@/domain/play-time';
 
 import type { Database, Sql } from './database';
+import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
 import {
   currentRunOf,
@@ -244,8 +245,12 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         ).map(({ id }) => id),
       ),
 
-    /** Ends the session without writing anything down. */
-    end: (gameId: string): Promise<void> => db.transaction((sql) => endSitting(sql, gameId, now())),
+    /** Ends the session without writing anything down. `draft` is the one it leaves behind. */
+    end: (gameId: string, draft?: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        await endSitting(sql, gameId, now());
+        if (draft) await retireDraft(sql, draft);
+      }),
 
     /**
      * Turns the timer on, and opens a session when there is none. One game runs

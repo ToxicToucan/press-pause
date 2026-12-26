@@ -1,8 +1,17 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import type { SafetyCopies } from '@/storage/backup';
 import type { RecordTools } from '@/storage/games';
 
 /** A fresh folder per test, removed afterwards. */
@@ -26,4 +35,36 @@ export function fakeTools(prefix = 'id'): RecordTools {
     newId: () => `${prefix}-${++count}`,
     digest,
   };
+}
+
+/**
+ * The copies a restore keeps, as real files in the folder of a journal. `promote` takes the earlier one
+ * away first, as iOS does. `stop` throws at a step, as when the phone is full or the app is closed.
+ */
+export function safetyFiles(journalPath: string) {
+  const at = (name: string) => join(dirname(journalPath), name);
+  const kept = at('before-restore.json');
+  let count = 0;
+  const files = {
+    stop: null as 'write' | 'promote' | 'move' | null,
+    read: () => (existsSync(kept) ? readFileSync(kept, 'utf8') : null),
+    copies: {
+      stage: async (text) => {
+        if (files.stop === 'write') throw new Error('disk full');
+        const name = `before-restore.${Date.now()}-${++count}.json`;
+        writeFileSync(at(name), text);
+        return name;
+      },
+      staged: () =>
+        readdirSync(dirname(journalPath)).filter((name) => /^before-restore\.[\w-]+\.json$/.test(name)),
+      promote: async (name) => {
+        if (files.stop === 'promote') throw new Error('stopped');
+        rmSync(kept, { force: true });
+        if (files.stop === 'move') throw new Error('stopped');
+        renameSync(at(name), kept);
+      },
+      drop: (name) => rmSync(at(name), { force: true }),
+    } satisfies SafetyCopies as SafetyCopies,
+  };
+  return files;
 }

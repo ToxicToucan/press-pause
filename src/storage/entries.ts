@@ -20,7 +20,7 @@ import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
-import { readPlaces, resolvePlace } from './places';
+import { readPlaces, readPlacesOf, resolvePlace } from './places';
 
 type EntryRow = {
   id: string;
@@ -164,53 +164,59 @@ function groupBy<T>(rows: T[], idOf: (row: T) => string | null): (id: string) =>
 }
 
 /** Adds the names of places and the people, leaving out any that were deleted. */
-async function withLinks(sql: Sql, gameId: string, rows: EntryRow[]): Promise<Entry[]> {
-  const hider = await readHider(sql, gameId);
-  const places = (await readPlaces(sql, gameId)).map((place) => hider('place', place));
+async function withLinks(sql: Sql, rows: EntryRow[]): Promise<Entry[]> {
+  if (rows.length === 0) return [];
+  // One read for each kind of link, however many games there are.
+  const games = [...new Set(rows.map((row) => row.game_id))];
+  const these = JSON.stringify(games);
+  const hider = await readHider(sql, games.length === 1 ? games[0] : undefined);
+  const places = (await readPlacesOf(sql, games)).map((place) => hider('place', place));
   const links = await sql.all<{ entry_id: string; person_id: string }>(
     `SELECT entry_people.* FROM entry_people
      JOIN people ON people.id = entry_people.person_id AND people.deleted_at IS NULL
-     WHERE people.game_id = ? ORDER BY people.name COLLATE NOCASE, people.id`,
-    gameId,
+     WHERE people.game_id IN (SELECT value FROM json_each(?)) ORDER BY people.name COLLATE NOCASE, people.id`,
+    these,
   );
   const others = await sql.all<{ entry_id: string; place_id: string }>(
     `SELECT entry_places.* FROM entry_places
      JOIN places ON places.id = entry_places.place_id AND places.deleted_at IS NULL
-     WHERE places.game_id = ? ORDER BY places.created_at, places.id`,
-    gameId,
+     WHERE places.game_id IN (SELECT value FROM json_each(?)) ORDER BY places.created_at, places.id`,
+    these,
   );
   const discoveries = await sql.all<{ entry_id: string; discovery_id: string }>(
     `SELECT entry_discoveries.* FROM entry_discoveries
      JOIN entries ON entries.id = entry_discoveries.discovery_id AND entries.deleted_at IS NULL
-     WHERE entries.game_id = ? ORDER BY entries.created_at, entries.id`,
-    gameId,
+     WHERE entries.game_id IN (SELECT value FROM json_each(?)) ORDER BY entries.created_at, entries.id`,
+    these,
   );
   const tabs = await sql.all<{ id: string }>(
-    'SELECT id FROM own_tabs WHERE game_id = ? AND deleted_at IS NULL',
-    gameId,
+    'SELECT id FROM own_tabs WHERE game_id IN (SELECT value FROM json_each(?)) AND deleted_at IS NULL',
+    these,
   );
   const steps = await sql.all<EntryRow>(
-    `SELECT * FROM entries WHERE game_id = ? AND parent_id IS NOT NULL AND deleted_at IS NULL
+    `SELECT * FROM entries WHERE game_id IN (SELECT value FROM json_each(?)) AND parent_id IS NOT NULL AND deleted_at IS NULL
      ORDER BY position, created_at, id`,
-    gameId,
+    these,
   );
   const reminders = await sql.all<ReminderRow>(
     `SELECT reminders.* FROM reminders JOIN entries ON entries.id = reminders.entry_id
-     WHERE entries.game_id = ? AND reminders.deleted_at IS NULL ORDER BY at_count, reminders.id`,
-    gameId,
+     WHERE entries.game_id IN (SELECT value FROM json_each(?)) AND reminders.deleted_at IS NULL ORDER BY at_count, reminders.id`,
+    these,
   );
+  const placesOf = groupBy(places, (place) => place.gameId);
+  const tabIds = new Set(tabs.map(({ id }) => id));
   const linksOf = groupBy(links, (link) => link.entry_id);
   const othersOf = groupBy(others, (link) => link.entry_id);
   const discoveriesOf = groupBy(discoveries, (link) => link.entry_id);
   const stepsOf = groupBy(steps, (step) => step.parent_id);
   const remindersOf = groupBy(reminders, (reminder) => reminder.entry_id);
   return rows.map((row) => {
-    const place = placePath(row.place_id, places);
+    const place = placePath(row.place_id, placesOf(row.game_id));
     return {
       ...toEntry(row),
       place,
       placeId: place && row.place_id,
-      tabId: tabs.some(({ id }) => id === row.tab_id) ? row.tab_id : null,
+      tabId: row.tab_id && tabIds.has(row.tab_id) ? row.tab_id : null,
       otherPlaceIds: othersOf(row.id).map((link) => link.place_id),
       discoveryIds: discoveriesOf(row.id).map((link) => link.discovery_id),
       steps: stepsOf(row.id).map((step) => ({
@@ -230,7 +236,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
 
   const read = async (sql: Sql, id: string): Promise<Entry | null> => {
     const row = await sql.first<EntryRow>(`${selectEntries} AND entries.id = ?`, id);
-    return row && (await withLinks(sql, row.game_id, [row]))[0];
+    return row && (await withLinks(sql, [row]))[0];
   };
 
   const mustRead = async (sql: Sql, id: string): Promise<Entry> => {
@@ -554,7 +560,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           `${selectEntries} AND entries.game_id = ? ORDER BY entries.created_at DESC, entries.id`,
           gameId,
         );
-        return withoutHidden(sql, await withLinks(sql, gameId, rows), gameId);
+        return withoutHidden(sql, await withLinks(sql, rows), gameId);
       }),
 
     find: (id: string): Promise<Entry | null> =>
@@ -704,18 +710,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
              SELECT 1 FROM library_entries WHERE game_id = entries.game_id AND archived_at IS NOT NULL
            ) ORDER BY entries.created_at DESC, entries.id`,
         );
-        const entries: Entry[] = [];
-        for (const gameId of new Set(rows.map((row) => row.game_id))) {
-          entries.push(
-            ...(await withLinks(
-              sql,
-              gameId,
-              rows.filter((row) => row.game_id === gameId),
-            )),
-          );
-        }
-        const order = rows.map(({ id }) => id);
-        return (await withoutHidden(sql, entries)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+        return withoutHidden(sql, await withLinks(sql, rows));
       }),
 
     /** Keeps it at the top of its lists and on the main page, or lets it go back to its place. */
