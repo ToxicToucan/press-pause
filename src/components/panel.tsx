@@ -47,8 +47,11 @@ type Props = PropsWithChildren<{
   menu?: MenuItem[];
   /** How many things are listed in it. A long list may take the room that is left on its page. */
   list?: number;
-  /** False keeps it from ever doing that. A window with a large text box does it by itself. */
-  fills?: false;
+  /**
+   * True for a tab of a game, which does that with any number of things in it, and false for what never
+   * should. A window with a large text box does it by itself.
+   */
+  fills?: boolean;
 }>;
 
 /** A shorter list would be lost in a tall box, which Mitch finds strange. */
@@ -102,7 +105,7 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
   const outerTell = use(ContentContext);
   const { isEnd, tell: ownTell } = usePageEnd(place, Boolean(box) || fills === false);
   const tell = box ? outerTell : ownTell;
-  useContent(list >= longList ? 'list' : null, tell);
+  useContent(fills || list >= longList ? 'list' : null, tell);
   const grows = isFull || (box ? box.fills && fills !== false && isOpen : isEnd);
   // A box grows and shrinks from the outside, so the window only follows.
   const follows = grows || (box !== null && fills !== false);

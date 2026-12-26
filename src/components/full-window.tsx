@@ -14,7 +14,7 @@ import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
 import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from './rect';
-import { useCovered } from './undo';
+import { usePageBottom } from './undo';
 
 /** The spring slows down long after it looks done, so the page waits for more than its length. */
 const growth = { spring: { duration: 380, dampingRatio: 0.82 }, ends: 700 };
@@ -65,7 +65,7 @@ function Growing<T extends string>({
 }: Omit<Props<T>, 'full'> & { id: T; isLeaving: boolean }) {
   const { colors } = useTheme();
   const insets = useScreenInsets();
-  const covered = useCovered();
+  const bottom = usePageBottom();
   const place = useRef<ViewInstance>(null);
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
@@ -151,7 +151,7 @@ function Growing<T extends string>({
             styles.content,
             {
               paddingTop: insets.top + space.md,
-              paddingBottom: insets.bottom + space.lg + covered,
+              paddingBottom: bottom,
               paddingLeft: space.lg + insets.left,
               paddingRight: space.lg + insets.right,
             },

@@ -4,6 +4,7 @@ import {
   detailsQuery,
   hasOtherScript,
   hasTitle,
+  looseTitlesQuery,
   otherTitlesQuery,
   rankMatches,
   searchQuery,
@@ -87,7 +88,7 @@ export class Lookup {
     const text = cleanSearch(typed);
     if (!/[\p{L}\p{N}]/u.test(text) || text.length > maxTyped) throw new LookupError('bad_search');
     // Raise the number when the ranking or the details change, so saved answers don't hide it for a day.
-    const key = `search5:${text.toLowerCase()}`;
+    const key = `search6:${text.toLowerCase()}`;
     const saved = this.store.get(key, this.now());
     if (saved) return JSON.parse(saved);
 
@@ -108,6 +109,11 @@ export class Lookup {
     let matches = await this.games<IgdbMatch>(searchQuery(text));
     if (hasOtherScript(text) || !hasTitle(text, matches)) {
       matches = [...matches, ...(await this.games<IgdbMatch>(otherTitlesQuery(text)))];
+    }
+    const loose = hasOtherScript(text) ? looseTitlesQuery(text) : null;
+    if (loose) {
+      const others = await this.games<IgdbMatch>(loose);
+      matches = [...matches, ...others.filter((match) => hasTitle(text, [match]))];
     }
     const split = splitRegion(text);
     if (split.region && !region && !hasTitle(text, matches)) return this.askIgdb(split.title, split.region);

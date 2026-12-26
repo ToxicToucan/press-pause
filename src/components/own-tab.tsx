@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { fold } from '@/domain/person';
 import type { OwnTab } from '@/domain/own-tab';
@@ -30,11 +31,7 @@ export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab })
     [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
   );
   return (
-    <Panel
-      main
-      list={shown.length}
-      label={tab.name}
-      note={mine.length > 0 ? String(shown.length) : undefined}>
+    <Panel main fills label={tab.name} note={mine.length > 0 ? String(shown.length) : undefined}>
       <WriteButtons id={id} tab={tab.id} />
       {mine.length >= searchFrom && (
         <Field label={`Find in ${tab.name}`} value={typed} onChangeText={setTyped} />
@@ -47,7 +44,12 @@ export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab })
         </AppText>
       )}
       <Entries entries={shown} all={entries} people={people} />
-      <Button label="Change this tab" kind="quiet" small onPress={() => writeTab(id, tab.id)} />
+      {/* About the tab and not what is in it, so it stays at the end of the page. */}
+      <View style={styles.end}>
+        <Button label="Change this tab" kind="quiet" small onPress={() => writeTab(id, tab.id)} />
+      </View>
     </Panel>
   );
 }
+
+const styles = StyleSheet.create({ end: { marginTop: 'auto' } });
