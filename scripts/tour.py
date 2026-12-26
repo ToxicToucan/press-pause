@@ -1077,7 +1077,8 @@ def pick_from_the_share_sheet(name, spots):
     shot(f"{name}-sheet")
     on = elements()
     print("in the share sheet:", [(label, middle(frame)) for label, frame in on][:60])
-    listed = find("Press Pause", on)
+    # The app itself has the same name, and is as large as the screen.
+    listed = find("Press Pause", [(label, frame) for label, frame in on if frame["width"] < 150])
     for spot in [middle(listed)] if listed else spots:
         ui("tap", *spot)
         time.sleep(1.5)
