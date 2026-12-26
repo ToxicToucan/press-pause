@@ -182,7 +182,12 @@ export function createMapRepository(db: Database, tools: RecordTools) {
       }),
 
     /** `picture` is a new photo, the id of one that is in the journal already, or `sheet` to draw on. */
-    add: (gameId: string, name: string, picture: Photo | string): Promise<string> =>
+    add: (
+      gameId: string,
+      name: string,
+      picture: Photo | string,
+      drawing: Drawing | null = null,
+    ): Promise<string> =>
       db.transaction(async (sql) => {
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
         const parsed = parseMapName(name, await namesIn(sql, gameId, null));
@@ -200,6 +205,13 @@ export function createMapRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
+        if (drawing) {
+          await redraw(sql, id, drawing);
+          // It can have other squares than the map would get for its size.
+          const { across, down } = drawing;
+          const canvas = { across, down, left: 0, top: 0, wide: across, tall: down };
+          await change(sql, id, 'canvas', writeCanvas(canvas));
+        }
         return id;
       }),
 
