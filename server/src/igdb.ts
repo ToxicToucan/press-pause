@@ -78,10 +78,14 @@ const loosen = (text: string) =>
     .map((word) => numbers.get(word) ?? word)
     .join(' ');
 
-/** Whether any game's own title has the typed words in it. If not, it may be known by another title. */
+/** Whether any title we know of has the typed words in it. Other titles are only there when they were asked for. */
 export function hasTitle(typed: string, matches: IgdbMatch[]): boolean {
   const wanted = ` ${loosen(typed)} `;
-  return matches.some(({ name }) => ` ${loosen(name ?? '')} `.includes(wanted));
+  return matches.some((match) =>
+    [match, ...(match.alternative_names ?? []), ...(match.game_localizations ?? [])].some(({ name }) =>
+      ` ${loosen(name ?? '')} `.includes(wanted),
+    ),
+  );
 }
 
 /** "Kings Field 2 JP" without the region, which no title has in it. */
