@@ -746,20 +746,34 @@ def write_cellar(file, side):
     return width, height
 
 
+def until_read(started):
+    """How long the page still reads. One spot is quicker to ask about than the whole screen."""
+    frame = find("Reading the map") or find("Map: Plan") or expect("Map: Plan", 60)
+    # Under the first line of the box, where the map will be.
+    spot = [int(frame["x"]) + 20, int(frame["y"]) + 8]
+    looks = 0
+    while time.time() - started < 90:
+        looked = time.time()
+        said = ui("describe-point", *spot)
+        looks += 1
+        if "Map: Plan" in said:
+            print(f"looked {looks} times, the last one took {time.time() - looked:.1f} s")
+            return time.time() - started
+        time.sleep(0.1)
+    raise AssertionError("the map was never read")
+
+
 def picture_into_rooms():
     """Reads a made-up map as rooms, and says how long a player would wait for it."""
     link("game/id-1/map?map=tour-plan", "Map: Plan")
     started = time.time()
-    link("game/id-1/map-convert?map=tour-plan", "Turn into rooms")
-    # The page stays alive while it reads, or this would not be found before the rooms are.
-    print("“Reading the map” seen:", bool(find("Reading the map")))
-    expect("Map: Plan", 60)
-    print(f"READ A MAP in {time.time() - started:.1f} s at most, with opening the page and looking for the rooms")
+    simctl("openurl", "gamejournal://game/id-1/map-convert?map=tour-plan")
+    print(f"READ A MAP in {until_read(started):.1f} s at most, with opening the page")
     shot("38-rooms")
+    x, y = scroll_to("Larger squares")
     again = time.time()
-    tap("Larger squares")
-    expect("Map: Plan", 60)
-    print(f"OTHER SQUARES in {time.time() - again:.1f} s at most")
+    ui("tap", x, y)
+    print(f"OTHER SQUARES in {until_read(again):.1f} s at most")
     tap("Smaller squares")
     expect("Map: Plan", 60)
     tap("Save as a new map")
