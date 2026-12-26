@@ -5,6 +5,7 @@ import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
 import { PageScroll } from './page-scroll';
+import { StillSheet } from './still-sheet';
 import { useCovered } from './undo';
 
 /**
@@ -90,6 +91,7 @@ export function Screen({
           )}
           <PageScroll value={scroll}>{children}</PageScroll>
         </View>
+        {(locked || isHeld) && <StillSheet />}
       </View>
     </ScrollView>
   );
