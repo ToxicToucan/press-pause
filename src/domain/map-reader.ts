@@ -448,12 +448,14 @@ function planOf(
   // A photo can show the table around the paper. The paper is then one large area with rooms in it.
   const inTable = outside.filter(Boolean).length;
   const paper = [...outside];
+  const table = [...outside];
   for (let y = 0; y < down; y++) {
     for (let x = 0; x < across; x++) {
       if (outside[at(x, y)]) continue;
       const area = reach([[x, y]]);
       const rest = across * down - inTable - area.length;
-      if (area.length > 0.4 * across * down && rest > 0.1 * across * down) {
+      const isLarge = area.length > 0.4 * across * down && rest > 0.1 * across * down;
+      if (isLarge && dentsIn(squares, area, table) < 0.03 * area.length) {
         for (const cell of area) paper[at(...cell)] = true;
         ground = middle(area.map((cell) => colors[at(...cell)]));
       }
@@ -490,6 +492,20 @@ function planOf(
   }
   tidy(squares, floor, walls, isMeasured ? 2 : 1);
   return { floor, walls };
+}
+
+/** Squares of the table with the area on both sides of them. A sheet of paper has none, rooms and hallways do. */
+function dentsIn({ across, down, at }: Squares, area: Cell[], table: boolean[]): number {
+  const isIn = new Array<boolean>(across * down).fill(false);
+  for (const cell of area) isIn[at(...cell)] = true;
+  const dents = new Set<number>();
+  const look = (line: number[]) => {
+    const to = line.findLastIndex((i) => isIn[i]);
+    for (const i of line.slice(line.findIndex((i) => isIn[i]) + 1, to + 1)) if (table[i]) dents.add(i);
+  };
+  for (let y = 0; y < down; y++) look(Array.from({ length: across }, (_, x) => at(x, y)));
+  for (let x = 0; x < across; x++) look(Array.from({ length: down }, (_, y) => at(x, y)));
+  return dents.size;
 }
 
 /** Where walls are as thick as a square, they go all around the floor in a color of their own. */

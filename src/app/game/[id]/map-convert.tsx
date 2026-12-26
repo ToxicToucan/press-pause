@@ -152,7 +152,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
           Nothing here yet. Tap Picture, then the inside of a room.
         </AppText>
       )}
-      <Chips>
+      <View style={styles.row}>
         <Chip
           role="checkbox"
           label="Only what I tap"
@@ -163,19 +163,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
             setOnlyTapped(!isOnlyTapped);
           }}
         />
-      </Chips>
-      <View style={styles.row}>
-        {(
-          [
-            ['Smaller squares', 1 / sizeStep],
-            ['Larger squares', sizeStep],
-          ] as const
-        ).map(([label, by]) => (
-          <View key={label} style={styles.half}>
-            <Button label={label} kind="quiet" small disabled={isBusy || !fits(by)} onPress={resize(by)} />
-          </View>
-        ))}
-        <View style={styles.half}>
+        <View style={styles.grows}>
           <Button
             label="Undo tap"
             kind="quiet"
@@ -184,6 +172,18 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
             onPress={() => setTaps(taps.slice(0, -1))}
           />
         </View>
+      </View>
+      <View style={styles.row}>
+        {(
+          [
+            ['Smaller squares', 1 / sizeStep],
+            ['Larger squares', sizeStep],
+          ] as const
+        ).map(([label, by]) => (
+          <View key={label} style={styles.grows}>
+            <Button label={label} kind="quiet" small disabled={isBusy || !fits(by)} onPress={resize(by)} />
+          </View>
+        ))}
       </View>
       <AppText variant="small">
         Saves a new map to draw on. The picture and its pins stay as they are.
@@ -197,6 +197,6 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
 const ignore = () => undefined;
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  half: { flexGrow: 1, flexBasis: '30%' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  grows: { flexGrow: 1 },
 });

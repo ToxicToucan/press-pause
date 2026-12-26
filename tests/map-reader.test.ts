@@ -25,6 +25,26 @@ const isFloor = (x: number, y: number) => '#+'.includes(plan[y]?.[x] ?? '.');
 
 type Look = { ground: Rgb; floor: Rgb; line: Rgb | null; grid?: Rgb; lean?: number };
 
+/** Rooms that fill the picture and all hang together, around rock that nothing reaches. */
+const fullPlan = [
+  '........................',
+  '.#######......########..',
+  '.#######......########..',
+  '.#####################..',
+  '.#######......########..',
+  '.#######......########..',
+  '....#............#......',
+  '....#............#......',
+  '....#......#######......',
+  '....#......#............',
+  '.########..#..#######...',
+  '.########..#..#######...',
+  '.######################.',
+  '.########.....#######...',
+  '.########.....#######...',
+  '........................',
+];
+
 function paint({ ground, floor, line, grid, lean = 0 }: Look): Pixels {
   const [width, height] = [plan[0].length * side + 13, plan.length * side + 9];
   const data = new Uint8Array(width * height * 4);
@@ -86,6 +106,19 @@ test.each<[string, Look]>([
   const map = read(paint(look));
   expect(map.onPicture[0]).toBeCloseTo(side, 0);
   expect(shown(map)).toEqual(wanted);
+});
+
+test('rooms that fill the picture are not taken for a sheet of paper', () => {
+  const [width, height] = [fullPlan[0].length * side, fullPlan.length * side];
+  const data = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const isRoom = fullPlan[Math.floor(i / width / side)][Math.floor((i % width) / side)] === '#';
+    data.set([...(isRoom ? [140, 150, 170] : black), 255], i * 4);
+  }
+  const { drawing } = read({ width, height, data });
+  const cells = filled(floorPlan(drawing.shapes).floor);
+  const isIn = (x: number, y: number) => cells.some((at) => at[0] === x && at[1] === y);
+  expect(fullPlan.map((row, y) => [...row].map((_, x) => (isIn(x, y) ? '#' : '.')).join(''))).toEqual(fullPlan);
 });
 
 test('a wall with an opening keeps the wall and gets a door', () => {
