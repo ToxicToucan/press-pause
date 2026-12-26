@@ -133,6 +133,9 @@ def hide_keyboard():
         tap("Continue")
     ui("swipe", "--duration", 0.4, 150, 330, 150, 655)
     time.sleep(1)
+    if any(name in ("q", "Q") for name, _ in elements()):  # It began in a text box, which selected words instead.
+        ui("swipe", "--duration", 0.4, 372, 400, 372, 655)
+        time.sleep(1)
 
 
 def write(text):
@@ -600,8 +603,9 @@ def listening():
 
 def reading_a_note():
     """A tapped note opens to read, with Listen and Edit beside each other at the top."""
-    link("game/id-1?tab=notes", "Moon soup")
-    tap("Moon soup")
+    note = "The ferryman only talks after"
+    link("game/id-1?tab=notes", note)
+    tap(note)
     listen, edit = expect("Listen"), expect("Edit")
     shot("22-read")
     assert abs(middle(listen)[1] - middle(edit)[1]) <= 2, "Listen and Edit are on two lines"
@@ -617,7 +621,7 @@ def reading_a_note():
     expect("Note text")
     shot("22-read-edit")
     tap("Cancel")
-    expect("Moon soup")
+    expect(note)
     # The rest a player writes has them in the same place.
     link("game/id-1?tab=person", "The ferryman")
     tap("The ferryman")
@@ -1578,10 +1582,10 @@ def main_page():
         ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
         time.sleep(0.6)
     link("", "Now playing")
-    for name in ("Write a note for", "Switch game"):
+    for name in ("Write a note for", "Write a to-do for", "Switch game"):
         assert find(name), f"{name} is not on the page"
-    note, switch = middle(expect("Write a note for")), middle(expect("Switch game"))
-    assert abs(note[1] - switch[1]) <= 2, "+ Note and Switch game are on two lines"
+    note, to_do = middle(expect("Write a note for")), middle(expect("Write a to-do for"))
+    assert abs(note[1] - to_do[1]) <= 2, "+ Note and + To-do are on two lines"
     shot("50-home")
     tap("Switch game")
     shot("50-switch-game")
