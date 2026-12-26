@@ -4,6 +4,7 @@ import { tabs } from '@/domain/tabs';
 
 import { AppText } from './app-text';
 import { Chip, SideChips } from './chip';
+import { usePickedFirst } from './picked-first';
 
 export const categoryIds = ['misc', 'mystery', 'item', 'place', 'person', 'puzzle', 'code', 'power'] as const;
 export type Category = (typeof categoryIds)[number];
@@ -19,6 +20,7 @@ type Props = {
 
 /** Which tab a note goes to, in the order and with the icons of the tabs. Misc unless one is picked. */
 export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props) {
+  const pickedFirst = usePickedFirst([value]);
   const mine = own.find(({ id }) => id === value);
   const where = mine
     ? `your ${mine.name} tab`
@@ -28,20 +30,20 @@ export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props
   return (
     <>
       <SideChips accessibilityRole="radiogroup">
-        {categoryIds
-          .filter((id) => canBeNamed || !isNamed(id))
-          .map((id) => (
-            <Chip
-              key={id}
-              role="radio"
-              icon={id}
-              label={id === 'misc' ? 'Misc' : memoKinds[id]}
-              selected={value === id}
-              onPress={() => onChange(id)}
-            />
-          ))}
-        {own.map(({ id, name }) => (
-          <Chip key={id} role="radio" label={name} selected={value === id} onPress={() => onChange(id)} />
+        {pickedFirst<{ id: string; label: string; icon?: Category }>([
+          ...categoryIds
+            .filter((id) => canBeNamed || !isNamed(id))
+            .map((id) => ({ id, icon: id, label: id === 'misc' ? 'Misc' : memoKinds[id] })),
+          ...own.map(({ id, name }) => ({ id, label: name })),
+        ]).map(({ id, icon, label }) => (
+          <Chip
+            key={id}
+            role="radio"
+            icon={icon}
+            label={label}
+            selected={value === id}
+            onPress={() => onChange(id)}
+          />
         ))}
       </SideChips>
       <AppText variant="small">{`Goes to ${where}.`}</AppText>

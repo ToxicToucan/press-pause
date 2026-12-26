@@ -81,7 +81,10 @@ function PlaceForm({ heading, isNew, start, parents, onDraft, onCancel, onSave }
     onDraft(next);
   }
   return (
-    <FormScreen title={heading} onCancel={onCancel}>
+    <FormScreen
+      title={heading}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving || !details.name.trim(), onPress: () => run(() => onSave(details)) }}>
       <Panel main label={isNew ? 'New place' : 'Place'}>
         <Field
           label="Name"

@@ -261,7 +261,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 3. Hide a to-do that counts. The + button still works, and the total is back when you show it.
 4. Hide a photo. The list shows a plain square until you open it.
 5. Delete a note, a photo and a character. In Options, open Deleted, restore one, and delete another forever.
-6. At the bottom of a game's page, tap "Share as text" and open the file. Nothing hidden is in it.
+6. Tap the three dots at the top of a game's page, then "Share as text", and open the file. Nothing hidden is in it.
 
 ### M1-24
 
@@ -538,3 +538,12 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. Open every tab of a game, also one with a single note and one with nothing in it. The box goes down to the end of the page, with as much room under it as beside it. On a tab you made, Change this tab is at the end of the box.
 4. Open Options, Timer, and + Character. Those boxes keep their own size.
 5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.
+
+### Easy to reach
+
+1. Open a tab you made and tap + Note. That tab is the first button under the text. Tap another: nothing in the row moves. The same goes for a place, from + Note on a place's page, and for the game in Notes.
+2. Tap the three dots beside the status at the top of a game's page. Edit, picture, sharing, copies, playthroughs, archive and delete are there, from every tab.
+3. Tap the three dots on a note or to-do. The menu is the one from holding it.
+4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
+5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
+6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.

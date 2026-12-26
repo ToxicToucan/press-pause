@@ -8,6 +8,7 @@ import { space } from '@/theme';
 import { AppText } from './app-text';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
+import { usePickedFirst } from './picked-first';
 
 export type PlaceValue = { place: string | null; placeId: string | null };
 
@@ -30,13 +31,16 @@ export function PlaceField({
   onChange,
 }: Props) {
   const places = usePlaces(gameId) ?? [];
+  const pickedFirst = usePickedFirst(placeId ? [placeId] : []);
   const [typing, setTyping] = useState(false);
   const typed = (typing && !placeId ? (place ?? '') : '').trim().toLowerCase();
-  const matches = placeTree(places)
-    .map((item) => ({ id: item.place.id, path: placePath(item.place.id, places) ?? '' }))
-    .filter(({ path }) => path.toLowerCase().includes(typed));
-  const picked = matches.filter(({ id }) => id === placeId);
-  const shown = [...picked, ...matches.filter(({ id }) => id !== placeId)].slice(0, mostShown);
+  const matches = pickedFirst(
+    placeTree(places).map((item) => ({ id: item.place.id, path: placePath(item.place.id, places) ?? '' })),
+  ).filter(({ path }) => path.toLowerCase().includes(typed));
+  const first = matches.slice(0, mostShown);
+  // One that was typed can be further down.
+  const beyond = matches.slice(mostShown).filter(({ id }) => id === placeId);
+  const shown = [...beyond, ...first].slice(0, mostShown);
   return (
     <View style={{ gap: space.sm }}>
       <Field

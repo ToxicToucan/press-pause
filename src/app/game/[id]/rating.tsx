@@ -102,7 +102,10 @@ function RatingForm({ title, others, start, onDraft, onCancel, onSave }: Props) 
     />
   );
   return (
-    <FormScreen title={title} onCancel={onCancel}>
+    <FormScreen
+      title={title}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving, onPress: () => run(() => onSave(draft)) }}>
       <Panel main label="Progress and rating">
         {percent('story', 'Story (%)')}
         {percent('overall', 'Overall (%)')}

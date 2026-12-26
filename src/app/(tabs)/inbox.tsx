@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -110,6 +111,9 @@ function NewNote({ isShort, start, onDraft, onSaved }: NewProps) {
   const offerUndo = useUndo();
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
+  // This page is never closed, so each visit puts the picked game and category in front again.
+  const [visit, setVisit] = useState(0);
+  useFocusEffect(useCallback(() => setVisit((count) => count + 1), []));
   const filing = toFiling(draft, games);
 
   function change(part: Partial<NoteDraft>) {
@@ -160,7 +164,7 @@ function NewNote({ isShort, start, onDraft, onSaved }: NewProps) {
         value={draft.text}
         onChangeText={(text) => change({ text })}
       />
-      <FilingRows filing={filing} onChange={change} />
+      <FilingRows key={visit} filing={filing} onChange={change} />
       <Problem text={problem} />
       <Button label="Save" disabled={saving || !draft.text.trim()} onPress={() => void save()} />
     </Panel>

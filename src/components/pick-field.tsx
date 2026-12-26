@@ -8,6 +8,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
+import { usePickedFirst } from './picked-first';
 
 type Props = {
   label: string;
@@ -22,12 +23,17 @@ const mostShown = 6;
 
 /** Picks any number of things that are already in the journal. Stays out of the way until it's needed. */
 export function PickField({ label, add, options, picked, onChange }: Props) {
+  const pickedFirst = usePickedFirst(picked);
   const [open, setOpen] = useState(picked.length > 0);
   const [typed, setTyped] = useState('');
   if (options.length === 0) return null;
   if (!open) return <Button label={add} kind="quiet" small onPress={() => setOpen(true)} />;
-  const mine = options.filter(({ id }) => picked.includes(id));
-  const matches = options.filter(({ id, name }) => !picked.includes(id) && fold(name).includes(fold(typed)));
+  const offered = options
+    .filter(({ id, name }) => !picked.includes(id) && fold(name).includes(fold(typed)))
+    .slice(0, mostShown);
+  const shown = pickedFirst(options).filter(
+    (option) => picked.includes(option.id) || offered.includes(option),
+  );
   return (
     <View style={{ gap: space.sm }}>
       {options.length > mostShown ? (
@@ -36,7 +42,7 @@ export function PickField({ label, add, options, picked, onChange }: Props) {
         <AppText variant="small">{label}</AppText>
       )}
       <Chips>
-        {[...mine, ...matches.slice(0, mostShown)].map(({ id, name }) => {
+        {shown.map(({ id, name }) => {
           const selected = picked.includes(id);
           return (
             <Chip

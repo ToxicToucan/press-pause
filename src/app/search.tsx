@@ -14,6 +14,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { openMap, openPerson, openPlace, openRead, openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
+import { findPages } from '@/domain/app-pages';
 import { search, type RecordKind, type SearchHit } from '@/domain/search';
 import { useGames, useSearchRecords } from '@/state/journal-provider';
 
@@ -68,6 +69,8 @@ export default function SearchScreen() {
     (records ?? []).filter((record) => !onlyThis || !gameId || record.gameId === gameId),
     words,
   );
+  // Pages of the app, such as the lock, for someone who looks for one here.
+  const pages = onlyThis && gameId ? [] : findPages(words);
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -91,11 +94,11 @@ export default function SearchScreen() {
           <Chip role="radio" label="All games" selected={!onlyThis} onPress={() => setOnlyThis(false)} />
         </Chips>
       )}
-      {records && hits.length === 0 && (
+      {records && hits.length === 0 && pages.length === 0 && (
         <Panel label="Results">
           <AppText tone="textMuted" accessibilityLiveRegion="polite">
             {words.trim() === ''
-              ? 'Finds games, notes, to-dos, characters, places and anything else you wrote.'
+              ? 'Finds games, notes, to-dos, characters, places and anything else you wrote. Settings too, such as lock or theme.'
               : 'Nothing with those words.'}
           </AppText>
         </Panel>
@@ -124,6 +127,15 @@ export default function SearchScreen() {
           </Panel>
         );
       })}
+      {pages.length > 0 && (
+        <Panel label="In the app" note={String(pages.length)}>
+          <View>
+            {pages.map(({ path, label }) => (
+              <LinkRow key={path} label={label} onPress={() => router.push(path)} />
+            ))}
+          </View>
+        </Panel>
+      )}
     </Screen>
   );
 }

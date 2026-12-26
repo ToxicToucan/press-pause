@@ -6,6 +6,7 @@ import { AppText } from '@/components/app-text';
 import { BoxPage } from '@/components/box-page';
 import { Button } from '@/components/button';
 import { openGame } from '@/components/game-card';
+import { IconButton } from '@/components/icon-button';
 import { LinkRow } from '@/components/link-row';
 import { useLockName } from '@/components/lock-switch';
 import { Panel } from '@/components/panel';
@@ -73,7 +74,12 @@ export default function MoreScreen() {
 
   return (
     <BoxPage
-      top={<AppText variant="screenTitle">{mainTabs.more}</AppText>}
+      top={
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <AppText variant="screenTitle">{mainTabs.more}</AppText>
+          <IconButton icon="search" label="Search" onPress={() => router.push('/search')} />
+        </View>
+      }
       name="options"
       order="optionBoxes"
       boxes={boxes}>

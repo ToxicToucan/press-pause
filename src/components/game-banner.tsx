@@ -30,13 +30,14 @@ export function useBannerClock(): number {
 type BannerProps = {
   game: Game;
   onBack: () => void;
+  onMore: () => void;
   /** The picture is being moved, so nothing else on the page should. */
   isMoving: boolean;
   onMoving: (isMoving: boolean) => void;
 };
 
 /** The game's picture across the top, with the way back and the status in front. Hold it to change it. */
-export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
+export function GameBanner({ game, onBack, onMore, isMoving, onMoving }: BannerProps) {
   const { games } = useJournal();
   const offerUndo = useUndo();
   const [menuIsOpen, setMenuIsOpen] = useState(false);
@@ -112,7 +113,10 @@ export function GameBanner({ game, onBack, isMoving, onMoving }: BannerProps) {
         ) : (
           <View pointerEvents="box-none" style={styles.top}>
             <BackPlate onPress={onBack} />
-            <StatusBadge game={game} />
+            <View style={styles.right}>
+              <MorePlate title={game.title} onPress={onMore} />
+              <StatusBadge game={game} />
+            </View>
           </View>
         )}
       </View>
@@ -150,6 +154,27 @@ export function BackPlate({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
       <View style={[styles.plate, styles.arrow]}>
         <TabGlyph name="back" color={bevel ? colors.onSurfaceRaised : colors.link} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Everything about the game that isn't on its page, beside the status. */
+export function MorePlate({ title, onPress }: { title: string; onPress: () => void }) {
+  const { colors, bevel } = useTheme();
+  const styles = useStyles(makeStyles);
+  const dot = [styles.dot, { backgroundColor: bevel ? colors.onSurfaceRaised : colors.link }];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`More for ${title}`}
+      accessibilityHint="Edit, picture, sharing, copies, playthroughs, archive and delete"
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <View style={[styles.plate, styles.arrow, styles.dots]}>
+        <View style={dot} />
+        <View style={dot} />
+        <View style={dot} />
       </View>
     </Pressable>
   );
@@ -226,6 +251,9 @@ const makeStyles = (theme: Theme) =>
     arrow: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
     pressed: { opacity: 0.8, transform: [{ translateX: 2 }, { translateY: 2 }] },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    right: { flexDirection: 'row' },
+    dots: { flexDirection: 'row', gap: 3 },
+    dot: { width: 4, height: 4 },
     hint: { alignSelf: 'center', paddingHorizontal: space.md, paddingVertical: space.xs },
     choices: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },
   });
