@@ -2,7 +2,7 @@ import { use, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { space } from '@/theme';
-import { usePageSize, useLayout, useScreenInsets } from '@/theme/layout';
+import { usePageSize, useLayout } from '@/theme/layout';
 
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
@@ -27,7 +27,6 @@ export function Panes({
   const place = useRef<ViewInstance>(null);
   const page = use(PageScroll);
   const { height } = usePageSize();
-  const { bottom } = useScreenInsets();
   /** How tall a column has to be to reach the end of the screen. The longer one never stretches the other. */
   const [room, setRoom] = useState(0);
   // What is above can change at any time, and the same number again draws nothing.
@@ -35,7 +34,7 @@ export function Panes({
   useLayoutEffect(() => {
     const [here, start] = [rectOf(place.current), rectOf(page?.start?.current)];
     if (!sideBySide || !here || !start) return;
-    setRoom(Math.max(0, Math.round(height - bottom - space.lg - (here.y - start.y))));
+    setRoom(Math.max(0, Math.round(height - space.lg - (here.y - start.y))));
   });
   const half = sideBySide && [styles.half, { minHeight: room }];
   return (
