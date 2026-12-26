@@ -41,6 +41,9 @@ export async function readParcels(): Promise<Parcel[]> {
       parcels.push({
         ...parcel,
         pictures: parcel.pictures.map((name) => new File(place, name).uri),
+        names: Object.fromEntries(
+          Object.entries(parcel.names ?? {}).map(([name, called]) => [new File(place, name).uri, called]),
+        ),
       });
     } catch {
       // Half a file is nothing to show, and it doesn't stand in the way of the others.

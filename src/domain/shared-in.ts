@@ -6,6 +6,8 @@ export type Parcel = {
   /** Milliseconds since 1970. */
   at: number;
   pictures: string[];
+  /** What a picture was called in the other app, by the name of its file here. */
+  names?: Record<string, string>;
   url: string | null;
   title: string | null;
   text: string | null;
@@ -13,7 +15,7 @@ export type Parcel = {
 
 /** Something another app shared, ready to be put with a game. */
 export type SharedIn = { id: string; at: number } & (
-  | { kind: 'pictures'; pictures: string[] }
+  | { kind: 'pictures'; pictures: string[]; names?: Record<string, string> }
   | { kind: 'link'; url: string; name: string }
   | { kind: 'text'; text: string }
 );
@@ -24,10 +26,16 @@ const longestText = 10_000;
 
 const wordsIn = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
+/** Leaves out anything that isn't a name. */
+const toNames = (read: unknown): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(read ?? {}).filter((pair): pair is [string, string] => typeof pair[1] === 'string'),
+  );
+
 /** Null when it isn't something the extension wrote. */
 export function toParcel(read: unknown): Parcel | null {
   if (!read || typeof read !== 'object') return null;
-  const { id, at, pictures, url, title, text } = read as Record<string, unknown>;
+  const { id, at, pictures, names, url, title, text } = read as Record<string, unknown>;
   if (typeof id !== 'string' || !/^[\w-]+$/.test(id)) return null;
   return {
     id,
@@ -36,6 +44,7 @@ export function toParcel(read: unknown): Parcel | null {
     pictures: Array.isArray(pictures)
       ? pictures.filter((name): name is string => typeof name === 'string' && /^\w+\.\w+$/.test(name))
       : [],
+    names: toNames(names),
     url: wordsIn(url),
     title: wordsIn(title),
     text: wordsIn(text),
@@ -64,8 +73,8 @@ function webAddress(typed: string | null): string | null {
 const address = /https?:\/\/[^\s<>"]+/gi;
 
 /** Many apps share a link as words with the address in them, such as "Look at this: https://…". */
-export function toSharedIn({ id, at, pictures, url, title, text }: Parcel): SharedIn | null {
-  if (pictures.length > 0) return { id, at, kind: 'pictures', pictures };
+export function toSharedIn({ id, at, pictures, names, url, title, text }: Parcel): SharedIn | null {
+  if (pictures.length > 0) return { id, at, kind: 'pictures', pictures, ...(names && { names }) };
   const inText = text?.match(address) ?? [];
   const isOwn = !url && inText.length === 1;
   const link = webAddress(url) ?? (isOwn ? webAddress(inText[0].replace(/[.,;:!?)\]]+$/, '')) : null);

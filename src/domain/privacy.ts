@@ -11,6 +11,7 @@ export const privacy: { title: string; lines: string[] }[] = [
       'If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.',
       'The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. Options, Backup shows them and can delete them.',
       'The session timer in the Island and on the Lock Screen, and the Home Screen widget, get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.',
+      'If you turn on the Photos album, the iPhone’s Photos app gets a copy of each picture you add from then on. That copy is outside the journal: the lock doesn’t cover it, other apps you let into your photos can see it, iCloud Photos uploads it if you use that, and it stays when you delete the picture or the app here.',
       'What you share with the app from other apps stays on this iPhone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.',
       'A backup file, an Excel file or a game shared as text goes only where you send it. A backup file has everything in it, hidden parts too. The other two leave hidden parts out. So does the folder for Obsidian, which goes only into the vault you pick. A picture of a game or a year has only what you see on it before you share it.',
       "A problem report has the app version, your phone's model and settings such as text size, with what you type for it. Nothing from your journal is added, and it goes only where you send it.",
@@ -30,7 +31,7 @@ export const privacy: { title: string; lines: string[] }[] = [
     lines: [
       'Microphone and speech recognition: only while you talk instead of typing. Your words are typed up on the iPhone, and no recording is kept.',
       'Camera: only to take a picture for a game, a character or a map.',
-      'Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.',
+      'Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy. Only if you turn on the Photos album, the iPhone asks for full access to your photos, because no app can make an album without it. The app then adds your pictures to that album. When you share a picture with it from another app, it looks for one with the same name and size in your photos, so you don’t get it twice. It looks at nothing else there.',
       "Face ID or Touch ID: only if you turn on the lock in Options. The iPhone does the check and tells the app yes or no, so the app never sees your face or finger. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.",
     ],
   },

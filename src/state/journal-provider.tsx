@@ -454,6 +454,11 @@ export const useCoverGlow = () => useKept(savedCoverGlow);
 
 const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
 
+const savedAlbum = async (journal: Journal) => (await journal.settings.get('photoAlbum')) === 'on';
+
+/** Whether new pictures go to an album in the iPhone's Photos too. */
+export const usePhotoAlbum = () => useKept(savedAlbum);
+
 /** Whether the phone buzzes a little when something is held or ticked. */
 export const useBuzz = () => useKept(savedBuzz);
 

@@ -6,6 +6,7 @@ import { photosAbout, type GamePhoto, type PhotoOwner } from '@/domain/photo';
 import { photoCode, type Photo } from '@/domain/picture';
 import { Held } from './feel';
 import { useGame, useJournal, usePeople, usePhotos } from '@/state/journal-provider';
+import { alsoInAlbum } from '@/state/photo-album';
 import { pastePhoto, pickPhoto, usePhoto } from '@/state/photos';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -44,7 +45,8 @@ const ways = [
 /** The photos about one thing, and the buttons that add to them. */
 export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner }) {
   const styles = useStyles(makeStyles);
-  const { photos: journal } = useJournal();
+  const whole = useJournal();
+  const { photos: journal } = whole;
   const every = usePhotos(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
@@ -62,7 +64,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
       const photo = await get();
       if (!photo) return;
       const id = await journal.add(gameId, owner, photo);
-      offerUndo('Added the photo', () => journal.remove(id));
+      offerUndo(await alsoInAlbum(whole, [photo], 'Added the photo'), () => journal.remove(id));
     });
   const picked = photos.filter(({ id }) => ticked?.includes(id));
   const toggle = ({ id }: GamePhoto) =>

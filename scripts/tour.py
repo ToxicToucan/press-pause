@@ -277,9 +277,9 @@ def icon():
     launch()
 
 
-def picking_a_photo():
-    link("game/id-1/picture", "Photos for the cover")
-    tap("Photos for the cover")
+def pick_the_first_photo():
+    link("game/id-1/picture", "Choose a photo for the cover")
+    tap("Choose a photo for the cover")
     time.sleep(4)
     shot("11-picker")
     on = elements()
@@ -290,6 +290,10 @@ def picking_a_photo():
         # The picker takes a while to hand over the photo, and a second tap would land on the app.
         if wait_for("Fill", 40) or not find("Collections"):
             break
+
+
+def picking_a_photo():
+    pick_the_first_photo()
     # A wide photo shows whole at first, on a blurred copy of itself.
     expect("Fill")
     shot("12-fit")
@@ -338,6 +342,55 @@ def pasting():
     tap("Save")
     time.sleep(2)
     assert game()["banner"] not in (None, before), "the banner was not saved"
+
+
+def in_photos():
+    """How many pictures Photos has, and how many of them are in the app's album."""
+    file = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Media/PhotoData/Photos.sqlite"
+    with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as library:
+        every = library.execute("SELECT count(*) FROM ZASSET WHERE ZTRASHEDSTATE = 0").fetchone()[0]
+        albums = library.execute(
+            "SELECT Z_PK, ZCACHEDCOUNT FROM ZGENERICALBUM WHERE ZTITLE = 'Press Pause' AND ZTRASHEDSTATE = 0"
+        ).fetchall()
+        # iOS writes the count on the album later, so the links are counted. Their names have numbers in them.
+        links = [
+            (table, column)
+            for (table,) in library.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+            if re.fullmatch(r"Z_\d+ASSETS", table)
+            for _, column, *_ in library.execute(f"PRAGMA table_info({table})").fetchall()
+            if re.fullmatch(r"Z_\d+ALBUMS", column)
+        ]
+        assert len(links) == 1, f"Photos keeps its albums another way here: {links}"
+        table, column = links[0]
+        counts = [
+            library.execute(f"SELECT count(*) FROM {table} WHERE {column} = ?", (key,)).fetchone()[0]
+            for key, _ in albums
+        ]
+    print("in Photos:", every, "in the album:", counts, "count on the album:", [cached for _, cached in albums])
+    return every, counts
+
+
+def photos_album():
+    simctl("privacy", "grant", "photos", bundle)
+    launch()
+    link("album", "Save pictures to Photos too")
+    tap("Save pictures to Photos too")
+    time.sleep(3)
+    shot("37-album")
+    assert journal("SELECT value FROM settings WHERE key = 'photoAlbum'")[0]["value"] == "on", "it stayed off"
+    every, albums = in_photos()
+    assert not albums, f"there was an album already: {albums}"
+    pick_the_first_photo()
+    shot("37-picked")
+    time.sleep(6)
+    assert in_photos() == (every, [1]), "the picture from Photos was copied, or isn't in the album"
+    # This one isn't in Photos yet. The simulator's clipboard often has no picture, so it is shared.
+    a_picture_from_another_app()
+    time.sleep(6)
+    assert in_photos() == (every + 1, [2]), "the shared picture isn't in the album"
+    link("album", "Save pictures to Photos too")
+    tap("Save pictures to Photos too")
+    time.sleep(1)
 
 
 def browser_over_the_app():
@@ -1905,6 +1958,7 @@ check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
 check("A page from Safari", a_page_from_safari)
 check("A picture from another app", a_picture_from_another_app)
+check("Photos album", photos_album)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)

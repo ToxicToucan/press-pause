@@ -63,9 +63,18 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Lets you add a photo to a game, a character or a map.",
+          "photosPermission": "Keeps a copy of your pictures in a Press Pause album, if you turn that on. It leaves the rest of your photos alone.",
           "cameraPermission": "Lets you take a photo for a game, a character or a map.",
           "microphonePermission": "Lets you talk instead of typing. Your words are typed up on this iPhone, and no recording is kept."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Keeps a copy of your pictures in a Press Pause album, if you turn that on. It leaves the rest of your photos alone.",
+          "savePhotosPermission": "Keeps a copy of your pictures in a Press Pause album, if you turn that on. It leaves the rest of your photos alone.",
+          "preventAutomaticLimitedAccessAlert": true,
+          "granularPermissions": ["photo"]
         }
       ],
       [

@@ -82,6 +82,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 - Draft answer: **Search History**, used for **App Functionality**, **not linked to the user** and **not used for tracking**. The server saves the title and IGDB's answer, and no account, address or device with them.
 - **Mitch has to check this answer before submitting**, against the server as it runs that day and [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/). Look in the Cloudflare dashboard that logs are still off, and check what Cloudflare and IGDB keep themselves. With an empty `lookupUrl` the lookup is off, and the answer can be Data Not Collected again.
 - Report a problem opens an email that the player sends. Read what Apple says about support emails before answering, because the report has the phone model in it.
+- The Photos album copies pictures from the app to the iPhone's own Photos, and only when the player turns it on. Nothing goes to us, so it adds nothing to the answers.
 - Tracking: No.
 - Encryption: only what iOS has built in. `usesNonExemptEncryption` is already false in `app.json`.
 
@@ -106,7 +107,8 @@ No account or sign-in is needed.
 3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
 4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
 5. Options has a lock with Face ID or Touch ID. It is off by default, and the iPhone's passcode opens it too.
-6. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
+6. Options, Photos album is off by default. Turned on, it asks for full access to Photos, because iOS lets an app make and find its own album only with that. It adds the pictures the player puts in the journal to that album. Choosing a picture uses the system picker and asks for nothing.
+7. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
 ```
 
 ## Screenshots
