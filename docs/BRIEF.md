@@ -571,7 +571,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M1-18, M1-23, M3-82
   - **Build** — A switch in Options, off at first, that also puts every picture the player adds in an album in the iPhone's Photos. A picture that is in Photos already is added to the album and not copied.
   - **Verify** — Take, choose, paste and share a picture, and find each in the album once. Give only limited access, or take it back later: the app says what to do and the journal still saves. With the switch off, iOS never asks for access to Photos.
-  - **Evidence** — 2026-12-26 · Jest with a made-up Photos · One album when several pictures come at once, nothing copied that was in Photos, a file with the same name and other contents never taken for it, and a plain message when it fails. tests/photo-album.test.tsx · Left: the simulator and a real iPhone
+  - **Evidence** — 2026-12-26 · Jest with a made-up Photos · One album when several pictures come at once, nothing copied that was in Photos, a file with the same name and other contents never taken for it, and a plain message when it fails. tests/photo-album.test.tsx · 2026-12-26 · iPhone Duo simulator · The switch turns on, and a picture chosen from Photos is in the new album and not copied. Run 52016770477 · Left: a picture that isn't in Photos yet, the camera, sharing from Photos, iOS's own question for access, and a real iPhone
 
 - [?] **M3-87 · Map picture into rooms**
   - **Needs** — M3-36, M3-37
