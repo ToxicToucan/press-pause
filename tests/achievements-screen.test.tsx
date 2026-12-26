@@ -66,12 +66,17 @@ it('links a counter, shows when it is done, and lets the player change the day',
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=achievement` });
   await press(/^Collector/);
+  await press('Edit');
   await press('+ To-do or counter');
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Shells' }));
   await press('Save');
+  // It is on the page to read as well, and a tap opens the counter.
+  expect(await screen.findByRole('button', { name: /^Shells, .*10 of 10/ })).toBeTruthy();
+  await press('Back');
   expect(await screen.findByText('Ready to earn. Done: Shells: 10 of 10')).toBeTruthy();
 
   await press(/^Collector/);
+  await press('Edit');
   const day = await screen.findByLabelText('Earned on');
   await fireEvent.changeText(day, '24 December');
   await press('Save');

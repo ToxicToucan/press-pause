@@ -544,6 +544,34 @@ def listening():
     expect("Play again", 120)
 
 
+def reading_a_note():
+    """A tapped note opens to read, with Listen and Edit beside each other at the top."""
+    link("game/id-1?tab=notes", "Moon soup")
+    tap("Moon soup")
+    listen, edit = expect("Listen"), expect("Edit")
+    shot("22-read")
+    assert abs(middle(listen)[1] - middle(edit)[1]) <= 2, "Listen and Edit are on two lines"
+    assert edit["y"] + edit["height"] < 300, "Listen and Edit are not at the top"
+    tap("Listen")
+    if find("Not now"):
+        tap("Not now")
+    time.sleep(1)
+    shot("22-read-aloud")
+    if not find("This phone can't read aloud"):
+        expect("Play again", 60)
+    tap("Edit")
+    expect("Note text")
+    shot("22-read-edit")
+    tap("Cancel")
+    expect("Moon soup")
+    # The rest a player writes has them in the same place.
+    link("game/id-1?tab=person", "The ferryman")
+    tap("The ferryman")
+    expect("Listen")
+    expect("Edit")
+    shot("22-read-character")
+
+
 def a_whole_session():
     # The timer check leaves one open, but it may not have run.
     if not journal("SELECT * FROM sittings WHERE game_id = 'id-1' AND ended_at IS NULL"):
@@ -1740,6 +1768,7 @@ check("Timer", timer)
 check("A whole session", a_whole_session)
 check("Better voices", better_voices)
 check("Listen", listening)
+check("Reading a note", reading_a_note)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Last game", last_game)

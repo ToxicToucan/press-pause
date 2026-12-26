@@ -36,9 +36,7 @@ export default function UnfiledScreen() {
       title={mainTabs.inbox}
       reading={reading}
       onBack={back}
-      onEdit={
-        note ? () => router.push({ pathname: '/unfiled-form', params: { note: note.id } }) : undefined
-      }>
+      onEdit={note ? () => router.push({ pathname: '/unfiled-form', params: { note: note.id } }) : undefined}>
       {!note ? (
         <Gone text="This is no longer here. It may have a game now." />
       ) : (
