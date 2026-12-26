@@ -108,6 +108,8 @@ const band = 0.15;
 const roundInset = 0.1;
 /** In squares. A smaller one would only look like a room without corners. */
 const leastRound = 4;
+/** A little more than a true circle, or small ones would look like a cross. */
+const soft = 1.1;
 
 type Side = { low: number; high: number };
 
@@ -118,7 +120,7 @@ function roundRoom(x: Side, y: Side, { across, down }: Grid): Shape {
   const cells: Cell[] = [];
   for (let row = top; row < bottom; row++)
     for (let col = left; col < right; col++)
-      if (((col + 0.5 - left) / wide - 1) ** 2 + ((row + 0.5 - top) / tall - 1) ** 2 <= 1)
+      if (((col + 0.5 - left) / wide - 1) ** 2 + ((row + 0.5 - top) / tall - 1) ** 2 <= soft)
         cells.push([col, row]);
   return { kind: 'area', cells };
 }

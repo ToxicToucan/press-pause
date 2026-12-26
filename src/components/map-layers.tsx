@@ -5,11 +5,11 @@ import Svg, { G, Path, Rect } from 'react-native-svg';
 import { floorPlan, layerOf, penLine, type Drawing, type Grid } from '@/domain/drawing';
 import { fogShape, type Fog } from '@/domain/fog';
 import type { MapLayout, OffLayer } from '@/domain/map';
-import type { Stamp } from '@/domain/stamps';
+import { stateOf, type Stamp } from '@/domain/stamps';
 import type { Size } from '@/domain/picture';
 import { useTheme } from '@/theme';
 
-import { stampPaths } from './stamp-icons';
+import { doorInk, doorLooks, stampPaths } from './stamp-icons';
 
 /** Red like a marker, which shows on nearly every picture. The dark line under it helps on red ones. */
 const ink = { line: '#ff4d4d', under: '#2a0d0d' };
@@ -24,8 +24,11 @@ const box = { side: 1.8, line: 0.14 };
 const iconScale = 1.25 / 11;
 
 /** A small plate, so it reads on a picture too. Stairs that lead somewhere are filled in. */
-function StampMark({ stamp: { icon, x, y, to } }: { stamp: Stamp }) {
+function StampMark({ stamp }: { stamp: Stamp }) {
   const { colors } = useTheme();
+  const { icon, x, y, to } = stamp;
+  const door = icon === 'door' ? doorLooks[stateOf(stamp)] : null;
+  const ink = door?.fill ? doorInk : to ? colors.onAccent : colors.text;
   return (
     <G transform={`translate(${x} ${y})`}>
       <Rect
@@ -33,12 +36,12 @@ function StampMark({ stamp: { icon, x, y, to } }: { stamp: Stamp }) {
         y={-box.side / 2}
         width={box.side}
         height={box.side}
-        fill={to ? colors.accent : colors.surface}
+        fill={door?.fill ?? (to ? colors.accent : colors.surface)}
         stroke={colors.text}
         strokeWidth={box.line}
       />
       <G transform={`scale(${iconScale}) translate(-5.5 -5)`}>
-        <Path d={stampPaths[icon] ?? ''} fillRule="evenodd" fill={to ? colors.onAccent : colors.text} />
+        <Path d={door?.path ?? stampPaths[icon] ?? ''} fillRule="evenodd" fill={ink} />
       </G>
     </G>
   );

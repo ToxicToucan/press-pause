@@ -734,6 +734,8 @@ export const migrations: readonly string[] = [
   ALTER TABLE maps ADD COLUMN here TEXT;
   -- The layers that don't show for now, such as 'lines,pins'.
   ALTER TABLE maps ADD COLUMN off_layers TEXT;
+  -- Where north is, in degrees from the top. NULL is the top.
+  ALTER TABLE maps ADD COLUMN north INTEGER;
   `,
 ];
 

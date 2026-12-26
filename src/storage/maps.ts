@@ -30,6 +30,7 @@ type MapRow = {
   fog: string | null;
   here: string | null;
   off_layers: string | null;
+  north: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -86,6 +87,7 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
       fog,
       pins,
       here: readSpot(map.here),
+      north: map.north ?? 0,
       offLayers: readLayers(map.off_layers),
       createdAt: map.created_at,
       updatedAt: map.updated_at,
@@ -124,8 +126,8 @@ export function createMapRepository(db: Database, tools: RecordTools) {
   const change = (
     sql: Sql,
     id: string,
-    column: 'drawing' | 'fog' | 'here' | 'off_layers',
-    value: string | null,
+    column: 'drawing' | 'fog' | 'here' | 'off_layers' | 'north',
+    value: string | number | null,
   ) =>
     sql.run(
       `UPDATE maps SET ${column} = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
@@ -227,6 +229,9 @@ export function createMapRepository(db: Database, tools: RecordTools) {
       db.transaction(async (sql) => {
         for (const { id, drawing } of changes) await redraw(sql, id, drawing);
       }),
+
+    setNorth: (id: string, north: number): Promise<void> =>
+      db.transaction(async (sql) => void (await change(sql, id, 'north', north || null))),
 
     /** Which layers don't show for now. */
     setOffLayers: (id: string, off: OffLayer[]): Promise<void> =>

@@ -232,9 +232,10 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
         kind: 'pen',
         points: [0.21, 0.19, 0.25, 0.17, 0.3, 0.19, 0.31, 0.23, 0.27, 0.26, 0.22, 0.24, 0.21, 0.19],
       },
-      { kind: 'stamp', icon: 'stairs', x: 4.5, y: 8.5, to: map },
+      { kind: 'stamp', icon: 'stairs', x: 8.5, y: 8.5, to: map },
       { kind: 'stamp', icon: 'chest', x: 6.5, y: 5.5 },
-      { kind: 'stamp', icon: 'door', x: 14, y: 6.5 },
+      { kind: 'stamp', icon: 'door', x: 14, y: 6.5, state: 'locked' },
+      { kind: 'stamp', icon: 'key', x: 5.5, y: 8.5 },
       { kind: 'stamp', icon: 'save', x: 19.5, y: 4.5 },
     ],
   });

@@ -8,6 +8,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { CanvasBar } from '@/components/canvas-bar';
 import { Chip } from '@/components/chip';
+import { Compass } from '@/components/compass';
 import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
 import { Problem, useSave } from '@/components/form-screen';
 import { HiddenNotice } from '@/components/hidden';
@@ -35,6 +36,12 @@ import {
 import { canSolve } from '@/domain/finds';
 import { fullFog, isExplored, rubFog, type Fog } from '@/domain/fog';
 import {
+  doors,
+  doorStates,
+  nextState,
+  setDoor,
+  stateOf,
+  type DoorState,
   isSame,
   linkStairs,
   stairsOn,
@@ -48,6 +55,7 @@ import {
   readSheet,
   sheet,
   sheetSize,
+  turnNorth,
   writeSpot,
   type GameMap,
   type MapView as Where,
@@ -144,6 +152,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   );
   const [aim, setAim] = useState<Aim | null>(asksHere ? { pin: null, isHere: true } : null);
   const names = useRef<ScrollViewInstance>(null);
+  // Marking a spot later must not move the map.
+  const [focus] = useState(() => map.pins.find((item) => item.id === startPin) ?? near ?? map.here);
   const [mode, setMode] = useState<'look' | 'draw' | 'fog'>(startsDrawing ? 'draw' : 'look');
   /** The options of the map, and of what is at a spot when that was held. */
   const [menu, setMenu] = useState<{ at: Spot | null } | null>(null);
@@ -251,8 +261,18 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       near: back && writeSpot(back.spot),
     });
   };
-  /** Finds what was tapped: only stairs do anything. */
+  const setDoorTo = (door: Stamp, state: DoorState) =>
+    run(async () => {
+      const before = map.drawing;
+      if (!before) return;
+      buzz('tick');
+      await journal.draw(id, setDoor(before, door, state));
+      offerUndo(`Door: ${doors[state].toLowerCase()}`, () => journal.draw(id, before));
+    });
+  /** Finds what was tapped. A door changes, and stairs go where they lead. */
   const tap = (spot: Spot) => {
+    const mark = map.drawing && isExplored(map.fog, spot) && shapeAt(map.drawing, spot, seen);
+    if (mark && mark.kind === 'stamp' && mark.icon === 'door') return void setDoorTo(mark, nextState(mark));
     const { across, down } = map.drawing ?? { across: 1, down: 1 };
     const found = stairs.find(
       (at) => Math.hypot((at.spot.x - spot.x) * across, (at.spot.y - spot.y) * down) <= stampReach,
@@ -303,6 +323,14 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
             onPress: () => setLinking(heldStairs.stamp),
           },
         ]
+      : []),
+    ...(drawn?.kind === 'stamp' && drawn.icon === 'door'
+      ? doorStates
+          .filter((state) => state !== stateOf(drawn))
+          .map((state) => ({
+            label: `Door: ${doors[state].toLowerCase()}`,
+            onPress: () => void setDoorTo(drawn, state),
+          }))
       : []),
     ...(drawn ? [{ label: `Erase this ${nameOf(drawn)}`, onPress: () => void erase(drawn) }] : []),
     { label: 'Draw', onPress: () => startMode('draw') },
@@ -404,7 +432,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           selected={pin?.id ?? null}
           view={view}
           onView={setView}
-          focus={map.pins.find((item) => item.id === startPin) ?? near ?? map.here ?? undefined}
+          focus={focus ?? undefined}
           aim={aim && (aim.isHere ? 'here' : 'manage')}
           onPin={(next, isLow) => setPicked(next && { id: next.id, isLow })}
           onHold={(at) => setMenu({ at })}
@@ -413,7 +441,18 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           onMoveHere={(to) => void markHere(to)}
           onMovePin={(moved, to) => void movePin(moved, to)}
         />
-        {!inHand && (aim || pin || problem || (map.pins.length === 0 && !map.fog)) && (
+        {!inHand && !map.offLayers.includes('compass') && (
+          <Compass
+            degrees={map.north}
+            onTurn={() =>
+              void run(async () => {
+                buzz('pick');
+                await journal.setNorth(id, turnNorth(map.north));
+              })
+            }
+          />
+        )}
+        {!inHand && (aim || pin || problem || (map.pins.length === 0 && !map.fog && !map.here)) && (
           <View
             pointerEvents="box-none"
             style={[styles.card, picked?.isLow && !aim ? styles.top : styles.bottom]}>
@@ -467,7 +506,11 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           kind={pen.kind}
           onKind={pen.setKind}
           hasFailed={drawSave.hasFailed}
-          about={pen.kind === 'stamps' ? `${stamps[pen.stamp]}. ${drawAbout.stamps}` : drawAbout[pen.kind]}
+          about={
+            pen.kind === 'stamps'
+              ? `${stamps[pen.stamp]}. ${stampAbout[pen.stamp] ?? drawAbout.stamps}`
+              : drawAbout[pen.kind]
+          }
           extra={pen.kind === 'stamps' && <StampPicker picked={pen.stamp} onPick={pen.setStamp} />}
           action={
             pen.kind === 'erase' && {
@@ -488,7 +531,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
         />
       )}
       {showsLayers && (
-        <Menu title="Layers" onClose={() => setShowsLayers(false)}>
+        <Menu title="Layers" closeLabel="Done" onClose={() => setShowsLayers(false)}>
           <LayerChips map={{ ...map, offLayers, drawing: pen.drawing }} />
         </Menu>
       )}
@@ -630,6 +673,10 @@ const drawAbout: Record<DrawTool, string> = {
   pen: 'Draw anything. It stays the way you drew it.',
   stamps: 'Tap the map to put one.',
   erase: 'Rub over what you want gone.',
+};
+const stampAbout: Partial<Record<StampIcon, string>> = {
+  door: 'Tap to put one. Tap it again for open, locked or can’t get in.',
+  stairs: 'Tap to put them. Once you’re done, tap them to link a floor.',
 };
 const shapeNames: Record<Exclude<Shape['kind'], 'stamp'>, string> = {
   pen: 'line',

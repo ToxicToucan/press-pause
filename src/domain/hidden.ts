@@ -177,7 +177,15 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
   }),
   map: (map, hides, label) => ({
     ...map,
-    ...(hides('picture') && { pictureId: '', drawing: null, fog: null, pins: [], here: null, offLayers: [] }),
+    ...(hides('picture') && {
+      pictureId: '',
+      drawing: null,
+      fog: null,
+      pins: [],
+      here: null,
+      north: 0,
+      offLayers: [],
+    }),
     ...(hides('name') && { name: nameWhenHidden('map', label) }),
   }),
   connection: (connection, hides, label) => ({

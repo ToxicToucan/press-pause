@@ -1,6 +1,6 @@
 import type { Spot } from './map';
 import type { Size } from './picture';
-import type { StampIcon } from './stamps';
+import type { DoorState, StampIcon } from './stamps';
 
 /** A square of the grid, counted from the top left. */
 export type Cell = [x: number, y: number];
@@ -13,8 +13,8 @@ export type Shape =
   | { kind: 'area'; cells: Cell[] }
   /** Squares next to each other, in the order they were walked. */
   | { kind: 'path'; cells: Cell[] }
-  /** Its middle, in squares. `to` is the map that stairs lead to. */
-  | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string };
+  /** Its middle, in squares. `to` is the map that stairs lead to, and `state` is for doors. */
+  | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string; state?: DoorState };
 
 /** Squares across and down. */
 export type Grid = { across: number; down: number };
@@ -136,6 +136,10 @@ export function shapeAt(
   among: readonly Layer[] = layers,
 ): Shape | null {
   const found = shapes.filter((shape) => isUnder(shape, grid, spot)).reverse();
+  // Two stamps can both be in reach, and the nearest is the one that was meant.
+  const off = (shape: Shape) =>
+    shape.kind === 'stamp' ? Math.hypot(shape.x - spot.x * grid.across, shape.y - spot.y * grid.down) : 0;
+  found.sort((a, b) => off(a) - off(b));
   return among.flatMap((layer) => found.filter((shape) => layerOf(shape) === layer))[0] ?? null;
 }
 

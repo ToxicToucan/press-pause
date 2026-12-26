@@ -27,6 +27,8 @@ export type GameMap = {
   pins: Pin[];
   /** Where the player is. Only one map of a playthrough has it. */
   here: Spot | null;
+  /** Where north is, in degrees from the top of the map. */
+  north: number;
   /** What the player doesn't want to see for now. Nothing in it is gone. */
   offLayers: OffLayer[];
   createdAt: string;
@@ -34,7 +36,7 @@ export type GameMap = {
 };
 
 /** Everything that can be hidden on a map. The fog isn't one: it is turned on and off by itself. */
-export type MapLayer = Layer | 'picture' | 'pins';
+export type MapLayer = Layer | 'picture' | 'pins' | 'compass';
 /** The picture can also be faint, to draw over it. Saved with the layers that are off. */
 export type OffLayer = MapLayer | 'faint';
 export const mapLayers: Record<MapLayer, string> = {
@@ -43,6 +45,7 @@ export const mapLayers: Record<MapLayer, string> = {
   lines: 'Lines',
   stamps: 'Stamps',
   pins: 'Pins',
+  compass: 'Compass',
 };
 
 export const readLayers = (saved: string | null): OffLayer[] =>
@@ -54,6 +57,20 @@ export function readSpot(saved: string | null | undefined): Spot | null {
   return saved && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
 }
 export const writeSpot = ({ x, y }: Spot) => [x, y].map((at) => Number(at.toFixed(4))).join();
+
+/** A tap on the compass. */
+export const turnNorth = (north: number) => (north + 45) % 360;
+const winds = [
+  'up',
+  'up and right',
+  'right',
+  'down and right',
+  'down',
+  'down and left',
+  'left',
+  'up and left',
+];
+export const describeNorth = (north: number) => `North is ${winds[Math.round(north / 45) % 8]}`;
 
 /** In place of a picture's id, for a map that is only drawn. */
 export const sheet = 'sheet';

@@ -1,6 +1,6 @@
 import { emptyDrawing, roomBetween, rubOut, shapeAt } from '@/domain/drawing';
 import { sheet, sheetSize } from '@/domain/map';
-import { linkStairs, stairsOn, stampAt, withStamp } from '@/domain/stamps';
+import { linkStairs, setDoor, stairsOn, stampAt, stateOf, withStamp, type Stamp } from '@/domain/stamps';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -14,16 +14,28 @@ it('puts a stamp on a square or on the wall between two, one to a spot', () => {
   expect([door.x, door.y]).toEqual([8, 5.5]);
   expect(stampAt('door', empty, { x: 1, y: 0 })).toMatchObject({ x: 23.5, y: 0.5 });
   const drawing = withStamp({ ...empty, shapes: [roomBetween([6, 4], [9, 8])] }, door);
-  const locked = stampAt('locked', empty, { x: 8.2 / 24, y: 5.6 / 32 });
+  const locked = stampAt('key', empty, { x: 8.2 / 24, y: 5.6 / 32 });
   expect(withStamp(drawing, locked).shapes.map((shape) => 'icon' in shape && shape.icon)).toEqual([
     false,
-    'locked',
+    'key',
   ]);
   const at = { x: 8 / 24, y: 5.5 / 32 };
   expect(shapeAt(drawing, at)).toBe(door);
   // A layer that doesn't show is left alone.
   expect(shapeAt(drawing, at, ['floors'])?.kind).toBe('room');
   expect(rubOut(drawing, at)).toMatchObject({ layer: 'stamps', drawing: { shapes: [{ kind: 'room' }] } });
+});
+
+it('changes a door with each tap, and one tap opens a locked one', () => {
+  const door = stampAt('door', empty, { x: 0.5, y: 0.5 });
+  let drawing = withStamp(empty, door);
+  const states = [0, 1, 2, 3].map(() => {
+    drawing = withStamp(drawing, door);
+    expect(drawing.shapes).toHaveLength(1);
+    return stateOf(drawing.shapes[0] as Stamp);
+  });
+  expect(states).toEqual(['blocked', 'locked', 'open', 'closed']);
+  expect(setDoor(drawing, door, 'locked').shapes).toEqual([{ ...door, state: 'locked' }]);
 });
 
 it('leads stairs to another floor and back, and keeps one marker for the player', async () => {
