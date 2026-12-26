@@ -77,6 +77,7 @@ final class ShareController: UIViewController {
       return say("Press Pause can’t use this one.")
     }
     var item: [String: Any] = ["id": id, "at": Date().timeIntervalSince1970 * 1000, "pictures": found.pictures]
+    item["names"] = found.names
     item["url"] = found.url
     item["title"] = found.title
     item["text"] = found.text
@@ -157,6 +158,8 @@ extension UIColor {
 private struct Finder {
   struct Found {
     var pictures: [String] = []
+    /// What each one was called in the other app, by the name of its file here.
+    var names: [String: String] = [:]
     var url: String?
     var title: String?
     var text: String?
@@ -172,7 +175,10 @@ private struct Finder {
       found.title = found.title ?? (item.attributedTitle ?? item.attributedContentText)?.string
       for provider in item.attachments ?? [] {
         if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-          if let name = await picture(from: provider, number: found.pictures.count + 1) { found.pictures.append(name) }
+          if let name = await picture(from: provider, number: found.pictures.count + 1) {
+            found.pictures.append(name)
+            found.names[name] = provider.suggestedName
+          }
         } else if provider.registeredTypeIdentifiers.contains(UTType.url.identifier) {
           if let url = await url(from: provider), !url.isFileURL { found.url = found.url ?? url.absoluteString }
         } else if provider.canLoadObject(ofClass: NSString.self), let text = await text(from: provider) {

@@ -89,7 +89,7 @@ const mainPages = [
     '/game-page',
     '/sections',
   ],
-  ...['/look', '/timer', '/lock', '/about'],
+  ...['/look', '/timer', '/album', '/lock', '/about'],
   ...['/colors', '/voice', '/voice-memos', '/report', '/add-game', '/privacy', '/credits'],
 ];
 

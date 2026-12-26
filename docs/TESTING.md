@@ -472,6 +472,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 8. Turn on the lock and share something. The app is covered until Face ID, and no game's name shows in the other app.
 9. If the app doesn't open by itself, a small window says that it's saved. Open Press Pause: it is there. Please say so if that happens.
 
+### M3-86, Photos album
+
+1. In Options, open Photos album and turn it on. The iPhone asks for your photos: pick Allow Full Access. If you pick Limit Access, the switch stays off and the page says what to do.
+2. In a game, take a photo with Camera. In the Photos app there is an album called Press Pause with it in it, sharp and in full size.
+3. Add a picture with Choose. It is in the album, and only once in your library.
+4. Copy a picture in Safari and paste it as a cover. It is in the album.
+5. Share a screenshot from Photos into the app. It is in the album, and only once in your library. Please say so if there are two.
+6. Delete a photo in the app. It is still in Photos.
+7. In the iPhone's Settings, take the access away, then add a photo. The app keeps it and says that it didn't get to the album.
+8. Turn the switch off. New pictures stay in the app only.
+
 ### Tabs and moving notes
 
 1. Hold a tab on a game's page until the tabs wobble, keep holding and drag it. A gap opens where it lands, and the other tabs move up and down, or sideways in a row. Letting go moves nothing twice. Tap Undo.

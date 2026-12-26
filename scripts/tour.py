@@ -276,9 +276,9 @@ def icon():
     launch()
 
 
-def picking_a_photo():
-    link("game/id-1/picture", "Photos for the cover")
-    tap("Photos for the cover")
+def pick_the_first_photo():
+    link("game/id-1/picture", "Choose a photo for the cover")
+    tap("Choose a photo for the cover")
     time.sleep(4)
     shot("11-picker")
     on = elements()
@@ -289,6 +289,10 @@ def picking_a_photo():
         # The picker takes a while to hand over the photo, and a second tap would land on the app.
         if wait_for("Fill", 40) or not find("Collections"):
             break
+
+
+def picking_a_photo():
+    pick_the_first_photo()
     # A wide photo shows whole at first, on a blurred copy of itself.
     expect("Fill")
     shot("12-fit")
@@ -337,6 +341,42 @@ def pasting():
     tap("Save")
     time.sleep(2)
     assert game()["banner"] not in (None, before), "the banner was not saved"
+
+
+def in_photos():
+    """How many pictures Photos has, and how many of them are in the app's album."""
+    file = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Media/PhotoData/Photos.sqlite"
+    with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as library:
+        every = library.execute("SELECT count(*) FROM ZASSET WHERE ZTRASHEDSTATE = 0").fetchone()[0]
+        albums = library.execute(
+            "SELECT ZCACHEDCOUNT FROM ZGENERICALBUM WHERE ZTITLE = 'Press Pause' AND ZTRASHEDSTATE = 0"
+        ).fetchall()
+    return every, [count for (count,) in albums]
+
+
+def photos_album():
+    simctl("privacy", "grant", "photos", bundle)
+    launch()
+    link("album", "Save pictures to Photos too")
+    tap("Save pictures to Photos too")
+    time.sleep(3)
+    shot("37-album")
+    assert journal("SELECT value FROM settings WHERE key = 'photoAlbum'")[0]["value"] == "on", "it stayed off"
+    every, albums = in_photos()
+    assert not albums, f"there was an album already: {albums}"
+    pick_the_first_photo()
+    time.sleep(6)
+    after = in_photos()
+    print("in Photos, before and after a picture from there:", (every, albums), after)
+    assert after == (every, [1]), "the picture from Photos was copied, or isn't in the album"
+    pasting()
+    time.sleep(6)
+    after = in_photos()
+    print("after a pasted one:", after)
+    assert after == (every + 1, [2]), "the pasted picture isn't in the album"
+    link("album", "Save pictures to Photos too")
+    tap("Save pictures to Photos too")
+    time.sleep(1)
 
 
 def browser_over_the_app():
@@ -1746,6 +1786,7 @@ check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
 check("A page from Safari", a_page_from_safari)
 check("A picture from another app", a_picture_from_another_app)
+check("Photos album", photos_album)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)

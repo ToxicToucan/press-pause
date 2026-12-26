@@ -25,6 +25,7 @@ type SettingKey =
   | 'voiceOffer'
   | 'sayAs'
   | 'buzz'
+  | 'photoAlbum'
   | 'easyText'
   | 'timer'
   | 'islandTimer'

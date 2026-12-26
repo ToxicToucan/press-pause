@@ -187,6 +187,7 @@ function Navigation() {
               <Stack.Screen name="spreadsheet" />
               <Stack.Screen name="look" />
               <Stack.Screen name="timer" />
+              <Stack.Screen name="album" />
               <Stack.Screen name="lock" />
               <Stack.Screen name="about" />
               <Stack.Screen name="colors" />

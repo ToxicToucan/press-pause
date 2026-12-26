@@ -21,6 +21,7 @@ import { centered, type Photo } from '@/domain/picture';
 import { foldName, placeTree } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, useMaps, usePlaces, useRevealed } from '@/state/journal-provider';
+import { alsoInAlbum } from '@/state/photo-album';
 import { mapSide, pastePhoto, pickPhoto, searchForPicture, type ShownPhoto } from '@/state/photos';
 import { space } from '@/theme';
 
@@ -88,7 +89,8 @@ const mostPlaces = 6;
 
 function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   const gameId = game.id;
-  const { maps: journal } = useJournal();
+  const whole = useJournal();
+  const { maps: journal } = whole;
   const find = usePinFacts(gameId);
   const offerUndo = useUndo();
   const { saving, problem, run, clearProblem } = useSave();
@@ -145,13 +147,21 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
       if (map) {
         const before = await journal.edit(map.id, name, photo ?? undefined);
         if (photo) {
-          offerUndo('Changed the map', () => journal.edit(map.id, before.name, before.pictureId));
+          offerUndo(await alsoInAlbum(whole, [photo], 'Changed the map'), () =>
+            journal.edit(map.id, before.name, before.pictureId),
+          );
         }
         return await onClose();
       }
       const source = photo ?? picture;
       if (!source) return;
       const added = await journal.add(gameId, name, source);
+      if (photo) {
+        const said = 'Added the map';
+        const message = await alsoInAlbum(whole, [photo], said);
+        // The map opens by itself, so there is only something to say when a part went wrong.
+        if (message !== said) offerUndo(message, () => journal.remove(added));
+      }
       await onClose();
       openMap(gameId, added);
     });
