@@ -134,7 +134,7 @@ def hide_keyboard():
     ui("swipe", "--duration", 0.4, 150, 330, 150, 655)
     time.sleep(1)
     if any(name in ("q", "Q") for name, _ in elements()):  # It began in a text box, which selected words instead.
-        ui("swipe", "--duration", 0.4, 372, 400, 372, 655)
+        ui("swipe", "--duration", 0.4, 20, 340, 20, 655)
         time.sleep(1)
 
 
@@ -161,7 +161,8 @@ from idb.common.types import HIDDelay, HIDDirection, HIDPress, HIDTouch, Point
 def held(start, end, duration, delta):
     at = lambda part: HIDTouch(point=Point(*(a + (b - a) * part for a, b in zip(start, end))))
     yield HIDPress(action=at(0), direction=HIDDirection.DOWN)
-    yield HIDDelay(duration=0.6)
+    # It is picked up after 0.4 seconds, and holding still as long again opens its menu instead.
+    yield HIDDelay(duration=0.5)
     for step in range(1, 31):
         yield HIDPress(action=at(step / 30), direction=HIDDirection.DOWN)
         yield HIDDelay(duration=0.03)
@@ -623,8 +624,8 @@ def reading_a_note():
     tap("Cancel")
     expect(note)
     # The rest a player writes has them in the same place.
-    link("game/id-1?tab=person", "The ferryman")
-    tap("The ferryman")
+    link("game/id-1?tab=person", "Spider Faces")
+    tap("Spider Faces")
     expect("Listen")
     expect("Edit")
     shot("22-read-character")
