@@ -22,11 +22,13 @@ type Props = {
   /** Shown above the actions, for choices that aren't one tap and done. */
   children?: ReactNode;
   items?: MenuItem[];
+  /** For choices that are saved at once, where Cancel would sound like taking them back. */
+  closeLabel?: string;
   onClose: () => void;
 };
 
 /** A short list of actions over the page. Tapping outside it closes it. */
-export function Menu({ title, children, items = [], onClose }: Props) {
+export function Menu({ title, children, items = [], closeLabel = 'Cancel', onClose }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -73,7 +75,7 @@ export function Menu({ title, children, items = [], onClose }: Props) {
                         ))}
                       </View>
                     )}
-                    <Button label="Cancel" kind="quiet" onPress={onClose} />
+                    <Button label={closeLabel} kind="quiet" onPress={onClose} />
                   </Panel>
                 </PageEnd>
               </BoxContext>

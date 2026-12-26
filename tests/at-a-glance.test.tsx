@@ -45,8 +45,8 @@ it('keeps rare lists behind a button, and in view after the last one is taken of
 
 it('puts the map above the places', async () => {
   await show('?tab=place');
-  await screen.findByText('Maps');
-  inOrder('Maps', '+ Place', 'Go back for');
+  await screen.findByText('+ Place');
+  inOrder('Maps', '+ Place', 'Come back to');
 });
 
 it('puts the board below the characters, and leaves out the search for a few', async () => {

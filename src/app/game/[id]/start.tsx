@@ -6,6 +6,7 @@ import { AppText } from '@/components/app-text';
 import { BoxPage } from '@/components/box-page';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
+import { ComeBackTo, comeBackTo } from '@/components/come-back-to';
 import { ControlsBox } from '@/components/controls-box';
 import { Field } from '@/components/field';
 import { FormScreen, FormTop, Problem, useSave } from '@/components/form-screen';
@@ -23,6 +24,8 @@ import { useUndo } from '@/components/undo';
 import { useMore } from '@/components/use-more';
 import { openPerson } from '@/components/world-links';
 import { describeBreak, describeDay } from '@/domain/dates';
+import { canSolve } from '@/domain/finds';
+import { shutDoors } from '@/domain/map-words';
 import { sortEntries, type Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
@@ -36,6 +39,7 @@ import {
   useGame,
   useJournal,
   useLastGoals,
+  useMaps,
   usePeople,
   usePlaces,
   usePlayTime,
@@ -108,7 +112,7 @@ export default function StartScreen() {
       <StartForm
         {...form}
         page={(goals, button) => (
-          <WelcomeBack {...{ game, away, earlier, people, goals, button }} onCancel={form.onCancel}>
+          <WelcomeBack {...{ game, away, earlier, people, entries, goals, button }} onCancel={form.onCancel}>
             {lastTime}
           </WelcomeBack>
         )}
@@ -140,6 +144,7 @@ type BackProps = {
   away: string;
   earlier: Session[];
   people: Person[];
+  entries: Entry[];
   goals: ReactNode;
   button: ReactNode;
   onCancel: () => void;
@@ -151,15 +156,29 @@ const backBoxes = {
   left: 'Where you left off',
   goals: 'Still to do',
   before: 'Before that',
+  return: comeBackTo,
   people: "Who's who",
   controls: 'Controls',
 };
 
 /** After weeks away the page is long, so its boxes work as on the game's page and the button stays in sight. */
-function WelcomeBack({ game, away, earlier, goals, button, onCancel, children, ...props }: BackProps) {
+function WelcomeBack({
+  game,
+  away,
+  earlier,
+  entries,
+  goals,
+  button,
+  onCancel,
+  children,
+  ...props
+}: BackProps) {
   const styles = useStyles(makeStyles);
   const insets = useScreenInsets();
   const controls = useControls(game.id);
+  const maps = useMaps(game.id) ?? [];
+  // To-dos are among the goals already.
+  const goBack = entries.filter((entry) => !entry.doneAt && entry.needsReturn && canSolve(entry));
   const people = props.people.filter(({ kind }) => kind === 'person');
   const { shown, moreLabel, showMore } = useMore(shownAtFirst)(people);
   const played = game.playMinutes ? ` ${describePlayTime(game.playMinutes)} played so far.` : '';
@@ -210,6 +229,10 @@ function WelcomeBack({ game, away, earlier, goals, button, onCancel, children, .
               <Panel label={backBoxes.before}>
                 <SessionRows gameId={game.id} sessions={earlier} />
               </Panel>
+            ) : null,
+          return:
+            shutDoors(maps).length + goBack.length > 0 ? (
+              <ComeBackTo gameId={game.id} maps={maps} goBack={goBack} all={entries} people={props.people} />
             ) : null,
           people:
             people.length > 0 ? (

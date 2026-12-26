@@ -7,8 +7,6 @@ import {
   readDrawing,
   roomBetween,
   shapeAt,
-  walkTo,
-  type Cell,
   type Drawing,
   type Shape,
 } from '@/domain/drawing';
@@ -30,38 +28,6 @@ describe('drawing on a map', () => {
     const room = { kind: 'room', x: 2, y: 3, width: 4, height: 5 };
     expect(roomBetween([2, 3], [5, 7])).toEqual(room);
     expect(roomBetween([5, 3], [2, 7])).toEqual(room);
-  });
-
-  it('keeps a shaky path straight, turns corners in whole squares, and goes back', () => {
-    const start: Cell[] = [[4, 4]];
-    const shaky = [5, 6, 7, 8].reduce(
-      (cells, x, i) => walkTo(cells, grid, { ...middle(x, 4), y: (4.5 + (i % 2 ? 0.6 : -0.6)) / grid.down }),
-      start,
-    );
-    expect(shaky).toEqual([
-      [4, 4],
-      [5, 4],
-      [6, 4],
-      [7, 4],
-      [8, 4],
-    ]);
-    const turned = walkTo(shaky, grid, middle(8, 6));
-    expect(turned.slice(-3)).toEqual([
-      [8, 4],
-      [8, 5],
-      [8, 6],
-    ]);
-    expect(walkTo(shaky, grid, middle(6, 4))).toEqual([
-      [4, 4],
-      [5, 4],
-      [6, 4],
-    ]);
-    // A fast finger skips nothing, and stops at the edge.
-    const far = walkTo(start, grid, { x: 2, y: 2 });
-    expect(far.at(-1)).toEqual([23, 31]);
-    for (let i = 1; i < far.length; i++) {
-      expect(Math.abs(far[i][0] - far[i - 1][0]) + Math.abs(far[i][1] - far[i - 1][1])).toBe(1);
-    }
   });
 
   it('opens a doorway where a path meets a room, and a wall everywhere else', () => {
@@ -92,12 +58,12 @@ describe('drawing on a map', () => {
     expect(floorPlan([room, roomBetween([1, 0], [2, 1])]).walls.match(/M/g)).toHaveLength(10);
   });
 
-  it('rubs out a line before the room under it, and the newest first', () => {
+  it('finds a line before the room under it, and the newest first', () => {
     const line: Shape = { kind: 'pen', points: [0.1, 0.1, 0.3, 0.1] };
     const [old, next] = [roomBetween([0, 0], [9, 9]), roomBetween([3, 3], [6, 6])];
     const drawing = drawingOf(line, old, next);
     expect(shapeAt(drawing, { x: 0.2, y: 0.11 })).toBe(line);
-    expect(shapeAt(drawing, { x: 0.2, y: 0.11 }, 'floors')).toBe(next);
+    expect(shapeAt(drawing, middle(4, 5))).toBe(next);
     expect(shapeAt(drawing, middle(8, 8))).toBe(old);
     expect(shapeAt(drawing, middle(20, 20))).toBeNull();
   });

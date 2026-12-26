@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { HiddenGate } from '@/components/hidden';
+import { MarkSpot } from '@/components/maps-box';
 import { Screen } from '@/components/screen';
 import { SessionForm, toDraft, type SessionDraft } from '@/components/session-form';
 import { SessionGoals } from '@/components/session-goals';
@@ -127,7 +128,14 @@ export default function StopScreen() {
           : undefined
       }
       questions={session ? [] : toQuestions(remembered, id)}
-      goals={ended && goals?.length ? <SessionGoals entries={entries} ids={goals} /> : undefined}
+      goals={
+        ended ? (
+          <>
+            {goals?.length ? <SessionGoals entries={entries} ids={goals} /> : null}
+            <MarkSpot gameId={id} />
+          </>
+        ) : undefined
+      }
       onSave={async (newId, details) => {
         await draft.save((key) =>
           session

@@ -4,6 +4,8 @@ import { fromParts, toParts, type Part } from './boxes';
 export const sections = {
   // Called stops because that is what it holds, and saved arrangements use the name.
   stops: 'Recap',
+  // Shut until the game has a map or a place.
+  maps: 'Maps',
   journal: 'Journal',
   photos: 'Photos',
   links: 'Wiki and guides',
@@ -23,9 +25,9 @@ const everySection = Object.keys(sections) as SectionId[];
  * Notes, stopping points and status are enough to keep a journal. Details has Edit and Delete, and
  * Controls is only there once the player wrote some.
  */
-const simple: readonly SectionId[] = ['journal', 'stops', 'controls', 'status', 'details'];
+const simple: readonly SectionId[] = ['journal', 'stops', 'maps', 'controls', 'status', 'details'];
 /** Arrangements from before these could move, or were there, don't have them. */
-const newer: readonly SectionId[] = ['controls', 'details'];
+const newer: readonly SectionId[] = ['maps', 'controls', 'details'];
 
 export const pageViews = {
   simple: { label: 'Simple', shows: (id: SectionId) => simple.includes(id) },
