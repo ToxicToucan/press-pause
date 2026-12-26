@@ -42,6 +42,11 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
         return id;
       }),
 
+    edit: async (id: string, typed: string): Promise<void> => {
+      const text = parseEntryText(typed);
+      await db.transaction((sql) => change(sql, id, 'text', text));
+    },
+
     /** Makes an entry of it, word for word. It can only be moved once. Returns the entry's id. */
     move: (
       id: string,

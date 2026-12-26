@@ -60,7 +60,10 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
     });
 
   return (
-    <FormScreen title={gameTitle} onCancel={close}>
+    <FormScreen
+      title={gameTitle}
+      onCancel={close}
+      save={{ problem, disabled: saving || !name.trim(), onPress: () => save({ name, emoji }) }}>
       <Panel main label={tab ? 'Change tab' : 'New tab'}>
         <Field
           label="Tab name"

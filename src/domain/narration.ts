@@ -24,7 +24,7 @@ export type Statement = { id: string; text: string; source: RecapLine['source'] 
 const mostRead = 8;
 
 /** Ends like a sentence, so the voice pauses. Keeps the player's own ending. */
-const sentence = (text: string) => {
+export const sentence = (text: string) => {
   // An address is no use to the ear.
   const flat = text
     .replace(/https?:\/\/\S+/gi, 'a link')

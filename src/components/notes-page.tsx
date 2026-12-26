@@ -9,10 +9,13 @@ import { useLayout, useScreenInsets } from '@/theme/layout';
 import { AppText } from './app-text';
 import { useArranging } from './arrange';
 import { Box } from './box';
+import { Button } from './button';
 import { Field } from './field';
 import { FindsTab } from './finds-tab';
 import { Panel } from './panel';
+import { StartMark } from './pause-mark';
 import { useUndo } from './undo';
+import { openRead } from './world-links';
 
 /** The boxes of the Notes tab, in the order they start in. */
 const boxes = { pad: 'Notepad', misc: 'Misc' } as const;
@@ -144,6 +147,16 @@ function NotepadBox({ gameId, pad: { text, problem, write }, onScrollBy }: PadPr
             value={text}
             onChangeText={write}
             gameId={gameId}
+          />
+        )}
+        {text?.trim() && !keys && (
+          <Button
+            label="Listen"
+            kind="quiet"
+            small
+            icon={(color) => <StartMark height={16} color={color} />}
+            accessibilityLabel="Listen to the Notepad"
+            onPress={() => openRead({ id: gameId, about: 'notepad', play: 'yes' })}
           />
         )}
         <AppText variant="small">

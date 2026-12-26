@@ -16,7 +16,7 @@ import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
 import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
-import { BackPlate, GameBanner, useBannerClock } from '@/components/game-banner';
+import { BackPlate, GameBanner, MorePlate, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
 import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
 import { coveredBy, FullWindow } from '@/components/full-window';
@@ -254,6 +254,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
 
   const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
   const { title } = game;
+  const openEdit = () => router.push({ pathname: '/game/[id]/edit', params: { id } });
+  const shareAsText = () =>
+    attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)));
   const remove = () =>
     attempt(
       games.remove(id).then(() => {
@@ -416,7 +419,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       <Panel
         label="Details"
         menu={[
-          { label: 'Edit', onPress: () => router.push({ pathname: '/game/[id]/edit', params: { id } }) },
+          { label: 'Edit', onPress: openEdit },
           { label: 'Change picture', onPress: () => changePicture(id) },
           { label: 'Send to a friend', onPress: () => sendToFriend(id) },
         ]}>
@@ -454,53 +457,13 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               kind="quiet"
               small
               accessibilityLabel={`Edit ${game.title}`}
-              onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+              onPress={openEdit}
             />
           </View>
           <View style={styles.pair}>
             <WikiButton gameId={id} />
           </View>
-          <View style={styles.pair}>
-            <Button
-              label="Share as text"
-              kind="quiet"
-              small
-              accessibilityHint="Makes a file without anything you hid."
-              onPress={() =>
-                attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)))
-              }
-            />
-          </View>
-          <View style={styles.pair}>
-            <Button
-              label="More"
-              kind="quiet"
-              small
-              accessibilityLabel={`More for ${game.title}`}
-              accessibilityHint="Picture, sending it to a friend, copies, playthroughs, archive and delete"
-              onPress={() => setShowMore(true)}
-            />
-          </View>
         </View>
-        {showMore && (
-          <Menu
-            title={game.title}
-            onClose={() => setShowMore(false)}
-            items={[
-              { label: 'Change picture', onPress: () => changePicture(id) },
-              { label: 'Send to a friend', onPress: () => sendToFriend(id) },
-              { label: 'Another copy', onPress: () => openCopy() },
-              runs && runs.length > 1
-                ? { label: 'Playthroughs', onPress: () => openRuns(id) }
-                : { label: 'Another playthrough', onPress: () => writeRun(id) },
-              {
-                label: game.archivedAt ? 'Bring back from archive' : 'Archive',
-                onPress: () => void set({ archived: !game.archivedAt }),
-              },
-              { label: 'Delete game', onPress: () => void remove() },
-            ]}
-          />
-        )}
       </Panel>
     ),
   };
@@ -530,6 +493,27 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const shownFull = full && visible.includes(full) ? full : null;
   const page = (
     <>
+      {showMore && (
+        <Menu
+          title={game.title}
+          onClose={() => setShowMore(false)}
+          items={[
+            { label: 'Edit details', onPress: openEdit },
+            { label: 'Change picture', onPress: () => changePicture(id) },
+            { label: 'Send to a friend', onPress: () => sendToFriend(id) },
+            { label: 'Share as text', onPress: () => void shareAsText() },
+            { label: 'Another copy', onPress: () => openCopy() },
+            runs && runs.length > 1
+              ? { label: 'Playthroughs', onPress: () => openRuns(id) }
+              : { label: 'Another playthrough', onPress: () => writeRun(id) },
+            {
+              label: game.archivedAt ? 'Bring back from archive' : 'Archive',
+              onPress: () => void set({ archived: !game.archivedAt }),
+            },
+            { label: 'Delete game', onPress: () => void remove() },
+          ]}
+        />
+      )}
       <View style={styles.fill} {...coveredBy(open === 'notes' ? notes.full : shownFull)}>
         <Screen
           wide
@@ -541,7 +525,15 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           }
           locked={isMoving || tabsAway !== null || boxes.isLocked}
           banner={
-            hasBanner && <GameBanner game={game} onBack={goBack} isMoving={isMoving} onMoving={setIsMoving} />
+            hasBanner && (
+              <GameBanner
+                game={game}
+                onBack={goBack}
+                onMore={() => setShowMore(true)}
+                isMoving={isMoving}
+                onMoving={setIsMoving}
+              />
+            )
           }
           backdrop={!hasBanner && <GameBackdrop game={game} />}
           under={picture === 'both' && <GameBackdrop game={game} underBanner />}
@@ -562,7 +554,10 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               {!hasBanner && (
                 <View style={styles.top}>
                   <BackPlate onPress={goBack} />
-                  <StatusBadge game={game} />
+                  <View style={styles.plates}>
+                    <MorePlate title={title} onPress={() => setShowMore(true)} />
+                    <StatusBadge game={game} />
+                  </View>
                 </View>
               )}
               <View style={styles.top}>
@@ -703,6 +698,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   title: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  plates: { flexDirection: 'row' },
   action: { flexGrow: 1 },
   pair: { flexGrow: 1, flexBasis: '40%' },
   flags: { gap: space.sm },

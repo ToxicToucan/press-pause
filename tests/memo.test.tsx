@@ -304,6 +304,7 @@ it('writes a note for a game, or for none yet, and finds a game for it later', a
 
   // Moving it says what it becomes.
   await press(/^Password on the poster/);
+  await press('Move to a game');
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'Lantern Hollow' })).at(-1)!);
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'To-do' })).at(-1)!);
   await press('Move');

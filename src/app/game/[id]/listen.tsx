@@ -1,21 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
-import { writeEntry } from '@/components/entries';
 import { Panel } from '@/components/panel';
-import { PauseMark, StartMark } from '@/components/pause-mark';
+import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
 import { Screen } from '@/components/screen';
-import { SpeedPicker } from '@/components/speed-picker';
 import { VoiceOffer } from '@/components/voice-offer';
 import { buttonRow } from '@/components/session-button';
-import { writeStop } from '@/components/session-list';
+import { openRead } from '@/components/world-links';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
-import { whenUnlocked } from '@/state/app-lock';
 import {
   useEntries,
   useGame,
@@ -23,11 +20,8 @@ import {
   useListenMode,
   usePlaces,
   useSessions,
-  useVoiceChoice,
 } from '@/state/journal-provider';
 import { listenControls } from '@/state/lock-screen';
-import { useNarrator } from '@/state/narrator';
-import { canDownloadVoices } from '@/state/voice-files';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 const none: Statement[] = [];
@@ -42,38 +36,22 @@ export default function ListenScreen() {
   const entries = useEntries(id);
   const places = usePlaces(id);
   const mode = useListenMode();
-  const voice = useVoiceChoice();
   const statements = useMemo(
     () => (sessions && entries && places && mode ? narrate(mode, sessions, entries, places) : none),
     [sessions, entries, places, mode],
   );
-  const narrator = useNarrator(statements, voice);
-  const { state, index, isPreparing } = narrator;
-  const asksForVoice = canDownloadVoices && voice?.wasOffered === false;
-
   // Listen was tapped to get here, so it starts by itself, once.
-  const started = useRef(false);
-  const start = narrator.play;
-  useEffect(() => {
-    if (play !== 'yes' || started.current || !voice || statements.length === 0) return;
-    // The question about a better voice comes first, the very first time.
-    if (asksForVoice) return;
-    return whenUnlocked(() => {
-      started.current = true;
-      start();
-    });
-  }, [play, voice, statements, start, asksForVoice]);
+  const reader = useReadAloud(statements, play === 'yes');
+  const { state, index, isOn, asksForVoice } = reader;
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
-  if (!game || !sessions || !entries || !places || !mode || !voice) return <Screen />;
+  if (!game || !sessions || !entries || !places || !mode || !reader.voice) return <Screen />;
 
   const open = ({ source }: Statement) => {
     if (!source) return;
-    narrator.stop();
-    if (source.kind === 'session') writeStop(id, source.id);
-    else writeEntry({ id, entry: source.id });
+    reader.stop();
+    openRead({ id, [source.kind]: source.id });
   };
-  const isOn = state === 'playing' || state === 'paused';
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : openGamePage())} />
@@ -96,23 +74,11 @@ export default function ListenScreen() {
       {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
         <View style={buttonRow}>
           <View style={styles.button}>
-            {state === 'playing' ? (
-              <Button
-                label="Pause"
-                icon={(color) => <PauseMark height={16} color={color} />}
-                onPress={narrator.pause}
-              />
-            ) : (
-              <Button
-                label={state === 'paused' ? 'Go on' : state === 'finished' ? 'Play again' : 'Play'}
-                icon={(color) => <StartMark height={16} color={color} />}
-                onPress={state === 'paused' ? narrator.resume : narrator.play}
-              />
-            )}
+            <PlayButton reader={reader} label="Play" />
           </View>
           {isOn && (
             <View style={styles.button}>
-              <Button label="Stop" kind="outline" onPress={narrator.stop} />
+              <Button label="Stop" kind="outline" onPress={reader.stop} />
             </View>
           )}
           {isOn && (
@@ -121,7 +87,7 @@ export default function ListenScreen() {
                 label="Previous"
                 accessibilityLabel="Previous line"
                 kind="quiet"
-                onPress={narrator.previous}
+                onPress={reader.previous}
               />
             </View>
           )}
@@ -131,32 +97,15 @@ export default function ListenScreen() {
                 label="Next"
                 accessibilityLabel="Next line"
                 kind="quiet"
-                disabled={!narrator.next}
-                onPress={() => narrator.next?.()}
+                disabled={!reader.next}
+                onPress={() => reader.next?.()}
               />
             </View>
           )}
         </View>
       )}
-      {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
-        <SpeedPicker
-          speed={voice.speed}
-          onPick={(speed) => {
-            narrator.changeSpeed(speed);
-            void settings.set('voiceSpeed', speed);
-          }}
-        />
-      )}
-      {isPreparing && (
-        <AppText variant="small" accessibilityLiveRegion="polite">
-          Getting the voice ready…
-        </AppText>
-      )}
-      {state === 'unavailable' && (
-        <AppText accessibilityLiveRegion="polite">
-          This phone can&apos;t read aloud right now. Everything it would say is below.
-        </AppText>
-      )}
+      {!asksForVoice && statements.length > 0 && state !== 'unavailable' && <ReadingSpeed reader={reader} />}
+      <ReadingTrouble reader={reader} />
       <Panel main label={listenModes[mode]}>
         {statements.length === 0 && (
           <AppText tone="textMuted">
@@ -180,7 +129,7 @@ export default function ListenScreen() {
             <Pressable
               key={statement.id}
               accessibilityRole="button"
-              accessibilityHint="Opens where you wrote it"
+              accessibilityHint="Opens it"
               onPress={() => open(statement)}
               style={({ pressed }) => [styles.line, isNow && styles.now, pressed && styles.pressed]}>
               <AppText>{statement.text}</AppText>
@@ -192,7 +141,7 @@ export default function ListenScreen() {
         label="Voice, speed and names"
         kind="quiet"
         onPress={() => {
-          narrator.stop();
+          reader.stop();
           router.push('/voice');
         }}
       />

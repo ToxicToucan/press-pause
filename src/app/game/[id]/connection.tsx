@@ -185,7 +185,10 @@ function ConnectionForm(props: Props) {
   );
 
   return (
-    <FormScreen title={heading} onCancel={onCancel}>
+    <FormScreen
+      title={heading}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving || !hasBoth, onPress: save }}>
       <Panel main label={saved ? 'Connection' : 'New connection'}>
         {picksEnds ? (
           <>

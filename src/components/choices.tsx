@@ -4,6 +4,10 @@ import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Chip, Chips } from './chip';
+import { usePickedFirst } from './picked-first';
+
+/** A few keep their own order, such as low to high. In a long list the picked one comes first. */
+const few = 6;
 
 /** Pick one, or tap it again to clear it. `none` names the empty choice and lists it first. */
 export function Choices<Id extends string>(props: {
@@ -14,6 +18,8 @@ export function Choices<Id extends string>(props: {
   onChange: (value: Id | null) => void;
 }) {
   const { label, none, options, value, onChange } = props;
+  const pickedFirst = usePickedFirst(value ? [value] : []);
+  const all = (Object.keys(options) as Id[]).map((id) => ({ id }));
   return (
     <View style={{ gap: space.xs }}>
       <AppText variant="small">{label}</AppText>
@@ -21,7 +27,7 @@ export function Choices<Id extends string>(props: {
         {none && (
           <Chip role="checkbox" label={none} selected={value === null} onPress={() => onChange(null)} />
         )}
-        {(Object.keys(options) as Id[]).map((id) => (
+        {(all.length > few ? pickedFirst(all) : all).map(({ id }) => (
           <Chip
             key={id}
             role="checkbox"

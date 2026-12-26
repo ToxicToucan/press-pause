@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'rea
 
 import { ValidationError } from '@/domain/errors';
 import { space, useTheme } from '@/theme';
+import { maxReadingWidth } from '@/theme/layout';
 
 import { AppText } from './app-text';
 import { Button } from './button';
@@ -16,7 +17,7 @@ type TopProps = {
 };
 
 /** The way out of a page for writing, and which game it is about. */
-export function FormTop({ title, cancel = 'Cancel', onCancel }: TopProps) {
+export function FormTop({ title, cancel = 'Cancel', onCancel, children }: PropsWithChildren<TopProps>) {
   return (
     <View style={styles.top}>
       <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
@@ -25,19 +26,42 @@ export function FormTop({ title, cancel = 'Cancel', onCancel }: TopProps) {
       <AppText variant="small" numberOfLines={1} style={styles.title}>
         {title}
       </AppText>
+      {children}
     </View>
   );
 }
 
-/** A page for writing: a way out at the top, and room for the keyboard. */
-export function FormScreen({ title, cancel, onCancel, children }: PropsWithChildren<TopProps>) {
+type SaveProps = { problem: string | null; disabled: boolean; onPress: () => void };
+
+/**
+ * A page for writing: a way out at the top, and room for the keyboard. Once it scrolls, Cancel and
+ * `save` stay in a bar on top, so nobody has to look for them.
+ */
+export function FormScreen({
+  title,
+  cancel,
+  onCancel,
+  save,
+  children,
+}: PropsWithChildren<TopProps & { save?: SaveProps }>) {
   const { colors } = useTheme();
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <FormTop title={title} cancel={cancel} onCancel={onCancel} />
+      <Screen
+        tabs={(pinned) =>
+          pinned ? (
+            <View style={styles.bar}>
+              <FormTop title={title} cancel={cancel} onCancel={onCancel}>
+                {save && <Button label="Save" small disabled={save.disabled} onPress={save.onPress} />}
+              </FormTop>
+              <Problem text={save?.problem ?? null} />
+            </View>
+          ) : (
+            <FormTop title={title} cancel={cancel} onCancel={onCancel} />
+          )
+        }>
         {children}
       </Screen>
     </KeyboardAvoidingView>
@@ -83,7 +107,7 @@ export function Problem({ text }: { text: string | null }) {
 }
 
 /** A second Save under a long form, so nobody scrolls back up for the first one. */
-export function SaveBelow(props: { problem: string | null; disabled: boolean; onPress: () => void }) {
+export function SaveBelow(props: SaveProps) {
   const { problem, ...button } = props;
   return (
     <>
@@ -96,4 +120,11 @@ export function SaveBelow(props: { problem: string | null; disabled: boolean; on
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   title: { flex: 1, textAlign: 'right' },
+  bar: {
+    width: '100%',
+    maxWidth: maxReadingWidth - space.lg * 2,
+    alignSelf: 'center',
+    gap: space.xs,
+    paddingVertical: space.sm,
+  },
 });

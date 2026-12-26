@@ -6,13 +6,11 @@ import type { RecapLine, RecapSection } from '@/domain/recap';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
-import { writeEntry } from './entries';
-import { writeStop } from './session-list';
+import { openRead } from './world-links';
 
 /** What the player wrote last time, each line a way back to where they wrote it. */
 export function RecapLines({ gameId, sections }: { gameId: string; sections: RecapSection[] }) {
-  const open = ({ source }: RecapLine) =>
-    source.kind === 'session' ? writeStop(gameId, source.id) : writeEntry({ id: gameId, entry: source.id });
+  const open = ({ source }: RecapLine) => openRead({ id: gameId, [source.kind]: source.id });
   return sections.map((section) => (
     <View key={section.id}>
       <AppText variant="small" accessibilityRole="header">
@@ -26,7 +24,7 @@ export function RecapLines({ gameId, sections }: { gameId: string; sections: Rec
             key={line.id}
             accessibilityRole="button"
             accessibilityLabel={[line.text, line.count, day && `Written ${day}`].filter(Boolean).join('. ')}
-            accessibilityHint="Opens where you wrote it"
+            accessibilityHint="Opens it"
             onPress={() => open(line)}
             style={({ pressed }) => [styles.line, pressed && styles.pressed]}>
             <AppText>{line.text}</AppText>
