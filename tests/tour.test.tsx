@@ -69,7 +69,7 @@ it('shows a new player around with a made-up game, and takes it away again', asy
   expect(await screen.findByRole('tab', { name: /^Characters/, selected: true })).toBeTruthy();
   await press('Next');
   expect(await screen.findByText(tourWords.places)).toBeTruthy();
-  expect(await screen.findByRole('tab', { name: /^Places/, selected: true })).toBeTruthy();
+  expect(await screen.findByRole('tab', { name: /^Maps/, selected: true })).toBeTruthy();
   await press('Next');
 
   // From here it follows what the player does.

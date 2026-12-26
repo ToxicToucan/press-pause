@@ -34,6 +34,7 @@ import {
   useJournal,
   useOwnTabs,
   usePeople,
+  useMaps,
   usePlaces,
 } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
@@ -73,11 +74,12 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
   const id = game?.id ?? '';
   const entries = useEntries(id);
   const places = usePlaces(id);
+  const maps = useMaps(id);
   const people = usePeople(id);
   const own = useOwnTabs(id);
   const achievements = useAchievements(id);
-  if (!game || !entries || !places || !people || !own || !achievements) return null;
-  const counts = countTabs(entries, places.length, people.length, achievements.length);
+  if (!game || !entries || !places || !maps || !people || !own || !achievements) return null;
+  const counts = countTabs(entries, places.length + maps.length, people.length, achievements.length);
   const choices = toTabChoices(game.tabs);
   const ids = tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts));
   const mine = own.map(({ id: tab, name, emoji }) => ({

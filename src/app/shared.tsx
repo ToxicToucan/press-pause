@@ -75,7 +75,7 @@ async function savePictures(
 async function saveMap(journal: Journal, game: Game, address: string, name: string): Promise<Filed> {
   const id = await journal.maps.add(game.id, name, await readPicture(address, mapSide));
   return {
-    message: `Saved to ${game.title}, Places`,
+    message: `Saved to ${game.title}, Maps`,
     undo: () => journal.maps.remove(id),
   };
 }

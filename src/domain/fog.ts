@@ -6,9 +6,10 @@ import type { Size } from './picture';
 export type Fog = Grid & { open: string };
 
 export function fullFog(size: Size): Fog {
-  const { across, down } = gridOf(size);
-  return { across, down, open: '0'.repeat(across * down) };
+  return covered(gridOf(size));
 }
+
+export const covered = ({ across, down }: Grid): Fog => ({ across, down, open: '0'.repeat(across * down) });
 
 export function readFog(saved: string | null): Fog | null {
   if (!saved) return null;
