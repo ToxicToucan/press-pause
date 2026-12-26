@@ -349,9 +349,24 @@ def in_photos():
     with sqlite3.connect(f"file:{file}?mode=ro", uri=True) as library:
         every = library.execute("SELECT count(*) FROM ZASSET WHERE ZTRASHEDSTATE = 0").fetchone()[0]
         albums = library.execute(
-            "SELECT ZCACHEDCOUNT FROM ZGENERICALBUM WHERE ZTITLE = 'Press Pause' AND ZTRASHEDSTATE = 0"
+            "SELECT Z_PK, ZCACHEDCOUNT FROM ZGENERICALBUM WHERE ZTITLE = 'Press Pause' AND ZTRASHEDSTATE = 0"
         ).fetchall()
-    return every, [count for (count,) in albums]
+        # iOS writes the count on the album later, so the links are counted. Their names have numbers in them.
+        links = [
+            (table, column)
+            for (table,) in library.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+            if re.fullmatch(r"Z_\d+ASSETS", table)
+            for _, column, *_ in library.execute(f"PRAGMA table_info({table})").fetchall()
+            if re.fullmatch(r"Z_\d+ALBUMS", column)
+        ]
+        assert len(links) == 1, f"Photos keeps its albums another way here: {links}"
+        table, column = links[0]
+        counts = [
+            library.execute(f"SELECT count(*) FROM {table} WHERE {column} = ?", (key,)).fetchone()[0]
+            for key, _ in albums
+        ]
+    print("in Photos:", every, "in the album:", counts, "count on the album:", [cached for _, cached in albums])
+    return every, counts
 
 
 def photos_album():
@@ -365,15 +380,13 @@ def photos_album():
     every, albums = in_photos()
     assert not albums, f"there was an album already: {albums}"
     pick_the_first_photo()
+    shot("37-picked")
     time.sleep(6)
-    after = in_photos()
-    print("in Photos, before and after a picture from there:", (every, albums), after)
-    assert after == (every, [1]), "the picture from Photos was copied, or isn't in the album"
-    pasting()
+    assert in_photos() == (every, [1]), "the picture from Photos was copied, or isn't in the album"
+    # This one isn't in Photos yet. The simulator's clipboard often has no picture, so it is shared.
+    a_picture_from_another_app()
     time.sleep(6)
-    after = in_photos()
-    print("after a pasted one:", after)
-    assert after == (every + 1, [2]), "the pasted picture isn't in the album"
+    assert in_photos() == (every + 1, [2]), "the shared picture isn't in the album"
     link("album", "Save pictures to Photos too")
     tap("Save pictures to Photos too")
     time.sleep(1)

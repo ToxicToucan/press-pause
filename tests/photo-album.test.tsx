@@ -56,7 +56,8 @@ jest.mock('expo-media-library', () => {
     static create = async (title: string, assets: Asset[]) => {
       mockPhotos.albums.push({ title, ids: [] });
       const album = new Album(mockPhotos.albums.at(-1)!);
-      await album.add(assets);
+      // As on the iPhone, this passes over pictures that aren't there, and `add` doesn't.
+      await album.add(assets.filter(({ id }) => mockPhotos.all.some((kept) => kept.id === id)));
       return album;
     };
     add = async (assets: Asset[]) => {
@@ -155,6 +156,15 @@ it('adds a picture that was chosen from Photos without copying it', () =>
     await alsoInAlbum(journal, [chosen], '');
     expect(mockPhotos.all).toHaveLength(1);
     expect(inAlbum()).toEqual([[appInfo.name, 'ph://A/L0/001']]);
+  }));
+
+it('copies a chosen picture that Photos cannot find, instead of leaving it out', () =>
+  withJournal(true, async (journal) => {
+    const chosen = photo();
+    setOrigin(chosen, { assetId: 'gone/L0/001' });
+    expect(await alsoInAlbum(journal, [chosen], 'Saved')).toBe('Saved');
+    expect(mockPhotos.all.map(({ content }) => content)).toEqual(['c21hbGw=']);
+    expect(inAlbum()).toEqual([[appInfo.name, 'ph://new-0']]);
   }));
 
 it('knows a shared picture that is in Photos already, and never takes another for it', () =>

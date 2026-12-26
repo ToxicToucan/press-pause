@@ -72,9 +72,12 @@ async function findShared(uri: string, name: string): Promise<Asset | null> {
   return null;
 }
 
+/** The picture as the journal keeps it, for when nothing better is known. */
+const copyFromJournal = (photo: Photo) => addCopy(`data:image/jpeg;base64,${photo.data}`);
+
 async function toAsset(photo: Photo): Promise<Asset> {
   const origin = origins.get(photo);
-  if (!origin) return addCopy(`data:image/jpeg;base64,${photo.data}`);
+  if (!origin) return copyFromJournal(photo);
   // The picker gives Apple's own name for it, and the album wants an address.
   if ('assetId' in origin) return new Asset(`ph://${origin.assetId}`);
   const { uri, name } = origin;
@@ -86,11 +89,19 @@ async function toAsset(photo: Photo): Promise<Asset> {
 }
 
 async function add(photos: Photo[]): Promise<void> {
-  const assets: Asset[] = [];
-  for (const photo of photos) assets.push(await toAsset(photo));
-  const album = await Album.get(appInfo.name);
-  if (album) await album.add(assets);
-  else await Album.create(appInfo.name, assets);
+  // An album made with pictures in it says nothing when iOS can't find them. Adding them after does.
+  const album = (await Album.get(appInfo.name)) ?? (await Album.create(appInfo.name, []));
+  for (const photo of photos) {
+    const asset = await toAsset(photo);
+    try {
+      await album.add([asset]);
+    } catch (problem) {
+      const origin = origins.get(photo);
+      if (!origin || !('assetId' in origin)) throw problem;
+      // The picker showed one that Photos doesn't hand out, such as a picture from a shared album.
+      await album.add([await copyFromJournal(photo)]);
+    }
+  }
 }
 
 /** One at a time, or two at once would each make an album. */
