@@ -25,6 +25,10 @@ export const drawMap = (id: string, map: string) =>
 export const markOnMap = (id: string, map: string) =>
   router.push({ pathname: '/game/[id]/map', params: { id, map, here: '1' } });
 
+/** A map picture turned into rooms and hallways. */
+export const convertMap = (id: string, map: string) =>
+  router.push({ pathname: '/game/[id]/map-convert', params: { id, map } });
+
 /** Edits `map`, or makes a new one, from `picture` when that is in the journal already. */
 export const writeMap = (id: string, params: { map?: string; picture?: string } = {}) =>
   router.push({ pathname: '/game/[id]/map-form', params: { id, ...params } });

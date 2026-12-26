@@ -1,5 +1,6 @@
 import { floorPlan, type Cell } from '@/domain/drawing';
-import { readMap, type Pixels } from '@/domain/map-reader';
+import { layGrid, readMap, survey, type Pixels, type ReadMap } from '@/domain/map-reader';
+import { allSteps } from '@/domain/steps';
 
 type Rgb = [number, number, number];
 const side = 24;
@@ -50,14 +51,15 @@ function paint({ ground, floor, line, grid, lean = 0 }: Look): Pixels {
   return { width, height, data };
 }
 
+const plain: Look = { ground: [10, 10, 14], floor: [150, 160, 190], line: [250, 250, 245] };
 const white: Rgb = [250, 250, 245];
 const black: Rgb = [10, 10, 14];
 
 const filled = (cells: string) => [...cells.matchAll(/M(\d+) (\d+)h1v1/g)].map(([, x, y]): Cell => [+x, +y]);
 
 /** The squares that came out, moved so that the first of them lies where it does in the plan. */
-function shown(map: ReturnType<typeof readMap>) {
-  const cells = filled(floorPlan(map!.drawing.shapes).floor);
+function shown(map: ReadMap) {
+  const cells = filled(floorPlan(map.drawing.shapes).floor);
   const left = Math.min(...cells.map(([x]) => x)) - 1;
   const top = Math.min(...cells.map(([, y]) => y)) - 1;
   return plan.map((row, y) =>
@@ -69,8 +71,10 @@ function shown(map: ReturnType<typeof readMap>) {
 
 const wanted = plan.map((row) => row.replaceAll('+', '#'));
 
+const read = (pixels: Pixels) => readMap(allSteps(layGrid(allSteps(survey(pixels)))));
+
 test.each<[string, Look]>([
-  ['light rooms on black', { ground: black, floor: [150, 160, 190], line: white }],
+  ['light rooms on black', plain],
   ['rooms without lines', { ground: black, floor: [200, 180, 140], line: null }],
   ['lines on paper', { ground: white, floor: white, line: black }],
   ['lines on graph paper', { ground: white, floor: white, line: black, grid: [170, 200, 230] }],
@@ -79,36 +83,43 @@ test.each<[string, Look]>([
     { ground: white, floor: white, line: black, grid: [170, 200, 230], lean: 0.04 },
   ],
 ])('reads %s', (_, look) => {
-  const map = readMap(paint(look));
-  expect(map!.isMeasured).toBe(true);
-  expect(map!.lattice.wide).toBeCloseTo(side, 0);
+  const map = read(paint(look));
+  expect(map.onPicture[0]).toBeCloseTo(side, 0);
   expect(shown(map)).toEqual(wanted);
 });
 
 test('a wall with an opening keeps the wall and gets a door', () => {
-  const { drawing } = readMap(paint({ ground: black, floor: [150, 160, 190], line: white }))!;
+  const { drawing } = read(paint(plain));
   const doors = drawing.shapes.filter((shape) => shape.kind === 'stamp');
   expect(doors).toHaveLength(1);
   expect(doors[0]).toMatchObject({ icon: 'door' });
 });
 
-test('a tap turns an area into floor and back', () => {
-  const pixels = paint({ ground: black, floor: [150, 160, 190], line: white });
-  const [x, y] = [(11.5 * side) / pixels.width, (2.5 * side) / pixels.height];
-  const without = shown(readMap(pixels, { swaps: [{ x, y }] }));
-  expect(without.join('')).not.toEqual(wanted.join(''));
-  // Two taps in the same area are one.
-  expect(shown(readMap(pixels, { swaps: [{ x, y }, { x: x + 0.02, y }] }))).toEqual(without);
+test('a tap turns an area into nothing, and another one brings it back', () => {
+  const pixels = paint(plain);
+  const laid = allSteps(layGrid(allSteps(survey(pixels))));
+  const tap = { x: (11.5 * side) / pixels.width, y: (2.5 * side) / pixels.height };
+  expect(shown(readMap(laid, { taps: [tap] }))).not.toEqual(wanted);
+  expect(shown(readMap(laid, { taps: [tap, { ...tap, x: tap.x + 0.02 }] }))).toEqual(wanted);
 });
 
-test('the player can say how many squares there are', () => {
-  const pixels = paint({ ground: black, floor: [150, 160, 190], line: white });
-  const map = readMap(pixels, { across: 36 })!;
-  expect(map.drawing.across).toBeGreaterThanOrEqual(35);
-  expect(map.drawing.across).toBeLessThanOrEqual(39);
+test('only what is tapped can become floor', () => {
+  const pixels = paint(plain);
+  const laid = allSteps(layGrid(allSteps(survey(pixels))));
+  expect(readMap(laid, { isOnlyTapped: true }).drawing.shapes).toEqual([]);
+  const inLastRoom = { x: (10.5 * side) / pixels.width, y: (9.5 * side) / pixels.height };
+  const { drawing } = readMap(laid, { isOnlyTapped: true, taps: [inLastRoom] });
+  expect(drawing.shapes).toMatchObject([{ kind: 'room', width: 3, height: 2 }]);
 });
 
-test('an empty picture gives nothing', () => {
+test('squares can be made smaller', () => {
+  const found = allSteps(survey(paint(plain)));
+  const { across } = readMap(allSteps(layGrid(found))).drawing;
+  const smaller = readMap(allSteps(layGrid(found, found.wide / 2))).drawing.across;
+  expect(Math.abs(smaller - 2 * across)).toBeLessThanOrEqual(2);
+});
+
+test('an empty picture has no rooms', () => {
   const data = new Uint8Array(200 * 200 * 4).fill(255);
-  expect(readMap({ width: 200, height: 200, data })).toBeNull();
+  expect(read({ width: 200, height: 200, data }).drawing.shapes).toEqual([]);
 });

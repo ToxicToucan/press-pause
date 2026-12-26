@@ -1,26 +1,27 @@
-import { cellAt, type Cell, type Drawing, type Shape } from './drawing';
+import type { Cell, Drawing, Shape } from './drawing';
 import type { Spot } from './map';
+import type { Size } from './picture';
+import type { Steps } from './steps';
 
 /** A picture as rows of red, green, blue and alpha. */
 export type Pixels = { width: number; height: number; data: Uint8Array | Uint8ClampedArray };
 
 /** Where the squares lie on the picture, in its pixels. */
-export type Lattice = { left: number; top: number; wide: number; tall: number };
+type Lattice = { left: number; top: number; wide: number; tall: number };
 
 export type ReadChoices = {
-  /** A spot on the floor of any room, from 0 to 1 across and down. */
-  floor?: Spot;
-  /** How many squares fit across the picture. Left out, it is measured. */
-  across?: number;
-  /** Spots in areas that came out the wrong way round, floor where there is none or the reverse. */
-  swaps?: Spot[];
+  /** Spots the player tapped, from 0 to 1 across and down. Each turns its area into floor, or back. */
+  taps?: Spot[];
+  /** Starts with nothing, so that only what is tapped becomes floor. */
+  isOnlyTapped?: boolean;
 };
 
 export type ReadMap = {
   drawing: Drawing;
-  lattice: Lattice;
-  /** Whether the picture has regular squares of its own, or the size is a guess from the hallways. */
-  isMeasured: boolean;
+  /** Puts the squares of the drawing where they are on the picture, in its pixels, as an SVG matrix. */
+  onPicture: [number, number, number, number, number, number];
+  /** The size of the picture that was read. */
+  size: Size;
 };
 
 /** More squares than this are too small to hit with a finger. */
@@ -43,13 +44,14 @@ const curve = Float32Array.from({ length: 256 }, (_, i) => {
   return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
 });
 
-function toTones({ width, height, data }: Pixels): Tones {
+function* toTones({ width, height, data }: Pixels): Steps<Tones> {
   const planes: Tones['planes'] = [
     new Float32Array(width * height),
     new Float32Array(width * height),
     new Float32Array(width * height),
   ];
   for (let i = 0; i < width * height; i++) {
+    if (i % width === 0) yield;
     const [r, g, b] = [curve[data[i * 4]], curve[data[i * 4 + 1]], curve[data[i * 4 + 2]]];
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
     const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -68,7 +70,7 @@ const apart = (a: Color, b: Color) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] 
 type Marks = { x: Uint16Array; y: Uint16Array; by: Float32Array; count: number };
 
 /** The places on straight lines that go down the picture, and on those that go across it. */
-function marksOf({ width, height, planes }: Tones): [Marks, Marks] {
+function* marksOf({ width, height, planes }: Tones): Steps<[Marks, Marks]> {
   const some = (): Marks => ({
     x: new Uint16Array(width * height),
     y: new Uint16Array(width * height),
@@ -89,6 +91,7 @@ function marksOf({ width, height, planes }: Tones): [Marks, Marks] {
         Math.abs(planes[2][i] - planes[2][j]),
     );
   for (let y = 1; y < height - 1; y++) {
+    yield;
     for (let x = 1; x < width - 1; x++) {
       const i = y * width + x;
       const [across, down] = [step(i - 1, i + 1), step(i - width, i + width)];
@@ -113,12 +116,18 @@ function profile(along: Uint16Array, over: Uint16Array, marks: Marks, length: nu
 const steepest = 0.12;
 
 /** How much a photo's lines lean. Straight lines fall on few columns, and leaning ones on many. */
-function leanOf(along: Uint16Array, over: Uint16Array, marks: Marks, length: number): number {
+function* leanOf(
+  along: Uint16Array,
+  over: Uint16Array,
+  marks: Marks,
+  length: number,
+): Steps<number> {
   const sharp = (lean: number) =>
     profile(along, over, marks, length, lean).reduce((sum, value) => sum + value * value, 0);
   const straight = sharp(0);
   let best = { lean: 0, score: straight * 1.15 };
   for (let lean = -steepest; lean <= steepest; lean += 0.004) {
+    yield;
     const score = sharp(lean);
     if (score > best.score) best = { lean, score };
   }
@@ -126,28 +135,37 @@ function leanOf(along: Uint16Array, over: Uint16Array, marks: Marks, length: num
 }
 
 /** The picture with leaning lines made upright and level. */
-function straighten(tones: Tones, right: number, down: number): Tones {
+function* straighten(tones: Tones, right: number, down: number): Steps<Tones> {
   const { width, height } = tones;
-  const planes = tones.planes.map((plane) => {
+  const planes: Float32Array[] = [];
+  for (const plane of tones.planes) {
     const next = new Float32Array(width * height);
+    planes.push(next);
     for (let y = 0; y < height; y++) {
+      yield;
       for (let x = 0; x < width; x++) {
         const fromX = clamp(Math.round(x + right * y), 0, width - 1);
         const fromY = clamp(Math.round(y + down * x), 0, height - 1);
         next[y * width + x] = plane[fromY * width + fromX];
       }
     }
-    return next;
-  }) as Tones['planes'];
-  return { width, height, planes };
+  }
+  return { width, height, planes: planes as Tones['planes'] };
 }
 
 /** How wide the hallways are, for a map that wasn't drawn on squares. */
-function hallwayOf({ width, height, planes }: Tones): number {
+function* hallwayOf({ width, height, planes }: Tones): Steps<number> {
   const across = new Uint16Array(width * height);
   const down = new Uint16Array(width * height);
-  const fill = (runs: Uint16Array, length: number, count: number, step: number, stride: number) => {
+  const fill = function* (
+    runs: Uint16Array,
+    length: number,
+    count: number,
+    step: number,
+    stride: number,
+  ): Steps<void> {
     for (let line = 0; line < count; line++) {
+      yield;
       let start = 0;
       for (let i = 1; i <= length; i++) {
         const [here, first] = [line * stride + i * step, line * stride + start * step];
@@ -160,8 +178,8 @@ function hallwayOf({ width, height, planes }: Tones): number {
       }
     }
   };
-  fill(across, width, height, 1, width);
-  fill(down, height, width, width, 1);
+  yield* fill(across, width, height, 1, width);
+  yield* fill(down, height, width, width, 1);
   const widths: number[] = [];
   const least = Math.max(width, height) / mostAcross;
   for (let i = 0; i < across.length; i += 7) {
@@ -186,12 +204,18 @@ function beat(edges: Float32Array, side: number): { score: number; start: number
   return { score: all ? Math.hypot(re, im) / all : 0, start };
 }
 
-function measure(edges: [Float32Array, Float32Array], low: number, high: number) {
+function* measure(
+  edges: Float32Array[],
+  low: number,
+  high: number,
+): Steps<{ side: number; score: number; best: number }> {
   const found: { side: number; score: number }[] = [];
-  const longest = Math.max(edges[0].length, edges[1].length);
+  const longest = Math.max(...edges.map(({ length }) => length));
+  const scoreOf = (side: number) => edges.reduce((sum, one) => sum + beat(one, side).score, 0) / edges.length;
   // Fine enough that the last square is still less than a tenth out.
   for (let side = low; side <= high; side += (0.1 * side * side) / longest) {
-    found.push({ side, score: (beat(edges[0], side).score + beat(edges[1], side).score) / 2 });
+    yield;
+    found.push({ side, score: scoreOf(side) });
   }
   const best = Math.max(...found.map(({ score }) => score));
   // Half a square explains the same lines, so the largest that does well is the real one.
@@ -203,8 +227,8 @@ function measure(edges: [Float32Array, Float32Array], low: number, high: number)
 
 const middle = (colors: Color[]) => [0, 1, 2].map((p) => median(colors.map((color) => color[p]))) as Color;
 
-/** The middle color of a patch, and how much of the patch is close to it. */
-function patch({ width, height, planes }: Tones, cx: number, cy: number, reach: number) {
+/** The middle color of a patch. */
+function patch({ width, height, planes }: Tones, cx: number, cy: number, reach: number): Color {
   const values: [number[], number[], number[]] = [[], [], []];
   const step = Math.max(1, Math.floor(reach / 4));
   for (let y = Math.round(cy - reach); y <= cy + reach; y += step) {
@@ -213,11 +237,7 @@ function patch({ width, height, planes }: Tones, cx: number, cy: number, reach: 
       for (let p = 0; p < 3; p++) values[p].push(planes[p][y * width + x]);
     }
   }
-  const color = values.map(median) as Color;
-  const close = values[0].filter(
-    (_, i) => apart([values[0][i], values[1][i], values[2][i]], color) < 8,
-  ).length;
-  return { color, calm: values[0].length ? close / values[0].length : 0 };
+  return values.map(median) as Color;
 }
 
 type Side = 'right' | 'down';
@@ -240,7 +260,6 @@ class Squares {
   readonly wide: number;
   readonly tall: number;
   readonly colors: Color[] = [];
-  readonly calm: number[] = [];
   readonly ink: Record<Side, number[]> = { right: [], down: [] };
   readonly gaps: Record<Side, boolean[]> = { right: [], down: [] };
 
@@ -252,19 +271,24 @@ class Squares {
     this.top = first(lattice.top, this.tall);
     this.across = Math.max(1, Math.round((tones.width - this.left) / this.wide));
     this.down = Math.max(1, Math.round((tones.height - this.top) / this.tall));
+  }
+
+  /** Reads the colors and the lines. */
+  *read(tones: Tones): Steps<this> {
     for (let y = 0; y < this.down; y++) {
+      yield;
       for (let x = 0; x < this.across; x++) {
-        const { color, calm } = patch(
+        const color = patch(
           tones,
           clamp(this.left + (x + 0.5) * this.wide, 0, tones.width - 1),
           clamp(this.top + (y + 0.5) * this.tall, 0, tones.height - 1),
           Math.min(this.wide, this.tall) * 0.3,
         );
         this.colors.push(color);
-        this.calm.push(calm);
       }
     }
     for (let y = 0; y < this.down; y++) {
+      yield;
       for (let x = 0; x < this.across; x++) {
         for (const side of sides) {
           const samples = this.inkAt(tones, x, y, side);
@@ -273,9 +297,16 @@ class Squares {
         }
       }
     }
+    return this;
   }
 
   at = (x: number, y: number) => y * this.across + x;
+
+  /** The square at a pixel. */
+  cellAt({ x, y }: Spot): Cell | null {
+    const cell: Cell = [Math.floor((x - this.left) / this.wide), Math.floor((y - this.top) / this.tall)];
+    return cell[0] >= 0 && cell[1] >= 0 && cell[0] < this.across && cell[1] < this.down ? cell : null;
+  }
 
   next(x: number, y: number, side: Side): Cell | null {
     const [nx, ny] = side === 'right' ? [x + 1, y] : [x, y + 1];
@@ -333,7 +364,8 @@ const around: [number, number, Side][] = [
  */
 function pourAt({ width, height, planes }: Tones, squares: Squares, spot: Spot): number[] {
   const colorAt = (i: number): Color => [planes[0][i], planes[1][i], planes[2][i]];
-  const start = Math.floor(spot.y * (height - 1)) * width + Math.floor(spot.x * (width - 1));
+  const inside = (at: number, length: number) => clamp(Math.round(at), 0, length - 1);
+  const start = inside(spot.y, height) * width + inside(spot.x, width);
   const color = colorAt(start);
   const wet = new Uint8Array(width * height);
   const queue = [start];
@@ -367,9 +399,8 @@ function pourAt({ width, height, planes }: Tones, squares: Squares, spot: Spot):
 function planOf(
   tones: Tones,
   squares: Squares,
-  tapped: { color: Color; spot: Spot } | null,
-  swaps: Spot[],
   isMeasured: boolean,
+  { taps = [], isOnlyTapped = false }: ReadChoices,
 ): Plan {
   const { across, down, colors, ink, at } = squares;
   const least = wallInk(squares);
@@ -441,31 +472,22 @@ function planOf(
       }
     }
   }
-  const step = tapped ? apart(tapped.color, ground) : median(steps);
+  const step = median(steps);
   const floor = outside.map((isOutside, i) => {
     // Paper inside and out: only the lines tell what is a room.
     if (step < 8) return !isOutside;
-    if (tapped) return apart(colors[i], tapped.color) < apart(colors[i], ground);
     return !isOutside && apart(colors[i], ground) > Math.min(12, step / 2);
   });
-  /** Two taps in one area count once. */
-  const change = (spots: Spot[]) => {
-    const before = [...floor];
-    for (const spot of spots) {
-      const now = !before[at(...cellAt(squares, spot))];
-      for (const i of isMeasured ? areaAt(squares, before, walls, spot) : pourAt(tones, squares, spot)) {
-        floor[i] = now;
-      }
-    }
-  };
   leaveOutThickWalls(squares, floor);
   leaveOutGrid(squares, floor, walls);
-  // Inside and outside look the same on paper, so a tap says which one this is.
-  if (tapped && step < 8) {
-    if (!isMeasured) floor.fill(false);
-    if (!floor[at(...cellAt(squares, tapped.spot))]) change([tapped.spot]);
+  if (isOnlyTapped) floor.fill(false);
+  for (const tap of taps) {
+    const cell = squares.cellAt(tap);
+    if (!cell) continue;
+    const isFloor = !floor[at(...cell)];
+    const area = isMeasured ? areaAt(squares, floor, walls, cell) : pourAt(tones, squares, tap);
+    for (const i of area) floor[i] = isFloor;
   }
-  change(swaps);
   tidy(squares, floor, walls, isMeasured ? 2 : 1);
   return { floor, walls };
 }
@@ -512,9 +534,8 @@ function leaveOutGrid(squares: Squares, floor: boolean[], walls: Plan['walls']) 
 }
 
 /** The squares around a spot that are floor, or not, like it, up to a wall or another color. */
-function areaAt(squares: Squares, floor: boolean[], walls: Plan['walls'], spot: Spot): number[] {
+function areaAt(squares: Squares, floor: boolean[], walls: Plan['walls'], start: Cell): number[] {
   const { across, down, colors, at } = squares;
-  const start = cellAt(squares, spot);
   const first = at(...start);
   const area = [start];
   const inside = new Set([first]);
@@ -632,9 +653,13 @@ function toShapes(squares: Squares, { floor, walls }: Plan): Shape[] {
 }
 
 function toShape(cells: Cell[]): Shape {
-  const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)];
-  const [x, y] = [Math.min(...xs), Math.min(...ys)];
-  const [width, height] = [Math.max(...xs) - x + 1, Math.max(...ys) - y + 1];
+  let [x, y] = cells[0];
+  let [right, bottom] = cells[0];
+  for (const [cx, cy] of cells) {
+    [x, y] = [Math.min(x, cx), Math.min(y, cy)];
+    [right, bottom] = [Math.max(right, cx), Math.max(bottom, cy)];
+  }
+  const [width, height] = [right - x + 1, bottom - y + 1];
   return width * height === cells.length ? { kind: 'room', x, y, width, height } : { kind: 'area', cells };
 }
 
@@ -656,56 +681,106 @@ function doorsIn(squares: Squares, { floor, walls }: Plan): Shape[] {
   return doors;
 }
 
-/**
- * Reads a flat map as rooms and hallways on a grid. It is a start for the player to correct: it knows
- * nothing about the game, and a map that isn't drawn on squares only comes out roughly.
- */
-export function readMap(pixels: Pixels, { floor, across, swaps = [] }: ReadChoices = {}): ReadMap | null {
-  let tones = toTones(pixels);
+type Edges = [Float32Array, Float32Array];
+
+/** What is known about a picture before any squares are laid on it. */
+export type Survey = {
+  tones: Tones;
+  edges: Edges;
+  /** How much lines that should be upright lean to the right, and level ones down, for each pixel. */
+  leans: [number, number];
+  /** The size of a square, when the map was drawn on some. */
+  own: { wide: number; tall: number } | null;
+  /** The size of a square to start with. */
+  wide: number;
+};
+
+/** Looks at the picture once. This takes longest, and nothing the player picks changes it. */
+export function* survey(pixels: Pixels): Steps<Survey> {
+  let tones = yield* toTones(pixels);
   const { width, height } = tones;
-  let [upright, level] = marksOf(tones);
-  const leans = [leanOf(upright.x, upright.y, upright, width), leanOf(level.y, level.x, level, height)];
+  let [upright, level] = yield* marksOf(tones);
+  const leans: [number, number] = [
+    yield* leanOf(upright.x, upright.y, upright, width),
+    yield* leanOf(level.y, level.x, level, height),
+  ];
   if (leans.some((lean) => lean !== 0)) {
-    tones = straighten(tones, leans[0], leans[1]);
-    [upright, level] = marksOf(tones);
+    tones = yield* straighten(tones, leans[0], leans[1]);
+    [upright, level] = yield* marksOf(tones);
   }
-  const edges: [Float32Array, Float32Array] = [
+  const edges: Edges = [
     profile(upright.x, upright.y, upright, width, 0),
     profile(level.y, level.x, level, height, 0),
   ];
-  const long = Math.max(pixels.width, pixels.height);
-  const wanted = across ? pixels.width / across : null;
+  const long = Math.max(width, height);
   const [low, high] = [Math.max(6, long / mostAcross), long / fewestAcross];
-  const own = measure(edges, low, high);
-  const apartBy = [measure([edges[0], edges[0]], low, high), measure([edges[1], edges[1]], low, high)];
-  const ratio = apartBy[0].side / apartBy[1].side;
+  const both = yield* measure(edges, low, high);
+  const across = yield* measure([edges[0]], low, high);
+  const down = yield* measure([edges[1]], low, high);
+  const ratio = across.side / down.side;
   // Squares that are a little wider than high, or the reverse. Seen in maps made with a spreadsheet.
   const isOblong =
     Math.abs(ratio - 1) > 0.04 &&
     ratio > 0.6 &&
     ratio < 1.65 &&
-    Math.min(apartBy[0].best, apartBy[1].best) > 0.45 &&
-    apartBy[0].best + apartBy[1].best > 2.3 * own.best;
-  const isMeasured = own.best > 0.4;
-  const near = (side: number) => measure(edges, side * 0.96, side * 1.04).side;
-  const side = wanted ? near(wanted) : isMeasured ? own.side : near(hallwayOf(tones) * 0.6);
-  const [wide, tall] = isOblong && !wanted ? apartBy.map((one) => one.side) : [side, side];
+    Math.min(across.best, down.best) > 0.45 &&
+    across.best + down.best > 2.3 * both.best;
+  const own =
+    both.best <= 0.4
+      ? null
+      : isOblong
+        ? { wide: across.side, tall: down.side }
+        : { wide: both.side, tall: both.side };
+  const wide = own?.wide ?? (yield* near(edges, (yield* hallwayOf(tones)) * 0.6));
+  return { tones, edges, leans, own, wide };
+}
+
+/** A size close to this one, that puts the most lines between squares. */
+function* near(edges: Edges, side: number): Steps<number> {
+  return (yield* measure(edges, side * 0.96, side * 1.04)).side;
+}
+
+/** A picture with squares on it. */
+export type Laid = Pick<Survey, 'tones' | 'leans'> & { squares: Squares; isOnOwn: boolean };
+
+/** Lays squares of about this size, in pixels. The map's own squares are kept when they are close. */
+export function* layGrid(
+  { tones, edges, leans, own, wide: usual }: Survey,
+  about = usual,
+): Steps<Laid> {
+  const isOnOwn = own !== null && Math.abs(about / own.wide - 1) < 0.08;
+  const side = isOnOwn || about === usual ? about : yield* near(edges, about);
+  const [wide, tall] = isOnOwn ? [own.wide, own.tall] : [side, side];
   const lattice = { wide, tall, left: beat(edges[0], wide).start, top: beat(edges[1], tall).start };
-  const squares = new Squares(tones, lattice);
-  const tapped = floor && {
-    color: patch(tones, floor.x * width, floor.y * height, Math.max(2, side * 0.15)).color,
-    spot: floor,
-  };
-  const plan = planOf(tones, squares, tapped ?? null, swaps, isMeasured);
+  const squares = yield* new Squares(tones, lattice).read(tones);
+  return { tones, leans, squares, isOnOwn };
+}
+
+/** Where a spot of the drawing is on the picture, both from 0 to 1 across and down. */
+export function spotOnPicture({ drawing, onPicture, size }: ReadMap, { x, y }: Spot): Spot {
+  const [a, b, c, d, left, top] = onPicture;
+  const [across, down] = [x * drawing.across, y * drawing.down];
+  return { x: (a * across + c * down + left) / size.width, y: (b * across + d * down + top) / size.height };
+}
+
+/**
+ * Reads a flat map as rooms and hallways. It is a start for the player to correct: it knows nothing
+ * about the game, and a map that isn't drawn on squares only comes out roughly.
+ */
+export function readMap({ tones, leans, squares, isOnOwn }: Laid, choices: ReadChoices = {}): ReadMap {
+  const { left, top, wide, tall, across, down } = squares;
+  const [right, below] = leans;
+  // From the picture to the straightened one.
+  const taps = choices.taps?.map(({ x, y }): Spot => {
+    const [px, py] = [x * tones.width, y * tones.height];
+    const turned = 1 - right * below;
+    return { x: (px - right * py) / turned, y: (py - below * px) / turned };
+  });
+  const plan = planOf(tones, squares, isOnOwn, { ...choices, taps });
   const shapes = toShapes(squares, plan);
-  if (shapes.length === 0) return null;
   return {
-    drawing: {
-      across: squares.across,
-      down: squares.down,
-      shapes: isMeasured ? [...shapes, ...doorsIn(squares, plan)] : shapes,
-    },
-    lattice: { wide, tall, left: squares.left, top: squares.top },
-    isMeasured,
+    drawing: { across, down, shapes: isOnOwn ? [...shapes, ...doorsIn(squares, plan)] : shapes },
+    size: { width: tones.width, height: tones.height },
+    onPicture: [wide, below * wide, right * tall, tall, left + right * top, top + below * left],
   };
 }

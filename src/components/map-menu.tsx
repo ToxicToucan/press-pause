@@ -6,7 +6,7 @@ import { LayerChips } from './layer-chips';
 import { useGround } from './map-view';
 import { Menu, type MenuItem } from './menu';
 import { useUndo } from './undo';
-import { drawMap, writeMap } from './world-links';
+import { convertMap, drawMap, writeMap } from './world-links';
 
 /** What can be done with a map wherever it shows. All of it can be undone. */
 export function useMapActions(map: GameMap, onDeleted?: () => void): MenuItem[] {
@@ -42,6 +42,9 @@ export function useMapActions(map: GameMap, onDeleted?: () => void): MenuItem[] 
         ]
       : []),
     ...(drawing ? [{ label: 'Erase drawing', onPress: () => redraw(null, 'Erased the drawing') }] : []),
+    ...(size && !isHidden && !readSheet(map.pictureId)
+      ? [{ label: 'Turn picture into rooms', onPress: () => convertMap(gameId, id) }]
+      : []),
     // What was drawn over it, the pins and the fog all stay where they are.
     ...(size && !isHidden && !readSheet(map.pictureId)
       ? [

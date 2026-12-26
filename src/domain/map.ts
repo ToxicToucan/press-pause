@@ -83,6 +83,15 @@ export function parseMapName(typed: string, taken: string[]): string {
   return next();
 }
 
+/** The name for the drawn version of a map: "Town, drawn", then "Town, drawn 2". */
+export function drawnName(name: string, taken: string[]): string {
+  const base = `${Array.from(name).slice(0, 80).join('')}, drawn`;
+  let count = 1;
+  const next = () => (count === 1 ? base : `${base} ${count}`);
+  while (taken.includes(next())) count++;
+  return next();
+}
+
 /** What to look for on the web: "Lantern Hollow East Hall map". */
 export function mapSearch(game: string, name: string): string {
   const place = name.replace(/[>›]/g, ' ').trim().replace(/\s+/g, ' ');
