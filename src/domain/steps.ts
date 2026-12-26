@@ -9,8 +9,11 @@ export function allSteps<T>(work: Steps<T>): T {
   }
 }
 
-/** Less than a frame, so the page keeps moving and Cancel keeps working. */
-const longest = 10;
+/**
+ * Milliseconds without a break. Short enough that Cancel feels quick. A break lasts until the next frame,
+ * so many short steps would mostly be waiting.
+ */
+const longest = 40;
 
 /** Does it bit by bit. Null when `isStopped` says that nobody waits for it any more. */
 export async function inSteps<T>(work: Steps<T>, isStopped: () => boolean): Promise<T | null> {
