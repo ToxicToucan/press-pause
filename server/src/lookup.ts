@@ -7,8 +7,8 @@ import {
   otherTitlesQuery,
   rankMatches,
   searchQuery,
-  toFoundGame,
-  withoutRegion,
+  splitRegion,
+  toResults,
   type IgdbGame,
   type IgdbMatch,
 } from './igdb.ts';
@@ -87,7 +87,7 @@ export class Lookup {
     const text = cleanSearch(typed);
     if (!/[\p{L}\p{N}]/u.test(text) || text.length > maxTyped) throw new LookupError('bad_search');
     // Raise the number when the ranking or the details change, so saved answers don't hide it for a day.
-    const key = `search4:${text.toLowerCase()}`;
+    const key = `search5:${text.toLowerCase()}`;
     const saved = this.store.get(key, this.now());
     if (saved) return JSON.parse(saved);
 
@@ -104,19 +104,18 @@ export class Lookup {
     return search;
   }
 
-  private async askIgdb(text: string): Promise<SearchAnswer> {
+  private async askIgdb(text: string, region: string | null = null): Promise<SearchAnswer> {
     let matches = await this.games<IgdbMatch>(searchQuery(text));
     if (hasOtherScript(text) || !hasTitle(text, matches)) {
       matches = [...matches, ...(await this.games<IgdbMatch>(otherTitlesQuery(text)))];
     }
-    const plain = withoutRegion(text);
-    if (plain !== text && !hasTitle(text, matches)) return this.askIgdb(plain);
+    const split = splitRegion(text);
+    if (split.region && !region && !hasTitle(text, matches)) return this.askIgdb(split.title, split.region);
     const ids = rankMatches(text, matches);
     const details = ids.length ? await this.games<IgdbGame>(detailsQuery(ids)) : [];
-    const byId = new Map(details.map((game) => [game.id, game]));
     return {
       // Only the details have every game's other titles, so they decide the order.
-      results: rankMatches(text, details).map((id) => toFoundGame(byId.get(id)!, text)),
+      results: toResults(text, region, details),
       source: { name: 'IGDB.com', url: 'https://www.igdb.com' },
     };
   }
