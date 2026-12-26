@@ -28,11 +28,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
     <>
       {/* A map says where everything is, so it comes first. */}
       <MapsBox gameId={id} />
-      <Panel
-        main
-        list={places.length}
-        label="Places"
-        note={places.length > 0 ? String(places.length) : undefined}>
+      <Panel main fills label="Places" note={places.length > 0 ? String(places.length) : undefined}>
         <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />
         {places.length === 0 ? (
           <AppText tone="textMuted">
