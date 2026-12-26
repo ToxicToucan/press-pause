@@ -114,7 +114,11 @@ export default function PersonScreen() {
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={
-          <Panel main label="Notes and to-dos" note={about.length > 0 ? String(about.length) : undefined}>
+          <Panel
+            main
+            list={about.length}
+            label="Notes and to-dos"
+            note={about.length > 0 ? String(about.length) : undefined}>
             <WriteButtons id={id} person={person.id} />
             {about.length === 0 && (
               <AppText tone="textMuted">

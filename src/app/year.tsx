@@ -53,7 +53,9 @@ export default function YearScreen() {
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/numbers'))} />
       <AppText variant="screenTitle">{`Your ${year}`}</AppText>
       {rows.length === 0 ? (
-        <AppText>{`Nothing from ${year} is in your journal yet.`}</AppText>
+        <Panel main label="On the picture">
+          <AppText tone="textMuted">{`Nothing from ${year} is in your journal yet.`}</AppText>
+        </Panel>
       ) : (
         <>
           <View

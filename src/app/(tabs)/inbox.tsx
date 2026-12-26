@@ -150,7 +150,7 @@ function NewNote({ isShort, start, onDraft, onSaved }: NewProps) {
     });
 
   return (
-    <Panel main fills label="Write it down">
+    <Panel main label="Write it down">
       <Field
         label="Note"
         hideLabel

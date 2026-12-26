@@ -64,7 +64,11 @@ export default function RunsScreen() {
         <AppText variant="small">{game.title}</AppText>
       </View>
       <SessionOpen gameId={id} />
-      <Panel main label="Your playthroughs" note={runs.length > 1 ? String(runs.length) : undefined}>
+      <Panel
+        main
+        list={runs.length}
+        label="Your playthroughs"
+        note={runs.length > 1 ? String(runs.length) : undefined}>
         {runs.length === 0 && (
           <AppText tone="textMuted">Your first one starts when you write something down.</AppText>
         )}

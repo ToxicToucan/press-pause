@@ -19,6 +19,7 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from 'react-native';
+import Moving from 'react-native-reanimated';
 
 import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
 import { isStill } from '@/state/feel';
@@ -28,7 +29,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { AppText } from './app-text';
 import type { Slide } from './box-context';
 import { Button } from './button';
-import { MakesRoom, stayMs, useMovement } from './feel';
+import { MakesRoom, stayMs, useMovement, useReach } from './feel';
 
 const tickMs = 33;
 /** Close to the top or bottom of the screen the page starts to scroll. */
@@ -407,7 +408,8 @@ export function Slot({
   arranger,
   dim,
   tab,
-  fills,
+  fills = false,
+  viewRef,
   children,
 }: PropsWithChildren<{
   id: string;
@@ -417,6 +419,7 @@ export function Slot({
   tab?: boolean;
   /** Takes what room is left on the page. */
   fills?: boolean;
+  viewRef?: RefObject<ViewInstance | null>;
 }>) {
   const styles = useStyles(makeStyles);
   const { isOn, heldId, room, offset, register, touch, move, release, cancel } = arranger;
@@ -447,25 +450,32 @@ export function Slot({
     };
   }, [wobbles, id, turn]);
   const view = useCallback(
-    (next: ViewInstance | null) => register(id, next),
+    (next: ViewInstance | null) => {
+      register(id, next);
+      if (viewRef) viewRef.current = next;
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it only writes to a ref
     [id],
   );
   const degrees = tab ? 2 : 0.5;
-  const grow = (tab || fills) && styles.grow;
+  const reach = useReach(fills);
   return (
-    <View
+    <Moving.View
       ref={view}
       collapsable={false}
       onTouchStart={touch}
       onTouchMove={move}
       onTouchEnd={release}
       onTouchCancel={cancel}
-      style={[grow, isHeld && styles.above]}>
-      <MakesRoom isOn={heldId !== null} by={room[id]} follows={isHeld ? offset : undefined} style={grow}>
+      style={[isHeld && styles.above, tab ? styles.grow : reach]}>
+      <MakesRoom
+        isOn={heldId !== null}
+        by={room[id]}
+        follows={isHeld ? offset : undefined}
+        style={styles.grow}>
         <Animated.View
           style={[
-            grow,
+            styles.grow,
             {
               opacity: dim && isOn ? 0.55 : 1,
               transform: [
@@ -482,7 +492,7 @@ export function Slot({
           {children}
         </Animated.View>
       </MakesRoom>
-    </View>
+    </Moving.View>
   );
 }
 
