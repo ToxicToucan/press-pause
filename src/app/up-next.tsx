@@ -83,7 +83,7 @@ export default function UpNextScreen() {
       <AppText variant="screenTitle">Up next</AppText>
       <Panel
         main
-        fills={others.length === 0}
+        list={queue.length}
         label="Play in this order"
         note={queue.length > 0 ? String(queue.length) : undefined}>
         {(failed || menu.failed) && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
@@ -127,7 +127,7 @@ export default function UpNextScreen() {
         ))}
       </Panel>
       {others.length > 0 && (
-        <Panel label="Add a game" note={String(others.length)}>
+        <Panel list={shown.length} label="Add a game" note={String(others.length)}>
           {shown.map((game) => (
             <View key={game.id} style={styles.row}>
               <View style={styles.name}>

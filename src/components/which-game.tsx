@@ -42,7 +42,7 @@ export function WhichGame({ games, canSkip, onPick, onAdd }: Props) {
   const [all, setAll] = useState(false);
   const shown = all ? games : games.slice(0, shownAtFirst);
   return (
-    <Panel main label="Which game?">
+    <Panel main list={shown.length} label="Which game?">
       <View>
         {shown.map((game) => (
           <LinkRow

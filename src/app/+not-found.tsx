@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { mainTabs } from '@/config/main-tabs';
 
@@ -10,8 +11,10 @@ export default function NotFoundScreen() {
   return (
     <Screen>
       <AppText variant="screenTitle">There is nothing here</AppText>
-      <AppText>The link that opened the app doesn&apos;t lead to a page. Your journal is fine.</AppText>
-      <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
+      <Panel main label="Lost page">
+        <AppText>The link that opened the app doesn&apos;t lead to a page. Your journal is fine.</AppText>
+        <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
+      </Panel>
     </Screen>
   );
 }

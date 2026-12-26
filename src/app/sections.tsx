@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { mainTabs } from '@/config/main-tabs';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
 import { Chip, Chips } from '@/components/chip';
+import { MissingGame } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { moveBy } from '@/domain/library';
@@ -32,14 +32,7 @@ export default function SectionsScreen() {
   const game = useGame(gameId);
   const [failed, setFailed] = useState(false);
   if (!shared || game === undefined) return <Screen />;
-  if (gameId && !game) {
-    return (
-      <Screen>
-        <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
-        <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
-      </Screen>
-    );
-  }
+  if (gameId && !game) return <MissingGame />;
 
   const own = game?.sections ?? null;
   const list = own === null ? shared : toSections(own);

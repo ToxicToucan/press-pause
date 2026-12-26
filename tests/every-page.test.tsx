@@ -93,6 +93,9 @@ const mainPages = [
   ...['/colors', '/voice', '/voice-memos', '/report', '/add-game', '/privacy', '/credits'],
 ];
 
+/** Pages to write on, where the text box takes the room that is left. */
+const filled = /^\/(inbox|report)$|\/(write|stop|controls|thoughts|place-form)$|tab=notes$/;
+
 const seeds = Number(process.env.SEEDS ?? 1);
 const first = Number(process.env.FIRST_SEED ?? 1);
 
@@ -132,6 +135,8 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
       if (/didn't open|Something went wrong|problem on this page/.test(shown)) problems.push('an error');
       if (!screen.queryAllByRole('button').length && !screen.queryAllByRole('tab').length)
         problems.push('no way out');
+      if (filled.test(page) && !screen.queryAllByTestId('page-end').length)
+        problems.push('no text box that takes the room that is left');
       for (const { text, about } of secrets) {
         const at = shown.indexOf(text);
         if (at >= 0) problems.push(`shows ${about}: ${shown.slice(at - 100, at + 40)}`);

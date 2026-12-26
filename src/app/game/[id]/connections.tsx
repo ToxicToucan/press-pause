@@ -48,6 +48,7 @@ export default function ConnectionsScreen() {
           <>
             <Panel
               main
+              list={shown.length}
               label="How they're connected"
               note={shown.length > 0 ? String(shown.length) : undefined}>
               {people.length > 1 ? (
@@ -72,7 +73,7 @@ export default function ConnectionsScreen() {
         }
         second={
           people.length > 0 && (
-            <Panel label="On the board">
+            <Panel list={people.length} label="On the board">
               <Problem text={problem} />
               <View>
                 {people.map((person) => (
