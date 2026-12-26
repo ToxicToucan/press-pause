@@ -39,6 +39,7 @@ The values above are an example, not real IGDB data. `server/src/format.ts` is t
 - `alsoCalled` is one other title, or null: the one that was typed, or else one from another region in Latin letters. `typed` says which, and the app then keeps it as the game's title. `region` can be null. The US King's Field of 1995 is King's Field II in Japan, and without this both look alike.
 - `region` is null for a game as a whole. A title from another region, or a region typed after the title, adds that region's release as a result of its own, with its title, cover, platforms and years. Its `id` ends in the region, as in `igdb:1234@japan`. Its cover is null when IGDB has none for that region, because another region's cover would be wrong. It is left out when IGDB has neither a cover nor dates for it, or when the game came out nowhere else.
 - "Kings Field 2" also counts as "King's Field II". When no title has the words, a region at the end, such as JP or (Japan), is left out and the search runs again.
+- Japanese writing matches without the spaces, dots and Roman numerals IGDB has, so キングスフィールド2 finds キングスフィールドII. Part of a title works too, and then up to three games get their regional release.
 - `year`, `genre`, `cover`, a release's `year` and each link can be null. `results` and `releases` can be empty.
 - `releases` has each platform once with its earliest year. When there are several, let the player pick.
 - `genre` is one of the app's own genre keys.
@@ -62,7 +63,7 @@ In the `server` folder, `npm ci` once, then `npm run sample`. It answers at `htt
 
 ## Limits, checked 22 December 2026
 
-- **IGDB** allows [4 requests a second and 8 at once](https://api-docs.igdb.com/#rate-limits) for all players together. A new search takes two or three, rarely up to five, so about two new searches a second. Repeats come from the saved copy.
+- **IGDB** allows [4 requests a second and 8 at once](https://api-docs.igdb.com/#rate-limits) for all players together. A new search takes two or three, up to five for other regions and Japanese writing, so about two new searches a second. Repeats come from the saved copy.
 - **Cloudflare's free plan** allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and [the same for the part that saves searches](https://developers.cloudflare.com/durable-objects/platform/pricing/). Past that, lookups fail until midnight UTC.
 - **Saved searches are used for 24 hours**, because Twitch's general terms limit some stored data to that. The partner page allows more. Check the partner agreement before raising it.
 - **Then an alarm deletes them**, also when nobody searches any more (`server/src/store.ts`). It goes at most once an hour, so a search is gone within about 25 hours. If Cloudflare is late with an alarm or gives up on it, the next request sets it again. Searches from before there were alarms go after the first request to the new version, such as opening the server's address once.

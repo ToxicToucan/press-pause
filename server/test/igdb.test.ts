@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cleanSearch, hasOtherScript, hasTitle, pickGenre, pickOtherTitle, rankMatches, splitRegion, toFoundGame, toResults } from '../src/igdb.ts';
+import { cleanSearch, hasOtherScript, hasTitle, looseTitlesQuery, pickGenre, pickOtherTitle, rankMatches, splitRegion, toFoundGame, toResults } from '../src/igdb.ts';
 
 test('typed text cannot break out of the query, and joined words are split', () => {
   assert.equal(cleanSearch('  NieR:Automata™ '), 'NieR Automata');
@@ -151,6 +151,31 @@ test('no release of its own when nothing sets it apart, and never the cover of a
   const onlyThere = { ...sold, release_dates: [{ platform: 7, y: 1995, release_region: 5 }] };
   assert.deepEqual(short('Kings Field 2', null, [onlyThere]), ["igdb:2 King's Field"]);
   assert.equal(toResults('Kings Field 2', null, [{ ...sold, game_localizations: [] }])[0]!.cover, null);
+});
+
+test('Japanese titles match without the dots, spaces and Roman numerals', () => {
+  const titled = (name: string) => [{ id: 1, name: 'X', game_localizations: [{ name }] }];
+  assert.equal(hasTitle('キングスフィールド2', titled('キングスフィールドII')), true);
+  assert.equal(hasTitle('クロノトリガー', titled('クロノ・トリガー')), true);
+  assert.equal(hasTitle('聖剣伝説3', titled('聖剣伝説 3')), true);
+  assert.equal(hasTitle('ドラゴンクエスト5', titled('ドラゴンクエストV 天空の花嫁')), true);
+  assert.equal(hasTitle('時のオカリナ', titled('ゼルダの伝説 時のオカリナ')), true);
+  assert.equal(hasTitle('クロノクロス', titled('クロノ・トリガー')), false);
+  // Voicing marks change the word.
+  assert.equal(hasTitle('ハイオ', titled('バイオ')), false);
+  const query = looseTitlesQuery('クロノトリガー 2')!;
+  assert.ok(query.includes('*"クロ"*') && query.includes('*"ガー"*'));
+  assert.equal(looseTitlesQuery('城 2'), null);
+});
+
+test('part of a title brings up the release too, for a few games at most', () => {
+  const japanese = { ...sold, name: 'The Tale of Kings: Field of Time', alternative_names: [{ name: '王の伝説 時の野', comment: 'Japanese title' }] };
+  assert.equal(short('Tale Field of Time', 'Japan', [japanese])[0], 'igdb:2@japan The Tale of Kings: Field of Time');
+  assert.equal(short('Tale Field of Time', null, [japanese]).length, 1);
+  assert.equal(short('時の野', null, [japanese])[0], 'igdb:2@japan 王の伝説 時の野');
+  assert.equal(short('Something Else', 'Japan', [japanese]).length, 1);
+  const many = Array.from({ length: 6 }, (_, at) => ({ ...japanese, id: at + 10 }));
+  assert.equal(short('Tale Field', 'Japan', many).filter((line) => line.includes('@')).length, 3);
 });
 
 test('at most 20 results', () => {
