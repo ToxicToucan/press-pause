@@ -19,6 +19,7 @@ import { endsOf } from '@/components/connections';
 import { Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { StillSheet } from '@/components/still-sheet';
 import {
   backTo,
   openConnections,
@@ -307,6 +308,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Dragging sideways must not go back. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
+      <StillSheet />
       <CanvasBar
         title={
           <AppText variant="cardTitle" numberOfLines={1} style={inClockStrip && styles.fill}>

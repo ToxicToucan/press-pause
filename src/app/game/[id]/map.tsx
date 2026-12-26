@@ -16,6 +16,7 @@ import { MapView, useGround } from '@/components/map-view';
 import { Menu } from '@/components/menu';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
 import { emptyDrawing, type Drawing, type DrawTool } from '@/domain/drawing';
@@ -182,6 +183,7 @@ function MapPage({ map, others, startPin, startsDrawing }: PageProps) {
     <View style={[styles.page, { paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Dragging the map sideways must not go back. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
+      <StillSheet />
       <CanvasBar title={title} onBack={inHand ? done : back}>
         {inHand ? (
           <>

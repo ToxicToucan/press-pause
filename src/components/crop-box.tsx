@@ -6,6 +6,7 @@ import type { ShownPhoto } from '@/state/photos';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
 import { CroppedPhoto } from './cropped-photo';
+import { StillSheet } from './still-sheet';
 
 type Props = PropsWithChildren<{
   photo: ShownPhoto;
@@ -94,6 +95,7 @@ export function CropBox({ photo, aspectRatio, whole = false, onChange, onMove, c
         : moving)}
       onLayout={(event) => setBox(event.nativeEvent.layout)}
       style={[styles.box, { aspectRatio }]}>
+      {!whole && <StillSheet />}
       <CroppedPhoto photo={photo} canFit={whole} />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {children}

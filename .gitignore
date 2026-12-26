@@ -34,3 +34,6 @@ expo-env.d.ts
 coverage/
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/

@@ -744,7 +744,7 @@ def draw():
 
 
 def maps():
-    link("game/id-1?tab=place", "Cellar, ")
+    link("game/id-1?tab=place", "Cellar")
     shot("33-maps-box")
     link("game/id-1/map?map=tour-map", "Map: Cellar")
     time.sleep(2)
@@ -1077,7 +1077,8 @@ def pick_from_the_share_sheet(name, spots):
     shot(f"{name}-sheet")
     on = elements()
     print("in the share sheet:", [(label, middle(frame)) for label, frame in on][:60])
-    listed = find("Press Pause", on)
+    # The app itself has the same name, and is as large as the screen.
+    listed = find("Press Pause", [(label, frame) for label, frame in on if frame["width"] < 150])
     for spot in [middle(listed)] if listed else spots:
         ui("tap", *spot)
         time.sleep(1.5)
@@ -1511,12 +1512,17 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     before = states()
-    x, y = scroll_to("Lantern Hollow (sample), ")
-    # Onto a shelf that is on the screen as well.
+    scroll_to("Lantern Hollow (sample), ")
+    # Far enough up that the next shelf shows too.
+    ui("swipe", "--duration", 0.6, 372, 500, 372, 290)
+    time.sleep(1)
+    x, y = middle(expect("Lantern Hollow (sample), "))
+    # Onto another shelf that is on the screen as well. Its own is the last one above it.
     names = ("Playing", "On hold", "Haven't started", "Beaten", "Dropped")
     heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
     print("game at", (x, y), "shelves at", heads)
-    target = max((head for head in heads if 130 < head[1] < 600), key=lambda head: abs(head[1] - y))
+    own = max(head[1] for head in heads if head[1] < y)
+    target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
     hold_and_drag((x, y), (150, target[1]))
     shot("26-dragged-to-shelf")
     after = states()
