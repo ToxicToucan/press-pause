@@ -13,12 +13,14 @@ import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
 import { photoIdOf, type Photo } from '@/domain/picture';
 import { useGame, useJournal } from '@/state/journal-provider';
+import { alsoInAlbum } from '@/state/photo-album';
 import { pastePhoto, pickPhoto, searchForPicture } from '@/state/photos';
 import { space } from '@/theme';
 
 export default function PictureScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { games } = useJournal();
+  const journal = useJournal();
+  const { games } = journal;
   const game = useGame(id);
   const { saving, problem, run } = useSave();
   const offerUndo = useUndo();
@@ -39,7 +41,8 @@ export default function PictureScreen() {
         const photo = await get();
         if (!photo) return;
         await games.setPhoto(id, use, photo);
-        offerUndo('Changed the picture', () => games.setPictures(id, { cover, banner }));
+        const message = await alsoInAlbum(journal, [photo], 'Changed the picture');
+        offerUndo(message, () => games.setPictures(id, { cover, banner }));
         openCrop(use);
       });
     return (

@@ -18,10 +18,12 @@ import { describeSize } from '@/domain/photo';
 import { useLockIsOn } from '@/state/app-lock';
 import { canDictate } from '@/state/dictation';
 import { glance } from '@/state/glance';
+import { canUseAlbum } from '@/state/photo-album';
 import { canShareIn } from '@/state/share-files';
 import {
   useGames,
   useJournal,
+  usePhotoAlbum,
   usePhotoRoom,
   useSampleGame,
   useSavedTheme,
@@ -45,6 +47,7 @@ export default function MoreScreen() {
   const room = usePhotoRoom();
   const choice = useSavedTheme();
   const timed = useTimed();
+  const album = usePhotoAlbum();
   const lockName = useLockName();
   const isLocked = useLockIsOn();
   const sample = useSampleGame();
@@ -93,6 +96,14 @@ export default function MoreScreen() {
                 value={timed === undefined ? undefined : timed ? 'On' : 'Off'}
                 onPress={() => router.push('/timer')}
               />
+              {canUseAlbum && (
+                <LinkRow
+                  label="Photos album"
+                  about="Pictures in the Photos app too"
+                  value={album === undefined ? undefined : album ? 'On' : 'Off'}
+                  onPress={() => router.push('/album')}
+                />
+              )}
               <LinkRow
                 label="Lock and privacy"
                 about={lockName ? `Lock with ${lockName}` : 'Where your journal is kept'}

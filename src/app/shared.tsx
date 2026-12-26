@@ -22,6 +22,7 @@ import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import type { Filed } from '@/state/filing';
 import { useJournal } from '@/state/journal-provider';
+import { alsoInAlbum } from '@/state/photo-album';
 import { mapSide, readSharedPicture } from '@/state/photos';
 import { dropShared, putBack, useSharedIn } from '@/state/share-box';
 import type { Journal } from '@/storage/journal';
@@ -44,21 +45,23 @@ const firstDraft = (shared: SharedIn): Draft =>
     : { words: shared.kind === 'text' ? shared.text : '', kind: 'guide' };
 
 /** A sentence for a picture that can't be read, in place of what went wrong. */
-const readPicture = (address: string, longest?: number) =>
-  readSharedPicture(address, longest).catch(() => {
+const readPicture = (address: string, longest?: number, name?: string) =>
+  readSharedPicture(address, longest, name).catch(() => {
     throw new ValidationError('The picture didn’t open. Save it to Photos and add it from the game’s page.');
   });
+
+type SharedPictures = Extract<SharedIn, { kind: 'pictures' }>;
 
 async function savePictures(
   journal: Journal,
   game: Game,
-  addresses: string[],
+  { pictures, names }: SharedPictures,
   caption: string,
 ): Promise<Filed> {
   // All of them are read first, so a broken one doesn't leave half behind.
   const photos = [];
-  for (const address of addresses) {
-    photos.push(await readPicture(address));
+  for (const address of pictures) {
+    photos.push(await readPicture(address, undefined, names?.[address]));
   }
   const ids: string[] = [];
   for (const photo of photos) {
@@ -67,15 +70,21 @@ async function savePictures(
     if (caption.trim()) await journal.photos.describe(id, caption);
   }
   return {
-    message: `Saved to ${game.title}, Photos`,
+    message: await alsoInAlbum(journal, photos, `Saved to ${game.title}, Photos`),
     undo: () => journal.photos.removeAll(ids),
   };
 }
 
-async function saveMap(journal: Journal, game: Game, address: string, name: string): Promise<Filed> {
-  const id = await journal.maps.add(game.id, name, await readPicture(address, mapSide));
+async function saveMap(
+  journal: Journal,
+  game: Game,
+  { pictures: [address], names }: SharedPictures,
+  name: string,
+): Promise<Filed> {
+  const photo = await readPicture(address, mapSide, names?.[address]);
+  const id = await journal.maps.add(game.id, name, photo);
   return {
-    message: `Saved to ${game.title}, Places`,
+    message: await alsoInAlbum(journal, [photo], `Saved to ${game.title}, Places`),
     undo: () => journal.maps.remove(id),
   };
 }
@@ -121,8 +130,8 @@ async function saveNote(journal: Journal, game: Game | null, text: string): Prom
 function save(journal: Journal, shared: SharedIn, game: Game | null, draft: Draft): Promise<Filed> {
   if (shared.kind === 'pictures') {
     return isMap(shared, draft)
-      ? saveMap(journal, game!, shared.pictures[0], draft.words)
-      : savePictures(journal, game!, shared.pictures, draft.words);
+      ? saveMap(journal, game!, shared, draft.words)
+      : savePictures(journal, game!, shared, draft.words);
   }
   if (shared.kind === 'text') return saveNote(journal, game, draft.words);
   // Without a game there is no list of links, so it waits in Notes with its address.

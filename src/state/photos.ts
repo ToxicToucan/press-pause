@@ -18,6 +18,7 @@ import {
 import type { Journal } from '@/storage/journal';
 
 import { useJournal } from './journal-provider';
+import { setOrigin } from './photo-album';
 
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */
 const longestSide = 1200;
@@ -25,7 +26,11 @@ const longestSide = 1200;
 /** A map is looked at up close, so it keeps small letters readable. */
 export const mapSide = 2400;
 
-export type ShownPhoto = Omit<Photo, 'data'> & { uri: string; crop: Crop; fitting: Fitting };
+export type ShownPhoto = Omit<Photo, 'data'> & {
+  uri: string;
+  crop: Crop;
+  fitting: Fitting;
+};
 
 type Loaded = Omit<ShownPhoto, 'crop' | 'fitting'>;
 
@@ -105,7 +110,11 @@ export async function pickPhoto(from: 'library' | 'camera', longest?: number): P
   });
   if (picked.canceled) return null;
 
-  return shrink(picked.assets[0], longest);
+  const [first] = picked.assets;
+  const photo = await shrink(first, longest);
+  if (from === 'camera') setOrigin(photo, { uri: first.uri });
+  else if (first.assetId) setOrigin(photo, { assetId: first.assetId });
+  return photo;
 }
 
 /**
@@ -124,16 +133,21 @@ export async function pastePhoto(longest?: number): Promise<Photo> {
       'There is no picture to paste. Hold a picture on a web page and tap Copy first.',
     );
   }
-  return shrink({ uri: copied.data, ...copied.size }, longest);
+  const photo = await shrink({ uri: copied.data, ...copied.size }, longest);
+  setOrigin(photo, { uri: copied.data });
+  return photo;
 }
 
 /** A cover from the lookup, saved so that it shows without a connection. */
 export const downloadPhoto = (address: string): Promise<Photo> =>
   shrink({ uri: address, width: 0, height: 0 });
 
-/** A picture another app shared. It is still in its first size. */
-export const readSharedPicture = (address: string, longest?: number): Promise<Photo> =>
-  shrink({ uri: address, width: 0, height: 0 }, longest);
+/** A picture another app shared. It is still in its first size. `name` is what it was called there. */
+export async function readSharedPicture(address: string, longest?: number, name?: string): Promise<Photo> {
+  const photo = await shrink({ uri: address, width: 0, height: 0 }, longest);
+  setOrigin(photo, { uri: address, name });
+  return photo;
+}
 
 /** A size of 0 means nobody knows it yet, as for a picture from the web. */
 async function shrink({ uri, width, height }: Size & { uri: string }, longest = longestSide): Promise<Photo> {
