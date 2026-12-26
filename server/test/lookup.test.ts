@@ -59,6 +59,17 @@ test('a game is found by its title in another region, also with the region typed
   }
 });
 
+test('a loose match does not hide the game when a region was typed', async () => {
+  // IGDB's search finds something for "King's Field 2 JP", but not the game with that title in Japan.
+  const { lookup } = setUp(async (input, init) =>
+    String(init?.body).startsWith('search "port nine ii jp"')
+      ? Response.json([{ id: 2, name: 'Lantern Keep II: The Long Stair' }])
+      : sampleFetch(input, init),
+  );
+  const { results } = await lookup.search('port nine ii jp');
+  assert.deepEqual(results.map(({ title }) => title), ['Harbor Nine']);
+});
+
 test('the same search is answered from memory for a day', async () => {
   const { lookup, clock, toIgdb } = setUp();
   await lookup.search('Lantern Keep');
