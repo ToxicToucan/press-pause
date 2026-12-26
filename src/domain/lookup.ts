@@ -7,6 +7,8 @@ export type FoundGame = {
   title: string;
   /** Its title in another region, or the other title the player typed. */
   alsoCalled: { title: string; region: string | null; typed: boolean } | null;
+  /** Set when this is the release of one region, such as Japan, with its own cover and years. */
+  region: string | null;
   year: number | null;
   /** Each platform once, with its earliest year. */
   releases: { platform: string; year: number | null }[];
@@ -49,6 +51,7 @@ function toFoundGame(value: unknown): FoundGame | null {
     id,
     title,
     alsoCalled: toOtherTitle(value.alsoCalled),
+    region: toText(value.region, 40),
     year: toYear(value.year),
     releases,
     genre: typeof value.genre === 'string' && value.genre in genres ? (value.genre as Genre) : null,
@@ -63,8 +66,8 @@ export function parseAnswer(body: unknown): FoundGame[] {
   return body.results.map(toFoundGame).filter((game) => game !== null);
 }
 
-export const describeFound = ({ year, releases }: FoundGame) =>
-  [year, releases.map(({ platform }) => platform).join(', ')].filter(Boolean).join(' · ') ||
+export const describeFound = ({ region, year, releases }: FoundGame) =>
+  [region, year, releases.map(({ platform }) => platform).join(', ')].filter(Boolean).join(' · ') ||
   'Nothing else known';
 
 /** Tells games apart that share a title, such as King's Field, which is King's Field II in Japan. */

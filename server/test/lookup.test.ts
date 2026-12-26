@@ -53,8 +53,8 @@ test('a game is found by its title in another region, also with the region typed
   for (const text of ['port nine ii', 'Port Nine II (Japan)']) {
     const { results } = await lookup.search(text);
     assert.deepEqual(
-      results.map(({ title, alsoCalled }) => [title, alsoCalled]),
-      [['Harbor Nine', { title: 'Port Nine II', region: 'Japan', typed: true }]],
+      results.map(({ id, title, year }) => [id, title, year]),
+      [['igdb:6@japan', 'Port Nine II', 2021], ['igdb:6', 'Harbor Nine', 2021]],
     );
   }
 });
@@ -67,7 +67,7 @@ test('a loose match does not hide the game when a region was typed', async () =>
       : sampleFetch(input, init),
   );
   const { results } = await lookup.search('port nine ii jp');
-  assert.deepEqual(results.map(({ title }) => title), ['Harbor Nine']);
+  assert.deepEqual(results.map(({ title }) => title), ['Port Nine II', 'Harbor Nine']);
 });
 
 test('the same search is answered from memory for a day', async () => {
