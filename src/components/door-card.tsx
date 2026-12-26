@@ -50,7 +50,7 @@ export function DoorCard({ door, problem, onState, onNeeds, onClose }: Props) {
           </Pressable>
         ))}
       </View>
-      {(isShut || door.needs) && (
+      {(isShut || (door.needs && now !== 'open')) && (
         <LinkRow
           label={door.needs ? `Needs ${door.needs}` : 'What does it need?'}
           about={door.needs ? undefined : 'Such as a key. It then shows under Come back to.'}
@@ -70,9 +70,9 @@ const makeStyles = ({ colors }: Theme) =>
       flex: 1,
       minHeight: 72,
       alignItems: 'center',
-      justifyContent: 'center',
       gap: space.xs,
-      padding: 2,
+      paddingTop: space.sm,
+      paddingHorizontal: 2,
     },
     word: { textAlign: 'center' },
   });

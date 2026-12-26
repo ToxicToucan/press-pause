@@ -107,7 +107,12 @@ export function useDrawTool(
 ) {
   const [kind, setKind] = useState(startsWith);
   const [stamp, setStamp] = useState<StampIcon | 'text'>('door');
-  const steps = useSteps(start, (drawing) => save(drawing, kind));
+  /** Nothing was done yet, so what the journal says still counts. A new floor gets its stairs late. */
+  const untouched = useRef(true);
+  const steps = useSteps(start, (drawing) => {
+    untouched.current = false;
+    return save(drawing, kind);
+  });
   /** Words were asked for, and come from the journal once they are written. */
   const waiting = useRef(false);
   const stroke = useRef<Stroke | null>(null);
@@ -152,6 +157,7 @@ export function useDrawTool(
     start: (spot, wide) => {
       if (growing.current) return;
       waiting.current = false;
+      untouched.current = false;
       const now: Stroke = { before: steps.now(), points: [], last: spot, among, wide };
       stroke.current = now;
       if (kind === 'erase') rubTo(now, spot);
@@ -224,7 +230,11 @@ export function useDrawTool(
             }
           : null,
   };
-  const { value: drawing, begin, undo, settled } = steps;
+  const { value: drawing, undo, settled } = steps;
+  const begin = (from: Drawing) => {
+    untouched.current = true;
+    steps.begin(from);
+  };
   /** Changes all of it at once, as one step for Undo. */
   const change = (next: Drawing) => {
     steps.show(next);
@@ -238,6 +248,7 @@ export function useDrawTool(
   };
   /** Words were written on another page, so the drawing in the journal is newer than the one here. */
   const refresh = (saved: Drawing) => {
+    if (untouched.current) return steps.begin(saved);
     if (!waiting.current) return;
     waiting.current = false;
     steps.arrive(saved, (old) => old);

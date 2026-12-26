@@ -60,7 +60,7 @@ import { buzz } from '@/state/feel';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
 import { keepLastMap } from '@/state/last-map';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
+import { useLayout, useScreenInsets } from '@/theme/layout';
 
 export default function MapScreen() {
   const {
@@ -855,7 +855,8 @@ const makeStyles = ({ colors }: Theme) =>
       borderTopWidth: borderWidth,
       borderColor: colors.mainLine,
     },
-    card: { position: 'absolute', left: space.md, right: space.md, maxWidth: maxReadingWidth, zIndex: 3 },
+    // Narrow enough to leave the middle free on a wide page, where the thing it is about can be.
+    card: { position: 'absolute', left: space.md, right: space.md, maxWidth: 380, zIndex: 3 },
     top: { top: space.md },
     bottom: { bottom: space.lg },
   });

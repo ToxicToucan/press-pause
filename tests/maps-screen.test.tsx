@@ -2,7 +2,9 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 
 import { blankEntry } from '@/domain/entry';
 import { isExplored } from '@/domain/fog';
-import { sheet } from '@/domain/map';
+import { emptyDrawing } from '@/domain/drawing';
+import { sheet, sheetSize } from '@/domain/map';
+import { stampAt, withStamp } from '@/domain/stamps';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -437,6 +439,39 @@ it('writes on a map while drawing, keeps the stamp before it, and says what a do
     { icon: 'door', state: 'locked', needs: 'Dragon key' },
     { kind: 'label', text: 'Boss here' },
     { icon: 'key' },
+  ]);
+  await app.unmount();
+});
+
+it('makes a floor from stairs, ready to draw, with the way back on it', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  const grid = emptyDrawing(sheetSize);
+  await journal.maps.draw(cave, withStamp(grid, stampAt('stairs', grid, { x: 0.5, y: 0.5 })));
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}` });
+  const map = await layOut();
+  await fireEvent(map, 'responderGrant', touch(200, 200));
+  await fireEvent(map, 'responderRelease', touch(200, 200));
+  await press('New floor');
+  await screen.findByText(/^Draw around a space/);
+  // Drawing there right away must not take the stairs back away.
+  await layOut();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Stamps' }));
+  const floorMap = await screen.findByTestId('map');
+  await fireEvent(floorMap, 'responderGrant', touch(100, 100));
+  await fireEvent(floorMap, 'responderRelease', touch(100, 100));
+  await press('Done');
+  await screen.findByRole('button', { name: '+ Pin' });
+  const after = await open();
+  const maps = await after.maps.list(gameId);
+  await after.close();
+  const floor = maps.find(({ drawing }) =>
+    drawing?.shapes.some((shape) => 'to' in shape && shape.to === cave),
+  );
+  expect(floor!.drawing!.shapes).toMatchObject([{ icon: 'stairs' }, { icon: 'door' }]);
+  expect(maps.find(({ id }) => id === cave)!.drawing!.shapes).toMatchObject([
+    { icon: 'stairs', to: floor!.id },
   ]);
   await app.unmount();
 });
