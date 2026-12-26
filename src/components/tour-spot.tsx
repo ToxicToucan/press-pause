@@ -55,6 +55,7 @@ export function TourSpot({
   step,
   gameId,
   inside,
+  fills,
   children,
 }: {
   step: TourStep | TourStep[];
@@ -62,12 +63,14 @@ export function TourSpot({
   gameId?: string;
   /** Inside the edge, for something with others right next to it. */
   inside?: boolean;
+  /** What is in it can take the room left on the page. */
+  fills?: boolean;
   children: ReactNode;
 }) {
   const { tour } = use(TourContext);
   const isHere = tour !== null && [step].flat().includes(tour.step) && (!gameId || gameId === tour.gameId);
   return (
-    <View style={inside && styles.grow}>
+    <View style={(inside || fills) && styles.grow}>
       {children}
       {isHere && <Outline key={tour.step} inside={inside} />}
     </View>

@@ -44,11 +44,15 @@ export const sampleGames: (IgdbMatch & IgdbGame)[] = [
     id: 6,
     name: 'Harbor Nine',
     alternative_names: [{ name: 'Port Nine II', comment: 'Japanese title' }],
+    game_localizations: [{ region: { name: 'Japan' }, cover: { image_id: 'sample0japan' } }],
     game_type: 0,
     first_release_date: Date.UTC(2021, 10, 5) / 1000,
     genres: [13],
     platforms: [{ id: 103, name: 'PC (Microsoft Windows)' }],
-    release_dates: [{ platform: 103, y: 2021 }],
+    release_dates: [
+      { platform: 103, y: 2022, release_region: 2 },
+      { platform: 103, y: 2021, release_region: 5 },
+    ],
   },
 ];
 

@@ -77,7 +77,10 @@ export default function PhotosScreen() {
           </>
         )}
       </Panel>
-      <Panel label="Largest first" note={pictures.length > 0 ? String(pictures.length) : undefined}>
+      <Panel
+        list={shown.length}
+        label="Largest first"
+        note={pictures.length > 0 ? String(pictures.length) : undefined}>
         {pictures.length === 0 && <AppText tone="textMuted">No photos yet.</AppText>}
         <Problem text={problem} />
         {shown.map((picture) => {

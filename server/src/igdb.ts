@@ -7,7 +7,7 @@ export type IgdbMatch = {
   game_type?: number;
   total_rating_count?: number;
   alternative_names?: { name?: string; comment?: string }[];
-  game_localizations?: { name?: string; region?: { name?: string } }[];
+  game_localizations?: { name?: string; region?: { name?: string }; cover?: { image_id?: string } }[];
 };
 export type IgdbGame = IgdbMatch & {
   first_release_date?: number;
@@ -15,7 +15,7 @@ export type IgdbGame = IgdbMatch & {
   genres?: number[];
   themes?: number[];
   platforms?: { id: number; name?: string }[];
-  release_dates?: { platform?: number; y?: number }[];
+  release_dates?: { platform?: number; y?: number; release_region?: number }[];
   websites?: { type?: number; url?: string }[];
 };
 
@@ -50,8 +50,8 @@ export const otherTitlesQuery = (text: string) =>
 
 export const detailsQuery = (ids: number[]) =>
   'fields name,game_type,total_rating_count,alternative_names.name,alternative_names.comment,' +
-  'game_localizations.name,game_localizations.region.name,first_release_date,cover.image_id,genres,themes,platforms.name,' +
-  'release_dates.platform,release_dates.y,websites.type,websites.url; ' +
+  'game_localizations.name,game_localizations.region.name,game_localizations.cover.image_id,first_release_date,cover.image_id,genres,themes,platforms.name,' +
+  'release_dates.platform,release_dates.y,release_dates.release_region,websites.type,websites.url; ' +
   `where id = (${ids.join(',')}); limit ${ids.length};`;
 
 export const hasOtherScript = (text: string) => /[^\p{Script=Latin}\P{L}]/u.test(text);
@@ -88,9 +88,12 @@ export function hasTitle(typed: string, matches: IgdbMatch[]): boolean {
   );
 }
 
-/** "Kings Field 2 JP" without the region, which no title has in it. */
-export const withoutRegion = (text: string) =>
-  text.replace(/\s+\(?(jpn?|japan|japanese|usa?|eu|europe|european|pal)( version)?\)?$/i, '');
+/** Splits "Kings Field 2 JP" in the title and the region, which no title has in it. */
+export function splitRegion(text: string): { title: string; region: string | null } {
+  const [ending, word = ''] = /\s+\(?(jpn?|japan|japanese|usa?|eu|europe|european|pal|korean?)( version)?\)?$/i.exec(text) ?? [];
+  if (!ending) return { title: text, region: null };
+  return { title: text.slice(0, -ending.length), region: /^jp/i.test(word) ? 'Japan' : toRegion(word) };
+}
 
 const modType = 5;
 
@@ -132,22 +135,32 @@ const toRegion = (words = '') => regions.find(([pattern]) => pattern.test(words)
 /** What IGDB calls titles that no box ever had on it. */
 const notOnBox = /acronym|abbreviat|working|code ?name|translat/i;
 
+/** IGDB's numbers for where a release was. 8 is worldwide. */
+const releaseRegions: Record<string, number> = { Europe: 1, 'North America': 2, Japan: 5, Korea: 9 };
+const worldwide = 8;
+
 /** The other title to show: what was typed, or else one from a region that sets the game apart. */
 export function pickOtherTitle(typed: string, game: IgdbMatch): OtherTitle | null {
   const wanted = loosen(typed);
   const own = loosen(game.name ?? '');
-  const others = [
-    ...(game.game_localizations ?? []).map(({ name, region }) => ({ title: name, region: toRegion(region?.name) })),
-    ...(game.alternative_names ?? [])
-      .filter(({ comment }) => !notOnBox.test(comment ?? ''))
-      .map(({ name, comment }) => ({ title: name, region: toRegion(comment) })),
-  ].flatMap(({ title, region }) => (title && loosen(title) !== own ? [{ title, region }] : []));
+  const others = otherTitles(game);
 
   const same = own === wanted ? [] : others.filter(({ title }) => loosen(title) === wanted);
   const typedOne = same.find(({ region }) => region) ?? same[0];
   if (typedOne) return { ...typedOne, typed: true };
   const regional = others.find(({ title, region }) => region && !hasOtherScript(title));
   return regional ? { ...regional, typed: false } : null;
+}
+
+/** Every title but its own, with the region when IGDB says so. */
+function otherTitles(game: IgdbMatch): { title: string; region: string | null }[] {
+  const own = loosen(game.name ?? '');
+  return [
+    ...(game.game_localizations ?? []).map(({ name, region }) => ({ title: name, region: toRegion(region?.name) })),
+    ...(game.alternative_names ?? [])
+      .filter(({ comment }) => !notOnBox.test(comment ?? ''))
+      .map(({ name, comment }) => ({ title: name, region: toRegion(comment) })),
+  ].flatMap(({ title, region }) => (title && loosen(title) !== own ? [{ title, region }] : []));
 }
 
 /** IGDB gives a game several genres and we keep one, so the most telling comes first. */
@@ -179,6 +192,11 @@ export function pickGenre(genres: number[] = [], themes: number[] = []): Genre |
 const coverAddress = (imageId: string, size: string) =>
   `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId}.jpg`;
 
+const toCover = (imageId: string | undefined): FoundGame['cover'] =>
+  imageId && /^\w+$/.test(imageId)
+    ? { small: coverAddress(imageId, 'cover_big'), large: coverAddress(imageId, '1080p') }
+    : null;
+
 function webAddress(address: string | undefined): string | null {
   if (!address || !URL.canParse(address)) return null;
   const { protocol, href } = new URL(address);
@@ -188,11 +206,11 @@ function webAddress(address: string | undefined): string | null {
 export function toFoundGame(game: IgdbGame, typed = ''): FoundGame {
   const link = (type: number) =>
     webAddress(game.websites?.find((site) => site.type === type && webAddress(site.url))?.url);
-  const imageId = game.cover?.image_id;
   return {
     id: `igdb:${game.id}`,
     title: game.name ?? '',
     alsoCalled: pickOtherTitle(typed, game),
+    region: null,
     year: game.first_release_date === undefined ? null : new Date(game.first_release_date * 1000).getUTCFullYear(),
     releases: (game.platforms ?? []).flatMap(({ id, name }) => {
       if (!name) return [];
@@ -200,14 +218,79 @@ export function toFoundGame(game: IgdbGame, typed = ''): FoundGame {
       return [{ platform: name, year: years.length ? Math.min(...years) : null }];
     }),
     genre: pickGenre(game.genres, game.themes),
-    cover:
-      imageId && /^\w+$/.test(imageId)
-        ? { small: coverAddress(imageId, 'cover_big'), large: coverAddress(imageId, '1080p') }
-        : null,
+    cover: toCover(game.cover?.image_id),
     links: {
       wiki: link(websiteTypes.wiki),
       wikipedia: link(websiteTypes.wikipedia),
       official: link(websiteTypes.official),
     },
   };
+}
+
+/**
+ * The release of one region by itself: King's Field II of 1995 and its Japanese cover, next to the
+ * King's Field sold elsewhere. Null when IGDB knows nothing that sets it apart. It never borrows the
+ * cover of another region, because a wrong one is worse than none.
+ */
+function toRelease(game: IgdbGame, region: string, title: string | null): FoundGame | null {
+  const place = releaseRegions[region];
+  const dates = game.release_dates ?? [];
+  // The game as a whole is already this release when it came out nowhere else.
+  if (dates.length > 0 && dates.every(({ release_region: where }) => where === place)) return null;
+  const local = dates.filter(({ release_region: where }) => where === place);
+  const cover = toCover(
+    (game.game_localizations ?? []).find((there) => toRegion(there.region?.name) === region && there.cover)?.cover
+      ?.image_id,
+  );
+  if (local.length === 0 && !cover) return null;
+
+  const whole = toFoundGame(game);
+  const years = local.flatMap(({ y }) => (y ? [y] : []));
+  const here = dates.filter(({ release_region: where }) => where === place || where === worldwide);
+  const platforms = (game.platforms ?? []).filter(({ id }) => here.some(({ platform }) => platform === id));
+  const regional = title ? null : (otherTitles(game).find((one) => one.region === region && !hasOtherScript(one.title)) ?? null);
+  return {
+    ...whole,
+    id: `${whole.id}@${region.toLowerCase().replaceAll(' ', '-')}`,
+    title: title ?? whole.title,
+    alsoCalled: title
+      ? { title: whole.title, region: null, typed: false }
+      : regional && { ...regional, typed: false },
+    region,
+    year: years.length ? Math.min(...years) : whole.year,
+    releases: local.length ? toFoundGame({ ...game, platforms, release_dates: here }).releases : whole.releases,
+    cover,
+  };
+}
+
+/** What the player sees, best match first. A region's release comes right before the game as a whole. */
+export function toResults(typed: string, askedRegion: string | null, details: IgdbGame[]): FoundGame[] {
+  const wanted = loosen(typed);
+  const byId = new Map(details.map((game) => [game.id, game]));
+  const games = rankMatches(typed, details).map((id) => {
+    const game = byId.get(id)!;
+    const own = loosen(game.name ?? '') === wanted;
+    const there = otherTitles(game).find(
+      ({ title, region }) => loosen(title) === wanted && region && (!askedRegion || region === askedRegion),
+    );
+    return { game, own, there };
+  });
+  // In Japan, King's Field II is one game and not the other that has this title in the US.
+  const known = games.some(({ there }) => there);
+  const found = games.map(({ game, own, there }) => {
+    const release = there
+      ? toRelease(game, there.region!, there.title)
+      : askedRegion && own && !known
+        ? toRelease(game, askedRegion, null)
+        : null;
+    const whole = toFoundGame(game, typed);
+    // With the release right above it, picking this one means the title it has elsewhere.
+    if (release && whole.alsoCalled) whole.alsoCalled = { ...whole.alsoCalled, typed: false };
+    return { release, whole };
+  });
+  const releases = found.flatMap(({ release }) => (release ? [release] : []));
+  const results = askedRegion
+    ? [...releases, ...found.map(({ whole }) => whole)]
+    : found.flatMap(({ release, whole }) => (release ? [release, whole] : [whole]));
+  return results.slice(0, maxResults);
 }

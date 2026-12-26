@@ -26,11 +26,13 @@ export type OtherTitle = {
 };
 
 export type FoundGame = {
-  /** Starts with the source, so another source can be added later. */
+  /** Starts with the source, so another source can be added later. One region's release ends in it, as in igdb:1@japan. */
   id: string;
   title: string;
   /** The title it has somewhere else, such as King's Field II in Japan. The one that was typed, if there is one. */
   alsoCalled: OtherTitle | null;
+  /** Set when this is the release of one region, with its title, cover and years. Null for the game as a whole. */
+  region: string | null;
   year: number | null;
   /** Each platform once, with its earliest year. */
   releases: { platform: string; year: number | null }[];

@@ -329,6 +329,7 @@ export function EntryForm(props: Props) {
           placeholder={name ? `“${name}” if you leave this empty` : prompts[kind]}
           // Short enough on a new one for Save to stay above the keys.
           lines={entry && kind === 'note' ? 6 : 3}
+          fills
           value={draft.text}
           onChangeText={(text) => change({ text })}
         />

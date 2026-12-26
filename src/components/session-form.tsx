@@ -118,6 +118,7 @@ export function SessionForm({
       autoCorrect
       autoCapitalize="sentences"
       lines={lines}
+      fills
       value={draft[name] ?? ''}
       onChangeText={(value) => change({ [name]: value })}
     />

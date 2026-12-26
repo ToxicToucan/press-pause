@@ -10,6 +10,8 @@ export type BoxControls = {
   onClose: () => void;
   /** This is the only box on the page, at full size. */
   isFull: boolean;
+  /** Takes the room that is left on the page. */
+  fills?: boolean;
   /** Left out where the box can't fill the page. */
   onFull?: (full: boolean) => void;
   isHidden?: boolean;

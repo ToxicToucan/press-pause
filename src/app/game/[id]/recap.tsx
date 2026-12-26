@@ -53,7 +53,10 @@ export default function RecapScreen() {
         </Panel>
       )}
       {others.length > 0 && (
-        <Panel label={session ? 'Other sessions' : 'Sessions'} note={String(others.length)}>
+        <Panel
+          list={others.length}
+          label={session ? 'Other sessions' : 'Sessions'}
+          note={String(others.length)}>
           <SessionRows gameId={id} sessions={others} />
         </Panel>
       )}

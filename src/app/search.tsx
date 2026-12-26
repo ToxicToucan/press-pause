@@ -94,17 +94,21 @@ export default function SearchScreen() {
           <Chip role="radio" label="All games" selected={!onlyThis} onPress={() => setOnlyThis(false)} />
         </Chips>
       )}
-      {words.trim() !== '' && records && hits.length === 0 && (
-        <AppText tone="textMuted" accessibilityLiveRegion="polite">
-          Nothing with those words.
-        </AppText>
+      {records && hits.length === 0 && (
+        <Panel label="Results">
+          <AppText tone="textMuted" accessibilityLiveRegion="polite">
+            {words.trim() === ''
+              ? 'Finds games, notes, to-dos, characters, places and anything else you wrote.'
+              : 'Nothing with those words.'}
+          </AppText>
+        </Panel>
       )}
       {sections.map(([kind, label]) => {
         const found = hits.filter((hit) => hit.kind === kind);
         if (found.length === 0) return null;
         const shown = showAll === kind ? found : found.slice(0, shownAtFirst);
         return (
-          <Panel key={kind} label={label} note={String(found.length)}>
+          <Panel list={shown.length} key={kind} label={label} note={String(found.length)}>
             <View>
               {shown.map((hit) => (
                 <LinkRow

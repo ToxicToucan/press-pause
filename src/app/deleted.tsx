@@ -37,7 +37,10 @@ export default function DeletedScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Deleted</AppText>
-      <Panel label="Bring something back" note={deleted?.length ? String(deleted.length) : undefined}>
+      <Panel
+        list={shown.length}
+        label="Bring something back"
+        note={deleted?.length ? String(deleted.length) : undefined}>
         <Problem text={problem} />
         {deleted?.length === 0 && <AppText tone="textMuted">Nothing here.</AppText>}
         {shown.map((item) => (

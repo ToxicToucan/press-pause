@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
@@ -36,7 +37,7 @@ export default function ThoughtsScreen() {
   if (thoughtId && !saved) {
     return (
       <FormScreen title={game.title} cancel="Back" onCancel={close}>
-        <AppText>This is no longer here.</AppText>
+        <Gone text="This is no longer here." />
       </FormScreen>
     );
   }
@@ -117,6 +118,7 @@ function ThoughtForm({ title, saved, start, onDraft, onCancel, onSave, onRemove 
           autoCorrect
           autoCapitalize="sentences"
           lines={5}
+          fills
           value={draft.text}
           onChangeText={(text) => change({ text })}
         />

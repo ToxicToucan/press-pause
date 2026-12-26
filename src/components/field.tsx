@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { use, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { canDictate } from '@/state/dictation';
@@ -6,6 +6,7 @@ import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/th
 
 import { AppText } from './app-text';
 import { MicIcon } from './mic-icon';
+import { ContentContext, useContent } from './page-end';
 import { useDictation } from './use-dictation';
 
 type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
@@ -15,7 +16,7 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   lines?: number;
   /** Exactly this tall. Longer text then scrolls inside the box. */
   height?: number;
-  /** Takes what room is left in a window that fills its page. `lines` is the least. */
+  /** Takes what room is left in a window that reaches the end of its page. `lines` is the least. */
   fills?: boolean;
   /** False for a box where talking makes no sense. Numbers and links never have a microphone. */
   mic?: boolean;
@@ -82,9 +83,13 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
 
 type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { beside?: ReactNode; below?: ReactNode };
 
-function Box({ label, hideLabel, large, lines, height, fills, beside, below, ...rest }: BoxProps) {
+function Box({ label, hideLabel, large, lines, height, fills: canFill, beside, below, ...rest }: BoxProps) {
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
+  // One line stays one line, and a height of its own is above the keys.
+  const isLarge = canFill && lines !== undefined;
+  useContent(isLarge ? 'text' : null, use(ContentContext));
+  const fills = isLarge && height === undefined;
   return (
     <View style={[styles.field, fills && styles.fills]}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}

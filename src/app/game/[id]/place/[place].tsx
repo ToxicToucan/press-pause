@@ -73,7 +73,11 @@ export default function PlaceScreen() {
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={
-          <Panel main label="Notes and to-dos" note={here.length > 0 ? String(here.length) : undefined}>
+          <Panel
+            main
+            list={here.length}
+            label="Notes and to-dos"
+            note={here.length > 0 ? String(here.length) : undefined}>
             <WriteButtons id={id} place={place.id} />
             {here.length === 0 && <AppText tone="textMuted">Nothing written about this place yet.</AppText>}
             <Entries entries={here} all={entries} people={people} />

@@ -333,6 +333,7 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
           autoCorrect
           autoCapitalize="sentences"
           lines={named ? undefined : 5}
+          fills
           placeholder="Talk, or type"
           value={words.text}
           onChangeText={(text) => change({ text })}

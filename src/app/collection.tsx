@@ -70,7 +70,7 @@ function CollectionForm({ collection, games, start }: Props) {
         <Problem text={problem} />
         <Button label="Save" disabled={saving || !name.trim()} onPress={save} />
       </Panel>
-      <Panel label="Games" note={`${picked.length} of ${games.length}`}>
+      <Panel list={games.length} label="Games" note={`${picked.length} of ${games.length}`}>
         {games.length === 0 && <AppText tone="textMuted">Add a game first.</AppText>}
         <View>
           {games.map(({ id, title }) => {

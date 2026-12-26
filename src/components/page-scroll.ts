@@ -1,5 +1,5 @@
 import { createContext, use, useEffect, type RefObject } from 'react';
-import type { ScrollViewInstance } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
 
 import type { DropSpot } from '@/domain/boxes';
 
@@ -10,6 +10,8 @@ export type PageScrollControls = {
   scroller: RefObject<ScrollViewInstance | null>;
   /** How far it is scrolled. */
   place: () => number;
+  /** Where the page starts, to measure how far down something on it is. */
+  start?: RefObject<ViewInstance | null>;
   /** Keeps it still while something on it is dragged. */
   lock: (locked: boolean) => void;
 };

@@ -1,10 +1,12 @@
-import { useCallback, type PropsWithChildren } from 'react';
+import { useCallback, useRef, type PropsWithChildren } from 'react';
+import type { ViewInstance } from 'react-native';
 
 import type { BoxMove } from '@/domain/boxes';
 import { useJournal } from '@/state/journal-provider';
 
 import { Slot, type Arranger } from './arrange';
 import { BoxContext, type Slide } from './box-context';
+import { ContentContext, usePageEnd } from './page-end';
 import { TourSpot, useTourHold } from './tour-spot';
 import { useUndo } from './undo';
 
@@ -23,10 +25,8 @@ type Props = PropsWithChildren<{
   onHide?: (hidden: boolean) => Promise<unknown>;
   /** Shut until the player opens it once. `closedBoxes` then has its name with `.open`. */
   startsShut?: boolean;
-  /** The panel opens and closes in a way of its own. */
-  folds?: boolean;
-  /** Open, it takes what room is left on the page. */
-  fills?: boolean;
+  /** Set where the panel opens and closes in a way of its own. */
+  folded?: 'open' | 'shut';
   isFull: boolean;
   onFull: (full: boolean) => void;
 }>;
@@ -42,8 +42,7 @@ export function Box({
   isHidden,
   onHide,
   startsShut,
-  folds,
-  fills,
+  folded,
   isFull,
   onFull,
   children,
@@ -52,8 +51,10 @@ export function Box({
   const offer = useUndo();
   const tourHold = useTourHold();
   const name = startsShut ? `${id}.open` : id;
-  const isClosed = !folds && !isFull && closed.includes(name) !== Boolean(startsShut);
+  const isClosed = !folded && !isFull && closed.includes(name) !== Boolean(startsShut);
   const isArranging = arranger.isOn;
+  const place = useRef<ViewInstance>(null);
+  const { isEnd, tell } = usePageEnd(place, isFull || isClosed || isArranging || folded === 'shut');
   const { slid, setSlide } = arranger;
   const slideThis = useCallback((next: Slide) => setSlide(part, next), [setSlide, part]);
 
@@ -88,6 +89,7 @@ export function Box({
         onOpen: () => setClosed(false),
         onClose: () => setClosed(true),
         isFull,
+        fills: isEnd,
         onFull,
         isHidden,
         onHide: onHide && hide,
@@ -107,14 +109,22 @@ export function Box({
               tourHold();
             },
       }}>
-      {isFull ? (
-        // Its place on the page behind it is the one that can be moved.
-        children
-      ) : (
-        <Slot id={part} arranger={arranger} dim={isHidden} fills={fills && !isClosed && !isArranging}>
-          {id === 'game.stops' ? <TourSpot step="hold">{children}</TourSpot> : children}
-        </Slot>
-      )}
+      <ContentContext value={tell}>
+        {isFull ? (
+          // Its place on the page behind it is the one that can be moved.
+          children
+        ) : (
+          <Slot id={part} arranger={arranger} dim={isHidden} fills={isEnd} viewRef={place}>
+            {id === 'game.stops' ? (
+              <TourSpot step="hold" fills>
+                {children}
+              </TourSpot>
+            ) : (
+              children
+            )}
+          </Slot>
+        )}
+      </ContentContext>
     </BoxContext>
   );
 }

@@ -8,6 +8,7 @@ import { EmojiField } from '@/components/emoji-field';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { HiddenGate, HideButton } from '@/components/hidden';
+import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { PickField } from '@/components/pick-field';
 import { Screen } from '@/components/screen';
@@ -55,7 +56,7 @@ export default function AchievementFormScreen() {
   if (which && !saved) {
     return (
       <FormScreen title={game.title} onCancel={close}>
-        <AppText tone="onBackground">This achievement is no longer here.</AppText>
+        <Gone text="This achievement is no longer here." />
       </FormScreen>
     );
   }

@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
-import { Animated, Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { use, useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type ViewInstance,
+} from 'react-native';
 
 import { buzz } from '@/state/feel';
 import {
@@ -19,6 +26,7 @@ import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
 import { holdMs, Snap, useGrown } from './feel';
 import { Menu, type MenuItem } from './menu';
+import { ContentContext, PageEnd, useContent, usePageEnd } from './page-end';
 import { SlideOver, useSlide } from './slide-over';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
@@ -37,15 +45,20 @@ type Props = PropsWithChildren<{
    * these, and VoiceOver has them as actions. Each needs another way that is easier to find.
    */
   menu?: MenuItem[];
-  /** The only window on its page, so it reaches down to the end of it. */
-  fills?: boolean;
+  /** How many things are listed in it. A long list may take the room that is left on its page. */
+  list?: number;
+  /** False keeps it from ever doing that. A window with a large text box does it by itself. */
+  fills?: false;
 }>;
+
+/** A shorter list would be lost in a tall box, which Mitch finds strange. */
+const longList = 4;
 
 /** As short as two taps allow, so one tap doesn't feel slow. */
 const doubleTapMs = 220;
 
 /** A desktop window with a title bar. */
-export function Panel({ label, note, main, lined, menu, fills, children, ...props }: Props) {
+export function Panel({ label, note, main, lined, menu, list = 0, fills, children, ...props }: Props) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   // Large letters leave room for one of them, and the name matters more. VoiceOver says both.
@@ -85,8 +98,15 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   const patch = (main || quietLines) && styles.mainTitle;
   const isOpen = props.fold?.isOpen ?? !box?.isClosed;
   const isFull = box?.isFull ?? false;
-  const grows = isFull || (fills && isOpen);
-  const reaches = grows && styles.full;
+  const place = useRef<ViewInstance>(null);
+  const outerTell = use(ContentContext);
+  const { isEnd, tell: ownTell } = usePageEnd(place, Boolean(box) || fills === false);
+  const tell = box ? outerTell : ownTell;
+  useContent(list >= longList ? 'list' : null, tell);
+  const grows = isFull || (box ? box.fills && fills !== false && isOpen : isEnd);
+  // A box grows and shrinks from the outside, so the window only follows.
+  const follows = grows || (box !== null && fills !== false);
+  const reaches = follows && styles.full;
   const minimize = () => {
     // Out of full size first, so what is minimized is seen among the others.
     if (isFull) box?.onFull?.(false);
@@ -135,13 +155,21 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
     <InsideWindow value={true}>
       <BoxContext value={null}>
         <HoldContext value={hold}>
-          <View style={[styles.body, grows && styles.full]}>{children}</View>
+          <View style={[styles.body, grows && styles.full]}>
+            <ContentContext value={tell}>
+              <PageEnd off>{children}</PageEnd>
+            </ContentContext>
+          </View>
         </HoldContext>
       </BoxContext>
     </InsideWindow>
   );
   const panel = (
-    <Animated.View style={[styles.outer, reaches, !lift && grown.style]}>
+    <Animated.View
+      ref={place}
+      collapsable={false}
+      testID={grows ? 'page-end' : undefined}
+      style={[styles.outer, reaches, !lift && grown.style]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
         // What is inside is read on its own. The title bar has the actions for VoiceOver.
@@ -233,7 +261,7 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   );
   if (!box) return panel;
   return (
-    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x} fills={grows}>
+    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x} fills={follows}>
       {panel}
       {menuIsOpen && <Menu title={label} items={held} onClose={() => setMenuIsOpen(false)} />}
     </SlideOver>

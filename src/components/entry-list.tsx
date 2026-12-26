@@ -41,6 +41,7 @@ export function EntryList({ game }: { game: Game }) {
   return (
     <Panel
       main
+      list={entries.length}
       label="Journal"
       note={entries.length > 0 ? String(entries.length) : undefined}
       menu={[
