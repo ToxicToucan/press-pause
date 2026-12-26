@@ -157,7 +157,7 @@ Save a full backup first.
 8. In Options, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
 9. In Options, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
 10. On Your numbers, tap Make a picture of the year. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
-11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to change its day or delete it.
+11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to read it, then Edit to change its day or delete it.
 12. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
 13. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
 14. In Options, open Lock and privacy, Privacy, and then About, Credits. Tap a name in Credits: its license opens under it.
@@ -261,7 +261,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 3. Hide a to-do that counts. The + button still works, and the total is back when you show it.
 4. Hide a photo. The list shows a plain square until you open it.
 5. Delete a note, a photo and a character. In Options, open Deleted, restore one, and delete another forever.
-6. At the bottom of a game's page, tap "Share as text" and open the file. Nothing hidden is in it.
+6. Tap the three dots at the top of a game's page, then "Share as text", and open the file. Nothing hidden is in it.
 
 ### M1-24
 
@@ -551,6 +551,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
 8. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
 
+### Reading and hearing what you wrote
+
+1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
+2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on.
+3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game.
+4. Tap Edit, change a word and save. You are back at the note, with the new word.
+5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
+6. On a game's Notes tab, tap Listen under the Notepad. On Notes, tap a note without a game.
+7. Hide the text of a note. Its page shows only the harmless name, and Listen says only that. Show once brings it back until you leave.
+8. Hold a note. The menu has Listen and Edit too.
+
 ### Text boxes and lists that use the whole page
 
 1. Tap + Note on a game. With the keys up, the line being written and Save can both be reached. Put the keys away: the text box grows down the page and Save sits at the bottom.
@@ -558,3 +569,12 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. Open every tab of a game, also one with a single note and one with nothing in it. The box goes down to the end of the page, with as much room under it as beside it. On a tab you made, Change this tab is at the end of the box.
 4. Open Options, Timer, and + Character. Those boxes keep their own size.
 5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.
+
+### Easy to reach
+
+1. Open a tab you made and tap + Note. That tab is the first button under the text. Tap another: nothing in the row moves. The same goes for a place, from + Note on a place's page, and for the game in Notes.
+2. Tap the three dots beside the status at the top of a game's page. Edit, picture, sharing, copies, playthroughs, archive and delete are there, from every tab.
+3. Tap the three dots on a note or to-do. The menu is the one from holding it.
+4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
+5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
+6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.

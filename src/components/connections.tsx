@@ -9,7 +9,7 @@ import { BoardPeek, showCards } from './board-view';
 import { Button } from './button';
 import { LinkRow } from './link-row';
 import { Panel } from './panel';
-import { openBoard, openConnections, writeConnection } from './world-links';
+import { openBoard, openConnections, openRead, writeConnection } from './world-links';
 
 /** Who it is between, such as "Mira → Oren". */
 export function endsOf({ fromId, toId, points }: Connection, people: Person[]): string {
@@ -23,7 +23,7 @@ export function ConnectionRows({ connections, people }: { connections: Connectio
       key={connection.id}
       label={connection.fromId ? endsOf(connection, people) : describeConnection(connection)}
       about={connection.fromId ? describeConnection(connection) : undefined}
-      onPress={() => writeConnection(connection.gameId, { connection: connection.id })}
+      onPress={() => openRead({ id: connection.gameId, connection: connection.id })}
     />
   ));
 }

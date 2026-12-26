@@ -37,7 +37,8 @@ function wordsOf(node: unknown): string[] {
 async function pagesOf(journal: Journal, id: string): Promise<string[]> {
   const ids = async (from: { list: (gameId: string) => Promise<{ id: string }[]> }) =>
     (await from.list(id)).slice(0, 4).map((record) => record.id);
-  const { entries, people, places, photos, maps, connections, achievements, links, ownTabs } = journal;
+  const { entries, people, places, photos, maps, connections, achievements, links, ownTabs, sessions, reviews } =
+    journal;
   const each = async (from: Parameters<typeof ids>[0], toPage: (id: string) => string) =>
     (await ids(from)).map(toPage);
   const tabs = ['notes', 'note', 'misc', 'mystery', 'item', 'power', 'puzzle', 'code', 'place', 'person'];
@@ -60,6 +61,12 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...['picture', 'runs', 'run-form', 'share', 'tabs', 'tab-form', 'copy', 'connections', 'board', 'write'],
     ...['connection', 'link', 'map-form', 'person-form', 'place-form', 'achievement-form'],
     ...(await each(entries, (entry) => `write?entry=${entry}`)),
+    ...(await each(entries, (entry) => `read?entry=${entry}`)),
+    ...(await each(sessions, (session) => `read?session=${session}`)),
+    ...(await each(connections, (connection) => `read?connection=${connection}`)),
+    ...(await each(achievements, (achievement) => `read?achievement=${achievement}`)),
+    ...(await each(reviews, (thought) => `read?thought=${thought}`)),
+    ...['read?about=review', 'read?about=notepad', 'read?entry=nobody'],
     ...(await each(entries, (entry) => `hide?kind=entry&record=${entry}`)),
     ...(await each(entries, (entry) => `write?kind=discovery&source=${entry}`)),
     ...(await each(people, (person) => `person/${person}`)),
@@ -118,7 +125,8 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
     for (let step = 0; step < 300; step++) await player.step();
     const secrets = await player.secrets();
     const games = await journal.games.list();
-    const pages = [...mainPages];
+    const [loose] = await journal.inbox.list();
+    const pages = [...mainPages, `/unfiled?note=${loose?.id}`, `/unfiled-form?note=${loose?.id}`];
     for (const { id } of games.slice(0, seeds > 1 ? 2 : 1)) pages.push(...(await pagesOf(journal, id)));
     await journal.close();
     mockOpen.mockImplementation(async () => openNodeDriver(path()));

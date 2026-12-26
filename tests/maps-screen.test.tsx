@@ -72,7 +72,7 @@ it('opens a map from its tab, solves what a pin stands for, and moves the pin', 
   await press('Put it here');
   await waitFor(() => expect(screen.queryByText('Put it here')).toBeNull());
   await press(/^Open Moon door/);
-  expect(app.getPathname()).toBe(`/game/${gameId}/write`);
+  expect(app.getPathname()).toBe(`/game/${gameId}/read`);
   expect(await screen.findByRole('button', { name: 'Show it on Town' })).toBeTruthy();
   app.unmount();
 

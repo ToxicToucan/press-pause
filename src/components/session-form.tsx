@@ -125,7 +125,8 @@ export function SessionForm({
   );
 
   const played = Number(draft.hours) * 60 + Number(draft.minutes);
-  const noNotes = hasTime || isUntimed ? () => save({ notes: nothingNew }) : () => run(async () => onSkip?.());
+  const noNotes =
+    hasTime || isUntimed ? () => save({ notes: nothingNew }) : () => run(async () => onSkip?.());
 
   if (onSkip && !isWriting) {
     return (
@@ -219,9 +220,15 @@ export function SessionForm({
     },
   };
   const rest = extraQuestions.filter((question) => !asked.includes(question));
+  const saveIt = {
+    problem,
+    disabled: saving || (isBlankSession(draft) && !isTimeOnly && !onSkip),
+    // Nothing here has to be filled in.
+    onPress: onSkip && isBlankSession(draft) ? noNotes : () => void save(),
+  };
 
   return (
-    <FormScreen title={gameTitle} onCancel={onCancel}>
+    <FormScreen title={gameTitle} onCancel={onCancel} save={saveIt}>
       {goals}
       <Panel main label="Session notes" note={hasTime ? describePlayTime(played) : undefined}>
         {text('notes', 'What happened?', 'Found a door behind the falls', 3)}
@@ -230,12 +237,7 @@ export function SessionForm({
           <Fragment key={question}>{extras[question].field}</Fragment>
         ))}
         <Problem text={problem} />
-        <Button
-          label={saving ? 'Saving' : 'Save'}
-          disabled={saving || (isBlankSession(draft) && !isTimeOnly && !onSkip)}
-          // Nothing here has to be filled in.
-          onPress={onSkip && isBlankSession(draft) ? noNotes : () => save()}
-        />
+        <Button label={saving ? 'Saving' : 'Save'} disabled={saveIt.disabled} onPress={saveIt.onPress} />
       </Panel>
 
       {rest.length > 0 && (

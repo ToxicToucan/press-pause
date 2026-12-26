@@ -274,7 +274,9 @@ export default function BackupScreen() {
           whatever you hid or deleted. It can&apos;t be restored from.
         </AppText>
         <Button label="Make a readable copy" kind="quiet" disabled={working} onPress={shareReadable} />
-        <AppText variant="small">For a single game, use Share as text at the bottom of its page.</AppText>
+        <AppText variant="small">
+          For a single game, tap ... at the top of its page, then Share as text.
+        </AppText>
       </Panel>
 
       {!cameIn && restoring}

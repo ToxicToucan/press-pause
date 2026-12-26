@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
@@ -25,6 +25,7 @@ import {
   openConnections,
   openPeople,
   openPerson,
+  openRead,
   writeConnection,
   writePerson,
 } from '@/components/world-links';
@@ -443,7 +444,17 @@ function StringWindow({ connection, people, onDelete, onClose }: StringProps) {
   const proof = entries.filter(({ id }) => connection.entryIds.includes(id));
   return (
     <Panel main label={describeConnection(connection)}>
-      <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Opens it to read or hear all of it"
+        onPress={() =>
+          openRead({
+            id: connection.gameId,
+            connection: connection.id,
+            board: 'yes',
+          })
+        }
+        style={({ pressed }) => pressed && { opacity: 0.6 }}>
         <AppText numberOfLines={2}>{endsOf(connection, people)}</AppText>
         {connection.notes && (
           <AppText variant="small" numberOfLines={3}>
@@ -456,7 +467,7 @@ function StringWindow({ connection, people, onDelete, onClose }: StringProps) {
           </AppText>
         ))}
         {proof.length > 2 && <AppText variant="small">{`and ${proof.length - 2} more`}</AppText>}
-      </View>
+      </Pressable>
       <View style={styles.row}>
         <View style={styles.fill}>
           <Button

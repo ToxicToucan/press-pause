@@ -10,6 +10,7 @@ import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
 import { Problem, useSave } from './form-screen';
+import { usePickedFirst } from './picked-first';
 
 type Props = { gameId: string; personIds: string[]; onChange: (personIds: string[]) => void };
 
@@ -19,12 +20,15 @@ const mostShown = 8;
 export function PeopleField({ gameId, personIds, onChange }: Props) {
   const { people: journal } = useJournal();
   const people = usePeople(gameId) ?? [];
+  const pickedFirst = usePickedFirst(personIds);
   const [typed, setTyped] = useState('');
   const { saving, problem, run } = useSave();
 
-  const picked = people.filter(({ id }) => personIds.includes(id));
   const matches = searchPeople(people, typed).filter(({ id }) => !personIds.includes(id));
-  const shown = [...picked, ...matches.slice(0, mostShown)];
+  const offered = matches.slice(0, mostShown);
+  const shown = pickedFirst(people).filter(
+    (person) => personIds.includes(person.id) || offered.includes(person),
+  );
   const isNew = Boolean(typed.trim()) && !findPerson(people, typed);
 
   const add = () =>

@@ -98,7 +98,10 @@ function PersonForm({ gameId, heading, isNew, start, groups, onDraft, onCancel, 
   );
 
   return (
-    <FormScreen title={heading} onCancel={onCancel}>
+    <FormScreen
+      title={heading}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving || !draft.name.trim(), onPress: () => run(() => onSave(draft)) }}>
       <Panel main label={isNew ? 'New character' : personKinds[draft.kind]}>
         <Chips accessibilityRole="radiogroup">
           {(Object.keys(personKinds) as PersonKind[]).map((kind) => (

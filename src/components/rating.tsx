@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { formatDate } from '@/domain/dates';
@@ -15,7 +14,7 @@ import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { Stars } from './stars';
-import { sendToFriend, writeThought } from './world-links';
+import { openRating, openRead, sendToFriend, writeThought } from './world-links';
 
 type Props = {
   game: Game;
@@ -34,7 +33,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
   ] as const;
   const isBlank =
     story === null && overall === null && !review && !hidesProgress && !finishedOn && partStars.length === 0;
-  const change = () => router.push({ pathname: '/game/[id]/rating', params: { id: game.id } });
+  const change = () => openRating(game.id);
   return (
     <Panel
       label="Progress and rating"
@@ -72,7 +71,20 @@ export function Rating({ game, onChange, onAchievements }: Props) {
         </View>
       ))}
       {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
-      {review && <AppText>{review}</AppText>}
+      {review && (
+        <>
+          <AppText>{review}</AppText>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button
+              label="Listen"
+              kind="quiet"
+              small
+              accessibilityLabel="Listen to your review"
+              onPress={() => openRead({ id: game.id, about: 'review', play: 'yes' })}
+            />
+          </View>
+        </>
+      )}
       {thoughts && thoughts.length > 0 && (
         <View>
           {thoughts.map(({ id, kind, day, text }) => (
@@ -80,7 +92,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
               key={id}
               label={`${thoughtKinds[kind]}, ${formatDate(day)}`}
               about={text}
-              onPress={() => writeThought(game.id, id)}
+              onPress={() => openRead({ id: game.id, thought: id })}
             />
           ))}
         </View>

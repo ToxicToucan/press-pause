@@ -54,7 +54,10 @@ function CollectionForm({ collection, games, start }: Props) {
     });
 
   return (
-    <FormScreen title={collection ? 'Edit collection' : 'New collection'} onCancel={close}>
+    <FormScreen
+      title={collection ? 'Edit collection' : 'New collection'}
+      onCancel={close}
+      save={{ problem, disabled: saving || !name.trim(), onPress: save }}>
       <Panel main label="Name">
         <Field
           label="Collection name"

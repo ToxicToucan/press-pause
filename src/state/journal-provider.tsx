@@ -143,7 +143,7 @@ function knownAnswers(journal: Journal): Known {
  * With a `key`, the answer is there at once on the next page that asks. Leave the key out when
  * the answer depends on the time, on what is hidden, or on something saved with `quietTransaction`.
  */
-function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?: unknown): T | undefined {
+export function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?: unknown): T | undefined {
   const journal = useJournal();
   const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown } | undefined>(() => {
     const known = knownAnswers(journal);

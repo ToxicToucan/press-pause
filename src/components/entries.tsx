@@ -35,6 +35,7 @@ import { ProgressBar } from './progress-bar';
 import { StepList } from './step-list';
 import { useUndo } from './undo';
 import { useMore } from './use-more';
+import { openRead } from './world-links';
 import { Glyph } from './write-choice';
 
 export type WriteParams = {
@@ -53,7 +54,7 @@ export type WriteParams = {
   tab?: string;
 };
 
-/** Opens the page for a new entry, or for an old one when `entry` is set. */
+/** Opens the form for a new entry, or for an old one when `entry` is set. To read one, use `openRead`. */
 export const writeEntry = (params: WriteParams) => router.push({ pathname: '/game/[id]/write', params });
 
 const shownAtFirst = 6;
@@ -140,6 +141,12 @@ export function useEntryActions(all: Entry[]) {
       );
     });
 
+  const remove = ({ id, text }: Entry) =>
+    attempt(async () => {
+      await journal.remove(id);
+      offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
+    });
+
   const [held, setHeld] = useState<Entry | null>(null);
   /** The menu shows where it can go instead of what can be done. */
   const [isMoving, setIsMoving] = useState(false);
@@ -190,17 +197,16 @@ export function useEntryActions(all: Entry[]) {
                   ]
                 : []),
               {
-                label: 'Open',
+                label: 'Listen',
+                onPress: () => openRead({ id: held.gameId, entry: held.id, play: 'yes' }),
+              },
+              {
+                label: 'Edit',
                 onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
               },
               {
                 label: 'Delete',
-                onPress: () =>
-                  void attempt(async () => {
-                    const { id, text } = held;
-                    await journal.remove(id);
-                    offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
-                  }),
+                onPress: () => void remove(held),
               },
             ]
       }>
@@ -208,7 +214,16 @@ export function useEntryActions(all: Entry[]) {
     </Menu>
   );
 
-  return { failed, toggle, toggleStep, orderSteps, count, hold: setHeld, menu };
+  return {
+    failed,
+    toggle,
+    toggleStep,
+    orderSteps,
+    count,
+    remove,
+    hold: setHeld,
+    menu,
+  };
 }
 
 type EntriesProps = {
@@ -364,8 +379,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
     !done && [entry.stage && stages[entry.stage], needs && `Needs: ${needs}`].filter(Boolean).join('. '),
   ].filter((words) => typeof words === 'string' && words !== '');
   const isCode = entry.discoveryType === 'code';
-  const checklist = checklistOf(entry.steps);
-  const open = () => writeEntry({ id: entry.gameId, entry: entry.id });
+  const open = () => openRead({ id: entry.gameId, entry: entry.id });
   const held = useHeld(onHold);
   return (
     <Animated.View style={[styles.row, first && styles.first, held.style]}>
@@ -381,7 +395,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={[entry.text, ...known, about].join('. ')}
-          accessibilityHint="Opens it to edit"
+          accessibilityHint="Opens it to read, hear or change"
           accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
           onAccessibilityAction={onHold}
           onPress={open}
@@ -408,42 +422,58 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           ))}
           {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
-        {canSolve(entry) && (
-          <View style={{ alignSelf: 'flex-start', paddingBottom: space.sm }}>
-            <Button
-              label={done ? 'Open again' : 'Solved'}
-              accessibilityLabel={`${done ? 'Open again' : 'Solved'}: ${entry.text}`}
-              kind="quiet"
-              small
-              onPress={onToggle}
-            />
-          </View>
-        )}
-        {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
-        {entry.counter.count !== null && <CountRow entry={entry} onOpen={open} onCount={onCount} />}
-        {entry.steps.length > 0 && (
-          <View style={styles.steps}>
-            {checklist && (
-              <>
-                <AppText variant="small">{describeChecklist(checklist)}</AppText>
-                <ProgressBar fraction={checklist.fraction} />
-              </>
-            )}
-            <StepList steps={entry.steps} onStep={onStep} onOrder={onOrder} onOpen={open} />
-          </View>
-        )}
+        <EntryTools entry={entry} {...{ onToggle, onCount, onStep, onOrder }} />
       </View>
-      {gameTitle && (
-        // The list of pinned ones has the room, and unpinning should be easy to find there.
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`More actions for ${entry.text}`}
-          onPress={onHold}
-          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-          <AppText variant="control">...</AppText>
-        </Pressable>
-      )}
+      {/* Holding the row does the same, but nothing on it says so. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`More actions for ${entry.text}`}
+        onPress={onHold}
+        style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+        <AppText variant="control" tone="textMuted">
+          ...
+        </AppText>
+      </Pressable>
     </Animated.View>
+  );
+}
+
+type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder'>;
+
+/** What can be done with an entry under its words: solve it, copy it, count, and tick its steps. */
+export function EntryTools({ entry, onToggle, onCount, onStep, onOrder }: ToolsProps) {
+  const styles = useStyles(makeStyles);
+  const done = Boolean(entry.doneAt);
+  const isCode = entry.discoveryType === 'code';
+  const checklist = checklistOf(entry.steps);
+  const edit = () => writeEntry({ id: entry.gameId, entry: entry.id });
+  return (
+    <>
+      {canSolve(entry) && (
+        <View style={{ alignSelf: 'flex-start', paddingBottom: space.sm }}>
+          <Button
+            label={done ? 'Open again' : 'Solved'}
+            accessibilityLabel={`${done ? 'Open again' : 'Solved'}: ${entry.text}`}
+            kind="quiet"
+            small
+            onPress={onToggle}
+          />
+        </View>
+      )}
+      {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
+      {entry.counter.count !== null && <CountRow entry={entry} onOpen={edit} onCount={onCount} />}
+      {entry.steps.length > 0 && (
+        <View style={styles.steps}>
+          {checklist && (
+            <>
+              <AppText variant="small">{describeChecklist(checklist)}</AppText>
+              <ProgressBar fraction={checklist.fraction} />
+            </>
+          )}
+          <StepList steps={entry.steps} onStep={onStep} onOrder={onOrder} onOpen={edit} />
+        </View>
+      )}
+    </>
   );
 }
 
@@ -569,8 +599,9 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.surface,
     },
     more: {
+      alignSelf: 'flex-start',
       width: 44,
-      minHeight: 44,
+      height: 44,
       alignItems: 'flex-end',
       justifyContent: 'center',
     },
