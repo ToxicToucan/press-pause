@@ -736,6 +736,9 @@ export const migrations: readonly string[] = [
   ALTER TABLE maps ADD COLUMN off_layers TEXT;
   -- Where north is, in degrees from the top. NULL is the top.
   ALTER TABLE maps ADD COLUMN north INTEGER;
+  -- For a map that grew: its squares, and where the first sheet or picture lies in them,
+  -- such as '40x32@8,0,24x32'.
+  ALTER TABLE maps ADD COLUMN canvas TEXT;
   `,
 ];
 

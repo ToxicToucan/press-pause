@@ -14,6 +14,7 @@ import {
 import { stampAt, stamps, withStamp, type StampIcon } from '@/domain/stamps';
 import { tidy } from '@/domain/tidy';
 import { rubAlong, rubFog, type Fog } from '@/domain/fog';
+import { growDrawing, growPoints, growSpot, roomNeeded, type Growth } from '@/domain/canvas';
 import type { Spot } from '@/domain/map';
 import { buzz } from '@/state/feel';
 
@@ -56,6 +57,17 @@ function useSteps<T extends object>(start: T, save: (value: T) => Promise<unknow
       setBack((steps) => [...steps, before]);
       keep(now.current);
     },
+    /** Saves in turn, without showing anything yet. */
+    queue: (action: () => Promise<unknown>) => {
+      saving.current = saving.current.then(action);
+    },
+    /** What was queued is there. `move` puts the steps before it in the right place too. */
+    arrive: (next: T, move: (value: T) => T) => {
+      const before = saved.current;
+      setBack((steps) => [...steps, before].map(move));
+      saved.current = next;
+      show(next);
+    },
     /** What the finger did since it came down doesn't count. */
     drop: () => show(saved.current),
     undo:
@@ -87,11 +99,16 @@ export function useDrawTool(
   startsWith: DrawTool,
   /** What can be rubbed out. A layer that doesn't show is left alone. */
   among: readonly Layer[],
+  /** Squares to keep free at the edge. The map grows for that. */
+  near: number,
+  grow: (by: Growth, drawing: Drawing) => Promise<boolean>,
 ) {
   const [kind, setKind] = useState(startsWith);
   const [stamp, setStamp] = useState<StampIcon>('door');
   const steps = useSteps(start, save);
   const stroke = useRef<Stroke | null>(null);
+  /** The map is getting larger for what was drawn last. */
+  const growing = useRef<{ by: Growth; next: Drawing } | null>(null);
   const { across, down } = steps.value;
   const grid = { across, down };
 
@@ -120,6 +137,7 @@ export function useDrawTool(
   const tool: FingerTool = {
     grid,
     start: (spot) => {
+      if (growing.current) return;
       const now: Stroke = { before: steps.now(), points: [], last: spot, among };
       stroke.current = now;
       if (kind === 'erase') rubTo(now, spot);
@@ -135,15 +153,33 @@ export function useDrawTool(
     end: () => {
       const now = stroke.current;
       stroke.current = null;
-      if (kind === 'stamps') buzz('hold');
-      if (kind === 'rooms' && now) {
-        const shape = tidy(now.points, now.before);
-        if (!shape) return steps.drop();
-        // The line falls into place, and that can be felt.
-        buzz('hold');
-        steps.show(add(now.before, shape));
+      if (!now) return;
+      if (kind === 'erase') return steps.commit();
+      const touched = kind === 'stamps' ? [now.last.x, now.last.y] : now.points;
+      /** What the line or stamp turns into, once there is room for it. */
+      const finish = (before: Drawing, points: number[], last: Spot): Drawing | null => {
+        if (kind === 'stamps') return withStamp(before, stampAt(stamp, before, last));
+        const inside = points.map((value) => Math.min(1, Math.max(0, value)));
+        const shape: Shape | null = kind === 'rooms' ? tidy(inside, before) : { kind: 'pen', points: inside };
+        return shape && add(before, shape);
+      };
+      const by = roomNeeded(touched, grid, near);
+      const next = by
+        ? finish(growDrawing(now.before, by), growPoints(now.points, grid, by), growSpot(now.last, grid, by))
+        : finish(now.before, now.points, now.last);
+      if (!next) return steps.drop();
+      // The line falls into place, and that can be felt.
+      if (kind !== 'pen') buzz('hold');
+      if (!by) {
+        steps.show(next);
+        return steps.commit();
       }
-      steps.commit();
+      growing.current = { by, next };
+      steps.queue(async () => {
+        if (await grow(by, next)) return;
+        growing.current = null;
+        steps.drop();
+      });
     },
     cancel: () => {
       stroke.current = null;
@@ -177,7 +213,13 @@ export function useDrawTool(
     steps.show(next);
     steps.commit();
   };
-  return { change, stamp, setStamp, tool, kind, setKind, drawing, begin, undo, settled };
+  /** The map has its new size. Without this the drawing would still have the old one. */
+  const arrive = () => {
+    const grown = growing.current;
+    growing.current = null;
+    if (grown) steps.arrive(grown.next, (old) => growDrawing(old, grown.by));
+  };
+  return { arrive, change, stamp, setStamp, tool, kind, setKind, drawing, begin, undo, settled };
 }
 
 export type FogTool = 'open' | 'covered';

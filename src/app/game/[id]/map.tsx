@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -24,17 +24,10 @@ import { stampPaths } from '@/components/stamp-icons';
 import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
-import {
-  emptyDrawing,
-  layers,
-  shapeAt,
-  stampReach,
-  type Drawing,
-  type DrawTool,
-  type Shape,
-} from '@/domain/drawing';
+import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/drawing';
+import { gridOn, writeCanvas } from '@/domain/canvas';
 import { canSolve } from '@/domain/finds';
-import { fullFog, isExplored, rubFog, type Fog } from '@/domain/fog';
+import { covered, isExplored, rubFog, type Fog } from '@/domain/fog';
 import {
   doors,
   doorStates,
@@ -89,7 +82,7 @@ export default function MapScreen() {
   const saved = maps?.find((item) => item.id === mapId);
   const revealed = useRevealed('map', saved);
   const { record: map } = revealed;
-  const { size } = useGround(map?.pictureId ?? null);
+  const { size } = useGround(map?.pictureId ?? null, map?.canvas);
   const back = <BackLink onPress={() => backTo(() => openPlaces(id))} />;
   if (!maps || (saved && !map)) return <Screen />;
   if (!saved || !map) {
@@ -161,7 +154,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const [linking, setLinking] = useState<Stamp | null>(null);
   const [showsLayers, setShowsLayers] = useState(false);
   useEffect(() => keepLastMap(gameId, id), [gameId, id]);
-  const { size } = useGround(map.pictureId);
+  const { size } = useGround(map.pictureId, map.canvas);
+  const grid = gridOn(size ?? sheetSize, map.canvas);
   const isSheet = readSheet(map.pictureId) !== null;
   const pins = find?.(map.pins) ?? null;
   const pin = pins?.find((item) => item.id === picked?.id);
@@ -213,22 +207,38 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   });
   const fogSave = useToolSave((fog: Fog) => journal.cover(id, fog));
   const seen = layers.filter((layer) => !map.offLayers.includes(layer));
+  const [growFailed, setGrowFailed] = useState(false);
   const pen = useDrawTool(
-    map.drawing ?? emptyDrawing(size ?? sheetSize),
+    map.drawing ?? { ...grid, shapes: [] },
     drawSave.save,
     isSheet ? 'rooms' : 'pen',
     seen,
+    isSheet ? 2 : 0.5,
+    async (by, drawing) => {
+      try {
+        await journal.grow(id, by, drawing);
+        setGrowFailed(false);
+        return true;
+      } catch {
+        setGrowFailed(true);
+        return false;
+      }
+    },
   );
+  const canvas = map.canvas && writeCanvas(map.canvas);
+  const { arrive } = pen;
+  const arrived = useEffectEvent(arrive);
+  useLayoutEffect(() => arrived(), [canvas]);
   const inUse = mode === 'draw' && pen.kind !== 'erase' ? layerFor[pen.kind] : null;
   const offLayers = map.offLayers.filter((layer) => layer !== inUse);
-  const cloth = useFogTool(map.fog ?? fullFog(size ?? sheetSize), fogSave.save);
+  const cloth = useFogTool(map.fog ?? covered(grid), fogSave.save);
   const inHand = mode === 'draw' ? pen : mode === 'fog' ? cloth : null;
   const startMode = (next: 'draw' | 'fog', fog = map.fog) => {
     if (!size) return;
     setPicked(null);
     setAim(null);
-    if (next === 'draw') pen.begin(map.drawing ?? emptyDrawing(size));
-    else cloth.begin(fog ?? fullFog(size));
+    if (next === 'draw') pen.begin(map.drawing ?? { ...grid, shapes: [] });
+    else cloth.begin(fog ?? covered(grid));
     setMode(next);
   };
   // The last line has to be in the journal before the map is read from there again.
@@ -237,7 +247,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     run(async () => {
       if (!size) return;
       // The player put those pins there, so they know what is around them.
-      const fog = map.pins.reduce((left, at) => rubFog(left, at, 'open'), fullFog(size));
+      const fog = map.pins.reduce((left, at) => rubFog(left, at, 'open'), covered(grid));
       await journal.cover(id, fog);
       startMode('fog', fog);
     });
@@ -505,7 +515,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           tools={drawTools}
           kind={pen.kind}
           onKind={pen.setKind}
-          hasFailed={drawSave.hasFailed}
+          hasFailed={drawSave.hasFailed || growFailed}
           about={
             pen.kind === 'stamps'
               ? `${stamps[pen.stamp]}. ${stampAbout[pen.stamp] ?? drawAbout.stamps}`

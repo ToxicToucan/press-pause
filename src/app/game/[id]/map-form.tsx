@@ -98,6 +98,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const shown = map ?? {
     pictureId: picture ?? sheet,
+    canvas: null,
     drawing: null,
     fog: null,
     here: null,

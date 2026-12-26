@@ -1,3 +1,4 @@
+import { growDrawing } from '@/domain/canvas';
 import { linkStairs, stampAt, withStamp } from '@/domain/stamps';
 import { emptyDrawing, roomBetween } from '@/domain/drawing';
 import { fullFog, rubFog } from '@/domain/fog';
@@ -329,6 +330,13 @@ export class Player {
       if (!map || !map.pictureId || readSheet(map.pictureId) || map.hidden.length > 0) return;
       await this.journal.maps.edit(map.id, map.name, sheetFor({ width: 400, height: 300 }));
       this.undo = async () => void (await this.journal.maps.edit(map.id, map.name, map.pictureId));
+    },
+    growMap: async () => {
+      const map = this.dice_.any(await this.journal.maps.list((await this.game()).id));
+      if (!map?.drawing) return;
+      const by = { left: 8, top: 0, right: 0, bottom: this.dice_.roll() < 0.5 ? 8 : 0 };
+      if (map.drawing.across + by.left > 160) return;
+      await this.journal.maps.grow(map.id, by, growDrawing(map.drawing, by));
     },
     hideLayer: async () => {
       const map = this.dice_.any(await this.journal.maps.list((await this.game()).id));

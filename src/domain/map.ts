@@ -1,3 +1,4 @@
+import type { Canvas } from './canvas';
 import type { Drawing, Layer } from './drawing';
 import { ValidationError } from './errors';
 import type { Fog } from './fog';
@@ -19,6 +20,8 @@ export type GameMap = {
   name: string;
   /** Empty when the map is hidden. Then the rest of it is left out too. `sheet` is one the player draws. */
   pictureId: string;
+  /** Set once the map grew past the sheet or picture it started with. */
+  canvas: Canvas | null;
   /** What the player drew, on an empty sheet or over the picture. */
   drawing: Drawing | null;
   /** What isn't explored yet. Null while the fog is off. */
@@ -126,7 +129,7 @@ export const pinsOn = (maps: GameMap[], { kind, id }: PinTarget) =>
 export type MapView = Spot & { zoom: number };
 export type MapLayout = Size & { left: number; top: number };
 
-const fit = (map: Size, box: Size) => Math.min(box.width / map.width, box.height / map.height);
+export const fit = (map: Size, box: Size) => Math.min(box.width / map.width, box.height / map.height);
 
 /** Close enough to read small letters, whatever the size of the picture. */
 export const mostZoomOf = (map: Size, box: Size) => clamp(1.5 / fit(map, box), 4, 12);

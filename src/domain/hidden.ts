@@ -179,6 +179,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...map,
     ...(hides('picture') && {
       pictureId: '',
+      canvas: null,
       drawing: null,
       fog: null,
       pins: [],

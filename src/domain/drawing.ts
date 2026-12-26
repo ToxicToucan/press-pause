@@ -80,7 +80,7 @@ export function roomBetween([ax, ay]: Cell, [bx, by]: Cell): Shape {
 
 /** Points closer than this say nothing, and would only make the journal larger. */
 const closest = 0.004;
-const rounded = (value: number) => Math.round(clamp(value, 0, 1) * 10_000) / 10_000;
+const rounded = (value: number) => Math.round(value * 10_000) / 10_000;
 
 export function lineTo(points: number[], { x, y }: Spot): number[] {
   const [lastX, lastY] = points.slice(-2);

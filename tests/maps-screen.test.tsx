@@ -368,3 +368,33 @@ it('shows a map on the journal, and only a title bar there while there is nothin
   await press('Open Maps');
   expect(await screen.findByText('No map yet')).toBeTruthy();
 });
+
+it('gets larger when a room is drawn past its edge, and Undo still works after', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}&draw=1` });
+  // The sheet is 300 by 400, from 50 to 350.
+  const map = await layOut();
+  const drag = async (...points: [number, number][]) => {
+    await fireEvent(map, 'responderGrant', touch(...points[0]));
+    for (const point of points.slice(1)) await fireEvent(map, 'responderMove', touch(...point));
+    await fireEvent(map, 'responderRelease', touch(...points.at(-1)!));
+  };
+  const saved = async () => {
+    const now = await open();
+    const found = (await now.maps.list(gameId)).find(({ id }) => id === cave)!;
+    await now.close();
+    return found;
+  };
+  await drag([150, 100], [220, 100], [220, 160], [150, 160], [150, 102]);
+  await drag([300, 200], [380, 200], [380, 280], [300, 280], [300, 202]);
+  await waitFor(async () => expect((await saved()).canvas).toMatchObject({ across: 32, left: 0 }));
+  expect((await saved()).drawing!.shapes).toHaveLength(2);
+  await press('Undo');
+  await press('Done');
+  await screen.findByRole('button', { name: '+ Pin' });
+  const { drawing } = await saved();
+  expect(drawing).toMatchObject({ across: 32, down: 32, shapes: [{ kind: 'room', x: 8, y: 8 }] });
+  await app.unmount();
+});
