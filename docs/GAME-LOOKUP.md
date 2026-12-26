@@ -59,7 +59,10 @@ In the `server` folder, `npm ci` once, then `npm run sample`. It answers at `htt
 
 - **IGDB** allows [4 requests a second and 8 at once](https://api-docs.igdb.com/#rate-limits) for all players together. A new search takes two or three, so about two new searches a second. Repeats come from the saved copy.
 - **Cloudflare's free plan** allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and [the same for the part that saves searches](https://developers.cloudflare.com/durable-objects/platform/pricing/). Past that, lookups fail until midnight UTC.
-- **Saved searches last 24 hours**, because Twitch's general terms limit some stored data to that. The partner page allows more. Check the partner agreement before raising it.
+- **Saved searches are used for 24 hours**, because Twitch's general terms limit some stored data to that. The partner page allows more. Check the partner agreement before raising it.
+- **Then an alarm deletes them**, also when nobody searches any more (`server/src/store.ts`). It goes at most once an hour, so a search is gone within about 25 hours. If Cloudflare is late with an alarm or gives up on it, the next request sets it again. Searches from before there were alarms go after the first request to the new version, such as opening the server's address once.
+- **Cloudflare can restore this storage** to [any point in the past 30 days](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), so a deleted search can stay in its recovery copies that long. The privacy texts say so.
+- A saved search is the typed text in small letters with IGDB's answer, also when there was no match. Nothing says who asked. The Twitch sign-in is in the same table with its own time, and the cleanup leaves it alone.
 - The server keeps no logs of searches. Visitor addresses are counted in memory for a minute and never saved.
 - The server's address can be found inside the app, so anyone could call it. The limit per address keeps one person from using up everyone's share. It would not stop a determined attack.
 

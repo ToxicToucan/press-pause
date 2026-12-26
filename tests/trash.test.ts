@@ -179,3 +179,22 @@ it('keeps the way back to a deleted place and tab when what was there is edited 
   expect((await journal.entries.list(gameId))[0].placeId).toBeNull();
   await journal.close();
 });
+
+it('keeps the words of a step that was taken off a checklist hidden', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const list = await journal.entries.add({
+    gameId,
+    kind: 'todo',
+    text: 'Before the end',
+    steps: [{ id: null, text: 'Betray the keeper', optional: false }],
+  });
+  await journal.entries.edit(list.id, { ...list, steps: [] });
+  expect((await journal.trash.list()).map(({ title }) => title)).toEqual(['Betray the keeper']);
+  await journal.hidden.set(gameId, 'entry', list.id, { parts: ['steps'], label: 'Later' });
+  const [step] = await journal.trash.list();
+  // Not even the harmless name of the checklist, which could be taken for the checklist itself.
+  expect(step.title).toBe('Hidden to-do');
+  await journal.hidden.setShown('entry', list.id, true);
+  expect((await journal.trash.list())[0].title).toBe('Betray the keeper');
+});

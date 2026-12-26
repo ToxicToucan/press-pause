@@ -1,4 +1,7 @@
-import type { Database } from './database';
+import type { Database, Sql } from './database';
+
+/** Inside the save of what was written, so a draft can't come back after it. */
+export const retireDraft = (sql: Sql, key: string) => sql.run('DELETE FROM drafts WHERE key = ?', key);
 
 /**
  * Unfinished writing, saved as it is typed so that a closed app loses nothing.
@@ -29,8 +32,7 @@ export function createDraftRepository(db: Database, { now }: { now: () => Date }
         ),
       ),
 
-    clear: (key: string): Promise<void> =>
-      db.quietTransaction((sql) => sql.run('DELETE FROM drafts WHERE key = ?', key)),
+    clear: (key: string): Promise<void> => db.quietTransaction((sql) => retireDraft(sql, key)),
   };
 }
 

@@ -269,6 +269,17 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 2. Replace the journal, then swipe the app away and open it. Under "Before the last restore", tap "Look at it" and bring the added game back.
 3. Restore a file with photos in it. They all show.
 
+### M1-24, when things go wrong
+
+Do this only with a journal you can lose. First save a backup of your real journal outside the app, or use another phone. None of it can be tested on the computer: the automated tests put failures in, but they don't close a real iPhone app or fill its storage.
+
+1. **File picker.** In Options, open Backup and tap to choose a file. Note whether it opens, or nothing comes after Open. Then open the same file from the Files app with Share, Press Pause.
+2. **Cut off.** Make a journal with about 100 photos, save a backup and change a few notes. Restore the backup and swipe the app away right after tapping Replace. Open it again. The journal is either all old or all new. "Before the last restore" still opens. Do it three times, a little later each time.
+3. **Full storage.** Fill the phone until iOS says it is almost full, for example with a long 4K video. Restore again. If it fails, it says so, the journal is as it was, and the older recovery copy still opens.
+4. **Full storage while writing.** Type in a new note. If "Not saved yet" shows at the top, free some space. It goes away by itself, and the note is still there after swiping the app away.
+5. **Memory with many photos.** Add 100, then 300, then 600 photos to the test journal. Each time, save a backup, note the file's size, and restore it. Write down where the app closes by itself or takes more than a minute. On a Mac, Xcode's Instruments shows the memory. Without one, look in Settings, Privacy & Security, Analytics & Improvements, Analytics Data for a file that starts with "JetsamEvent" at that time.
+6. **Drafts.** Start a note, leave it half written, and restore a backup. The words aren't in any other game. Tap Undo, and they are back where they were.
+
 ### M1-13, more than one place or discovery
 
 1. Write a to-do with a place, tap "Add another place" and pick one. Tap "Link a discovery" and pick one. The to-do shows on both places' pages.

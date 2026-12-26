@@ -1,6 +1,9 @@
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';
+
+import type { SafetyCopies } from '@/storage/backup';
 
 import { dropSoon } from './shared-file';
 
@@ -48,18 +51,35 @@ export async function pickBackupFile(): Promise<string | null> {
 
 /** The journal as it was before the last restore, kept in the app until the player drops it. */
 const safetyCopy = () => new File(Paths.document, 'before-restore.json');
+/** One that a restore is still making. Each has a name of its own, so none is ever written over. */
+const stagedName = /^before-restore\.[\w-]+\.json$/;
 
-export const keepSafetyCopy = async (text: string): Promise<void> => {
-  // Written next to the earlier one first, so a full phone can't cost the player both.
-  const next = new File(Paths.document, 'before-restore.new.json');
-  if (next.exists) next.delete();
-  try {
-    await next.write(text);
-    await next.move(safetyCopy(), { overwrite: true });
-  } catch (error) {
-    if (next.exists) next.delete();
-    throw error;
-  }
+export const safetyCopies: SafetyCopies = {
+  stage: async (text) => {
+    const file = new File(Paths.document, `before-restore.${randomUUID()}.json`);
+    try {
+      await file.write(text);
+      // A full phone can cut a file short without a word.
+      const [wrote, meant] = await Promise.all([
+        file.digest('SHA-256'),
+        digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+      ]);
+      if (wrote.toLowerCase() !== meant.toLowerCase()) throw new Error('The copy was cut short.');
+    } catch (error) {
+      if (file.exists) file.delete();
+      throw error;
+    }
+    return file.name;
+  },
+  staged: () => Paths.document.list().flatMap(({ name }) => (stagedName.test(name) ? [name] : [])),
+  // iOS takes the earlier one away first. If the app stops in between, the staged one is still there.
+  promote: async (name) => {
+    await new File(Paths.document, name).move(safetyCopy(), { overwrite: true });
+  },
+  drop: (name) => {
+    const file = new File(Paths.document, name);
+    if (file.exists) file.delete();
+  },
 };
 
 export const readSafetyCopy = async (): Promise<string | null> => {

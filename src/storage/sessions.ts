@@ -1,6 +1,7 @@
 import { parseSessionDetails, type Session, type SessionDetails } from '@/domain/session';
 
 import type { Database, Sql } from './database';
+import { retireDraft } from './drafts';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
 import { endSitting } from './play-time';
@@ -47,6 +48,13 @@ const selectSessions = `
   JOIN playthroughs ON playthroughs.id = sessions.playthrough_id AND playthroughs.is_current = 1
   WHERE sessions.deleted_at IS NULL`;
 
+const isSameText = (saved: SessionRow, words: Omit<SessionDetails, 'playedAt' | 'minutes'>) =>
+  saved.place === words.place &&
+  saved.doing === words.doing &&
+  saved.next_step === words.nextStep &&
+  saved.accomplished === words.accomplished &&
+  saved.notes === words.notes;
+
 export function createSessionRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
@@ -55,6 +63,10 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
     if (!row) throw new Error('This session is no longer in the journal.');
     return toSession(row);
   };
+
+  /** Nothing differs from what is in the journal, so saving it again would add nothing. */
+  const isSaved = (saved: SessionRow, details: SessionDetails) =>
+    isSameText(saved, details) && saved.played_at === details.playedAt && saved.minutes === details.minutes;
 
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
@@ -96,18 +108,55 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
     /** For a page that is about to save. Saving the same id twice keeps one session. */
     newId,
 
-    /** `ends` when it closes the open session, so that time moves to the stopping point. */
-    add(input: SessionDetails & { id: string; gameId: string; ends?: boolean }): Promise<Session> {
+    /**
+     * What became of a draft found when a page opens. The app can stop after a save and before the draft
+     * is gone, and builds up to 92 then used its id again. `changed` has words that were never saved.
+     */
+    recognize: (
+      id: string,
+      words: Omit<SessionDetails, 'playedAt' | 'minutes'>,
+    ): Promise<'unsaved' | 'saved' | 'changed'> =>
+      db.read(async (sql) => {
+        const saved = await sql.first<SessionRow>('SELECT * FROM sessions WHERE id = ?', id);
+        if (!saved) return 'unsaved';
+        const tidy = (text: string | null) => text?.trim() || null;
+        const { place, doing, nextStep, accomplished, notes } = words;
+        return isSameText(saved, {
+          place: tidy(place),
+          doing: tidy(doing),
+          nextStep: tidy(nextStep),
+          accomplished: tidy(accomplished),
+          notes: tidy(notes),
+        })
+          ? 'saved'
+          : 'changed';
+      }),
+
+    /**
+     * `ends` when it closes the open session, so that time moves to the stopping point. `draft` is the
+     * one it was written in, and goes in the same save. The same thing sent twice is kept once, and
+     * leaves a session that was started since alone. Other words under a used id become a new one.
+     */
+    add(
+      input: SessionDetails & { id: string; gameId: string; ends?: boolean; draft?: string },
+    ): Promise<Session> {
       return db.transaction(async (sql) => {
         const details = parseSessionDetails(input);
+        if (input.draft) await retireDraft(sql, input.draft);
+        const isTaken = await sql.first('SELECT 1 FROM sessions WHERE id = ?', input.id);
+        const twin = isTaken
+          ? await sql.first<SessionRow>(`${selectSessions} AND sessions.id = ?`, input.id)
+          : null;
+        if (twin && twin.game_id === input.gameId && isSaved(twin, details)) return toSession(twin);
+        const id = isTaken ? newId() : input.id;
         const playthrough = await ensurePlaythrough(sql, input.gameId, tools);
         const at = now().toISOString();
         await sql.run(
           `INSERT INTO sessions
              (id, game_id, playthrough_id, place, doing, next_step, accomplished, notes, played_at,
               minutes, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
-          input.id,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          id,
           input.gameId,
           playthrough.id,
           details.place,
@@ -120,16 +169,16 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
-        if (input.ends)
-          await endSitting(sql, input.gameId, now(), { id: input.id, minutes: details.minutes });
-        return mustRead(sql, input.id);
+        if (input.ends) await endSitting(sql, input.gameId, now(), { id, minutes: details.minutes });
+        return mustRead(sql, id);
       });
     },
 
-    edit(id: string, input: SessionDetails): Promise<Session> {
+    edit(id: string, input: SessionDetails, draft?: string): Promise<Session> {
       return db.transaction(async (sql) => {
         const details = parseSessionDetails(input);
         await mustRead(sql, id);
+        if (draft) await retireDraft(sql, draft);
         await sql.run(
           `UPDATE sessions SET place = ?, doing = ?, next_step = ?, accomplished = ?, notes = ?,
              played_at = ?, minutes = ?, updated_at = ?, version = version + 1

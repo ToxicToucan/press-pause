@@ -41,7 +41,7 @@ const timeout = 8_000;
 
 const searchesPerMinute = 30;
 
-const tokenKey = 'token';
+export const tokenKey = 'token';
 
 export class Lookup {
   private readonly store: Store;

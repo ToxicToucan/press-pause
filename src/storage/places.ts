@@ -37,13 +37,17 @@ const toPlace = (row: PlaceRow): Place => ({
 });
 
 /** The places of the current playthrough, hidden names included. Those never go to a screen. */
-export async function readPlaces(sql: Sql, gameId: string): Promise<Place[]> {
+export const readPlaces = (sql: Sql, gameId: string) => readPlacesOf(sql, [gameId]);
+
+/** Of several games in one go. */
+export async function readPlacesOf(sql: Sql, gameIds: string[]): Promise<Place[]> {
   const rows = await sql.all<PlaceRow>(
     `SELECT places.* FROM places
      JOIN games ON games.id = places.game_id AND games.deleted_at IS NULL
      JOIN playthroughs ON playthroughs.id = places.playthrough_id AND playthroughs.is_current = 1
-     WHERE places.deleted_at IS NULL AND places.game_id = ? ORDER BY places.created_at, places.id`,
-    gameId,
+     WHERE places.deleted_at IS NULL AND places.game_id IN (SELECT value FROM json_each(?))
+     ORDER BY places.created_at, places.id`,
+    JSON.stringify(gameIds),
   );
   return rows.map(toPlace);
 }

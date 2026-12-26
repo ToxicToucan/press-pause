@@ -22,7 +22,11 @@ export default function PlaceFormScreen() {
   const saved = places?.find((item) => item.id === placeId);
   const revealed = useRevealed('place', saved);
   const { record: place } = revealed;
-  const draft = useDraft<PlaceDetails>(['place', id, placeId, parent].filter(Boolean).join('/'));
+  // Changing a place and adding one inside it are both about the same place, and never share a draft.
+  // A draft from before they were apart stays with the change, which asks first if something is hidden.
+  const draft = useDraft<PlaceDetails>(
+    ['place', id, placeId ?? (parent && `new/inside/${parent}`)].filter(Boolean).join('/'),
+  );
   const close = () => backTo(() => openPlaces(id));
   if (!game || !places || draft.saved === undefined) return <Screen />;
 

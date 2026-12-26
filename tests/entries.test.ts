@@ -134,3 +134,47 @@ it('refuses an empty entry and starts no playthrough for it', async () => {
   expect(await driver.all('SELECT id FROM playthroughs', [])).toEqual([]);
   await driver.close();
 });
+
+it('reads what is pinned with as many queries for forty games as for two', async () => {
+  const driver = openNodeDriver(path());
+  let reads = 0;
+  const journal = await openJournal(
+    { ...driver, all: async (sql, params) => (reads++, driver.all(sql, params)) },
+    fakeTools(),
+  );
+  const add = async (index: number) => {
+    const { id: gameId } = await journal.games.add({ title: `Game ${index}` });
+    const { id } = await journal.entries.add({
+      gameId,
+      kind: 'todo',
+      text: `Pin ${index}`,
+      // The same name in every game, so that one game can't get the place of another.
+      place: `Castle > Hall ${index}`,
+      pinned: true,
+      steps: [{ id: null, text: `Step ${index}`, optional: false }],
+    });
+    if (index % 3 === 0)
+      await journal.hidden.set(gameId, 'entry', id, { parts: ['text', 'steps'], label: null });
+  };
+  const count = async () => {
+    reads = 0;
+    const pinned = await journal.entries.listPinned();
+    return { pinned, reads };
+  };
+  for (let index = 1; index <= 2; index++) await add(index);
+  const few = await count();
+  for (let index = 3; index <= 40; index++) await add(index);
+  const many = await count();
+  expect(many.reads).toBe(few.reads);
+  expect(many.pinned).toHaveLength(40);
+  // The newest first, each with its own place and steps, and what is hidden stays hidden.
+  const expected = Array.from({ length: 40 }, (_, at) => 40 - at).map((index) => [
+    index % 3 === 0 ? 'Hidden to-do' : `Pin ${index}`,
+    `Castle › Hall ${index}`,
+    index % 3 === 0 ? [] : [`Step ${index}`],
+  ]);
+  expect(many.pinned.map(({ text, place, steps }) => [text, place, steps.map((step) => step.text)])).toEqual(
+    expected,
+  );
+  await journal.close();
+});

@@ -32,8 +32,10 @@ export default function WriteScreen() {
   const { record: entry } = revealed;
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
+  // A to-do made from a note never shares a draft with changing that note, which can be hidden.
+  const from = sourceId && `new/from/${sourceId}`;
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, kind === 'todo' ? kind : null, entryId, sourceId, person, place, find, tab]
+    ['write', id, kind === 'todo' ? kind : null, entryId, from, person, place, find, tab]
       .filter(Boolean)
       .join('/'),
   );

@@ -132,7 +132,7 @@ it('keeps an open session and its goals through a backup', async () => {
   const before = await t.journal.playTime.find(id);
   const file = await t.journal.backup.create();
   await t.journal.playTime.end(id);
-  await t.journal.backup.restore(file, async () => undefined);
+  await t.journal.backup.restore(file);
   expect(await t.journal.playTime.find(id)).toEqual(before);
   await t.journal.close();
 });

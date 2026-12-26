@@ -2,7 +2,7 @@
 
 Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Lock and privacy.
 
-Last changed on December 24, 2026.
+Last changed on December 26, 2026.
 
 ## Your journal
 
@@ -17,7 +17,7 @@ Last changed on December 24, 2026.
 
 ## When it uses the internet
 
-- Look it up sends the title you typed to a small server of ours, which asks IGDB for the game. It keeps no log of searches. Covers then load from IGDB.
+- Look it up sends only the title you typed to a small server of ours, which runs at Cloudflare. That server asks IGDB, a game database, and doesn't tell it who asked. It keeps the title and the answer for 24 hours, so the same search is quicker, and then deletes them, usually within an hour. They aren't tied to you. Cloudflare can bring back what a server held in the past 30 days, so a deleted search can stay in its recovery copies that long. As with any website, Cloudflare sees your internet address, and so does IGDB when a cover loads from it. Our server uses the address only to count searches for a minute, and never saves it.
 - Search web, a wiki or any other link opens in a browser. That site then has its own rules.
 - A better voice for Listen downloads from Hugging Face once, if you ask for it. Nothing from your journal is sent.
 - Without internet, all the rest works.

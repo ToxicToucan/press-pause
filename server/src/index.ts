@@ -1,6 +1,7 @@
 import { LookupError, problems, type Problem } from './format.ts';
-import { Lookup, type Store } from './lookup.ts';
+import { Lookup } from './lookup.ts';
 import { sampleFetch } from './sample.ts';
+import { createStore } from './store.ts';
 
 type Env = {
   LOOKUP: DurableObjectNamespace;
@@ -35,19 +36,33 @@ export default {
 
 export class LookupObject {
   private readonly lookup: Lookup;
+  private readonly saved: ReturnType<typeof createStore>;
 
   constructor(state: DurableObjectState, env: Env) {
     const id = env.IGDB_CLIENT_ID?.trim();
     const secret = env.IGDB_CLIENT_SECRET?.trim();
     const sample = env.SAMPLE_DATA === '1';
+    this.saved = createStore(state.storage.sql, state.storage);
     this.lookup = new Lookup({
-      store: sqliteStore(state.storage.sql),
+      store: this.saved.store,
       keys: sample ? { id: 'sample', secret: 'sample' } : id && secret ? { id, secret } : null,
       fetch: sample ? sampleFetch : undefined,
     });
   }
 
   async fetch(request: Request): Promise<Response> {
+    const answer = await this.answer(request);
+    // A round that couldn't be planned is planned by the next request. The answer is fine without it.
+    await this.saved.plan(Date.now()).catch(() => undefined);
+    return answer;
+  }
+
+  /** Cloudflare calls this when it is time, and again if it fails. */
+  async alarm(): Promise<void> {
+    await this.saved.cleanUp(Date.now());
+  }
+
+  private async answer(request: Request): Promise<Response> {
     const { pathname, searchParams } = new URL(request.url);
     try {
       this.lookup.countVisit(visitor(request));
@@ -79,22 +94,4 @@ export class LookupObject {
 function visitor(request: Request): string {
   const address = request.headers.get('CF-Connecting-IP') ?? '';
   return address.includes(':') ? address.split(':').slice(0, 4).join(':') : address;
-}
-
-function sqliteStore(sql: SqlStorage): Store {
-  sql.exec('CREATE TABLE IF NOT EXISTS saved (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL)');
-  sql.exec('CREATE INDEX IF NOT EXISTS saved_by_expiry ON saved (expires_at)');
-  return {
-    get(key, now) {
-      const [row] = sql.exec<{ value: string }>('SELECT value FROM saved WHERE key = ? AND expires_at > ?', key, now);
-      return row?.value ?? null;
-    },
-    set(key, value, expiresAt) {
-      sql.exec('DELETE FROM saved WHERE expires_at <= ?', Date.now());
-      sql.exec('INSERT OR REPLACE INTO saved (key, value, expires_at) VALUES (?, ?, ?)', key, value, expiresAt);
-    },
-    remove(key) {
-      sql.exec('DELETE FROM saved WHERE key = ?', key);
-    },
-  };
 }

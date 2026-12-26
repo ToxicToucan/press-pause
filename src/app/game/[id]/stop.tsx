@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 
 import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
@@ -20,6 +21,28 @@ import {
   useTimed,
 } from '@/state/journal-provider';
 
+/** Whether a draft from last time was saved after all. Undefined while looking. */
+function useRecognized(draft: SessionDraft | null | undefined) {
+  const { sessions } = useJournal();
+  const [found, setFound] = useState<{ draft: SessionDraft; is: 'unsaved' | 'saved' | 'changed' }>();
+  useEffect(() => {
+    if (!draft) return;
+    let stopped = false;
+    sessions
+      .recognize(draft.id, draft)
+      // Saving looks again.
+      .catch(() => 'unsaved' as const)
+      .then((is) => {
+        if (!stopped) setFound({ draft, is });
+      });
+    return () => {
+      stopped = true;
+    };
+  }, [sessions, draft]);
+  if (!draft) return draft === null ? 'unsaved' : undefined;
+  return found?.draft === draft ? found.is : undefined;
+}
+
 export default function StopScreen() {
   // `ended` comes from End session, and says whether that stopped the timer.
   const {
@@ -38,12 +61,15 @@ export default function StopScreen() {
   const goals = usePlayTime(id)?.sitting?.goalIds;
   const entries = useEntries(id);
   const draft = useDraft<SessionDraft>(['stop', id, sessionId].filter(Boolean).join('/'));
+  // One that edits a saved note has that note's id on purpose.
+  const recognized = useRecognized(sessionId ? null : draft.saved);
   const offerUndo = useUndo();
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
   if (!entries || remembered === undefined || timed === undefined) return <Screen />;
   if (!game || session === undefined || draft.saved === undefined || sitting === undefined) return <Screen />;
+  if (!recognized) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
     return (
@@ -55,16 +81,19 @@ export default function StopScreen() {
   const time = ended
     ? { ...toTimeFields(sitting), fromTimer: sitting !== null }
     : { ...toTimeFields(null), fromTimer: false };
-  const { saved: typed } = draft;
+  const newOne = () => ({ id: sessions.newId(), playedAt: new Date().toISOString() });
+  // Words that are in the journal already would hide what the player wants to write now.
+  const left = recognized === 'saved' ? null : draft.saved;
+  // Its time went with the note that was saved.
+  const typed = left && recognized === 'changed' ? { ...left, ...newOne(), ...time } : left;
   const kept = typed && (typed.fromTimer || !(typed.hours || typed.minutes)) ? { ...typed, ...time } : typed;
   const empty = (): SessionDraft => ({
-    id: sessions.newId(),
+    ...newOne(),
     place: null,
     doing: null,
     nextStep: null,
     accomplished: null,
     notes: null,
-    playedAt: new Date().toISOString(),
     ...time,
   });
   return (
@@ -82,8 +111,7 @@ export default function StopScreen() {
       onSkip={
         ended
           ? async () => {
-              await playTime.end(id);
-              await draft.clear();
+              await draft.save((key) => playTime.end(id, key));
               close();
             }
           : undefined
@@ -101,16 +129,17 @@ export default function StopScreen() {
       questions={session ? [] : toQuestions(remembered, id)}
       goals={ended && goals?.length ? <SessionGoals entries={entries} ids={goals} /> : undefined}
       onSave={async (newId, details) => {
-        await (session
-          ? sessions.edit(session.id, details)
-          : sessions.add({ ...details, id: newId, gameId: id, ends: Boolean(ended) }));
+        await draft.save((key) =>
+          session
+            ? sessions.edit(session.id, details, key)
+            : sessions.add({ ...details, id: newId, gameId: id, ends: Boolean(ended), draft: key }),
+        );
         if (!session && details.notes !== nothingNew) {
           // Only a convenience. The note itself is safe by now.
           await settings
             .set('sessionQuestions', rememberQuestions(remembered, id, details))
             .catch(() => undefined);
         }
-        await draft.clear();
         close();
       }}
       onDelete={
