@@ -1,8 +1,21 @@
+import { growCanvas, growFog, growSpot, readCanvas, writeCanvas, type Growth } from '@/domain/canvas';
 import { readDrawing, type Drawing } from '@/domain/drawing';
 import { ValidationError } from '@/domain/errors';
 import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/fog';
-import { parseMapName, parseSpot, type GameMap, type Pin, type PinTarget, type Spot } from '@/domain/map';
+import {
+  parseMapName,
+  parseSpot,
+  readLayers,
+  readSpot,
+  writeSpot,
+  type OffLayer,
+  type GameMap,
+  type Pin,
+  type PinTarget,
+  type Spot,
+} from '@/domain/map';
 import type { Photo } from '@/domain/picture';
+import type { Redrawn } from '@/domain/stamps';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
@@ -16,6 +29,10 @@ type MapRow = {
   picture_id: string;
   drawing: string | null;
   fog: string | null;
+  here: string | null;
+  off_layers: string | null;
+  north: number | null;
+  canvas: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -71,6 +88,10 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
       drawing: readDrawing(map.drawing),
       fog,
       pins,
+      here: readSpot(map.here),
+      north: map.north ?? 0,
+      canvas: readCanvas(map.canvas),
+      offLayers: readLayers(map.off_layers),
       createdAt: map.created_at,
       updatedAt: map.updated_at,
     });
@@ -105,13 +126,22 @@ export function createMapRepository(db: Database, tools: RecordTools) {
     return map;
   };
 
-  const change = (sql: Sql, id: string, column: 'drawing' | 'fog', value: string | null) =>
+  const change = (
+    sql: Sql,
+    id: string,
+    column: 'drawing' | 'fog' | 'here' | 'off_layers' | 'north' | 'canvas',
+    value: string | number | null,
+  ) =>
     sql.run(
       `UPDATE maps SET ${column} = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
       value,
       now().toISOString(),
       id,
     );
+
+  const redraw = async (sql: Sql, id: string, drawing: Drawing | null) => {
+    await change(sql, id, 'drawing', drawing && drawing.shapes.length > 0 ? JSON.stringify(drawing) : null);
+  };
 
   /** A pin the player puts somewhere shows, so they must know the place. */
   const explore = async (sql: Sql, map: MapRow, at: Spot) => {
@@ -195,9 +225,60 @@ export function createMapRepository(db: Database, tools: RecordTools) {
 
     /** Everything the player drew on it. Null when nothing is left. */
     draw: (id: string, drawing: Drawing | null): Promise<void> =>
-      db.transaction((sql) =>
-        change(sql, id, 'drawing', drawing && drawing.shapes.length > 0 ? JSON.stringify(drawing) : null),
-      ),
+      db.transaction((sql) => redraw(sql, id, drawing)),
+
+    /** Several maps at once, for stairs that lead both ways. */
+    drawEach: (changes: Redrawn[]): Promise<void> =>
+      db.transaction(async (sql) => {
+        for (const { id, drawing } of changes) await redraw(sql, id, drawing);
+      }),
+
+    /** Makes it larger around what is on it, and saves the drawing that needed the room. */
+    grow: (id: string, by: Growth, drawing: Drawing): Promise<void> =>
+      db.transaction(async (sql) => {
+        const map = await mustRead(sql, id);
+        const grid = {
+          across: drawing.across - by.left - by.right,
+          down: drawing.down - by.top - by.bottom,
+        };
+        await change(sql, id, 'canvas', writeCanvas(growCanvas(readCanvas(map.canvas), grid, by)));
+        await redraw(sql, id, drawing);
+        const fog = readFog(map.fog);
+        if (fog) await change(sql, id, 'fog', writeFog(growFog(fog, grid, by)));
+        const here = readSpot(map.here);
+        if (here) await change(sql, id, 'here', writeSpot(growSpot(here, grid, by)));
+        // Also the ones that were taken off, because Undo can bring them back.
+        for (const pin of await sql.all<PinRow>('SELECT id, x, y FROM pins WHERE map_id = ?', id)) {
+          const { x, y } = growSpot(pin, grid, by);
+          await sql.run('UPDATE pins SET x = ?, y = ? WHERE id = ?', x, y, pin.id);
+        }
+      }),
+
+    setNorth: (id: string, north: number): Promise<void> =>
+      db.transaction(async (sql) => void (await change(sql, id, 'north', north || null))),
+
+    /** Which layers don't show for now. */
+    setOffLayers: (id: string, off: OffLayer[]): Promise<void> =>
+      db.transaction(async (sql) => void (await change(sql, id, 'off_layers', off.join() || null))),
+
+    /** Puts the player somewhere, or nowhere. Returns where they were, for undo. */
+    setHere: (id: string, at: Spot | null): Promise<{ id: string; at: Spot } | null> =>
+      db.transaction(async (sql) => {
+        const map = await mustRead(sql, id);
+        const before = await sql.all<MapRow>(
+          `${selectMaps} AND maps.game_id = ? AND maps.here IS NOT NULL`,
+          map.game_id,
+        );
+        for (const old of before) await change(sql, old.id, 'here', null);
+        if (at) {
+          const spot = parseSpot(at);
+          await change(sql, id, 'here', writeSpot(spot));
+          await explore(sql, map, spot);
+        }
+        const [old] = before;
+        const spot = old ? readSpot(old.here) : null;
+        return spot && { id: old.id, at: spot };
+      }),
 
     /** The fog over it, or null to take it off. */
     cover: (id: string, fog: Fog | null): Promise<void> =>

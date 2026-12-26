@@ -1,6 +1,9 @@
+import { growDrawing } from '@/domain/canvas';
+import { withLabel } from '@/domain/map-words';
+import { linkStairs, stampAt, withStamp } from '@/domain/stamps';
 import { emptyDrawing, roomBetween } from '@/domain/drawing';
 import { fullFog, rubFog } from '@/domain/fog';
-import { sheet, sheetSize } from '@/domain/map';
+import { readSheet, sheet, sheetFor, sheetSize } from '@/domain/map';
 import { blankAchievement } from '@/domain/achievement';
 import { blankConnection } from '@/domain/connection';
 import { blankEntry, type EntryKind } from '@/domain/entry';
@@ -303,8 +306,56 @@ export class Player {
       const before = map.drawing;
       const drawing = before ?? emptyDrawing(sheetSize);
       const room = roomBetween([2, 2], [3 + Math.floor(roll() * 9), 6]);
-      await this.journal.maps.draw(map.id, { ...drawing, shapes: [...drawing.shapes, room] });
+      const stairs = stampAt('stairs', drawing, { x: roll(), y: roll() });
+      const next = withStamp({ ...drawing, shapes: [...drawing.shapes, room] }, stairs);
+      await this.journal.maps.draw(map.id, next);
       this.undo = () => this.journal.maps.draw(map.id, before);
+      const other = any(maps.filter((item) => item.id !== map.id && item.pictureId));
+      if (!other || roll() < 0.5) return;
+      await this.journal.maps.drawEach(linkStairs({ ...map, drawing: next }, stairs, other));
+      this.undo = () =>
+        this.journal.maps.drawEach([
+          { id: map.id, drawing: before },
+          { id: other.id, drawing: other.drawing },
+        ]);
+    },
+    writeOnMap: async () => {
+      const { roll, any } = this.dice_;
+      const map = any(await this.journal.maps.list((await this.game()).id));
+      if (!map?.drawing || !map.pictureId) return;
+      const { drawing } = map;
+      const spot = { x: roll(), y: roll() };
+      const words = this.word();
+      const door = { ...stampAt('door', drawing, spot), state: 'locked' as const, needs: words };
+      const next = withLabel(withStamp(drawing, door), { x: roll(), y: roll() }, words);
+      await this.journal.maps.draw(map.id, next);
+      this.undo = () => this.journal.maps.draw(map.id, drawing);
+    },
+    markHere: async () => {
+      const { roll, any } = this.dice_;
+      const map = any(await this.journal.maps.list((await this.game()).id));
+      if (!map || !map.pictureId || map.fog) return;
+      const old = await this.journal.maps.setHere(map.id, roll() < 0.2 ? null : { x: roll(), y: roll() });
+      this.undo = () => this.journal.maps.setHere(old?.id ?? map.id, old?.at ?? null).then(() => undefined);
+    },
+    dropPicture: async () => {
+      const map = this.dice_.any(await this.journal.maps.list((await this.game()).id));
+      if (!map || !map.pictureId || readSheet(map.pictureId) || map.hidden.length > 0) return;
+      await this.journal.maps.edit(map.id, map.name, sheetFor({ width: 400, height: 300 }));
+      this.undo = async () => void (await this.journal.maps.edit(map.id, map.name, map.pictureId));
+    },
+    growMap: async () => {
+      const map = this.dice_.any(await this.journal.maps.list((await this.game()).id));
+      if (!map?.drawing) return;
+      const by = { left: 8, top: 0, right: 0, bottom: this.dice_.roll() < 0.5 ? 8 : 0 };
+      if (map.drawing.across + by.left > 160) return;
+      await this.journal.maps.grow(map.id, by, growDrawing(map.drawing, by));
+    },
+    hideLayer: async () => {
+      const map = this.dice_.any(await this.journal.maps.list((await this.game()).id));
+      if (!map || !map.pictureId) return;
+      await this.journal.maps.setOffLayers(map.id, this.dice_.roll() < 0.5 ? ['pins', 'floors'] : []);
+      this.undo = () => this.journal.maps.setOffLayers(map.id, map.offLayers);
     },
     coverMap: async () => {
       const { roll, any } = this.dice_;

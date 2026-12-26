@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { ComeBackTo } from './come-back-to';
 import { Entries } from './entries';
 import { LinkRow } from './link-row';
 import { MapsBox, PretendMap } from './maps-box';
@@ -12,7 +13,7 @@ import { canSolve } from '@/domain/finds';
 import { isInside, placeTree } from '@/domain/place';
 import { useEntries, useMaps, usePeople, usePlaces } from '@/state/journal-provider';
 
-/** The places of a game and what is left to do there. */
+/** The Maps tab: the maps of a game, its places and what is left to do there. */
 export function PlacesTab({ gameId: id }: { gameId: string }) {
   const places = usePlaces(id);
   const entries = useEntries(id);
@@ -27,7 +28,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
   return (
     <>
       {/* A map says where everything is, so it comes first. */}
-      <MapsBox gameId={id} />
+      {maps.length === 0 ? <PretendMap gameId={id} /> : <MapsBox gameId={id} />}
       <Panel main fills label="Places" note={places.length > 0 ? String(places.length) : undefined}>
         <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />
         {places.length === 0 ? (
@@ -52,12 +53,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
           </View>
         )}
       </Panel>
-      {maps.length === 0 && <PretendMap gameId={id} />}
-      {goBack.length > 0 && (
-        <Panel label="Go back for" note={String(goBack.length)}>
-          <Entries entries={goBack} all={entries} people={people} />
-        </Panel>
-      )}
+      <ComeBackTo gameId={id} maps={maps} goBack={goBack} all={entries} people={people} />
       {lost.length > 0 && (
         <Panel label="No place yet" note={String(lost.length)}>
           <Entries entries={lost} all={entries} people={people} />

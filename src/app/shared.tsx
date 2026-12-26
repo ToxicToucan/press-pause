@@ -84,7 +84,7 @@ async function saveMap(
   const photo = await readPicture(address, mapSide, names?.[address]);
   const id = await journal.maps.add(game.id, name, photo);
   return {
-    message: await alsoInAlbum(journal, [photo], `Saved to ${game.title}, Places`),
+    message: await alsoInAlbum(journal, [photo], `Saved to ${game.title}, Maps`),
     undo: () => journal.maps.remove(id),
   };
 }

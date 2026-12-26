@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 
+import { writeSpot, type Spot } from '@/domain/map';
+
 import type { TabId } from '@/domain/tabs';
 
 /** A game's page with one of its tabs open. The player's own go by their id. */
@@ -17,9 +19,24 @@ export const openPlace = (id: string, place: string) =>
 export const openMap = (id: string, map: string, pin?: string) =>
   router.push({ pathname: '/game/[id]/map', params: { id, map, pin } });
 
+/** A map around a spot, such as a door. */
+export const openMapNear = (id: string, map: string, spot: Spot) =>
+  router.push({ pathname: '/game/[id]/map', params: { id, map, near: writeSpot(spot) } });
+
+/** Writes on a map, or what the `door` there needs. */
+export const writeOnMap = (id: string, map: string, spot: Spot, door = false) =>
+  router.push({
+    pathname: '/game/[id]/map-text',
+    params: { id, map, at: writeSpot(spot), door: door ? '1' : undefined },
+  });
+
 /** A map with the pen in hand. */
 export const drawMap = (id: string, map: string) =>
   router.push({ pathname: '/game/[id]/map', params: { id, map, draw: '1' } });
+
+/** A map that asks where the player is, then goes back. */
+export const markOnMap = (id: string, map: string) =>
+  router.push({ pathname: '/game/[id]/map', params: { id, map, here: '1' } });
 
 /** Edits `map`, or makes a new one, from `picture` when that is in the journal already. */
 export const writeMap = (id: string, params: { map?: string; picture?: string } = {}) =>

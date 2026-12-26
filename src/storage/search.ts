@@ -45,11 +45,15 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
     accomplished: 'accomplished',
     notes: 'notes',
   },
-  map: { title: 'name' },
+  map: { title: 'name', text: 'name', needs: 'name' },
   connection: { title: 'label', notes: 'notes' },
   achievement: { title: 'title', notes: 'notes' },
   link: { url: 'url', title: 'label' },
 };
+
+/** What is written on a map, and what its doors need. */
+const mapWords = (what: 'text' | 'needs') =>
+  `(SELECT group_concat(json_extract(value, '$.${what}'), ' ') FROM json_each(maps.drawing, '$.shapes')) AS ${what}`;
 
 async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   const hider = await readHider(sql);
@@ -141,7 +145,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   );
   await add(
     'map',
-    `SELECT maps.id, maps.game_id, maps.name AS title, ${label('map', 'maps')}, maps.updated_at AS at
+    `SELECT maps.id, maps.game_id, maps.name AS title, ${label('map', 'maps')}, maps.updated_at AS at, ${mapWords('text')}, ${mapWords('needs')}
      FROM maps ${inPlay('maps')}`,
   );
   // Only what the player wrote. "Ally" by itself would find half of them.
