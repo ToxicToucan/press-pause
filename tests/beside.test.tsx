@@ -31,8 +31,8 @@ it('shows the library beside a game when open, and keeps the open tab through fo
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${second.id}`));
   expect((await button("Glass Orchard, Haven't started")).props.accessibilityState.selected).toBe(true);
 
-  const places = () => screen.getByRole('tab', { name: 'Places' });
-  await screen.findByRole('tab', { name: 'Places' });
+  const places = () => screen.getByRole('tab', { name: 'Maps' });
+  await screen.findByRole('tab', { name: 'Maps' });
   await fireEvent.press(places());
   await resize(466, 678);
   expect(screen.queryByRole('button', { name: "Tidewatch, Haven't started" })).toBeNull();

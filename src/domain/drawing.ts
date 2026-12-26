@@ -1,5 +1,6 @@
 import type { Spot } from './map';
 import type { Size } from './picture';
+import type { StampIcon } from './stamps';
 
 /** A square of the grid, counted from the top left. */
 export type Cell = [x: number, y: number];
@@ -8,8 +9,12 @@ export type Shape =
   /** Drawn by hand. Each point is two numbers, from 0 to 1 across and down. */
   | { kind: 'pen'; points: number[] }
   | { kind: 'room'; x: number; y: number; width: number; height: number }
+  /** A room of any other shape. */
+  | { kind: 'area'; cells: Cell[] }
   /** Squares next to each other, in the order they were walked. */
-  | { kind: 'path'; cells: Cell[] };
+  | { kind: 'path'; cells: Cell[] }
+  /** Its middle, in squares. `to` is the map that stairs lead to. */
+  | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string };
 
 /** Squares across and down. */
 export type Grid = { across: number; down: number };
@@ -17,8 +22,8 @@ export type Grid = { across: number; down: number };
 /** What the player drew on a map, oldest first. The picture under it is never changed. */
 export type Drawing = Grid & { shapes: Shape[] };
 
-/** What a finger draws with. */
-export type DrawTool = Shape['kind'] | 'erase';
+/** What a finger draws with. `rooms` turns each line into a room or a hallway. */
+export type DrawTool = 'rooms' | 'pen' | 'stamps' | 'erase';
 
 /** Large enough to hit with a finger while the whole map shows on a closed iPhone Duo. */
 const mostSquares = 32;
@@ -36,7 +41,10 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 function isShape(shape: Shape): boolean {
   if (shape?.kind === 'pen') return Array.isArray(shape.points) && shape.points.every(Number.isFinite);
   if (shape?.kind === 'room') return [shape.x, shape.y, shape.width, shape.height].every(isCount);
-  return shape?.kind === 'path' && Array.isArray(shape.cells) && shape.cells.flat().every(isCount);
+  if (shape?.kind === 'stamp')
+    return typeof shape.icon === 'string' && [shape.x, shape.y].every(Number.isFinite);
+  const hasCells = shape?.kind === 'path' || shape?.kind === 'area';
+  return hasCells && Array.isArray(shape.cells) && shape.cells.flat().every(isCount);
 }
 
 /** Null for nothing drawn. What can't be read is left out, so the map itself always opens. */
@@ -70,28 +78,6 @@ export function roomBetween([ax, ay]: Cell, [bx, by]: Cell): Shape {
   };
 }
 
-/** How far past the middle of a square the finger goes before the path follows, in squares. */
-const wobble = 0.75;
-
-/** The path once the finger is at `to`. A shaky line stays straight, and going back takes squares off. */
-export function walkTo(cells: Cell[], grid: Grid, to: Spot): Cell[] {
-  const walked = [...cells];
-  const goal = {
-    x: clamp(to.x * grid.across, 0.5, grid.across - 0.5),
-    y: clamp(to.y * grid.down, 0.5, grid.down - 0.5),
-  };
-  for (;;) {
-    const [x, y] = walked[walked.length - 1];
-    const [right, down] = [goal.x - x - 0.5, goal.y - y - 0.5];
-    if (Math.max(Math.abs(right), Math.abs(down)) <= wobble) return walked;
-    const next: Cell =
-      Math.abs(right) >= Math.abs(down) ? [x + Math.sign(right), y] : [x, y + Math.sign(down)];
-    const before = walked[walked.length - 2];
-    if (before && before[0] === next[0] && before[1] === next[1]) walked.pop();
-    else walked.push(next);
-  }
-}
-
 /** Points closer than this say nothing, and would only make the journal larger. */
 const closest = 0.004;
 const rounded = (value: number) => Math.round(clamp(value, 0, 1) * 10_000) / 10_000;
@@ -102,24 +88,25 @@ export function lineTo(points: number[], { x, y }: Spot): number[] {
   return isNear ? points : [...points, rounded(x), rounded(y)];
 }
 
-/** Whether a shape is more than the start of a touch. A tap draws a dot, but no room and no path. */
-export const isDrawn = (shape: Shape): boolean =>
-  shape.kind === 'pen'
-    ? shape.points.length >= 2
-    : shape.kind === 'room'
-      ? shape.width > 1 && shape.height > 1
-      : shape.cells.length > 1;
-
-const inRoom = (room: Shape & { kind: 'room' }, x: number, y: number) =>
-  x >= room.x && y >= room.y && x < room.x + room.width && y < room.y + room.height;
+/** The squares a room or a path covers. */
+export function floorCells(shape: Shape): Cell[] {
+  if (shape.kind === 'pen' || shape.kind === 'stamp') return [];
+  if (shape.kind !== 'room') return shape.cells;
+  const { x, y, width, height } = shape;
+  return Array.from({ length: width * height }, (_, i) => [x + (i % width), y + Math.floor(i / width)]);
+}
 
 /** How far beside a line still counts as on it, in squares. */
 const reach = 0.9;
+/** A stamp is larger than a square. */
+export const stampReach = 1.2;
 
 function isUnder(shape: Shape, grid: Grid, spot: Spot): boolean {
+  if (shape.kind === 'stamp')
+    return Math.hypot(shape.x - spot.x * grid.across, shape.y - spot.y * grid.down) <= stampReach;
   if (shape.kind !== 'pen') {
     const [x, y] = cellAt(grid, spot);
-    return shape.kind === 'room' ? inRoom(shape, x, y) : shape.cells.some((at) => at[0] === x && at[1] === y);
+    return floorCells(shape).some((at) => at[0] === x && at[1] === y);
   }
   const [px, py] = [spot.x * grid.across, spot.y * grid.down];
   const { points } = shape;
@@ -136,19 +123,98 @@ function isUnder(shape: Shape, grid: Grid, spot: Spot): boolean {
   return false;
 }
 
-/** Lines lie on top of the rooms, so they go first. */
-export const layerOf = ({ kind }: Shape) => (kind === 'pen' ? 'lines' : 'floors');
-export type Layer = ReturnType<typeof layerOf>;
+/** What lies on top goes first when something is tapped or rubbed out. */
+export const layers = ['stamps', 'lines', 'floors'] as const;
+export type Layer = (typeof layers)[number];
+export const layerOf = ({ kind }: Shape): Layer =>
+  kind === 'stamp' ? 'stamps' : kind === 'pen' ? 'lines' : 'floors';
 
-/** The shape to rub out at a spot: the newest one, and lines before the rooms under them. */
-export function shapeAt({ shapes, ...grid }: Drawing, spot: Spot, only?: Layer): Shape | null {
+/** The shape at a spot: the newest one, and lines before the rooms under them. */
+export function shapeAt(
+  { shapes, ...grid }: Drawing,
+  spot: Spot,
+  among: readonly Layer[] = layers,
+): Shape | null {
   const found = shapes.filter((shape) => isUnder(shape, grid, spot)).reverse();
-  return (
-    (['lines', 'floors'] as const)
-      .filter((layer) => !only || layer === only)
-      .flatMap((layer) => found.filter((shape) => layerOf(shape) === layer))
-      .at(0) ?? null
-  );
+  return among.flatMap((layer) => found.filter((shape) => layerOf(shape) === layer))[0] ?? null;
+}
+
+/** Steps along a line while it is cut, in squares. */
+const cut = 0.25;
+
+/** What is left of a line around a spot: nothing, one piece or two. */
+function cutLine({ points }: Shape & { kind: 'pen' }, { across, down }: Grid, spot: Spot): Shape[] {
+  const pieces: number[][] = [[]];
+  const add = (x: number, y: number) => {
+    if (Math.hypot((x - spot.x) * across, (y - spot.y) * down) > reach) pieces.at(-1)!.push(x, y);
+    else if (pieces.at(-1)!.length > 0) pieces.push([]);
+  };
+  for (let i = 0; i < points.length; i += 2) {
+    const [x, y] = [points[i], points[i + 1]];
+    if (i > 0) {
+      const [right, below] = [x - points[i - 2], y - points[i - 1]];
+      const steps = Math.ceil(Math.hypot(right * across, below * down) / cut);
+      // Only a long side needs points in between, and only near the spot.
+      const side: Shape = { kind: 'pen', points: points.slice(i - 2, i + 2) };
+      if (steps > 1 && isUnder(side, { across, down }, spot)) {
+        for (let step = 1; step < steps; step++)
+          add(
+            rounded(points[i - 2] + (right * step) / steps),
+            rounded(points[i - 1] + (below * step) / steps),
+          );
+      }
+    }
+    add(x, y);
+  }
+  // A single point that is left over would show as a dot nobody drew.
+  return pieces.filter((piece) => piece.length > 2).map((piece) => ({ kind: 'pen', points: piece }));
+}
+
+/** What is left of a room or a path without the squares around a spot. */
+function cutFloor(shape: Shape, { across, down }: Grid, spot: Spot): Shape[] {
+  const isGone = ([x, y]: Cell) => Math.hypot(x + 0.5 - spot.x * across, y + 0.5 - spot.y * down) <= reach;
+  const cells = floorCells(shape);
+  if (!cells.some(isGone)) return [shape];
+  if (shape.kind !== 'path') {
+    const left = cells.filter((cell) => !isGone(cell));
+    return left.length > 0 ? [{ kind: 'area', cells: left }] : [];
+  }
+  const runs: Cell[][] = [[]];
+  for (const cell of cells) {
+    if (!isGone(cell)) runs.at(-1)!.push(cell);
+    else if (runs.at(-1)!.length > 0) runs.push([]);
+  }
+  return runs.filter((run) => run.length > 0).map((run) => ({ kind: 'path', cells: run }));
+}
+
+/**
+ * Rubs out what is under a finger. What lies on top goes first, and `among` says which layers count.
+ * Null when there is nothing.
+ */
+export function rubOut(
+  drawing: Drawing,
+  spot: Spot,
+  among: readonly Layer[] = layers,
+): { drawing: Drawing; layer: Layer } | null {
+  const { shapes, across, down } = drawing;
+  const grid = { across, down };
+  for (const layer of among) {
+    let isCut = false;
+    const left = shapes.flatMap((shape) => {
+      if (layerOf(shape) !== layer) return [shape];
+      const isWhole = shape.kind === 'pen' || shape.kind === 'stamp';
+      if (isWhole && !isUnder(shape, grid, spot)) return [shape];
+      if (shape.kind === 'stamp') {
+        isCut = true;
+        return [];
+      }
+      const rest = shape.kind === 'pen' ? cutLine(shape, grid, spot) : cutFloor(shape, grid, spot);
+      if (rest[0] !== shape) isCut = true;
+      return rest;
+    });
+    if (isCut) return { drawing: { ...drawing, shapes: left }, layer };
+  }
+  return null;
 }
 
 const key = (x: number, y: number) => `${x},${y}`;
@@ -162,14 +228,16 @@ const between = ([ax, ay]: Cell, [bx, by]: Cell) => [key(ax, ay), key(bx, by)].s
 export function floorPlan(shapes: Shape[]): { floor: string; walls: string } {
   const filled = new Set<string>();
   const doors = new Set<string>();
-  const rooms = shapes.filter((shape) => shape.kind === 'room');
-  for (const room of rooms) {
-    for (let y = room.y; y < room.y + room.height; y++) {
-      for (let x = room.x; x < room.x + room.width; x++) {
-        filled.add(key(x, y));
-        if (x > room.x) doors.add(between([x - 1, y], [x, y]));
-        if (y > room.y) doors.add(between([x, y - 1], [x, y]));
-      }
+  const inRooms = new Set<string>();
+  for (const shape of shapes) {
+    if (shape.kind !== 'room' && shape.kind !== 'area') continue;
+    const cells = floorCells(shape);
+    const own = new Set(cells.map(([x, y]) => key(x, y)));
+    for (const [x, y] of cells) {
+      filled.add(key(x, y));
+      inRooms.add(key(x, y));
+      if (own.has(key(x - 1, y))) doors.add(between([x - 1, y], [x, y]));
+      if (own.has(key(x, y - 1))) doors.add(between([x, y - 1], [x, y]));
     }
   }
   for (const shape of shapes) {
@@ -186,7 +254,7 @@ export function floorPlan(shapes: Shape[]): { floor: string; walls: string } {
     ]) {
       if (!end || !before) continue;
       const ahead: Cell = [2 * end[0] - before[0], 2 * end[1] - before[1]];
-      if (rooms.some((room) => inRoom(room, ...ahead))) doors.add(between(end, ahead));
+      if (inRooms.has(key(...ahead))) doors.add(between(end, ahead));
     }
   }
   let floor = '';

@@ -96,7 +96,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
   const [hasSearched, setSearched] = useState(false);
   const places = usePlaces(gameId) ?? [];
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const shown = map ?? { pictureId: picture ?? sheet, drawing: null, fog: null };
+  const shown = map ?? { pictureId: picture ?? sheet, drawing: null, fog: null, here: null, offLayers: [] };
   /** Nothing to look at yet: the player still says how to add one. */
   const isStart = !map && !photo && !picture;
   const pins = map && find ? find(map.pins) : [];
@@ -196,7 +196,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
             <WayButton
               icon="pen"
               label="Draw it"
-              about="Scribble, or lay out rooms"
+              about="Your lines turn into rooms"
               isMain={!hasSearched}
               disabled={saving}
               onPress={draw}

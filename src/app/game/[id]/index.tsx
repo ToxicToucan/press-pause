@@ -24,6 +24,7 @@ import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
 import { GameLinks, WikiButton } from '@/components/links';
+import { JournalMaps } from '@/components/maps-box';
 import { Menu } from '@/components/menu';
 import { useNotesTab } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
@@ -61,6 +62,8 @@ import {
   useGameStart,
   useGames,
   useJournal,
+  useMaps,
+  usePlaces,
   useRuns,
   useSections,
 } from '@/state/journal-provider';
@@ -206,6 +209,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const closed = useClosedBoxes();
   const recapOpen = useRecapOpen();
   const controls = useControls(id);
+  const maps = useMaps(id);
+  const places = usePlaces(id);
+  const hasNoPlaces = maps?.length === 0 && places?.length === 0;
   const notes = useNotesTab({
     gameId: id,
     isOpen: picked === 'notes',
@@ -228,6 +234,8 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     !shared ||
     !closed ||
     controls === undefined ||
+    !maps ||
+    !places ||
     (game && !shownTabs)
   )
     return <Screen />;
@@ -323,6 +331,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     links: <GameLinks gameId={id} />,
     controls: <ControlsBox gameId={id} />,
     stops: <RecapBox gameId={id} />,
+    maps: <JournalMaps gameId={id} onPlaces={() => tabProps.onOpen('place')} />,
     rating: <Rating game={game} onChange={set} onAchievements={() => tabProps.onOpen('achievement')} />,
     status: (
       <Panel label="Status">
@@ -504,7 +513,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       arranger={arranger}
       closed={closed}
       folded={part === 'stops' ? (recapOpen ? 'open' : 'shut') : undefined}
-      startsShut={part === 'controls'}
+      startsShut={part === 'controls' || (part === 'maps' && hasNoPlaces)}
       moves={movesFor(part, visible)}
       onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
       isHidden={hidden.includes(part)}

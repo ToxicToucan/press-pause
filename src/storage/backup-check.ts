@@ -1,4 +1,4 @@
-import { sheet } from '@/domain/map';
+import { readSheet } from '@/domain/map';
 import { photoIdOf } from '@/domain/picture';
 
 import type { SqlValue } from './database';
@@ -136,7 +136,7 @@ export function flawsIn(rows: Rows): { missing: string[]; mixed: string[] } {
 
   const needsPicture = (table: Table, row: Row, id: string | null) => {
     // An early version dropped the picture of a deleted photo and kept the rest.
-    if (row.deleted_at || id === null || id === sheet) return;
+    if (row.deleted_at || id === null || (typeof id === 'string' && readSheet(id))) return;
     if (!find('pictures', id)) missing.push(`${table}/${row.id}/picture`);
   };
   const codeOf = (code: SqlValue | undefined) => photoIdOf(typeof code === 'string' ? code : null);

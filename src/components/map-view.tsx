@@ -14,8 +14,7 @@ import {
   moveView,
   placeMap,
   pointOf,
-  sheet,
-  sheetSize,
+  readSheet,
   spotAt,
   startView,
   type GameMap,
@@ -31,13 +30,13 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { MapLayers } from './map-layers';
-import { PinButton, PinDrop, PinMark, underPage, type ShownPin } from './map-pin';
+import { PinButton, PinDrop, PinMark, underPage, type PinIcon, type ShownPin } from './map-pin';
 
 /**
  * The picture keeps one size and is only scaled as it is drawn. Giving it a new
  * size would make iOS decode it again at every step of a pinch.
  */
-function MapPicture({ photo, layout }: { photo: ShownPhoto; layout: MapLayout }) {
+function MapPicture({ photo, layout, isFaint }: { photo: ShownPhoto; layout: MapLayout; isFaint: boolean }) {
   const width = photo.width / PixelRatio.get();
   const height = photo.height / PixelRatio.get();
   return (
@@ -50,6 +49,7 @@ function MapPicture({ photo, layout }: { photo: ShownPhoto; layout: MapLayout })
         top: 0,
         width,
         height,
+        opacity: isFaint ? 0.3 : 1,
         transformOrigin: [0, 0, 0],
         transform: [{ translateX: layout.left }, { translateY: layout.top }, { scale: layout.width / width }],
       }}
@@ -59,9 +59,9 @@ function MapPicture({ photo, layout }: { photo: ShownPhoto; layout: MapLayout })
 
 /** A picture, or the size of the sheet when the map is only drawn. */
 export function useGround(pictureId: string | null) {
-  const photo = usePhoto(pictureId === null || pictureId === sheet ? null : photoCode(pictureId));
-  const isSheet = pictureId === sheet;
-  return { photo: isSheet ? null : photo, size: isSheet ? sheetSize : photo, isSheet };
+  const blank = readSheet(pictureId);
+  const photo = usePhoto(pictureId === null || blank ? null : photoCode(pictureId));
+  return { photo: blank ? null : photo, size: blank ?? photo, isSheet: blank !== null };
 }
 
 /** What one finger does in place of moving the map. Two fingers still move it. */
@@ -76,6 +76,8 @@ export type FingerTool = {
   /** Does it in the middle of the screen, for VoiceOver, where nothing can be dragged. */
   middle: { label: string; act: (spot: Spot) => void } | null;
 };
+
+const hereFacts = { label: 'You are here', what: '', about: '', icon: 'here', done: false } as const;
 
 const wholeMap: Where = { x: 0.5, y: 0.5, zoom: 1 };
 
@@ -105,7 +107,7 @@ function read({ nativeEvent: { touches } }: GestureResponderEvent) {
 type Fingers = ReturnType<typeof read>;
 
 type Props = {
-  map: Pick<GameMap, 'pictureId' | 'name' | 'drawing' | 'fog'>;
+  map: Pick<GameMap, 'pictureId' | 'name' | 'drawing' | 'fog' | 'here' | 'offLayers'>;
   /** Null until they are loaded. */
   pins: ShownPin[] | null;
   selected: string | null;
@@ -114,11 +116,16 @@ type Props = {
   onView: (view: Where) => void;
   /** What to start around. */
   focus?: Spot;
-  /** Shows a pin in the middle, for picking a spot by moving the map under it. */
-  aiming?: boolean;
+  /** Shows this in the middle, for picking a spot by moving the map under it. */
+  aim?: PinIcon | null;
   /** `isLow` is true when the pin is in the lower half, where a window would cover it. */
   onPin: (pin: ShownPin | null, isLow: boolean) => void;
   onHold: (spot: Spot) => void;
+  /** A tap beside the pins. */
+  onTap: (spot: Spot) => void;
+  /** The marker for where the player is was tapped, or dragged somewhere else. */
+  onHere: () => void;
+  onMoveHere: (to: Spot) => void;
   /** A pin was dragged somewhere else. */
   onMovePin: (pin: ShownPin, to: Spot) => void;
   tool?: FingerTool | null;
@@ -126,8 +133,9 @@ type Props = {
 
 /** A map to drag with one finger, zoom with two, and hold for a new pin. */
 export function MapView(props: Props) {
-  const { map, pins, selected, view, onView, focus, aiming = false, tool = null } = props;
-  const { onPin, onHold, onMovePin } = props;
+  const { map, pins, selected, view, onView, focus, aim = null, tool = null } = props;
+  const { onPin, onHold, onTap, onHere, onMoveHere, onMovePin } = props;
+  const aiming = aim !== null;
   const styles = useStyles(makeStyles);
   const { photo, size, isSheet } = useGround(map.pictureId);
   const [box, setBox] = useState<Size | null>(null);
@@ -224,9 +232,20 @@ export function MapView(props: Props) {
     clearTimeout(timer.current);
     if (tool) {
       if (gesture.current?.isTap) tool.end();
-    } else if (gesture.current?.isTap && !gesture.current.isOver && !aiming) onPin(null, false);
+    } else if (gesture.current?.isTap && !gesture.current.isOver && !aiming) {
+      const spot = layout && spotAt(layout, inBox(gesture.current.fingers));
+      onPin(null, false);
+      if (spot) onTap(spot);
+    }
     gesture.current = null;
   }
+
+  /** Where something dragged this far lands, or null past the edge. */
+  const landing = (from: Spot, by: { x: number; y: number }): Spot | null => {
+    if (!layout) return null;
+    const to = { x: from.x + by.x / layout.width, y: from.y + by.y / layout.height };
+    return to.x >= 0 && to.x <= 1 && to.y >= 0 && to.y <= 1 ? to : null;
+  };
 
   const nudge = (by: { x: number; y: number; scale: number }) => {
     if (size && box && now) onView(moveView(size, box, now, by, aiming));
@@ -262,15 +281,26 @@ export function MapView(props: Props) {
         }}
         style={StyleSheet.absoluteFill}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {photo && layout && <MapPicture photo={photo} layout={layout} />}
+          {photo && layout && !map.offLayers.includes('picture') && (
+            <MapPicture photo={photo} layout={layout} isFaint={map.offLayers.includes('faint')} />
+          )}
           {layout && box && (
-            <MapLayers box={box} layout={layout} isSheet={isSheet} {...map} grid={tool?.grid} />
+            <MapLayers
+              box={box}
+              layout={layout}
+              isSheet={isSheet || map.offLayers.includes('picture')}
+              drawing={map.drawing}
+              off={map.offLayers}
+              fog={map.fog}
+              grid={tool?.grid}
+            />
           )}
         </View>
       </View>
       {size === null && <AppText style={styles.missing}>The picture is missing.</AppText>}
       {layout &&
         box &&
+        !map.offLayers.includes('pins') &&
         pins?.map((pin) => {
           const point = pointOf(layout, pin);
           const inside =
@@ -283,8 +313,8 @@ export function MapView(props: Props) {
                 selected={pin.id === selected}
                 onPress={() => onPin(pin, point.y > box.height / 2)}
                 onMove={(by) => {
-                  const to = { x: pin.x + by.x / layout.width, y: pin.y + by.y / layout.height };
-                  if (to.x >= 0 && to.x <= 1 && to.y >= 0 && to.y <= 1) onMovePin(pin, to);
+                  const to = landing(pin, by);
+                  if (to) onMovePin(pin, to);
                 }}
               />
             );
@@ -298,7 +328,24 @@ export function MapView(props: Props) {
             </PinDrop>
           );
         })}
-      {aiming && box && <PinMark x={box.width / 2} y={box.height / 2} icon="manage" selected />}
+      {layout &&
+        map.here &&
+        aim !== 'here' &&
+        (tool || aiming ? (
+          <PinMark {...pointOf(layout, map.here)} icon="here" selected />
+        ) : (
+          <PinButton
+            pin={{ ...map.here, facts: hereFacts }}
+            {...pointOf(layout, map.here)}
+            selected
+            onPress={onHere}
+            onMove={(by) => {
+              const to = map.here && landing(map.here, by);
+              if (to) onMoveHere(to);
+            }}
+          />
+        ))}
+      {aim && box && <PinMark x={box.width / 2} y={box.height / 2} icon={aim} selected />}
       {/* While drawing they would cover a corner of the map, and two fingers do the same. */}
       {!tool && (
         <View style={styles.zoom}>
@@ -323,7 +370,7 @@ export function MapView(props: Props) {
 }
 
 type PeekProps = {
-  map: Pick<GameMap, 'pictureId' | 'drawing' | 'fog'>;
+  map: Pick<GameMap, 'pictureId' | 'drawing' | 'fog' | 'here' | 'offLayers'>;
   /** A new picture that isn't saved yet, shown in place of the map's own. */
   picture?: ShownPhoto | null;
   pins?: ShownPin[];
@@ -339,6 +386,7 @@ export function MapPeek({ map, picture, pins = [], at, icon = 'manage', height }
   const ground = useGround(picture ? null : map.pictureId);
   const photo = picture ?? ground.photo;
   const size = picture ?? ground.size;
+  const offPicture = !picture && map.offLayers.includes('picture');
   const [box, setBox] = useState<Size | null>(null);
   const layout = size && box && placeMap(size, box, at ? startView(size, box, at) : wholeMap);
   const point = layout && at && pointOf(layout, at);
@@ -348,15 +396,26 @@ export function MapPeek({ map, picture, pins = [], at, icon = 'manage', height }
       pointerEvents="none"
       onLayout={({ nativeEvent }) => setBox(nativeEvent.layout)}
       style={[styles.peek, { height }]}>
-      {photo && layout && <MapPicture photo={photo} layout={layout} />}
+      {photo && layout && !offPicture && (
+        <MapPicture photo={photo} layout={layout} isFaint={!picture && map.offLayers.includes('faint')} />
+      )}
       {layout && box && (
-        <MapLayers box={box} layout={layout} isSheet={ground.isSheet} drawing={map.drawing} fog={map.fog} />
+        <MapLayers
+          box={box}
+          layout={layout}
+          isSheet={!picture && (ground.isSheet || offPicture)}
+          drawing={map.drawing}
+          off={map.offLayers}
+          fog={map.fog}
+        />
       )}
       {layout &&
+        !map.offLayers.includes('pins') &&
         pins.map((pin) => (
           <PinMark key={pin.id} {...pointOf(layout, pin)} icon={pin.facts.icon} done={pin.facts.done} />
         ))}
-      {point && <PinMark {...point} icon={icon} selected />}
+      {layout && map.here && <PinMark {...pointOf(layout, map.here)} icon="here" selected />}
+      {point && icon !== 'here' && <PinMark {...point} icon={icon} selected />}
     </View>
   );
 }

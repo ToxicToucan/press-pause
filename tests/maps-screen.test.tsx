@@ -53,7 +53,7 @@ async function start() {
   return { journal, gameId, map, door };
 }
 
-it('opens a map from Places, solves what a pin stands for, and moves the pin', async () => {
+it('opens a map from its tab, solves what a pin stands for, and moves the pin', async () => {
   const { journal, gameId, door } = await start();
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=place` });
@@ -89,6 +89,7 @@ it('drops a pin by holding a spot, and one by button for something already writt
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${mapId}` });
   const map = await layOut();
   await fireEvent(map, 'responderGrant', touch(300, 100));
+  await press('Drop a pin here');
   // What is in the journal comes first, sorted by kind. The door has its pin already.
   const field = await screen.findByLabelText('Find in your journal');
   expect(app.getPathname()).toBe(`/game/${gameId}/pin`);
@@ -163,9 +164,8 @@ it('draws a map from the pretend one, and Undo takes back one thing at a time', 
     await fireEvent(map, 'responderRelease', touch(...points.at(-1)!));
   };
   const pick = async (name: string) => fireEvent.press(await screen.findByRole('radio', { name }));
-  await drag([100, 100], [150, 120], [200, 100]);
-  await pick('Room');
-  await drag([60, 210], [140, 290]);
+  // An empty sheet starts with rooms. A line around a space becomes one on the squares.
+  await drag([64, 214], [100, 209], [138, 212], [141, 250], [137, 288], [98, 291], [61, 287], [62, 220]);
   // A tap is no room, and a second finger means the map should move.
   await drag([70, 30]);
   await fireEvent(map, 'responderGrant', touch(60, 60));
@@ -179,11 +179,14 @@ it('draws a map from the pretend one, and Undo takes back one thing at a time', 
     },
   });
   await fireEvent(map, 'responderRelease', touch(200, 200));
-  await pick('Path');
-  await drag([140, 250], [240, 250]);
+  await drag([140, 250], [190, 252], [240, 250]);
   await press('Undo');
+  await pick('Pen');
+  await drag([100, 100], [150, 120], [200, 100]);
   await pick('Erase');
   await drag([150, 119]);
+  await press('Undo');
+  await press('Erase all');
   await press('Undo');
   await press('Done');
   expect(await screen.findByRole('button', { name: '+ Pin' })).toBeTruthy();
@@ -192,7 +195,7 @@ it('draws a map from the pretend one, and Undo takes back one thing at a time', 
   const after = await open();
   const [saved] = await after.maps.list(gameId);
   expect(saved).toMatchObject({ name: 'Map', pictureId: 'sheet', fog: null });
-  expect(saved.drawing!.shapes.map(({ kind }) => kind)).toEqual(['pen', 'room']);
+  expect(saved.drawing!.shapes.map(({ kind }) => kind)).toEqual(['room', 'pen']);
   await after.close();
 });
 
@@ -206,7 +209,7 @@ it('turns fog on around the pins, rubs it away, and takes it off again', async (
   );
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${cave}` });
-  await press('Edit');
+  await press('Options');
   await press('Turn on fog');
   expect(await screen.findByRole('radio', { name: 'Rub away' })).toBeTruthy();
   const map = await layOut();
@@ -223,7 +226,7 @@ it('turns fog on around the pins, rubs it away, and takes it off again', async (
   };
   expect(isExplored(await fogNow(), { x: 0.5, y: 0.5 })).toBe(true);
   expect(isExplored(await fogNow(), { x: 0.05, y: 0.95 })).toBe(false);
-  await press('Edit');
+  await press('Options');
   await press('Turn off fog');
   expect(await screen.findByText('Turned off the fog')).toBeTruthy();
   await app.unmount();
@@ -303,4 +306,65 @@ it('keeps the name of a map when the app closes during the search', async () => 
   await first.unmount();
   await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map-form` });
   expect(await screen.findByDisplayValue('Castle 2F')).toBeTruthy();
+});
+
+it('erases one room, tidies lines, and deletes the map from what a hold offers', async () => {
+  const { journal, gameId } = await start();
+  const cave = await journal.maps.add(gameId, 'Cave', sheet);
+  const box = [0.1, 0.1, 0.4, 0.1, 0.4, 0.3, 0.1, 0.3, 0.1, 0.11];
+  await journal.maps.draw(cave, {
+    across: 24,
+    down: 32,
+    shapes: [
+      { kind: 'room', x: 14, y: 20, width: 6, height: 6 },
+      { kind: 'pen', points: box },
+    ],
+  });
+  await journal.close();
+  const drawn = async () => {
+    const now = await open();
+    const found = (await now.maps.list(gameId)).find(({ id }) => id === cave);
+    await now.close();
+    return found?.drawing?.shapes.map(({ kind }) => kind);
+  };
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=place` });
+  // The other maps are one tap away.
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Cave' }));
+  await fireEvent(await screen.findByRole('button', { name: 'Cave' }), 'longPress');
+  await press('Turn lines into rooms');
+  expect(await screen.findByText('Turned the lines into rooms')).toBeTruthy();
+  expect(await drawn()).toEqual(['room', 'room']);
+
+  await press('Cave');
+  const map = await layOut();
+  await fireEvent(map, 'responderGrant', touch(50 + 300 * 0.7, 400 * 0.7));
+  await press('Erase this room');
+  expect(await screen.findByText('Erased the room')).toBeTruthy();
+  expect(await drawn()).toEqual(['room']);
+  await press('Options');
+  await press('Erase drawing');
+  expect(await screen.findByText('Erased the drawing')).toBeTruthy();
+  expect(await drawn()).toBeUndefined();
+  await press('Options');
+  await press('Delete map');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}`));
+  await press('Undo');
+  expect(await screen.findByRole('radio', { name: 'Cave' })).toBeTruthy();
+  await app.unmount();
+});
+
+it('shows a map on the journal, and only a title bar there while there is nothing', async () => {
+  const { journal, gameId } = await start();
+  const { id: other } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}` });
+  expect(await screen.findByRole('button', { name: 'Town, 1 pin' })).toBeTruthy();
+  await press('Places, 1');
+  expect(await screen.findByRole('button', { name: '+ Place' })).toBeTruthy();
+  await app.unmount();
+  await renderRouter('./src/app', { initialUrl: `/game/${other}` });
+  await screen.findByRole('button', { name: '+ Note' });
+  expect(screen.queryByText('No map yet')).toBeNull();
+  await press('Open Maps');
+  expect(await screen.findByText('No map yet')).toBeTruthy();
 });

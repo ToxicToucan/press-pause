@@ -10,7 +10,8 @@ export const tabs = {
   notes: 'Notes',
   mystery: 'Mysteries',
   item: 'Items',
-  place: 'Places',
+  /** Its maps, and under them its places. */
+  place: 'Maps',
   person: 'Characters',
   puzzle: 'Puzzles',
   code: 'Codes',
@@ -83,7 +84,12 @@ export const toTabOrder = (saved: string | null, own: readonly string[]): Part[]
 
 export type TabCounts = Record<TabId | 'misc', number>;
 
-export function countTabs(entries: Entry[], places: number, people: number, achievements: number): TabCounts {
+export function countTabs(
+  entries: Entry[],
+  mapsAndPlaces: number,
+  people: number,
+  achievements: number,
+): TabCounts {
   const finds = (group: ReturnType<typeof groupOf>) =>
     entries.filter(
       (entry) => entry.kind === 'discovery' && !entry.parentId && !entry.tabId && groupOf(entry) === group,
@@ -95,7 +101,7 @@ export function countTabs(entries: Entry[], places: number, people: number, achi
     ).length,
     /** From before notes had a category, for `isTabOn`. */
     misc: finds(null),
-    place: places,
+    place: mapsAndPlaces,
     person: people,
     achievement: achievements,
     ...(Object.fromEntries(findGroupIds.map((id) => [id, finds(id)])) as Record<

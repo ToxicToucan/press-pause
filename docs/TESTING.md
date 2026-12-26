@@ -365,6 +365,17 @@ Save a full backup first.
 8. Fold and unfold while drawing. Nothing moves away from its place on the map.
 9. Edit, Turn off fog. All of it shows, and Undo covers it again.
 
+### M3-87, map picture into rooms
+
+1. Add a flat map as a picture, such as a fan map of a dungeon. Open it, tap Options, then Turn picture into rooms.
+2. Write down how long "Reading the map" shows. Do it once more and tap Cancel while it shows: you are back at once.
+3. Tap an area that should be empty, such as the sea. It goes away. Tap it again and it is back. Undo tap takes back the last one.
+4. Tap Picture and tap a room there. Go back to Rooms: that room changed.
+5. Tap Smaller squares, then Larger squares. The rooms are read again each time.
+6. Tap Save as a new map. It opens beside the first one, which still has its picture and pins.
+7. Tap Draw on the new map and add a door, a key and an item. Erase a wall that is wrong.
+8. Do it with a photo of a map on graph paper, taken straight from above. Then try Only what I tap on a map that came out badly.
+
 ### M3-78, Face ID lock
 
 1. In Options, under Lock and privacy, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.

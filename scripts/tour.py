@@ -17,6 +17,7 @@ import plistlib
 import re
 import shutil
 import sqlite3
+import struct
 import subprocess
 import sys
 import threading
@@ -682,6 +683,12 @@ def add_a_map(file):
     made = ["-z", height, width, "-s", "format", "jpeg", "docs/images/app.png", "--out", str(picture)]
     run("sips", *made, check=True)
     data = base64.b64encode(picture.read_bytes()).decode()
+    drawn = out.parent / "plan.bmp"
+    # As large as a map is ever kept, because that takes longest to read.
+    plan_size = write_cellar(drawn, 100)
+    run("sips", "-s", "format", "jpeg", str(drawn), "--out", str(picture), check=True)
+    drawn.unlink()
+    plan = base64.b64encode(picture.read_bytes()).decode()
     picture.unlink()
     now = "2026-01-01T00:00:00.000Z"
     with sqlite3.connect(file) as db:
@@ -695,7 +702,72 @@ def add_a_map(file):
             " VALUES ('tour-map', 'id-1', ?, 'Cellar', 'tour-picture', ?, ?)",
             (run_id, now, now),
         )
+        db.execute(
+            "INSERT INTO pictures (id, data, width, height, created_at) VALUES ('tour-plan-picture', ?, ?, ?, ?)",
+            (plan, *plan_size, now),
+        )
+        db.execute(
+            "INSERT INTO maps (id, game_id, playthrough_id, name, picture_id, created_at, updated_at)"
+            " VALUES ('tour-plan', 'id-1', ?, 'Plan', 'tour-plan-picture', ?, ?)",
+            (run_id, now, now),
+        )
     db.close()
+
+
+# A made-up cellar for "Turn picture into rooms", # is floor.
+cellar_plan = """
+........................
+.#######......########..
+.#######......########..
+.#####################..
+.#######......########..
+.#######......########..
+....#............#......
+....#............#......
+....#......#######......
+....#......#............
+.########..#..#######...
+.########..#..#######...
+.######################.
+.########.....#######...
+.########.....#######...
+........................
+""".split()
+
+
+def write_cellar(file, side):
+    """The plan as a picture. A BMP needs nothing that isn't on every Mac."""
+    dark, floor = bytes((20, 12, 10)), bytes((170, 150, 140))
+    rows = [b"".join((floor if square == "#" else dark) * side for square in row) for row in cellar_plan]
+    pixels = b"".join(row * side for row in reversed(rows))
+    width, height = len(cellar_plan[0]) * side, len(cellar_plan) * side
+    head = struct.pack("<2sIHHIIiiHHIIiiII", b"BM", 54 + len(pixels), 0, 0, 54, 40, width, height, 1, 24, 0, 0, 0, 0, 0, 0)
+    file.write_bytes(head + pixels)
+    return width, height
+
+
+def picture_into_rooms():
+    """Reads a made-up map as rooms, and says how long a player would wait for it."""
+    link("game/id-1/map?map=tour-plan", "Map: Plan")
+    started = time.time()
+    link("game/id-1/map-convert?map=tour-plan", "Turn into rooms")
+    # The page stays alive while it reads, or this would not be found before the rooms are.
+    print("“Reading the map” seen:", bool(find("Reading the map")))
+    expect("Map: Plan", 60)
+    print(f"READ A MAP in {time.time() - started:.1f} s at most, with opening the page and looking for the rooms")
+    shot("38-rooms")
+    again = time.time()
+    tap("Larger squares")
+    expect("Map: Plan", 60)
+    print(f"OTHER SQUARES in {time.time() - again:.1f} s at most")
+    tap("Smaller squares")
+    expect("Map: Plan", 60)
+    tap("Save as a new map")
+    expect("Map: Plan, drawn")
+    shot("38-saved")
+    drawing = json.loads(journal("SELECT drawing FROM maps WHERE name = 'Plan, drawn'")[0]["drawing"])
+    print("saved", drawing["across"], "by", drawing["down"], "with", [shape["kind"] for shape in drawing["shapes"]])
+    assert drawing["shapes"], "the map came out empty"
 
 
 def saved_pin(text):
@@ -1745,6 +1817,7 @@ check("Tabs", tabs)
 check("Last game", last_game)
 check("Maps", maps)
 check("Draw a map", draw)
+check("Picture into rooms", picture_into_rooms)
 check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
