@@ -1,4 +1,4 @@
-import type { FoundGame, Genre } from './format.ts';
+import type { FoundGame, Genre, OtherTitle } from './format.ts';
 
 /** The parts of IGDB's answers we use. Any field can be missing. */
 export type IgdbMatch = {
@@ -6,12 +6,10 @@ export type IgdbMatch = {
   name?: string;
   game_type?: number;
   total_rating_count?: number;
-  alternative_names?: { name?: string }[];
-  game_localizations?: { name?: string }[];
+  alternative_names?: { name?: string; comment?: string }[];
+  game_localizations?: { name?: string; region?: { name?: string } }[];
 };
-export type IgdbGame = {
-  id: number;
-  name?: string;
+export type IgdbGame = IgdbMatch & {
   first_release_date?: number;
   cover?: { image_id?: string };
   genres?: number[];
@@ -51,7 +49,8 @@ export const otherTitlesQuery = (text: string) =>
   `(alternative_names.name ~ *"${text}"* | game_localizations.name ~ *"${text}"*); limit 100;`;
 
 export const detailsQuery = (ids: number[]) =>
-  'fields name,first_release_date,cover.image_id,genres,themes,platforms.name,' +
+  'fields name,game_type,total_rating_count,alternative_names.name,alternative_names.comment,' +
+  'game_localizations.name,game_localizations.region.name,first_release_date,cover.image_id,genres,themes,platforms.name,' +
   'release_dates.platform,release_dates.y,websites.type,websites.url; ' +
   `where id = (${ids.join(',')}); limit ${ids.length};`;
 
@@ -66,19 +65,44 @@ const simplify = (text: string) =>
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim();
 
+const numerals = ['ii', 'iii', 'iv', 'vi', 'vii', 'viii', 'ix', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi'];
+const numbers = new Map(numerals.map((numeral, at) => [numeral, String([2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][at])]));
+
+/**
+ * Also takes "Kings Field 2" for "King's Field II". A lone I, V or X stays a letter, or Mega Man X
+ * would be Mega Man 10.
+ */
+const loosen = (text: string) =>
+  simplify(text.replace(/['’`]/g, ''))
+    .split(' ')
+    .map((word) => numbers.get(word) ?? word)
+    .join(' ');
+
+/** Whether any game's own title has the typed words in it. If not, it may be known by another title. */
+export function hasTitle(typed: string, matches: IgdbMatch[]): boolean {
+  const wanted = ` ${loosen(typed)} `;
+  return matches.some(({ name }) => ` ${loosen(name ?? '')} `.includes(wanted));
+}
+
+/** "Kings Field 2 JP" without the region, which no title has in it. */
+export const withoutRegion = (text: string) =>
+  text.replace(/\s+\(?(jpn?|japan|japanese|usa?|eu|europe|european|pal)( version)?\)?$/i, '');
+
 const modType = 5;
 
-/** The ids to show: the exact title first, then titles that contain it, best known first. */
+/** The ids to show: the exact title first, then games with that title elsewhere, then titles that contain it, best known first. */
 export function rankMatches(typed: string, matches: IgdbMatch[]): number[] {
-  const wanted = simplify(typed);
+  const wanted = loosen(typed);
   const closeness = (match: IgdbMatch) => {
-    const titles = [match, ...(match.alternative_names ?? []), ...(match.game_localizations ?? [])].map(({ name }) =>
-      simplify(name ?? ''),
+    const [own, ...others] = [match, ...(match.alternative_names ?? []), ...(match.game_localizations ?? [])].map(
+      ({ name }) => loosen(name ?? ''),
     );
-    if (titles.includes(wanted)) return 0;
+    const titles = [own, ...others];
+    if (own === wanted) return 0;
+    if (others.includes(wanted)) return 1;
     // Mods often start with the name of the game they change, and people usually want that game.
-    if (match.game_type === modType) return 2;
-    return titles.some((title) => ` ${title} `.includes(` ${wanted} `)) ? 1 : 2;
+    if (match.game_type === modType) return 3;
+    return titles.some((title) => ` ${title} `.includes(` ${wanted} `)) ? 2 : 3;
   };
   const unique = new Map(matches.map((match) => [match.id, match]));
   return [...unique.values()]
@@ -91,6 +115,35 @@ export function rankMatches(typed: string, matches: IgdbMatch[]): number[] {
     .sort((a, b) => a.closeness - b.closeness || b.known - a.known)
     .slice(0, maxResults)
     .map((match) => match.id);
+}
+
+const regions: [RegExp, string][] = [
+  [/japan/i, 'Japan'],
+  [/korea/i, 'Korea'],
+  [/europe|\bEU\b|\bPAL\b/i, 'Europe'],
+  [/north america|\bUSA?\b/i, 'North America'],
+];
+const toRegion = (words = '') => regions.find(([pattern]) => pattern.test(words))?.[1] ?? null;
+
+/** What IGDB calls titles that no box ever had on it. */
+const notOnBox = /acronym|abbreviat|working|code ?name|translat/i;
+
+/** The other title to show: what was typed, or else one from a region that sets the game apart. */
+export function pickOtherTitle(typed: string, game: IgdbMatch): OtherTitle | null {
+  const wanted = loosen(typed);
+  const own = loosen(game.name ?? '');
+  const others = [
+    ...(game.game_localizations ?? []).map(({ name, region }) => ({ title: name, region: toRegion(region?.name) })),
+    ...(game.alternative_names ?? [])
+      .filter(({ comment }) => !notOnBox.test(comment ?? ''))
+      .map(({ name, comment }) => ({ title: name, region: toRegion(comment) })),
+  ].flatMap(({ title, region }) => (title && loosen(title) !== own ? [{ title, region }] : []));
+
+  const same = own === wanted ? [] : others.filter(({ title }) => loosen(title) === wanted);
+  const typedOne = same.find(({ region }) => region) ?? same[0];
+  if (typedOne) return { ...typedOne, typed: true };
+  const regional = others.find(({ title, region }) => region && !hasOtherScript(title));
+  return regional ? { ...regional, typed: false } : null;
 }
 
 /** IGDB gives a game several genres and we keep one, so the most telling comes first. */
@@ -128,13 +181,14 @@ function webAddress(address: string | undefined): string | null {
   return protocol === 'https:' || protocol === 'http:' ? href : null;
 }
 
-export function toFoundGame(game: IgdbGame): FoundGame {
+export function toFoundGame(game: IgdbGame, typed = ''): FoundGame {
   const link = (type: number) =>
     webAddress(game.websites?.find((site) => site.type === type && webAddress(site.url))?.url);
   const imageId = game.cover?.image_id;
   return {
     id: `igdb:${game.id}`,
     title: game.name ?? '',
+    alsoCalled: pickOtherTitle(typed, game),
     year: game.first_release_date === undefined ? null : new Date(game.first_release_date * 1000).getUTCFullYear(),
     releases: (game.platforms ?? []).flatMap(({ id, name }) => {
       if (!name) return [];

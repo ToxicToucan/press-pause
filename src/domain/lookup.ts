@@ -5,6 +5,8 @@ export type FoundGame = {
   /** Starts with where it came from, such as igdb:1234. */
   id: string;
   title: string;
+  /** Its title in another region, or the other title the player typed. */
+  alsoCalled: { title: string; region: string | null; typed: boolean } | null;
   year: number | null;
   /** Each platform once, with its earliest year. */
   releases: { platform: string; year: number | null }[];
@@ -21,6 +23,12 @@ const toText = (value: unknown, limit: number) =>
 
 const toYear = (value: unknown) =>
   Number.isInteger(value) && Number(value) >= 1950 && Number(value) <= 2100 ? Number(value) : null;
+
+function toOtherTitle(value: unknown): FoundGame['alsoCalled'] {
+  const title = isRecord(value) ? toText(value.title, 200) : null;
+  if (!isRecord(value) || !title) return null;
+  return { title, region: toText(value.region, 40), typed: value.typed === true };
+}
 
 const toWebAddress = (value: unknown) =>
   typeof value === 'string' && /^https:\/\/[^\s]+$/.test(value) ? value : null;
@@ -40,6 +48,7 @@ function toFoundGame(value: unknown): FoundGame | null {
   return {
     id,
     title,
+    alsoCalled: toOtherTitle(value.alsoCalled),
     year: toYear(value.year),
     releases,
     genre: typeof value.genre === 'string' && value.genre in genres ? (value.genre as Genre) : null,
@@ -58,12 +67,17 @@ export const describeFound = ({ year, releases }: FoundGame) =>
   [year, releases.map(({ platform }) => platform).join(', ')].filter(Boolean).join(' · ') ||
   'Nothing else known';
 
-/** The words to put in the form. A game that already has a name keeps it. */
+/** Tells games apart that share a title, such as King's Field, which is King's Field II in Japan. */
+export const describeOtherTitle = ({ alsoCalled }: FoundGame) =>
+  alsoCalled && (alsoCalled.region ? `${alsoCalled.title} in ${alsoCalled.region}` : `Also called ${alsoCalled.title}`);
+
+/** The words to put in the form. A game that already has a name keeps it, and so does a title the player typed. */
 export function fillIn(found: FoundGame, game?: Pick<Game, 'title'>) {
   const only = found.releases.length === 1 ? found.releases[0] : null;
+  const title = game?.title ?? (found.alsoCalled?.typed ? found.alsoCalled.title : found.title);
   return {
-    title: game?.title ?? found.title,
-    officialTitle: game && game.title !== found.title ? found.title : '',
+    title,
+    officialTitle: title !== found.title ? found.title : '',
     platform: only?.platform ?? '',
     releaseYear: String(only?.year ?? found.year ?? ''),
     genre: found.genre,

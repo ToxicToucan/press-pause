@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cleanSearch, hasOtherScript, pickGenre, rankMatches, toFoundGame } from '../src/igdb.ts';
+import { cleanSearch, hasOtherScript, hasTitle, pickGenre, pickOtherTitle, rankMatches, toFoundGame, withoutRegion } from '../src/igdb.ts';
 
 test('typed text cannot break out of the query, and joined words are split', () => {
   assert.equal(cleanSearch('  NieR:Automata™ '), 'NieR Automata');
@@ -44,6 +44,56 @@ test('an exact title in another language counts as exact', () => {
   assert.deepEqual(ids, [2, 1]);
 });
 
+// The titles are real, the rest is made up. In Japan each one has the number after.
+const first = { id: 1, name: "King's Field", total_rating_count: 40 };
+const second = {
+  id: 2,
+  name: "King's Field",
+  total_rating_count: 30,
+  alternative_names: [
+    { name: 'KF2', comment: 'Acronym' },
+    { name: "King's Field II", comment: 'Japanese title' },
+  ],
+};
+const third = {
+  id: 3,
+  name: "King's Field II",
+  total_rating_count: 20,
+  game_localizations: [{ name: "King's Field III", region: { name: 'Japan' } }],
+};
+
+test('a title from another region is found, and ranks right after the same title here', () => {
+  const games = [first, second, third];
+  for (const typed of ["King's Field II", 'Kings Field 2', 'king’s field ii']) {
+    assert.deepEqual(rankMatches(typed, games), [3, 2, 1]);
+  }
+  assert.deepEqual(rankMatches('Kings Field 3', games), [3, 1, 2]);
+  assert.deepEqual(rankMatches('Mega Man X', [{ id: 1, name: 'Mega Man 10', total_rating_count: 9 }, { id: 2, name: 'Mega Man X' }]), [2, 1]);
+});
+
+test('the other title says where it is from, and whether it was typed', () => {
+  const japan = { title: "King's Field II", region: 'Japan' };
+  assert.deepEqual(pickOtherTitle('Kings Field 2', second), { ...japan, typed: true });
+  assert.deepEqual(pickOtherTitle("King's Field", second), { ...japan, typed: false });
+  assert.deepEqual(pickOtherTitle('KF2', second), { ...japan, typed: false });
+  assert.deepEqual(pickOtherTitle('Kings Field 2', third), { title: "King's Field III", region: 'Japan', typed: false });
+  assert.equal(pickOtherTitle("King's Field", first), null);
+  // A title in another script or from nowhere in particular only shows when it was typed.
+  const other = { id: 4, name: 'Castle', alternative_names: [{ name: '城', comment: 'Japanese title' }, { name: 'Keep' }] };
+  assert.equal(pickOtherTitle('castle', other), null);
+  assert.deepEqual(pickOtherTitle('城', other), { title: '城', region: 'Japan', typed: true });
+  assert.deepEqual(pickOtherTitle('keep', other), { title: 'Keep', region: null, typed: true });
+});
+
+test('it is known when no title has the words, and a region at the end can go', () => {
+  assert.equal(hasTitle('Kings Field 2', [first, third]), true);
+  assert.equal(hasTitle('Lylat Wars', [{ id: 1, name: 'War of Lylat' }]), false);
+  for (const typed of ['Kings Field 2 JP', 'Kings Field 2 (Japan)', 'Kings Field 2 Japanese version']) {
+    assert.equal(withoutRegion(typed), 'Kings Field 2');
+  }
+  assert.equal(withoutRegion('Japan'), 'Japan');
+});
+
 test('at most 20 results', () => {
   const many = Array.from({ length: 60 }, (_, id) => ({ id, name: `Game ${id}` }));
   assert.equal(rankMatches('game', many).length, 20);
@@ -80,6 +130,7 @@ test('a full game is translated', () => {
     {
       id: 'igdb:7',
       title: 'Lantern Keep',
+      alsoCalled: null,
       year: 1986,
       releases: [{ platform: 'A', year: 1986 }, { platform: 'B', year: null }],
       genre: 'platformer',
@@ -96,6 +147,7 @@ test('a game IGDB knows almost nothing about still works', () => {
   assert.deepEqual(toFoundGame({ id: 8, name: 'X', cover: { image_id: '../x' } }), {
     id: 'igdb:8',
     title: 'X',
+    alsoCalled: null,
     year: null,
     releases: [],
     genre: null,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { describeFound, type FoundGame } from '@/domain/lookup';
+import { describeFound, describeOtherTitle, type FoundGame } from '@/domain/lookup';
 import { findGames } from '@/state/lookup';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
@@ -59,7 +59,7 @@ export function GameLookup({ words, onPick }: Props) {
         <Pressable
           key={game.id}
           accessibilityRole="button"
-          accessibilityLabel={`${game.title}, ${describeFound(game)}`}
+          accessibilityLabel={[game.title, describeOtherTitle(game), describeFound(game)].filter(Boolean).join(', ')}
           accessibilityHint="Fills in the details"
           onPress={() => {
             setAnswer(undefined);
@@ -73,6 +73,7 @@ export function GameLookup({ words, onPick }: Props) {
           </View>
           <View style={styles.words}>
             <AppText bold>{game.title}</AppText>
+            {game.alsoCalled && <AppText variant="small">{describeOtherTitle(game)}</AppText>}
             <AppText variant="small" numberOfLines={2}>
               {describeFound(game)}
             </AppText>
