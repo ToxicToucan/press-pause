@@ -433,16 +433,16 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           </View>
         )}
       </View>
-      {gameTitle && (
-        // The list of pinned ones has the room, and unpinning should be easy to find there.
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`More actions for ${entry.text}`}
-          onPress={onHold}
-          style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-          <AppText variant="control">...</AppText>
-        </Pressable>
-      )}
+      {/* Holding the row does the same, but nothing on it says so. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`More actions for ${entry.text}`}
+        onPress={onHold}
+        style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+        <AppText variant="control" tone="textMuted">
+          ...
+        </AppText>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -569,8 +569,9 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.surface,
     },
     more: {
+      alignSelf: 'flex-start',
       width: 44,
-      minHeight: 44,
+      height: 44,
       alignItems: 'flex-end',
       justifyContent: 'center',
     },

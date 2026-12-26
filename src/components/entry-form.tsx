@@ -315,7 +315,10 @@ export function EntryForm(props: Props) {
     });
   }
   return (
-    <FormScreen title={gameTitle} onCancel={onCancel}>
+    <FormScreen
+      title={gameTitle}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving || empty, onPress: () => save(false) }}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
         {source && <AppText variant="small">{`From the note “${source.text}”`}</AppText>}
         <Field

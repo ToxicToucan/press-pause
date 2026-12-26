@@ -121,7 +121,10 @@ function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, on
   );
 
   return (
-    <FormScreen title={heading} onCancel={onCancel}>
+    <FormScreen
+      title={heading}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving || !draft.title.trim(), onPress: () => run(() => onSave(draft)) }}>
       <Panel main label={saved ? 'Achievement' : 'New achievement'}>
         <Field
           label="What do you want to pull off?"
