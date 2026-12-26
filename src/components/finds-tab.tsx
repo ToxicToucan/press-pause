@@ -42,7 +42,7 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
   return (
     <Panel
       main={!!group}
-      list={shown.length}
+      fills
       label={plural}
       note={mine.length > 0 ? String(shown.length) : undefined}>
       <Button

@@ -30,7 +30,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
       <MapsBox gameId={id} />
       <Panel
         main
-        list={places.length}
+        fills
         label="Places"
         note={places.length > 0 ? String(places.length) : undefined}>
         <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />
