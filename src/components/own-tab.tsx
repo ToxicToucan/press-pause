@@ -31,11 +31,7 @@ export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab })
     [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
   );
   return (
-    <Panel
-      main
-      fills
-      label={tab.name}
-      note={mine.length > 0 ? String(shown.length) : undefined}>
+    <Panel main fills label={tab.name} note={mine.length > 0 ? String(shown.length) : undefined}>
       <WriteButtons id={id} tab={tab.id} />
       {mine.length >= searchFrom && (
         <Field label={`Find in ${tab.name}`} value={typed} onChangeText={setTyped} />
