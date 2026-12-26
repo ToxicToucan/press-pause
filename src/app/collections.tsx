@@ -15,7 +15,7 @@ export default function CollectionsScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Collections</AppText>
-      <Panel main fills label="Your collections">
+      <Panel main label="Your collections">
         <AppText variant="small">
           Name them anything. A game can be in as many as you like, and they show up under Show on Home.
         </AppText>

@@ -81,11 +81,7 @@ export default function UpNextScreen() {
       onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <AppText variant="screenTitle">Up next</AppText>
-      <Panel
-        main
-        fills={others.length === 0}
-        label="Play in this order"
-        note={queue.length > 0 ? String(queue.length) : undefined}>
+      <Panel main label="Play in this order" note={queue.length > 0 ? String(queue.length) : undefined}>
         {(failed || menu.failed) && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         {queue.length === 0 && (
           <AppText tone="textMuted">Nothing lined up. Pick what you want to play after this.</AppText>

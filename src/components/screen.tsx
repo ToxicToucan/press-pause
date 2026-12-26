@@ -1,10 +1,18 @@
 import { useMemo, useRef, useState, type PropsWithChildren, type ReactNode, type RefObject } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ScrollViewProps } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+  type ScrollViewProps,
+  type ViewInstance,
+} from 'react-native';
 
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
 import { DraftTrouble } from './draft-trouble';
+import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
 import { StillSheet } from './still-sheet';
 import { useCovered } from './undo';
@@ -49,8 +57,12 @@ export function Screen({
   const own = useRef<ScrollViewInstance>(null);
   const page = scroller ?? own;
   const offset = useRef(0);
+  const start = useRef<ViewInstance>(null);
   const [isHeld, setIsHeld] = useState(false);
-  const scroll = useMemo(() => ({ scroller: page, place: () => offset.current, lock: setIsHeld }), [page]);
+  const scroll = useMemo(
+    () => ({ scroller: page, place: () => offset.current, start, lock: setIsHeld }),
+    [page],
+  );
   const view = (
     <ScrollView
       ref={page}
@@ -66,6 +78,7 @@ export function Screen({
       // The number keys have no Done, so pulling the page down puts them away.
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled">
+      <View ref={start} collapsable={false} />
       {banner}
       <View style={styles.body} onLayout={({ nativeEvent }) => setBodyTop(nativeEvent.layout.y)}>
         {under}
@@ -91,7 +104,9 @@ export function Screen({
               {tabs(false)}
             </View>
           )}
-          <PageScroll value={scroll}>{children}</PageScroll>
+          <PageScroll value={scroll}>
+            <PageEnd own>{children}</PageEnd>
+          </PageScroll>
         </View>
         {(locked || isHeld) && <StillSheet />}
       </View>

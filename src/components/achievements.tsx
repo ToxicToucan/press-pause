@@ -86,7 +86,6 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
     <>
       <Panel
         main
-        fills={earned.length === 0}
         label="Achievements"
         note={achievements.length > 0 ? `${earned.length} of ${achievements.length}` : undefined}>
         <Button label="+ Achievement" kind="quiet" onPress={() => writeAchievement(id)} />

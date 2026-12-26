@@ -30,6 +30,7 @@ import { OwnTabPage } from '@/components/own-tab';
 import { MissingGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
+import { PageEnd } from '@/components/page-end';
 import { liftedPane, Panes } from '@/components/panes';
 import { PeopleTab } from '@/components/people-tab';
 import { PhotoList } from '@/components/photo-list';
@@ -50,6 +51,7 @@ import { isFindGroup } from '@/domain/finds';
 import { describeCopy, fileName, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useClosedBoxes,
+  useRecapOpen,
   useCollections,
   useControls,
   useCopies,
@@ -202,6 +204,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const picture = useGamePicture();
   const [pastBanner, setPastBanner] = useState(false);
   const closed = useClosedBoxes();
+  const recapOpen = useRecapOpen();
   const controls = useControls(id);
   const notes = useNotesTab({
     gameId: id,
@@ -500,7 +503,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       part={part}
       arranger={arranger}
       closed={closed}
-      folds={part === 'stops'}
+      folded={part === 'stops' ? (recapOpen ? 'open' : 'shut') : undefined}
       startsShut={part === 'controls'}
       moves={movesFor(part, visible)}
       onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
@@ -583,38 +586,40 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
           {isFindGroup(open) && <FindsTab key={open} gameId={id} group={open} />}
           {/* The journal is long, so it stays ready behind the others and keeps its place. */}
-          <View style={open !== 'journal' && styles.behind}>
-            <Panes
-              first={
-                <>
-                  <View style={buttonRow}>
-                    <SessionButtons small memo game={game} />
-                  </View>
-                  {hidden.includes('stops') && (
-                    // Hiding the box leaves a way to what it held.
-                    <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
-                  )}
-                  <SampleRow gameId={id} />
-                  <RunRow gameId={id} />
-                  {left.map((part) => section(part))}
-                  {hidden.length > 0 && !showHidden && !isArranging && (
+          <View style={open === 'journal' ? styles.journal : styles.behind}>
+            <PageEnd off={open !== 'journal'}>
+              <Panes
+                first={
+                  <>
+                    <View style={buttonRow}>
+                      <SessionButtons small memo game={game} />
+                    </View>
+                    {hidden.includes('stops') && (
+                      // Hiding the box leaves a way to what it held.
+                      <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
+                    )}
+                    <SampleRow gameId={id} />
+                    <RunRow gameId={id} />
+                    {left.map((part) => section(part))}
+                    {hidden.length > 0 && !showHidden && !isArranging && (
+                      <Button
+                        label={`Show ${hidden.length} hidden`}
+                        kind="quiet"
+                        accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
+                        onPress={() => setShowHidden(true)}
+                      />
+                    )}
                     <Button
-                      label={`Show ${hidden.length} hidden`}
+                      label="Arrange this page"
                       kind="quiet"
-                      accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
-                      onPress={() => setShowHidden(true)}
+                      onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
                     />
-                  )}
-                  <Button
-                    label="Arrange this page"
-                    kind="quiet"
-                    onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
-                  />
-                </>
-              }
-              second={right.length > 0 && right.map((part) => section(part))}
-              lifted={liftedPane(arranger.heldId, left)}
-            />
+                  </>
+                }
+                second={right.length > 0 && right.map((part) => section(part))}
+                lifted={liftedPane(arranger.heldId, left)}
+              />
+            </PageEnd>
           </View>
         </Screen>
       </View>
@@ -678,6 +683,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1, overflow: 'hidden' },
   beside: { flex: 1, flexDirection: 'row' },
   besideRight: { flexDirection: 'row-reverse' },
+  journal: { flexGrow: 1 },
   behind: { display: 'none' },
   notes: { flexGrow: 1, gap: 18 },
   top: {

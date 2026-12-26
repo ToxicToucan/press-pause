@@ -117,6 +117,30 @@ type SnapProps = {
   children: ReactNode;
 };
 
+/** A page is still being put together this long, and nothing on it moves meanwhile. */
+const settles = 700;
+
+/**
+ * Takes the room left on the page, or gives it to another box. It moves as a box that opens or shuts
+ * does, so when one shuts, the one above it grows by just as much.
+ */
+export function useReach(fills: boolean) {
+  const amount = useSharedValue(fills ? 1 : 0);
+  const [since] = useState(() => Date.now());
+  useEffect(() => {
+    const to = fills ? 1 : 0;
+    amount.set(
+      isStill() || Date.now() - since < settles
+        ? to
+        : withTiming(to, {
+            duration: shutMs,
+            easing: Easing.out(Easing.cubic),
+          }),
+    );
+  }, [fills, amount, since]);
+  return useAnimatedStyle(() => ({ flexGrow: amount.get() }));
+}
+
 /** Opens and shuts smoothly, pushing what is under it along. Nothing moves when it first shows. */
 export function Snap({ open, keeps, fills, children }: SnapProps) {
   const [goal, setGoal] = useState(open);

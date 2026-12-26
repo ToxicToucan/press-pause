@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
-import { Animated, Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type ViewInstance,
+} from 'react-native';
 
 import { buzz } from '@/state/feel';
 import {
@@ -19,6 +26,7 @@ import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
 import { holdMs, Snap, useGrown } from './feel';
 import { Menu, type MenuItem } from './menu';
+import { PageEnd, usePageEnd } from './page-end';
 import { SlideOver, useSlide } from './slide-over';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
@@ -37,7 +45,10 @@ type Props = PropsWithChildren<{
    * these, and VoiceOver has them as actions. Each needs another way that is easier to find.
    */
   menu?: MenuItem[];
-  /** The only window on its page, so it reaches down to the end of it. */
+  /**
+   * The last open window reaches down to the end of its page by itself. True is for one that does so
+   * with others below it, and false for one that never does.
+   */
   fills?: boolean;
 }>;
 
@@ -85,8 +96,15 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   const patch = (main || quietLines) && styles.mainTitle;
   const isOpen = props.fold?.isOpen ?? !box?.isClosed;
   const isFull = box?.isFull ?? false;
-  const grows = isFull || (fills && isOpen);
-  const reaches = grows && styles.full;
+  const place = useRef<ViewInstance>(null);
+  const isEnd = usePageEnd(place, {
+    isOut: Boolean(box) || fills === false,
+    claims: fills,
+  });
+  const grows = isFull || (box ? box.fills && fills !== false && isOpen : isEnd);
+  // A box grows and shrinks from the outside, so the window only follows.
+  const follows = grows || (box !== null && fills !== false);
+  const reaches = follows && styles.full;
   const minimize = () => {
     // Out of full size first, so what is minimized is seen among the others.
     if (isFull) box?.onFull?.(false);
@@ -135,13 +153,19 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
     <InsideWindow value={true}>
       <BoxContext value={null}>
         <HoldContext value={hold}>
-          <View style={[styles.body, grows && styles.full]}>{children}</View>
+          <View style={[styles.body, grows && styles.full]}>
+            <PageEnd off>{children}</PageEnd>
+          </View>
         </HoldContext>
       </BoxContext>
     </InsideWindow>
   );
   const panel = (
-    <Animated.View style={[styles.outer, reaches, !lift && grown.style]}>
+    <Animated.View
+      ref={place}
+      collapsable={false}
+      testID={grows ? 'page-end' : undefined}
+      style={[styles.outer, reaches, !lift && grown.style]}>
       {!bevel && <View style={styles.shadow} />}
       <Window
         // What is inside is read on its own. The title bar has the actions for VoiceOver.
@@ -233,7 +257,7 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   );
   if (!box) return panel;
   return (
-    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x} fills={grows}>
+    <SlideOver box={box} label={label} items={menu ?? []} x={slide.x} fills={follows}>
       {panel}
       {menuIsOpen && <Menu title={label} items={held} onClose={() => setMenuIsOpen(false)} />}
     </SlideOver>

@@ -331,6 +331,7 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
           autoCorrect
           autoCapitalize="sentences"
           lines={kind === 'text' ? 6 : kind === 'pictures' ? 2 : undefined}
+          fills
           value={draft.words}
           onChangeText={(words) => change({ words })}
         />

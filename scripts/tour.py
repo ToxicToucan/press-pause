@@ -1420,6 +1420,36 @@ def main_page():
     hide_keyboard()
 
 
+def reaching_the_end():
+    """The last window goes down to the end of its page. iOS has to say which one is last."""
+    for path, label in (("search", "Search"), ("look", "Look and feel"), ("timer", "Session")):
+        link(path, label)
+        time.sleep(1)
+        shot(f"53-end-{path}")
+    link("game/id-1/write?kind=note", "New note")
+    time.sleep(2)
+    save = expect("Save")
+    assert save["y"] + save["height"] < 678, "the keys push Save off the screen"
+    shot("53-end-note-with-keys")
+    hide_keyboard()
+    time.sleep(1)
+    shot("53-end-note")
+    last = expect("Add place, people and more")
+    print("the last button is at", last)
+    assert last["y"] + last["height"] > 600, "the page ends in blank space"
+    tap("Cancel")
+    link("more", "Options")
+    for name in ("Settings", "Your games", "Help"):
+        tap(f"Minimize {name}")
+    shot("53-end-options")
+    shut = expect("Open Help")
+    print("Help is at", shut)
+    assert shut["y"] > 560, "the box above a shut one did not take the room"
+    for name in ("Settings", "Your games", "Help"):
+        tap(f"Open {name}")
+    link("", "Now playing")
+
+
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
     link("memo?kind=mystery", "Which game?")
@@ -1728,6 +1758,7 @@ check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
+check("Reaching the end", reaching_the_end)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)

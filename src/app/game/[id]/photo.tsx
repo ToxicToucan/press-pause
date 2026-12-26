@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { HiddenGate, HideButton } from '@/components/hidden';
+import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
@@ -33,7 +34,7 @@ export default function PhotoScreen() {
       {photo ? (
         <PhotoPage key={photo.id} photo={photo} onClose={close} />
       ) : (
-        <AppText tone="textMuted">There is no photo here any more.</AppText>
+        <Gone text="There is no photo here any more." />
       )}
     </FormScreen>
   );
@@ -69,6 +70,7 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
           autoCorrect
           autoCapitalize="sentences"
           lines={2}
+          fills
           value={text}
           onChangeText={setText}
         />

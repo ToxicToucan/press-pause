@@ -122,7 +122,7 @@ function NotepadBox({ gameId, pad: { text, problem, write }, onScrollBy }: PadPr
   const runs = useRuns(gameId);
   return (
     <>
-      <Panel main label={boxes.pad} fills={!keys}>
+      <Panel main label={boxes.pad} fills={keys ? false : undefined}>
         {problem === 'read' && <AppText tone="danger">These notes can&apos;t be read right now.</AppText>}
         {problem === 'save' && (
           <AppText tone="danger" accessibilityLiveRegion="polite">

@@ -104,6 +104,7 @@ function PlaceForm({ heading, isNew, start, parents, onDraft, onCancel, onSave }
           autoCorrect
           autoCapitalize="sentences"
           lines={4}
+          fills
           value={details.notes ?? ''}
           onChangeText={(notes) => change({ notes })}
         />
