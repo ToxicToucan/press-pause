@@ -511,6 +511,8 @@ it('doesn’t call an older backup the same when it lacks something that is in t
     for (const row of file.tables.maps) {
       delete row.drawing;
       delete row.fog;
+      delete row.here;
+      delete row.off_layers;
     }
   });
   expect(await journal.backup.preview(old)).toMatchObject({ isSame: false });
@@ -521,6 +523,8 @@ it('doesn’t call an older backup the same when it lacks something that is in t
     for (const row of file.tables.maps) {
       delete row.drawing;
       delete row.fog;
+      delete row.here;
+      delete row.off_layers;
     }
   });
   const preview = await journal.backup.preview(noControls);

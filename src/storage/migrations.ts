@@ -728,6 +728,13 @@ export const migrations: readonly string[] = [
   -- The explored squares, such as '24x32:0110...'. NULL while the fog is off.
   ALTER TABLE maps ADD COLUMN fog TEXT;
   `,
+
+  `
+  -- Where the player is, such as '0.25,0.5'. Only one map of a playthrough has it.
+  ALTER TABLE maps ADD COLUMN here TEXT;
+  -- The layers that don't show for now, such as 'lines,pins'.
+  ALTER TABLE maps ADD COLUMN off_layers TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

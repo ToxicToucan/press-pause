@@ -2,18 +2,17 @@ import { useRef, useState } from 'react';
 
 import {
   cellAt,
-  isDrawn,
-  layerOf,
   lineTo,
   roomBetween,
-  shapeAt,
-  walkTo,
+  rubOut,
   type Cell,
   type Drawing,
   type DrawTool,
   type Layer,
   type Shape,
 } from '@/domain/drawing';
+import { stampAt, stamps, withStamp, type StampIcon } from '@/domain/stamps';
+import { tidy } from '@/domain/tidy';
 import { rubAlong, rubFog, type Fog } from '@/domain/fog';
 import type { Spot } from '@/domain/map';
 import { buzz } from '@/state/feel';
@@ -73,68 +72,77 @@ function useSteps<T extends object>(start: T, save: (value: T) => Promise<unknow
   };
 }
 
-const isSame = (a: Shape, b: Shape) =>
-  a.kind === 'pen' && b.kind === 'pen' ? a.points === b.points : JSON.stringify(a) === JSON.stringify(b);
-
 /** The room that VoiceOver puts in the middle, in squares to each side. */
 const middleRoom = 2;
 
+/** Between two places where a fast finger was seen, in squares. */
+const rubStep = 0.6;
+
+type Stroke = { before: Drawing; points: number[]; last: Spot; among: readonly Layer[] };
+
 /** `start` is what is on the map when the page opens. `begin` starts over from what is there later. */
-export function useDrawTool(start: Drawing, save: (drawing: Drawing) => Promise<unknown>) {
-  const [kind, setKind] = useState<DrawTool>('pen');
+export function useDrawTool(
+  start: Drawing,
+  save: (drawing: Drawing) => Promise<unknown>,
+  startsWith: DrawTool,
+  /** What can be rubbed out. A layer that doesn't show is left alone. */
+  among: readonly Layer[],
+) {
+  const [kind, setKind] = useState(startsWith);
+  const [stamp, setStamp] = useState<StampIcon>('door');
   const steps = useSteps(start, save);
-  const stroke = useRef<{ from: Cell; before: Drawing; shape: Shape | null; layer?: Layer } | null>(null);
+  const stroke = useRef<Stroke | null>(null);
   const { across, down } = steps.value;
   const grid = { across, down };
 
-  const add = (before: Drawing, shape: Shape): Drawing =>
-    isDrawn(shape) ? { ...before, shapes: [...before.shapes, shape] } : before;
-  const rubOut = (spot: Spot) => {
-    const found = shapeAt(steps.now(), spot, stroke.current?.layer);
-    if (!found || !stroke.current) return;
-    // Rubbing out a line never takes the room under it along.
-    stroke.current.layer = layerOf(found);
-    buzz('pick');
-    const { shapes, ...rest } = steps.now();
-    steps.show({ ...rest, shapes: shapes.filter((shape) => shape !== found) });
+  const add = (before: Drawing, shape: Shape): Drawing => ({ ...before, shapes: [...before.shapes, shape] });
+  const rubTo = (now: Stroke, spot: Spot) => {
+    const [right, below] = [spot.x - now.last.x, spot.y - now.last.y];
+    const count = Math.max(1, Math.ceil(Math.hypot(right * across, below * down) / rubStep));
+    for (let i = 1; i <= count; i++) {
+      const at = { x: now.last.x + (right * i) / count, y: now.last.y + (below * i) / count };
+      const rubbed = rubOut(steps.now(), at, now.among);
+      if (!rubbed) continue;
+      // Rubbing out a line never takes the room under it along.
+      now.among = [rubbed.layer];
+      if (rubbed.layer !== 'lines') buzz('pick');
+      steps.show(rubbed.drawing);
+    }
+  };
+  const drawTo = (now: Stroke, spot: Spot) => {
+    if (kind === 'stamps') return steps.show(withStamp(now.before, stampAt(stamp, now.before, spot)));
+    const points = lineTo(now.points, spot);
+    if (points === now.points) return;
+    now.points = points;
+    steps.show(add(now.before, { kind: 'pen', points }));
   };
 
   const tool: FingerTool = {
     grid,
     start: (spot) => {
-      const from = cellAt(grid, spot);
-      const before = steps.now();
-      const shape: Shape | null =
-        kind === 'pen'
-          ? { kind, points: lineTo([], spot) }
-          : kind === 'room'
-            ? roomBetween(from, from)
-            : kind === 'path'
-              ? { kind, cells: [from] }
-              : null;
-      stroke.current = { from, before, shape };
-      if (kind === 'erase') rubOut(spot);
-      else if (shape) steps.show(add(before, shape));
+      const now: Stroke = { before: steps.now(), points: [], last: spot, among };
+      stroke.current = now;
+      if (kind === 'erase') rubTo(now, spot);
+      else drawTo(now, spot);
     },
     move: (spot) => {
       const now = stroke.current;
       if (!now) return;
-      const old = now.shape;
-      if (!old) return rubOut(spot);
-      const next: Shape =
-        old.kind === 'pen'
-          ? { ...old, points: lineTo(old.points, spot) }
-          : old.kind === 'room'
-            ? roomBetween(now.from, cellAt(grid, spot))
-            : { ...old, cells: walkTo(old.cells, grid, spot) };
-      if (isSame(old, next)) return;
-      // Each square it snaps to can be felt.
-      if (next.kind !== 'pen') buzz('pick');
-      now.shape = next;
-      steps.show(add(now.before, next));
+      if (kind === 'erase') rubTo(now, spot);
+      else drawTo(now, spot);
+      now.last = spot;
     },
     end: () => {
+      const now = stroke.current;
       stroke.current = null;
+      if (kind === 'stamps') buzz('hold');
+      if (kind === 'rooms' && now) {
+        const shape = tidy(now.points, now.before);
+        if (!shape) return steps.drop();
+        // The line falls into place, and that can be felt.
+        buzz('hold');
+        steps.show(add(now.before, shape));
+      }
       steps.commit();
     },
     cancel: () => {
@@ -142,7 +150,7 @@ export function useDrawTool(start: Drawing, save: (drawing: Drawing) => Promise<
       steps.drop();
     },
     middle:
-      kind === 'room'
+      kind === 'rooms'
         ? {
             label: 'Put a room in the middle',
             act: (spot) => {
@@ -153,10 +161,23 @@ export function useDrawTool(start: Drawing, save: (drawing: Drawing) => Promise<
               steps.commit();
             },
           }
-        : null,
+        : kind === 'stamps'
+          ? {
+              label: `Put it in the middle: ${stamps[stamp]}`,
+              act: (spot) => {
+                steps.show(withStamp(steps.now(), stampAt(stamp, steps.now(), spot)));
+                steps.commit();
+              },
+            }
+          : null,
   };
   const { value: drawing, begin, undo, settled } = steps;
-  return { tool, kind, setKind, drawing, begin, undo, settled };
+  /** Changes all of it at once, as one step for Undo. */
+  const change = (next: Drawing) => {
+    steps.show(next);
+    steps.commit();
+  };
+  return { change, stamp, setStamp, tool, kind, setKind, drawing, begin, undo, settled };
 }
 
 export type FogTool = 'open' | 'covered';

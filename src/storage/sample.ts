@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 4;
+export const sampleVersion = 5;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -213,13 +213,15 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
   await connect({ fromId: lamplighter, toId: ferryman, kind: 'ally', label: 'Old friends' });
 
   const map = await maps.add(gameId, 'Lantern Hollow', sampleMap);
+  // Stairs that lead to the mill and back.
+  const [mapGrid, millGrid] = [gridOf(sampleMap), gridOf(sheetSize)];
   const docks = (await places.list(gameId)).find(({ name }) => name === 'Docks')!;
   await maps.addPin(map, { x: 0.71, y: 0.3 }, { kind: 'entry', id: door });
   await maps.addPin(map, { x: 0.44, y: 0.78 }, { kind: 'place', id: docks.id });
   // One the player drew, with a part they haven't been to yet.
   const mill = await maps.add(gameId, 'Mill', sheet);
   await maps.draw(mill, {
-    ...gridOf(sheetSize),
+    ...millGrid,
     shapes: [
       { kind: 'room', x: 3, y: 4, width: 7, height: 6 },
       { kind: 'room', x: 14, y: 3, width: 7, height: 6 },
@@ -230,8 +232,19 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
         kind: 'pen',
         points: [0.21, 0.19, 0.25, 0.17, 0.3, 0.19, 0.31, 0.23, 0.27, 0.26, 0.22, 0.24, 0.21, 0.19],
       },
+      { kind: 'stamp', icon: 'stairs', x: 4.5, y: 8.5, to: map },
+      { kind: 'stamp', icon: 'chest', x: 6.5, y: 5.5 },
+      { kind: 'stamp', icon: 'door', x: 14, y: 6.5 },
+      { kind: 'stamp', icon: 'save', x: 19.5, y: 4.5 },
     ],
   });
+  await maps.draw(map, {
+    ...mapGrid,
+    shapes: [
+      { kind: 'stamp', icon: 'stairs', x: Math.round(mapGrid.across * 0.27), y: mapGrid.down / 2, to: mill },
+    ],
+  });
+  await maps.setHere(map, { x: 0.5, y: 0.55 });
   await maps.cover(
     mill,
     [

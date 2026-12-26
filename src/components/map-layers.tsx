@@ -2,11 +2,14 @@ import { memo, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
-import { floorPlan, penLine, type Drawing, type Grid } from '@/domain/drawing';
+import { floorPlan, layerOf, penLine, type Drawing, type Grid } from '@/domain/drawing';
 import { fogShape, type Fog } from '@/domain/fog';
-import type { MapLayout } from '@/domain/map';
+import type { MapLayout, OffLayer } from '@/domain/map';
+import type { Stamp } from '@/domain/stamps';
 import type { Size } from '@/domain/picture';
 import { useTheme } from '@/theme';
+
+import { stampPaths } from './stamp-icons';
 
 /** Red like a marker, which shows on nearly every picture. The dark line under it helps on red ones. */
 const ink = { line: '#ff4d4d', under: '#2a0d0d' };
@@ -15,10 +18,42 @@ const ink = { line: '#ff4d4d', under: '#2a0d0d' };
 const toScreen = ({ across, down }: Grid, { left, top, width, height }: MapLayout) =>
   `translate(${left} ${top}) scale(${width / across} ${height / down})`;
 
-const Drawn = memo(function Drawn({ drawing, isSheet }: { drawing: Drawing; isSheet: boolean }) {
+/** Its side and the line around it, in squares. */
+const box = { side: 1.8, line: 0.14 };
+/** From the 11 by 10 grid of the icons. */
+const iconScale = 1.25 / 11;
+
+/** A small plate, so it reads on a picture too. Stairs that lead somewhere are filled in. */
+function StampMark({ stamp: { icon, x, y, to } }: { stamp: Stamp }) {
   const { colors } = useTheme();
-  const { floor, walls } = useMemo(() => floorPlan(drawing.shapes), [drawing]);
-  const pens = drawing.shapes.filter((shape) => shape.kind === 'pen');
+  return (
+    <G transform={`translate(${x} ${y})`}>
+      <Rect
+        x={-box.side / 2}
+        y={-box.side / 2}
+        width={box.side}
+        height={box.side}
+        fill={to ? colors.accent : colors.surface}
+        stroke={colors.text}
+        strokeWidth={box.line}
+      />
+      <G transform={`scale(${iconScale}) translate(-5.5 -5)`}>
+        <Path d={stampPaths[icon] ?? ''} fillRule="evenodd" fill={to ? colors.onAccent : colors.text} />
+      </G>
+    </G>
+  );
+}
+
+type DrawnProps = { drawing: Drawing; isSheet: boolean; off: readonly OffLayer[] };
+
+const Drawn = memo(function Drawn({ drawing, isSheet, off }: DrawnProps) {
+  const { colors } = useTheme();
+  const shapes = useMemo(
+    () => drawing.shapes.filter((shape) => !off.includes(layerOf(shape))),
+    [drawing, off],
+  );
+  const { floor, walls } = useMemo(() => floorPlan(shapes), [shapes]);
+  const pens = shapes.filter((shape) => shape.kind === 'pen');
   return (
     <>
       <Path d={floor} fill={colors.accent} fillOpacity={isSheet ? 0.25 : 0.45} />
@@ -32,6 +67,7 @@ const Drawn = memo(function Drawn({ drawing, isSheet }: { drawing: Drawing; isSh
           </G>
         );
       })}
+      {shapes.map((shape, i) => shape.kind === 'stamp' && <StampMark key={`stamp-${i}`} stamp={shape} />)}
     </>
   );
 });
@@ -61,6 +97,9 @@ const Fogged = memo(function Fogged({ fog }: { fog: Fog }) {
   );
 });
 
+/** One list, so a map that shows everything isn't drawn again for nothing. */
+const noLayers: readonly OffLayer[] = [];
+
 type Props = {
   /** The part of the screen the map is in. */
   box: Size;
@@ -68,6 +107,8 @@ type Props = {
   /** There is no picture under it. */
   isSheet: boolean;
   drawing: Drawing | null;
+  /** The layers that don't show. */
+  off?: readonly OffLayer[];
   fog: Fog | null;
   /** Shows the squares while something is drawn. What is drawn then lies over the fog, to see it. */
   grid?: Grid;
@@ -77,11 +118,11 @@ type Props = {
  * What lies on a map: rooms, lines and fog. It is as large as the screen, never as the map, and
  * drawn again as the map moves. That keeps it sharp close up without a huge picture in memory.
  */
-export function MapLayers({ box, layout, isSheet, drawing, fog, grid }: Props) {
+export function MapLayers({ box, layout, isSheet, drawing, off = noLayers, fog, grid }: Props) {
   const { colors } = useTheme();
   const drawn = drawing && (
     <G transform={toScreen(drawing, layout)}>
-      <Drawn drawing={drawing} isSheet={isSheet} />
+      <Drawn drawing={drawing} isSheet={isSheet} off={off} />
     </G>
   );
   if (!isSheet && !drawing && !fog && !grid) return null;

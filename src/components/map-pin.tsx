@@ -18,6 +18,8 @@ import { tabIcons } from './tab-icons';
 const icons = {
   ...tabIcons,
   todo: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
+  /** Where the player is. */
+  here: 'M4 0h3v3h-3zM3 4h5v3h-1v3h-3v-3h-1zM0 8h2v1h-2zM9 8h2v1h-2z',
   hidden: 'M3 0h5v1h-5zM2 1h2v3h-2zM7 1h2v3h-2zM1 4h9v6h-9z',
 };
 const tick = 'M6 1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1v1h1v-1h1v-1h1z';
@@ -184,7 +186,7 @@ const steady = 8;
 const longestSave = 500;
 
 type ButtonProps = Place2D & {
-  pin: ShownPin;
+  pin: Place2D & { facts: Omit<PinFacts, 'record'> };
   selected: boolean;
   onPress: () => void;
   /** Dragged this far, in points of the screen. */

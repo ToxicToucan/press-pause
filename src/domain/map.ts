@@ -1,4 +1,4 @@
-import type { Drawing } from './drawing';
+import type { Drawing, Layer } from './drawing';
 import { ValidationError } from './errors';
 import type { Fog } from './fog';
 import type { Size } from './picture';
@@ -25,14 +25,48 @@ export type GameMap = {
   fog: Fog | null;
   /** Without those under the fog. */
   pins: Pin[];
+  /** Where the player is. Only one map of a playthrough has it. */
+  here: Spot | null;
+  /** What the player doesn't want to see for now. Nothing in it is gone. */
+  offLayers: OffLayer[];
   createdAt: string;
   updatedAt: string;
 };
+
+/** Everything that can be hidden on a map. The fog isn't one: it is turned on and off by itself. */
+export type MapLayer = Layer | 'picture' | 'pins';
+/** The picture can also be faint, to draw over it. Saved with the layers that are off. */
+export type OffLayer = MapLayer | 'faint';
+export const mapLayers: Record<MapLayer, string> = {
+  picture: 'Picture',
+  floors: 'Rooms',
+  lines: 'Lines',
+  stamps: 'Stamps',
+  pins: 'Pins',
+};
+
+export const readLayers = (saved: string | null): OffLayer[] =>
+  (saved?.split(',') ?? []).filter((id): id is OffLayer => id in mapLayers || id === 'faint');
+
+/** Reads what `writeSpot` wrote, such as "0.25,0.5". */
+export function readSpot(saved: string | null | undefined): Spot | null {
+  const [x, y] = (saved ?? '').split(',').map(Number);
+  return saved && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+}
+export const writeSpot = ({ x, y }: Spot) => [x, y].map((at) => Number(at.toFixed(4))).join();
 
 /** In place of a picture's id, for a map that is only drawn. */
 export const sheet = 'sheet';
 /** A little taller than wide, as a phone is held. */
 export const sheetSize: Size = { width: 1200, height: 1600 };
+/** A sheet as wide and tall as the picture that was on it, so pins and lines stay where they are. */
+export const sheetFor = ({ width, height }: Size) => `${sheet}:${Math.round(width)}x${Math.round(height)}`;
+/** Null for a real picture. */
+export function readSheet(pictureId: string | null): Size | null {
+  const [found, width, height] = /^sheet(?::([1-9]\d*)x([1-9]\d*))?$/.exec(pictureId ?? '') ?? [];
+  if (!found) return null;
+  return width ? { width: Number(width), height: Number(height) } : sheetSize;
+}
 
 const longestName = 100;
 

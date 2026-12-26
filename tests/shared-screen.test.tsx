@@ -122,12 +122,12 @@ it('can make a map of one picture, and Undo takes it away', async () => {
   await isHome();
   // Maps are kept larger than photos, so their small print can be read.
   expect(mockRead.mock.calls).toEqual([['file:///castle.png', 2400]]);
-  expect(await screen.findByText('Saved to Lantern Hollow, Places')).toBeTruthy();
+  expect(await screen.findByText('Saved to Lantern Hollow, Maps')).toBeTruthy();
   const maps = () => fill((journal) => journal.maps.list(id));
   expect((await maps()).map(({ name }) => name)).toEqual(['Castle 2F']);
   expect(await fill((journal) => journal.photos.list(id))).toEqual([]);
   await press('Undo');
-  await waitFor(() => expect(screen.queryByText('Saved to Lantern Hollow, Places')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('Saved to Lantern Hollow, Maps')).toBeNull());
   expect(await maps()).toEqual([]);
   await screen.unmount();
 });
