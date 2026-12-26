@@ -1,4 +1,4 @@
-import { describeFound, fillIn, parseAnswer } from '@/domain/lookup';
+import { describeFound, describeOtherTitle, fillIn, parseAnswer } from '@/domain/lookup';
 
 const answer = {
   results: [
@@ -35,6 +35,7 @@ it('keeps what it understands from the server and nothing unsafe', () => {
   expect(second).toEqual({
     id: 'igdb:2',
     title: 'Lantern Keep II',
+    alsoCalled: null,
     year: null,
     releases: [{ platform: 'Sample Entertainment System', year: 1990 }],
     genre: null,
@@ -55,4 +56,21 @@ it('leaves the platform to the player when there are several, and keeps a nickna
     title: 'Lamp game',
     officialTitle: 'Lantern Keep',
   });
+});
+
+it('shows a title from another region, and keeps it when the player typed it', () => {
+  const parse = (alsoCalled: unknown) => parseAnswer({ results: [{ id: 'igdb:3', title: 'Harbor Nine', alsoCalled }] })[0];
+  const typed = parse({ title: 'Port Nine II', region: 'Japan', typed: true });
+  expect(describeOtherTitle(typed)).toBe('Port Nine II in Japan');
+  expect(fillIn(typed)).toMatchObject({ title: 'Port Nine II', officialTitle: 'Harbor Nine' });
+  expect(fillIn(typed, { title: 'Boats' })).toMatchObject({ title: 'Boats', officialTitle: 'Harbor Nine' });
+
+  const shown = parse({ title: 'Port Nine II', region: null, typed: false });
+  expect(describeOtherTitle(shown)).toBe('Also called Port Nine II');
+  expect(fillIn(shown)).toMatchObject({ title: 'Harbor Nine', officialTitle: '' });
+
+  // The server from before this didn't send one.
+  for (const nothing of [undefined, null, 'x', { region: 'Japan' }]) {
+    expect(describeOtherTitle(parse(nothing))).toBeNull();
+  }
 });

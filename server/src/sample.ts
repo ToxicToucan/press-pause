@@ -43,6 +43,7 @@ export const sampleGames: (IgdbMatch & IgdbGame)[] = [
   {
     id: 6,
     name: 'Harbor Nine',
+    alternative_names: [{ name: 'Port Nine II', comment: 'Japanese title' }],
     game_type: 0,
     first_release_date: Date.UTC(2021, 10, 5) / 1000,
     genres: [13],
@@ -51,13 +52,17 @@ export const sampleGames: (IgdbMatch & IgdbGame)[] = [
   },
 ];
 
+/** IGDB's search looks at a game's own title, and the second query at the others. */
+const titlesOf = (query: string, game: IgdbMatch) =>
+  query.startsWith('search') ? [game.name] : (game.alternative_names ?? []).map(({ name }) => name);
+
 /** Stands in for Twitch and IGDB. Type "error" to see a failed lookup. */
 export const sampleFetch: typeof fetch = async (input, init) => {
   if (String(input).includes('id.twitch.tv')) return Response.json({ access_token: 'sample', expires_in: 5_000_000 });
   const query = String(init?.body);
   const text = /"(.*?)"/.exec(query)?.[1]?.toLowerCase();
   if (text === 'error') return new Response('', { status: 500 });
-  if (text) return Response.json(sampleGames.filter((game) => game.name?.toLowerCase().includes(text)));
+  if (text) return Response.json(sampleGames.filter((game) => titlesOf(query, game).some((title) => title?.toLowerCase().includes(text))));
   const ids = /id = \((.*?)\)/.exec(query)?.[1]?.split(',').map(Number) ?? [];
   return Response.json(sampleGames.filter((game) => ids.includes(game.id)));
 };

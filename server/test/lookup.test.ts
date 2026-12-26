@@ -48,6 +48,17 @@ test('a search finds games and leaves out add-ons', async () => {
   assert.equal(source.name, 'IGDB.com');
 });
 
+test('a game is found by its title in another region, also with the region typed', async () => {
+  const { lookup } = setUp();
+  for (const text of ['port nine ii', 'Port Nine II (Japan)']) {
+    const { results } = await lookup.search(text);
+    assert.deepEqual(
+      results.map(({ title, alsoCalled }) => [title, alsoCalled]),
+      [['Harbor Nine', { title: 'Port Nine II', region: 'Japan', typed: true }]],
+    );
+  }
+});
+
 test('the same search is answered from memory for a day', async () => {
   const { lookup, clock, toIgdb } = setUp();
   await lookup.search('Lantern Keep');

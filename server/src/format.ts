@@ -17,10 +17,20 @@ export type Genre =
   | 'sports'
   | 'strategy';
 
+export type OtherTitle = {
+  title: string;
+  /** Japan, Korea, Europe or North America. */
+  region: string | null;
+  /** Whether this is what the player typed. */
+  typed: boolean;
+};
+
 export type FoundGame = {
   /** Starts with the source, so another source can be added later. */
   id: string;
   title: string;
+  /** The title it has somewhere else, such as King's Field II in Japan. The one that was typed, if there is one. */
+  alsoCalled: OtherTitle | null;
   year: number | null;
   /** Each platform once, with its earliest year. */
   releases: { platform: string; year: number | null }[];
