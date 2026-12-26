@@ -87,7 +87,7 @@ export class Lookup {
     const text = cleanSearch(typed);
     if (!/[\p{L}\p{N}]/u.test(text) || text.length > maxTyped) throw new LookupError('bad_search');
     // Raise the number when the ranking or the details change, so saved answers don't hide it for a day.
-    const key = `search3:${text.toLowerCase()}`;
+    const key = `search4:${text.toLowerCase()}`;
     const saved = this.store.get(key, this.now());
     if (saved) return JSON.parse(saved);
 
@@ -110,7 +110,7 @@ export class Lookup {
       matches = [...matches, ...(await this.games<IgdbMatch>(otherTitlesQuery(text)))];
     }
     const plain = withoutRegion(text);
-    if (matches.length === 0 && plain !== text) return this.askIgdb(plain);
+    if (plain !== text && !hasTitle(text, matches)) return this.askIgdb(plain);
     const ids = rankMatches(text, matches);
     const details = ids.length ? await this.games<IgdbGame>(detailsQuery(ids)) : [];
     const byId = new Map(details.map((game) => [game.id, game]));

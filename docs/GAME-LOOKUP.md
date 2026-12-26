@@ -36,7 +36,7 @@ The values above are an example, not real IGDB data. `server/src/format.ts` is t
 
 - There are at most 20 results: the exact title first, then games that have that title in another region, then titles that contain it, best known first. Mods come after the games they change. Add-ons, packs, updates and special editions are left out. Mods, fan translations and remakes stay.
 - `alsoCalled` is one other title, or null: the one that was typed, or else one from another region in Latin letters. `typed` says which, and the app then keeps it as the game's title. `region` can be null. The US King's Field of 1995 is King's Field II in Japan, and without this both look alike.
-- "Kings Field 2" also counts as "King's Field II". When nothing is found, a region at the end, such as JP or (Japan), is left out and the search runs again.
+- "Kings Field 2" also counts as "King's Field II". When no title has the words, a region at the end, such as JP or (Japan), is left out and the search runs again.
 - `year`, `genre`, `cover`, a release's `year` and each link can be null. `results` and `releases` can be empty.
 - `releases` has each platform once with its earliest year. When there are several, let the player pick.
 - `genre` is one of the app's own genre keys.
