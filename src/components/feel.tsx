@@ -112,11 +112,13 @@ type SnapProps = {
   open: boolean;
   /** Shut, it stays there without any height. For while a finger is on it, or the touch would be lost. */
   keeps?: boolean;
+  /** Open, it takes what room is left. */
+  fills?: boolean;
   children: ReactNode;
 };
 
 /** Opens and shuts smoothly, pushing what is under it along. Nothing moves when it first shows. */
-export function Snap({ open, keeps, children }: SnapProps) {
+export function Snap({ open, keeps, fills, children }: SnapProps) {
   const [goal, setGoal] = useState(open);
   const [isMoving, setIsMoving] = useState(false);
   if (goal !== open) {
@@ -159,10 +161,13 @@ export function Snap({ open, keeps, children }: SnapProps) {
     const at = isMoving ? Math.min(1, amount.get()) : 1;
     return { opacity: at, transform: [{ translateY: (at - 1) * 14 }] };
   });
+  const reaches = fills && open && !isMoving && { flexGrow: 1 };
   if (!open && !isMoving && !keeps) return null;
   return (
-    <Moving.View style={[(isMoving || !open) && { overflow: 'hidden' }, frame]}>
-      <Moving.View onLayout={({ nativeEvent }) => height.set(nativeEvent.layout.height)} style={inside}>
+    <Moving.View style={[(isMoving || !open) && { overflow: 'hidden' }, reaches, frame]}>
+      <Moving.View
+        onLayout={({ nativeEvent }) => height.set(nativeEvent.layout.height)}
+        style={[reaches, inside]}>
         {children}
       </Moving.View>
     </Moving.View>

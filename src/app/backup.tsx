@@ -201,7 +201,7 @@ export default function BackupScreen() {
           <AppText>The file is whole. Nothing has changed yet.</AppText>
           <Row label="Made" value={describeDay(chosen.preview.createdAt)} />
           <Row label="Games" value={String(chosen.preview.games)} />
-          <Row label="Notes, to-dos and discoveries" value={String(chosen.preview.entries)} />
+          <Row label="Notes and to-dos" value={String(chosen.preview.entries)} />
           <Row label="Stopping points" value={String(chosen.preview.sessions)} />
           <Row label="Photos" value={String(chosen.preview.photos)} />
           <Changes preview={chosen.preview} />

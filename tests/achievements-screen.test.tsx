@@ -69,7 +69,7 @@ it('links a counter, shows when it is done, and lets the player change the day',
   await press('+ To-do or counter');
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Shells' }));
   await press('Save');
-  expect(await screen.findByText('Ready to earn. Done: Shells: 10/10')).toBeTruthy();
+  expect(await screen.findByText('Ready to earn. Done: Shells: 10 of 10')).toBeTruthy();
 
   await press(/^Collector/);
   const day = await screen.findByLabelText('Earned on');

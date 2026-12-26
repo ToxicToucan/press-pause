@@ -99,15 +99,15 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
   const tab = async (name: string) => (await screen.findAllByRole('tab', { name })).at(-1)!;
   expect(await tab('Recipes')).toBeSelected();
   await press('+ Note');
-  expect((await screen.findAllByLabelText('Recipes tab')).at(-1)!).toBeChecked();
+  expect((await screen.findAllByRole('radio', { name: 'Recipes' })).at(-1)!).toBeChecked();
   await type('Note text', 'Fish and herbs');
   await press('Save');
   expect(await tab('Recipes, 1')).toBeSelected();
   expect((await screen.findAllByText('Fish and herbs')).length).toBeGreaterThan(0);
 
-  await fireEvent.press(await tab('Misc, 1'));
+  await fireEvent.press(await tab('Notes, 1'));
   await press(/^Blue powder/);
-  await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Recipes tab' })).at(-1)!);
+  await fireEvent.press((await screen.findAllByRole('radio', { name: 'Recipes' })).at(-1)!);
   await press('Save');
   await waitFor(() => expect(screen.getAllByRole('tab', { name: 'Recipes, 2' }).length).toBeGreaterThan(0));
   expect(app.getPathname()).toBe(`/game/${id}`);
@@ -189,15 +189,19 @@ it('moves a note to another tab from its menu and keeps everything about it', as
   const own = await journal.ownTabs.list(id);
   const [moved] = await journal.entries.list(id);
   expect(moved).toEqual({ ...note, tabId: own[0].id, updatedAt: moved.updatedAt });
-  const labels = (entry: typeof moved, linked = false) =>
-    filingsFor(entry, own, () => linked).map(({ label }) => label);
-  expect(labels(moved)).toEqual(['Journal only', 'Codes', 'Items', 'Mysteries', 'Powers', 'Puzzles']);
+  const labels = (entry: typeof moved) => filingsFor(entry, own).map(({ label }) => label);
+  expect(labels(moved)).toEqual(['Misc', 'Codes', 'Items', 'Mysteries', 'Powers', 'Puzzles']);
   expect(labels({ ...moved, kind: 'todo', tabId: null })).toEqual(['Recipes']);
   const find = { ...moved, kind: 'discovery' as const, tabId: null };
-  expect(labels(find)[0]).toBe('Journal, as a note');
-  expect(labels(find, true)[0]).toBe('Codes');
-  expect(labels({ ...find, solution: 'The cook did it' })[0]).toBe('Codes');
-  expect(labels({ ...find, discoveryType: 'keyItem' }, true)).toEqual([
+  expect(labels(find)[0]).toBe('Codes');
+  // Back in Misc it is a plain note, unless that would lose something.
+  const misc = (entry: typeof moved) => filingsFor(entry, own)[0];
+  expect(misc({ ...find, discoveryType: 'item' })).toMatchObject({ label: 'Misc', filing: { kind: 'note' } });
+  expect(misc({ ...find, discoveryType: 'item', solution: 'The cook did it' })).toMatchObject({
+    label: 'Misc',
+    filing: { kind: 'discovery' },
+  });
+  expect(labels({ ...find, discoveryType: 'keyItem' })).toEqual([
     'Misc',
     'Codes',
     'Mysteries',

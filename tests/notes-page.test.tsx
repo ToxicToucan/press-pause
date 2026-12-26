@@ -32,7 +32,7 @@ it('keeps every letter of a page of notes, for one game only', async () => {
   await fireEvent.changeText(await screen.findByPlaceholderText('Write anything.'), 'Bring the l');
   await fireEvent.changeText(screen.getByPlaceholderText('Write anything.'), 'Bring the lamp\n\nto the pier');
   // Leaving at once and coming back finds all of it.
-  await fireEvent.press(screen.getByRole('tab', { name: 'Misc' }));
+  await fireEvent.press(screen.getByRole('tab', { name: /^Journal/ }));
   await fireEvent.press(screen.getByRole('tab', { name: 'Notes' }));
   await waitFor(() =>
     expect(screen.getByPlaceholderText('Write anything.').props.value).toBe('Bring the lamp\n\nto the pier'),

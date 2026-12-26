@@ -10,24 +10,24 @@ import { Button } from './button';
 import { Entries, writeEntry, type WriteParams } from './entries';
 import { Panel } from './panel';
 import { JournalGoals } from './session-goals';
+import { WriteChoice } from './write-choice';
 
-const kinds = [
-  { label: '+ Discovery', kind: 'discovery' },
-  { label: '+ To-do', kind: 'todo' },
-  { label: '+ Note', kind: 'note' },
-  { label: '+ Checklist', kind: 'todo', shape: 'checklist' },
-  { label: '+ Counter', kind: 'todo', shape: 'counter' },
-] as const;
-
-/** Buttons that start a new entry, already linked to a person or place. */
+/** The two ways to write something down, already linked to a person, place or tab. */
 export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape' | 'find'>) {
   return (
     <View style={styles.actions}>
-      {kinds.map(({ label, ...what }) => (
-        <View key={label} style={styles.action}>
-          <Button label={label} kind="quiet" small onPress={() => writeEntry({ ...params, ...what })} />
-        </View>
-      ))}
+      <WriteChoice
+        icon="notes"
+        label="+ Note"
+        about="Things to know"
+        onPress={() => writeEntry({ ...params, kind: 'note' })}
+      />
+      <WriteChoice
+        icon="todo"
+        label="+ To-do"
+        about="Things to do"
+        onPress={() => writeEntry({ ...params, kind: 'todo' })}
+      />
     </View>
   );
 }
@@ -44,25 +44,25 @@ export function EntryList({ game }: { game: Game }) {
       label="Journal"
       note={entries.length > 0 ? String(entries.length) : undefined}
       menu={[
-        { label: '+ Note', onPress: () => writeEntry({ id: game.id, kind: 'note' }) },
-        { label: '+ To-do', onPress: () => writeEntry({ id: game.id, kind: 'todo' }) },
+        {
+          label: '+ Note',
+          onPress: () => writeEntry({ id: game.id, kind: 'note' }),
+        },
+        {
+          label: '+ To-do',
+          onPress: () => writeEntry({ id: game.id, kind: 'todo' }),
+        },
         { label: 'Search', onPress: search },
       ]}>
       <JournalGoals gameId={game.id} entries={entries} />
       <WriteButtons id={game.id} />
       {entries.length > 5 && <Button label="Search this game" kind="quiet" small onPress={search} />}
-      {entries.length === 0 && (
-        <AppText tone="textMuted">
-          Nothing written yet. Save a door to come back to, something to do next, or whatever you want to
-          remember.
-        </AppText>
-      )}
+      {entries.length === 0 && <AppText tone="textMuted">Nothing written yet.</AppText>}
       <Entries entries={entries} all={entries} people={people} />
     </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  action: { flexGrow: 1 },
+  actions: { flexDirection: 'row', gap: space.md },
 });

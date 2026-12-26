@@ -50,9 +50,9 @@ export function checkCounter(counter: Counter): Counter {
   return { ...counter, unit: counter.unit?.trim().slice(0, 40) || null };
 }
 
-/** "17", "17/100" or "22/20 spiders". Going past the target is kept, never hidden. */
+/** "17", "17 of 100" or "22 of 20 spiders". Going past the target is kept, never hidden. */
 export const describeCount = ({ count, target, unit }: Counter) =>
-  `${count ?? 0}${target === null ? '' : `/${target}`}${unit ? ` ${unit}` : ''}`;
+  `${count ?? 0}${target === null ? '' : ` of ${target}`}${unit ? ` ${unit}` : ''}`;
 
 /** Speaks up once when the count gets to `at`. `text` is a to-do to add then, if there is one. */
 export type ReminderDetails = {

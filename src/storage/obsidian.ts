@@ -3,9 +3,11 @@ import { describeConnection, otherEnd, touches } from '@/domain/connection';
 import { describeCount } from '@/domain/counter';
 import { linesOf } from '@/domain/controls';
 import { today } from '@/domain/dates';
-import { discoveryTypes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
+import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
+import { canSolve } from '@/domain/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
+import { sheet } from '@/domain/map';
 import { createNamer, inItem, oneLine, properties, prose, wikiLink } from '@/domain/obsidian';
 import { photosAbout, wholeGame } from '@/domain/photo';
 import { photoIdOf } from '@/domain/picture';
@@ -94,7 +96,7 @@ async function writeGame(
   const pathOf = new Map<string, string>([
     ...people.map((person) => [person.id, nameFor(`${folder}Characters/`, person.name)] as const),
     ...places.map((place) => [place.id, nameFor(`${folder}Places/`, place.name)] as const),
-    ...discoveries.map((entry) => [entry.id, nameFor(`${folder}Discoveries/`, entry.text)] as const),
+    ...discoveries.map((entry) => [entry.id, nameFor(`${folder}Notes/`, entry.text)] as const),
     ...maps.map((map) => [map.id, nameFor(`${folder}Maps/`, map.name)] as const),
   ]);
   const nameOf = new Map<string, string>([
@@ -260,11 +262,11 @@ async function writeGame(
     write(
       pathOf.get(entry.id)!,
       properties({
-        type: 'discovery',
+        type: 'note',
         game: gameLink,
         kind: entry.discoveryType && discoveryTypes[entry.discoveryType],
         tab: tabOf(entry),
-        done: Boolean(entry.doneAt),
+        solved: canSolve(entry) ? Boolean(entry.doneAt) : null,
         stage: entry.stage && !entry.doneAt && stages[entry.stage],
         'come back': entry.needsReturn && !entry.doneAt,
         places: linksTo(placeIdsOf(entry)),
@@ -285,7 +287,12 @@ async function writeGame(
     write(
       pathOf.get(map.id)!,
       properties({ type: 'map', game: gameLink }),
-      show(map.pictureId, map.name),
+      // A picture file has no fog over it, so it would show what isn't explored yet.
+      map.fog
+        ? 'Parts of this map are still covered by fog in the app, so its picture is left out.'
+        : map.pictureId === sheet
+          ? 'Drawn in the app.'
+          : show(map.pictureId, map.name),
       section(
         'Pins',
         map.pins.flatMap(({ target, x, y }) => {
@@ -367,8 +374,7 @@ async function writeGame(
       linesOf(controls).map((control) => `- ${control}`),
     ),
     section('To do', sorted.todos.map(line)),
-    section('Discoveries', bullets([...found.discoveries, ...found.facts])),
-    section('Notes', sorted.notes.map(line)),
+    section('Notes', [...bullets(openNotes(found)), ...sorted.notes.map(line)]),
     section(
       'My own achievements',
       all.achievements

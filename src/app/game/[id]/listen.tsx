@@ -163,7 +163,7 @@ export default function ListenScreen() {
             {mode === 'objectives'
               ? 'No open to-dos.'
               : mode === 'discoveries'
-                ? 'Nothing unresolved.'
+                ? 'Nothing left to solve.'
                 : 'Nothing to read yet. When you end a session, leave yourself a line about where you are.'}
           </AppText>
         )}

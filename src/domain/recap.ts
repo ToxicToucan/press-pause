@@ -133,10 +133,10 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
     ({ place, otherPlaceIds }) =>
       isThere(place, stoppedAt) || otherPlaceIds.some((id) => isThere(placePath(id, places), stoppedAt)),
   );
-  add('here', 'Unresolved here', fromEntries(here));
+  add('here', 'Still to solve here', fromEntries(here));
   add(
     'elsewhere',
-    here.length > 0 ? 'Unresolved elsewhere' : 'Unresolved',
+    here.length > 0 ? 'Still to solve elsewhere' : 'Still to solve',
     fromEntries(discoveries.filter((entry) => !here.includes(entry))),
   );
   fromSession('accomplished', 'You got done', session?.accomplished ?? null);

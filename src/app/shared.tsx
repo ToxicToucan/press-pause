@@ -22,18 +22,32 @@ import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import type { Filed } from '@/state/filing';
 import { useJournal } from '@/state/journal-provider';
-import { readSharedPicture } from '@/state/photos';
+import { mapSide, readSharedPicture } from '@/state/photos';
 import { dropShared, putBack, useSharedIn } from '@/state/share-box';
 import type { Journal } from '@/storage/journal';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 /** What the player changed before saving. `words` are the caption, the link's name or the note. */
-type Draft = { words: string; kind: LinkKind };
+type Draft = { words: string; kind: LinkKind; picture?: PictureUse };
+
+/** What one picture can become. */
+const pictureUses = { photo: 'Photo', map: 'Map' } as const;
+type PictureUse = keyof typeof pictureUses;
+
+/** Several pictures at once are always photos. */
+const isMap = (shared: SharedIn, draft: Draft): boolean =>
+  shared.kind === 'pictures' && shared.pictures.length === 1 && draft.picture === 'map';
 
 const firstDraft = (shared: SharedIn): Draft =>
   shared.kind === 'link'
     ? { words: shared.name, kind: kindOfLink(shared.url) }
     : { words: shared.kind === 'text' ? shared.text : '', kind: 'guide' };
+
+/** A sentence for a picture that can't be read, in place of what went wrong. */
+const readPicture = (address: string, longest?: number) =>
+  readSharedPicture(address, longest).catch(() => {
+    throw new ValidationError('The picture didn’t open. Save it to Photos and add it from the game’s page.');
+  });
 
 async function savePictures(
   journal: Journal,
@@ -44,13 +58,7 @@ async function savePictures(
   // All of them are read first, so a broken one doesn't leave half behind.
   const photos = [];
   for (const address of addresses) {
-    photos.push(
-      await readSharedPicture(address).catch(() => {
-        throw new ValidationError(
-          'The picture didn’t open. Save it to Photos and add it from the game’s page.',
-        );
-      }),
-    );
+    photos.push(await readPicture(address));
   }
   const ids: string[] = [];
   for (const photo of photos) {
@@ -61,6 +69,14 @@ async function savePictures(
   return {
     message: `Saved to ${game.title}, Photos`,
     undo: () => journal.photos.removeAll(ids),
+  };
+}
+
+async function saveMap(journal: Journal, game: Game, address: string, name: string): Promise<Filed> {
+  const id = await journal.maps.add(game.id, name, await readPicture(address, mapSide));
+  return {
+    message: `Saved to ${game.title}, Places`,
+    undo: () => journal.maps.remove(id),
   };
 }
 
@@ -97,13 +113,17 @@ async function saveNote(journal: Journal, game: Game | null, text: string): Prom
     gameId: game.id,
   });
   return {
-    message: `Saved to ${game.title}, Journal`,
+    message: `Saved to ${game.title}, Notes`,
     undo: () => journal.entries.remove(id),
   };
 }
 
 function save(journal: Journal, shared: SharedIn, game: Game | null, draft: Draft): Promise<Filed> {
-  if (shared.kind === 'pictures') return savePictures(journal, game!, shared.pictures, draft.words);
+  if (shared.kind === 'pictures') {
+    return isMap(shared, draft)
+      ? saveMap(journal, game!, shared.pictures[0], draft.words)
+      : savePictures(journal, game!, shared.pictures, draft.words);
+  }
   if (shared.kind === 'text') return saveNote(journal, game, draft.words);
   // Without a game there is no list of links, so it waits in Notes with its address.
   return game
@@ -280,6 +300,7 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
   const [draft, setDraft] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
   const { kind } = shared;
+  const asMap = isMap(shared, draft);
   function change(part: Partial<Draft>) {
     const next = { ...draft, ...part };
     setDraft(next);
@@ -294,10 +315,18 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
         </AppText>
         <Button label="Change" kind="quiet" small accessibilityLabel="Change game" onPress={onChangeGame} />
       </View>
-      <Panel main label={kind === 'pictures' ? 'Photo' : kind === 'link' ? 'Link' : 'Note'}>
+      <Panel main label={asMap ? 'Map' : kind === 'pictures' ? 'Photo' : kind === 'link' ? 'Link' : 'Note'}>
         {kind !== 'text' && <Preview shared={shared} />}
+        {kind === 'pictures' && shared.pictures.length === 1 && (
+          <Choices
+            label="Save it as"
+            options={pictureUses}
+            value={draft.picture ?? 'photo'}
+            onChange={(to) => change({ picture: to ?? draft.picture })}
+          />
+        )}
         <Field
-          label={boxes[kind]}
+          label={asMap ? 'Which place or floor' : boxes[kind]}
           gameId={game?.id}
           autoCorrect
           autoCapitalize="sentences"

@@ -1,0 +1,215 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { blankEntry, openNotes, sortEntries, type Entry, type EntryDetails } from '@/domain/entry';
+import { buildRecap } from '@/domain/recap';
+import { openJournal } from '@/storage/journal';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+const mockOpen = jest.fn();
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+
+beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+
+const open = (prefix = 'id') => openJournal(openNodeDriver(path()), fakeTools(prefix));
+const last = async (role: 'button' | 'checkbox' | 'radio', name: string | RegExp) =>
+  (await screen.findAllByRole(role, { name })).at(-1)!;
+const press = async (name: string | RegExp) => fireEvent.press(await last('button', name));
+const tick = async (name: string) => fireEvent.press(await last('checkbox', name));
+const choose = async (name: string) => fireEvent.press(await last('radio', name));
+const type = async (label: string, text: string) =>
+  fireEvent.changeText((await screen.findAllByLabelText(label)).at(-1)!, text);
+
+async function start(url = '') {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}${url}` });
+  const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  return { id, app, back };
+}
+
+async function written(gameId: string) {
+  const journal = await open('later');
+  const entries = await journal.entries.list(gameId);
+  await journal.close();
+  return entries;
+}
+
+it('puts pinned and unsolved notes first, and what was set aside last', () => {
+  const entry = (text: string, details: Partial<Entry> = {}) =>
+    ({ ...blankEntry, kind: 'discovery', text, doneAt: null, createdAt: '2026-01-01', ...details }) as Entry;
+  const sorted = {
+    notes: [entry('Plain', { kind: 'note' }), entry('Kept', { kind: 'note', pinned: true })],
+    facts: [entry('4172', { discoveryType: 'code' })],
+    discoveries: [
+      entry('Moon dial', { discoveryType: 'puzzle' }),
+      entry('Loose brick', { discoveryType: 'puzzle', stage: 'aside' }),
+    ],
+    todos: [],
+    finished: [],
+  };
+  const order = openNotes(sorted).map(({ text }) => text);
+  expect(order.slice(0, 2)).toEqual(['Kept', 'Moon dial']);
+  expect(order.at(-1)).toBe('Loose brick');
+  expect(order).toHaveLength(5);
+});
+
+it('takes a name from what was filled in when the first box is empty', async () => {
+  const { id, app, back } = await start();
+  await press('+ To-do');
+  expect(await last('button', 'Save')).toBeDisabled();
+  await tick('Count');
+  await type('Count what?', 'Seashells');
+  await press('Save');
+  await back();
+  await press('+ To-do');
+  await tick('Add steps');
+  await type('Step 1', 'Find the crank');
+  await press('+ Step');
+  await type('Step 2', 'Open the gate');
+  await press('Save');
+  await back();
+  await act(async () => app.unmount());
+  const entries = await written(id);
+  expect(
+    entries
+      .filter(({ parentId }) => !parentId)
+      .map(({ text }) => text)
+      .sort(),
+  ).toEqual(['Find the crank', 'Seashells']);
+});
+
+it('changes the category of a saved note, and keeps what was written in it', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const note = await journal.entries.add({ gameId: id, kind: 'note', text: 'Bell by the pier' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/write?entry=${note.id}` });
+  await choose('Puzzle');
+  await type('What it needs', 'A rope');
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  await act(async () => app.unmount());
+  const [puzzle] = await written(id);
+  expect(puzzle).toMatchObject({ kind: 'discovery', discoveryType: 'puzzle', needs: 'A rope' });
+
+  // Back to Misc it still says what it needs, so it can still be solved.
+  const again = await renderRouter('./src/app', { initialUrl: `/game/${id}/write?entry=${note.id}` });
+  await choose('Misc');
+  await press('Save');
+  await waitFor(() => expect(again.getPathname()).toBe(`/game/${id}`));
+  await act(async () => again.unmount());
+  const [misc] = await written(id);
+  expect(misc).toMatchObject({ kind: 'discovery', discoveryType: null, needs: 'A rope' });
+});
+
+it('remembers the category of a draft, and keeps drafts of notes and to-dos apart', async () => {
+  const { id, app } = await start('/write');
+  await type('Note text', 'Moon di');
+  await choose('Puzzle');
+  // As when the phone closes the app.
+  await act(async () => app.unmount());
+  const again = await renderRouter('./src/app', { initialUrl: `/game/${id}/write?kind=todo` });
+  expect((await screen.findByLabelText('To-do text')).props.value).toBe('');
+  await act(async () => again.unmount());
+  await renderRouter('./src/app', { initialUrl: `/game/${id}/write` });
+  expect((await screen.findByLabelText('Note text')).props.value).toBe('Moon di');
+  expect(await last('radio', 'Puzzle')).toBeChecked();
+  await act(async () => screen.unmount());
+});
+
+it('moves steps, in the form and in the Journal, with Undo', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const steps = ['Red gem', 'Blue gem', 'Green gem'].map((text) => ({ id: null, text, optional: false }));
+  const goal = await journal.entries.add({ gameId: id, kind: 'todo', text: 'Open the tower', steps });
+  const names = async (from: typeof journal) =>
+    (await from.entries.find(goal.id))!.steps.map(({ text }) => text);
+  const [red, blue, green] = goal.steps.map((step) => step.id);
+  // Steps it doesn't know are left out, and ones that weren't named stay at the end.
+  await journal.entries.orderSteps(goal.id, [green, 'nobody', red]);
+  expect(await names(journal)).toEqual(['Green gem', 'Red gem', 'Blue gem']);
+  await journal.entries.orderSteps(goal.id, [red, blue, green]);
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const shown = () => screen.getAllByRole('checkbox', { name: /^Finished: .* gem$/ });
+  const labels = () => shown().map((box) => box.props.accessibilityLabel.replace(/^Finished: /, ''));
+  await screen.findAllByRole('checkbox', { name: 'Finished: Green gem' });
+  await fireEvent(shown().at(-1)!, 'accessibilityAction', { nativeEvent: { actionName: 'Move up' } });
+  expect(await screen.findByText('Moved “Green gem”')).toBeTruthy();
+  await waitFor(() => expect(labels()).toEqual(['Red gem', 'Green gem', 'Blue gem']));
+  await press('Undo');
+  await waitFor(() => expect(labels()).toEqual(['Red gem', 'Blue gem', 'Green gem']));
+
+  await press(/^Open the tower/);
+  await press('More for step 1');
+  await press('Move down');
+  expect((await screen.findByLabelText('Step 1')).props.value).toBe('Blue gem');
+  await press('More for step 3');
+  await press('Remove');
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  await act(async () => app.unmount());
+  const after = await open('later');
+  expect(await names(after)).toEqual(['Blue gem', 'Red gem']);
+  // They are the same steps as before, not new ones.
+  expect((await after.entries.find(goal.id))!.steps.map((step) => step.id)).toEqual([blue, red]);
+  await after.close();
+});
+
+it('has a Notepad and Misc on the Notes tab, which shut and fill the page like every box', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.entries.add({ gameId: id, kind: 'note', text: 'The bell rings twice' });
+  await journal.close();
+  // The address Misc had when it was a tab of its own.
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}?tab=misc` });
+  expect(await screen.findByRole('tab', { name: /^Notes/, selected: true })).toBeTruthy();
+  expect(await screen.findByPlaceholderText('Write anything.')).toBeTruthy();
+  expect(await screen.findByText('The bell rings twice')).toBeTruthy();
+  await press('Minimize Notepad');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Notepad' })).toBeTruthy());
+  await act(async () => app.unmount());
+  const after = await open('later');
+  expect((await after.settings.get('closedBoxes')) ?? '').toContain('notes.pad');
+  await after.close();
+});
+
+it('keeps an older discovery without a category open while something about it is', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const add = (text: string, details: Partial<EntryDetails> = {}) =>
+    journal.entries.add({ ...blankEntry, gameId, kind: 'discovery', text, ...details });
+  const crank = await add('Rusty crank');
+  await add('Round hatch', { clues: [{ kind: 'clue', text: 'It hums' }] });
+  await add('Dry well', { needs: 'A rope' });
+  await add('Old lift', { discoveryIds: [crank.id] });
+  await add('Quiet bell', { stage: 'investigating' });
+  await add('Far gate', { needsReturn: true });
+  const unsolved = ['Dry well', 'Far gate', 'Old lift', 'Quiet bell', 'Round hatch'];
+  const entries = await journal.entries.list(gameId);
+  expect(
+    sortEntries(entries)
+      .discoveries.map(({ text }) => text)
+      .sort(),
+  ).toEqual(unsolved);
+  // Each on its own, because the recap names only a few of many.
+  for (const entry of entries) {
+    const lines = buildRecap([], [entry]).sections.flatMap(({ id, lines }) =>
+      id === 'elsewhere' ? lines.map(({ text }) => text) : [],
+    );
+    expect(lines).toEqual(unsolved.includes(entry.text) ? [entry.text] : []);
+  }
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=notes` });
+  for (const text of unsolved) expect(await last('button', `Solved: ${text}`)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Solved: Rusty crank' })).toBeNull();
+  expect(screen.getByText('Needs: A rope')).toBeTruthy();
+  await act(async () => app.unmount());
+});

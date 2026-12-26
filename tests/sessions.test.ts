@@ -66,6 +66,7 @@ it('walks through the first build demo', async () => {
     gameId,
     kind: 'discovery',
     text: 'Weird door near waterfall',
+    discoveryType: 'mystery',
     place: 'the falls ',
   });
   const key = await journal.entries.add({ gameId, kind: 'todo', text: 'Find the key' });

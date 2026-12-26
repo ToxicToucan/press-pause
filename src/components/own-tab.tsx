@@ -18,7 +18,7 @@ const searchFrom = 8;
 export const writeTab = (id: string, tab?: string) =>
   router.push({ pathname: '/game/[id]/tab-form', params: { id, tab } });
 
-/** Everything filed in a tab the player made: notes, to-dos and discoveries. */
+/** Everything filed in a tab the player made: notes and to-dos. */
 export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab }) {
   const entries = useEntries(id);
   const people = usePeople(id);

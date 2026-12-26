@@ -1,4 +1,6 @@
+import type { Drawing } from './drawing';
 import { ValidationError } from './errors';
+import type { Fog } from './fog';
 import type { Size } from './picture';
 
 /** A point on a picture, from 0 to 1 across and down. No sizes in it, so a pin stays put at any zoom. */
@@ -15,12 +17,22 @@ export type GameMap = {
   /** Parts the player hid, which the rest leaves out. */
   hidden: string[];
   name: string;
-  /** Empty when the picture is hidden. Then it comes without its pins too. */
+  /** Empty when the map is hidden. Then the rest of it is left out too. `sheet` is one the player draws. */
   pictureId: string;
+  /** What the player drew, on an empty sheet or over the picture. */
+  drawing: Drawing | null;
+  /** What isn't explored yet. Null while the fog is off. */
+  fog: Fog | null;
+  /** Without those under the fog. */
   pins: Pin[];
   createdAt: string;
   updatedAt: string;
 };
+
+/** In place of a picture's id, for a map that is only drawn. */
+export const sheet = 'sheet';
+/** A little taller than wide, as a phone is held. */
+export const sheetSize: Size = { width: 1200, height: 1600 };
 
 const longestName = 100;
 
@@ -36,6 +48,16 @@ export function parseMapName(typed: string, taken: string[]): string {
   while (taken.includes(next())) count++;
   return next();
 }
+
+/** What to look for on the web: "Lantern Hollow East Hall map". */
+export function mapSearch(game: string, name: string): string {
+  const place = name.replace(/[>›]/g, ' ').trim().replace(/\s+/g, ' ');
+  return [game, place, /\bmap$/i.test(place) ? '' : 'map'].filter(Boolean).join(' ');
+}
+
+/** Below this the writing on a map can't be read once it is zoomed in. */
+const readableSide = 700;
+export const isSmallMap = ({ width, height }: Size) => Math.max(width, height) < readableSide;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 

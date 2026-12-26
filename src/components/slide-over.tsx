@@ -58,10 +58,17 @@ export function useSlide(box: BoxControls | null): Slide {
 const glide = (x: Animated.Value, toValue: number) =>
   Animated.timing(x, { toValue, duration: isStill() ? 0 : 140, useNativeDriver: false }).start();
 
-type Props = PropsWithChildren<{ box: BoxControls; label: string; items: MenuItem[]; x: Animated.Value }>;
+type Props = PropsWithChildren<{
+  box: BoxControls;
+  label: string;
+  items: MenuItem[];
+  x: Animated.Value;
+  /** Takes what room is left on the page. */
+  fills?: boolean;
+}>;
 
 /** The box, and what can be done with it underneath. All of it can be done in another way too. */
-export function SlideOver({ box, label, items, x, children }: Props): ReactNode {
+export function SlideOver({ box, label, items, x, fills, children }: Props): ReactNode {
   const [height, setHeight] = useState(0);
   const isPulled = box.slide !== null;
   const { arrange } = box;
@@ -73,7 +80,7 @@ export function SlideOver({ box, label, items, x, children }: Props): ReactNode 
   };
   return (
     // A closed box is lower than its options.
-    <View style={[box.isFull && styles.full, isPulled && { minHeight: height }]}>
+    <View style={[fills && styles.full, isPulled && { minHeight: height }]}>
       {isPulled && (
         <View style={styles.options} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
           {options.map((item) => (
@@ -88,7 +95,7 @@ export function SlideOver({ box, label, items, x, children }: Props): ReactNode 
           ))}
         </View>
       )}
-      <Animated.View style={[box.isFull && styles.full, { transform: [{ translateX: x }] }]}>
+      <Animated.View style={[fills && styles.full, { transform: [{ translateX: x }] }]}>
         {children}
       </Animated.View>
     </View>

@@ -10,7 +10,7 @@ export const listenModes = {
   quick: 'Quick',
   standard: 'Full recap',
   objectives: 'To-dos',
-  discoveries: 'Discoveries',
+  discoveries: 'To solve',
 } as const;
 export type ListenMode = keyof typeof listenModes;
 
@@ -47,7 +47,9 @@ function sayTodo(entry: Entry): string {
     );
     const next = nextReminder(reminders, count);
     if (next) {
-      parts.push(sentence(`${next.at - count} more to reach ${next.at}${next.text ? `, then: ${next.text}` : ''}`));
+      parts.push(
+        sentence(`${next.at - count} more to reach ${next.at}${next.text ? `, then: ${next.text}` : ''}`),
+      );
     }
   } else {
     const checklist = checklistOf(steps);
@@ -118,7 +120,7 @@ export function narrate(
         ];
 
   if (mode === 'objectives') return list('To do', todos, sayTodo);
-  if (mode === 'discoveries') return list('Unresolved', active, tell);
+  if (mode === 'discoveries') return list('Still to solve', active, tell);
 
   const from = (id: Recap['sections'][number]['id'], say: (text: string) => string): Statement[] => {
     const section = recap.sections.find((other) => other.id === id);

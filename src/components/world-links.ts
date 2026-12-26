@@ -17,6 +17,10 @@ export const openPlace = (id: string, place: string) =>
 export const openMap = (id: string, map: string, pin?: string) =>
   router.push({ pathname: '/game/[id]/map', params: { id, map, pin } });
 
+/** A map with the pen in hand. */
+export const drawMap = (id: string, map: string) =>
+  router.push({ pathname: '/game/[id]/map', params: { id, map, draw: '1' } });
+
 /** Edits `map`, or makes a new one, from `picture` when that is in the journal already. */
 export const writeMap = (id: string, params: { map?: string; picture?: string } = {}) =>
   router.push({ pathname: '/game/[id]/map-form', params: { id, ...params } });

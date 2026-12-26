@@ -132,8 +132,8 @@ export const downloadPhoto = (address: string): Promise<Photo> =>
   shrink({ uri: address, width: 0, height: 0 });
 
 /** A picture another app shared. It is still in its first size. */
-export const readSharedPicture = (address: string): Promise<Photo> =>
-  shrink({ uri: address, width: 0, height: 0 });
+export const readSharedPicture = (address: string, longest?: number): Promise<Photo> =>
+  shrink({ uri: address, width: 0, height: 0 }, longest);
 
 /** A size of 0 means nobody knows it yet, as for a picture from the web. */
 async function shrink({ uri, width, height }: Size & { uri: string }, longest = longestSide): Promise<Photo> {

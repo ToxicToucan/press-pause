@@ -52,10 +52,10 @@ it('files every kind where its tab looks for it', () => {
   const own = [{ id: 'tab-1', name: 'Recipes', emoji: '🍳' }];
   expect(fileAs('note', own)).toEqual({ kind: 'note', discoveryType: null, tabId: null });
   expect(fileAs('todo', own)).toEqual({ kind: 'todo', discoveryType: null, tabId: null });
-  expect(fileAs('misc', own)).toEqual({ kind: 'discovery', discoveryType: null, tabId: null });
+  expect(fileAs('misc', own)).toEqual({ kind: 'note', discoveryType: null, tabId: null });
   expect(fileAs('mystery', own)).toEqual({ kind: 'discovery', discoveryType: 'mystery', tabId: null });
   expect(fileAs('tab-1', own)).toEqual({ kind: 'note', discoveryType: null, tabId: 'tab-1' });
-  expect(memoKindsFor(['journal', 'code'])).toEqual(['note', 'todo', 'misc', 'code']);
+  expect(memoKindsFor(['journal', 'code'])).toEqual(['note', 'todo', 'code']);
   expect(isMemoKind('toString')).toBe(false);
 });
 

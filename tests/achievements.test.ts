@@ -89,7 +89,7 @@ it('shows how far its to-do is, and leaves earning it to the player', async () =
     title: 'Shell collector',
     entryId: shells.id,
   });
-  expect(progressOf(shells)).toEqual({ label: 'Shells: 9/10', fraction: 0.9, isDone: false });
+  expect(progressOf(shells)).toEqual({ label: 'Shells: 9 of 10', fraction: 0.9, isDone: false });
 
   await journal.entries.addToCount(shells.id, 1);
   const entries = await journal.entries.list(gameId);

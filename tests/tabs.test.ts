@@ -6,7 +6,7 @@ const on = (genre: Genre | null, saved: string | null = null, counts = none) =>
   tabIds.filter((id) => isTabOn(id, genre, toTabChoices(saved), counts));
 
 it('starts almost every game with the usual tabs, and leaves mysteries out of a few', () => {
-  expect(on(null)).toEqual(['journal', 'notes', 'misc', 'mystery', 'item', 'place', 'person']);
+  expect(on(null)).toEqual(['journal', 'notes', 'mystery', 'item', 'place', 'person']);
   expect(on('horror')).toContain('puzzle');
   expect(on('puzzle')).toEqual(expect.arrayContaining(['mystery', 'puzzle', 'code']));
   const without = (Object.keys(genres) as Genre[]).filter((genre) => !on(genre).includes('mystery'));

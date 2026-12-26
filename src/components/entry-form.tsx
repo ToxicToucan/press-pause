@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import {
   noCounter,
@@ -20,28 +20,37 @@ import {
   type EntryDetails,
   type EntryKind,
 } from '@/domain/entry';
-import { findGroupIds, findGroups, groupOfType } from '@/domain/finds';
+import { findGroupIds, groupOfType, isFindGroup, saysMore } from '@/domain/finds';
+import { placeId as placeLine } from '@/domain/boxes';
+import { moveBy } from '@/domain/library';
 import { placePath, placeTree } from '@/domain/place';
 import type { OwnTab } from '@/domain/own-tab';
 import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
-import { space } from '@/theme';
+import { buzz } from '@/state/feel';
+import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { Chip, Chips, SideChips } from './chip';
+import { Chip, Chips } from './chip';
+import { CategoryChips } from './category-chips';
 import { Choices } from './choices';
 import type { WriteParams } from './entries';
 import { Field } from './field';
 import { HideButton } from './hidden';
 import { FormScreen, Problem, SaveBelow, useSave } from './form-screen';
 import { LinksAbout } from './links';
+import { Menu } from './menu';
 import { OnTheMap } from './maps-box';
 import { Panel } from './panel';
+import { Slot } from './arrange';
+import { HoldContext } from './box-context';
+import { useLines } from './page-scroll';
 import { PickField } from './pick-field';
 import { PeopleField } from './people-field';
 import { PhotoList } from './photo-list';
 import { PlaceField } from './place-field';
 import { buttonRow } from './session-button';
+import { Glyph, WriteChoice } from './write-choice';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */
 export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
@@ -53,7 +62,7 @@ export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
   unit: string;
   autoFinish: boolean;
   reminders: TypedReminder[];
-  /** Set when a discovery is really a new place or character. */
+  /** Set when a note is really a new place or character. */
   filedAs?: FiledAs;
   /** A to-do counts, has steps, or does neither. */
   hasSteps: boolean;
@@ -70,12 +79,19 @@ const counterText = ({ count, target, step, unit, autoFinish }: Counter) => ({
   autoFinish,
 });
 
-/** The other lists a discovery can go to instead. */
+/** What a note can be saved as instead. */
 export type FiledAs = 'place' | 'character';
 
 export function newDraft(kind: EntryKind, start: Partial<EntryDetails> = {}): EntryDraft {
   const { counter, reminders: _, ...details } = { ...blankEntry, ...start };
-  return { ...details, kind, reminders: [], hasSteps: false, ...counterText(counter), autoFinish: true };
+  return {
+    ...details,
+    kind,
+    reminders: [],
+    hasSteps: false,
+    ...counterText(counter),
+    autoFinish: true,
+  };
 }
 
 /** Turns a new to-do into a checklist or a counter, and keeps steps already typed. */
@@ -127,9 +143,17 @@ export function toDraft(entry: Entry): EntryDraft {
   const hasSteps = entry.steps.length > 0;
   return {
     ...parts,
-    steps: entry.steps.map(({ id, text: step, optional }) => ({ id, text: step, optional })),
+    steps: entry.steps.map(({ id, text: step, optional }) => ({
+      id,
+      text: step,
+      optional,
+    })),
     hasSteps,
-    reminders: entry.reminders.map(({ id, at, text: then }) => ({ id, at: String(at), text: then ?? '' })),
+    reminders: entry.reminders.map(({ id, at, text: then }) => ({
+      id,
+      at: String(at),
+      text: then ?? '',
+    })),
     ...counterText(counter),
     autoFinish: (counter.count === null && !hasSteps) || counter.autoFinish,
   };
@@ -161,13 +185,24 @@ function readGoal(draft: EntryDraft): Pick<EntryDetails, 'counter' | 'reminders'
   };
 }
 
+/** What it is called when the first box is left empty, from whatever else was filled in. Null when nothing was. */
+export function nameFor(draft: EntryDraft): string | null {
+  const { kind, counts, hasSteps, steps, unit, count, target, needs, clues, details } = draft;
+  const words = (list: (string | null | undefined)[]) => list.find((text) => text?.trim())?.trim() ?? null;
+  if (kind === 'todo') {
+    if (hasSteps) return words([...steps.map(({ text }) => text), details]);
+    if (counts) return words([unit, details]) ?? (count.trim() || target.trim() ? 'Counter' : null);
+  }
+  return words([details, needs, ...clues.map(({ text }) => text)]);
+}
+
 type Props = {
   gameId: string;
   gameTitle: string;
   /** Left out when writing a new one. */
   entry?: Entry;
   draft: EntryDraft;
-  /** The discovery this belongs with. */
+  /** The note a to-do was made from. */
   source?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
   onCancel: () => void;
@@ -179,7 +214,7 @@ type Props = {
 const prompts: Record<EntryKind, string> = {
   note: 'Anything you want to remember',
   todo: 'What do you want to do next?',
-  discovery: 'What did you find?',
+  discovery: 'Anything you want to remember',
 };
 
 /** Writing takes the text and Save. Place, people and the rest are optional. */
@@ -225,7 +260,7 @@ export function EntryForm(props: Props) {
       // A draft can remember a tab that was deleted since.
       const tabId = ownTabs.some(({ id }) => id === draft.tabId) ? draft.tabId : null;
       const parts = {
-        text,
+        text: text.trim() ? text : (nameFor(draft) ?? ''),
         details,
         place,
         placeId,
@@ -249,21 +284,40 @@ export function EntryForm(props: Props) {
       );
       if (!another) return;
       // The next find is usually in the same place.
-      setDraft(newDraft(kind, { place: draft.place, placeId: draft.placeId, tabId }));
+      setDraft(
+        newDraft(kind === 'todo' ? kind : 'note', { place: draft.place, placeId: draft.placeId, tabId }),
+      );
       setSavedOne(true);
       input.current?.focus();
     });
 
   const { kind } = draft;
-  // What kind it is can still be anything.
   const isNew = !entry && !source;
   const filedAs = kind === 'discovery' ? draft.filedAs : undefined;
   const isCode = kind === 'discovery' && draft.discoveryType === 'code';
-  const empty = !draft.text.trim();
+  const name = nameFor(draft);
+  // Anything filled in is enough to save.
+  const empty = !draft.text.trim() && !name;
+  const category =
+    filedAs === 'character'
+      ? 'person'
+      : filedAs || draft.tabId || (kind === 'discovery' && groupOfType(draft.discoveryType)) || 'misc';
+  function pickCategory(id: string) {
+    if (id === category) return;
+    const isOwn = ownTabs.some((tab) => tab.id === id);
+    const isPlainNote = (isOwn || id === 'misc') && !saysMore(draft) && entry?.kind !== 'discovery';
+    change({
+      // The rest have more to fill in than a plain note, and what was filled in stays.
+      kind: isPlainNote ? 'note' : 'discovery',
+      filedAs: id === 'place' ? 'place' : id === 'person' ? 'character' : undefined,
+      tabId: isOwn ? id : null,
+      discoveryType: isFindGroup(id) ? id : null,
+    });
+  }
   return (
     <FormScreen title={gameTitle} onCancel={onCancel}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
-        {source && <AppText variant="small">{`From the discovery “${source.text}”`}</AppText>}
+        {source && <AppText variant="small">{`From the note “${source.text}”`}</AppText>}
         <Field
           ref={input}
           label={`${entryKinds[kind]} text`}
@@ -272,59 +326,38 @@ export function EntryForm(props: Props) {
           autoFocus={!entry && kind === 'note'}
           autoCorrect={!isCode}
           autoCapitalize={isCode ? 'none' : 'sentences'}
-          placeholder={prompts[kind]}
+          placeholder={name ? `“${name}” if you leave this empty` : prompts[kind]}
           // Short enough on a new one for Save to stay above the keys.
           lines={entry && kind === 'note' ? 6 : 3}
           value={draft.text}
           onChangeText={(text) => change({ text })}
         />
-        {isNew && (
-          <SideChips accessibilityRole="radiogroup">
-            {(Object.keys(entryKinds) as EntryKind[]).map((id) => (
-              <Chip
-                key={id}
-                role="radio"
-                label={entryKinds[id]}
-                selected={kind === id}
-                onPress={() => change({ kind: id })}
-              />
-            ))}
-            <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-          </SideChips>
-        )}
-        {kind === 'discovery' && (
-          <FindPicker
-            draft={draft}
+        {kind !== 'todo' && !entry?.parentId && (
+          <CategoryChips
+            value={category}
+            own={ownTabs}
             // Only something new can become a place or a character.
-            canLeave={!entry && isPlain(draft)}
-            // On a new one they are in the row above.
-            ownTabs={isNew ? [] : ownTabs}
-            inOneRow={isNew}
-            change={change}
+            canBeNamed={!entry && isPlain(draft)}
+            onChange={pickCategory}
           />
         )}
-        {kind !== 'discovery' && !isNew && !entry?.parentId && ownTabs.length > 0 && (
-          <>
-            <AppText variant="small">
-              {ownTabs.length === 1 ? 'Also show it in your own tab' : 'Also show it in one of your own tabs'}
-            </AppText>
-            <Chips>
-              <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-            </Chips>
-          </>
+        {filedAs === undefined && category === 'code' && (
+          <Field
+            label="What it's for"
+            placeholder="The safe in the library"
+            autoCorrect
+            autoCapitalize="sentences"
+            value={draft.details ?? ''}
+            onChangeText={(details) => change({ details })}
+          />
         )}
         {kind === 'todo' && (
-          <Chips>
-            <Chip
-              role="checkbox"
-              label="Add a counter"
-              selected={draft.counts}
-              onPress={() => change({ counts: !draft.counts, hasSteps: false })}
-            />
+          <View style={{ flexDirection: 'row', gap: space.md }}>
             {!entry?.parentId && (
-              <Chip
-                role="checkbox"
-                label="Make it a checklist"
+              <WriteChoice
+                icon="steps"
+                label="Add steps"
+                about="Do it in parts"
                 selected={draft.hasSteps}
                 onPress={() =>
                   change({
@@ -335,7 +368,14 @@ export function EntryForm(props: Props) {
                 }
               />
             )}
-          </Chips>
+            <WriteChoice
+              icon="count"
+              label="Count"
+              about="Like 12 of 50"
+              selected={draft.counts}
+              onPress={() => change({ counts: !draft.counts, hasSteps: false })}
+            />
+          </View>
         )}
         {kind === 'todo' && draft.counts && <CounterFields draft={draft} change={change} entry={entry} />}
         {kind === 'todo' && draft.hasSteps && <StepFields draft={draft} change={change} />}
@@ -356,6 +396,10 @@ export function EntryForm(props: Props) {
         )}
       </Panel>
 
+      {showMore && !filedAs && kind === 'discovery' && !hasIt.includes(draft.discoveryType) && (
+        <WhatYouKnow gameId={gameId} entry={entry} draft={draft} change={change} />
+      )}
+
       {filedAs ? null : showMore ? (
         <Panel label="Details">
           <PlaceField
@@ -370,8 +414,20 @@ export function EntryForm(props: Props) {
             personIds={draft.personIds}
             onChange={(personIds) => change({ personIds })}
           />
+          {kind === 'todo' && !entry?.parentId && ownTabs.length > 0 && (
+            <View style={{ gap: space.sm }}>
+              <AppText variant="small">
+                {ownTabs.length === 1
+                  ? 'Also show it in your own tab'
+                  : 'Also show it in one of your own tabs'}
+              </AppText>
+              <Chips>
+                <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
+              </Chips>
+            </View>
+          )}
           {kind === 'todo' && (
-            <DiscoveriesField
+            <NotesField
               gameId={gameId}
               sourceId={entry?.sourceId ?? source?.id ?? null}
               draft={draft}
@@ -388,9 +444,9 @@ export function EntryForm(props: Props) {
               onChangeText={(details) => change({ details })}
             />
           )}
-          {kind === 'discovery' && (
+          {kind === 'discovery' && category === 'misc' && (
             <Choices
-              label="Or something else"
+              label="Kind"
               options={otherTypes}
               value={draft.discoveryType}
               onChange={(discoveryType) => change({ discoveryType })}
@@ -418,11 +474,15 @@ export function EntryForm(props: Props) {
           <SaveBelow problem={problem} disabled={saving || empty} onPress={() => save(false)} />
         </Panel>
       ) : (
-        <Button label="Add place, people and more" kind="quiet" onPress={() => setShowMore(true)} />
-      )}
-
-      {showMore && !filedAs && kind === 'discovery' && !hasIt.includes(draft.discoveryType) && (
-        <WhatYouKnow gameId={gameId} entry={entry} draft={draft} change={change} />
+        <Button
+          label={
+            category === 'mystery' || category === 'puzzle'
+              ? 'Add clues, place and more'
+              : 'Add place, people and more'
+          }
+          kind="quiet"
+          onPress={() => setShowMore(true)}
+        />
       )}
 
       {entry && <OnTheMap gameId={gameId} kind="entry" id={entry.id} />}
@@ -458,17 +518,16 @@ const otherTypes = Object.fromEntries(
   Object.entries(discoveryTypes).filter(([type]) => !findGroupIds.some((id) => id === type)),
 ) as Record<DiscoveryType, string>;
 
-type FindProps = {
-  draft: EntryDraft;
-  canLeave: boolean;
-  ownTabs: OwnTab[];
-  /** Scrolls sideways, so what is below stays in reach. */
-  inOneRow: boolean;
-  change: (part: Partial<EntryDraft>) => void;
-};
-
 /** The player's own tabs, one of which can hold it. */
-function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave' | 'inOneRow'>) {
+function OwnTabChips({
+  draft,
+  ownTabs,
+  change,
+}: {
+  draft: EntryDraft;
+  ownTabs: OwnTab[];
+  change: (part: Partial<EntryDraft>) => void;
+}) {
   const { discoveryType } = draft;
   return ownTabs.map(({ id, name }) => {
     const selected = !draft.filedAs && draft.tabId === id;
@@ -491,60 +550,11 @@ function OwnTabChips({ draft, ownTabs, change }: Omit<FindProps, 'canLeave' | 'i
   });
 }
 
-/** Where to file a discovery. Tapping nothing leaves it unsorted. */
-function FindPicker({ draft, canLeave, ownTabs, inOneRow, change }: FindProps) {
-  const Row = inOneRow ? SideChips : Chips;
-  const { filedAs, discoveryType } = draft;
-  const group = filedAs || draft.tabId ? null : groupOfType(discoveryType);
-  return (
-    <>
-      {!inOneRow && <AppText variant="small">File it under, if you like</AppText>}
-      <Row>
-        {(canLeave || filedAs) &&
-          (['place', 'character'] as const).map((id) => (
-            <Chip
-              key={id}
-              role="checkbox"
-              label={id === 'place' ? 'Place' : 'Character'}
-              selected={filedAs === id}
-              onPress={() =>
-                change({ filedAs: filedAs === id ? undefined : id, discoveryType: null, tabId: null })
-              }
-            />
-          ))}
-        {findGroupIds.map((id) => (
-          <Chip
-            key={id}
-            role="checkbox"
-            label={findGroups[id].label}
-            selected={group === id}
-            onPress={() =>
-              change({ filedAs: undefined, discoveryType: group === id ? null : id, tabId: null })
-            }
-          />
-        ))}
-        <OwnTabChips draft={draft} ownTabs={ownTabs} change={change} />
-      </Row>
-      {group === 'code' && (
-        <Field
-          label="What it's for"
-          placeholder="The safe in the library"
-          autoCorrect
-          autoCapitalize="sentences"
-          value={draft.details ?? ''}
-          onChangeText={(details) => change({ details })}
-        />
-      )}
-      {filedAs && (
-        <AppText variant="small">
-          {filedAs === 'place' ? 'It goes to Places by this name.' : 'They go to Characters by this name.'}
-        </AppText>
-      )}
-    </>
-  );
-}
-
-type GoalProps = { draft: EntryDraft; entry?: Entry; change: (part: Partial<EntryDraft>) => void };
+type GoalProps = {
+  draft: EntryDraft;
+  entry?: Entry;
+  change: (part: Partial<EntryDraft>) => void;
+};
 
 type LinkProps = {
   gameId: string;
@@ -561,23 +571,26 @@ function OtherPlaces({ gameId, draft, change }: LinkProps) {
       add="Add another place"
       options={placeTree(places)
         .filter(({ place }) => place.id !== draft.placeId)
-        .map(({ place }) => ({ id: place.id, name: placePath(place.id, places) ?? place.name }))}
+        .map(({ place }) => ({
+          id: place.id,
+          name: placePath(place.id, places) ?? place.name,
+        }))}
       picked={draft.otherPlaceIds}
       onChange={(otherPlaceIds) => change({ otherPlaceIds })}
     />
   );
 }
 
-function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
+function NotesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
   const entries = useEntries(gameId) ?? [];
   return (
     <PickField
-      label={sourceId ? 'Other discoveries' : 'Discoveries'}
-      add={sourceId ? 'Link another discovery' : 'Link a discovery'}
+      label={sourceId ? 'Other notes it’s about' : 'Notes it’s about'}
+      add={sourceId ? 'Link another note' : 'Link a note'}
       options={entries
         .filter(
           ({ id, kind, doneAt }) =>
-            kind === 'discovery' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
+            kind !== 'todo' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
         )
         .map(({ id, text }) => ({ id, name: text }))}
       picked={draft.discoveryIds}
@@ -589,13 +602,13 @@ function DiscoveriesField({ gameId, sourceId, draft, change }: LinkProps & { sou
 /** The player already has these, so there is nothing to work out. */
 const hasIt: (DiscoveryType | null)[] = ['code', 'item', 'power'];
 
-/** What a discovery needs, what is known or guessed about it, and how it turned out. */
+/** What a mystery needs, what is known or guessed about it, and how it turned out. */
 function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Entry }) {
   const entries = useEntries(gameId) ?? [];
   const { clues } = draft;
   // Things the player has come first.
   const items = entries
-    .filter(({ id, kind }) => kind === 'discovery' && id !== entry?.id)
+    .filter(({ id, kind }) => kind !== 'todo' && id !== entry?.id)
     .sort((a, b) => Number(hasIt.includes(b.discoveryType)) - Number(hasIt.includes(a.discoveryType)));
   return (
     <Panel label="What you know">
@@ -680,97 +693,161 @@ const blankStep = { id: null, text: '', optional: false };
 const replaceAt = <T,>(list: T[], index: number, item: T | null) =>
   list.flatMap((old, i) => (i !== index ? [old] : item ? [item] : []));
 
+/** The steps of a to-do. Holding one anywhere but in its text lets it be dragged. */
 function StepFields({ draft, change }: GoalProps) {
+  const { colors } = useTheme();
   const { steps } = draft;
-  const add = () => change({ steps: [...steps, blankStep] });
+  // A step has no ID until it is saved, and dragging needs to know which is which.
+  const [keys, setKeys] = useState(() => steps.map((_, index) => `${index}`));
+  const added = useRef(steps.length);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [showMore, setShowMore] = useState(false);
+  const stepOf = (key: string) => steps[keys.indexOf(key)];
+  const arrange = (next: string[]) => {
+    if (next.join() === keys.join()) return false;
+    setKeys(next);
+    change({ steps: next.map(stepOf) });
+    return true;
+  };
+  const arranger = useLines(keys.join(), (key, spot) => arrange(placeLine(keys, key, spot)));
+  const add = () => {
+    setKeys([...keys, `${added.current++}`]);
+    change({ steps: [...steps, blankStep] });
+  };
+  const edit = (key: string, step: (typeof steps)[number]) =>
+    change({ steps: replaceAt(steps, keys.indexOf(key), step) });
+  const held = menuFor === null ? undefined : stepOf(menuFor);
   return (
     <>
-      {steps.map((step, index) => (
-        // Rows keep their place while typing, so their number is their key.
-        <View key={index} style={styles.line}>
-          <View style={styles.number}>
-            <Field
-              label={`Step ${index + 1}`}
-              hideLabel
-              placeholder={`Step ${index + 1}`}
-              autoCorrect
-              autoCapitalize="sentences"
-              autoFocus={index > 0 && index === steps.length - 1 && !step.text}
-              submitBehavior="submit"
-              returnKeyType="next"
-              onSubmitEditing={() => index === steps.length - 1 && step.text.trim() && add()}
-              value={step.text}
-              onChangeText={(text) => change({ steps: replaceAt(steps, index, { ...step, text }) })}
-            />
-          </View>
+      <View>
+        {keys.map((key, index) => {
+          const step = steps[index];
+          const lift = () => {
+            buzz('hold');
+            arranger.lift(key, () => setMenuFor(key));
+          };
+          return (
+            <Slot key={key} id={key} arranger={arranger}>
+              <HoldContext value={lift}>
+                <Pressable
+                  accessible={false}
+                  onLongPress={lift}
+                  style={[styles.step, arranger.heldId === key && { backgroundColor: colors.surface }]}>
+                  <Glyph name="grip" color={colors.textMuted} />
+                  <View style={styles.number}>
+                    <Field
+                      label={`Step ${index + 1}`}
+                      hideLabel
+                      placeholder={`Step ${index + 1}`}
+                      autoCorrect
+                      autoCapitalize="sentences"
+                      autoFocus={index > 0 && index === steps.length - 1 && !step.text}
+                      submitBehavior="submit"
+                      returnKeyType="next"
+                      onSubmitEditing={() => index === steps.length - 1 && step.text.trim() && add()}
+                      value={step.text}
+                      onChangeText={(text) => edit(key, { ...step, text })}
+                    />
+                    {step.optional && <AppText variant="small">Optional</AppText>}
+                  </View>
+                  <Button
+                    label="..."
+                    kind="quiet"
+                    accessibilityLabel={`More for step ${index + 1}`}
+                    onPress={() => setMenuFor(key)}
+                  />
+                </Pressable>
+              </HoldContext>
+            </Slot>
+          );
+        })}
+      </View>
+      <Button label="+ Step" kind="quiet" small onPress={add} />
+      {steps.length > 1 && <AppText variant="small">Hold a step and drag it to move it.</AppText>}
+      {showMore ? (
+        <Chips>
           <Chip
             role="checkbox"
-            label="Optional"
-            selected={step.optional}
-            onPress={() => change({ steps: replaceAt(steps, index, { ...step, optional: !step.optional }) })}
+            label="Tick it off after the last step"
+            selected={draft.autoFinish}
+            onPress={() => change({ autoFinish: !draft.autoFinish })}
           />
-          <Button
-            label="×"
-            kind="quiet"
-            accessibilityLabel={`Remove step ${index + 1}`}
-            onPress={() => change({ steps: replaceAt(steps, index, null) })}
-          />
-        </View>
-      ))}
-      <Button label="Add a step" kind="quiet" onPress={add} />
-      <Chips>
-        <Chip
-          role="checkbox"
-          label="Finish it with the last step"
-          selected={draft.autoFinish}
-          onPress={() => change({ autoFinish: !draft.autoFinish })}
+        </Chips>
+      ) : (
+        <MoreLink label="More for steps" onPress={() => setShowMore(true)} />
+      )}
+      {held && menuFor !== null && (
+        <Menu
+          title={`Step ${keys.indexOf(menuFor) + 1}`}
+          onClose={() => setMenuFor(null)}
+          items={[
+            {
+              label: held.optional ? 'Not optional' : 'Optional',
+              onPress: () => edit(menuFor, { ...held, optional: !held.optional }),
+            },
+            ...(keys.indexOf(menuFor) > 0
+              ? [{ label: 'Move up', onPress: () => arrange(moveBy(keys, menuFor, -1)) }]
+              : []),
+            ...(keys.indexOf(menuFor) < keys.length - 1
+              ? [{ label: 'Move down', onPress: () => arrange(moveBy(keys, menuFor, 1)) }]
+              : []),
+            {
+              label: 'Remove',
+              onPress: () => {
+                setKeys(keys.filter((key) => key !== menuFor));
+                change({ steps: replaceAt(steps, keys.indexOf(menuFor), null) });
+              },
+            },
+          ]}
         />
-      </Chips>
+      )}
     </>
   );
 }
 
-function ReminderFields({ draft, change, entry }: GoalProps) {
-  const { reminders } = draft;
+/** What most to-dos never need waits behind one line. */
+function MoreLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ paddingVertical: space.xs }}>
+      <AppText tone="link">{label}</AppText>
+    </Pressable>
+  );
+}
+
+/** A to-do that comes by itself at a number. One empty line is there from the start. */
+function AtNumberFields({ draft, change, entry }: GoalProps) {
+  const reminders = draft.reminders.length > 0 ? draft.reminders : [{ id: null, at: '', text: '' }];
   const wasReached = (id: string | null) => entry?.reminders.find((old) => old.id === id)?.reachedAt;
   return (
     <>
       {reminders.map((reminder, index) => (
-        <View key={index}>
-          <View style={styles.line}>
+        <View key={index} style={{ gap: space.sm }}>
+          <View style={[styles.line, { alignItems: 'center' }]}>
+            <AppText>When I reach</AppText>
             <View style={styles.at}>
               <Field
-                label="Remind me at"
+                label="When I reach"
+                hideLabel
                 placeholder="20"
                 keyboardType="number-pad"
                 value={reminder.at}
                 onChangeText={(at) => change({ reminders: replaceAt(reminders, index, { ...reminder, at }) })}
               />
             </View>
-            <View style={styles.number}>
-              <Field
-                label="Then add this to-do"
-                placeholder="Optional"
-                autoCorrect
-                autoCapitalize="sentences"
-                value={reminder.text}
-                onChangeText={(text) =>
-                  change({ reminders: replaceAt(reminders, index, { ...reminder, text }) })
-                }
-              />
-            </View>
-            <Button
-              label="×"
-              kind="quiet"
-              accessibilityLabel={`Remove reminder ${index + 1}`}
-              onPress={() => change({ reminders: replaceAt(reminders, index, null) })}
-            />
           </View>
+          <Field
+            label="add this to-do"
+            placeholder="Return to Spider Faces"
+            autoCorrect
+            autoCapitalize="sentences"
+            value={reminder.text}
+            onChangeText={(text) => change({ reminders: replaceAt(reminders, index, { ...reminder, text }) })}
+          />
           {wasReached(reminder.id) && (
             <Chips>
               <Chip
                 role="checkbox"
-                label="Reached. Remind me again"
+                label="Already added. Add it again next time"
                 selected={Boolean(reminder.again)}
                 onPress={() =>
                   change({ reminders: replaceAt(reminders, index, { ...reminder, again: !reminder.again }) })
@@ -780,11 +857,14 @@ function ReminderFields({ draft, change, entry }: GoalProps) {
           )}
         </View>
       ))}
-      <Button
-        label={reminders.length > 0 ? 'Add another reminder' : 'Add a reminder'}
-        kind="quiet"
-        onPress={() => change({ reminders: [...reminders, { id: null, at: '', text: '' }] })}
-      />
+      {reminders.some(({ at }) => at.trim()) && (
+        <Button
+          label="+ Another number"
+          kind="quiet"
+          small
+          onPress={() => change({ reminders: [...reminders, { id: null, at: '', text: '' }] })}
+        />
+      )}
     </>
   );
 }
@@ -792,8 +872,17 @@ function ReminderFields({ draft, change, entry }: GoalProps) {
 function CounterFields({ draft, change, entry }: GoalProps) {
   const [count, target] = [draft.count, draft.target].map((text) => Number(text.trim() || 0));
   const isPast = target > 0 && count > target;
+  const [showMore, setShowMore] = useState(
+    draft.reminders.length > 0 || (draft.step !== '' && draft.step !== '1'),
+  );
   return (
     <>
+      <Field
+        label="Count what?"
+        placeholder="Gold spiders"
+        value={draft.unit}
+        onChangeText={(unit) => change({ unit })}
+      />
       <View style={styles.numbers}>
         <View style={styles.number}>
           <Field
@@ -807,42 +896,38 @@ function CounterFields({ draft, change, entry }: GoalProps) {
         <View style={styles.number}>
           <Field
             label="Out of"
-            placeholder="?"
+            placeholder="Not sure"
             keyboardType="number-pad"
             value={draft.target}
             onChangeText={(text) => change({ target: text })}
           />
         </View>
-        <View style={styles.number}>
+      </View>
+      {isPast && (
+        <AppText variant="small">You have more than the total. Both numbers are kept as they are.</AppText>
+      )}
+      {showMore ? (
+        <>
+          <AtNumberFields draft={draft} change={change} entry={entry} />
           <Field
-            label="Each tap adds"
+            label="Each tap on + adds"
             placeholder="1"
             keyboardType="number-pad"
             value={draft.step}
             onChangeText={(text) => change({ step: text })}
           />
-        </View>
-      </View>
-      <Field
-        label="Of what"
-        placeholder="gold spiders"
-        value={draft.unit}
-        onChangeText={(unit) => change({ unit })}
-      />
-      <AppText variant="small">
-        {isPast
-          ? 'You have more than the total. Both numbers are kept as they are.'
-          : 'Leave the total empty if you don’t know it.'}
-      </AppText>
-      <Chips>
-        <Chip
-          role="checkbox"
-          label="Finish it at the total"
-          selected={draft.autoFinish}
-          onPress={() => change({ autoFinish: !draft.autoFinish })}
-        />
-      </Chips>
-      <ReminderFields draft={draft} change={change} entry={entry} />
+          <Chips>
+            <Chip
+              role="checkbox"
+              label="Tick it off at the total"
+              selected={draft.autoFinish}
+              onPress={() => change({ autoFinish: !draft.autoFinish })}
+            />
+          </Chips>
+        </>
+      ) : (
+        <MoreLink label="More for counting" onPress={() => setShowMore(true)} />
+      )}
     </>
   );
 }
@@ -852,5 +937,6 @@ const styles = StyleSheet.create({
   number: { flex: 1 },
   line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   at: { width: 104 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs },
   add: { flexGrow: 1 },
 });

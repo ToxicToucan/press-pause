@@ -33,7 +33,9 @@ export default function WriteScreen() {
   const source = useEntry(sourceId ?? '');
   const offerUndo = useUndo();
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, entryId, sourceId, person, place, find, tab].filter(Boolean).join('/'),
+    ['write', id, kind === 'todo' ? kind : null, entryId, sourceId, person, place, find, tab]
+      .filter(Boolean)
+      .join('/'),
   );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
@@ -70,8 +72,8 @@ export default function WriteScreen() {
         key={entry.id}
         entry={entry}
         draft={{ ...toDraft(entry), ...draft.saved }}
-        onSave={async (_, details) => {
-          const after = await entries.edit(entry.id, details);
+        onSave={async (savedKind, details) => {
+          const after = await entries.edit(entry.id, { ...details, kind: savedKind });
           await draft.clear();
           const reached = describeReached(entry, after);
           if (reached) offerUndo(reached, () => entries.putBack(entry.id, entry));
@@ -84,7 +86,7 @@ export default function WriteScreen() {
           close();
         }}
         onMakeTodo={
-          entry.kind === 'discovery'
+          entry.kind !== 'todo'
             ? () => router.replace({ pathname: '/game/[id]/write', params: { id, source: entry.id } })
             : undefined
         }
@@ -92,7 +94,7 @@ export default function WriteScreen() {
     );
   }
 
-  // A to-do made from a discovery starts out about the same place and people.
+  // A to-do made from a note starts out about the same place and people.
   const start = {
     personIds: person ? [person] : (source?.personIds ?? []),
     placeId: place ?? source?.placeId ?? null,
@@ -107,12 +109,21 @@ export default function WriteScreen() {
     offerUndo(message, undo);
   }
 
+  // A note takes the kind of its category, which a draft remembers.
+  const isTodo = Boolean(source) || kind === 'todo';
   return (
     <EntryForm
       {...shared}
       source={source}
       // An older build may have saved a draft with fewer parts.
-      draft={shapeDraft({ ...newDraft(kind, start), ...draft.saved, kind: source ? 'todo' : kind }, shape)}
+      draft={shapeDraft(
+        {
+          ...newDraft(kind, start),
+          ...draft.saved,
+          kind: isTodo ? 'todo' : (draft.saved?.kind ?? kind),
+        },
+        shape,
+      )}
       onSave={async (savedKind, details, another, filedAs) => {
         if (filedAs) await fileElsewhere(filedAs, details);
         else await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });

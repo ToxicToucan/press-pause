@@ -80,7 +80,7 @@ export default function ObsidianScreen() {
         <Panel main label="Put it in your vault">
           {messageIn('vault')}
           <AppText>
-            {`Adds a folder called ${folder} to your Obsidian vault. Every game, character, place and discovery becomes a note, and they link to each other.`}
+            {`Adds a folder called ${folder} to your Obsidian vault. Every game, character, place and note becomes a page, and they link to each other.`}
           </AppText>
           <AppText>
             Pick your vault, under Obsidian in On My iPhone or iCloud Drive. Pick the Obsidian folder itself

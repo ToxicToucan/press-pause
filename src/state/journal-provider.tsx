@@ -393,7 +393,7 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 export const useSections = () => useKept(savedSections);
 
 /** The settings that keep the order of the boxes on a page of their own. */
-export type BoxOrder = 'optionBoxes' | 'backBoxes';
+export type BoxOrder = 'optionBoxes' | 'backBoxes' | 'noteBoxes';
 
 /** The order as it was saved, null while the boxes were never moved. */
 export const useBoxOrder = (order: BoxOrder) =>

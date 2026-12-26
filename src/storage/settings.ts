@@ -11,6 +11,7 @@ type SettingKey =
   | 'gameSections'
   | 'optionBoxes'
   | 'backBoxes'
+  | 'noteBoxes'
   | 'coverGlow'
   | 'recapOpen'
   | 'sessionQuestions'

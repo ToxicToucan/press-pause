@@ -1,15 +1,21 @@
 import { blankEntry } from '@/domain/entry';
 import {
+  isSmallMap,
+  mapSearch,
   mostZoomOf,
   moveView,
   parseMapName,
   pinsOn,
   placeMap,
   pointOf,
+  sheet,
+  sheetSize,
   spotAt,
   startView,
   type MapView,
 } from '@/domain/map';
+import { roomBetween } from '@/domain/drawing';
+import { fullFog, isExplored, rubFog } from '@/domain/fog';
 import { blankPerson } from '@/domain/person';
 import { openJournal } from '@/storage/journal';
 
@@ -217,4 +223,45 @@ it('finds a map by its name', async () => {
   expect(await journal.search.records()).toContainEqual(
     expect.objectContaining({ kind: 'map', id: mapId, title: 'Town' }),
   );
+});
+
+it('writes the search for a map from the game and the place', () => {
+  expect(mapSearch('Lantern Hollow', ' East  Hall ')).toBe('Lantern Hollow East Hall map');
+  expect(mapSearch('Lantern Hollow', '')).toBe('Lantern Hollow map');
+  expect(mapSearch('Lantern Hollow', 'World Map')).toBe('Lantern Hollow World Map');
+  expect(mapSearch('Lantern Hollow', 'Castle > Cellar')).toBe('Lantern Hollow Castle Cellar map');
+  expect(isSmallMap({ width: 320, height: 240 })).toBe(true);
+  expect(isSmallMap({ width: 400, height: 900 })).toBe(false);
+});
+
+it('keeps what is drawn, over a picture and on an empty sheet, and hides it with the map', async () => {
+  const { journal, gameId, mapId, list } = await withMap();
+  const drawn = await journal.maps.add(gameId, 'Cellar', sheet);
+  const drawing = { across: 24, down: 32, shapes: [roomBetween([1, 1], [4, 4])] };
+  await journal.maps.draw(mapId, drawing);
+  await journal.maps.draw(drawn, drawing);
+  expect((await list()).map((map) => map.drawing)).toEqual([drawing, drawing]);
+  await journal.maps.draw(mapId, { ...drawing, shapes: [] });
+  await journal.maps.cover(drawn, fullFog(sheetSize));
+  await journal.hidden.set(gameId, 'map', drawn, { parts: ['picture'], label: null });
+  expect(await list()).toMatchObject([{ drawing: null }, { drawing: null, fog: null, pictureId: '' }]);
+  expect((await journal.maps.reveal(drawn))?.drawing).toEqual(drawing);
+  await journal.close();
+});
+
+it('leaves out pins under the fog, and opens it where the player puts one', async () => {
+  const { journal, mapId, placeId, door, list } = await withMap();
+  const spot = { x: 0.5, y: 0.5 };
+  await journal.maps.addPin(mapId, spot, { kind: 'place', id: placeId });
+  await journal.maps.cover(mapId, fullFog(picture));
+  expect((await list())[0].pins).toEqual([]);
+  const pin = await journal.maps.addPin(mapId, { x: 0.1, y: 0.1 }, { kind: 'entry', id: door.id });
+  expect((await list())[0].pins.map(({ id }) => id)).toEqual([pin]);
+  await journal.maps.movePin(pin, { x: 0.9, y: 0.9 });
+  const [{ fog, pins }] = await list();
+  expect(pins).toHaveLength(1);
+  expect(isExplored(fog, { x: 0.9, y: 0.9 })).toBe(true);
+  await journal.maps.cover(mapId, rubFog(fog!, spot, 'open'));
+  expect((await list())[0].pins).toHaveLength(2);
+  await journal.close();
 });

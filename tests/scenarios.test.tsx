@@ -3,6 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { noCounter } from '@/domain/counter';
 import { describeDay } from '@/domain/dates';
+import type { DiscoveryType } from '@/domain/entry';
 import { filterGames } from '@/domain/library';
 import { blankPerson } from '@/domain/person';
 import { photoCode } from '@/domain/picture';
@@ -135,10 +136,13 @@ it('B: counts Spider Faces past the reminder and back', async () => {
 it('C: finds the way back after 47 days', async () => {
   let journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
-  const add = (kind: 'discovery' | 'note' | 'todo', text: string) =>
-    journal.entries.add({ gameId, kind, text, place: 'Mill' });
-  const door = await add('discovery', 'Locked door');
-  const key = await add('discovery', 'Crescent key');
+  const add = (
+    kind: 'discovery' | 'note' | 'todo',
+    text: string,
+    discoveryType: DiscoveryType | null = null,
+  ) => journal.entries.add({ gameId, kind, text, discoveryType, place: 'Mill' });
+  const door = await add('discovery', 'Locked door', 'lockedDoor');
+  const key = await add('discovery', 'Crescent key', 'keyItem');
   await add('note', 'I think the key is for the mill');
   await add('todo', 'Ask the miller');
   const stop = (id: string, playedAt: string, nextStep: string) =>

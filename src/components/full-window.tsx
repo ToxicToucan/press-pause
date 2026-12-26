@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -12,6 +12,7 @@ import { isStill } from '@/state/feel';
 import { space, useTheme } from '@/theme';
 import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
+import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from './rect';
 import { useCovered } from './undo';
 
@@ -66,6 +67,10 @@ function Growing<T extends string>({
   const insets = useScreenInsets();
   const covered = useCovered();
   const place = useRef<ViewInstance>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const [isHeld, setIsHeld] = useState(false);
+  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: setIsHeld }), []);
   /** 0 in its place on the page, 1 when it fills it. */
   const amount = useSharedValue(isStill() ? 1 : 0);
   const from = useSharedValue<Rect | null>(null);
@@ -131,6 +136,12 @@ function Growing<T extends string>({
       aria-hidden={isLeaving}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, shade]} />
       <ScrollView
+        ref={scroller}
+        scrollEnabled={!isHeld}
+        onScroll={({ nativeEvent }) => {
+          offset.current = nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={32}
         style={styles.fill}
         contentContainerStyle={styles.grow}
         keyboardDismissMode="interactive"
@@ -148,7 +159,7 @@ function Growing<T extends string>({
           {top && <Animated.View style={shade}>{top}</Animated.View>}
           <View ref={place} collapsable={false} style={styles.grow}>
             <Animated.View style={[styles.grow, isMoving && styles.clip, frame]}>
-              {children(id)}
+              <PageScroll value={scroll}>{children(id)}</PageScroll>
             </Animated.View>
           </View>
         </View>
