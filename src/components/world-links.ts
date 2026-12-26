@@ -62,6 +62,32 @@ export const writeRun = (id: string, run?: string) =>
 /** A picture of how far a game is, to send to a friend. */
 export const sendToFriend = (id: string) => router.push({ pathname: '/game/[id]/share', params: { id } });
 
+/** What to read. One of these besides `id`, which is the game. */
+export type ReadParams = {
+  id: string;
+  entry?: string;
+  session?: string;
+  thought?: string;
+  achievement?: string;
+  connection?: string;
+  /** The review or the Notepad of the game itself. */
+  about?: 'review' | 'notepad';
+  /** Reads it aloud at once. */
+  play?: 'yes';
+  /** Set when it was opened from the board, which has an Undo of its own. */
+  board?: 'yes';
+};
+
+/** Anything the player wrote, to read or to hear. Its Edit button opens the form. */
+export const openRead = (params: ReadParams) => router.push({ pathname: '/game/[id]/read', params });
+
+/** A note that has no game yet, to read or to hear. */
+export const openUnfiled = (note: string, play?: 'yes') =>
+  router.push({ pathname: '/unfiled', params: { note, play } });
+
+/** Progress, stars and the review of a game. */
+export const openRating = (id: string) => router.push({ pathname: '/game/[id]/rating', params: { id } });
+
 /** Edits what the player thought of a game on one day, or writes it down. */
 export const writeThought = (id: string, thought?: string) =>
   router.push({ pathname: '/game/[id]/thoughts', params: { id, thought } });

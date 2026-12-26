@@ -1,0 +1,170 @@
+import { View } from 'react-native';
+
+import { stages, usedFor } from '@/domain/clues';
+import { describeDay } from '@/domain/dates';
+import { discoveryTypes, entryKinds, isFrom, type Entry, type Step } from '@/domain/entry';
+import { findGroups, groupOf } from '@/domain/finds';
+import type { OwnTab } from '@/domain/own-tab';
+import type { Person } from '@/domain/person';
+import { placePath, type Place } from '@/domain/place';
+import { readEntry } from '@/domain/reading';
+import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
+
+import { AppText } from '../app-text';
+import { Button } from '../button';
+import { Check } from '../check-row';
+import { doneWord, EntryTools, useEntryActions, writeEntry } from '../entries';
+import { Fact } from '../fact';
+import { HideButton } from '../hidden';
+import { LinkRow } from '../link-row';
+import { LinksAbout } from '../links';
+import { OnTheMap } from '../maps-box';
+import { Panel } from '../panel';
+import { PhotoList } from '../photo-list';
+import { Passages } from '../reading';
+import { openPerson, openPlace, openRead } from '../world-links';
+import { ReadRecord, type ReadProps } from './record';
+
+/** What kind of note it is, in the words of the tab it is in. */
+function nameOf(entry: Entry, tabs: OwnTab[]): string {
+  if (entry.kind === 'todo') return entry.parentId ? 'Step' : entryKinds.todo;
+  const own = tabs.find(({ id }) => id === entry.tabId);
+  const group = groupOf(entry);
+  if (own) return own.name;
+  if (group) return findGroups[group].label;
+  return entry.discoveryType ? discoveryTypes[entry.discoveryType] : entryKinds.note;
+}
+
+/** A note or a to-do, with everything it is linked to. */
+export function ReadEntry({ game, record: id, ...props }: ReadProps) {
+  const all = useEntries(game.id);
+  const people = usePeople(game.id);
+  const places = usePlaces(game.id);
+  const tabs = useOwnTabs(game.id);
+  const actions = useEntryActions(all ?? []);
+  const saved = all && (all.find((entry) => entry.id === id) ?? null);
+  // Messages name what was changed, and they stay after this page.
+  const unnamed = (step: Step): Step => (saved?.hidden.includes('steps') ? { ...step, text: 'Step' } : step);
+  return (
+    <ReadRecord
+      {...props}
+      game={game}
+      kind="entry"
+      saved={people && places && tabs ? saved : undefined}
+      read={(entry) => readEntry(entry, all ?? [])}
+      onEdit={() => writeEntry({ id: game.id, entry: id })}>
+      {(entry, reading, isWhole) => (
+        <>
+          <Panel main label={nameOf(entry, tabs!)} note={describeDay(entry.createdAt)}>
+            {actions.failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+            <View style={{ flexDirection: 'row' }}>
+              {entry.kind === 'todo' && (
+                <Check
+                  done={Boolean(entry.doneAt)}
+                  label={`${doneWord(entry)}: ${entry.text}`}
+                  onPress={() => void actions.toggle(saved!)}
+                />
+              )}
+              <View
+                style={{
+                  flex: 1,
+                  gap: 10,
+                  paddingTop: entry.kind === 'todo' ? 12 : 0,
+                }}>
+                <Passages {...reading} isCode={entry.discoveryType === 'code'} />
+              </View>
+            </View>
+            <EntryTools
+              entry={entry}
+              onToggle={() => void actions.toggle(saved!)}
+              onCount={(amount) => void actions.count(saved!, amount)}
+              onStep={(step) => void actions.toggleStep(unnamed(step))}
+              onOrder={(order, moved) => void actions.orderSteps(entry, order, unnamed(moved))}
+            />
+          </Panel>
+          <About entry={entry} all={all!} people={people!} places={places!} />
+          {/* Pictures and links can tell what is hidden. */}
+          {isWhole && (
+            <>
+              <OnTheMap gameId={game.id} kind="entry" id={id} />
+              <PhotoList gameId={game.id} owner={{ personId: null, placeId: null, entryId: id }} />
+              <LinksAbout game={game} owner={{ personId: null, placeId: null, entryId: id }} />
+            </>
+          )}
+          {entry.kind !== 'todo' && (
+            <Button
+              label="Make a to-do from this"
+              kind="quiet"
+              onPress={() => writeEntry({ id: game.id, source: id })}
+            />
+          )}
+          <HideButton kind="entry" record={saved!} />
+          <Button label="Delete" kind="quiet" onPress={() => void actions.remove(saved!)} />
+        </>
+      )}
+    </ReadRecord>
+  );
+}
+
+type AboutProps = {
+  entry: Entry;
+  all: Entry[];
+  people: Person[];
+  places: Place[];
+};
+
+/** Where and who it is about, and the notes and to-dos that go with it. Each one opens. */
+function About({ entry, all, people, places }: AboutProps) {
+  const { gameId, placeId, otherPlaceIds, stage, needsReturn } = entry;
+  const placeIds = [...new Set([placeId, ...otherPlaceIds])].filter(
+    (id): id is string => id !== null && places.some((place) => place.id === id),
+  );
+  const who = people.filter(({ id }) => entry.personIds.includes(id));
+  const parent = all.filter(({ id }) => id === entry.parentId);
+  const others: [string, Entry[]][] = [
+    ['The to-do it is a step of', parent],
+    [
+      entry.kind === 'todo' ? 'The note it came from' : 'It needs this',
+      all.filter(({ id }) => isFrom(entry, id)),
+    ],
+    ['Needs this', usedFor(entry, all)],
+    ['To-do from this note', all.filter((other) => other.kind === 'todo' && isFrom(other, entry.id))],
+  ];
+  const linked = others.flatMap(([about, list]) => list.map((other) => ({ about, other })));
+  const status = [
+    !entry.doneAt && stage && stages[stage],
+    entry.pinned && 'Pinned to the top',
+    needsReturn && 'You want to go back',
+  ].filter((words) => typeof words === 'string');
+  if (placeIds.length + who.length + linked.length + status.length === 0 && !entry.place) return null;
+  return (
+    <Panel label="About it">
+      {status.length > 0 && <AppText>{status.join(' · ')}</AppText>}
+      {placeIds.length === 0 && entry.place && <Fact label="Place" value={entry.place} />}
+      {placeIds.map((id) => (
+        <LinkRow
+          key={id}
+          label={placePath(id, places) ?? ''}
+          about="Place"
+          onPress={() => openPlace(gameId, id)}
+        />
+      ))}
+      {who.map(({ id, name, kind }) => (
+        <LinkRow
+          key={id}
+          label={name}
+          about={kind === 'group' ? 'Group' : 'Character'}
+          onPress={() => openPerson(gameId, id)}
+        />
+      ))}
+      {linked.map(({ about, other }) => (
+        <LinkRow
+          key={`${about}/${other.id}`}
+          label={other.text}
+          about={about}
+          onPress={() => openRead({ id: gameId, entry: other.id })}
+        />
+      ))}
+    </Panel>
+  );
+}

@@ -1,0 +1,114 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { Statement } from '@/domain/narration';
+import { whenUnlocked } from '@/state/app-lock';
+import { useJournal, useVoiceChoice } from '@/state/journal-provider';
+import type { LockScreenTitle } from '@/state/lock-screen';
+import { useNarrator } from '@/state/narrator';
+import { canDownloadVoices } from '@/state/voice-files';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { PauseMark, StartMark } from './pause-mark';
+import { SpeedPicker } from './speed-picker';
+
+/**
+ * Everything a page needs to read itself aloud. With `startsItself` it does so once, as soon as it can. It
+ * goes quiet when another page covers this one.
+ */
+export function useReadAloud(statements: Statement[], startsItself: boolean, title?: LockScreenTitle) {
+  const voice = useVoiceChoice();
+  const narrator = useNarrator(statements, voice, title);
+  // The question about a better voice comes first, the very first time.
+  const asksForVoice = canDownloadVoices && voice?.wasOffered === false;
+  const waits = useRef(startsItself);
+  const [wasTapped, setWasTapped] = useState(startsItself);
+  const { play, stop } = narrator;
+  const isReady = voice !== undefined && !asksForVoice && statements.length > 0;
+  useEffect(() => {
+    if (!waits.current || !isReady) return;
+    return whenUnlocked(() => {
+      waits.current = false;
+      play();
+    });
+  }, [isReady, play]);
+  useFocusEffect(useCallback(() => stop, [stop]));
+
+  return {
+    ...narrator,
+    voice,
+    asksForVoice,
+    /** Someone wants to listen, and the question about the voice is still open. */
+    isAsking: asksForVoice && wasTapped,
+    isOn: narrator.state === 'playing' || narrator.state === 'paused',
+    listen: () => {
+      setWasTapped(true);
+      if (isReady) play();
+      else waits.current = true;
+    },
+  };
+}
+
+export type ReadAloud = ReturnType<typeof useReadAloud>;
+
+type ButtonProps = {
+  reader: ReadAloud;
+  label: string;
+  kind?: 'primary' | 'outline';
+};
+
+/** Starts, pauses and goes on. `label` is what it says before the first time. */
+export function PlayButton({ reader, label, kind }: ButtonProps) {
+  const { state, pause, resume, listen } = reader;
+  if (state === 'playing') {
+    return (
+      <Button
+        label="Pause"
+        kind={kind}
+        icon={(color) => <PauseMark height={16} color={color} />}
+        onPress={pause}
+      />
+    );
+  }
+  return (
+    <Button
+      label={state === 'paused' ? 'Go on' : state === 'finished' ? 'Play again' : label}
+      kind={kind}
+      icon={(color) => <StartMark height={16} color={color} />}
+      onPress={state === 'paused' ? resume : listen}
+    />
+  );
+}
+
+/** Changes how fast it reads, also in the middle of it. */
+export function ReadingSpeed({ reader: { voice, changeSpeed } }: { reader: ReadAloud }) {
+  const { settings } = useJournal();
+  if (!voice) return null;
+  return (
+    <SpeedPicker
+      speed={voice.speed}
+      onPick={(speed) => {
+        changeSpeed(speed);
+        void settings.set('voiceSpeed', speed);
+      }}
+    />
+  );
+}
+
+/** Says why nothing is heard, or not yet. */
+export function ReadingTrouble({ reader: { state, isPreparing } }: { reader: ReadAloud }) {
+  if (isPreparing) {
+    return (
+      <AppText variant="small" accessibilityLiveRegion="polite">
+        Getting the voice ready…
+      </AppText>
+    );
+  }
+  if (state !== 'unavailable') return null;
+  return (
+    <AppText accessibilityLiveRegion="polite">
+      This phone can&apos;t read aloud right now. Everything it would say is below.
+    </AppText>
+  );
+}

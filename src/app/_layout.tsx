@@ -144,6 +144,7 @@ function Navigation() {
               <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/recap" />
               <Stack.Screen name="game/[id]/listen" />
+              <Stack.Screen name="game/[id]/read" />
               <Stack.Screen name="voice" />
               <Stack.Screen name="game/[id]/rating" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/thoughts" options={{ presentation: 'modal' }} />
@@ -173,6 +174,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/runs" />
               <Stack.Screen name="game/[id]/share" />
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="unfiled" />
+              <Stack.Screen name="unfiled-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="search" />
               <Stack.Screen name="memo" options={{ presentation: 'modal' }} />
               <Stack.Screen name="shared" options={{ presentation: 'modal' }} />

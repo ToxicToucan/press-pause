@@ -22,6 +22,7 @@ import { PixelEmoji } from './pixel-emoji';
 import { ProgressBar } from './progress-bar';
 import { useUndo } from './undo';
 import { useMore } from './use-more';
+import { openRead } from './world-links';
 
 const shownAtFirst = 20;
 
@@ -113,7 +114,11 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
             held.earnedOn
               ? { label: 'Not earned yet', onPress: () => void setEarned(held, null) }
               : { label: 'Earn', onPress: () => void setEarned(held, today()) },
-            { label: 'Open', onPress: () => writeAchievement(id, held.id) },
+            {
+              label: 'Listen',
+              onPress: () => openRead({ id, achievement: held.id, play: 'yes' }),
+            },
+            { label: 'Edit', onPress: () => writeAchievement(id, held.id) },
             { label: 'Delete', onPress: () => void remove(held) },
           ]}>
           <AppText numberOfLines={3}>{held.title}</AppText>
@@ -149,10 +154,10 @@ function AchievementRow({ achievement, entry, first, onEarn, onHold }: RowProps)
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[title, notes, ...about].filter(Boolean).join('. ')}
-        accessibilityHint="Opens it to edit"
+        accessibilityHint="Opens it to read, hear or change"
         accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
         onAccessibilityAction={onHold}
-        onPress={() => writeAchievement(achievement.gameId, achievement.id)}
+        onPress={() => openRead({ id: achievement.gameId, achievement: achievement.id })}
         onLongPress={held.hold}
         style={({ pressed }) => [styles.open, !isLarge && styles.beside, pressed && styles.pressed]}>
         <Pop value={Boolean(earnedOn)}>

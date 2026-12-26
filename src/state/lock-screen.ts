@@ -10,8 +10,9 @@ declare class ListenControls extends NativeModule<{
   stopped(): Promise<void>;
 }
 
-/** All the lock screen ever says. Anyone can read it there, so it never names the game. */
-export const lockScreenTitle = 'Recap';
+/** All the lock screen ever says. Anyone can read it there, so it never names the game or what is read. */
+export const lockScreenTitles = { recap: 'Recap', page: 'Journal' } as const;
+export type LockScreenTitle = (typeof lockScreenTitles)[keyof typeof lockScreenTitles];
 
 /**
  * Keeps Listen going while the phone is locked, with its controls there and on headphones.

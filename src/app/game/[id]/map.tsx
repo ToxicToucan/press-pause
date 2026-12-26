@@ -7,7 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { CanvasBar } from '@/components/canvas-bar';
 import { Chip } from '@/components/chip';
-import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
+import { doneWord, useEntryActions } from '@/components/entries';
 import { Problem, useSave } from '@/components/form-screen';
 import { HiddenNotice } from '@/components/hidden';
 import { usePinFacts, type ShownPin } from '@/components/map-pin';
@@ -18,7 +18,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
-import { backTo, openPerson, openPlace, openPlaces, writeMap } from '@/components/world-links';
+import { backTo, openPerson, openPlace, openPlaces, openRead, writeMap } from '@/components/world-links';
 import { emptyDrawing, type Drawing, type DrawTool } from '@/domain/drawing';
 import { canSolve } from '@/domain/finds';
 import { fullFog, rubFog, type Fog } from '@/domain/fog';
@@ -368,7 +368,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
   const open = () => {
     if (record.kind === 'place') openPlace(gameId, record.place.id);
     else if (record.kind === 'person') openPerson(gameId, record.person.id);
-    else writeEntry({ id: gameId, entry: record.entry.id });
+    else openRead({ id: gameId, entry: record.entry.id });
   };
   const entry =
     record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;

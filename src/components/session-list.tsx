@@ -10,8 +10,9 @@ import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { useHold } from './box-context';
 import { useMore } from './use-more';
+import { openRead } from './world-links';
 
-/** Opens the page for a new stopping point, or for an old one when `session` is set. */
+/** Opens the form for a new stopping point, or for an old one when `session` is set. */
 export const writeStop = (id: string, session?: string) =>
   router.push({ pathname: '/game/[id]/stop', params: { id, session } });
 
@@ -25,7 +26,7 @@ const shownAtFirst = 3;
 
 type ListProps = { gameId: string; sessions: Session[] };
 
-/** Stopping points in the order given, each a way to edit it. */
+/** Stopping points in the order given, each a way to read it. */
 export function SessionRows({ gameId, sessions }: ListProps) {
   const styles = useStyles(makeStyles);
   const entries = useEntries(gameId);
@@ -77,8 +78,8 @@ function SessionRow({ session, goalLines, first }: RowProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${about}. ${[title, ...rest, ...goalLines].join('. ')}`}
-      accessibilityHint="Opens it to edit"
-      onPress={() => writeStop(session.gameId, session.id)}
+      accessibilityHint="Opens it to read, hear or change"
+      onPress={() => openRead({ id: session.gameId, session: session.id })}
       onLongPress={hold}
       style={({ pressed }) => [styles.row, first && styles.first, pressed && styles.pressed]}>
       <AppText numberOfLines={2}>{title}</AppText>

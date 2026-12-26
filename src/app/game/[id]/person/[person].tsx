@@ -9,18 +9,20 @@ import { ConnectionsOf } from '@/components/connections';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
-import { EditOrHide, HiddenNotice } from '@/components/hidden';
+import { HideButton, HiddenNotice } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { OnTheMap } from '@/components/maps-box';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PhotoList, Thumbnail } from '@/components/photo-list';
+import { Passages, ReadingPage, useReading } from '@/components/reading';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
 import { namesOf, personKinds, type Person } from '@/domain/person';
 import { placePath } from '@/domain/place';
+import { factsOf, nothingToRead, readPerson } from '@/domain/reading';
 import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 import { space } from '@/theme';
 
@@ -34,16 +36,18 @@ export default function PersonScreen() {
   const saved = people?.find((item) => item.id === personId);
   const revealed = useRevealed('person', saved);
   const { record: person } = revealed;
+  const words = person ? readPerson(person) : nothingToRead;
+  const reading = useReading(words);
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   if (!game || !people || !places || !entries) return <Screen />;
 
-  const back = <BackLink onPress={() => backTo(() => openPeople(id))} />;
+  const goBack = () => backTo(() => openPeople(id));
   if (saved && person === undefined) return <Screen />;
   if (!saved || !person) {
     return (
       <Screen>
-        {back}
+        <BackLink onPress={goBack} />
         <AppText variant="screenTitle">They aren&apos;t in your journal</AppText>
       </Screen>
     );
@@ -52,13 +56,8 @@ export default function PersonScreen() {
   const about = entries.filter(({ personIds }) => personIds.includes(person.id));
   const { placeId } = person;
   const place = placePath(placeId, places);
-  const facts = [
-    ['Side', person.affiliation],
-    ['Status', person.status],
-    ['First met', person.firstMet],
-    ['Last seen', person.lastSeen],
-  ].filter((fact): fact is [string, string] => Boolean(fact[1]));
-  const hasDetails = Boolean(facts.length > 0 || place || person.description || person.notes);
+  const facts = factsOf(person);
+  const hasDetails = facts.length > 0 || place || words.passages.length > 0;
 
   async function remove() {
     setFailed(false);
@@ -87,62 +86,76 @@ export default function PersonScreen() {
     );
 
   return (
-    <Screen wide>
-      {back}
-      <View style={styles.top}>
-        {person.portrait && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Move and zoom the portrait"
-            // That page only knows what isn't hidden.
-            disabled={saved.hidden.includes('portrait')}
-            onPress={() =>
-              router.push({ pathname: '/game/[id]/crop', params: { id, use: 'portrait', person: personId } })
-            }>
-            <Thumbnail code={person.portrait} size={96} />
-          </Pressable>
-        )}
-        <View style={styles.name}>
-          <AppText variant="screenTitle">{person.name}</AppText>
-          <AppText variant="small">
-            {[person.kind === 'group' && personKinds.group, ...namesOf(person).slice(1)]
-              .filter(Boolean)
-              .join(' · ') || personKinds.person}
-          </AppText>
+    <ReadingPage
+      wide
+      title={person.name}
+      heading={
+        <View style={styles.top}>
+          {person.portrait && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Move and zoom the portrait"
+              // That page only knows what isn't hidden.
+              disabled={saved.hidden.includes('portrait')}
+              onPress={() =>
+                router.push({
+                  pathname: '/game/[id]/crop',
+                  params: { id, use: 'portrait', person: personId },
+                })
+              }>
+              <Thumbnail code={person.portrait} size={96} />
+            </Pressable>
+          )}
+          <View style={styles.name}>
+            <AppText variant="screenTitle">{person.name}</AppText>
+            <AppText variant="small">
+              {[person.kind === 'group' && personKinds.group, ...namesOf(person).slice(1)]
+                .filter(Boolean)
+                .join(' · ') || personKinds.person}
+            </AppText>
+          </View>
         </View>
-      </View>
+      }
+      reading={reading}
+      onBack={goBack}
+      onEdit={() => writePerson(id, person.id)}>
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={
-          <Panel
-            main
-            list={about.length}
-            label="Notes and to-dos"
-            note={about.length > 0 ? String(about.length) : undefined}>
-            <WriteButtons id={id} person={person.id} />
-            {about.length === 0 && (
-              <AppText tone="textMuted">
-                Write what they want, what you owe them, or what they said. A to-do can count things.
-              </AppText>
-            )}
-            <Entries entries={about} all={entries} people={people} />
-          </Panel>
-        }
-        second={
           <>
             <HiddenNotice kind="person" record={saved} revealed={revealed} />
             {hasDetails && (
               <Panel label="About">
-                {person.description && <AppText>{person.description}</AppText>}
+                <Passages
+                  {...reading}
+                  passages={words.passages.filter(({ id: part }) => part === 'description')}
+                />
                 {facts.map(([label, value]) => (
                   <Fact key={label} label={label} value={value} />
                 ))}
                 {placeId && place && (
                   <LinkRow label={place} about="Where to find them" onPress={() => openPlace(id, placeId)} />
                 )}
-                {person.notes && <AppText>{person.notes}</AppText>}
+                <Passages {...reading} passages={words.passages.filter(({ id: part }) => part === 'notes')} />
               </Panel>
             )}
+            <Panel
+              main
+              list={about.length}
+              label="Notes and to-dos"
+              note={about.length > 0 ? String(about.length) : undefined}>
+              <WriteButtons id={id} person={person.id} />
+              {about.length === 0 && (
+                <AppText tone="textMuted">
+                  Write what they want, what you owe them, or what they said. A to-do can count things.
+                </AppText>
+              )}
+              <Entries entries={about} all={entries} people={people} />
+            </Panel>
+          </>
+        }
+        second={
+          <>
             {list(
               'Members',
               people.filter(({ groupIds }) => groupIds.includes(person.id)),
@@ -173,7 +186,7 @@ export default function PersonScreen() {
                   : (person.officialName ?? person.name)
               }
             />
-            <EditOrHide kind="person" record={saved} onEdit={() => writePerson(id, person.id)} />
+            <HideButton kind="person" record={saved} />
             <Button
               label={person.kind === 'group' ? 'Delete group' : 'Delete character'}
               kind="quiet"
@@ -183,7 +196,7 @@ export default function PersonScreen() {
           </>
         }
       />
-    </Screen>
+    </ReadingPage>
   );
 }
 
