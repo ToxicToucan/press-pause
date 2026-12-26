@@ -52,7 +52,7 @@ test('saved searches go by themselves, also ones without a match', async () => {
   await lookup.search('Lantern Keep');
   await lookup.search('zzz');
   await saved.plan(clock.now);
-  assert.deepEqual(keys(), ['search4:lantern keep', 'search4:zzz', 'token']);
+  assert.deepEqual(keys(), ['search6:lantern keep', 'search6:zzz', 'token']);
 
   await quietUntil(saved, start + day - 1);
   assert.equal(keys().length, 3);
@@ -66,20 +66,20 @@ test('a round leaves searches that can still be used and the sign-in, and comes 
   const { clock, open, keys, quietUntil } = setUp();
   const saved = open();
   saved.store.set('token', 'secret', start + hour);
-  saved.store.set('search4:first', '{}', start + day);
+  saved.store.set('search6:first', '{}', start + day);
   await saved.plan(clock.now);
   for (let minute = 10; minute <= 50; minute += 10) {
     clock.now = start + minute * 60_000;
-    saved.store.set(`search4:after ${minute}`, '{}', clock.now + day);
+    saved.store.set(`search6:after ${minute}`, '{}', clock.now + day);
     await saved.plan(clock.now);
   }
   // One alarm does for all of them.
   assert.equal(clock.set, 1);
 
   await quietUntil(saved, start + day);
-  assert.equal(keys().includes('search4:first'), false);
+  assert.equal(keys().includes('search6:first'), false);
   assert.equal(keys().length, 6);
-  assert.equal(saved.store.get('search4:after 10', clock.now), '{}');
+  assert.equal(saved.store.get('search6:after 10', clock.now), '{}');
   await quietUntil(saved, start + day + hour);
   assert.deepEqual(keys(), ['token']);
   assert.equal(saved.store.get('token', clock.now), null);
@@ -87,7 +87,7 @@ test('a round leaves searches that can still be used and the sign-in, and comes 
 
 test('searches saved before there were alarms are cleaned up after the next visit', async () => {
   const { clock, open, keys, quietUntil } = setUp();
-  open().store.set('search4:old', '{}', start - day);
+  open().store.set('search6:old', '{}', start - day);
   // A new version starts with the same storage.
   const saved = open();
   await saved.plan(clock.now);

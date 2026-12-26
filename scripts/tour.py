@@ -1492,6 +1492,27 @@ def main_page():
     hide_keyboard()
 
 
+def filling_the_page():
+    """A large text box takes the room that is left on its page, and a setting keeps its own size."""
+    for path, label in (("look", "Look and feel"), ("game/id-1?tab=person", "Characters")):
+        link(path, label)
+        time.sleep(1)
+        shot(f"53-fill-{path.split('=')[-1]}")
+    link("game/id-1/write?kind=note", "New note")
+    time.sleep(2)
+    save = expect("Save")
+    shot("53-fill-note-with-keys")
+    print("Save is at", save)
+    hide_keyboard()
+    time.sleep(1)
+    shot("53-fill-note")
+    last = expect("Add place, people and more")
+    print("the last button is at", last)
+    assert last["y"] + last["height"] > 600, "the text box did not take the room"
+    tap("Cancel")
+    link("", "Now playing")
+
+
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
     link("memo?kind=mystery", "Which game?")
@@ -1801,6 +1822,7 @@ check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
+check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)

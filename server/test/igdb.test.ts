@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cleanSearch, hasOtherScript, hasTitle, pickGenre, pickOtherTitle, rankMatches, toFoundGame, withoutRegion } from '../src/igdb.ts';
+import { cleanSearch, hasOtherScript, hasTitle, looseTitlesQuery, pickGenre, pickOtherTitle, rankMatches, splitRegion, toFoundGame, toResults } from '../src/igdb.ts';
 
 test('typed text cannot break out of the query, and joined words are split', () => {
   assert.equal(cleanSearch('  NieR:Automata™ '), 'NieR Automata');
@@ -89,9 +89,93 @@ test('it is known when no title has the words, and a region at the end can go', 
   assert.equal(hasTitle('Kings Field 2', [first, third]), true);
   assert.equal(hasTitle('Lylat Wars', [{ id: 1, name: 'War of Lylat' }]), false);
   for (const typed of ['Kings Field 2 JP', 'Kings Field 2 (Japan)', 'Kings Field 2 Japanese version']) {
-    assert.equal(withoutRegion(typed), 'Kings Field 2');
+    assert.deepEqual(splitRegion(typed), { title: 'Kings Field 2', region: 'Japan' });
   }
-  assert.equal(withoutRegion('Japan'), 'Japan');
+  assert.equal(splitRegion('Contra PAL').region, 'Europe');
+  assert.equal(splitRegion('Contra US').region, 'North America');
+  assert.deepEqual(splitRegion('Japan'), { title: 'Japan', region: null });
+});
+
+const sold = {
+  ...second,
+  cover: { image_id: 'us' },
+  game_localizations: [{ region: { name: 'Japan' }, cover: { image_id: 'jp' } }],
+  platforms: [{ id: 7, name: 'PlayStation' }, { id: 9, name: 'PlayStation 3' }, { id: 38, name: 'PSP' }],
+  first_release_date: Date.UTC(1995, 6, 21) / 1000,
+  release_dates: [
+    { platform: 7, y: 1995, release_region: 5 },
+    { platform: 7, y: 1996, release_region: 2 },
+    { platform: 38, y: 2007, release_region: 5 },
+    { platform: 9, y: 2007, release_region: 2 },
+  ],
+};
+const short = (typed: string, region: string | null, games: Parameters<typeof toResults>[2]) =>
+  toResults(typed, region, games).map(({ id, title }) => `${id} ${title}`);
+
+test("a region's release is a result of its own, with its cover and years", () => {
+  const [us, japan, whole, ...rest] = toResults('Kings Field 2', null, [first, sold, third]);
+  assert.equal(us!.id, 'igdb:3');
+  assert.deepEqual(rest.map(({ id }) => id), ['igdb:1']);
+  assert.deepEqual(
+    { ...japan, links: null, genre: null },
+    {
+      id: 'igdb:2@japan',
+      title: "King's Field II",
+      alsoCalled: { title: "King's Field", region: null, typed: false },
+      region: 'Japan',
+      year: 1995,
+      releases: [{ platform: 'PlayStation', year: 1995 }, { platform: 'PSP', year: 2007 }],
+      genre: null,
+      cover: {
+        small: 'https://images.igdb.com/igdb/image/upload/t_cover_big/jp.jpg',
+        large: 'https://images.igdb.com/igdb/image/upload/t_1080p/jp.jpg',
+      },
+      links: null,
+    },
+  );
+  assert.equal(whole!.title, "King's Field");
+  assert.ok(whole!.cover!.small.endsWith('/us.jpg'));
+  assert.equal(whole!.alsoCalled!.typed, false);
+});
+
+test('a typed region puts its release first, and only the game that has the title there', () => {
+  const games = [first, sold, { ...third, release_dates: sold.release_dates }];
+  assert.equal(short('Kings Field 2', 'Japan', games)[0], "igdb:2@japan King's Field II");
+  assert.equal(short('Kings Field 2', 'Japan', games).filter((line) => line.includes('@')).length, 1);
+  // Without a title of its own there, it keeps the one it has.
+  assert.equal(short("King's Field", 'Japan', [sold])[0], "igdb:2@japan King's Field");
+});
+
+test('no release of its own when nothing sets it apart, and never the cover of another region', () => {
+  assert.deepEqual(short('Kings Field 2', null, [second]), ["igdb:2 King's Field"]);
+  const onlyThere = { ...sold, release_dates: [{ platform: 7, y: 1995, release_region: 5 }] };
+  assert.deepEqual(short('Kings Field 2', null, [onlyThere]), ["igdb:2 King's Field"]);
+  assert.equal(toResults('Kings Field 2', null, [{ ...sold, game_localizations: [] }])[0]!.cover, null);
+});
+
+test('Japanese titles match without the dots, spaces and Roman numerals', () => {
+  const titled = (name: string) => [{ id: 1, name: 'X', game_localizations: [{ name }] }];
+  assert.equal(hasTitle('キングスフィールド2', titled('キングスフィールドII')), true);
+  assert.equal(hasTitle('クロノトリガー', titled('クロノ・トリガー')), true);
+  assert.equal(hasTitle('聖剣伝説3', titled('聖剣伝説 3')), true);
+  assert.equal(hasTitle('ドラゴンクエスト5', titled('ドラゴンクエストV 天空の花嫁')), true);
+  assert.equal(hasTitle('時のオカリナ', titled('ゼルダの伝説 時のオカリナ')), true);
+  assert.equal(hasTitle('クロノクロス', titled('クロノ・トリガー')), false);
+  // Voicing marks change the word.
+  assert.equal(hasTitle('ハイオ', titled('バイオ')), false);
+  const query = looseTitlesQuery('クロノトリガー 2')!;
+  assert.ok(query.includes('*"クロ"*') && query.includes('*"ガー"*'));
+  assert.equal(looseTitlesQuery('城 2'), null);
+});
+
+test('part of a title brings up the release too, for a few games at most', () => {
+  const japanese = { ...sold, name: 'The Tale of Kings: Field of Time', alternative_names: [{ name: '王の伝説 時の野', comment: 'Japanese title' }] };
+  assert.equal(short('Tale Field of Time', 'Japan', [japanese])[0], 'igdb:2@japan The Tale of Kings: Field of Time');
+  assert.equal(short('Tale Field of Time', null, [japanese]).length, 1);
+  assert.equal(short('時の野', null, [japanese])[0], 'igdb:2@japan 王の伝説 時の野');
+  assert.equal(short('Something Else', 'Japan', [japanese]).length, 1);
+  const many = Array.from({ length: 6 }, (_, at) => ({ ...japanese, id: at + 10 }));
+  assert.equal(short('Tale Field', 'Japan', many).filter((line) => line.includes('@')).length, 3);
 });
 
 test('at most 20 results', () => {
@@ -131,6 +215,7 @@ test('a full game is translated', () => {
       id: 'igdb:7',
       title: 'Lantern Keep',
       alsoCalled: null,
+      region: null,
       year: 1986,
       releases: [{ platform: 'A', year: 1986 }, { platform: 'B', year: null }],
       genre: 'platformer',
@@ -148,6 +233,7 @@ test('a game IGDB knows almost nothing about still works', () => {
     id: 'igdb:8',
     title: 'X',
     alsoCalled: null,
+    region: null,
     year: null,
     releases: [],
     genre: null,

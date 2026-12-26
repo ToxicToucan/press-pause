@@ -6,13 +6,24 @@ import { useGame } from '@/state/journal-provider';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { Panel } from './panel';
 import { Screen } from './screen';
+
+/** What a page about something says once that is gone, such as after Undo. */
+export const Gone = ({ text }: { text: string }) => (
+  <Panel main label="Not here">
+    <AppText tone="textMuted">{text}</AppText>
+  </Panel>
+);
 
 /** What a page of a game says when the game was deleted, or a restored backup doesn't have it. */
 export const MissingGame = () => (
   <Screen>
     <AppText variant="screenTitle">This game isn&apos;t in your library</AppText>
-    <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
+    <Panel main label="Not here">
+      <AppText>If you deleted it, Options, Deleted can bring it back.</AppText>
+      <Button label={`Go to ${mainTabs.index}`} onPress={() => router.dismissTo('/')} />
+    </Panel>
   </Screen>
 );
 

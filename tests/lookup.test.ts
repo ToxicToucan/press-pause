@@ -36,6 +36,7 @@ it('keeps what it understands from the server and nothing unsafe', () => {
     id: 'igdb:2',
     title: 'Lantern Keep II',
     alsoCalled: null,
+    region: null,
     year: null,
     releases: [{ platform: 'Sample Entertainment System', year: 1990 }],
     genre: null,
@@ -68,6 +69,9 @@ it('shows a title from another region, and keeps it when the player typed it', (
   const shown = parse({ title: 'Port Nine II', region: null, typed: false });
   expect(describeOtherTitle(shown)).toBe('Also called Port Nine II');
   expect(fillIn(shown)).toMatchObject({ title: 'Harbor Nine', officialTitle: '' });
+
+  const release = parseAnswer({ results: [{ id: 'igdb:3@japan', title: 'Port Nine II', region: 'Japan', year: 1995 }] })[0];
+  expect(describeFound(release)).toBe('Japan · 1995');
 
   // The server from before this didn't send one.
   for (const nothing of [undefined, null, 'x', { region: 'Japan' }]) {
