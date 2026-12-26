@@ -53,6 +53,7 @@ export function useGameMenu() {
       { label: 'Open', onPress: () => openGame(id) },
       { label: 'Recap', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
+      { label: '+ To-do', onPress: () => writeEntry({ id, kind: 'todo' }) },
       open?.includes(id)
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => startSession(id) },

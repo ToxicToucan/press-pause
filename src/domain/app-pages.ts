@@ -1,0 +1,38 @@
+import { fold } from './person';
+
+/** Pages that search finds too, with the words someone might look for them with. */
+const appPages = [
+  {
+    path: '/look',
+    label: 'Look and feel',
+    words: 'settings font text size letters glow buzz vibration haptics',
+  },
+  { path: '/colors', label: 'Colors', words: 'settings theme dark light mode midnight beige' },
+  { path: '/game-page', label: 'Game page', words: 'settings banner backdrop picture cover colors tab' },
+  { path: '/timer', label: 'Timer', words: 'settings clock session island widget lock screen' },
+  { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
+  { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },
+  { path: '/pick', label: 'What should I play?', words: 'random choose game' },
+  { path: '/numbers', label: 'Your numbers', words: 'stats statistics hours time played' },
+  { path: '/collections', label: 'Collections', words: 'lists shelves' },
+  { path: '/up-next', label: 'Up next', words: 'queue backlog order' },
+  { path: '/photos', label: 'Photos', words: 'pictures images space storage' },
+  { path: '/backup', label: 'Backup and restore', words: 'save copy file export import' },
+  { path: '/spreadsheet', label: 'Excel', words: 'spreadsheet export import' },
+  { path: '/obsidian', label: 'Export to Obsidian', words: 'markdown notes files' },
+  { path: '/deleted', label: 'Deleted', words: 'trash bin restore undo bring back' },
+  { path: '/report', label: 'Report a problem', words: 'bug help contact feedback' },
+  { path: '/about', label: 'About', words: 'version credits license' },
+] as const;
+
+/** Too short a word is in almost all of them. */
+const leastLetters = 3;
+
+export function findPages(typed: string) {
+  const words = fold(typed).split(/\s+/).filter(Boolean);
+  if (words.join('').length < leastLetters) return [];
+  return appPages.filter((page) => {
+    const all = fold(`${page.label} ${page.words}`).split(/\s+/);
+    return words.every((word) => all.some((one) => one.startsWith(word)));
+  });
+}

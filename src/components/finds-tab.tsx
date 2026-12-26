@@ -59,7 +59,6 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
         <AppText tone="textMuted">{mine.length > 0 ? 'Nothing matches.' : empty[group ?? 'misc']}</AppText>
       )}
       <Entries entries={shown} all={entries} people={people} finished="solved" />
-      {shown.length > 0 && <AppText variant="small">Tap one to change it or its category.</AppText>}
     </Panel>
   );
 }

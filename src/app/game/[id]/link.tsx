@@ -124,7 +124,10 @@ function LinkForm({ title, link, start, search, canBeMain, onDraft, onCancel, on
     onDraft(next);
   }
   return (
-    <FormScreen title={title} onCancel={onCancel}>
+    <FormScreen
+      title={title}
+      onCancel={onCancel}
+      save={{ problem, disabled: saving || !draft.url.trim(), onPress: () => run(() => onSave(draft)) }}>
       <Panel main label={onDelete ? 'Link' : canBeMain && draft.isMain ? 'Find wiki' : 'New link'}>
         {search && (
           <>

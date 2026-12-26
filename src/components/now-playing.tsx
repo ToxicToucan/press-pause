@@ -125,7 +125,7 @@ export function NowPlaying({ playing, onMenu, box }: Props) {
       <View style={[buttonRow, styles.session]}>
         <SessionButtons small game={game} />
       </View>
-      <View style={[styles.actions, largeText && styles.wrap]}>
+      <View style={styles.actions}>
         <View style={styles.action}>
           <Button
             label="+ Note"
@@ -133,6 +133,15 @@ export function NowPlaying({ playing, onMenu, box }: Props) {
             small
             accessibilityLabel={`Write a note for ${title}`}
             onPress={() => writeEntry({ id, kind: 'note' })}
+          />
+        </View>
+        <View style={styles.action}>
+          <Button
+            label="+ To-do"
+            kind="quiet"
+            small
+            accessibilityLabel={`Write a to-do for ${title}`}
+            onPress={() => writeEntry({ id, kind: 'todo' })}
           />
         </View>
         <MemoButton game={id} title={title} />
@@ -203,8 +212,7 @@ const styles = StyleSheet.create({
   leftOff: { minHeight: 44 },
   // Keeps the badge on the timer clear of the cover.
   session: { marginTop: 6 },
-  actions: { flexDirection: 'row', gap: space.sm },
-  wrap: { flexWrap: 'wrap' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { flexGrow: 1 },
   others: { gap: space.sm, marginTop: space.sm },
   choices: { gap: space.sm },
