@@ -15,7 +15,7 @@ import { DraftTrouble } from './draft-trouble';
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
 import { StillSheet } from './still-sheet';
-import { useCovered } from './undo';
+import { usePageBottom } from './undo';
 
 /**
  * `wide` lets the content use the whole screen on an open iPhone Duo or iPad.
@@ -48,7 +48,7 @@ export function Screen({
   locked?: boolean;
 }>) {
   const insets = useScreenInsets();
-  const covered = useCovered();
+  const bottom = usePageBottom();
   const styles = useStyles(makeStyles);
   const [bodyTop, setBodyTop] = useState(0);
   const [tabsTop, setTabsTop] = useState(0);
@@ -88,7 +88,7 @@ export function Screen({
             {
               maxWidth: wide ? maxContentWidth : maxReadingWidth,
               paddingTop: banner ? space.lg : insets.top + space.md,
-              paddingBottom: insets.bottom + space.lg + covered,
+              paddingBottom: bottom,
               paddingLeft: space.lg + insets.left,
               paddingRight: space.lg + insets.right,
             },

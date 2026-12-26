@@ -535,6 +535,6 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. Tap + Note on a game. With the keys up, the line being written and Save can both be reached. Put the keys away: the text box grows down the page and Save sits at the bottom.
 2. End a session with Session notes. Both text boxes share the room.
-3. Open a tab with four or more things, such as Characters. Its box goes down to the end of the page. With fewer, the box is as tall as what is in it.
+3. Open every tab of a game, also one with a single note and one with nothing in it. The box goes down to the end of the page, with as much room under it as beside it. On a tab you made, Change this tab is at the end of the box.
 4. Open Options, Timer, and + Character. Those boxes keep their own size.
 5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.

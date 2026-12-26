@@ -40,11 +40,7 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   };
   return (
     <>
-      <Panel
-        main
-        list={shown.length}
-        label="Characters"
-        note={people.length > 0 ? String(shown.length) : undefined}>
+      <Panel main fills label="Characters" note={people.length > 0 ? String(shown.length) : undefined}>
         <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
         {searches && (
           <>

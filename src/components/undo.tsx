@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mainPages } from '@/config/main-tabs';
 import { useRunningGame } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-import { maxReadingWidth, useLayout } from '@/theme/layout';
+import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { Arrive, SwipeAway } from './feel';
@@ -29,6 +29,16 @@ const UndoContext = createContext<(message: string, undo: Undo, label?: string) 
 /** How much of the page's end the message covers. The page gets that much longer, so it can scroll clear. */
 const CoveredContext = createContext(0);
 export const useCovered = () => use(CoveredContext);
+
+/**
+ * The room under the last thing on a page: as much as at its sides. The line iOS draws at the bottom of the
+ * screen is lower than that, so its safe area would only add blank space. A message does stand above it.
+ */
+export function usePageBottom() {
+  const { bottom } = useScreenInsets();
+  const covered = useCovered();
+  return space.lg + (covered > 0 ? bottom + covered : 0);
+}
 
 /** Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo. */
 export const useUndo = () => use(UndoContext);

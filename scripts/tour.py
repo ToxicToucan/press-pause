@@ -1493,8 +1493,12 @@ def main_page():
 
 
 def filling_the_page():
-    """A large text box takes the room that is left on its page, and a setting keeps its own size."""
-    for path, label in (("look", "Look and feel"), ("game/id-1?tab=person", "Characters")):
+    """A large text box or a game's tab takes the room that is left, and a setting keeps its own size."""
+    for path, label in (
+        ("look", "Look and feel"),
+        ("game/id-1?tab=person", "Characters"),
+        ("game/id-1?tab=power", "Powers"),
+    ):
         link(path, label)
         time.sleep(1)
         shot(f"53-fill-{path.split('=')[-1]}")
