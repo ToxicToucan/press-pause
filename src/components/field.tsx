@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { use, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { canDictate } from '@/state/dictation';
@@ -6,6 +6,7 @@ import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/th
 
 import { AppText } from './app-text';
 import { MicIcon } from './mic-icon';
+import { ContentContext, useContent } from './page-end';
 import { useDictation } from './use-dictation';
 
 type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
@@ -85,8 +86,10 @@ type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { beside?: ReactNode; b
 function Box({ label, hideLabel, large, lines, height, fills: canFill, beside, below, ...rest }: BoxProps) {
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
-  // One line stays one line.
-  const fills = canFill && lines !== undefined;
+  // One line stays one line, and a height of its own is above the keys.
+  const isLarge = canFill && lines !== undefined;
+  useContent(isLarge ? 'text' : null, use(ContentContext));
+  const fills = isLarge && height === undefined;
   return (
     <View style={[styles.field, fills && styles.fills]}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}

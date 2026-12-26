@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import { use, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import {
   Animated,
   Pressable,
@@ -26,7 +26,7 @@ import { AppText, InsideWindow } from './app-text';
 import { BoxContext, HoldContext, useBox } from './box-context';
 import { holdMs, Snap, useGrown } from './feel';
 import { Menu, type MenuItem } from './menu';
-import { PageEnd, usePageEnd } from './page-end';
+import { ContentContext, PageEnd, useContent, usePageEnd } from './page-end';
 import { SlideOver, useSlide } from './slide-over';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
@@ -45,18 +45,20 @@ type Props = PropsWithChildren<{
    * these, and VoiceOver has them as actions. Each needs another way that is easier to find.
    */
   menu?: MenuItem[];
-  /**
-   * The last open window reaches down to the end of its page by itself. True is for one that does so
-   * with others below it, and false for one that never does.
-   */
-  fills?: boolean;
+  /** How many things are listed in it. A long list may take the room that is left on its page. */
+  list?: number;
+  /** False keeps it from ever doing that. A window with a large text box does it by itself. */
+  fills?: false;
 }>;
+
+/** A shorter list would be lost in a tall box, which Mitch finds strange. */
+const longList = 4;
 
 /** As short as two taps allow, so one tap doesn't feel slow. */
 const doubleTapMs = 220;
 
 /** A desktop window with a title bar. */
-export function Panel({ label, note, main, lined, menu, fills, children, ...props }: Props) {
+export function Panel({ label, note, main, lined, menu, list = 0, fills, children, ...props }: Props) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   // Large letters leave room for one of them, and the name matters more. VoiceOver says both.
@@ -97,10 +99,10 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
   const isOpen = props.fold?.isOpen ?? !box?.isClosed;
   const isFull = box?.isFull ?? false;
   const place = useRef<ViewInstance>(null);
-  const isEnd = usePageEnd(place, {
-    isOut: Boolean(box) || fills === false,
-    claims: fills,
-  });
+  const outerTell = use(ContentContext);
+  const { isEnd, tell: ownTell } = usePageEnd(place, Boolean(box) || fills === false);
+  const tell = box ? outerTell : ownTell;
+  useContent(list >= longList ? 'list' : null, tell);
   const grows = isFull || (box ? box.fills && fills !== false && isOpen : isEnd);
   // A box grows and shrinks from the outside, so the window only follows.
   const follows = grows || (box !== null && fills !== false);
@@ -154,7 +156,9 @@ export function Panel({ label, note, main, lined, menu, fills, children, ...prop
       <BoxContext value={null}>
         <HoldContext value={hold}>
           <View style={[styles.body, grows && styles.full]}>
-            <PageEnd off>{children}</PageEnd>
+            <ContentContext value={tell}>
+              <PageEnd off>{children}</PageEnd>
+            </ContentContext>
           </View>
         </HoldContext>
       </BoxContext>

@@ -70,7 +70,6 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
           autoCorrect
           autoCapitalize="sentences"
           lines={2}
-          fills
           value={text}
           onChangeText={setText}
         />

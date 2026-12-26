@@ -40,7 +40,11 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
     [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
   );
   return (
-    <Panel main={!!group} label={plural} note={mine.length > 0 ? String(shown.length) : undefined}>
+    <Panel
+      main={!!group}
+      list={shown.length}
+      label={plural}
+      note={mine.length > 0 ? String(shown.length) : undefined}>
       <Button
         label={`+ ${label}`}
         kind="quiet"

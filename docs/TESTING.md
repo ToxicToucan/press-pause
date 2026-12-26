@@ -520,10 +520,10 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
 8. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
 
-### Windows that reach the end of the page
+### Text boxes and lists that use the whole page
 
-1. Open Options, then Look and feel, Timer and About. The last box goes down to the end of each page, with the usual margin under it.
-2. Open Search. There is a Results box under the search box before anything is typed, and it stays when nothing matches.
-3. Tap + Note on a game. With the keys up, the line being written and Save can both be reached. Put the keys away: the text box grows and Save sits at the bottom.
-4. In Options, shut Help. Backup and files grows as Help shuts, without a jump. Open it again, and it goes back.
-5. Open the iPhone Duo on a character's page. Both columns reach the end of the screen.
+1. Tap + Note on a game. With the keys up, the line being written and Save can both be reached. Put the keys away: the text box grows down the page and Save sits at the bottom.
+2. End a session with Session notes. Both text boxes share the room.
+3. Open a tab with four or more things, such as Characters. Its box goes down to the end of the page. With fewer, the box is as tall as what is in it.
+4. Open Options, Timer, and + Character. Those boxes keep their own size.
+5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.

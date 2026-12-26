@@ -137,7 +137,6 @@ function RatingForm({ title, others, start, onDraft, onCancel, onSave }: Props) 
           autoCorrect
           autoCapitalize="sentences"
           lines={5}
-          fills
           value={draft.review}
           onChangeText={(review) => change({ review })}
         />

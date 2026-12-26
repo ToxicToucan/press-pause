@@ -137,7 +137,7 @@ function NotepadBox({ gameId, pad: { text, problem, write }, onScrollBy }: PadPr
             hideLabel
             lines={6}
             height={keys?.room}
-            fills={!keys}
+            fills
             autoCorrect
             autoCapitalize="sentences"
             placeholder="Write anything."
@@ -201,7 +201,6 @@ export function useNotesTab({ gameId, isOpen, closed, scroller, place }: Props) 
       moves={movesFor(part, order)}
       onMove={(to) => arrange(moveBox(parts, part, to, order))}
       isHidden={false}
-      fills={part === 'pad'}
       isFull={isFull}
       onFull={(next) => setFull(next ? part : null)}>
       {part === 'pad' ? (

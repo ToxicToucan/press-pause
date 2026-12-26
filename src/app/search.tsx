@@ -108,7 +108,7 @@ export default function SearchScreen() {
         if (found.length === 0) return null;
         const shown = showAll === kind ? found : found.slice(0, shownAtFirst);
         return (
-          <Panel key={kind} label={label} note={String(found.length)}>
+          <Panel list={shown.length} key={kind} label={label} note={String(found.length)}>
             <View>
               {shown.map((hit) => (
                 <LinkRow

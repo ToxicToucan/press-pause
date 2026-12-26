@@ -6,7 +6,7 @@ import { useJournal } from '@/state/journal-provider';
 
 import { Slot, type Arranger } from './arrange';
 import { BoxContext, type Slide } from './box-context';
-import { usePageEnd } from './page-end';
+import { ContentContext, usePageEnd } from './page-end';
 import { TourSpot, useTourHold } from './tour-spot';
 import { useUndo } from './undo';
 
@@ -27,8 +27,6 @@ type Props = PropsWithChildren<{
   startsShut?: boolean;
   /** Set where the panel opens and closes in a way of its own. */
   folded?: 'open' | 'shut';
-  /** Open, it takes what room is left on the page, also when it isn't the last. */
-  fills?: boolean;
   isFull: boolean;
   onFull: (full: boolean) => void;
 }>;
@@ -45,7 +43,6 @@ export function Box({
   onHide,
   startsShut,
   folded,
-  fills,
   isFull,
   onFull,
   children,
@@ -57,10 +54,7 @@ export function Box({
   const isClosed = !folded && !isFull && closed.includes(name) !== Boolean(startsShut);
   const isArranging = arranger.isOn;
   const place = useRef<ViewInstance>(null);
-  const reaches = usePageEnd(place, {
-    isOut: isFull || isClosed || isArranging || folded === 'shut',
-    claims: fills,
-  });
+  const { isEnd, tell } = usePageEnd(place, isFull || isClosed || isArranging || folded === 'shut');
   const { slid, setSlide } = arranger;
   const slideThis = useCallback((next: Slide) => setSlide(part, next), [setSlide, part]);
 
@@ -95,7 +89,7 @@ export function Box({
         onOpen: () => setClosed(false),
         onClose: () => setClosed(true),
         isFull,
-        fills: reaches,
+        fills: isEnd,
         onFull,
         isHidden,
         onHide: onHide && hide,
@@ -115,20 +109,22 @@ export function Box({
               tourHold();
             },
       }}>
-      {isFull ? (
-        // Its place on the page behind it is the one that can be moved.
-        children
-      ) : (
-        <Slot id={part} arranger={arranger} dim={isHidden} fills={reaches} viewRef={place}>
-          {id === 'game.stops' ? (
-            <TourSpot step="hold" fills>
-              {children}
-            </TourSpot>
-          ) : (
-            children
-          )}
-        </Slot>
-      )}
+      <ContentContext value={tell}>
+        {isFull ? (
+          // Its place on the page behind it is the one that can be moved.
+          children
+        ) : (
+          <Slot id={part} arranger={arranger} dim={isHidden} fills={isEnd} viewRef={place}>
+            {id === 'game.stops' ? (
+              <TourSpot step="hold" fills>
+                {children}
+              </TourSpot>
+            ) : (
+              children
+            )}
+          </Slot>
+        )}
+      </ContentContext>
     </BoxContext>
   );
 }

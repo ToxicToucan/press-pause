@@ -86,6 +86,7 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
     <>
       <Panel
         main
+        list={open.length}
         label="Achievements"
         note={achievements.length > 0 ? `${earned.length} of ${achievements.length}` : undefined}>
         <Button label="+ Achievement" kind="quiet" onPress={() => writeAchievement(id)} />
@@ -100,7 +101,7 @@ export function AchievementsTab({ gameId: id }: { gameId: string }) {
         {open.length === 0 && earned.length > 0 && <AppText>You earned all of them.</AppText>}
       </Panel>
       {earned.length > 0 && (
-        <Panel label="Earned" note={String(earned.length)}>
+        <Panel list={earned.length} label="Earned" note={String(earned.length)}>
           {list(earned, moreEarned)}
         </Panel>
       )}
