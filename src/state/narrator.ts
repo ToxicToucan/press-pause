@@ -12,7 +12,7 @@ import {
   type VoiceSpeed,
 } from '@/domain/voice';
 
-import { listenControls, lockScreenTitle, type ListenCommand } from './lock-screen';
+import { listenControls, lockScreenTitles, type ListenCommand, type LockScreenTitle } from './lock-screen';
 import {
   changeDownloadedSpeed,
   downloadedSpeaker,
@@ -126,7 +126,11 @@ const patience = (text: string) => (2 * longestWait(text) + 5) * 1000;
  * Reads statements aloud one after another. Changing them, such as by an edit or by hiding
  * something, stops the voice, so it never goes on with old words. So does leaving the page.
  */
-export function useNarrator(statements: Statement[], choice: VoiceChoice | undefined) {
+export function useNarrator(
+  statements: Statement[],
+  choice: VoiceChoice | undefined,
+  title: LockScreenTitle = lockScreenTitles.recap,
+) {
   const [state, setState] = useState<NarratorState>('idle');
   const [index, setIndex] = useState(0);
   const [isPreparing, setPreparing] = useState(false);
@@ -212,7 +216,7 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
       if (!isCurrent()) return;
       // Without the lock screen it still reads, as long as the app is open.
       if (listenControls) {
-        await within(5, 'The lock screen', listenControls.playing(lockScreenTitle)).catch(() => undefined);
+        await within(5, 'The lock screen', listenControls.playing(title)).catch(() => undefined);
       }
       say(from, speech);
     } catch {
@@ -227,8 +231,8 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     // if the sentence were only paused.
     run.current += 1;
     void hush();
-    void listenControls?.paused(lockScreenTitle).catch(() => undefined);
-  }, []);
+    void listenControls?.paused(title).catch(() => undefined);
+  }, [title]);
 
   /** By this many lines, from the one it is on. */
   const skip = (by: number) => {
@@ -275,6 +279,8 @@ export function useNarrator(statements: Statement[], choice: VoiceChoice | undef
     isPreparing: state === 'playing' && isPreparing,
     index,
     play: () => void speak(0),
+    /** From this one on. */
+    playFrom: (at: number) => void speak(at),
     pause,
     /** From the start of the sentence it stopped in, which is easier to follow than half of it. */
     resume: () => void speak(index),

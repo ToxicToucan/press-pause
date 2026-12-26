@@ -10,7 +10,7 @@ import { CanvasBar } from '@/components/canvas-bar';
 import { Chip } from '@/components/chip';
 import { DoorCard } from '@/components/door-card';
 import { Compass } from '@/components/compass';
-import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
+import { doneWord, useEntryActions } from '@/components/entries';
 import { Problem, useSave } from '@/components/form-screen';
 import { HiddenNotice } from '@/components/hidden';
 import { LayerChips } from '@/components/layer-chips';
@@ -24,7 +24,7 @@ import { Screen } from '@/components/screen';
 import { stampPaths } from '@/components/stamp-icons';
 import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
-import { backTo, openPerson, openPlace, openPlaces, writeOnMap } from '@/components/world-links';
+import { backTo, openPerson, openPlace, openPlaces, openRead, writeOnMap } from '@/components/world-links';
 import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/drawing';
 import { gridOn, writeCanvas } from '@/domain/canvas';
 import { doorAt } from '@/domain/map-words';
@@ -790,7 +790,7 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
   const open = () => {
     if (record.kind === 'place') openPlace(gameId, record.place.id);
     else if (record.kind === 'person') openPerson(gameId, record.person.id);
-    else writeEntry({ id: gameId, entry: record.entry.id });
+    else openRead({ id: gameId, entry: record.entry.id });
   };
   const entry =
     record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;

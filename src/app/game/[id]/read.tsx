@@ -1,0 +1,30 @@
+import { useLocalSearchParams } from 'expo-router';
+
+import { ReadEntry } from '@/components/read/entry';
+import {
+  ReadAchievement,
+  ReadConnection,
+  ReadNotepad,
+  ReadReview,
+  ReadSession,
+  ReadThought,
+} from '@/components/read/others';
+import { Screen } from '@/components/screen';
+import type { ReadParams } from '@/components/world-links';
+import { useGame } from '@/state/journal-provider';
+
+/** One thing the player wrote, whole, with Listen and Edit at the top. See `openRead`. */
+export default function ReadScreen() {
+  const params = useLocalSearchParams<ReadParams>();
+  const { id, entry, session, thought, achievement, connection, about, play, board } = params;
+  const game = useGame(id);
+  if (!game) return <Screen />;
+  const shared = { game, startsItself: play === 'yes' };
+  if (session) return <ReadSession {...shared} record={session} />;
+  if (thought) return <ReadThought {...shared} record={thought} />;
+  if (achievement) return <ReadAchievement {...shared} record={achievement} />;
+  if (connection) return <ReadConnection {...shared} record={connection} fromBoard={board === 'yes'} />;
+  if (about === 'review') return <ReadReview {...shared} />;
+  if (about === 'notepad') return <ReadNotepad {...shared} />;
+  return <ReadEntry {...shared} record={entry ?? ''} />;
+}

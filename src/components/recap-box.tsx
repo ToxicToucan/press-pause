@@ -10,6 +10,7 @@ import { Button } from './button';
 import { Panel } from './panel';
 import { RecapLines } from './recap';
 import { describeGoals, describeWhen, openListen, openRecap, SessionRows, writeStop } from './session-list';
+import { openRead } from './world-links';
 
 /**
  * The last note in one line, which opens in place to all of it and every
@@ -64,7 +65,9 @@ export function RecapBox({ gameId }: { gameId: string }) {
               label={sections.length > 0 ? 'Full recap' : 'Show it'}
               kind="quiet"
               small
-              onPress={() => (sections.length > 0 ? openRecap(gameId) : writeStop(gameId, session.id))}
+              onPress={() =>
+                sections.length > 0 ? openRecap(gameId) : openRead({ id: gameId, session: session.id })
+              }
             />
           )}
           {others.length > 0 && (

@@ -15,7 +15,7 @@ const mockCalls: string[] = [];
 let mockCommand: ((event: { command: ListenCommand }) => void) | undefined;
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('@/state/lock-screen', () => ({
-  lockScreenTitle: 'Recap',
+  lockScreenTitles: { recap: 'Recap', page: 'Journal' },
   listenControls: {
     playing: async (title: string) => void mockCalls.push(`playing ${title}`),
     paused: async (title: string) => void mockCalls.push(`paused ${title}`),

@@ -158,6 +158,6 @@ it('has the same in a list and on a character, and says nothing of what is hidde
   expect(await screen.findByRole('button', { name: 'Show once' })).toBeTruthy();
   expect(screen.queryByText(/twins/)).toBeNull();
   await press('Show once');
-  expect(await screen.findByDisplayValue('Secret twins')).toBeTruthy();
+  expect(await screen.findByText('Secret twins')).toBeTruthy();
   await list.unmount();
 });

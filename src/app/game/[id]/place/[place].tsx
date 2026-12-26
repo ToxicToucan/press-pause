@@ -7,18 +7,20 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Entries } from '@/components/entries';
 import { WriteButtons } from '@/components/entry-list';
-import { EditOrHide, HiddenNotice } from '@/components/hidden';
+import { HideButton, HiddenNotice } from '@/components/hidden';
 import { LinkRow } from '@/components/link-row';
 import { LinksAbout } from '@/components/links';
 import { OnTheMap } from '@/components/maps-box';
 import { Panel } from '@/components/panel';
 import { Panes } from '@/components/panes';
 import { PhotoList } from '@/components/photo-list';
+import { Passages, ReadingPage, useReading } from '@/components/reading';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/world-links';
 import { placeIdsOf } from '@/domain/entry';
 import { isInside, placeChain, placePath } from '@/domain/place';
+import { nothingToRead, readPlace } from '@/domain/reading';
 import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 
 export default function PlaceScreen() {
@@ -31,16 +33,18 @@ export default function PlaceScreen() {
   const saved = places?.find((item) => item.id === placeId);
   const revealed = useRevealed('place', saved);
   const { record: place } = revealed;
+  const words = place ? readPlace(place) : nothingToRead;
+  const reading = useReading(words);
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
   if (!game || !places || !entries || !people) return <Screen />;
 
-  const back = <BackLink onPress={() => backTo(() => openPlaces(id))} />;
+  const goBack = () => backTo(() => openPlaces(id));
   if (saved && place === undefined) return <Screen />;
   if (!saved || !place) {
     return (
       <Screen>
-        {back}
+        <BackLink onPress={goBack} />
         <AppText variant="screenTitle">This place isn&apos;t in your journal</AppText>
       </Screen>
     );
@@ -62,35 +66,43 @@ export default function PlaceScreen() {
   }
 
   return (
-    <Screen wide>
-      {back}
-      <View>
-        <AppText variant="screenTitle">{place.name}</AppText>
-        {placeChain(place.parentId, places).length > 0 && (
-          <AppText variant="small">{`In ${placePath(place.parentId, places)}`}</AppText>
-        )}
-      </View>
+    <ReadingPage
+      wide
+      title={place.name}
+      heading={
+        <View>
+          <AppText variant="screenTitle">{place.name}</AppText>
+          {placeChain(place.parentId, places).length > 0 && (
+            <AppText variant="small">{`In ${placePath(place.parentId, places)}`}</AppText>
+          )}
+        </View>
+      }
+      reading={reading}
+      onBack={goBack}
+      onEdit={() => writePlace(id, { place: place.id })}>
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={
-          <Panel
-            main
-            list={here.length}
-            label="Notes and to-dos"
-            note={here.length > 0 ? String(here.length) : undefined}>
-            <WriteButtons id={id} place={place.id} />
-            {here.length === 0 && <AppText tone="textMuted">Nothing written about this place yet.</AppText>}
-            <Entries entries={here} all={entries} people={people} />
-          </Panel>
+          <>
+            <HiddenNotice kind="place" record={saved} revealed={revealed} />
+            {words.passages.length > 0 && (
+              <Panel label="About">
+                <Passages {...reading} passages={words.passages} />
+              </Panel>
+            )}
+            <Panel
+              main
+              list={here.length}
+              label="Notes and to-dos"
+              note={here.length > 0 ? String(here.length) : undefined}>
+              <WriteButtons id={id} place={place.id} />
+              {here.length === 0 && <AppText tone="textMuted">Nothing written about this place yet.</AppText>}
+              <Entries entries={here} all={entries} people={people} />
+            </Panel>
+          </>
         }
         second={
           <>
-            <HiddenNotice kind="place" record={saved} revealed={revealed} />
-            {place.notes && (
-              <Panel label="About">
-                <AppText>{place.notes}</AppText>
-              </Panel>
-            )}
             <OnTheMap gameId={id} kind="place" id={place.id} />
             {rooms.length > 0 && (
               <Panel label="Inside">
@@ -122,7 +134,7 @@ export default function PlaceScreen() {
               owner={{ personId: null, placeId: place.id, entryId: null }}
               name={saved.hidden.includes('name') && !revealed.isOpen ? undefined : place.name}
             />
-            <EditOrHide kind="place" record={saved} onEdit={() => writePlace(id, { place: place.id })} />
+            <HideButton kind="place" record={saved} />
             <Button
               label="Delete place"
               kind="quiet"
@@ -132,6 +144,6 @@ export default function PlaceScreen() {
           </>
         }
       />
-    </Screen>
+    </ReadingPage>
   );
 }

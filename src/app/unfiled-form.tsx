@@ -1,0 +1,70 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { Button } from '@/components/button';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { Gone } from '@/components/missing-game';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { backTo } from '@/components/world-links';
+import { mainTabs } from '@/config/main-tabs';
+import { useDraft } from '@/state/drafts';
+import { useInbox, useJournal } from '@/state/journal-provider';
+
+/** Changes the words of a note that has no game yet. */
+export default function UnfiledFormScreen() {
+  const { note: id } = useLocalSearchParams<{ note: string }>();
+  const { inbox } = useJournal();
+  const notes = useInbox();
+  const draft = useDraft<string>(`unfiled/${id}`);
+  const close = () => {
+    void draft.clear();
+    backTo(() => router.replace('/inbox'));
+  };
+  if (!notes || draft.saved === undefined) return <Screen />;
+  const note = notes.find((item) => item.id === id);
+  return (
+    <FormScreen title={mainTabs.inbox} onCancel={close}>
+      {note ? (
+        <WordsForm
+          start={draft.saved ?? note.text}
+          onDraft={draft.keep}
+          onSave={async (text) => {
+            await inbox.edit(note.id, text);
+            close();
+          }}
+        />
+      ) : (
+        <Gone text="This is no longer here. It may have a game now." />
+      )}
+    </FormScreen>
+  );
+}
+
+type Props = { start: string; onDraft: (text: string) => void; onSave: (text: string) => Promise<void> };
+
+function WordsForm({ start, onDraft, onSave }: Props) {
+  const [text, setText] = useState(start);
+  const { saving, problem, run, clearProblem } = useSave();
+  return (
+    <Panel main label="Note">
+      <Field
+        label="Note text"
+        hideLabel
+        autoCorrect
+        autoCapitalize="sentences"
+        lines={6}
+        fills
+        value={text}
+        onChangeText={(next) => {
+          setText(next);
+          clearProblem();
+          onDraft(next);
+        }}
+      />
+      <Problem text={problem} />
+      <Button label="Save" disabled={saving || !text.trim()} onPress={() => void run(() => onSave(text))} />
+    </Panel>
+  );
+}

@@ -27,9 +27,11 @@ it('writes thoughts next to a review, changes the day, deletes them and undoes t
   await fireEvent.changeText(await screen.findByLabelText('What do you think of it?'), 'The bell scares me');
   await press('Save');
   await press(/^First impressions, .*The bell scares me/);
+  await press('Edit');
   await fireEvent.changeText(await screen.findByLabelText('Day'), '2026-01-02');
   await fireEvent.press(screen.getByRole('radio', { name: 'Partway through' }));
   await press('Save');
+  await press('Back');
   await press(/^Partway through, January 2, 2026/);
   await press('Delete');
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Partway through/ })).toBeNull());

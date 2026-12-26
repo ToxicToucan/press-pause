@@ -1,0 +1,133 @@
+import { clueKinds, whatItNeeds } from './clues';
+import { describeCount } from './counter';
+import type { Entry } from './entry';
+import { sentence, type Statement } from './narration';
+import type { Person } from './person';
+import type { Place } from './place';
+import type { Session } from './session';
+
+/** A piece of what the player wrote: as it is on the page, and as it is said. */
+export type Line = Statement & { shown: string };
+
+/** One text the player wrote. Its lines together are that text, letter for letter. */
+export type Passage = { id: string; label: string | null; lines: Line[] };
+
+/** A page to read: its texts, and everything Listen says, in that order. */
+export type Reading = { passages: Passage[]; statements: Statement[] };
+
+/** For while a page loads. */
+export const nothingToRead: Reading = { passages: [], statements: [] };
+
+/** Up to the end of a sentence or of a line, with the spaces after it. */
+const piece = /[\s\S]*?(?:[.!?…]+["'”’)\]]*(?:\s+|$)|[。！？]+["'”’」』)]*\s*|\n\s*|$)/g;
+
+/** Dots that end nothing, such as in "Dr. Vale", "J. Marsh" and "1. Find the key". */
+const goesOn = /(?:^|[\s("'“‘])(?:Mr|Mrs|Ms|Dr|St|Lt|Sgt|vs|\p{Lu}|\d{1,3})\.[^\S\n]+$/u;
+
+const isSaid = (text: string) => /[\p{L}\p{N}]/u.test(text);
+
+/** Cuts a text into sentences, and leaves nothing out. */
+export function toLines(id: string, text: string): Line[] {
+  const parts: string[] = [];
+  for (const next of text.match(piece) ?? []) {
+    if (!next) continue;
+    const last = parts.at(-1);
+    // A row of dashes says nothing, so it stays with the words around it.
+    if (last !== undefined && (goesOn.test(last) || !isSaid(last) || !isSaid(next))) {
+      parts[parts.length - 1] = last + next;
+    } else {
+      parts.push(next);
+    }
+  }
+  return parts.map((shown, at) => ({
+    id: `${id}/${at}`,
+    shown,
+    text: isSaid(shown) ? sentence(shown) : '',
+    source: null,
+  }));
+}
+
+type Text = [id: string, label: string | null, text: string | null | undefined];
+
+const toPassages = (texts: Text[]): Passage[] =>
+  texts.flatMap(([id, label, text]) => (text?.trim() ? [{ id, label, lines: toLines(id, text) }] : []));
+
+const heading = (id: string, text: string): Statement => ({
+  id,
+  text: sentence(text),
+  source: null,
+});
+
+const sayPassages = (passages: Passage[]): Statement[] =>
+  passages.flatMap(({ id, label, lines }) => {
+    const said = lines.filter(({ text }) => text);
+    return label && said.length > 0 ? [heading(`${id}/label`, label), ...said] : said;
+  });
+
+/** Texts with nothing else to say between them. */
+export function readTexts(texts: Text[]): Reading {
+  const passages = toPassages(texts);
+  return { passages, statements: sayPassages(passages) };
+}
+
+/** A note or a to-do. The rest of the journal names what it needs. */
+export function readEntry(entry: Entry, all: Entry[]): Reading {
+  const { text, details, discoveryType, clues, solution, counter, steps } = entry;
+  const { passages, statements } = readTexts([
+    ['text', null, text],
+    ['details', discoveryType === 'code' ? 'What it’s for' : 'More about it', details],
+    ['needs', 'What it needs', whatItNeeds(entry, all)],
+    // A guess is always called one, on the page and out loud.
+    ...clues.map(({ kind, text: clue }, at): Text => [`clue-${at}`, clueKinds[kind], clue]),
+    ['solution', 'How it turned out', solution],
+  ]);
+  const rest: Statement[] = [
+    ...(counter.count !== null ? [heading('count', describeCount(counter))] : []),
+    ...(steps.length > 0 ? [heading('steps', 'Steps')] : []),
+    ...steps.map((step) => heading(step.id, `${step.text}${step.doneAt ? ', done' : ''}`)),
+  ];
+  return { passages, statements: [...statements, ...rest] };
+}
+
+/** Where someone stopped, in the order it helps most. */
+export const readSession = ({ place, nextStep, notes, doing, accomplished }: Session): Reading =>
+  readTexts([
+    ['place', 'Where you stopped', place],
+    ['next', 'Next', nextStep],
+    ['notes', 'What happened', notes],
+    ['doing', 'You were doing', doing],
+    ['accomplished', 'You got done', accomplished],
+  ]);
+
+export type Facts = [label: string, value: string][];
+
+/** What is known about someone in a word or two each. */
+export const factsOf = ({ affiliation, status, firstMet, lastSeen }: Person): Facts =>
+  (
+    [
+      ['Side', affiliation],
+      ['Status', status],
+      ['First met', firstMet],
+      ['Last seen', lastSeen],
+    ] as const
+  ).flatMap(([label, value]): Facts => (value ? [[label, value]] : []));
+
+/** The name comes first, so it is clear who it is about. Nothing to say when there is only a name. */
+export function readPerson(person: Person): Reading {
+  const look = readTexts([['description', null, person.description]]);
+  const notes = readTexts([['notes', null, person.notes]]);
+  const facts = factsOf(person).map(([label, value]) => heading(label, `${label}: ${value}`));
+  const rest = [...look.statements, ...facts, ...notes.statements];
+  return {
+    passages: [...look.passages, ...notes.passages],
+    statements: rest.length > 0 ? [heading('name', person.name), ...rest] : [],
+  };
+}
+
+export function readPlace(place: Place): Reading {
+  const { passages, statements } = readTexts([['notes', null, place.notes]]);
+  return {
+    passages,
+    statements: statements.length > 0 ? [heading('name', place.name), ...statements] : [],
+  };
+}

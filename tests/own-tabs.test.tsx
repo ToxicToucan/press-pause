@@ -107,8 +107,10 @@ it('makes a tab from the Tabs button, writes in it, and moves something there', 
 
   await fireEvent.press(await tab('Notes, 1'));
   await press(/^Blue powder/);
+  await press('Edit');
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'Recipes' })).at(-1)!);
   await press('Save');
+  await press('Back');
   await waitFor(() => expect(screen.getAllByRole('tab', { name: 'Recipes, 2' }).length).toBeGreaterThan(0));
   expect(app.getPathname()).toBe(`/game/${id}`);
   await act(async () => app.unmount());
