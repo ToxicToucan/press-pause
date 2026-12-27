@@ -10,11 +10,10 @@ import { useLayout, useScreenInsets } from '@/theme/layout';
 import { AppText } from './app-text';
 import { useArranging } from './arrange';
 import { Box } from './box';
-import { Button } from './button';
 import { Field } from './field';
 import { FindsTab } from './finds-tab';
 import { Panel } from './panel';
-import { StartMark } from './pause-mark';
+import { ListenButton } from './read-aloud';
 import { useUndo } from './undo';
 import { openRead } from './world-links';
 
@@ -151,12 +150,8 @@ function NotepadBox({ gameId, pad: { text, problem, write }, onScrollBy }: PadPr
           />
         )}
         {text?.trim() && !keys && (
-          <Button
-            label="Listen"
-            kind="quiet"
-            small
-            icon={(color) => <StartMark height={16} color={color} />}
-            accessibilityLabel="Listen to the game notes"
+          <ListenButton
+            about="the game notes"
             onPress={() => openRead({ id: gameId, about: 'notepad', play: 'yes' })}
           />
         )}

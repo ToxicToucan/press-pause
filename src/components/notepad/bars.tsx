@@ -1,47 +1,36 @@
-import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { space, useStyles, type Theme } from "@/theme";
-import { useClockHeight, useLayout, useScreenInsets } from "@/theme/layout";
+import { space, useStyles, type Theme } from '@/theme';
+import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
-import { StripBack } from "../strip-back";
-import { TabBox, tabGap, useTabLine } from "../tab-box";
-import type { PageControls } from "./frame";
+import { StripBack } from '../strip-back';
+import { TabBox, tabGap, useTabLine } from '../tab-box';
+import type { PageControls } from './frame';
 
 type Props = {
   foldersAreOn: boolean;
   onFolders: () => void;
-  listen: PageControls["listen"];
+  listen: PageControls['listen'];
   onNote: () => void;
   /** One step back. Only the strip has a button for it. */
   onBack: () => void;
 };
 
 /** Folders, Listen and Note: where the main tabs are in the app, along the bottom or under the clock. */
-export function Bars({
-  foldersAreOn,
-  onFolders,
-  listen,
-  onNote,
-  onBack,
-}: Props) {
+export function Bars({ foldersAreOn, onFolders, listen, onNote, onBack }: Props) {
   const styles = useStyles(makeStyles);
   const { rail, inClockStrip } = useLayout();
   const insets = useScreenInsets();
   const clockHeight = useClockHeight();
-  const edge = !inClockStrip ? "top" : rail === "left" ? "right" : "left";
+  const edge = !inClockStrip ? 'top' : rail === 'left' ? 'right' : 'left';
   const line = useTabLine(edge);
   const between = [line, inClockStrip ? { height: tabGap } : { width: tabGap }];
   const place = (isOn: boolean, button: ReactNode) => (
     <View style={[!inClockStrip && styles.share, !isOn && line]}>{button}</View>
   );
   const shared = { edge, fixed: inClockStrip, isButton: true } as const;
-  const isReading = listen?.state === "playing";
-  const reads = isReading
-    ? "Pause"
-    : listen?.state === "paused"
-      ? "Go on"
-      : "Listen";
+  const isOn = Boolean(listen?.isOn);
   const buttons = (
     <>
       {place(
@@ -50,24 +39,20 @@ export function Bars({
           {...shared}
           icon="folder"
           label="Folders"
-          accessibilityLabel={
-            foldersAreOn ? "Hide the folders" : "Show the folders"
-          }
+          accessibilityLabel={foldersAreOn ? 'Hide the folders' : 'Show the folders'}
           selected={foldersAreOn}
           onPress={onFolders}
         />,
       )}
       <View style={between} />
       {place(
-        false,
+        isOn,
         <TabBox
           {...shared}
-          icon={isReading ? "pause" : "play"}
-          label={reads}
-          accessibilityLabel={
-            reads === "Listen" ? "Listen to this page" : reads
-          }
-          selected={false}
+          icon="speaker"
+          label="Listen"
+          accessibilityLabel={isOn ? 'Stop reading' : 'Listen to this page'}
+          selected={isOn}
           disabled={!listen}
           onPress={listen?.press}
         />,
@@ -88,28 +73,16 @@ export function Bars({
   );
   if (!inClockStrip) {
     return (
-      <View
-        style={[
-          styles.bar,
-          styles.row,
-          { paddingBottom: Math.max(insets.bottom, space.sm) },
-        ]}
-      >
+      <View style={[styles.bar, styles.row, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
         <View style={between} />
         {buttons}
         <View style={between} />
       </View>
     );
   }
-  const side = rail ?? "right";
+  const side = rail ?? 'right';
   return (
-    <View
-      style={[
-        styles.bar,
-        styles.strip,
-        { [side]: 0, width: insets[side], paddingTop: clockHeight },
-      ]}
-    >
+    <View style={[styles.bar, styles.strip, { [side]: 0, width: insets[side], paddingTop: clockHeight }]}>
       {buttons}
       <View style={[line, styles.fill]} />
       <StripBack onPress={onBack} />
@@ -120,8 +93,8 @@ export function Bars({
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     bar: { backgroundColor: colors.background },
-    row: { flexDirection: "row" },
+    row: { flexDirection: 'row' },
     share: { flex: 1 },
-    strip: { position: "absolute", top: 0, bottom: 0 },
+    strip: { position: 'absolute', top: 0, bottom: 0 },
     fill: { flex: 1 },
   });

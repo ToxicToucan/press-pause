@@ -12,7 +12,7 @@ import { BackLink } from './back-link';
 import { Button } from './button';
 import { useLinks } from './links-in-text';
 import { MarkdownText, type MarkdownTaps } from './markdown';
-import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud, type ReadAloud } from './read-aloud';
+import { ListenButton, ReadingTrouble, SmallControls, useReadAloud, type ReadAloud } from './read-aloud';
 import { Screen } from './screen';
 import { ShareAs, withoutHidden } from './share-as';
 import { VoiceOffer } from './voice-offer';
@@ -35,23 +35,14 @@ type BarProps = {
   pinned: boolean;
 };
 
-/** Listen, Edit and Share, in the same place on every page about something the player wrote. */
+/** A small speaker, Edit and Share, in the same place on every page about something the player wrote. */
 export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShare, pinned }: BarProps) {
-  const { state, isOn, stop } = reader;
+  const { state, isOn, stop, listen } = reader;
   const canListen = statements.length > 0 && state !== 'unavailable';
   if (!canListen && !onEdit && !onShare) return null;
   return (
     <View style={[styles.bar, pinned && styles.pinned]}>
-      {canListen && (
-        <View style={styles.button}>
-          <PlayButton reader={reader} label="Listen" />
-        </View>
-      )}
-      {canListen && isOn && (
-        <View style={styles.button}>
-          <Button label="Stop" kind="quiet" onPress={stop} />
-        </View>
-      )}
+      {canListen && (isOn ? <SmallControls reader={reader} /> : <ListenButton onPress={listen} />)}
       {onEdit && (
         <View style={styles.button}>
           <Button
@@ -74,16 +65,10 @@ export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShar
   );
 }
 
-/** What comes under the bar once Listen was tapped: the speed, or the question about a better voice. */
+/** What comes under the bar once the speaker was tapped: the question about a better voice, or what is wrong. */
 export function ReadingHelp({ reader }: { reader: ReadAloud }) {
   if (reader.isAsking) return <VoiceOffer />;
-  return (
-    <>
-      {reader.isOn && <ReadingSpeed reader={reader} />}
-      {reader.isOn && <AppText variant="small">Tap a line to hear it from there.</AppText>}
-      <ReadingTrouble reader={reader} />
-    </>
-  );
+  return <ReadingTrouble reader={reader} />;
 }
 
 type PassagesProps = {

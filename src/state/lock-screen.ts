@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
-export type ListenCommand = 'play' | 'pause' | 'toggle' | 'next' | 'previous';
+export type ListenCommand = 'play' | 'pause' | 'toggle' | 'forward' | 'back';
 
 declare class ListenControls extends NativeModule<{
   onCommand: (event: { command: ListenCommand }) => void;

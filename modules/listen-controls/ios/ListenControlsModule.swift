@@ -63,9 +63,15 @@ public final class ListenControlsModule: Module {
       (center.pauseCommand, "pause"),
       (center.togglePlayPauseCommand, "toggle"),
       (center.stopCommand, "pause"),
-      (center.nextTrackCommand, "next"),
-      (center.previousTrackCommand, "previous"),
+      (center.skipForwardCommand, "forward"),
+      (center.skipBackwardCommand, "back"),
     ]
+    // iOS draws the number in the arrows. The same as skipSeconds in src/domain/skip.ts.
+    center.skipForwardCommand.preferredIntervals = [5]
+    center.skipBackwardCommand.preferredIntervals = [5]
+    // With these on, iOS can show them in place of the arrows.
+    center.nextTrackCommand.isEnabled = false
+    center.previousTrackCommand.isEnabled = false
     targets = commands.map { command, name in
       command.isEnabled = true
       return (command, command.addTarget { [weak self] _ in

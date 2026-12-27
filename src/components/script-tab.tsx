@@ -27,8 +27,8 @@ import { LinkRow } from './link-row';
 import { Menu, type MenuItem } from './menu';
 import { useLines } from './page-scroll';
 import { Panel } from './panel';
-import { StartMark } from './pause-mark';
 import { ProgressBar } from './progress-bar';
+import { ListenButton } from './read-aloud';
 import { SavedForScript } from './script-notes';
 import { useUndo } from './undo';
 import { namePart, openPart, openRead, shareScript } from './world-links';
@@ -169,16 +169,9 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
       note={goal ? `${clockOf(seconds)} of ${clockOf(goal)}` : clockOf(seconds)}>
       {goal && <ProgressBar fraction={Math.min(1, seconds / goal)} />}
       <View style={row.buttons}>
-        <View style={row.half}>
-          <Button
-            label="Listen"
-            kind="quiet"
-            small
-            disabled={isEmpty}
-            icon={(color) => <StartMark height={16} color={color} />}
-            onPress={() => openRead({ id: gameId, about: 'script', play: 'yes' })}
-          />
-        </View>
+        {!isEmpty && (
+          <ListenButton onPress={() => openRead({ id: gameId, about: 'script', play: 'yes' })} />
+        )}
         <View style={row.half}>
           <Button label="Share" kind="quiet" small onPress={() => shareScript(gameId)} />
         </View>

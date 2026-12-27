@@ -45,12 +45,14 @@ beforeEach(() => {
   mockOpen.mockImplementation(async () => openNodeDriver(path()));
 });
 
+const ferryman = 'Wake the ferryman before the second bell, and ask him about the moon symbol on the gate';
+
 it('N: goes on while locked, obeys headphones, and never puts the game on the lock screen', async () => {
   const listen = jest.spyOn(AppState, 'addEventListener');
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
   await journal.entries.add({ gameId: id, kind: 'todo', text: 'Light the lamp' });
-  await journal.entries.add({ gameId: id, kind: 'todo', text: 'Wake the ferryman' });
+  await journal.entries.add({ gameId: id, kind: 'todo', text: ferryman });
   await journal.settings.set('listenMode', 'objectives');
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}/listen?play=yes` });
@@ -60,8 +62,9 @@ it('N: goes on while locked, obeys headphones, and never puts the game on the lo
   await act(async () => listen.mock.calls.forEach(([, changed]) => changed('background')));
   expect(await screen.findByRole('button', { name: 'Pause' })).toBeTruthy();
 
-  await command('next');
-  await waitFor(() => expect(said().at(-1)).toBe('Wake the ferryman.'));
+  // Five seconds on is past the end of a short line, and in the middle of the next one.
+  await command('forward');
+  await waitFor(() => expect(said().at(-1)).toBe('symbol on the gate.'));
   // Headphones came off, or a call came in.
   await command('pause');
   expect(mockCalls.at(-1)).toBe('paused Recap');
@@ -73,8 +76,8 @@ it('N: goes on while locked, obeys headphones, and never puts the game on the lo
 
   await command('toggle');
   await waitFor(() => expect(said().length).toBe(before + 1));
-  expect(said().at(-1)).toBe('Wake the ferryman.');
-  await command('previous');
+  expect(said().at(-1)).toBe(`${ferryman}.`);
+  await command('back');
   await waitFor(() => expect(said().at(-1)).toBe('To do.'));
   // One sentence at a time, whatever is tapped twice.
   const now = said().length;

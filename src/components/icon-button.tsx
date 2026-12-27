@@ -1,16 +1,30 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { borderWidth, keyDepth, keyDown, keyUp, useStyles, useTheme, type Theme } from '@/theme';
+import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';
 
+import { AppText } from './app-text';
 import { TabGlyph } from './tab-box';
 import type { TabIcon } from './tab-icons';
 
-type Props = { icon: TabIcon; label: string; hint?: string; onPress: () => void };
+type Props = {
+  icon: TabIcon;
+  label: string;
+  hint?: string;
+  /** A letter or two beside the drawing. */
+  note?: string;
+  noteFirst?: boolean;
+  onPress: () => void;
+};
 
 /** A small button with only a drawing. `label` is for VoiceOver. */
-export function IconButton({ icon, label, hint, onPress }: Props) {
+export function IconButton({ icon, label, hint, note, noteFirst, onPress }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
+  const words = note && (
+    <AppText variant="control" tone="onSurfaceRaised">
+      {note}
+    </AppText>
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,8 +33,10 @@ export function IconButton({ icon, label, hint, onPress }: Props) {
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.button, note !== undefined && styles.wide, pressed && styles.pressed]}>
+      {noteFirst && words}
       <TabGlyph name={icon} color={colors.onSurfaceRaised} />
+      {!noteFirst && words}
     </Pressable>
   );
 }
@@ -36,5 +52,6 @@ const makeStyles = (theme: Theme) =>
       ...keyUp(theme, keyDepth),
       backgroundColor: theme.colors.surfaceRaised,
     },
+    wide: { width: 'auto', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md },
     pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
   });

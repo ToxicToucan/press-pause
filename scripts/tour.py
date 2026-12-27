@@ -594,12 +594,44 @@ def time_voice(name):
     assert "each second" in " ".join(result), f"{name} could not be timed"
 
 
+def jump_in_sound(name):
+    """Five seconds forward and back in a downloaded voice. The part of a line that is left is a sound of its own."""
+    ears = Ears()
+    # The longer text, and paused: a slow simulator would get to the end before it taps.
+    tap("Full recap")
+    tap("Play")
+    expect("Pause", 60)
+    time.sleep(8)
+    tap("Pause")
+    tap("Back 5 seconds")
+    tap("Forward 5 seconds")
+    tap("Back 5 seconds")
+    shot("23-five-seconds")
+    before = set(ears.sounds)
+    tap("Go on")
+    end = time.time() + 60
+    while time.time() < end and set(ears.sounds) == before:
+        time.sleep(0.5)
+    time.sleep(2)
+    print(f"  {name}, made after the jump:", sorted(set(ears.sounds) - before))
+    tap("Stop")
+    expect("Play")
+    assert not find("Back 5 seconds"), "Stop left the controls there"
+    tap("Quick")
+    ears.is_done = True
+    # 24,000 numbers of two bytes for each second.
+    print(f"  {name}:", {file: round((len(sound) - 44) / 48_000, 1) for file, sound in ears.sounds.items()})
+    logged = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'subsystem == "com.facebook.react.log"', timeout=120)
+    assert "The downloaded voice" not in logged, logged[-2000:]
+
+
 def better_voices():
     """Gets both voices from where the app gets them, and has each read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
     spoke = {"Kitten Micro, right after the download": hear("Kitten Micro", lambda: tap("Kitten Micro"))}
     spoke["Kitten Micro, again"] = hear("Kitten Micro again", lambda: tap("Play again"))
+    jump_in_sound("Kitten Micro")
     time_voice("Kitten Micro")
     shot("23-voices")
     tap("Download Kokoro")
@@ -655,8 +687,8 @@ def reading_a_note():
         tap("Not now")
     time.sleep(1)
     shot("22-read-aloud")
-    if not find("This phone can't read aloud"):
-        expect("Play again", 60)
+    # The end brings the small speaker back.
+    expect("Listen", 60)
     tap("Edit")
     expect("Note text")
     shot("22-read-edit")
@@ -668,6 +700,22 @@ def reading_a_note():
     expect("Listen")
     expect("Edit")
     shot("22-read-character")
+    # A longer page, paused, so a slow simulator can try each button.
+    link("game/id-1/read?about=notepad", "Listen")
+    tap("Listen")
+    if find("This phone can't read aloud"):
+        print("NOT CHECKED: this simulator has no voice.")
+        return
+    tap("Pause")
+    row = [expect(name) for name in ("Back 5 seconds", "Go on", "Forward 5 seconds", "Stop", "Change the speed")]
+    assert max(middle(one)[1] for one in row) - min(middle(one)[1] for one in row) <= 2, "the controls are on two lines"
+    tap("Forward 5 seconds")
+    tap("Back 5 seconds")
+    tap("Change the speed")
+    expect("Speed, double")
+    shot("22-read-controls")
+    tap("Stop")
+    expect("Listen")
 
 
 def a_whole_session():

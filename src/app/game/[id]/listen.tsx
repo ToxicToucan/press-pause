@@ -7,10 +7,9 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Panel } from '@/components/panel';
-import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
+import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
 import { Screen } from '@/components/screen';
 import { VoiceOffer } from '@/components/voice-offer';
-import { buttonRow } from '@/components/session-button';
 import { openRead } from '@/components/world-links';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
 import {
@@ -72,39 +71,17 @@ export default function ListenScreen() {
       </Chips>
       {asksForVoice && statements.length > 0 && <VoiceOffer />}
       {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
-        <View style={buttonRow}>
-          <View style={styles.button}>
-            <PlayButton reader={reader} label="Play" />
-          </View>
-          {isOn && (
-            <View style={styles.button}>
-              <Button label="Stop" kind="outline" onPress={reader.stop} />
-            </View>
-          )}
-          {isOn && (
-            <View style={styles.button}>
-              <Button
-                label="Previous"
-                accessibilityLabel="Previous line"
-                kind="quiet"
-                onPress={reader.previous}
-              />
-            </View>
-          )}
-          {isOn && (
-            <View style={styles.button}>
-              <Button
-                label="Next"
-                accessibilityLabel="Next line"
-                kind="quiet"
-                disabled={!reader.next}
-                onPress={() => reader.next?.()}
-              />
-            </View>
-          )}
-        </View>
+        <PlayButtons reader={reader} label="Play" />
       )}
       {!asksForVoice && statements.length > 0 && state !== 'unavailable' && <ReadingSpeed reader={reader} />}
+      <Button
+        label="Voice, speed and names"
+        kind="quiet"
+        onPress={() => {
+          reader.stop();
+          router.push('/voice');
+        }}
+      />
       <ReadingTrouble reader={reader} />
       <Panel main label={listenModes[mode]}>
         {statements.length === 0 && (
@@ -137,14 +114,6 @@ export default function ListenScreen() {
           );
         })}
       </Panel>
-      <Button
-        label="Voice, speed and names"
-        kind="quiet"
-        onPress={() => {
-          reader.stop();
-          router.push('/voice');
-        }}
-      />
       <AppText variant="small">
         Your phone reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts are left
         out.{' '}
@@ -158,7 +127,6 @@ export default function ListenScreen() {
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    button: { flexGrow: 1, flexBasis: '40%' },
     line: {
       minHeight: 44,
       justifyContent: 'center',

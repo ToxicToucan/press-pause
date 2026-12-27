@@ -16,6 +16,7 @@ import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { Rate } from './rate';
+import { ListenButton } from './read-aloud';
 import { openRating, openRead, sendToFriend, writeThought } from './world-links';
 
 type Props = {
@@ -75,15 +76,10 @@ export function Rating({ game, onChange, onAchievements }: Props) {
       {review && (
         <>
           <AppText>{toWords(review)}</AppText>
-          <View style={{ alignSelf: 'flex-start' }}>
-            <Button
-              label="Listen"
-              kind="quiet"
-              small
-              accessibilityLabel="Listen to your review"
-              onPress={() => openRead({ id: game.id, about: 'review', play: 'yes' })}
-            />
-          </View>
+          <ListenButton
+            about="your review"
+            onPress={() => openRead({ id: game.id, about: 'review', play: 'yes' })}
+          />
         </>
       )}
       {thoughts && thoughts.length > 0 && (

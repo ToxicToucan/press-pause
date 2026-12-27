@@ -1,15 +1,20 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
+import { skipSeconds } from '@/domain/skip';
+import { voiceSpeeds } from '@/domain/voice';
 import { whenUnlocked } from '@/state/app-lock';
 import { useJournal, useVoiceChoice } from '@/state/journal-provider';
 import type { LockScreenTitle } from '@/state/lock-screen';
 import { useNarrator } from '@/state/narrator';
 import { canDownloadVoices } from '@/state/voice-files';
+import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { IconButton } from './icon-button';
 import { PauseMark, StartMark } from './pause-mark';
 import { SpeedPicker } from './speed-picker';
 
@@ -55,17 +60,15 @@ export type ReadAloud = ReturnType<typeof useReadAloud>;
 type ButtonProps = {
   reader: ReadAloud;
   label: string;
-  kind?: 'primary' | 'outline';
 };
 
 /** Starts, pauses and goes on. `label` is what it says before the first time. */
-export function PlayButton({ reader, label, kind }: ButtonProps) {
+function PlayButton({ reader, label }: ButtonProps) {
   const { state, pause, resume, listen } = reader;
   if (state === 'playing') {
     return (
       <Button
         label="Pause"
-        kind={kind}
         icon={(color) => <PauseMark height={16} color={color} />}
         onPress={pause}
       />
@@ -74,10 +77,66 @@ export function PlayButton({ reader, label, kind }: ButtonProps) {
   return (
     <Button
       label={state === 'paused' ? 'Go on' : state === 'finished' ? 'Play again' : label}
-      kind={kind}
       icon={(color) => <StartMark height={16} color={color} />}
       onPress={state === 'paused' ? resume : listen}
     />
+  );
+}
+
+/** The large controls of the Listen page: play and pause, with five seconds back and forward, and Stop, while it is on. */
+export function PlayButtons({ reader, label }: ButtonProps) {
+  const { isOn, back, forward, stop } = reader;
+  const note = String(skipSeconds);
+  return (
+    <View style={styles.row}>
+      {isOn && <IconButton icon="rewind" note={note} label={`Back ${note} seconds`} onPress={back} />}
+      <View style={styles.play}>
+        <PlayButton reader={reader} label={label} />
+      </View>
+      {isOn && (
+        <IconButton icon="skip" note={note} noteFirst label={`Forward ${note} seconds`} onPress={forward} />
+      )}
+      {isOn && <IconButton icon="stop" label="Stop" onPress={stop} />}
+    </View>
+  );
+}
+
+/** The way to hear something: a small speaker, so the words keep the room. `about` says what for VoiceOver. */
+export const ListenButton = ({ about, onPress }: { about?: string; onPress: () => void }) => (
+  <View style={styles.small}>
+    <IconButton icon="speaker" label={about ? `Listen to ${about}` : 'Listen'} onPress={onPress} />
+  </View>
+);
+
+/** Everything for listening in one low row while a page is read. The speed opens its choices under it. */
+export function SmallControls({ reader }: { reader: ReadAloud }) {
+  const { state, isOn, back, forward, pause, resume, stop, voice } = reader;
+  const [picksSpeed, setPicksSpeed] = useState(false);
+  if (!isOn) return null;
+  const note = String(skipSeconds);
+  const isPaused = state === 'paused';
+  return (
+    <View style={styles.controls}>
+      <View style={[styles.row, styles.wraps]}>
+        <IconButton icon="rewind" note={note} label={`Back ${note} seconds`} onPress={back} />
+        <IconButton
+          icon={isPaused ? 'play' : 'pause'}
+          label={isPaused ? 'Go on' : 'Pause'}
+          onPress={isPaused ? resume : pause}
+        />
+        <IconButton icon="skip" note={note} noteFirst label={`Forward ${note} seconds`} onPress={forward} />
+        <IconButton icon="stop" label="Stop" onPress={stop} />
+        {voice && (
+          <Button
+            label={voiceSpeeds[voice.speed].label}
+            kind="quiet"
+            accessibilityLabel={`Change the speed, now ${voiceSpeeds[voice.speed].spoken}`}
+            onPress={() => setPicksSpeed(!picksSpeed)}
+          />
+        )}
+      </View>
+      {picksSpeed && <ReadingSpeed reader={reader} />}
+    </View>
   );
 }
 
@@ -112,3 +171,11 @@ export function ReadingTrouble({ reader: { state, isPreparing } }: { reader: Rea
     </AppText>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: space.sm },
+  wraps: { flexWrap: 'wrap' },
+  play: { flex: 1 },
+  small: { alignSelf: 'flex-start' },
+  controls: { gap: space.sm },
+});
