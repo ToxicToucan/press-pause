@@ -798,12 +798,12 @@ def pixel_player():
     expect("Change look")
     shot("21-player")
     tap("Change look")
-    tap("Wizard")
+    tap("Pirate")  # Open from level 1.
     shot("21-change-look")
     tap("Save")
     expect("Change look")
     look = journal("SELECT value FROM settings WHERE key = 'playerLook'")
-    assert look and json.loads(look[0]["value"])["outfit"] == "wizard", f"the look is {look}"
+    assert look and json.loads(look[0]["value"])["outfit"] == "pirate", f"the look is {look}"
     # What happens in the sample game never counts.
     others = journal("""SELECT game_id AS id FROM library_entries JOIN games ON games.id = game_id
       WHERE deleted_at IS NULL AND play_state <> 'beaten'
@@ -1700,9 +1700,11 @@ def moving_a_tab():
         print("the strip:", on)
         return max(steps) - min(steps) <= 6  # They wobble a little.
 
-    names = ("Journal", "Notes", "Items", "Mysteries", "Maps", "Characters", "Codes", "Powers")
+    names = ["Journal", "Notes", "Items", "Mysteries", "Maps", "Characters", "Codes", "Powers"]
+    if any(name == "Puzzles" for _, name in strip()):  # The check of the tabs turns that one on.
+        names.insert(names.index("Codes"), "Puzzles")
     seen = [tab for tab in strip() if tab[1] in names]
-    assert [name for _, name in seen] == list(names) and is_whole(seen), "a tab is not where it was put"
+    assert [name for _, name in seen] == names and is_whole(seen), "a tab is not where it was put"
     tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")
