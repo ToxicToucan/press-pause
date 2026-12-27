@@ -39,6 +39,9 @@ export function AboveKeys({ style, children }: PropsWithChildren<{ style?: Style
 /** The page has its new size by then, and iOS is done scrolling. */
 const settleMs = 80;
 
+/** A busy phone may give the page its new size later, and it can't scroll that far before. So look again. */
+const lookAgainMs = 400;
+
 /** Cancel and Save, or the tabs, stay on top of a page that scrolls. */
 const barHeight = 60;
 
@@ -59,7 +62,7 @@ export function useAboveKeys(isOff: boolean) {
   useEffect(() => {
     if (!isTyping || !page) return;
     const waits: ReturnType<typeof setTimeout>[] = [];
-    const wait = (then: () => void) => waits.push(setTimeout(then, settleMs));
+    const wait = (then: () => void, ms = settleMs) => waits.push(setTimeout(then, ms));
     const see = (keysTop: number) => {
       const [field, view] = [rectOf(box.current), rectOf(page.scroller.current as ViewInstance | null)];
       if (off.current || !field || !view) return;
@@ -77,6 +80,7 @@ export function useAboveKeys(isOff: boolean) {
         const under = view.y + view.height - keysTop;
         if (under > 0) page.makeRoom?.(under);
         wait(() => see(keysTop));
+        wait(() => see(keysTop), lookAgainMs);
       });
     const keys = Keyboard.isVisible() ? Keyboard.metrics() : undefined;
     if (keys) come(keys.screenY);
