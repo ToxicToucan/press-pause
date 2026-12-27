@@ -364,30 +364,26 @@ def pasting():
 
 
 def names_from_a_picture():
-    """The browser and the tests have no reader. GitHub's newest macOS can't read text, so that alone is no failure."""
-    link("game/id-1/from-picture?kind=item", "Take a photo")
+    """The browser and the tests have no reader. GitHub's newest macOS may not read text, so that alone is no failure."""
     # Words of the app itself, because pictures of games belong to their makers.
-    picture = Path("docs/images/app.png").resolve()
-    run("osascript", "-e", f'set the clipboard to (read (POSIX file "{picture}") as «class PNGf»)', check=True)
-    run("xcrun", "simctl", "pbsync", "host", udid, check=True)
-    tap("Paste")
-    answers = ["Another picture", "can’t be read"]
-    end = time.time() + 40
+    simctl("addmedia", str(Path("docs/images/app.png").resolve()), timeout=120)
+    link("game/id-1/from-picture?kind=item", "Take a photo")
+    tap("Choose")
+    time.sleep(4)
+    photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
+    # The newest picture comes first.
+    ui("tap", *(photos[0] if photos else (80, 330)))
+    answers = ("Another picture", "That picture can’t be read")
+    end = time.time() + 60
     while time.time() < end and not any(find(answer) for answer in answers):
-        if frame := find("Allow Paste"):
-            ui("tap", *middle(frame))
-        elif not find("Reading the picture"):
-            ui("tap", 191, 400)
         time.sleep(2)
-    shot("16-names-from-a-picture")
+    shot("37-names-from-a-picture")
     said = [name for name, _ in elements()]
-    if any("There is no picture to paste" in name for name in said):
-        print("NOT CHECKED: the simulator has no picture on its clipboard.")
-        return
     print("names:", said[:40])
     assert any(answer in name for name in said for answer in answers), "the reader never answered"
-    if any("can’t be read" in name for name in said):
+    if not find("Another picture"):
         print("NOT CHECKED: this Mac can't read text, but the reader answered.")
+    # The next check opens another page, and this one would still cover it.
     tap("Cancel")
 
 
@@ -2101,7 +2097,6 @@ if failures:
 check("Icon", icon)
 check("Picking a photo", picking_a_photo)
 check("Pasting", pasting)
-check("Names from a picture", names_from_a_picture)
 check("Browser", browser_over_the_app)
 check("Lookup", looking_a_game_up)
 check("Timer", timer)
@@ -2150,6 +2145,8 @@ check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
+# After every check that picks a photo, because this one puts another picture first.
+check("Names from a picture", names_from_a_picture)
 # Last, because an app that stays locked would stop every check after this one.
 check("Lock", lock)
 
