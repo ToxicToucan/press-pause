@@ -163,6 +163,7 @@ const styles = StyleSheet.create({
   all: { gap: space.sm },
   line: {
     flexDirection: 'row',
+    flexWrap: 'wrap', // On a narrow page with large text, the words go under the stars.
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.sm,
