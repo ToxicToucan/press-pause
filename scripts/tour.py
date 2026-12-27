@@ -1718,6 +1718,16 @@ def hold_card(title):
     raise AssertionError(f"holding {title} opened its page")
 
 
+def two_on_a_shelf():
+    """Where the games are on the first shelf in reach that has more than one."""
+    spots = {}
+    for name, frame in elements():
+        if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
+            spots.setdefault(round(frame["y"]), []).append(middle(frame))
+    print("covers:", spots)
+    return next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 640), None)
+
+
 def dragging_a_game():
     """Drags a game to another shelf, then to another place on its own."""
     states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
@@ -1743,12 +1753,12 @@ def dragging_a_game():
     tap("Undo")
     assert states() == before, "Undo did not put it back"
     link("", "Show, ")
-    spots = {}
-    for name, frame in elements():
-        if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
-            spots.setdefault(round(frame["y"]), []).append(middle(frame))
-    row = next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 640), None)
-    print("covers:", spots)
+    row = two_on_a_shelf()
+    if not row:
+        # Run without the checks that add games, every shelf has one. So the game moves in with another.
+        hold_and_drag((x, y), (150, target[1]))
+        link("", "Show, ")
+        row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
     hold_and_drag(row[0], (row[1][0] + 25, row[1][1]))
     shot("26-dragged-in-shelf")
@@ -1756,10 +1766,15 @@ def dragging_a_game():
     assert saved("librarySort") == "custom", "the order was not saved"
     tap("Undo")
     assert saved("librarySort") != "custom", "Undo did not bring the sort back"
-    # The bin comes up at the bottom, 170 points to the side of the finger.
-    x, y = next(at for at in row if at[0] < 200)
+
+
+def a_game_in_the_bin():
     deleted = lambda: [game["title"] for game in journal("SELECT title FROM games WHERE deleted_at IS NOT NULL")]
     old = deleted()
+    link("", "Show, ")
+    scroll_to("Lantern Hollow (sample), ")
+    x, y = middle(expect("Lantern Hollow (sample), "))
+    # The bin comes up at the bottom, 170 points to the side of the finger.
     hold_and_drag((x, y), (x + 170, 600))
     shot("26-dragged-to-bin")
     print("deleted:", old, "to", deleted())
@@ -1958,6 +1973,7 @@ check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
 check("Dragging a game", dragging_a_game)
+check("A game in the bin", a_game_in_the_bin)
 check("Page arrangement", page_arrangement)
 check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
