@@ -71,9 +71,9 @@ function YearBox({ year }: { year: number }) {
 }
 
 const styles = StyleSheet.create({
-  place: { paddingBottom: space.md },
+  place: { paddingTop: space.sm, paddingBottom: space.md },
   row: { flexDirection: 'row', gap: space.sm },
   each: { flex: 1 },
-  // As in a full row of them, also when there are fewer.
-  cover: { flexGrow: 0, flexShrink: 1, flexBasis: '18%' },
+  // As in a full row of them, also when there are fewer. On a wide page they would push the shelves away.
+  cover: { flexGrow: 0, flexShrink: 1, flexBasis: '18%', maxWidth: 80 },
 });

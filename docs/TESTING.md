@@ -550,7 +550,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Drag a game to another shelf. Its status changes, with Undo. States without games show at the end of the page while you drag. Holding near the top or bottom scrolls.
 7. In Up next, tap Reorder. Hold a game until it grows and drag it: the others slide aside. Held still, it opens the game's menu.
 8. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
-9. In Quick add the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
+9. In Quick add the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight. Pick a game with the keys up: its row, Note and To-do, and the categories each have their own room, and with the phone closed Save is beside To-do.
 
 ### Options in four boxes
 
@@ -696,7 +696,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Your year in games
 
-1. Home has a box with your year until the end of January. Tap Look back. It has a picture with your covers, your favorites, and what stood out.
+1. Home has a box with your year until the end of January, right under the Playing shelf. Tap Look back. It has a picture with your covers, your favorites, and what stood out.
 2. Tap Share there and save the picture to Photos. Every cover is on it, also the ones that are photos, and none is cut off or empty.
 3. Tap the line under Home's title. Your year opens, with a box for each month. The games you beat have a check in that month. Time you recorded shows at the top, in each month and under each game. A game without any shows no time.
 4. Tap List, then the three dots on a game, then Months played. Turn a month off and another on, and save. Undo takes it back.

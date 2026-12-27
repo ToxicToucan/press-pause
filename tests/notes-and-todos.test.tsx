@@ -1,4 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Keyboard } from 'react-native';
 
 import { blankEntry, openNotes, sortEntries, type Entry, type EntryDetails } from '@/domain/entry';
 import { buildRecap } from '@/domain/recap';
@@ -394,4 +395,28 @@ it('starts Quick add with a paused session only when it is the only one open', a
   await renderRouter('./src/app', { initialUrl: '/inbox' });
   expect(await last('radio', 'No game yet')).toBeChecked();
   await act(async () => screen.unmount());
+});
+
+it('keeps Save in reach above the keys in Quick add, without squeezing what is above it', async () => {
+  const listen = jest.spyOn(Keyboard, 'addListener');
+  const { ids } = await quickAdd();
+  await choose('Tidewatch');
+  expect(await screen.findByText('Goes to General, in the Notes tab.')).toBeTruthy();
+  const tell = (name: string, height: number) =>
+    act(async () => {
+      for (const [event, told] of listen.mock.calls) {
+        if (event === name) told({ endCoordinates: { screenX: 0, screenY: 0, width: 400, height } } as never);
+      }
+    });
+  // The window of the tests is 1,334 points high, and this leaves as little as a closed iPhone Duo does.
+  await tell('keyboardDidShow', 980);
+  expect(screen.queryByText('Goes to General, in the Notes tab.')).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(1);
+  await fireEvent.changeText(screen.getAllByLabelText('Note')[0]!, 'The bell rings twice');
+  await press('Save');
+  await waitFor(() => expect(screen.getByRole('button', { name: /^Open: Saved to Tidewatch/ })).toBeTruthy());
+  await tell('keyboardDidHide', 0);
+  expect(await screen.findByText('Goes to General, in the Notes tab.')).toBeTruthy();
+  expect((await written(ids[0]!)).map(({ text }) => text)).toEqual(['The bell rings twice']);
+  listen.mockRestore();
 });
