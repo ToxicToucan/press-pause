@@ -35,7 +35,7 @@ export type GlanceContent = {
 export type GlanceColors = ReturnType<typeof glanceColors>;
 
 /** The Island is black in every theme, and a light theme's colors can disappear on it. */
-const readableOnBlack = (...choices: [string, ...string[]]) =>
+export const readableOnBlack = (...choices: [string, ...string[]]) =>
   choices.find((color) => contrast(color, '#000000') >= 4.5) ?? '#ffffff';
 
 /** The few colors of a theme that are used outside the app. */
