@@ -1,10 +1,11 @@
 import { useRef, useState, type PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ValidationError } from '@/domain/errors';
 import { space, useTheme } from '@/theme';
 import { maxReadingWidth } from '@/theme/layout';
 
+import { AboveKeys } from './above-keys';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { Screen } from './screen';
@@ -46,9 +47,7 @@ export function FormScreen({
 }: PropsWithChildren<TopProps & { save?: SaveProps }>) {
   const { colors } = useTheme();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <AboveKeys style={{ backgroundColor: colors.background }}>
       <Screen
         tabs={(pinned) =>
           pinned ? (
@@ -64,7 +63,7 @@ export function FormScreen({
         }>
         {children}
       </Screen>
-    </KeyboardAvoidingView>
+    </AboveKeys>
   );
 }
 

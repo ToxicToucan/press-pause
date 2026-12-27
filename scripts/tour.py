@@ -2134,7 +2134,7 @@ def lying_on(boxes, on):
         for other, frame in on:
             across = min(box["x"] + box["width"], frame["x"] + frame["width"]) - max(box["x"], frame["x"])
             down = min(box["y"] + box["height"], frame["y"] + frame["height"]) - max(box["y"], frame["y"])
-            own = other in ("", name, "Close the keyboard") or other.startswith("Talk instead of typing") or name in other
+            own = other in ("", name, "Close the keyboard", "Press Pause") or other.startswith("Talk instead of typing") or name in other
             whole = frame["width"] * frame["height"] >= box["width"] * box["height"] * 4
             if not own and not whole and across > 4 and down > 6:
                 said.add((name, other))
@@ -2175,8 +2175,13 @@ def typing_on_every_page():
                     on, boxes = elements(), text_boxes()
                     keys = top_of_keys(on)
                     box = next((frame for other, frame in boxes if other == name), None)
-                    if keys is None or box is None:
-                        print("  no keys, or no box:", name, keys, box)
+                    if keys is None:
+                        print("  no keys:", name)
+                        continue
+                    if box is None:  # VoiceOver leaves out what is under the keys.
+                        wrong.append((size, page, name, 0, []))
+                        print("  LOOK:", wrong[-1])
+                        shot(f"56-typing-{len(wrong)}")
                         continue
                     room = min(box["y"] + box["height"], keys) - max(box["y"], 0)
                     over = lying_on([(name, box)], on) - before

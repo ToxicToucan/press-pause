@@ -12,6 +12,7 @@ import { isStill } from '@/state/feel';
 import { space, useTheme } from '@/theme';
 import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
+import { useKeyRoom } from './above-keys';
 import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from './rect';
 import { TrashBin, useBin } from './trash-bin';
@@ -71,8 +72,12 @@ function Growing<T extends string>({
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const [isHeld, setIsHeld] = useState(false);
+  const { room, makeRoom } = useKeyRoom();
   const bin = useBin();
-  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: setIsHeld, bin }), [bin]);
+  const scroll = useMemo(
+    () => ({ scroller, place: () => offset.current, lock: setIsHeld, makeRoom, bin }),
+    [makeRoom, bin],
+  );
   /** 0 in its place on the page, 1 when it fills it. */
   const amount = useSharedValue(isStill() ? 1 : 0);
   const from = useSharedValue<Rect | null>(null);
@@ -153,7 +158,7 @@ function Growing<T extends string>({
             styles.content,
             {
               paddingTop: insets.top + space.md,
-              paddingBottom: bottom,
+              paddingBottom: bottom + room,
               paddingLeft: space.lg + insets.left,
               paddingRight: space.lg + insets.right,
             },

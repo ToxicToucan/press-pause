@@ -18,6 +18,7 @@ import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px
 import SlantPixel12_Regular from '@/assets/fonts/slant-pixel/slant-pixel-12px.ttf';
 
 import { ClockStripProvider } from '@/components/clock-strip';
+import { SheetContext } from '@/components/above-keys';
 import { ErrorScreen } from '@/components/error-screen';
 import { NeedsGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
@@ -119,8 +120,9 @@ function Navigation() {
                     <StripBackPage>{children}</StripBackPage>
                   );
                 // The main tabs put the bar next to their own buttons.
-                return options.presentation?.toLowerCase().includes('modal') || route.name === '(tabs)' ? (
-                  page
+                if (route.name === '(tabs)') return page;
+                return options.presentation?.toLowerCase().includes('modal') ? (
+                  <SheetContext value={options.presentation === 'modal'}>{page}</SheetContext>
                 ) : (
                   <AboveSessionBar
                     // This page shows the clock itself.
