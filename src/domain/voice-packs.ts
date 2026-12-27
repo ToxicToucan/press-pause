@@ -5,12 +5,15 @@ import saved from './voice-packs.json';
  * Voices the player can download for Listen. Each address names one exact version of the file,
  * and the size and SHA-256 show that all of it arrived. Voice IDs are saved, so they never change.
  */
-export type PackId = 'kokoro' | 'kitten';
-export type SpeakerId = 'heart' | 'michael' | 'bella' | 'hugo';
+export type PackId = 'kokoro' | 'phonon' | 'kitten';
+export type SpeakerId = 'heart' | 'michael' | 'zoey' | 'easton' | 'bella' | 'hugo';
 export type VoicePack = {
   label: string;
   about: string;
-  style: SoundStyle;
+  /** Not offered any more. Whoever has it keeps it until they use another voice. */
+  retired?: true;
+  /** How the app writes down sounds for it. Null for one that reads the words by itself. */
+  style: SoundStyle | null;
   url: string;
   bytes: number;
   sha256: string;

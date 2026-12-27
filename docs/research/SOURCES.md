@@ -98,11 +98,13 @@ Record elapsed time, taps, required fields, mistakes, backtracking, privacy fail
   - **Tasks:** M2-61, M2-63
   - https://docs.expo.dev/versions/latest/sdk/speech/
 
-- **Downloaded voices for Listen.** Small voices that run on the phone. Kitten TTS 2 has a license that can be withdrawn, and espeak's word lists are GPL, so neither is used.
+- **Downloaded voices for Listen.** Small voices that run on the phone. Kokoro and Phonon 31M are offered. Phonon's larger sizes are not for commercial use, and espeak's word lists are GPL, so neither is used.
   - **Tasks:** M2-63
   - **Status:** Run on a computer, not on an iPhone yet.
   - https://huggingface.co/hexgrad/Kokoro-82M
-  - https://huggingface.co/KittenML/kitten-tts-micro-0.8
+  - https://huggingface.co/gradium/phonon-31m-en
+  - https://github.com/gradium-ai/xn-ptts
+  - https://huggingface.co/KittenML/kitten-tts-micro-0.8 (no longer offered)
   - https://github.com/k2-fsa/sherpa-onnx
   - https://github.com/Kyubyong/g2p
 

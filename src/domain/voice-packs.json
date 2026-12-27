@@ -1,26 +1,63 @@
 {
   "kokoro": {
     "label": "Kokoro",
-    "about": "Sounds the best. Slower, so it may need a moment before it talks.",
+    "about": "Calm and clear. It may need a moment before it talks.",
     "style": "kokoro",
     "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx",
     "bytes": 114202993,
     "sha256": "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
     "voices": [
-      { "id": "heart", "name": "Heart", "pace": 1 },
-      { "id": "michael", "name": "Michael", "pace": 1 }
+      {
+        "id": "heart",
+        "name": "Heart",
+        "pace": 1
+      },
+      {
+        "id": "michael",
+        "name": "Michael",
+        "pace": 1
+      }
+    ]
+  },
+  "phonon": {
+    "label": "Phonon",
+    "about": "Lively and natural. Gets itself ready once, after the download.",
+    "style": null,
+    "url": "https://github.com/gradium-ai/xn-ptts/releases/download/v0.10.2/phonon-31m-en-coreml.zip",
+    "bytes": 95743095,
+    "sha256": "4019f3cda8e9922872243e5fdbcf33b359ff47f09b66050d7715f993450a4d14",
+    "voices": [
+      {
+        "id": "zoey",
+        "name": "Zoey",
+        "pace": 1
+      },
+      {
+        "id": "easton",
+        "name": "Easton",
+        "pace": 1
+      }
     ]
   },
   "kitten": {
     "label": "Kitten Micro",
-    "about": "Smaller and quicker.",
+    "about": "The app doesn't offer this one any more. It stays until you use another voice.",
+    "retired": true,
     "style": "kitten",
     "url": "https://huggingface.co/csukuangfj2/kitten-micro-en-v0_8/resolve/7131b31e5fbe7da21e32f84899d1d273a1477e15/model.onnx",
     "bytes": 41385869,
     "sha256": "7cf07fcc77f3823c55fc9fb49594cfa421861a6eee9d63640cce708a174103f8",
     "voices": [
-      { "id": "bella", "name": "Bella", "pace": 1.2 },
-      { "id": "hugo", "name": "Hugo", "pace": 1 }
+      {
+        "id": "bella",
+        "name": "Bella",
+        "pace": 1.2
+      },
+      {
+        "id": "hugo",
+        "name": "Hugo",
+        "pace": 1
+      }
     ]
   }
 }

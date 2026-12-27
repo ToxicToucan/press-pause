@@ -135,7 +135,9 @@ it('keeps voice IDs apart from the phone’s own', () => {
   for (const id of packIds) {
     const [first] = voicePacks[id].voices;
     expect(downloadedVoice(toVoiceId(id, first.id))?.speaker).toBe(first);
-    expect(voicePacks[id].url).toMatch(/^https:\/\/huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\//);
+    expect(voicePacks[id].url).toMatch(
+      /^https:\/\/(huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\/|github\.com\/.+\/releases\/download\/v[\d.]+\/)/,
+    );
   }
   expect(downloadedVoice('com.apple.voice.compact.en-US.Samantha')).toBeNull();
   expect(downloadedVoice('kokoro:nobody')).toBeNull();

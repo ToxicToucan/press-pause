@@ -55,11 +55,30 @@ jest.mock('expo-file-system', () => {
     }
     static downloadFileAsync = (...args: unknown[]) => mockDownload(...args);
   }
-  class Directory extends File {
+  // Not a kind of File, as on the phone.
+  class Directory {
+    uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = new File(...parts).uri;
+    }
+    get exists() {
+      return new File(this.uri).exists;
+    }
+    delete() {
+      new File(this.uri).delete();
+    }
     create() {}
   }
   return { File, Directory, Paths: { cache: { uri: 'cache' }, document: { uri: 'document' } } };
 });
+
+const mockInstall = jest.fn();
+jest.mock('@/state/phonon', () => ({
+  phonon: {
+    isInstalled: (folder: string) => mockDisk.has(folder),
+    install: (...args: unknown[]) => mockInstall(...args),
+  },
+}));
 
 const mockMake = jest.fn();
 jest.mock('@/state/voice-engine', () => ({
@@ -107,6 +126,10 @@ beforeEach(() => {
   mockPlayers.length = 0;
   mockOpen.mockImplementation(async () => openNodeDriver(path()));
   mockMake.mockImplementation(async () => ({ wav: new Uint8Array(), seconds: 2 }));
+  mockInstall.mockImplementation(async (download: string, folder: string) => {
+    mockDisk.delete(download);
+    mockDisk.set(folder, { size: 0, sha: '' });
+  });
   mockDownload.mockImplementation(
     (url: string, file: { uri: string }, { onProgress, signal }: Options) =>
       new Promise((resolve, reject) => {
@@ -144,7 +167,7 @@ it('asks first, and "Not now" plays the phone’s voice right away and never ask
   const view = await openListen();
   expect(await screen.findByText('Want a better voice?')).toBeTruthy();
   expect(await button('Kokoro, 114 MB')).toBeTruthy();
-  expect(await button('Kitten Micro, 41 MB')).toBeTruthy();
+  expect(await button('Phonon, 96 MB')).toBeTruthy();
   expect(speak).not.toHaveBeenCalled();
   expect(mockDownload).not.toHaveBeenCalled();
 
@@ -157,15 +180,22 @@ it('asks first, and "Not now" plays the phone’s voice right away and never ask
 
 it('says so when the download breaks, and never uses a damaged voice', async () => {
   const view = await openListen();
-  await press('Kitten Micro, 41 MB');
-  await act(async () => progress({ bytesWritten: 20_692_934 }));
-  expect(await screen.findByText('21 MB of 41 MB')).toBeTruthy();
+  await press('Phonon, 96 MB');
+  await act(async () => progress({ bytesWritten: 47_871_547 }));
+  expect(await screen.findByText('48 MB of 96 MB')).toBeTruthy();
   await act(async () => finishDownload('something else'));
   expect(await screen.findByText(/didn't finish/)).toBeTruthy();
   expect(mockDisk.size).toBe(0);
   expect(await saved('voice')).toBeNull();
 
-  await press('Kitten Micro, 41 MB');
+  // Whole, but there is no room to unpack it.
+  mockInstall.mockRejectedValueOnce(new Error('no room'));
+  await press('Phonon, 96 MB');
+  await act(async () => finishDownload(voicePacks.phonon.sha256));
+  expect(await screen.findByText(/didn't finish/)).toBeTruthy();
+  expect(mockDisk.size).toBe(0);
+
+  await press('Phonon, 96 MB');
   await press('Stop the download');
   expect(await button('Not now')).toBeTruthy();
   expect(screen.queryByText(/didn't finish/)).toBeNull();
@@ -174,11 +204,21 @@ it('says so when the download breaks, and never uses a damaged voice', async () 
 
 it('downloads, starts by itself with the new voice, and gets the next line ready early', async () => {
   const view = await openListen(['Light the lamp', 'Find ニックス']);
-  await press('Kitten Micro, 41 MB');
-  await act(async () => finishDownload(voicePacks.kitten.sha256));
+  let ready = () => undefined as void;
+  mockInstall.mockImplementationOnce(async (download: string, folder: string) => {
+    await new Promise<void>((resolve) => (ready = resolve));
+    mockDisk.delete(download);
+    mockDisk.set(folder, { size: 0, sha: '' });
+  });
+  await press('Phonon, 96 MB');
+  await act(async () => finishDownload(voicePacks.phonon.sha256));
+  expect(await screen.findByText(/^Getting it ready for this phone/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Stop the download' })).toBeNull();
+  expect(mockInstall.mock.calls[0][2]).toEqual(['Zoey', 'Easton']);
+  await act(async () => ready());
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
-  expect(await saved('voice')).toBe('kitten:bella');
-  expect(mockMake.mock.calls[0][0]).toMatchObject({ packId: 'kitten', speaker: 'bella', speed: 1.2 });
+  expect(await saved('voice')).toBe('phonon:zoey');
+  expect(mockMake.mock.calls[0][0]).toMatchObject({ packId: 'phonon', speaker: 'zoey', speed: 1 });
   expect(made()[0]).toBe('To do.');
   expect(speak).not.toHaveBeenCalled();
 
@@ -217,8 +257,8 @@ it('starts with the new voice, not the old one, also when the settings are read 
     };
   });
   const view = await openListen();
-  await press('Kitten Micro, 41 MB');
-  await act(async () => finishDownload(voicePacks.kitten.sha256));
+  await press('Phonon, 96 MB');
+  await act(async () => finishDownload(voicePacks.phonon.sha256));
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
   expect(speak).not.toHaveBeenCalled();
   await view.unmount();
@@ -226,7 +266,7 @@ it('starts with the new voice, not the old one, also when the settings are read 
 
 it('goes five seconds back and forward in the sound itself, and makes no line twice', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  await journal.settings.set('voice', 'kitten:bella');
+  await journal.settings.set('voice', 'phonon:zoey');
   await journal.settings.set('voiceOffer', 'done');
   await journal.close();
   const rate = 1000;
@@ -279,7 +319,7 @@ it('goes five seconds back and forward in the sound itself, and makes no line tw
 
 it('goes on with the phone’s voice when the downloaded one fails', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  await journal.settings.set('voice', 'kitten:hugo');
+  await journal.settings.set('voice', 'phonon:easton');
   await journal.settings.set('voiceOffer', 'done');
   await journal.close();
   mockMake.mockRejectedValue(new Error('no memory'));
@@ -309,7 +349,7 @@ describe('when iOS or a voice never answers', () => {
 
   it('starts a downloaded voice without the list of the phone’s voices', async () => {
     list.mockImplementationOnce(never);
-    await choose('kitten:hugo');
+    await choose('phonon:easton');
     const view = await openListen();
     await waitFor(() => expect(mockPlayers).toHaveLength(1));
     expect(list).not.toHaveBeenCalled();
@@ -332,7 +372,7 @@ describe('when iOS or a voice never answers', () => {
 
   it('lets the phone’s voice step in when a downloaded one takes too long', async () => {
     mockMake.mockImplementation(never);
-    await choose('kitten:hugo');
+    await choose('phonon:easton');
     const view = await openListen();
     await waitFor(() => expect(mockMake).toHaveBeenCalled());
     await act(() => jest.advanceTimersByTimeAsync(29_000));
@@ -364,9 +404,9 @@ describe('when iOS or a voice never answers', () => {
 
 it('switches, adds and removes voices in the settings', async () => {
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Hugo' }));
-  await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'hugo', speed: 1 }));
-  await press('Test the speed of Kitten Micro');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Easton' }));
+  await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'easton', speed: 1 }));
+  await press('Test the speed of Phonon');
   expect(
     await screen.findByText(
       /^Fast enough for this phone, up to 2×\. It starts after .+ for each second of speech\.$/,
@@ -390,6 +430,8 @@ it('switches, adds and removes voices in the settings', async () => {
     }),
   );
   expect(await saved('voice')).toBe('');
-  expect([...mockDisk.keys()].filter((name) => name.endsWith('.onnx'))).toHaveLength(1);
+  expect([...mockDisk.keys()].filter((name) => name.includes('voices/'))).toEqual([
+    expect.stringContaining('voices/phonon-'),
+  ]);
   await view.unmount();
 });

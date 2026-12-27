@@ -73,8 +73,9 @@ voices = [
     item("CMU Pronouncing Dictionary", "Carnegie Mellon University", file("assets/voices/CMUDICT-LICENSE.txt")),
     item("g2p_en", "Kyubyong Park and Jongseok Park, Apache License 2.0", apache),
     item("Kokoro-82M", "hexgrad, Apache License 2.0", apache),
+    item("Phonon 31M", "Gradium, with the speakers Zoey and Easton, Apache License 2.0", apache),
     item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
-    item("sherpa-onnx", "converted both voices, Apache License 2.0", apache),
+    item("sherpa-onnx", "converted Kokoro and Kitten TTS, Apache License 2.0", apache),
 ]
 themes = third[third.index("## Theme colors") : third.index("### MIT License")]
 colors = [
@@ -115,10 +116,16 @@ for name in sorted(names):
         elif name.startswith("@react-native/"):
             license += ", copyright Meta Platforms, Inc. and affiliates"
     packages.append(item(name, license or "Its own license", text))
+# The library that runs Phonon is one finished file, made from all of these.
+phonon = [
+    item(part["name"], ", ".join(filter(None, [part["authors"], part["license"]])), text_of(part["text"]) if part["text"] else mit)
+    for part in json.loads((root / "scripts/licenses/phonon-core.json").read_text())
+]
 packages.sort(key=lambda p: p["name"].lstrip("@{").lower())
 groups = [
     {"title": "Letters and emoji", "items": letters},
     {"title": "Voices", "items": voices},
+    {"title": "Inside Phonon", "items": phonon},
     {"title": "Theme colors", "items": colors},
     {"title": "Code", "items": packages},
 ]

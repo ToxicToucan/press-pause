@@ -1,16 +1,21 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { packIds, voicePacks, type PackId } from '@/domain/voice-packs';
+import { downloadedVoice, packIds, voicePacks, type PackId } from '@/domain/voice-packs';
 
+import { phonon } from './phonon';
 import { canSpeak, openWords } from './voice-engine';
 
-/** Whether this copy of the app can use downloaded voices. Expo Go and the browser can't. */
-export const canDownloadVoices = canSpeak;
+const canRun = (id: PackId) => (id === 'phonon' ? phonon !== null : canSpeak);
+/** The voices a player can get here. Expo Go and the browser have none. */
+export const offeredPacks = packIds.filter((id) => canRun(id) && !voicePacks[id].retired);
+export const canDownloadVoices = offeredPacks.length > 0;
 
 export type PackState =
   | { kind: 'absent' }
   | { kind: 'loading'; fraction: number }
+  /** It has arrived, and the phone gets it ready to use. */
+  | { kind: 'preparing' }
   | { kind: 'failed' }
   | { kind: 'ready' };
 
@@ -19,7 +24,16 @@ export type PackState =
  * Then Listen goes back to the phone's voice, and the voice can be downloaded again.
  */
 const folder = () => new Directory(Paths.cache, 'voices');
-const fileOf = (id: PackId) => new File(folder(), `${id}-${voicePacks[id].sha256.slice(0, 8)}.onnx`);
+const nameOf = (id: PackId) => `${id}-${voicePacks[id].sha256.slice(0, 8)}`;
+/** Phonon is a folder of files, and the others are one file each. */
+const placeOf = (id: PackId) =>
+  id === 'phonon' ? new Directory(folder(), nameOf(id)) : new File(folder(), `${nameOf(id)}.onnx`);
+function isWhole(id: PackId): boolean {
+  if (!canRun(id)) return false;
+  const place = placeOf(id);
+  if (place instanceof File) return place.exists && place.size === voicePacks[id].bytes;
+  return phonon!.isInstalled(place.uri);
+}
 
 const states = new Map<PackId, PackState>();
 const stops = new Map<PackId, AbortController>();
@@ -33,31 +47,29 @@ function setState(id: PackId, state: PackState) {
 function stateOf(id: PackId): PackState {
   const known = states.get(id);
   if (known) return known;
-  const file = canDownloadVoices ? fileOf(id) : null;
-  const state: PackState = { kind: file?.exists && file.size === voicePacks[id].bytes ? 'ready' : 'absent' };
+  const state: PackState = { kind: isWhole(id) ? 'ready' : 'absent' };
   states.set(id, state);
   return state;
 }
 
 /** Where the voice is, or null when it isn't on the phone, also if iOS removed it a moment ago. */
 export function voiceFile(id: PackId): string | null {
-  if (!canDownloadVoices || stateOf(id).kind !== 'ready') return null;
-  const file = fileOf(id);
-  if (file.exists) return file.uri;
+  if (stateOf(id).kind !== 'ready') return null;
+  if (isWhole(id)) return placeOf(id).uri;
   setState(id, { kind: 'absent' });
   return null;
 }
 
 /** True once the voice is there. False when it was stopped or something went wrong. */
 export async function downloadVoice(id: PackId): Promise<boolean> {
+  if (voiceFile(id)) return true;
   const now = stateOf(id);
-  if (now.kind === 'ready') return true;
-  if (now.kind === 'loading') return false;
-  const { url, bytes, sha256 } = voicePacks[id];
+  if (now.kind === 'loading' || now.kind === 'preparing') return false;
+  const { url, bytes, sha256, style, voices } = voicePacks[id];
   const stop = new AbortController();
   stops.set(id, stop);
   setState(id, { kind: 'loading', fraction: 0 });
-  openWords();
+  if (style) openWords();
   // Under another name until it is known to be whole, so half a voice is never used.
   const part = new File(folder(), `${id}.part`);
   try {
@@ -76,12 +88,23 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
     if (stop.signal.aborted) throw new Error('Stopped');
     if ((await part.digest('SHA-256')).toLowerCase() !== sha256)
       throw new Error('The voice did not arrive whole.');
-    const file = fileOf(id);
-    if (file.exists) file.delete();
-    part.move(file);
+    const place = placeOf(id);
+    if (place instanceof File) {
+      if (place.exists) place.delete();
+      part.move(place);
+    } else {
+      setState(id, { kind: 'preparing' });
+      await phonon!.install(
+        part.uri,
+        place.uri,
+        voices.map(({ name }) => name),
+      );
+    }
     setState(id, { kind: 'ready' });
     return true;
-  } catch {
+  } catch (error) {
+    // Only what went wrong with the file. Nothing of the journal is in it.
+    if (!stop.signal.aborted) console.warn('Getting a voice:', error instanceof Error ? error.message : error);
     try {
       if (part.exists) part.delete();
     } catch {
@@ -97,9 +120,17 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
 export const stopDownload = (id: PackId) => stops.get(id)?.abort();
 
 export function removeVoice(id: PackId): void {
-  const file = fileOf(id);
-  if (file.exists) file.delete();
+  const place = placeOf(id);
+  if (place.exists) place.delete();
   setState(id, { kind: 'absent' });
+}
+
+/** Frees the room of a voice the app doesn't offer any more, once the player uses another one. */
+export function dropRetiredVoices(voiceId: string | null): void {
+  for (const id of packIds) {
+    if (voicePacks[id].retired && downloadedVoice(voiceId)?.packId !== id && stateOf(id).kind === 'ready')
+      removeVoice(id);
+  }
 }
 
 const subscribe = (listener: () => void) => {
@@ -108,6 +139,12 @@ const subscribe = (listener: () => void) => {
 };
 
 export const usePackState = (id: PackId) => useSyncExternalStore(subscribe, () => stateOf(id));
+
+/** The state of every voice, for a page that shows them together. */
+export function usePackStates(): Record<PackId, PackState> {
+  useSyncExternalStore(subscribe, () => packIds.map((id) => JSON.stringify(stateOf(id))).join());
+  return Object.fromEntries(packIds.map((id) => [id, stateOf(id)])) as Record<PackId, PackState>;
+}
 
 const readyPacks = () => packIds.filter((id) => stateOf(id).kind === 'ready').join();
 /** The voices that are on the phone. */

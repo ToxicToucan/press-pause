@@ -324,14 +324,14 @@ Needs our own build. Expo Go has no microphone buttons.
 
 Our own build only. Expo Go keeps the phone's voice.
 
-1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Kitten Micro. It downloads 41 MB, then starts reading by itself.
+1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Phonon. It downloads 96 MB, gets itself ready, then starts reading by itself. Note how long that took. If you still have Kitten Micro, Listen doesn't ask: get Phonon under Voice, speed and names, and Kitten is gone the next time the app starts.
 2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
-3. Tap Voice, speed and names. Under Kitten Micro, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
+3. Tap Voice, speed and names. Under Phonon, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
 4. Download Kokoro on the same page, 114 MB. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
 5. Try both speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
 6. While it reads, tap 1.5× and 2×. A downloaded voice speeds up at once. The phone's own voice starts the sentence again. It never goes back to the start. Note which speeds are still clear.
 7. Turn Airplane Mode on and listen again. It still works.
-8. Listen to a long recap. Note if the phone gets hot or the app closes.
+8. Listen to a long recap, also with the phone locked. Note if it stops, if the phone gets hot or if the app closes.
 9. Tap Remove under one voice. The other one, or the phone's voice, reads the next recap.
 10. After listening, use the microphone in a text box. It still types what you say.
 
@@ -609,7 +609,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Reading and hearing what you wrote
 
 1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
-2. Tap the small speaker beside Edit. It turns into one row: back, pause, forward, Stop and the speed. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Kitten Micro, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where the row is at the bottom above the bar and a tap on a line goes there while it reads.
+2. Tap the small speaker beside Edit. It turns into one row: back, pause, forward, Stop and the speed. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Phonon, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where the row is at the bottom above the bar and a tap on a line goes there while it reads.
 3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game. It has arrows with a 5, and they work. Try headphones too.
 4. Tap Edit, change a word and save. You are back at the note, with the new word.
 5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.

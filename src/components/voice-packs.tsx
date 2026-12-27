@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import {
   downloadedVoice,
   megabytes,
-  packIds,
   toVoiceId,
   voicePacks,
   type PackId,
@@ -13,27 +12,29 @@ import { voiceSpeeds } from '@/domain/voice';
 import { getVoice } from '@/state/get-voice';
 import { useJournal } from '@/state/journal-provider';
 import { stopTalking } from '@/state/narrator';
-import { removeVoice, stopDownload, usePackState } from '@/state/voice-files';
+import { offeredPacks, removeVoice, stopDownload, usePackState, useReadyPacks } from '@/state/voice-files';
 import { timeVoice, type VoiceSpeedResult } from '@/state/voice-speed';
 import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { PackProgress } from './pack-progress';
 import { Panel } from './panel';
-import { ProgressBar } from './progress-bar';
 import { VoiceRow } from './voice-row';
 
 type Props = { voiceId: string | null; onPick: (voiceId: string | null) => void };
 
 /** The voices to download. They sound better than most that come with the phone. */
 export function VoicePacks(props: Props) {
+  const ready = useReadyPacks();
+  const retired = ready.filter((id) => voicePacks[id].retired);
   return (
     <Panel label="Better voices">
       <AppText variant="small">
         A download, then they work offline. They read English. For other alphabets, your phone&apos;s voice
         steps in.
       </AppText>
-      {packIds.map((id) => (
+      {[...offeredPacks, ...retired].map((id) => (
         <Pack key={id} id={id} {...props} />
       ))}
     </Panel>
@@ -111,19 +112,14 @@ function Pack({ id, voiceId, onPick }: Props & { id: PackId }) {
         {label}
       </AppText>
       <AppText variant="small">{about}</AppText>
+      <PackProgress id={id} />
       {state.kind === 'loading' && (
-        <>
-          <ProgressBar fraction={state.fraction} />
-          <AppText>
-            {megabytes(state.fraction * bytes)} of {megabytes(bytes)}
-          </AppText>
-          <Button
-            label="Stop"
-            kind="quiet"
-            accessibilityLabel={`Stop getting ${label}`}
-            onPress={() => stopDownload(id)}
-          />
-        </>
+        <Button
+          label="Stop"
+          kind="quiet"
+          accessibilityLabel={`Stop getting ${label}`}
+          onPress={() => stopDownload(id)}
+        />
       )}
       {(state.kind === 'failed' || failed) && (
         <AppText tone="danger" accessibilityLiveRegion="polite">

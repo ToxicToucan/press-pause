@@ -19,6 +19,8 @@
 
 - **ONNX Runtime** 1.24.3, copyright Microsoft Corporation. MIT License, below. It runs the voices Listen can download. `patches/` has a small change to its React Native package.
 
+- **PhononCore** 0.10.2, by Gradium, from [xn-ptts](https://github.com/gradium-ai/xn-ptts). MIT License or Apache License 2.0. It runs the Phonon voice. What it is made of is in [scripts/licenses/phonon-core.json](scripts/licenses/phonon-core.json), with every license, and in the app under Credits. All of it is under licenses such as MIT and Apache 2.0, and nothing in it is GPL.
+
 ## Voices in Listen
 
 These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
@@ -27,10 +29,11 @@ These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
 - **g2p_en**, by Kyubyong Park and Jongseok Park. Apache License 2.0. Its small network guesses how names sound. Its numbers are stored in fewer bits.
 - **The speakers' styles** of Kokoro and Kitten TTS, stored in fewer bits. The same licenses as the voices below.
 
-The player can download one of these from Hugging Face. They are not in this repo or in the app.
+The player can download these from Hugging Face or GitHub. They are not in this repo or in the app.
 
 - **Kokoro-82M** 1.0, by hexgrad, converted by the sherpa-onnx project. Apache License 2.0.
-- **Kitten TTS Micro** 0.8, by KittenML, converted by the sherpa-onnx project. Apache License 2.0. Version 2 has another license and is not used.
+- **Phonon 31M** for English, by Gradium, with the speakers Zoey and Easton. Apache License 2.0. Its larger sizes are not for commercial use, so they are not used.
+- **Kitten TTS Micro** 0.8, by KittenML, converted by the sherpa-onnx project. Apache License 2.0. No longer offered, and still used by those who have it.
 
 The Apache License 2.0 is in [assets/voices/APACHE-2.0.txt](assets/voices/APACHE-2.0.txt).
 

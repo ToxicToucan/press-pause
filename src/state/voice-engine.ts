@@ -6,8 +6,10 @@ import { NativeModules } from 'react-native';
 import { letterSounds, unpackNumbers } from '@/domain/letter-sounds';
 import { readAloud, type Dictionary } from '@/domain/read-aloud';
 import { voicePacks, type PackId, type SpeakerId } from '@/domain/voice-packs';
-import { toVoiceNumbers } from '@/domain/voice-sounds';
+import { toVoiceNumbers, type SoundStyle } from '@/domain/voice-sounds';
 import { toWav } from '@/domain/wav';
+
+import { phonon } from './phonon';
 
 /** Runs a downloaded voice on the phone. Nothing it reads leaves the phone. */
 const runtime = ((): typeof Ort | null => {
@@ -24,7 +26,7 @@ export const canSpeak = runtime !== null;
 const soundRate = 24_000;
 const styleSize = 256;
 
-const speakers: Record<SpeakerId, { file: number; rows: number }> = {
+const speakers: Partial<Record<SpeakerId, { file: number; rows: number }>> = {
   bella: { file: require('@/assets/voices/bella.bin'), rows: 400 },
   hugo: { file: require('@/assets/voices/hugo.bin'), rows: 400 },
   heart: { file: require('@/assets/voices/heart.bin'), rows: 510 },
@@ -72,7 +74,9 @@ const styles = new Map<SpeakerId, Promise<Float32Array>>();
 function loadStyle(id: SpeakerId): Promise<Float32Array> {
   const known = styles.get(id);
   if (known) return known;
-  const { file, rows } = speakers[id];
+  const found = speakers[id];
+  if (!found) return Promise.reject(new Error('This speaker has no style.'));
+  const { file, rows } = found;
   const style = openAsset(file)
     .then((asset) => asset.bytes())
     .then((bytes) => unpackNumbers(bytes, [rows * styleSize], Int16Array)[0]);
@@ -83,6 +87,7 @@ function loadStyle(id: SpeakerId): Promise<Float32Array> {
 
 /** One voice at a time, because each takes a lot of memory. */
 let loaded: { path: string; session: Promise<Ort.InferenceSession> } | null = null;
+let isPhononLoaded = false;
 /** Work waits its turn, so a voice is never removed from memory while it talks. */
 let turn: Promise<unknown> = Promise.resolve();
 const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
@@ -98,6 +103,8 @@ async function unload() {
     (session) => session.release(),
     () => undefined,
   );
+  if (isPhononLoaded) await phonon?.rest();
+  isPhononLoaded = false;
 }
 
 async function load(path: string): Promise<Ort.InferenceSession> {
@@ -120,7 +127,7 @@ async function load(path: string): Promise<Ort.InferenceSession> {
 }
 
 /** Gives the memory back. The next sentence loads the voice again. */
-export const restVoice = () => (loaded ? inTurn(unload) : Promise.resolve());
+export const restVoice = () => (loaded || isPhononLoaded ? inTurn(unload) : Promise.resolve());
 
 export type Line = {
   packId: PackId;
@@ -143,34 +150,56 @@ async function during<T>(part: string, work: Promise<T>): Promise<T> {
   }
 }
 
+/** Phonon reads the words by itself. Null when it was stopped on the way. */
+async function sayWithPhonon({ path, speaker, text }: Line, isWanted: () => boolean) {
+  if (!phonon) throw new Error('This phone can’t run the voice.');
+  if (!isPhononLoaded) await unload();
+  isPhononLoaded = true;
+  const { name } = voicePacks.phonon.voices.find(({ id }) => id === speaker)!;
+  const look = setInterval(() => isWanted() || phonon!.stop(), 100);
+  try {
+    const sound = await during('Talking', phonon.speak(path, name, text));
+    // A copy, because four bytes in a row have to start at the right place.
+    return sound && [new Float32Array(sound.slice().buffer)];
+  } finally {
+    clearInterval(look);
+  }
+}
+
+async function sayWithSounds(line: Line, writing: SoundStyle, isWanted: () => boolean) {
+  const [words, style, session] = await Promise.all([
+    during('Opening the word list', loadDictionary()),
+    during('Opening the speaker', loadStyle(line.speaker)),
+    during('Opening the voice', load(line.path)),
+  ]);
+  const [idsName, styleName, speedName] = session.inputNames;
+  const { Tensor } = runtime!;
+  const parts: Float32Array[] = [];
+  for (const numbers of toVoiceNumbers(readAloud(line.text, words), writing)) {
+    if (!isWanted()) return null;
+    const ids = [0, ...numbers, ...(writing === 'kitten' ? [10, 0] : [0])];
+    const row = Math.min(numbers.length, style.length / styleSize - 1) * styleSize;
+    const answer = await during(
+      'Talking',
+      session.run({
+        [idsName]: new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
+        [styleName]: new Tensor('float32', style.slice(row, row + styleSize), [1, styleSize]),
+        [speedName]: new Tensor('float32', Float32Array.of(line.speed), [1]),
+      }),
+    );
+    parts.push(answer[session.outputNames[0]].data as Float32Array);
+  }
+  return parts;
+}
+
 /** The sound file for one line, or null when nobody waits for it any more. */
 export const makeSound = (line: Line, isWanted: () => boolean) =>
   inTurn(async (): Promise<{ wav: Uint8Array; seconds: number } | null> => {
     if (!isWanted()) return null;
-    const { style: writing } = voicePacks[line.packId];
-    const [words, style, session] = await Promise.all([
-      during('Opening the word list', loadDictionary()),
-      during('Opening the speaker', loadStyle(line.speaker)),
-      during('Opening the voice', load(line.path)),
-    ]);
-    const [idsName, styleName, speedName] = session.inputNames;
-    const { Tensor } = runtime!;
-    const parts: Float32Array[] = [];
-    for (const numbers of toVoiceNumbers(readAloud(line.text, words), writing)) {
-      if (!isWanted()) return null;
-      const ids = [0, ...numbers, ...(writing === 'kitten' ? [10, 0] : [0])];
-      const row = Math.min(numbers.length, style.length / styleSize - 1) * styleSize;
-      const answer = await during(
-        'Talking',
-        session.run({
-          [idsName]: new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
-          [styleName]: new Tensor('float32', style.slice(row, row + styleSize), [1, styleSize]),
-          [speedName]: new Tensor('float32', Float32Array.of(line.speed), [1]),
-        }),
-      );
-      parts.push(answer[session.outputNames[0]].data as Float32Array);
-    }
-    if (parts.length === 0) throw new Error('There was nothing to say.');
+    const { style } = voicePacks[line.packId];
+    const parts = await (style ? sayWithSounds(line, style, isWanted) : sayWithPhonon(line, isWanted));
+    if (!parts) return null;
     const samples = parts.reduce((sum, { length }) => sum + length, 0);
+    if (samples === 0) throw new Error('There was nothing to say.');
     return { wav: toWav(parts, soundRate), seconds: samples / soundRate };
   });

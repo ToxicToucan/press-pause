@@ -661,10 +661,12 @@ def better_voices():
     """Gets both voices from where the app gets them, and has each read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
-    spoke = {"Kitten Micro, right after the download": hear("Kitten Micro", lambda: tap("Kitten Micro"))}
-    spoke["Kitten Micro, again"] = hear("Kitten Micro again", lambda: tap("Play again"))
-    jump_in_sound("Kitten Micro")
-    time_voice("Kitten Micro")
+    spoke = {"Phonon, right after the download": hear("Phonon", lambda: tap("Phonon"))}
+    spoke["Phonon, again"] = hear("Phonon again", lambda: tap("Play again"))
+    # What it takes on the phone, next to the size of the download.
+    print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))))
+    jump_in_sound("Phonon")
+    time_voice("Phonon")
     shot("23-voices")
     tap("Download Kokoro")
     expect("Remove Kokoro", 240)
@@ -680,8 +682,8 @@ def better_voices():
     spoke["Kokoro"] = hear("Kokoro", play)
     time_voice("Kokoro")
     tap("Remove Kokoro")
-    tap("Remove Kitten Micro")
-    expect("Download Kitten Micro")
+    tap("Remove Phonon")
+    expect("Download Phonon")
     assert all(spoke.values()), f"some never spoke: {spoke}"
 
 
