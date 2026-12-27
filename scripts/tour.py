@@ -890,7 +890,8 @@ def new_pin(text):
     tap("What is it?")
     write(text, starts_empty=True)
     shot("33-new-pin")
-    hide_keyboard()
+    ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
+    time.sleep(1)
     tap("Drop the pin")
 
 
@@ -1396,15 +1397,28 @@ def moving_a_tab():
     print("tabs:", row)
     order = (row["tab_order"] or "").split(",")
     assert order.index("mystery") > order.index("item"), "the tab did not move"
-    # The Journal page has a box with that name too.
-    count = lambda: sum(name.split(",")[0] == "Maps" for name, _ in elements())
-    before = count()
+
+    def strip():
+        """The tabs from top to bottom. The page beside them has boxes with the same names."""
+        on = [(frame["y"], name.split(",")[0]) for name, frame in elements() if frame["x"] > 360 and frame["height"] > 40]
+        return sorted(on)
+
+    def is_whole(on):
+        steps = [round(low - high) for (high, _), (low, _) in zip(on, on[1:])]
+        print("the strip:", on)
+        return max(steps) - min(steps) <= 6  # They wobble a little.
+
+    names = ("Journal", "Notes", "Items", "Mysteries", "Maps", "Characters", "Codes", "Powers")
+    seen = [tab for tab in strip() if tab[1] in names]
+    assert [name for _, name in seen] == list(names) and is_whole(seen), "a tab is not where it was put"
     tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")
     expect("Choose tabs")
     assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
-    assert count() < before, "the tab is still there"
+    seen = [tab for tab in strip() if tab[1] in names]
+    assert [name for _, name in seen] == [name for name in names if name != "Maps"], "the tab is still there"
+    assert is_whole(seen), "there is a gap between the tabs"
     assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
     shot("22-moved-tabs")
 
