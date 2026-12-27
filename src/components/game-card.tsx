@@ -71,7 +71,6 @@ const actionsFor = ({ onMenu, moves }: Holding) => ({
 
 type Props = {
   game: Game;
-  compact: boolean;
   titleLines: number;
   /** Another game has the same title, so the system is named too. */
   shared: boolean;
@@ -79,13 +78,53 @@ type Props = {
   onShelf?: boolean;
 } & Holding;
 
-export function GameCard({ game, compact, titleLines, shared, onShelf, ...holding }: Props) {
+/**
+ * Such as "PS2 - 1995" on one line, or only the year when both don't fit. The year then wraps to a
+ * second line, and only the last line is in sight. So nothing is measured, at any size of text.
+ */
+function SystemAndYear({ system, year }: { system: string | null; year: number | null }) {
+  if (year === null || !system) {
+    return (
+      (year ?? system) !== null && (
+        <AppText variant="small" numberOfLines={1}>
+          {year ?? system}
+        </AppText>
+      )
+    );
+  }
+  return (
+    <View style={{ overflow: 'hidden' }}>
+      <AppText variant="small" numberOfLines={1} style={{ opacity: 0 }}>
+        {'\u00a0'}
+      </AppText>
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+        }}>
+        <AppText variant="small" numberOfLines={1}>
+          {system}
+        </AppText>
+        <AppText variant="small" style={{ marginHorizontal: 3 }}>
+          -
+        </AppText>
+        <AppText variant="small" numberOfLines={1}>
+          {year}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Props) {
   const { caption } = useTheme();
-  // The name of a system rarely fits here, so the year stands for the game. Its own page has both.
   const system = game.platform && shortPlatform(game.platform);
-  const fact = shared && !compact ? [system, game.releaseYear] : [game.releaseYear ?? system];
-  const about = [!onShelf && playStates[game.playState], ...fact].filter(Boolean).join(' · ');
-  const title = compact && shared && system ? `${system} · ${game.title}` : game.title;
+  // A shared title names the system first, because the line under it may have no room for one.
+  const title = shared && system ? `${system} · ${game.title}` : game.title;
   return (
     <Pressable
       accessibilityRole="button"
@@ -105,11 +144,7 @@ export function GameCard({ game, compact, titleLines, shared, onShelf, ...holdin
             <AppText style={caption} numberOfLines={titleLines}>
               {title}
             </AppText>
-            {about !== '' && (
-              <AppText variant="small" numberOfLines={1}>
-                {about}
-              </AppText>
-            )}
+            <SystemAndYear system={shared ? null : system} year={game.releaseYear} />
           </View>
         </>
       )}

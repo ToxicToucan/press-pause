@@ -17,7 +17,7 @@ jest.mock('expo-crypto', () => ({
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
-it('shows the year or a short system under a cover, and stars on it once it has them', async () => {
+it('shows a short system and the year under a cover, and stars on it once it has them', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const rated = await journal.games.add({
     title: 'Glass Orchard',
@@ -36,6 +36,7 @@ it('shows the year or a short system under a cover, and stars on it once it has 
     }),
   ).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Paper Comet, PlayStation 2' })).toBeTruthy();
+  expect(screen.getByText('SNES')).toBeTruthy();
   expect(screen.getByText('1994')).toBeTruthy();
   expect(screen.getByText('PS2')).toBeTruthy();
   expect(screen.getAllByTestId('star-strip', { includeHiddenElements: true })).toHaveLength(1);
@@ -43,6 +44,6 @@ it('shows the year or a short system under a cover, and stars on it once it has 
 });
 
 it('keeps the name of a system it does not know', () => {
-  expect(shortPlatform('nintendo switch')).toBe('Switch');
+  expect(shortPlatform('nintendo switch')).toBe('NS');
   expect(shortPlatform('My own console')).toBe('My own console');
 });
