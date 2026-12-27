@@ -7,17 +7,20 @@ import { Screen } from '@/components/screen';
 import { SessionForm, toDraft, type SessionDraft } from '@/components/session-form';
 import { SessionGoals } from '@/components/session-goals';
 import { useUndo } from '@/components/undo';
+import { goingOf, wordsOfGoing } from '@/domain/going';
 import { nothingNew, toTimeFields } from '@/domain/session';
 import { rememberQuestions, toQuestions } from '@/domain/session-questions';
 import { useDraft } from '@/state/drafts';
 import {
   useEntries,
   useGame,
+  useGoings,
   useJournal,
   usePlayTime,
   useRevealed,
   useSession,
   useSessionQuestions,
+  useSessions,
   useSittingMinutes,
   useTimed,
 } from '@/state/journal-provider';
@@ -61,6 +64,8 @@ export default function StopScreen() {
   const timed = useTimed();
   const goals = usePlayTime(id)?.sitting?.goalIds;
   const entries = useEntries(id);
+  const all = useSessions(id);
+  const goings = useGoings(id);
   const draft = useDraft<SessionDraft>(['stop', id, sessionId].filter(Boolean).join('/'));
   // One that edits a saved note has that note's id on purpose.
   const recognized = useRecognized(sessionId ? null : draft.saved);
@@ -68,7 +73,7 @@ export default function StopScreen() {
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
 
-  if (!entries || remembered === undefined || timed === undefined) return <Screen />;
+  if (!entries || !all || !goings || remembered === undefined || timed === undefined) return <Screen />;
   if (!game || session === undefined || draft.saved === undefined || sitting === undefined) return <Screen />;
   if (!recognized) return <Screen />;
 
@@ -97,6 +102,7 @@ export default function StopScreen() {
     notes: null,
     ...time,
   });
+  const going = goingOf(all, goings, entries);
   return (
     <SessionForm
       gameId={id}
@@ -127,6 +133,7 @@ export default function StopScreen() {
             }
           : undefined
       }
+      now={session || !going || going.todo?.doneAt ? undefined : wordsOfGoing(going)}
       questions={session ? [] : toQuestions(remembered, id)}
       goals={
         ended ? (

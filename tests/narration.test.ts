@@ -43,7 +43,7 @@ it('M: says how many are left until the reminder, and never a hidden total or re
   const goal = await journal.entries.add({ gameId, ...spiders({ target: 100, unit: 'gold spiders' }) });
   expect(await words(journal, gameId, 'quick')).toEqual([
     'You stopped in Kakariko Village, Well.',
-    'Next: Look behind the waterfall.',
+    'Where you were going: Look behind the waterfall.',
     'Kill gold spiders. You recorded 17 out of 100 gold spiders. 3 more to reach 20, then: Visit Spider Faces.',
   ]);
 

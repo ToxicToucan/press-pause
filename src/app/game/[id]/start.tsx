@@ -26,11 +26,12 @@ import { useMore } from '@/components/use-more';
 import { openPerson } from '@/components/world-links';
 import { describeBreak, describeDay } from '@/domain/dates';
 import { canSolve } from '@/domain/finds';
+import { goingLabel } from '@/domain/going';
 import { shutDoors } from '@/domain/map-words';
 import { sortEntries, type Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
 import type { Person } from '@/domain/person';
-import { buildRecap, type RecapSection } from '@/domain/recap';
+import { buildRecap, didSections, type Recap } from '@/domain/recap';
 import { describePlayTime, type Session } from '@/domain/session';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
@@ -38,6 +39,7 @@ import {
   useControls,
   useEntries,
   useGame,
+  useGoings,
   useJournal,
   useLastGoals,
   useMaps,
@@ -54,7 +56,7 @@ type Plan = { picked: string[]; added: string[]; typed: string };
 
 const shownAtFirst = 4;
 /** The to-dos have their own list below. */
-const shownFromLastTime = ['lately', 'stopped', 'next', 'notes', 'doing'];
+const shownFromLastTime: readonly string[] = [...didSections, 'next', 'latest'];
 
 export default function StartScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,6 +64,7 @@ export default function StartScreen() {
   const sessions = useSessions(id);
   const entries = useEntries(id);
   const places = usePlaces(id);
+  const goings = useGoings(id);
   const lastGoals = useLastGoals(id);
   const time = usePlayTime(id);
   const people = usePeople(id);
@@ -74,17 +77,19 @@ export default function StartScreen() {
     !sessions ||
     !entries ||
     !places ||
+    !goings ||
     !people ||
     !lastGoals ||
     draft.saved === undefined
   )
     return <Screen />;
 
-  const { session, latest, sections } = buildRecap(sessions, entries, places);
+  const { session, latest, going, sections } = buildRecap(sessions, entries, places, goings);
   const lastTime = sections.filter((section) => shownFromLastTime.includes(section.id));
-  // What is left of the last goals comes first.
+  // Where they were going comes first, and then what is left of the last goals.
   const goalIds = time.sitting?.goalIds ?? [];
   const todos = sortEntries(entries).todos.filter((todo) => !goalIds.includes(todo.id));
+  const isNext = ({ id: todo }: Entry) => todo === going?.todoId;
   const wasGoal = (todo: Entry) => lastGoals.includes(todo.id);
   const lastPlayed = sessions
     .map(({ playedAt }) => playedAt)
@@ -94,8 +99,13 @@ export default function StartScreen() {
   const form = {
     game,
     isOpen: Boolean(time.sitting),
-    todos: [...todos.filter(wasGoal), ...todos.filter((todo) => !wasGoal(todo))],
+    todos: [
+      ...todos.filter(isNext),
+      ...todos.filter((todo) => !isNext(todo) && wasGoal(todo)),
+      ...todos.filter((todo) => !isNext(todo) && !wasGoal(todo)),
+    ],
     lastGoals,
+    goingTo: going?.todoId ?? null,
     plan: draft.saved ?? { picked: [], added: [], typed: '' },
     onDraft: draft.keep,
     onCancel: () => {
@@ -114,7 +124,7 @@ export default function StartScreen() {
         {...form}
         page={(goals, button) => (
           <WelcomeBack {...{ game, away, earlier, people, entries, goals, button }} onCancel={form.onCancel}>
-            {lastTime}
+            {{ sections: lastTime, going }}
           </WelcomeBack>
         )}
       />
@@ -123,8 +133,8 @@ export default function StartScreen() {
   return (
     <StartForm {...form}>
       <Panel label="Recap" note={latest ? describeDay(latest.playedAt) : undefined}>
-        {lastTime.length > 0 ? (
-          <RecapLines gameId={id} sections={lastTime} />
+        {lastTime.length > 0 || going ? (
+          <RecapLines gameId={id} sections={lastTime} going={going} />
         ) : (
           <AppText tone="textMuted">
             Nothing written yet. When you end a session, you can leave a note for next time.
@@ -149,8 +159,8 @@ type BackProps = {
   goals: ReactNode;
   button: ReactNode;
   onCancel: () => void;
-  /** What the last session left. */
-  children: RecapSection[];
+  /** What the player did last and where they were going. */
+  children: Pick<Recap, 'sections' | 'going'>;
 };
 
 const backBoxes = {
@@ -218,9 +228,9 @@ function WelcomeBack({
         }>
         {{
           left:
-            children.length > 0 ? (
+            children.sections.length > 0 || children.going ? (
               <Panel main label={backBoxes.left}>
-                <RecapLines gameId={game.id} sections={children} />
+                <RecapLines gameId={game.id} {...children} />
                 <ListenButton onPress={() => openListen(game.id)} />
               </Panel>
             ) : null,
@@ -265,6 +275,8 @@ type FormProps = {
   isOpen: boolean;
   todos: Entry[];
   lastGoals: string[];
+  /** The to-do they were going to. */
+  goingTo: string | null;
   plan: Plan;
   /** Above the goals. */
   children?: ReactNode;
@@ -275,7 +287,17 @@ type FormProps = {
   onStarted: () => Promise<void>;
 };
 
-function StartForm({ game, isOpen, page, todos, lastGoals, onDraft, onStarted, ...props }: FormProps) {
+function StartForm({
+  game,
+  isOpen,
+  page,
+  todos,
+  lastGoals,
+  goingTo,
+  onDraft,
+  onStarted,
+  ...props
+}: FormProps) {
   const { id: gameId, title } = game;
   const { games, playTime } = useJournal();
   const offer = useUndo();
@@ -361,7 +383,7 @@ function StartForm({ game, isOpen, page, todos, lastGoals, onDraft, onStarted, .
               <CheckRow
                 key={id}
                 label={text}
-                about={lastGoals.includes(id) ? 'From last session' : undefined}
+                about={id === goingTo ? goingLabel : lastGoals.includes(id) ? 'From last session' : undefined}
                 checked={checked}
                 onPress={() =>
                   change({ picked: checked ? picked.filter((other) => other !== id) : [...picked, id] })

@@ -291,6 +291,20 @@ export const useSessions = (gameId: string) =>
     `sessions/${gameId}`,
   );
 
+/** Where the player said they were going, newest first. What a session says is with that session. */
+export const useGoings = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.goings.list(gameId), [gameId]),
+    `goings/${gameId}`,
+  );
+
+/** What the player said each item is not for. */
+export const useNotHere = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.goings.notHere(gameId), [gameId]),
+    `notHere/${gameId}`,
+  );
+
 export const useSession = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.sessions.find(id), [id]));
 

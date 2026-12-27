@@ -72,12 +72,12 @@ it('says each part by name, calls a theory one, and leaves out what is empty', (
     'Blue gem.',
   ]);
   const session = { place: 'Mill', notes: 'Met Oren. He lied.' } as Session;
-  expect(said(readSession(session))).toEqual([
-    'Where you stopped.',
-    'Mill.',
-    'What happened.',
+  expect(said(readSession(session, []))).toEqual([
+    'What you did.',
     'Met Oren.',
     'He lied.',
+    'Where you stopped.',
+    'Mill.',
   ]);
   expect(readTexts([['text', null, ' ']])).toEqual({ passages: [], statements: [] });
 });

@@ -567,6 +567,19 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. On a game's page, tap + Controls under Wiki and guides and write two. A closed Controls box shows at the end of the page. Open it, close the app, and it is still open. Welcome back has it too, last and closed.
 5. Search for a word from the controls. The game comes up.
 
+### What you did, where you're going, and Try it here
+
+1. Open the sample game. The Recap box has a check mark with what you did, and under it an arrow with where you were going.
+2. Tap Update. Type only what you did, and Save. Where you were going is still the same. Tap Undo.
+3. Tap Update again and pick a to-do under Where are you going next?. The recap shows it with its box.
+4. Tick it there. It moves up to Done since then, and the recap asks where to next. Pick one.
+5. Play a session and end it with only what happened. Where you were going stays.
+6. Look at Now playing on Home, Welcome back, the widget and Listen. All of them say the same next step.
+7. Add an item called "Small key". The message says it may help somewhere. Tap Show.
+8. In Try it here, tap a line. The door or note opens. Go back, tap an X, then Undo.
+9. Open Come back to on the Maps tab. What you may have the answer for is first.
+10. Repeat steps 1 to 4 and 8 with VoiceOver, and once with large text.
+
 ### Home, Notes and Options
 
 1. The menu has Home, Quick add and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.

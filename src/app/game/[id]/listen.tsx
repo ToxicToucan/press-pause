@@ -10,11 +10,12 @@ import { Panel } from '@/components/panel';
 import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
 import { Screen } from '@/components/screen';
 import { VoiceOffer } from '@/components/voice-offer';
-import { openRead } from '@/components/world-links';
+import { openSource } from '@/components/recap';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
 import {
   useEntries,
   useGame,
+  useGoings,
   useJournal,
   useListenMode,
   usePlaces,
@@ -34,22 +35,26 @@ export default function ListenScreen() {
   const sessions = useSessions(id);
   const entries = useEntries(id);
   const places = usePlaces(id);
+  const goings = useGoings(id);
   const mode = useListenMode();
   const statements = useMemo(
-    () => (sessions && entries && places && mode ? narrate(mode, sessions, entries, places) : none),
-    [sessions, entries, places, mode],
+    () =>
+      sessions && entries && places && goings && mode
+        ? narrate(mode, sessions, entries, places, goings)
+        : none,
+    [sessions, entries, places, goings, mode],
   );
   // Listen was tapped to get here, so it starts by itself, once.
   const reader = useReadAloud(statements, play === 'yes');
   const { state, index, isOn, asksForVoice } = reader;
 
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
-  if (!game || !sessions || !entries || !places || !mode || !reader.voice) return <Screen />;
+  if (!game || !sessions || !entries || !places || !goings || !mode || !reader.voice) return <Screen />;
 
   const open = ({ source }: Statement) => {
     if (!source) return;
     reader.stop();
-    openRead({ id, [source.kind]: source.id });
+    openSource(id, source);
   };
   return (
     <Screen>
