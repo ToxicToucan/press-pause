@@ -1097,9 +1097,11 @@ def notepad():
         tap("Show the folders")
     shot("23-folders")
     tap("Add Note, in Notes")
-    expect("Done writing")
+    expect("Close the keyboard")
     tap("Heading")
     write("Old mill")
+    talk, done = expect("Talk instead of typing"), expect("Close the keyboard")
+    assert talk["x"] < expect("Heading")["x"] < done["x"], f"the microphone is at {talk}, the checkmark at {done}"
     shot("23-typing-heading")
     ui("key", 40)
     write("Open at night, ")
@@ -1126,7 +1128,7 @@ def notepad():
     # A tap on the box of the first to-do, which is drawn where its sign is.
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("before the keys are down, the newest note is", repr(note))
-    tap("Done writing")
+    tap("Close the keyboard")
     expect("Listen to this page")
     shot("23-page")
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
@@ -1139,7 +1141,7 @@ def notepad():
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
     tap("Write more")
-    expect("Done writing")
+    expect("Close the keyboard")
     shot("23-again")
     box = [frame for name, frame in elements() if name == "Note"]
     print("the text box is at", box)
@@ -1148,7 +1150,7 @@ def notepad():
         ui("tap", int(tall["x"] + 10), int(tall["y"] + 28 + 23 + 12))
         time.sleep(1.2)
         shot("23-ticked")
-    tap("Done writing")
+    tap("Close the keyboard")
     time.sleep(1)
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("after a tap on the first box", repr(note))
@@ -1156,6 +1158,40 @@ def notepad():
     tap("App mode")
     expect("More for Lantern Hollow")
     shot("23-back")
+
+
+def keys_are_up():
+    return any(name in ("q", "Q") for name, _ in elements())
+
+
+def closing_the_keyboard():
+    """The checkmark in a large text box, and Done over the number keys, which have no Return."""
+    link("game/id-1?tab=notes", "Saved as you type.")
+    assert not find("Close the keyboard"), "the checkmark shows before anyone types"
+    before = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    ui("tap", 190, 440)
+    expect("Close the keyboard")
+    time.sleep(2)
+    assert keys_are_up(), "the keyboard did not open"
+    done = expect("Close the keyboard")
+    talk = expect("Talk instead of typing: Notes")
+    shot("21-checkmark")
+    assert talk["x"] < done["x"] and abs(talk["y"] - done["y"]) < 3, f"the microphone is at {talk}, the checkmark at {done}"
+    ui("tap", *middle(done))
+    time.sleep(2)
+    shot("21-checkmark-tapped")
+    assert not keys_are_up(), "the checkmark left the keyboard up"
+    assert not find("Close the keyboard"), "the checkmark is still there"
+    assert journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'") == before, "the words changed"
+
+    link("game/id-1/time", ", hours")
+    tap(", hours")
+    done = expect("Done")
+    shot("21-number-keys")
+    ui("tap", *middle(done))
+    time.sleep(2)
+    assert not find("Done"), "Done left the number keys up"
+    link("", "Now playing")
 
 
 def more_about_a_game():
@@ -2125,6 +2161,9 @@ check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Notepad", notepad)
+
+
+check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)

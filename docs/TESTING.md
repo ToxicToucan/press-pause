@@ -310,6 +310,16 @@ Needs our own build. Expo Go has no microphone buttons.
 14. Say a long memo and tap Character. Your words are under More about it, and it listens for the name. A memo of a few words becomes the name.
 15. Tap the microphone on a game's page, and on the bar at the bottom while a session is on.
 
+### M3-94, a checkmark that closes the keyboard
+
+1. Open a game's Notes tab and type in Game notes. The microphone is bottom left and a checkmark is bottom right.
+2. Tap the checkmark. The keyboard goes away, the words stay, and the checkmark is gone.
+3. Type more than fits. The words scroll and never go under the two buttons.
+4. Do the same in + Note, and under Notes on the main menu.
+5. On Send to a friend, type a message. The microphone is at the left of the box and the checkmark at the right.
+6. Type a game's title, then a number such as hours played. The keyboard has Done.
+7. With VoiceOver, the checkmark says "Close the keyboard".
+
 ### M2-63, better voices for Listen
 
 Our own build only. Expo Go keeps the phone's voice.
@@ -576,8 +586,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. On a game's page, tap the square at the top right. The folders of that game open. Tap Notes, then + Note.
 2. Type `# Plan`, a new line, and `Take the **lamp** to [[`. The heading is large and lamp is bold at once, and the signs only show on the line you are on. Characters, places and notes of the game are offered above the keys. Tap one.
-3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time.
-4. Put the keys away. The page is formatted. Tick a box, tap the link, and go back with the arrow. Tap in the middle of a sentence: typing starts there.
+3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time. The microphone stays at the left end of the bar and the checkmark at the right, and iOS changes none of your words.
+4. Tap the checkmark. The page is formatted. Tick a box, tap the link, and go back with the arrow. Tap in the middle of a sentence: typing starts there.
 5. Close the app from the app switcher in the middle of a word and open it again. The words are there.
 6. Tap the square in the same corner. You are back in the same game, and the note is on its Notes tab, with the same formatting when you open it.
 7. Rename something a note links to. The link has the new name and still works.

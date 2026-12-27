@@ -52,6 +52,9 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     // Two dashes have to stay two dashes, or lists and lines stop working.
     textView.smartDashesType = .no
     textView.smartInsertDeleteType = .no
+    // As in every other text box of the app, or iOS would change the names of places and characters.
+    textView.autocorrectionType = .no
+    textView.spellCheckingType = .no
     // iOS would put the words it guesses in the text, where they would be read as written.
     if #available(iOS 17.0, *) { textView.inlinePredictionType = .no }
     addSubview(textView)
