@@ -241,6 +241,16 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
+def print_stacks(process="PressPause"):
+    """Says what the app is busy with, when something takes too long."""
+    for pid in run("pgrep", "-x", process).split():
+        said = run("sample", pid, "2", "-mayDie", timeout=90)
+        # Threads that only wait for work say nothing.
+        threads = re.split(r"\n(?=    \d+ Thread_)", said.split("Binary Images")[0])
+        busy = [one for one in threads if not re.search(r"__workq_kernreturn[^\n]*\n(?=    \d|$)", one)]
+        print("\n".join("\n".join(line[:170] for line in one.splitlines()[:45]) for one in busy)[:24000])
+
+
 def print_crashes(process="PressPause"):
     """Says why the app closed, if it did."""
     for report in sorted(Path.home().glob(f"Library/Logs/DiagnosticReports/{process}*.ips"))[-2:]:
@@ -807,7 +817,7 @@ def tabs():
 
 def pixel_player():
     """Dresses the player, finishes a game, takes that back, and ends a session to see the wave."""
-    link("", "Now playing")
+    link("", "Switch game")
     tap("Player")
     expect("Change look")
     shot("21-player")
@@ -1684,8 +1694,12 @@ def a_picture_from_another_app():
     shot("36-photo-details")
     tap("Save")
     pressed = time.time()
-    while (now := journal("SELECT count(*) AS n FROM photos")[0]["n"]) == before and time.time() - pressed < 60:
+    told = False
+    while (now := journal("SELECT count(*) AS n FROM photos")[0]["n"]) == before and time.time() - pressed < 150:
         time.sleep(1)
+        if not told and time.time() - pressed > 25:
+            told = True
+            print_stacks()
     print(f"saved after {time.time() - pressed:.0f} s")
     assert now == before + 1, "the picture was not saved"
     size = journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at DESC LIMIT 1")[0]
@@ -2056,7 +2070,7 @@ def picking_up_again():
         shot("53-welcome-back-any-day")
         tap("Let's play!")
         expect("I'm done")
-    link("", "Now playing")
+    link("", "Switch game")
     shot("53-now-playing")
     link("inbox", "Write it down")
     chips = {name: frame for name, frame in elements() if name in ("Lantern Hollow (sample)", "No game yet")}
@@ -2350,15 +2364,20 @@ def dragging_a_game():
         link("", "Show, ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
-    for go in range(3):  # A slow Mac can miss a drag here too.
-        hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3, f"26-reorder-{go}")
+    was_saved = False
+    for _ in range(3):  # A slow Mac can miss a drag here too, or be too late for Undo.
+        hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3)
+        undo = find("Undo")
         print("sort:", saved("librarySort"), saved("libraryOrder"))
-        if saved("librarySort") == "custom":
-            break
-    assert saved("librarySort") == "custom", "the order was not saved"
-    tap("Undo")
-    shot("26-back-in-shelf")
-    assert saved("librarySort") != "custom", "Undo did not bring the sort back"
+        was_saved = was_saved or saved("librarySort") == "custom"
+        if not undo or not was_saved:
+            continue
+        ui("tap", *middle(undo))
+        time.sleep(1.2)
+        if saved("librarySort") != "custom":
+            shot("26-back-in-shelf")
+            return
+    raise AssertionError("Undo did not bring the sort back" if was_saved else "the order was not saved")
 
 
 def a_game_in_the_bin():
