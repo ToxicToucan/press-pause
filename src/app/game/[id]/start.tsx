@@ -313,7 +313,7 @@ function StartForm({ game, isOpen, page, todos, lastGoals, onDraft, onStarted, .
         try {
           await games.setStatus(gameId, { playState: 'playing' });
           offer(`${title}: Playing${paused ? `. Paused ${paused.title}` : ''}`, () =>
-            games.setStatus(gameId, { playState: 'onHold' }),
+            games.undoState(gameId, 'onHold'),
           );
           return;
         } catch {

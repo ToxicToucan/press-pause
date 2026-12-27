@@ -77,6 +77,10 @@ export const toTimeFields = (total: number | null) => ({
   minutes: total && total % 60 ? String(total % 60) : '',
 });
 
+/** The same time for places as narrow as a cover, such as 5h 25m. */
+export const describeShortTime = (total: number) =>
+  describePlayTime(total).replace(/ h/, 'h').replace(/ min/, 'm');
+
 export function describePlayTime(total: number): string {
   const hours = Math.floor(total / 60);
   const minutes = total % 60;

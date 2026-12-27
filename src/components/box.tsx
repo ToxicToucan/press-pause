@@ -27,6 +27,8 @@ type Props = PropsWithChildren<{
   startsShut?: boolean;
   /** Set where the panel opens and closes in a way of its own. */
   folded?: 'open' | 'shut';
+  /** It can't be moved, because its place means something. */
+  stays?: boolean;
   isFull: boolean;
   onFull: (full: boolean) => void;
 }>;
@@ -43,6 +45,7 @@ export function Box({
   onHide,
   startsShut,
   folded,
+  stays,
   isFull,
   onFull,
   children,
@@ -98,16 +101,19 @@ export function Box({
         isHeld: arranger.heldId === part,
         slide: slid?.id === part ? slid.slide : null,
         setSlide: slideThis,
-        arrange: () => {
-          if (isFull) onFull(false);
-          arranger.start(part, false);
-        },
-        lift: isFull
+        arrange: stays
           ? undefined
-          : (onStay) => {
-              arranger.lift(part, onStay);
-              tourHold();
+          : () => {
+              if (isFull) onFull(false);
+              arranger.start(part, false);
             },
+        lift:
+          isFull || stays
+            ? undefined
+            : (onStay) => {
+                arranger.lift(part, onStay);
+                tourHold();
+              },
       }}>
       <ContentContext value={tell}>
         {isFull ? (

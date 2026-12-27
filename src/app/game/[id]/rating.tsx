@@ -12,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { Stars } from '@/components/stars';
 import { backTo } from '@/components/world-links';
 import { today } from '@/domain/dates';
-import { describeStars, parseDay, parsePercent, parseReview } from '@/domain/game';
+import { describeStars, parseFinished, parsePercent, parseReview } from '@/domain/game';
 import { longestPartName, hasPart, parseParts, partsToOffer, type PartRating } from '@/domain/review';
 import { useDraft } from '@/state/drafts';
 import { useGame, useGames, useJournal } from '@/state/journal-provider';
@@ -64,7 +64,7 @@ export default function RatingScreen() {
           review: parseReview(review),
           partStars: parseParts(parts),
           hidesProgress,
-          finishedOn: parseDay(finishedOn),
+          finishedOn: parseFinished(finishedOn),
         });
         await draft.clear();
         close();
