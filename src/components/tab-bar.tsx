@@ -151,5 +151,6 @@ const makeStyles = ({ colors }: Theme) =>
     side: { position: "absolute", top: 0, bottom: 0 },
     fill: { flex: 1 },
     grow: { flexGrow: 1 },
-    apart: { paddingTop: space.md },
+    // The room of a tab and a bit, so it stands on its own.
+    apart: { paddingTop: 44 + space.lg },
   });

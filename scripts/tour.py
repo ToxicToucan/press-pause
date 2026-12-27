@@ -749,7 +749,7 @@ def last_game():
     options = middle(expect("Options"))
     shot("21-last-game")
     print("Options is at", options, "Last game at", forward, "and Back at", back)
-    assert options[1] < forward[1] < options[1] + 100, "Last game is not right under Options"
+    assert options[1] + 60 < forward[1] < back[1] - 60, "Last game is not on its own between Options and Back"
     tap("Options")
     again = middle(expect("Back"))
     shot("21-back-on-options")
