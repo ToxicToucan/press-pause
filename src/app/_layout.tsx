@@ -119,7 +119,7 @@ function Navigation() {
                     <StripBackPage>{children}</StripBackPage>
                   );
                 // The main tabs put the bar next to their own buttons.
-                return options.presentation === 'modal' || route.name === '(tabs)' ? (
+                return options.presentation?.toLowerCase().includes('modal') || route.name === '(tabs)' ? (
                   page
                 ) : (
                   <AboveSessionBar
@@ -164,7 +164,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/map-text" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/map-convert" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="game/[id]/from-picture" options={{ presentation: 'modal' }} />
+              {/* The whole screen, because a sheet would come down while a box is dragged. */}
+              <Stack.Screen name="game/[id]/from-picture" options={{ presentation: 'fullScreenModal' }} />
               <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/board" />
               <Stack.Screen name="game/[id]/connections" />

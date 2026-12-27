@@ -158,6 +158,9 @@ export const SmallStars = ({ value }: { value: number }) => (
   </Svg>
 );
 
+/** How narrow a star to tap can get. */
+const leastStar = 34;
+
 const styles = StyleSheet.create({
   strip: {
     position: 'absolute',
@@ -172,11 +175,11 @@ const styles = StyleSheet.create({
   percent: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   number: { color: '#ffffff' },
   // Closer together when the words beside them need the room.
-  stars: { flexDirection: 'row', flexShrink: 1 },
+  stars: { flexDirection: 'row', flexGrow: 1, flexBasis: 5 * leastStar },
   star: {
-    width: 44,
-    minWidth: 34,
-    flexShrink: 1,
+    flexGrow: 1,
+    flexBasis: leastStar,
+    maxWidth: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

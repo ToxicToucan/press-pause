@@ -1,4 +1,12 @@
-import { boxBetween, partsToPick } from '@/domain/screen-part';
+import {
+  boxBetween,
+  dragged,
+  grabAt,
+  lyingIn,
+  partsToPick,
+  wholePicture,
+  zoomed,
+} from '@/domain/screen-part';
 import { describeSave, listOf, toSave, type Choices, type Had } from '@/domain/screen-list';
 import { joinLooks, linesIn, type ScreenLine, type ScreenName } from '@/domain/screen-text';
 
@@ -128,5 +136,50 @@ describe('a second look and a part', () => {
     expect(boxBetween({ x: 340, y: 150 }, { x: 100, y: 50 }, shown, picture)).toEqual(box);
     expect(boxBetween({ x: 100, y: 50 }, { x: 105, y: 150 }, shown, picture)).toBeNull();
     expect(partsToPick.right.of(picture)).toEqual({ x: 1500, y: 0, width: 1500, height: 2000 });
+  });
+});
+
+describe('boxes on the picture', () => {
+  const [room, picture] = [
+    { width: 528, height: 278 },
+    { width: 1000, height: 500 },
+  ];
+  const lying = lyingIn(room, picture, wholePicture(picture));
+  const box = { x: 200, y: 100, width: 400, height: 200 };
+  const pull = (from: [number, number], to: [number, number]) => {
+    const [a, b] = [from, to].map(([x, y]) => ({ x, y }));
+    return dragged(grabAt(a, [box], lying), a, b, [box], lying, picture)[0];
+  };
+
+  test('a finger takes the corner, the X, the box or nothing', () => {
+    expect(lying).toEqual({ scale: 0.5, left: 14, top: 14 });
+    expect(grabAt({ x: 110, y: 60 }, [box], lying)).toMatchObject({ is: 'corner', atRight: false });
+    expect(grabAt({ x: 320, y: 58 }, [box], lying)).toEqual({ is: 'remove', index: 0 });
+    expect(grabAt({ x: 200, y: 110 }, [box, box], lying)).toEqual({ is: 'box', index: 1 });
+    expect(grabAt({ x: 400, y: 250 }, [box], lying)).toEqual({ is: 'new' });
+    // A box as thin as one line can still be moved by its middle.
+    const thin = { ...box, height: 40 };
+    expect(grabAt({ x: 200, y: 74 }, [thin], lying)).toEqual({ is: 'box', index: 0 });
+  });
+
+  test('a box stays on the picture and a corner leaves the one across from it', () => {
+    expect(pull([200, 110], [0, 0])).toEqual({ ...box, x: 0, y: 0 });
+    expect(pull([200, 110], [900, 900])).toEqual({ ...box, x: 600, y: 300 });
+    expect(pull([314, 164], [364, 189])).toEqual({ ...box, width: 500, height: 250 });
+    expect(pull([114, 64], [64, 39])).toEqual({ x: 100, y: 50, width: 500, height: 250 });
+    // Too small to be a box, so it stays as it was.
+    expect(pull([314, 164], [116, 66])).toEqual(box);
+  });
+
+  test('two fingers keep what is between them, and the picture never leaves its room', () => {
+    const from = { x: 114, y: 114, apart: 100 };
+    const look = zoomed(room, picture, wholePicture(picture), from, { ...from, apart: 300 });
+    const near = lyingIn(room, picture, look);
+    expect(near.scale).toBe(1.5);
+    expect((114 - near.left) / near.scale).toBeCloseTo(200);
+    expect((114 - near.top) / near.scale).toBeCloseTo(200);
+    const far = zoomed(room, picture, look, from, { x: 9000, y: 9000, apart: 100 });
+    expect(lyingIn(room, picture, far)).toMatchObject({ left: 0, top: 0 });
+    expect(zoomed(room, picture, look, from, { ...from, apart: 1 }).zoom).toBe(1);
   });
 });

@@ -173,6 +173,14 @@ const menuWords = new Set(
   ).split('|'),
 );
 
+/** Where something is worn. An equipment screen has one over or beside each thing, so these are no buttons. */
+const slotWords = new Set(
+  (
+    'weapon|armor|armour|shield|helmet|accessory|accessories|relic|relics|r hand|l hand|right hand|left hand|' +
+    'main hand|off hand|hand|hands|head|body|torso|waist|arms|legs|feet|武器|防具'
+  ).split('|'),
+);
+
 const plain = (text: string) =>
   text
     .normalize('NFKC')
@@ -183,7 +191,10 @@ const plain = (text: string) =>
 /** Menus are often read without the space, as in "RemoveAll". */
 const closed = (text: string) => plain(text).replace(/ /g, '');
 const closedMenuWords = new Set([...menuWords].map(closed));
-const isMenuWord = (text: string) => closedMenuWords.has(closed(text));
+/** "R. Hand (Main)" without what is in brackets. */
+const beforeBracket = (text: string) => text.replace(/(?<=\S)\s*[(（][^)）]*[)）]$/, '');
+const isMenuWord = (text: string) =>
+  closedMenuWords.has(closed(text)) || closedMenuWords.has(closed(beforeBracket(text)));
 
 const isJapanese = (text: string) => /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(text);
 
@@ -217,9 +228,13 @@ const statNames = new Set(
     .split('|')
     .map(closed),
 );
+/** Also with one letter of a long one read wrong. */
+const isStatWord = (word: string) =>
+  statNames.has(word) ||
+  (word.length >= 7 && [...statNames].some((name) => name.length >= 7 && changes([...word], [...name]) <= 1));
 /** "Attack 68", "Attack" and "Attack +12 Accuracy +7". "Sword +1" is a thing. */
 const isStatName = (text: string) =>
-  statNames.has(closed(text.replace(/[\d+%/ .-]+$/, ''))) || (text.match(/[+＋-]\s*\d/g) ?? []).length > 1;
+  isStatWord(closed(text.replace(/[\d+%/ .-]+$/, ''))) || (text.match(/[+＋-]\s*\d/g) ?? []).length > 1;
 
 const isStat = (text: string) =>
   isStatName(text) ||
@@ -229,6 +244,13 @@ const isStat = (text: string) =>
 const statAtEnd = new RegExp(`\\s+(${statWords})\\b\\.?\\s*[\\d?][\\d?/ ]*$`, 'i');
 
 /** "[A] Use", also when a bracket was read as another letter. */
+/** Some games mark what is worn, as in "[E] Iron Sword". One alone is more likely the E key. */
+const wornMark = /^\s*[[(［（]\s*E\s*[\])］）]\s*(?=\S)|(?<=\S)\s*[[(［（]\s*E\s*[\])］）]\s*$/;
+const withoutWornMarks = (lines: ScreenLine[]): ScreenLine[] =>
+  lines.filter(({ tries }) => wornMark.test(tries[0])).length < 2
+    ? lines
+    : lines.map((line) => ({ ...line, tries: line.tries.map((text) => text.replace(wornMark, '')) }));
+
 const isButton = (text: string) => /[[(［（「][A-Z][A-Z0-9]?[\])］）」]/.test(text);
 
 const isSentence = (text: string) =>
@@ -244,6 +266,8 @@ const tidy = (text: string) =>
   text
     .normalize('NFC')
     .replace(/^[^\p{L}\p{N}"'“‘「『(¿¡]+/u, '')
+    // One letter and a comma was an icon.
+    .replace(/^[\p{L}\p{N}][,;:]\s+(?=\p{L})/u, '')
     .replace(/[\s.·…_|:：,-]+$/u, '')
     .replace(/\s+/g, ' ');
 
@@ -291,6 +315,29 @@ function countIn(line: Line, usesTimes: boolean, endsInNumbers: boolean): Counte
   }
   // "Potion 2" can be a name too.
   return { name: text, amount: null, isGuess: false };
+}
+
+const strayLetter = /^[\p{L}\p{N}][,.;:'’]?\s+(?=\p{L})/u;
+/**
+ * A small picture in front of a name is often read as a letter, as in "T Tin Coat". The names around it then
+ * start further in. "X Attack" starts where the others do, so it keeps its X.
+ */
+function withoutIcons(lines: Line[]): Line[] {
+  return lines.map((line) => {
+    if (!strayLetter.test(line.text)) return line;
+    const starts = lines
+      .filter(
+        (other) =>
+          other !== line && /\p{L}{2}/u.test(other.text) && Math.abs(other.y - line.y) < line.height * 8,
+      )
+      .map(({ left }) => (left - line.left) / line.height);
+    const further = starts.filter((start) => start >= 0.4 && start < 2.6);
+    // The frame of a name can have its icon in it too, so one that starts further in is enough.
+    if (further.length === 0) return line;
+    const start = median(further);
+    const tries = line.tries.map((text) => text.replace(strayLetter, ''));
+    return { ...line, text: tries[0], tries, left: line.left + start * line.height };
+  });
 }
 
 const inRow = (a: Line, b: Line) => Math.abs(a.y - b.y) < Math.max(a.height, b.height) * 0.6;
@@ -410,8 +457,9 @@ function splitColumns(line: ScreenLine): ScreenLine[] {
 
 /** The names on the screen, from top to bottom, with the ones that look like something else after them. */
 export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[] {
-  const lines = straighten(read.filter(({ tries }) => tries[0]?.trim()).flatMap(splitColumns));
   const counts = kind === 'item';
+  const clear = read.filter(({ tries }) => tries[0]?.trim());
+  const lines = withoutIcons(straighten((counts ? withoutWornMarks(clear) : clear).flatMap(splitColumns)));
   const usesTimes = lines.some(({ text }) => withTimes(text) || /^[x×]\s*\d/i.test(text));
   const endsInNumbers =
     lines.filter(({ text }) => /\p{L}.*[\s.·…]\d{1,4}$/u.test(text) && !isStat(text)).length >= 3;
@@ -507,7 +555,9 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
   /** In a column of buttons, such as the menu at the side, the ones with unusual names are buttons too. */
   const isInMenu = (name: Name) => {
     const column = lines.filter((line) => Math.abs(line.left - name.left) < name.height * 0.8);
-    const buttons = column.filter(({ text }) => isMenuWord(text)).length;
+    const buttons = column.filter(
+      ({ text }) => isMenuWord(text) && !slotWords.has(plain(beforeBracket(text))),
+    ).length;
     return name.amount === null && buttons >= 2 && buttons > column.length / 2;
   };
   // Beside levels and health, only the first words of a row are somebody's name.
@@ -542,6 +592,26 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
     ...result.filter(({ isLikely }) => !isLikely),
     ...others.filter(({ name }, index) => others.findIndex((other) => other.name === name) === index),
   ];
+}
+
+/**
+ * The names in the parts the player picked. Each part is a list of its own. The words around them stay
+ * reachable, as words that are probably no names.
+ */
+export function namesInParts(parts: ScreenLine[][], around: ScreenLine[], kind: ScreenKind): ScreenName[] {
+  const all: ScreenName[] = [];
+  const add = (name: ScreenName) => {
+    const twin = all.find((other) => isSameName(other.name, name.name));
+    if (!twin) return void all.push({ ...name });
+    twin.isLikely ||= name.isLikely;
+    twin.amount ??= name.amount;
+    twin.about ??= name.about;
+  };
+  for (const part of parts) namesOnScreen(part, kind).forEach(add);
+  for (const name of namesOnScreen(around, kind)) {
+    if (!all.some((other) => isSameName(other.name, name.name))) all.push({ ...name, isLikely: false });
+  }
+  return [...all.filter(({ isLikely }) => isLikely), ...all.filter(({ isLikely }) => !isLikely)];
 }
 
 /** True when so much was a guess that a closer picture would help. */

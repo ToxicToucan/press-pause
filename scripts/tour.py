@@ -244,6 +244,16 @@ def game():
     return journal("SELECT * FROM games WHERE id = 'id-1'")[0]
 
 
+def print_stacks(process="PressPause"):
+    """Says what the app is busy with, when something takes too long."""
+    for pid in run("pgrep", "-x", process).split():
+        said = run("sample", pid, "2", "-mayDie", timeout=90)
+        # Threads that only wait for work say nothing.
+        threads = re.split(r"\n(?=    \d+ Thread_)", said.split("Binary Images")[0])
+        busy = [one for one in threads if not re.search(r"__workq_kernreturn[^\n]*\n(?=    \d|$)", one)]
+        print("\n".join("\n".join(line[:170] for line in one.splitlines()[:45]) for one in busy)[:24000])
+
+
 def print_crashes(process="PressPause"):
     """Says why the app closed, if it did."""
     for report in sorted(Path.home().glob(f"Library/Logs/DiagnosticReports/{process}*.ips"))[-2:]:
@@ -375,7 +385,7 @@ def names_from_a_picture():
     time.sleep(4)
     photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
     ui("tap", *(photos[0] if photos else (80, 330)))
-    answers = ("Another picture", "That picture can’t be read")
+    answers = ("Use all of it", "That picture can’t be read")
     end = time.time() + 60
     while time.time() < end and not any(find(answer) for answer in answers):
         time.sleep(2)
@@ -383,8 +393,26 @@ def names_from_a_picture():
     said = [name for name, _ in elements()]
     print("names:", said[:40])
     assert any(answer in name for name in said for answer in answers), "the reader never answered"
-    if not find("Another picture"):
+    if not find("Use all of it"):
         print("NOT CHECKED: this Mac can't read text, but the reader answered.")
+        tap("Cancel")
+        return
+    # Mitch pulled the whole page down while drawing, so each box is drawn downward.
+    room = expect("Your picture, to pick what to read")
+    left, top, width, height = room["x"], room["y"], room["width"], room["height"]
+    middle_y = top + height / 2
+    for place in (0.2, 0.6):
+        x = left + width * place
+        ui("swipe", "--duration", 0.6, round(x), round(middle_y - 40), round(x + width * 0.2), round(middle_y + 40))
+        time.sleep(1)
+    shot("37-reading-boxes")
+    expect("Read 2 boxes")
+    # Down from where there is no picture, which closed the page before.
+    ui("swipe", "--duration", 0.4, round(left + 60), round(top - 30), round(left + 60), round(top + height))
+    time.sleep(1)
+    expect("Read 2 boxes")
+    tap("Read 2 boxes")
+    expect("Another picture")
     # The next check opens another page, and this one would still cover it.
     tap("Cancel")
 
@@ -810,7 +838,7 @@ def tabs():
 
 def pixel_player():
     """Dresses the player, finishes a game, takes that back, and ends a session to see the wave."""
-    link("", "Now playing")
+    link("", "What should I play?")
     tap("Player")
     expect("Change look")
     shot("21-player")
@@ -1734,14 +1762,28 @@ def a_picture_from_another_app():
     shot("36-photo-details")
     tap("Save")
     pressed = time.time()
-    while (now := journal("SELECT count(*) AS n FROM photos")[0]["n"]) == before and time.time() - pressed < 60:
+    told = False
+    while (now := journal("SELECT count(*) AS n FROM photos")[0]["n"]) == before and time.time() - pressed < 150:
         time.sleep(1)
+        if not told and time.time() - pressed > 25:
+            told = True
+            print_stacks()
     print(f"saved after {time.time() - pressed:.0f} s")
     assert now == before + 1, "the picture was not saved"
     size = journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at DESC LIMIT 1")[0]
     print("picture:", size)
     assert 0 < max(size["width"], size["height"]) <= 1200, "the picture was not made smaller"
     print("left behind:", shared_folder(), sorted((app_folder() / "Documents/shared-in").glob("*/*.json")))
+
+
+def a_picture_while_busy():
+    """The same with every core at work, because iOS puts off work that a page is waiting for when it is marked as unimportant."""
+    busy = [subprocess.Popen(["yes"], stdout=subprocess.DEVNULL) for _ in range(2 * (os.cpu_count() or 4))]
+    try:
+        a_picture_from_another_app()
+    finally:
+        for one in busy:
+            one.kill()
 
 
 def moving_a_tab():
@@ -2066,6 +2108,88 @@ def quick_add_above_the_keys():
     time.sleep(2)
 
 
+def text_boxes():
+    """Every box to type in on the screen, by name, with its frame."""
+    said = ui("describe-all")
+    try:
+        found = json.loads(said[said.index("[") :])
+    except ValueError:
+        return []
+    return [(e.get("AXLabel") or "", e["frame"]) for e in found if (e.get("role") or "") in ("AXTextField", "AXTextArea")]
+
+
+def top_of_keys(on):
+    """Where the keys begin, with the bar of words over them. None while they are down."""
+    keys = [frame["y"] for name, frame in on if name in ("q", "Q", "1") and frame["y"] > 300]
+    return min(keys) - 50 if keys else None
+
+
+def lying_on(boxes, on):
+    """What lies over a box to type in. The microphone and the checkmark belong on it."""
+    said = set()
+    for name, box in boxes:
+        for other, frame in on:
+            across = min(box["x"] + box["width"], frame["x"] + frame["width"]) - max(box["x"], frame["x"])
+            down = min(box["y"] + box["height"], frame["y"] + frame["height"]) - max(box["y"], frame["y"])
+            own = other in ("", name, "Close the keyboard") or other.startswith("Talk instead of typing") or name in other
+            whole = frame["width"] * frame["height"] >= box["width"] * box["height"] * 4
+            if not own and not whole and across > 4 and down > 6:
+                said.add((name, other))
+    return said
+
+
+def typing_on_every_page():
+    """Mitch wants no page to squeeze its rows over the keys. Goes into the boxes of each page and looks at them."""
+    entry = journal("SELECT id FROM entries WHERE discovery_type = 'mystery' AND needs IS NOT NULL LIMIT 1")
+    place = journal("SELECT id FROM places LIMIT 1")
+    note = f"write?entry={entry[0]['id']}" if entry else "write"
+    pages = ["game/id-1/" + page for page in (
+        *("write", note, "going", "start", "stop", "rating", "thoughts", "controls", "run-form", "edit", "tab-form"),
+        *("person-form", f"place-form?place={place[0]['id']}" if place else "place-form", "achievement-form", "connection"),
+        *("link", "map-form", "copy", "share", "script-part"),
+    )] + ["game/id-1?tab=notes", "add-game", "collection", "report", "search", "inbox", "year-add"]
+    wrong = []
+    for size in ("large", "accessibility-large"):
+        simctl("ui", "content_size", size)
+        time.sleep(2)
+        for page in pages:
+            simctl("openurl", f"gamejournal://{page}")
+            time.sleep(3)
+            if asked := find("Open", [e for e in elements() if e[0] == "Open"]):
+                ui("tap", *middle(asked))
+                time.sleep(3)
+            names = [name for name, _ in text_boxes()]
+            pictured = False
+            print(size, page, len(names), "boxes")
+            # The first and the last are the ones with the most and the least room.
+            for name in dict.fromkeys(names[:1] + names[-1:]):
+                try:
+                    hide_keyboard() if keys_are_up() else None
+                    before = lying_on(text_boxes(), elements())
+                    x, y = scroll_to(name)
+                    ui("tap", x, y)
+                    time.sleep(2)
+                    on, boxes = elements(), text_boxes()
+                    keys = top_of_keys(on)
+                    box = next((frame for other, frame in boxes if other == name), None)
+                    if keys is None or box is None:
+                        print("  no keys, or no box:", name, keys, box)
+                        continue
+                    room = min(box["y"] + box["height"], keys) - max(box["y"], 0)
+                    over = lying_on([(name, box)], on) - before
+                    if room < 24 or over:
+                        wrong.append((size, page, name, round(room), sorted(over)))
+                        print("  LOOK:", wrong[-1])
+                        shot(f"56-typing-{len(wrong)}")
+                    elif not pictured:
+                        shot(f"57-{size[:3]}-{re.sub('[^a-z]+', '-', page.split('/')[-1])[:16]}")
+                        pictured = True
+                except AssertionError as trouble:
+                    print("  could not:", name, str(trouble)[:160])
+    simctl("ui", "content_size", "large")
+    assert not wrong, f"boxes were covered or out of sight: {wrong}"
+
+
 def quick_add():
     """A to-do in Quick add can have steps, and the message after saving opens it."""
     link("inbox", "Write it down")
@@ -2135,7 +2259,7 @@ def picking_up_again():
         shot("53-welcome-back-any-day")
         tap("Let's play!")
         expect("I'm done")
-    link("", "Now playing")
+    link("", "What should I play?")
     shot("53-now-playing")
     link("inbox", "Write it down")
     chips = {name: frame for name, frame in elements() if name in ("Lantern Hollow (sample)", "No game yet")}
@@ -2172,6 +2296,12 @@ def filling_the_page():
 
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
+    # During a session it knows the game and listens at once. iOS then asks for the microphone, which covers every later check.
+    for row in journal("SELECT game_id FROM sittings WHERE ended_at IS NULL"):
+        link(f"game/{row['game_id']}", "End the session of")
+        tap("End the session of")
+        tap("No notes")
+        time.sleep(2)
     link("memo?kind=mystery", "Which game?")
     shot("21-memo")
     link("", "Search your journal")
@@ -2423,15 +2553,20 @@ def dragging_a_game():
         link("", "Show, ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
-    for go in range(3):  # A slow Mac can miss a drag here too.
-        hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3, f"26-reorder-{go}")
+    was_saved = False
+    for _ in range(3):  # A slow Mac can miss a drag here too, or be too late for Undo.
+        hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3)
+        undo = find("Undo")
         print("sort:", saved("librarySort"), saved("libraryOrder"))
-        if saved("librarySort") == "custom":
-            break
-    assert saved("librarySort") == "custom", "the order was not saved"
-    tap("Undo")
-    shot("26-back-in-shelf")
-    assert saved("librarySort") != "custom", "Undo did not bring the sort back"
+        was_saved = was_saved or saved("librarySort") == "custom"
+        if not undo or not was_saved:
+            continue
+        ui("tap", *middle(undo))
+        time.sleep(1.2)
+        if saved("librarySort") != "custom":
+            shot("26-back-in-shelf")
+            return
+    raise AssertionError("Undo did not bring the sort back" if was_saved else "the order was not saved")
 
 
 def a_game_in_the_bin():
@@ -2690,6 +2825,7 @@ check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
 check("Quick add above the keys", quick_add_above_the_keys)
+check("Typing on every page", typing_on_every_page)
 check("Picking up again", picking_up_again)
 check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
@@ -2716,6 +2852,7 @@ check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
 check("A page from Safari", a_page_from_safari)
 check("A picture from another app", a_picture_from_another_app)
+check("A picture while busy", a_picture_while_busy)
 check("Photos album", photos_album)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
