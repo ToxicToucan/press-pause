@@ -42,3 +42,12 @@ export const privacy: { title: string; lines: string[] }[] = [
     ],
   },
 ];
+
+/** What is true of this build. One without the game lookup has no Look it up to explain. */
+export function privacyFor(hasLookup: boolean): typeof privacy {
+  if (hasLookup) return privacy;
+  return privacy.map((part) => ({
+    ...part,
+    lines: part.lines.filter((line) => !line.startsWith('Look it up')),
+  }));
+}

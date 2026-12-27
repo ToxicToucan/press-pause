@@ -10,6 +10,7 @@ import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
 import { useTurn } from '@/components/use-turn';
 import { appInfo } from '@/config/app-info';
+import { hasLookup } from '@/state/lookup';
 import { usePhotoAlbum } from '@/state/journal-provider';
 import { askForAlbum, canReachAlbum } from '@/state/photo-album';
 
@@ -81,7 +82,7 @@ export default function AlbumScreen() {
           use that. They stay there when you delete them here.
         </AppText>
         <AppText variant="small">
-          It starts with the next picture you add. Covers from Look it up stay in the app.
+          It starts with the next picture you add.{hasLookup && ' Covers from Look it up stay in the app.'}
         </AppText>
       </Panel>
     </Screen>
