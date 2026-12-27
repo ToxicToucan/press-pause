@@ -28,14 +28,13 @@ export default function YearScreen() {
   const days = usePlayedDays();
   const choices = useYearLeftOut();
   const list = played?.years.get(year) ?? [];
-  const minutes = new Map(
-    addUp(
-      list.map(({ game }) => game),
-      days?.spent ?? [],
-      [],
-      year,
-    ).most.map(({ key, minutes: time }) => [key, time]),
+  const time = addUp(
+    list.map(({ game }) => game),
+    days?.spent ?? [],
+    [],
+    year,
   );
+  const minutes = new Map(time.most.map((bar) => [bar.key, bar.minutes]));
   const picture = yearPicture({
     list,
     year,
@@ -50,6 +49,8 @@ export default function YearScreen() {
   if (!played || !days || !choices) return <Screen />;
 
   const { favorites, firstBeaten, longest, busiest, goingOn } = lookBack(list, year);
+  // With time for only one game there is nothing to compare it with.
+  const most = time.most.length > 1 && time.most[0].minutes > time.most[1].minutes ? time.most[0] : null;
   const rows = cut(list);
   const toggle = (id: string) =>
     run(() => {
@@ -90,8 +91,16 @@ export default function YearScreen() {
               <PlayedCovers games={favorites.map(({ game }) => ({ game }))} />
             </Panel>
           )}
-          {(firstBeaten || longest || busiest || goingOn.length > 0) && (
+          {(time.minutes > 0 || firstBeaten || longest || busiest || goingOn.length > 0) && (
             <Panel label="Looking back">
+              {time.minutes > 0 && <YearFact label="Time played" value={describePlayTime(time.minutes)} />}
+              {most && (
+                <YearFact
+                  label="Most played"
+                  value={`${most.label}, ${describePlayTime(most.minutes)}`}
+                  game={list.find(({ game }) => game.id === most.key)?.game}
+                />
+              )}
               {firstBeaten && (
                 <YearFact
                   label="First one you beat"
@@ -130,12 +139,12 @@ export default function YearScreen() {
             )}
             <View>
               {rows.shown.map(({ game: { id, title } }) => {
-                const time = minutes.get(id);
+                const spent = minutes.get(id);
                 return (
                   <CheckRow
                     key={id}
                     label={title}
-                    about={time ? describePlayTime(time) : undefined}
+                    about={spent ? describePlayTime(spent) : undefined}
                     checked={!choices.games.includes(id)}
                     onPress={() => void toggle(id)}
                   />

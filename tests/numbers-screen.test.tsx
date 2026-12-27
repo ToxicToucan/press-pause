@@ -67,14 +67,24 @@ it('shows a year by month and as a list, with the time played', async () => {
   const app = await renderRouter('./src/app', { initialUrl: '/numbers?year=2025' });
   expect(await screen.findByLabelText('February, 1 game')).toBeTruthy();
   expect(screen.getByLabelText('March, 1 game')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Lantern Hollow, beaten, 4 stars' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Lantern Hollow, beaten, 4 stars, 1 h 35 min' })).toBeTruthy();
+  expect(screen.getByText('1h 35m')).toBeTruthy();
+  expect(screen.getByText('1 h 35 min played')).toBeTruthy();
+  // No time was written down for this one, so nothing is said about it.
+  expect(screen.getByRole('button', { name: 'Tidewatch' })).toBeTruthy();
+  expect(screen.queryByText(/^0/)).toBeNull();
   expect(screen.getByRole('button', { name: 'Lantern Hollow, 1 h 35 min' })).toBeTruthy();
   expect(screen.getByText("One session has no time written down, so it isn't counted.")).toBeTruthy();
   await press('Show one list');
   expect(
-    await screen.findByRole('button', { name: 'Lantern Hollow, Beaten in February, 4 stars' }),
+    await screen.findByRole('button', { name: 'Lantern Hollow, Beaten in February, 4 stars, 1 h 35 min' }),
   ).toBeTruthy();
   expect(screen.queryByLabelText('February, 1 game')).toBeNull();
+  await press('Look back on 2025');
+  expect(
+    await screen.findByLabelText('2025 in games. 2 games. 1 beaten. 1.5 h played. Tidewatch. Lantern Hollow'),
+  ).toBeTruthy();
+  expect(screen.getAllByText('1 h 35 min').length).toBeGreaterThan(1);
   await app.unmount();
 });
 

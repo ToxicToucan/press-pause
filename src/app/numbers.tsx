@@ -191,7 +191,13 @@ function OneYear({ top, year, years, isList }: YearProps) {
       <Panel label={`Games in ${year}`} note={String(list.length)} fills={false}>
         <View>
           {rows.shown.map((each) => (
-            <YearRow key={each.game.id} played={each} year={year} onMenu={() => menu.open(each.game)} />
+            <YearRow
+              key={each.game.id}
+              played={each}
+              year={year}
+              minutes={time.of(each.game.id)}
+              onMenu={() => menu.open(each.game)}
+            />
           ))}
         </View>
         {rows.moreLabel && <Button label={rows.moreLabel} kind="quiet" onPress={rows.showMore} />}
@@ -202,9 +208,16 @@ function OneYear({ top, year, years, isList }: YearProps) {
         boxOf(month),
         <Panel key={month} label={monthName(month)} note={countGames(games.length)} fills={false}>
           <PlayedCovers
-            games={games.map(({ game, beatenIn }) => ({ game, isBeaten: beatenIn.includes(month) }))}
+            games={games.map(({ game, beatenIn }) => ({
+              game,
+              isBeaten: beatenIn.includes(month),
+              minutes: time.of(game.id, month),
+            }))}
             onMenu={menu.open}
           />
+          {time.when[month - 1].minutes > 0 && (
+            <AppText variant="small">{`${describePlayTime(time.when[month - 1].minutes)} played`}</AppText>
+          )}
         </Panel>,
       ]),
     ),
@@ -229,6 +242,9 @@ function OneYear({ top, year, years, isList }: YearProps) {
                 ['Played', countGames(list.length)],
                 ['Beaten', String(countBeaten(list))],
                 ...(stars === null ? [] : [['Average', `${stars} stars`] satisfies [string, string]]),
+                ...(time.minutes > 0
+                  ? [['Time played', describePlayTime(time.minutes)] satisfies [string, string]]
+                  : []),
               ]}
             />
             <Button
