@@ -1938,27 +1938,44 @@ def quick_add():
     if not find("Add steps"):
         tap("Lantern Hollow")
         tap("To-do")
-    tap("Add steps")
-    ui("tap", *scroll_to("Step 1"))
-    time.sleep(1.5)
-    write("Red gem", starts_empty=True)
-    shot("52-quick-add-step-with-keys")
-    # + Step is under the keys, and Return does the same.
-    ui("key", 40)
-    time.sleep(1.5)
-    write("Blue gem", starts_empty=True)
-    shot("52-quick-add-steps-with-keys")
-    hide_keyboard()
-    shot("52-quick-add-steps")
-    tap("Save")
-    expect("Open: Saved to")
-    shot("52-quick-add-saved")
-    ui("tap", *middle(find("Open: Saved to")))
-    time.sleep(1.5)
+    spot = None
+    # The message shows for six seconds, which a slow Mac can miss. Then another to-do has a go.
+    for turn in range(3):
+        tap("Add steps")
+        ui("tap", *scroll_to("Step 1"))
+        time.sleep(1.5)
+        write("Red gem", starts_empty=True)
+        if turn == 0:
+            shot("52-quick-add-step-with-keys")
+            on = elements()
+            box, key = find("Step 1", on), find("q", on) or find("Q", on)
+        # + Step is under the keys, and Return does the same.
+        ui("key", 40)
+        time.sleep(1.5)
+        write("Blue gem", starts_empty=True)
+        if turn == 0:
+            shot("52-quick-add-steps-with-keys")
+        hide_keyboard()
+        if turn == 0:
+            shot("52-quick-add-steps")
+        ui("tap", *scroll_to("Save"))
+        time.sleep(0.8)
+        if turn == 0:
+            shot("52-quick-add-saved")
+        # Once it was seen, its place is known, and nothing slow comes before the tap.
+        if not spot and (message := wait_for("Open: Saved to", 4)):
+            spot = middle(message)
+        if spot:
+            ui("tap", *spot)
+            if wait_for("Listen"):
+                break
+        print("missed the message, so once more")
     shot("52-quick-add-opened")
     expect("Listen")
     steps = journal("SELECT text FROM entries WHERE parent_id IS NOT NULL ORDER BY created_at DESC LIMIT 2")
     assert {step["text"] for step in steps} == {"Red gem", "Blue gem"}, f"the steps are {steps}"
+    # Last, so one look at the simulator tells about everything. A row of suggestions is above the letters.
+    assert box["y"] + box["height"] <= key["y"] - 40, f"the step at {box} was under the keys at {key}"
 
 
 def filling_the_page():
