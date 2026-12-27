@@ -1,11 +1,12 @@
 import { useScrollToTop } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/boxes';
 import { useBoxOrder, useClosedBoxes, useJournal, type BoxOrder } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
 
+import { AboveKeys } from './above-keys';
 import { ArrangeBar, TapAwayView, useArranging } from './arrange';
 import { Box } from './box';
 import { coveredBy, FullWindow } from './full-window';
@@ -113,12 +114,10 @@ export function BoxPage<T extends string>({
   );
   if (!footer) return page;
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <AboveKeys style={{ backgroundColor: colors.background }}>
       {page}
       {footer}
-    </KeyboardAvoidingView>
+    </AboveKeys>
   );
 }
 

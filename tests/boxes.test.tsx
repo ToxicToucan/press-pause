@@ -13,6 +13,7 @@ import {
   placeBox,
   setShown,
   toParts,
+  scrollToSee,
 } from '@/domain/boxes';
 import { openJournal } from '@/storage/journal';
 
@@ -498,4 +499,13 @@ it('gives the boxes of Options the same buttons and menu, without a way to hide 
   expect(await after.settings.get('optionBoxes')).toBe('help,settings,games,files');
   expect(await after.settings.get('closedBoxes')).toBe('options.games');
   await after.close();
+});
+
+it('moves a page only as far as a text box needs to be above the keys', () => {
+  const sight = { top: 100, bottom: 360 };
+  expect(scrollToSee({ y: 120, height: 60 }, sight)).toBe(0);
+  expect(scrollToSee({ y: 340, height: 60 }, sight)).toBe(40);
+  // A box taller than the room keeps its start in sight.
+  expect(scrollToSee({ y: 200, height: 500 }, sight)).toBe(100);
+  expect(scrollToSee({ y: 80, height: 500 }, sight)).toBe(0);
 });
