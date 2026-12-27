@@ -454,7 +454,7 @@ Save a full backup first.
 
 1. In Options, tap Report a problem. The version and build match the build you installed, and Phone names your iPhone.
 2. Type a line, leave the page and come back. The line is still there.
-3. Tap Send the report, or Write the email once the app has an address. What opens holds your line and what the page shows, and nothing else.
+3. Tap Write the email. A new email to presspausejournal@gmail.com opens with your line and what the page shows, and nothing else. Send it: it arrives in that mailbox.
 4. Tap Copy it and paste it in Quick add. It is the same text.
 5. On an iPhone Duo, unfold it with the page open. The screen size on the page changes and your line stays.
 
