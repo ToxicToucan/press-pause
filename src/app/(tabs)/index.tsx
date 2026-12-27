@@ -357,6 +357,18 @@ export default function HomeScreen() {
       await changeStatus(game, to);
     });
   };
+  const takeOut = ({ id, title }: Game) => {
+    const line = queue.map((one) => one.id);
+    attempt(
+      () => journal.setQueued(id, false),
+      () => offer(`Took ${title} out of Up next`, () => journal.saveQueue(line)),
+    );
+  };
+  const remove = ({ id, title }: Game) =>
+    attempt(
+      () => journal.remove(id),
+      () => offer(`Deleted ${title}`, () => journal.restore(id)),
+    );
   const host = {
     onDrop: drop,
     onStay: menu.open,
@@ -364,6 +376,11 @@ export default function HomeScreen() {
       to === 'upNext' || to === from || (to !== 'all' && sort === 'custom'),
     scrollBy: (distance: number) =>
       scroller.current?.scrollTo({ y: Math.max(0, scrolled.current + distance), animated: false }),
+    // In Up next it only leaves the line, as with the X on that page.
+    toBin: (game: Game, from: ShelfId) =>
+      from === 'upNext'
+        ? { label: 'Take out', onDrop: () => takeOut(game) }
+        : { label: 'Delete', onDrop: () => remove(game) },
   };
   const isPinnedShut = !closed.includes(pinnedShelf);
   const isQueueShut = closed.includes('library.upNext');

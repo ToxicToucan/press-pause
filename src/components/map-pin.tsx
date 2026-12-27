@@ -13,6 +13,7 @@ import { useTheme } from '@/theme';
 
 import { holdMs, useMovement } from './feel';
 import { tabIcons } from './tab-icons';
+import type { Bin } from './trash-bin';
 
 /** On the same 11 by 10 grid as the icons of the tabs. */
 const icons = {
@@ -191,10 +192,15 @@ type ButtonProps = Place2D & {
   onPress: () => void;
   /** Dragged this far, in points of the screen. */
   onMove: (by: Place2D) => void;
+  /** Dropped in the trash bin, which the page draws. */
+  onTakeOff: () => void;
+  bin?: Bin;
 };
 
 /** A pin that opens what it stands for. As on the Home Screen, a held one grows and goes with the finger. */
-export function PinButton({ pin: { facts, ...spot }, x, y, selected, onPress, onMove }: ButtonProps) {
+export function PinButton(props: ButtonProps) {
+  const { pin, x, y, selected, onPress, onMove, onTakeOff, bin } = props;
+  const { facts, ...spot } = pin;
   const [offset] = useState(() => new Animated.ValueXY());
   const [isLifted, setLifted] = useState(false);
   const drag = useRef({ isLifted: false, from: { x: 0, y: 0 }, by: { x: 0, y: 0 } });
@@ -229,21 +235,29 @@ export function PinButton({ pin: { facts, ...spot }, x, y, selected, onPress, on
         if (!isHeld) return void (drag.current.from = to);
         drag.current.by = { x: to.x - from.x, y: to.y - from.y };
         offset.setValue(drag.current.by);
+        // A finger that holds still hasn't moved anything yet.
+        const { x: right, y: down } = drag.current.by;
+        if (bin?.get().shown || Math.hypot(right, down) >= steady) {
+          bin?.follow(to, { label: 'Take off', onDrop: onTakeOff });
+        }
       }}
       onTouchEnd={() => {
         const { isLifted: isHeld, by } = drag.current;
         if (!isHeld) return;
         letGo();
+        // It waits on the bin until it is off the map.
+        landing.current = setTimeout(settle, longestSave);
+        if (bin?.drop()) return;
         if (Math.hypot(by.x, by.y) < steady) {
           settle();
           return onPress();
         }
         buzz('tick');
-        landing.current = setTimeout(settle, longestSave);
         onMove(by);
       }}
       onTouchCancel={() => {
         letGo();
+        bin?.close();
         settle();
       }}
       style={[

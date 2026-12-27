@@ -59,6 +59,7 @@ it('drags a game to another shelf, and opens its menu when the finger stays', as
       nativeEvent: { pageX: x, pageY: y, touches: [{ pageX: x, pageY: y }] },
     }) as unknown as GestureResponderEvent;
   const drops: GameDrop[] = [];
+  const binned: string[] = [];
   const onStay = jest.fn();
   const dragger = new GameDragger();
   dragger.serve({
@@ -66,6 +67,7 @@ it('drags a game to another shelf, and opens its menu when the finger stays', as
     onStay,
     canPlace: (from, to) => from === to,
     scrollBy: () => undefined,
+    toBin: (held, from) => ({ label: 'Delete', onDrop: () => binned.push(`${held.title} ${from}`) }),
   });
   dragger.addCard('playing', game.id, view(240, 100));
   dragger.addArea('playing', 'head', view(200, 40));
@@ -99,6 +101,21 @@ it('drags a game to another shelf, and opens its menu when the finger stays', as
   dragger.stop();
   dragger.release();
   expect(drops).toHaveLength(1);
+
+  // Passing over the bin does nothing. Letting go there only does what the bin says.
+  dragger.bin.setTarget(view(700, 70));
+  dragger.lift(game, 'playing');
+  dragger.move(at(50, 360));
+  dragger.move(at(50, 730));
+  expect(dragger.bin.get()).toMatchObject({ isOver: true, shown: { label: 'Delete' } });
+  dragger.move(at(50, 360));
+  expect(dragger.bin.get().isOver).toBe(false);
+  dragger.move(at(50, 730));
+  expect(dragger.get().over).toBeNull();
+  dragger.release();
+  expect(binned).toEqual(['Tidewatch playing']);
+  expect(drops).toHaveLength(1);
+  expect(dragger.bin.get().shown).toBeNull();
   jest.useRealTimers();
 });
 

@@ -1756,6 +1756,16 @@ def dragging_a_game():
     assert saved("librarySort") == "custom", "the order was not saved"
     tap("Undo")
     assert saved("librarySort") != "custom", "Undo did not bring the sort back"
+    # The bin comes up at the bottom, 170 points to the side of the finger.
+    x, y = next(at for at in row if at[0] < 200)
+    deleted = lambda: [game["title"] for game in journal("SELECT title FROM games WHERE deleted_at IS NOT NULL")]
+    old = deleted()
+    hold_and_drag((x, y), (x + 170, 600))
+    shot("26-dragged-to-bin")
+    print("deleted:", old, "to", deleted())
+    assert len(deleted()) == len(old) + 1, "the bin did not take the game"
+    tap("Undo")
+    assert deleted() == old, "Undo did not bring the game back"
 
 
 def long_press():

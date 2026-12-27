@@ -24,6 +24,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { stampPaths } from '@/components/stamp-icons';
 import { StillSheet } from '@/components/still-sheet';
+import { TrashBin, useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
 import {
   backTo,
@@ -165,6 +166,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const insets = useScreenInsets();
   const find = usePinFacts(gameId);
   const offerUndo = useUndo();
+  const bin = useBin();
   const { problem, run } = useSave();
   const { inClockStrip } = useLayout();
   const back = () => backTo(() => openPlaces(gameId));
@@ -630,6 +632,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           onHere={() => setMenu({ at: null })}
           onMoveHere={(to) => void markHere(to)}
           onMovePin={(moved, to) => void movePin(moved, to)}
+          onTakeOff={(taken) => void (taken ? takeOff(taken) : markHere(null))}
+          bin={bin}
         />
         {!inHand && (
           <View pointerEvents="box-none" style={styles.turns}>
@@ -807,6 +811,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           )}
         </Menu>
       )}
+      <TrashBin bin={bin} />
     </View>
   );
 }

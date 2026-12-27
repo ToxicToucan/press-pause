@@ -20,6 +20,7 @@ import { Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { StillSheet } from '@/components/still-sheet';
+import { TrashBin, useBin } from '@/components/trash-bin';
 import {
   backTo,
   openConnections,
@@ -82,6 +83,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
   const { inClockStrip } = useLayout();
   const { problem, run } = useSave();
   const history = useBoardHistory(gameId);
+  const bin = useBin();
   const [view, setView] = useState<Where | undefined>(board.view ?? undefined);
   const [box, setBox] = useState<Size | null>(null);
   const [picked, setPicked] = useState<(Picked & { isLow: boolean }) | null>(null);
@@ -344,6 +346,11 @@ function BoardPage({ gameId, board, people, connections }: Props) {
           picked={actor ? { kind: 'card', id: actor.personId } : picked}
           onPick={onPick}
           onMove={moveCard}
+          onTakeOff={async (personId) => {
+            const card = cardOf(personId);
+            if (card) await takeOff(card);
+          }}
+          bin={bin}
           onConnect={connect}
           onStart={(id) => {
             setPicked(null);
@@ -366,6 +373,7 @@ function BoardPage({ gameId, board, people, connections }: Props) {
           </View>
         )}
       </View>
+      <TrashBin bin={bin} />
     </View>
   );
 }
