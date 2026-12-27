@@ -1,9 +1,12 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { openJournal } from '@/storage/journal';
+import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
+
+type FakeableAPI =
+  NonNullable<Parameters<typeof jest.useFakeTimers>[0]> extends { doNotFake?: (infer T)[] } ? T : never;
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
@@ -38,24 +41,98 @@ it('picks the only game on hold, says why, and lines it up', async () => {
   await app.unmount();
 });
 
-it('shows a finished game and the time played', async () => {
-  const journal = await open();
-  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+const addAt = async (journal: Journal, title: string, playedAt: string | null, minutes: number | null) => {
+  const { id: gameId } = await journal.games.add({ title });
+  if (!playedAt) return gameId;
   await journal.sessions.add({
-    id: 's',
-    gameId: id,
+    id: title,
+    gameId,
     place: null,
     doing: null,
     nextStep: null,
     accomplished: null,
     notes: 'Played',
-    playedAt: '2026-02-10T12:00:00.000Z',
-    minutes: 95,
+    playedAt,
+    minutes,
   });
-  await journal.games.setStatus(id, { finishedOn: '2026-02-10' });
+  return gameId;
+};
+
+it('shows a year by month and as a list, with the time played', async () => {
+  const journal = await open();
+  const id = await addAt(journal, 'Lantern Hollow', '2025-02-10T12:00:00.000Z', 95);
+  await addAt(journal, 'Tidewatch', '2025-03-10T12:00:00.000Z', null);
+  await journal.games.setStatus(id, { finishedOn: '2025-02-10', stars: 4 });
   await journal.close();
-  const app = await renderRouter('./src/app', { initialUrl: '/numbers' });
-  expect(await screen.findByRole('button', { name: 'Lantern Hollow, 1 h 35 min' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Lantern Hollow, February 10, 2026' })).toBeTruthy();
+  const app = await renderRouter('./src/app', { initialUrl: '/numbers?year=2025' });
+  expect(await screen.findByLabelText('February, 1 game')).toBeTruthy();
+  expect(screen.getByLabelText('March, 1 game')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Lantern Hollow, beaten, 4 stars' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Lantern Hollow, 1 h 35 min' })).toBeTruthy();
+  expect(screen.getByText("One session has no time written down, so it isn't counted.")).toBeTruthy();
+  await press('Show one list');
+  expect(
+    await screen.findByRole('button', { name: 'Lantern Hollow, Beaten in February, 4 stars' }),
+  ).toBeTruthy();
+  expect(screen.queryByLabelText('February, 1 game')).toBeNull();
   await app.unmount();
+});
+
+it('corrects the months of a game, takes it back, and adds one from long ago', async () => {
+  const journal = await open();
+  await addAt(journal, 'Lantern Hollow', '2024-02-10T12:00:00.000Z', null);
+  await journal.settings.set('yearView', 'list');
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/numbers?year=2024' });
+  await press('More actions for Lantern Hollow');
+  await press('Months played');
+  const month = async (name: string) =>
+    fireEvent.press(await screen.findByRole('checkbox', { name: `${name} 2024` }));
+  expect(await screen.findByRole('checkbox', { name: 'February 2024', checked: true })).toBeTruthy();
+  await month('February');
+  await month('April');
+  await month('May');
+  await press('Save');
+  expect(await screen.findByRole('button', { name: /^Lantern Hollow, Apr to May/ })).toBeTruthy();
+  await press('Undo');
+  expect(await screen.findByRole('button', { name: /^Lantern Hollow, February/ })).toBeTruthy();
+
+  await press('Add a game you played in 2024');
+  await fireEvent.changeText(await screen.findByLabelText('Game'), 'Glass Orchard');
+  await press('Add Glass Orchard');
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'In 2024, not sure when' }));
+  await press('Save');
+  expect(await screen.findByRole('button', { name: 'Glass Orchard, Some time in 2024' })).toBeTruthy();
+  await app.unmount();
+});
+
+it('looks back on Home as the year turns, until it is put away', async () => {
+  // Only the date is made up, or the pages would wait for clocks that never move.
+  jest.useFakeTimers({
+    now: new Date('2026-01-10T12:00:00'),
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+    ]
+      .concat(['nextTick', 'queueMicrotask', 'performance', 'hrtime', 'requestAnimationFrame'])
+      .concat(['cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback']) as FakeableAPI[],
+  });
+  const journal = await open();
+  const year = 2025;
+  const id = await addAt(journal, 'Lantern Hollow', `${year}-02-10T12:00:00.000Z`, null);
+  await journal.games.setStatus(id, { finishedOn: `${year}-02-10` });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('You played 1 game and beat it.')).toBeTruthy();
+  await press(`Put your ${year} away`);
+  await waitFor(() => expect(screen.queryByText('You played 1 game and beat it.')).toBeNull());
+  await press('Undo');
+  await press('Look back');
+  expect(await screen.findByText('Lantern Hollow, in February')).toBeTruthy();
+  await app.unmount();
+  jest.useRealTimers();
 });

@@ -288,6 +288,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'people',
         'places',
         'state_changes',
+        'played_months',
         'playthroughs',
         'library_entries',
         'collection_games',

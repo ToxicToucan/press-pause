@@ -70,7 +70,9 @@ export function Rating({ game, onChange, onAchievements }: Props) {
           <AppText variant="small">{describeStars(given)}</AppText>
         </View>
       ))}
-      {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
+      {finishedOn && (
+        <AppText variant="small">{`Finished ${finishedOn.length === 10 ? 'on' : 'in'} ${formatDate(finishedOn)}`}</AppText>
+      )}
       {review && (
         <>
           <AppText>{review}</AppText>

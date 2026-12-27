@@ -433,6 +433,15 @@ export function gameWriter(tools: RecordTools) {
 export const readGames = async (sql: Sql): Promise<Game[]> =>
   (await sql.all<GameRow>(`${selectGames} ORDER BY games.created_at DESC, games.id`)).map(toGame);
 
+export const readStateChanges = (sql: Sql): Promise<StateChange[]> =>
+  sql.all<StateChange>(
+    `SELECT state_changes.id, state_changes.game_id AS gameId, playthrough_id AS playthroughId,
+       was, state, source, changed_at AS at
+     FROM state_changes JOIN games ON games.id = state_changes.game_id AND games.deleted_at IS NULL
+     WHERE playthrough_id IS NULL OR ${notInDeletedRun('state_changes')}
+     ORDER BY changed_at, state_changes.rowid`,
+  );
+
 export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[]> => {
   const rows = await sql.all<CopyRow & { id: string; game_id: string }>(
     'SELECT * FROM editions WHERE deleted_at IS NULL ORDER BY created_at, id',
@@ -654,16 +663,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
       db.transaction((sql) => undoState(sql, id, before)),
 
     /** Every change of play state, oldest first, without deleted games and playthroughs. */
-    listStateChanges: (): Promise<StateChange[]> =>
-      db.read((sql) =>
-        sql.all<StateChange>(
-          `SELECT state_changes.id, state_changes.game_id AS gameId, playthrough_id AS playthroughId,
-             was, state, source, changed_at AS at
-           FROM state_changes JOIN games ON games.id = state_changes.game_id AND games.deleted_at IS NULL
-           WHERE playthrough_id IS NULL OR ${notInDeletedRun('state_changes')}
-           ORDER BY changed_at, state_changes.rowid`,
-        ),
-      ),
+    listStateChanges: (): Promise<StateChange[]> => db.read(readStateChanges),
 
     /** Hides the game and everything written about it. `restore` brings it all back. */
     remove: (id: string): Promise<void> =>
