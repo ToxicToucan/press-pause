@@ -38,17 +38,40 @@ const currentRun = (gameId: string) =>
 
 /** Remembers one change. Switching between playthroughs isn't one, so it never comes here. */
 export async function noteChange(sql: Sql, { now, newId }: RecordTools, change: Change): Promise<void> {
+  const id = newId();
+  const at = now().toISOString();
   await sql.run(
     `INSERT INTO state_changes (id, game_id, playthrough_id, was, state, source, filled_day, changed_at)
      VALUES (?1, ?2, coalesce(?3, ${currentRun('?2')}), ?4, ?5, ?6, ?7, ?8)`,
-    newId(),
+    id,
     change.gameId,
     change.playthroughId ?? null,
     change.was,
     change.state,
     change.source,
     change.filledDay ?? null,
-    now().toISOString(),
+    at,
+  );
+  if (change.state === 'beaten') await noteFinish(sql, newId(), change, id, at);
+}
+
+/**
+ * Counts a playthrough as finished, once. One that goes to Beaten straight from Haven't started was most
+ * likely finished before it was added, unless Finished on was filled in because it was played here.
+ */
+async function noteFinish(sql: Sql, id: string, change: Change, changeId: string, at: string) {
+  const { gameId, was, source, filledDay, playthroughId } = change;
+  const isPlayed = source !== 'file' && ((was !== null && was !== 'notStarted') || Boolean(filledDay));
+  await sql.run(
+    `INSERT OR IGNORE INTO finishes (id, of_game, of_run, change_id, kind, finished_at)
+     SELECT ?1, ?2, coalesce(?3, ${currentRun('?2')}), ?4, ?5, ?6
+     WHERE ?2 NOT IN (SELECT value FROM settings WHERE key = 'sampleGame')`,
+    id,
+    gameId,
+    playthroughId ?? null,
+    changeId,
+    isPlayed ? 'played' : 'before',
+    at,
   );
 }
 
@@ -83,14 +106,17 @@ export async function dropChange(
 ): Promise<{ filled: string | null } | null> {
   const newest = await newestChange(sql, gameId);
   if (newest?.was !== was || newest.state !== state) return null;
+  await sql.run('DELETE FROM finishes WHERE change_id = ?', newest.id);
   await sql.run('DELETE FROM state_changes WHERE id = ?', newest.id);
   return { filled: newest.filled };
 }
 
 /** What was changed before the first playthrough began belongs to it. */
-export const giveChangesToRun = (sql: Sql, gameId: string, playthroughId: string) =>
-  sql.run(
+export async function giveChangesToRun(sql: Sql, gameId: string, playthroughId: string): Promise<void> {
+  await sql.run(
     'UPDATE state_changes SET playthrough_id = ? WHERE game_id = ? AND playthrough_id IS NULL',
     playthroughId,
     gameId,
   );
+  await sql.run('UPDATE finishes SET of_run = ? WHERE of_game = ? AND of_run IS NULL', playthroughId, gameId);
+}

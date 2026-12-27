@@ -10,6 +10,7 @@ type Setting =
   | 'islandTimer'
   | 'namedWhenLocked'
   | 'photoAlbum'
+  | 'player'
   | 'scripts';
 
 /** Saves a setting that is on or off, and offers to try again when that fails. */

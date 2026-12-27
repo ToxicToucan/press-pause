@@ -22,9 +22,12 @@ import { useSessionOnTabs } from './shown-session';
 import { CloseMark } from './window-buttons';
 
 type Undo = () => Promise<unknown>;
-type Offer = { message: string; undo: Undo; label: string; open?: () => void };
-/** `label` offers something other than Undo. `open` shows what the message is about, when it is tapped. */
-type More = { label?: string; open?: () => void };
+type Offer = { message: string; undo: Undo; label: string; open?: () => void; body?: ReactNode };
+/**
+ * `label` offers something other than Undo. `open` shows what the message is about, when it is tapped.
+ * `body` is drawn in place of the message, which VoiceOver still reads.
+ */
+type More = { label?: string; open?: () => void; body?: ReactNode };
 
 const UndoContext = createContext<(message: string, undo: Undo, more?: string | More) => void>(
   () => undefined,
@@ -87,8 +90,8 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const [raised, setRaised] = useState(0);
 
   const show = useCallback((message: string, undo: Undo, more: string | More = {}) => {
-    const { label = 'Undo', open } = typeof more === 'string' ? { label: more } : more;
-    setOffer({ message, undo, label, open });
+    const { label = 'Undo', open, body } = typeof more === 'string' ? { label: more } : more;
+    setOffer({ message, undo, label, open, body });
     AccessibilityInfo.announceForAccessibility(
       `${message}. ${open ? `Open and ${label} are` : `${label} is`} available.`,
     );
@@ -146,8 +149,12 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
           <InsideWindow value={true}>
             <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={styles.swipe}>
               <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
-                <Arrive from="below" style={styles.bar}>
-                  {offer.open ? (
+                <Arrive from="below" style={[styles.bar, offer.body ? styles.under : null]}>
+                  {offer.body ? (
+                    <View accessible accessibilityLabel={offer.message} style={styles.body}>
+                      {offer.body}
+                    </View>
+                  ) : offer.open ? (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Open: ${offer.message}`}
@@ -212,6 +219,9 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.selected,
     },
     message: { flexGrow: 1, flexShrink: 1, flexBasis: 150, paddingVertical: space.sm },
+    // What is drawn takes the whole width, with the buttons under it.
+    under: { justifyContent: 'flex-end' },
+    body: { flexGrow: 1, flexBasis: '100%', paddingTop: space.md, paddingRight: space.md },
     opens: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
     words: { flexShrink: 1 },
     button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md },

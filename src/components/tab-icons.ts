@@ -6,6 +6,7 @@ export type TabIcon =
   | 'manage'
   | 'done'
   | 'home'
+  | 'player'
   | 'pad'
   | 'options'
   | 'search'
@@ -55,6 +56,8 @@ export const tabIcons: Record<TabIcon, string> = {
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
   done: 'M9 1h2v1h-2zM8 2h2v1h-2zM7 3h2v1h-2zM0 4h2v1h-2zM6 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM2 6h4v1h-4zM3 7h2v1h-2z',
+  player:
+    'M2 0h7v1h-7zM1 1h9v1h-9zM1 2h2v1h-2zM4 2h3v1h-3zM8 2h2v1h-2zM1 3h2v1h-2zM4 3h3v1h-3zM8 3h2v1h-2zM1 4h9v1h-9zM2 5h7v1h-7zM1 7h9v1h-9zM3 8h5v1h-5zM3 9h2v1h-2zM6 9h2v1h-2z',
   home: 'M5 0h1v1h-1zM4 1h3v1h-3zM3 2h5v1h-5zM2 3h7v1h-7zM1 4h9v1h-9zM0 5h11v1h-11zM1 6h9v1h-9zM1 7h3v1h-3zM7 7h3v1h-3zM1 8h3v1h-3zM7 8h3v1h-3zM1 9h3v1h-3zM7 9h3v1h-3z',
   pin: 'M3 0h5v1h-5zM4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM3 4h5v1h-5zM2 5h7v1h-7zM5 6h1v1h-1zM5 7h1v1h-1zM5 8h1v1h-1zM5 9h1v1h-1z',
   search:

@@ -3,7 +3,7 @@ import { TopTabs } from "expo-router/js-top-tabs";
 import { Fragment, type ComponentProps } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import { useLastGame } from "@/state/journal-provider";
+import { useLastGame, usePlayerOn } from "@/state/journal-provider";
 import { lastTab } from "@/state/last-tab";
 import { space, useStyles, type Theme } from "@/theme";
 import {
@@ -25,6 +25,7 @@ type Props = Parameters<
 const icons: Record<string, TabIcon> = {
   index: "home",
   inbox: "manage",
+  player: "player",
   more: "options",
 };
 
@@ -36,11 +37,16 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const width = useRailWidth();
   const clockHeight = useClockHeight();
   const lastGame = useLastGame();
+  const hasPlayer = usePlayerOn();
   const edge = rail === "left" ? "right" : rail === "right" ? "left" : "top";
   const line = useTabLine(edge);
   const between = [line, rail ? { height: tabGap } : { width: tabGap }];
-  const tabs = state.routes.map((route, index) => {
-    const selected = state.index === index;
+  // Turning the player off takes their tab away too.
+  const routes = state.routes.filter(
+    ({ name }) => name !== "player" || hasPlayer,
+  );
+  const tabs = routes.map((route, index) => {
+    const selected = state.routes[state.index].key === route.key;
     const title = descriptors[route.key].options.title ?? route.name;
     return (
       <Fragment key={route.key}>

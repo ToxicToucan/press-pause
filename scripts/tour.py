@@ -805,6 +805,46 @@ def tabs():
     shot("21-places")
 
 
+def pixel_player():
+    """Dresses the player, finishes a game, takes that back, and ends a session to see the wave."""
+    link("", "Now playing")
+    tap("Player")
+    expect("Change look")
+    shot("21-player")
+    tap("Change look")
+    tap("Pirate")  # Open from level 1.
+    shot("21-change-look")
+    tap("Save")
+    expect("Change look")
+    look = journal("SELECT value FROM settings WHERE key = 'playerLook'")
+    assert look and json.loads(look[0]["value"])["outfit"] == "pirate", f"the look is {look}"
+    # What happens in the sample game never counts.
+    others = journal("""SELECT game_id AS id FROM library_entries JOIN games ON games.id = game_id
+      WHERE deleted_at IS NULL AND play_state <> 'beaten'
+      AND game_id NOT IN (SELECT value FROM settings WHERE key = 'sampleGame')""")
+    assert others, "there is no other game to finish"
+    path = f"game/{others[0]['id']}"
+    count = lambda: journal("SELECT count(*) AS n FROM finishes")[0]["n"]
+    before = count()
+    link(path, "Status, ")
+    tap("Status, ")
+    tap("Beaten")
+    ui("tap", *middle(expect("Undo")))  # At once, because the message only stays a few seconds.
+    time.sleep(2)
+    assert count() == before, "Undo left the finished game in"
+    tap("Status, ")
+    tap("Beaten")
+    shot("21-finished")
+    assert count() == before + 1, "the finished game was not counted"
+    link(path, "Start a session of")
+    tap("Start a session of")
+    tap("Let's play!")
+    tap("End the session of")
+    expect("No notes")
+    shot("21-player-waves")
+    tap("No notes")
+
+
 def last_game():
     """Last game is under Options, and the end of the strip is only for Back."""
     link("game/id-1", "Journal")
@@ -1677,9 +1717,11 @@ def moving_a_tab():
         print("the strip:", on)
         return max(steps) - min(steps) <= 6  # They wobble a little.
 
-    names = ("Journal", "Notes", "Items", "Mysteries", "Maps", "Characters", "Codes", "Powers")
+    names = ["Journal", "Notes", "Items", "Mysteries", "Maps", "Characters", "Codes", "Powers"]
+    if any(name == "Puzzles" for _, name in strip()):  # The check of the tabs turns that one on.
+        names.insert(names.index("Codes"), "Puzzles")
     seen = [tab for tab in strip() if tab[1] in names]
-    assert [name for _, name in seen] == list(names) and is_whole(seen), "a tab is not where it was put"
+    assert [name for _, name in seen] == names and is_whole(seen), "a tab is not where it was put"
     tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")
@@ -2401,6 +2443,7 @@ def large_text_and_light():
     for name, path, label in [
         ("29-large-home", "", "Search your journal"),
         ("30-large-notes", "inbox", "Write it down"),
+        ("30-large-player", "player", "Change look"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
         link(path, label)
@@ -2549,6 +2592,7 @@ check("Listen", listening)
 check("Reading a note", reading_a_note)
 check("Filing a find", filing_a_find)
 check("Tabs", tabs)
+check("Player", pixel_player)
 check("Last game", last_game)
 check("Maps", maps)
 check("Turning a map", turning_a_map)

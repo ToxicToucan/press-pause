@@ -15,6 +15,7 @@ import {
   useCoverPercent,
   useEasyText,
   useGamePicture,
+  usePlayerOn,
   useSavedTheme,
 } from '@/state/journal-provider';
 import { choiceName } from '@/theme';
@@ -27,6 +28,7 @@ export default function LookScreen() {
   const percent = useCoverPercent();
   const easy = useEasyText();
   const buzz = useBuzz();
+  const player = usePlayerOn();
   const turn = useTurn();
   return (
     <Screen>
@@ -69,6 +71,17 @@ export default function LookScreen() {
           on={buzz}
           onChange={(on) => turn('buzz', on)}
         />
+      </Panel>
+      <Panel label="Your player">
+        <SwitchRow
+          label="Player, levels and badges"
+          hint="Turning this off also takes the Player tab away."
+          on={player}
+          onChange={(on) => turn('player', on)}
+        />
+        <AppText variant="small">
+          Off takes the Player tab away. Finished games still count, so nothing is lost if you turn it back on.
+        </AppText>
       </Panel>
     </Screen>
   );

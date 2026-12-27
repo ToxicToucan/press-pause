@@ -215,6 +215,7 @@ function Navigation() {
               <Stack.Screen name="pick" />
               <Stack.Screen name="privacy" />
               <Stack.Screen name="report" />
+              <Stack.Screen name="player-look" options={{ presentation: 'modal' }} />
               <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
             </Stack>
             <ShareOpener />

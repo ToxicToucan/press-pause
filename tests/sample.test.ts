@@ -18,6 +18,8 @@ const leftOut: Record<string, string> = {
   collections: 'they are the player’s own shelves',
   collection_games: 'they are the player’s own shelves',
   drafts: 'only half-written forms',
+  finishes: 'finishing a made-up game doesn’t count',
+  badges: 'they are the player’s own',
 };
 
 it('has an example of everything a game can keep', async () => {

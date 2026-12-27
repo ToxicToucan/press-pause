@@ -66,6 +66,29 @@ export const changesFromStates = `
 `;
 
 /**
+ * Remembers every playthrough that is beaten now as a finished game. Also run after restoring a backup
+ * from before that was kept. Without a change of play state made here, nobody knows when it was.
+ */
+export const finishesFromStates = `
+  INSERT INTO finishes (id, of_game, of_run, kind, finished_at)
+    SELECT lower(hex(randomblob(16))), run.game_id, run.id, CASE WHEN EXISTS (
+        SELECT 1 FROM state_changes WHERE game_id = run.game_id AND playthrough_id IS run.id
+          AND state = 'beaten' AND was <> 'notStarted' AND source IN ('hand', 'session')
+      ) THEN 'played' ELSE 'before' END, run.at
+    FROM (
+      SELECT library_entries.game_id, playthroughs.id, library_entries.updated_at AS at
+        FROM library_entries LEFT JOIN playthroughs
+          ON playthroughs.game_id = library_entries.game_id AND is_current = 1 AND playthroughs.deleted_at IS NULL
+        WHERE library_entries.play_state = 'beaten'
+      UNION ALL
+      SELECT game_id, id, updated_at FROM playthroughs
+        WHERE is_current = 0 AND play_state = 'beaten' AND deleted_at IS NULL
+    ) AS run
+    JOIN games ON games.id = run.game_id AND games.deleted_at IS NULL
+    WHERE run.game_id NOT IN (SELECT value FROM settings WHERE key = 'sampleGame');
+`;
+
+/**
  * Position in this list is the schema version, starting at 1.
  * Never edit or reorder a migration that has been on a phone. Add a new one.
  */
@@ -890,6 +913,30 @@ export const migrations: readonly string[] = [
   ) STRICT;
   CREATE INDEX not_here_by_playthrough ON not_here (playthrough_id);
   CREATE INDEX not_here_by_item ON not_here (item_id);
+  `,
+
+  `
+  -- Each playthrough that was finished once, for the player's level. It stays when the game changes or is
+  -- deleted, so a level never drops. That's why these only name a game and are no foreign keys.
+  CREATE TABLE finishes (
+    id TEXT PRIMARY KEY NOT NULL,
+    -- NULL once the game was deleted for good.
+    of_game TEXT,
+    -- NULL until the game has a playthrough.
+    of_run TEXT,
+    -- The change of play state that did it. Undo takes both out.
+    change_id TEXT,
+    -- 'before' was finished before it was added, or came in as a list.
+    kind TEXT NOT NULL CHECK (kind IN ('played', 'before')),
+    finished_at TEXT NOT NULL
+  ) STRICT;
+  CREATE UNIQUE INDEX one_finish_per_run ON finishes (of_game, coalesce(of_run, '')) WHERE of_game IS NOT NULL;
+  -- The app's own badges. The player's achievements for a game are in achievements.
+  CREATE TABLE badges (
+    id TEXT PRIMARY KEY NOT NULL,
+    earned_at TEXT NOT NULL
+  ) STRICT;
+  ${finishesFromStates}
   `,
 ];
 

@@ -28,6 +28,7 @@ export default function TabsLayout() {
         screenOptions={{ swipeEnabled: false, sceneStyle: { backgroundColor: colors.background } }}>
         <TopTabs.Screen name="index" options={{ title: mainTabs.index }} />
         <TopTabs.Screen name="inbox" options={{ title: mainTabs.inbox }} />
+        <TopTabs.Screen name="player" options={{ title: mainTabs.player }} />
         <TopTabs.Screen name="more" options={{ title: mainTabs.more }} />
       </TopTabs>
     </View>

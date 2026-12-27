@@ -144,6 +144,8 @@ const mainPages = [
   ...[
     '/',
     '/inbox',
+    '/player',
+    '/player-look',
     '/more',
     '/search',
     '/notepad',
