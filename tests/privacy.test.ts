@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import credits from '@/assets/credits.json';
-import { privacy } from '@/domain/privacy';
+import { privacy, privacyFor } from '@/domain/privacy';
 
 import app from '../app.json';
 import { dependencies } from '../package.json';
@@ -12,6 +12,15 @@ it('says the same about privacy in the app and on the web', () => {
     expect(page).toContain(`## ${title}\n`);
     for (const line of lines) expect(page).toContain(`- ${line}\n`);
   }
+});
+
+it('leaves only the lookup out of the privacy page of a build without it', () => {
+  const lines = (parts: typeof privacy) => parts.flatMap((part) => part.lines);
+  const gone = lines(privacy).filter((line) => !lines(privacyFor(false)).includes(line));
+  expect(gone).toHaveLength(1);
+  expect(gone[0]).toContain('IGDB');
+  expect(lines(privacyFor(false)).join()).not.toMatch(/Look it up|IGDB/);
+  expect(privacyFor(true)).toBe(privacy);
 });
 
 it('names one address for questions and problem reports everywhere', () => {

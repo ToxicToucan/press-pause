@@ -119,6 +119,14 @@ No account or sign-in is needed.
 7. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
 ```
 
+## Without the lookup
+
+If IGDB hasn't answered by launch, the app goes out without "Look it up", and players type a title and add their own cover. The app then hides the button, the credit to IGDB and its line in Privacy by itself. In the texts here, change three things:
+
+- Description: "Only opening links and downloading a voice need internet." in place of the line about looking a game up.
+- Reviewer notes: leave out step 7.
+- App privacy: Data Not Collected, once Mitch has checked it.
+
 ## Signing and uploading
 
 The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". It hasn't uploaded a build yet, so expect the first run to need a fix.
@@ -159,7 +167,7 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 - [ ] Mitch says go. Joining the Apple Developer Program is done, on 27 December 2026.
 - [ ] Mitch accepted the Paid Apps Agreement in App Store Connect, Business, and filled in tax and bank details. Apple won't take a paid app without it.
 - [ ] Mitch answered the trader question for the EU. A trader's address or P.O. box, phone number and email show on the store page there. Leaving the EU out avoids it.
-- [ ] Mitch has IGDB's partnership, or the build is made with `lookup` off. Mitch has applied, and there is no answer yet on 27 December 2026. Without the lookup, also take it out of the description, the reviewer notes and the privacy text in the app, and the privacy answer becomes Data Not Collected. It can come back in an update.
+- [ ] Mitch has IGDB's partnership, or the build is made with `lookup` off. Mitch has applied, and there is no answer yet on 27 December 2026. Without it, use the changes under Without the lookup. It can come back in an update.
 - [ ] Mitch checks the App privacy answers against the server as it runs, and Cloudflare's logs are off.
 - [ ] Mitch settles the name. A web search found no game journal called Press Pause. No trademark search has been done.
 - [x] iPad: `supportsTablet` is false, because nobody has tested it on one. An iPad can still run it as an iPhone app. iPad support can be added after launch, but not taken away. Apple says iPhone Duo [doesn't need it](https://developer.apple.com/forums/thread/847945).
