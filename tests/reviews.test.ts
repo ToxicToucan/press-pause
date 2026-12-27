@@ -2,7 +2,8 @@ import type { Game } from '@/domain/game';
 import { addUp } from '@/domain/numbers';
 import { parseParts, partsToOffer, toParts } from '@/domain/review';
 import { search } from '@/domain/search';
-import { describeHours, fitTitle, yearPicture } from '@/domain/year-picture';
+import { toYears } from '@/domain/year';
+import { describeHours, describeYearPicture, fitTitle, yearPicture } from '@/domain/year-picture';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 
@@ -138,41 +139,41 @@ const game = (id: string, change: Partial<Game> = {}) =>
 const at = '2026-03-01T12:00:00.000Z';
 
 it('puts a year on a picture without what the player keeps to themselves', () => {
-  const input = {
-    games: [
-      game('Long'),
-      game('Short'),
-      game('Untimed'),
-      game('Secret', { hidesProgress: true }),
-      game('Old'),
-    ],
-    spent: [
-      { gameId: 'Long', at, minutes: 125 },
-      { gameId: 'Short', at, minutes: 30 },
-      { gameId: 'Untimed', at, minutes: null },
-      { gameId: 'Old', at: '2025-03-01T12:00:00.000Z', minutes: 500 },
-    ],
+  const games = [
+    game('Long'),
+    game('Short'),
+    game('Untimed'),
+    game('Secret', { hidesProgress: true }),
+    game('Old'),
+  ];
+  const spent = [
+    { gameId: 'Long', at, minutes: 125 },
+    { gameId: 'Short', at, minutes: 30 },
+    { gameId: 'Untimed', at, minutes: null },
+    { gameId: 'Old', at: '2025-03-01T12:00:00.000Z', minutes: 500 },
+  ];
+  const list = toYears(games, {
+    marks: spent.map((each) => ({ gameId: each.gameId, at: each.at, kind: 'played' })),
+    changes: [],
     finishes: [
       { gameId: 'Long', day: '2026-02-01' },
       { gameId: 'Long', day: '2026-03-01' },
       { gameId: 'Secret', day: '2026-03-01' },
     ],
-    year: 2026,
-    leftOut: [] as string[],
-    hidesTime: false,
-  };
-  const all = yearPicture(input);
-  expect(all).toMatchObject({ minutes: 155, played: 3, finished: 1 });
-  expect(all.rows).toEqual([
-    { id: 'Long', title: 'Long', minutes: 125 },
-    { id: 'Short', title: 'Short', minutes: 30 },
-    { id: 'Untimed', title: 'Untimed', minutes: null },
+    byHand: [],
+  }).get(2026)!;
+  const minutes = new Map([
+    ['Long', 125],
+    ['Short', 30],
   ]);
+  const input = { list, year: 2026, minutes, leftOut: [] as string[], hidesTime: false };
+  expect(describeYearPicture(yearPicture(input))).toBe(
+    '2026 in games. 4 games. 1 beaten. Busiest in March. 2.5 h played. Long. Secret. Short. Untimed',
+  );
   const less = yearPicture({ ...input, leftOut: ['Long'], hidesTime: true });
-  expect(less).toMatchObject({ minutes: null, played: 2, finished: 0 });
-  expect(JSON.stringify(less)).not.toMatch(/Long|Secret|30/);
+  expect(describeYearPicture(less)).toBe('2026 in games. 3 games. Busiest in March. Secret. Short. Untimed');
   // A game played without a time is still one that was played.
-  expect(addUp(input.games, input.spent, [], 2026)).toMatchObject({ played: 3, unknown: 1 });
+  expect(addUp(games, spent, [], 2026)).toMatchObject({ played: 3, unknown: 1 });
 });
 
 it('cuts long titles, counting wide letters twice', () => {

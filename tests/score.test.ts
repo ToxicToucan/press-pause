@@ -1,6 +1,6 @@
 /** One rating, however it is typed: stars, out of 10 or out of 100. */
 import { toParts } from '@/domain/review';
-import { describeStars, numberIn, parseRating, rate, type Scale } from '@/domain/score';
+import { describePercent, describeStars, numberIn, parseRating, rate, type Scale } from '@/domain/score';
 import { readWorkbook } from '@/domain/xlsx';
 import { openJournal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
@@ -147,4 +147,10 @@ it('keeps a rating as it was given in a backup, a replay and every file', async 
   expect(row.cells[titles.cells.findIndex((cell) => cell?.text === 'Stars')]?.text).toBe('4.38');
   expect(await journal.spreadsheet.preview(file, false)).toMatchObject({ changed: [], same: 1, notes: [] });
   await journal.close();
+});
+
+it('writes a percentage without decimals, and never 0% for a rating', () => {
+  expect(describePercent({ score: 87 })).toBe('87%');
+  expect(describePercent({ score: 87.5 })).toBe('88%');
+  expect(describePercent({ score: 0.1 })).toBe('1%');
 });

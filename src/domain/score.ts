@@ -41,6 +41,9 @@ export function describeStars(rating: Pick<Rating, 'score'>): string {
   return `${stars} ${stars === 1 ? 'star' : 'stars'}`;
 }
 
+/** For a cover, where the player chose percentages. A number so small that it rounds to 0 is still a rating. */
+export const describePercent = ({ score }: Pick<Rating, 'score'>) => `${Math.max(1, Math.round(score))}%`;
+
 /** For a text that leaves the app, where nothing shows how many stars there are. */
 export const writeStars = (rating: Pick<Rating, 'score'>) => `${starsOf(rating)} of 5 stars`;
 

@@ -90,7 +90,7 @@ export type GameStatus = {
   wantsReplay: boolean;
   /** Keeps percentages out of sight everywhere except the page that edits them. */
   hidesProgress: boolean;
-  /** A day such as 2026-12-24. */
+  /** A day such as 2026-12-24, or only a month such as 2026-12, or a year. */
   finishedOn: string | null;
 };
 
@@ -190,6 +190,16 @@ export function parseDay(typed: string): string | null {
     throw new ValidationError('Write the day as year-month-day, such as 2026-12-24.');
   }
   return date.toISOString().slice(0, 10);
+}
+
+/** When a game was finished: a day, or only the month or the year, for one from long ago. */
+export function parseFinished(typed: string): string | null {
+  const [, year, month] = /^\s*(\d{4})(?:-(\d{1,2}))?\s*$/.exec(typed.normalize('NFKC')) ?? [];
+  if (!year) return parseDay(typed);
+  if (Number(year) < 1950 || (month && (Number(month) < 1 || Number(month) > 12))) {
+    throw new ValidationError('Write when you finished it as 2026-12-24, 2026-12 or 2026.');
+  }
+  return month ? `${year}-${month.padStart(2, '0')}` : year;
 }
 
 export const parseCopy = (input: Partial<CopyDetails>): CopyDetails => ({

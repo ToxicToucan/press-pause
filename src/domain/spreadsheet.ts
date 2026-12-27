@@ -5,6 +5,7 @@ import {
   genres,
   ownerships,
   parseDay,
+  parseFinished,
   parseGameTitle,
   parsePercent,
   parseReleaseYear,
@@ -377,6 +378,8 @@ function habitsOf({ places, idPlace, rows }: Table, dayFirst: boolean): Habits {
 const unreadable = () => new ValidationError('');
 
 function readDay({ text, number }: ReadCell, { dayFirst }: Habits): string | null {
+  // Only the year, not a day in 1905.
+  if (number !== null && number >= 1950 && number <= 2100) return String(number);
   if (number !== null) {
     const day = dayOfSerial(number);
     if (!day) throw unreadable();
@@ -384,7 +387,7 @@ function readDay({ text, number }: ReadCell, { dayFirst }: Habits): string | nul
   }
   const [, first, second, year] = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\b/.exec(text) ?? [];
   if (!year)
-    return parseDay(
+    return parseFinished(
       text
         .trim()
         .replace(/^(\d{4}-\d{1,2}-\d{1,2})[T ].*$/, '$1')

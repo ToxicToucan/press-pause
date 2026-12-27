@@ -12,7 +12,7 @@ import { Rate } from '@/components/rate';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
 import { today } from '@/domain/dates';
-import { parseDay, parsePercent, parseReview } from '@/domain/game';
+import { parseFinished, parsePercent, parseReview } from '@/domain/game';
 import {
   longestPartName,
   hasPart,
@@ -81,7 +81,7 @@ export default function RatingScreen() {
           review: parseReview(review),
           partRatings: parseParts(parts),
           hidesProgress,
-          finishedOn: parseDay(finishedOn),
+          finishedOn: parseFinished(finishedOn),
         });
         await draft.clear();
         close();

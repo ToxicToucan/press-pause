@@ -11,35 +11,46 @@ import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
 import { useDrawing } from '@/components/use-drawing';
 import { useMore } from '@/components/use-more';
-import { describePicture, pictureSize, YearCard } from '@/components/year-picture';
+import { PlayedCovers, YearFact } from '@/components/year-games';
+import { YearCard, yearLayout } from '@/components/year-picture';
+import { addUp } from '@/domain/numbers';
 import { describePlayTime } from '@/domain/session';
-import { yearPicture } from '@/domain/year-picture';
-import { useGames, useJournal, usePlayedDays, useSampleGame, useYearLeftOut } from '@/state/journal-provider';
+import { countGames, lookBack, monthName } from '@/domain/year';
+import { describeYearPicture, yearPicture } from '@/domain/year-picture';
+import { useJournal, usePlayedDays, usePlayedYears, useYearLeftOut } from '@/state/journal-provider';
 
-/** A picture of one year to share. The player sees all of it first and picks what is on it. */
+/** A look back at one year, with a picture of it to share. The player picks what is on the picture. */
 export default function YearScreen() {
   const params = useLocalSearchParams<{ year?: string }>();
   const year = Number(params.year) || new Date().getFullYear();
   const { settings } = useJournal();
-  const all = useGames();
+  const played = usePlayedYears();
   const days = usePlayedDays();
-  const sample = useSampleGame();
   const choices = useYearLeftOut();
-  const { ref, onLayout, share } = useDrawing(pictureSize);
+  const list = played?.years.get(year) ?? [];
+  const minutes = new Map(
+    addUp(
+      list.map(({ game }) => game),
+      days?.spent ?? [],
+      [],
+      year,
+    ).most.map(({ key, minutes: time }) => [key, time]),
+  );
+  const picture = yearPicture({
+    list,
+    year,
+    minutes,
+    leftOut: choices?.games ?? [],
+    hidesTime: choices?.time ?? false,
+  });
+  const { size } = yearLayout(picture.games.length);
+  const { ref, onLayout, share } = useDrawing(size);
   const cut = useMore(8);
   const { saving, problem, run } = useSave();
-  if (!all || !days || sample === undefined || !choices) return <Screen />;
+  if (!played || !days || !choices) return <Screen />;
 
-  // The made-up game isn't part of anyone's year.
-  const games = all.filter(({ id }) => id !== sample?.id);
-  const about = { games, ...days, year };
-  const picture = yearPicture({
-    ...about,
-    leftOut: choices.games,
-    hidesTime: choices.time,
-  });
-  const { rows } = yearPicture({ ...about, leftOut: [], hidesTime: false });
-  const list = cut(rows);
+  const { favorites, firstBeaten, longest, busiest, goingOn } = lookBack(list, year);
+  const rows = cut(list);
   const toggle = (id: string) =>
     run(() => {
       const next = choices.games.includes(id)
@@ -52,48 +63,89 @@ export default function YearScreen() {
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/numbers'))} />
       <AppText variant="screenTitle">{`Your ${year}`}</AppText>
-      {rows.length === 0 ? (
-        <Panel main label="On the picture">
+      {list.length === 0 ? (
+        <Panel main label="Looking back">
           <AppText tone="textMuted">{`Nothing from ${year} is in your journal yet.`}</AppText>
         </Panel>
       ) : (
         <>
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={describePicture(picture)}
-            onLayout={onLayout}
-            style={styles.picture}>
-            <YearCard ref={ref} picture={picture} />
-          </View>
+          {picture.games.length > 0 && (
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={describeYearPicture(picture)}
+              onLayout={onLayout}
+              style={[styles.picture, { aspectRatio: size.width / size.height }]}>
+              <YearCard ref={ref} picture={picture} />
+            </View>
+          )}
           <Problem text={problem} />
           <Button
             label="Share"
-            disabled={saving || picture.rows.length === 0}
+            disabled={saving || picture.games.length === 0}
             onPress={() => run(() => share(`${year} in games`))}
           />
-          <AppText variant="small">
-            Only what you see goes along, and only where you send it. Nothing you wrote is on it.
-          </AppText>
-          <Panel label="On the picture">
-            <SwitchRow
-              label="How long I played"
-              on={!choices.time}
-              onChange={(on) => run(() => settings.set('yearHidesTime', on ? 'no' : 'yes'))}
-            />
-            <View>
-              {list.shown.map(({ id, title, minutes }) => (
-                <CheckRow
-                  key={id}
-                  label={title}
-                  about={minutes === null ? undefined : describePlayTime(minutes)}
-                  checked={!choices.games.includes(id)}
-                  onPress={() => void toggle(id)}
+          {favorites.length > 0 && (
+            <Panel label="Your favorites">
+              <PlayedCovers games={favorites.map(({ game }) => ({ game }))} />
+            </Panel>
+          )}
+          {(firstBeaten || longest || busiest || goingOn.length > 0) && (
+            <Panel label="Looking back">
+              {firstBeaten && (
+                <YearFact
+                  label="First one you beat"
+                  value={`${firstBeaten.game.title}, in ${monthName(firstBeaten.month)}`}
+                  game={firstBeaten.game}
                 />
-              ))}
+              )}
+              {longest && (
+                <YearFact
+                  label="Stayed with you longest"
+                  value={`${longest.game.title}, ${longest.months} months`}
+                  game={longest.game}
+                />
+              )}
+              {busiest && (
+                <YearFact
+                  label="Busiest month"
+                  value={`${monthName(busiest.month)}, ${countGames(busiest.count)}`}
+                />
+              )}
+              {goingOn.length > 0 && (
+                <YearFact
+                  label={`Coming along into ${year + 1}`}
+                  value={goingOn.map(({ title }) => title).join(', ')}
+                />
+              )}
+            </Panel>
+          )}
+          <Panel label="On the picture">
+            {minutes.size > 0 && (
+              <SwitchRow
+                label="How long I played"
+                on={!choices.time}
+                onChange={(on) => run(() => settings.set('yearHidesTime', on ? 'no' : 'yes'))}
+              />
+            )}
+            <View>
+              {rows.shown.map(({ game: { id, title } }) => {
+                const time = minutes.get(id);
+                return (
+                  <CheckRow
+                    key={id}
+                    label={title}
+                    about={time ? describePlayTime(time) : undefined}
+                    checked={!choices.games.includes(id)}
+                    onPress={() => void toggle(id)}
+                  />
+                );
+              })}
             </View>
-            {list.moreLabel && <Button label={list.moreLabel} kind="quiet" onPress={list.showMore} />}
-            <AppText variant="small">A game you leave out stays out of every year.</AppText>
+            {rows.moreLabel && <Button label={rows.moreLabel} kind="quiet" onPress={rows.showMore} />}
+            <AppText variant="small">
+              A game you leave out stays out of every year. Nothing you wrote is on the picture.
+            </AppText>
           </Panel>
         </>
       )}
@@ -102,10 +154,5 @@ export default function YearScreen() {
 }
 
 const styles = StyleSheet.create({
-  picture: {
-    width: '100%',
-    maxWidth: 420,
-    aspectRatio: pictureSize.width / pictureSize.height,
-    alignSelf: 'center',
-  },
+  picture: { width: '100%', maxWidth: 420, alignSelf: 'center' },
 });

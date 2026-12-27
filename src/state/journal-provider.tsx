@@ -5,6 +5,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useMemo,
   useState,
   type PropsWithChildren,
   type ReactNode,
@@ -19,6 +20,7 @@ import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { isScale, type Scale } from '@/domain/score';
 import { toSections } from '@/domain/sections';
+import { toYears } from '@/domain/year';
 import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
 import { followJournal } from './glance';
@@ -319,6 +321,35 @@ const listDays = async ({ playTime }: Journal) => ({
   beaten: await playTime.listBeaten(),
 });
 
+const readPlayed = (journal: Journal) => journal.years.read();
+
+/** What tells in which months each game was played. */
+export const usePlayedData = () => useKept(readPlayed);
+
+/** The games of every year, newest year first. The made-up game only shows while there is nothing else. */
+export function usePlayedYears() {
+  const games = useGames();
+  const data = usePlayedData();
+  const sample = useSampleGame();
+  return useMemo(() => {
+    if (!games || !data || sample === undefined) return undefined;
+    const own = toYears(
+      games.filter(({ id }) => id !== sample?.id),
+      data,
+    );
+    if (own.size > 0 || !sample) return { years: own, isSample: false };
+    return { years: toYears(games, data), isSample: true };
+  }, [games, data, sample]);
+}
+
+const savedYearChoices = async ({ settings }: Journal) => ({
+  isList: (await settings.get('yearView')) === 'list',
+  /** The year whose box was put away on Home. */
+  putAway: await settings.get('yearPutAway'),
+});
+
+export const useYearChoices = () => useKept(savedYearChoices);
+
 const savedLeftOut = async ({ settings }: Journal) => ({
   games: ((await settings.get('yearLeavesOut')) ?? '').split(',').filter(Boolean),
   time: (await settings.get('yearHidesTime')) === 'yes',
@@ -410,9 +441,9 @@ export const useSections = () => useKept(savedSections);
 export type BoxOrder = 'optionBoxes' | 'backBoxes' | 'noteBoxes';
 
 /** The order as it was saved, null while the boxes were never moved. */
-export const useBoxOrder = (order: BoxOrder) =>
+export const useBoxOrder = (order?: BoxOrder) =>
   useJournalQuery(
-    useCallback((journal: Journal) => journal.settings.get(order), [order]),
+    useCallback(async (journal: Journal) => (order ? journal.settings.get(order) : null), [order]),
     `order/${order}`,
   );
 
@@ -460,6 +491,11 @@ const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('
 
 /** Whether covers in the Library glow in the color of their play state. */
 export const useCoverGlow = () => useKept(savedCoverGlow);
+
+const savedCoverPercent = async (journal: Journal) => (await journal.settings.get('coverPercent')) === 'on';
+
+/** Whether covers show a rating as a percentage. Everywhere else it is stars. */
+export const useCoverPercent = () => useKept(savedCoverPercent) ?? false;
 
 const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
 

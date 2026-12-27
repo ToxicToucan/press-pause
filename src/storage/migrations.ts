@@ -778,6 +778,15 @@ export const migrations: readonly string[] = [
     FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
   ) STRICT;
   CREATE INDEX state_changes_by_game ON state_changes (game_id, changed_at);
+  -- What the player said about the months a game was played in, where that differs from what the rest of
+  -- the journal tells. A month such as 2026-03, or only a year when they don't know the month.
+  CREATE TABLE played_months (
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    month TEXT NOT NULL,
+    is_in INTEGER NOT NULL CHECK (is_in IN (0, 1)),
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (game_id, month)
+  ) STRICT;
   ${changesFromStates}
   `,
 

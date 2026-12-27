@@ -4,14 +4,14 @@ import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'reac
 import { describeDay } from '@/domain/dates';
 import { playStates, type Game } from '@/domain/game';
 import { shortPlatform } from '@/domain/platform';
-import { describeStars, starsOf } from '@/domain/score';
+import { describeStars } from '@/domain/score';
 import { useCoverGlow } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
 import { holdMs } from './feel';
-import { StarStrip, starStripHeight } from './stars';
+import { CoverRating, starStripHeight, useSayRating } from './stars';
 import { StatusTag } from './status-tag';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
@@ -47,7 +47,7 @@ function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; presse
             : `0 0 12px 1px ${fill}8c`,
       }}>
       <Cover game={game} outline={fill ?? undefined} />
-      {rating && <StarStrip value={starsOf(rating)} />}
+      {rating && <CoverRating rating={rating} />}
       {tag && (
         <View style={{ position: 'absolute', left: 0, bottom: rating ? starStripHeight : 0 }}>
           <StatusTag state={playState} />
@@ -123,13 +123,14 @@ function SystemAndYear({ system, year }: { system: string | null; year: number |
 
 export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Props) {
   const { caption } = useTheme();
+  const say = useSayRating();
   const system = game.platform && shortPlatform(game.platform);
   // A shared title names the system first, because the line under it may have no room for one.
   const title = shared && system ? `${system} · ${game.title}` : game.title;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[game.title, describeGame(game), game.rating && describeStars(game.rating)]
+      accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint="Opens this game"

@@ -5,7 +5,7 @@ const appPages = [
   {
     path: '/look',
     label: 'Look and feel',
-    words: 'settings font text size letters glow buzz vibration haptics',
+    words: 'settings font text size letters glow ratings stars percentage covers buzz vibration haptics',
   },
   { path: '/colors', label: 'Colors', words: 'settings theme dark light mode midnight beige' },
   { path: '/game-page', label: 'Game page', words: 'settings banner backdrop picture cover colors tab' },
@@ -13,7 +13,7 @@ const appPages = [
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
   { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },
   { path: '/pick', label: 'What should I play?', words: 'random choose game' },
-  { path: '/numbers', label: 'Your numbers', words: 'stats statistics hours time played' },
+  { path: '/numbers', label: 'Your year', words: 'numbers stats statistics hours time played months recap' },
   { path: '/collections', label: 'Collections', words: 'lists shelves' },
   { path: '/up-next', label: 'Up next', words: 'queue backlog order' },
   { path: '/photos', label: 'Photos', words: 'pictures images space storage' },

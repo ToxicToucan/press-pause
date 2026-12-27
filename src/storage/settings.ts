@@ -13,6 +13,7 @@ type SettingKey =
   | 'backBoxes'
   | 'noteBoxes'
   | 'coverGlow'
+  | 'coverPercent'
   | 'ratingScale'
   | 'recapOpen'
   | 'sessionQuestions'
@@ -33,6 +34,8 @@ type SettingKey =
   | 'namedWhenLocked'
   | 'yearLeavesOut'
   | 'yearHidesTime'
+  | 'yearView'
+  | 'yearPutAway'
   | 'friendLeavesOut'
   | 'sampleGame'
   | 'sampleVersion';

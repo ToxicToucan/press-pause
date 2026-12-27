@@ -1,0 +1,80 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
+import { Field } from '@/components/field';
+import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { LinkRow } from '@/components/link-row';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { useMore } from '@/components/use-more';
+import { backTo } from '@/components/world-links';
+import { fold } from '@/domain/person';
+import { describeGameYear } from '@/domain/year';
+import { useGames, useJournal, usePlayedYears } from '@/state/journal-provider';
+
+/** Picks a game that was played in a year. One that isn't in the journal yet needs only a title. */
+export default function YearAddScreen() {
+  const params = useLocalSearchParams<{ year?: string }>();
+  const year = Number(params.year) || new Date().getFullYear();
+  const journal = useJournal();
+  const games = useGames();
+  const played = usePlayedYears();
+  const [typed, setTyped] = useState('');
+  const cut = useMore(20);
+  const { saving, problem, run, clearProblem } = useSave();
+  if (!games || !played) return <Screen />;
+
+  const name = typed.trim();
+  const found = games
+    .filter(({ title }) => fold(title).includes(fold(name)))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const rows = cut(found);
+  const isNew = name !== '' && !found.some(({ title }) => fold(title) === fold(name));
+  const inYear = new Map(played.years.get(year)?.map((each) => [each.game.id, each]));
+  const pick = (id: string) =>
+    router.replace({ pathname: '/game/[id]/months', params: { id, year: String(year) } });
+  return (
+    <FormScreen title={String(year)} onCancel={() => backTo(() => router.replace('/numbers'))}>
+      <Panel main label={`Played in ${year}`}>
+        <Field
+          label="Game"
+          placeholder="Type to find it or add it"
+          autoCapitalize="words"
+          value={typed}
+          onChangeText={(text) => {
+            setTyped(text);
+            clearProblem();
+          }}
+        />
+        {isNew && (
+          <Button
+            label={`Add ${name}`}
+            disabled={saving}
+            onPress={() => run(async () => pick((await journal.games.add({ title: name })).id))}
+          />
+        )}
+        <Problem text={problem} />
+        {games.length === 0 && !name && (
+          <AppText tone="textMuted">Your journal has no games yet. A title is all it takes.</AppText>
+        )}
+        <View>
+          {rows.shown.map(({ id, title }) => {
+            const already = inYear.get(id);
+            return (
+              <LinkRow
+                key={id}
+                label={title}
+                about={already && describeGameYear(already, year)}
+                onPress={() => pick(id)}
+              />
+            );
+          })}
+        </View>
+        {rows.moreLabel && <Button label={rows.moreLabel} kind="quiet" onPress={rows.showMore} />}
+      </Panel>
+    </FormScreen>
+  );
+}

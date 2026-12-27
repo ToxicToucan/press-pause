@@ -14,6 +14,7 @@ export const tables = [
   'collection_games',
   'playthroughs',
   'state_changes',
+  'played_months',
   'places',
   'people',
   'memberships',
