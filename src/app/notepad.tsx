@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -83,6 +83,7 @@ const unfoldFor = ({ game, tab }: Params): string[] => {
 
 function Notepad({ params, games, last }: { params: Params; games: Game[]; last: Opened | null }) {
   const { settings } = useJournal();
+  const navigation = useNavigation();
   const styles = useStyles(makeStyles);
   const { inClockStrip, rail } = useLayout();
   const insets = useScreenInsets();
@@ -159,8 +160,12 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const game = games.find(({ id }) => id === gameId);
 
   const flip = () => {
-    const origin = params.game ?? null;
-    if (router.canGoBack() && (!wasMoved || gameId === origin)) router.back();
+    // A page may have been opened from a link or from Search, so what is under this one decides.
+    const { routes, index } = navigation.getState() ?? { routes: [], index: 0 };
+    const under = routes[index - 1];
+    const cameFrom =
+      under?.name === 'game/[id]/index' ? ((under.params as { id?: string } | undefined)?.id ?? null) : null;
+    if (under && (!wasMoved || gameId === cameFrom)) router.back();
     else if (gameId) {
       router.replace({ pathname: '/game/[id]', params: { id: gameId, tab: lastTab(gameId) } });
     } else router.dismissTo('/');

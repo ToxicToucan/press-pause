@@ -1046,9 +1046,11 @@ def notepad():
     ui("key", 40)
     write("The wheel turns ")
     tap("Bold")
+    started = time.time()
     write("only at night")
+    print(f"five pieces took {time.time() - started:.1f} s to type")
     shot("23-typing-bold")
-    ui("key", 40)
+    ui("key", 40)  # Right before the last two stars, which stay with the words.
     tap("Box to tick")
     write("Find the key")
     ui("key", 40)  # The next line of the list starts by itself.
@@ -1072,13 +1074,25 @@ def notepad():
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("saved as", repr(note))
     assert note.startswith("# "), "the heading was not saved"
+    assert "night**\n" in note, "Enter tore the bold words apart"
     assert "- [ ] " in note, "the box was not saved"
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
     tap("Write more")
     expect("Done writing")
     shot("23-again")
+    box = [frame for name, frame in elements() if name == "Note"]
+    print("the text box is at", box)
+    if box:  # Under a large line and a plain one.
+        tall = max(box, key=lambda frame: frame["height"])
+        ui("tap", int(tall["x"] + 10), int(tall["y"] + 28 + 23 + 12))
+        time.sleep(1.2)
+        shot("23-ticked")
     tap("Done writing")
+    time.sleep(1)
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("after a tap on the first box", repr(note))
+    assert "- [x] Find the key" in note, "the box was not ticked"
     tap("App mode")
     expect("More for Lantern Hollow")
     shot("23-back")

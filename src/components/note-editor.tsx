@@ -21,7 +21,7 @@ import {
 import {
   applyEdit,
   editBetween,
-  enterInList,
+  pressEnter,
   looksOf,
   type Edit,
   type Selection,
@@ -226,8 +226,8 @@ function PlainEditor({ ref, startText, startAt, label, onChange, onEnd }: Props)
       selection={moved}
       onChangeText={(next) => {
         const typed = editBetween(text, next);
-        const inList = typed.text === '\n' && typed.from === typed.to ? enterInList(text, typed.from) : null;
-        if (inList) return change(inList);
+        const onEnter = typed.text === '\n' && typed.from === typed.to ? pressEnter(text, typed.from) : null;
+        if (onEnter) return change(onEnter);
         remember();
         take(next, typed.selection);
       }}

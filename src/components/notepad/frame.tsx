@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { toggleTask } from '@/domain/markdown';
 import { editBetween, type Selection } from '@/domain/markdown-edit';
 import { findTarget, type Target } from '@/domain/notepad';
-import type { Reading } from '@/domain/reading';
+import { nothingToRead, type Reading } from '@/domain/reading';
 import { space } from '@/theme';
 import { maxReadingWidth } from '@/theme/layout';
 
@@ -136,7 +136,8 @@ export function PageFrame({
   const [cursor, setCursor] = useState<Selection>({ start: saved.length, end: saved.length });
   const [menuIsOpen, setMenuIsOpen] = useState(false);
   const editor = useRef<Editor>(null);
-  const words = read(text);
+  // Reading all of it again at every letter would hold up the next one.
+  const words = isWriting ? nothingToRead : read(text);
   const reading = useReading(words);
   const { reader } = reading;
 
@@ -290,7 +291,15 @@ const styles = StyleSheet.create({
     maxWidth: maxReadingWidth,
     alignSelf: 'center',
   },
-  page: { flexGrow: 1, gap: space.md, width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center' },
+  // As far from the top as while writing, so nothing jumps.
+  page: {
+    flexGrow: 1,
+    gap: space.md,
+    paddingTop: space.sm,
+    width: '100%',
+    maxWidth: maxReadingWidth,
+    alignSelf: 'center',
+  },
   words: { flexDirection: 'row' },
   text: { flex: 1 },
   // The empty page under the words starts typing too.

@@ -123,3 +123,24 @@ it('keeps hidden words out of the folders and the page until they are shown once
   await press('Show once');
   expect(await screen.findByText('Mara did it')).toBeTruthy();
 });
+
+it('goes back to Home, or to the game whose page was opened from there', async () => {
+  const { id, at } = await start(
+    async () => undefined,
+    () => '/',
+  );
+  await press('Notepad mode');
+  await at('/notepad');
+  await press('App mode');
+  await at('/');
+  await press('Notepad mode');
+  await at('/notepad');
+  // Folders stay open or shut from the last time.
+  for (const folder of [/^Tidewatch/, /^Notes, 1/]) {
+    const [row] = await screen.findAllByRole('button', { name: folder });
+    if (!row.props.accessibilityState?.expanded) await fireEvent.press(row);
+  }
+  await press('Game notes');
+  await press('App mode');
+  await at(`/game/${id}`);
+});

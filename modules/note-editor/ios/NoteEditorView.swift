@@ -147,7 +147,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
       let b = textView.position(from: textView.beginningOfDocument, offset: last),
       let range = textView.textRange(from: a, to: b)
     else { return }
-    textView.replace(range, withText: text)
+    if last > first || !text.isEmpty { textView.replace(range, withText: text) }
     let cursor = min(max(start, 0), storage.length)
     textView.selectedRange = NSRange(location: cursor, length: min(max(end, cursor), storage.length) - cursor)
     tell()
@@ -162,29 +162,46 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
 
   private static let listStart = try? NSRegularExpression(
     pattern: "^([ \\t]*)(?:([-*+][ \\t]+)(\\[[ xX]\\][ \\t]+)?|(\\d{1,9})([.)][ \\t]+))")
+  private static let closers = try? NSRegularExpression(
+    pattern: "^(?:\\*{1,3}|_{1,3}|~~|==|`|\\]\\])+$")
+
+  /// Past the signs that only close what the cursor is in, or a new line would tear a pair apart.
+  private func pastClosers(_ at: Int, in line: NSRange) -> Int {
+    let all = storage.string as NSString
+    let rest = all.substring(with: NSRange(location: at, length: NSMaxRange(line) - at))
+      .trimmingCharacters(in: .newlines)
+    let length = (rest as NSString).length
+    guard length > 0, let first = rest.first,
+      Self.closers?.firstMatch(in: rest, range: NSRange(location: 0, length: length)) != nil
+    else { return at }
+    let before = all.substring(with: NSRange(location: line.location, length: at - line.location))
+    return before.contains(first == "]" ? "[[" : String(first)) ? at + length : at
+  }
 
   /// Enter in a list starts the next line of it, and on an empty line it ends the list. The same as
-  /// `enterInList` in src/domain/markdown-edit.ts.
+  /// `pressEnter` in src/domain/markdown-edit.ts.
   func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
     guard text == "\n", range.length == 0, textView.markedTextRange == nil else { return true }
     let all = storage.string as NSString
     let paragraph = all.paragraphRange(for: range)
-    let line = all.substring(
-      with: NSRange(location: paragraph.location, length: range.location - paragraph.location))
+    let at = pastClosers(range.location, in: paragraph)
+    let line = all.substring(with: NSRange(location: paragraph.location, length: at - paragraph.location))
     let whole = line as NSString
     guard
       let match = Self.listStart?.firstMatch(in: line, range: NSRange(location: 0, length: whole.length))
-    else { return true }
-    let part = { (at: Int) -> String? in
-      let found = match.range(at: at)
+    else {
+      if at == range.location { return true }
+      change(from: at, to: at, text: "\n", start: at + 1, end: at + 1)
+      return false
+    }
+    let part = { (index: Int) -> String? in
+      let found = match.range(at: index)
       return found.location == NSNotFound ? nil : whole.substring(with: found)
     }
-    let isAtEnd =
-      range.location == all.length || all.substring(with: NSRange(location: range.location, length: 1)) == "\n"
+    let isAtEnd = at == all.length || all.substring(with: NSRange(location: at, length: 1)) == "\n"
     if match.range.length == whole.length && isAtEnd {
       change(
-        from: paragraph.location, to: range.location, text: "", start: paragraph.location,
-        end: paragraph.location)
+        from: paragraph.location, to: at, text: "", start: paragraph.location, end: paragraph.location)
       return false
     }
     var next = "\n" + (part(1) ?? "")
@@ -193,8 +210,8 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     } else {
       next += (part(2) ?? "- ") + (part(3) == nil ? "" : "[ ] ")
     }
-    let at = range.location + (next as NSString).length
-    change(from: range.location, to: range.location, text: next, start: at, end: at)
+    let end = at + (next as NSString).length
+    change(from: at, to: at, text: next, start: end, end: end)
     return false
   }
 
@@ -248,11 +265,8 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
         storage.attribute(.noteHidden, at: character, effectiveRange: nil) != nil
       else { continue }
       isChanged = true
-      // One of them stays as a letter without a width, or a line with only signs would have no height.
-      let isLast =
-        character + 1 >= storage.length
-        || storage.attribute(.noteHidden, at: character + 1, effectiveRange: nil) == nil
-      next[index] = isLast ? .controlCharacter : .null
+      // Letters without a width. Taken out altogether, they would take the room between two lines along.
+      next[index] = .controlCharacter
     }
     guard isChanged else { return 0 }
     next.withUnsafeBufferPointer { buffer in

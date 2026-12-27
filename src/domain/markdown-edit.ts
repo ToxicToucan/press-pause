@@ -60,6 +60,14 @@ const isBullet = /^[ \t]*[-*+][ \t]+(?!\[[ xX]\](?:[ \t]|$))/;
 
 function around(text: string, { start, end }: Selection, open: string, close: string): Edit {
   const picked = text.slice(start, end);
+  // The same button again, after typing the words, goes on behind them.
+  const line = text.slice(lineStart(text, start), start);
+  const isInside =
+    open === close ? line.split(open).length % 2 === 0 : line.lastIndexOf(open) > line.lastIndexOf(close);
+  if (!picked && isInside && !line.endsWith(open) && text.startsWith(close, start)) {
+    const at = start + close.length;
+    return { from: at, to: at, text: '', selection: { start: at, end: at } };
+  }
   const outside = text.slice(start - open.length, start) === open && text.startsWith(close, end);
   if (outside) {
     const from = start - open.length;
@@ -122,15 +130,30 @@ export function finishLink({ from, to }: { from: number; to: number }, name: str
   return { from, to, text, selection: { start: at, end: at } };
 }
 
+/** Signs that end something and have nothing after them, as in `**bold|**`. */
+const closers = /^(?:\*{1,3}|_{1,3}|~~|==|`|\]\])+$/;
+
+/** Past the signs that only close what the cursor is in, or a new line would tear a pair apart. */
+function pastClosers(text: string, at: number): number {
+  const rest = text.slice(at, lineEnd(text, at));
+  if (!closers.test(rest)) return at;
+  const isOpen = text.slice(lineStart(text, at), at).includes(rest[0] === ']' ? '[[' : rest[0]);
+  return isOpen ? at + rest.length : at;
+}
+
 /**
- * What Enter does in a list: the next line starts like this one, and an empty one ends the list.
- * Null where Enter is only a new line. iPhone does this itself, in modules/note-editor.
+ * What Enter does: in a list the next line starts like this one, and an empty one ends the list. Null
+ * where Enter is only a new line. iPhone does this itself, in modules/note-editor.
  */
-export function enterInList(text: string, at: number): Edit | null {
+export function pressEnter(text: string, cursor: number): Edit | null {
+  const at = pastClosers(text, cursor);
   const from = lineStart(text, at);
   const line = text.slice(from, at);
   const sign = /^([ \t]*)(?:([-*+][ \t]+)(\[[ xX]\][ \t]+)?|(\d{1,9})([.)][ \t]+))/.exec(line);
-  if (!sign) return null;
+  if (!sign) {
+    if (at === cursor) return null;
+    return { from: at, to: at, text: '\n', selection: { start: at + 1, end: at + 1 } };
+  }
   if (sign[0] === line && at === lineEnd(text, at)) {
     return { from, to: at, text: '', selection: { start: from, end: from } };
   }

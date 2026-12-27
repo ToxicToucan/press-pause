@@ -64,6 +64,8 @@ const wikiLink = /!?\[\[([^[\]|\n]+)(?:\|([^[\]\n]+))?\]\]/y;
 const webLink = /\[([^[\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s()]+(?:\([^\s()]*\)[^\s()]*)*)\)/y;
 const address = /https?:\/\/[^\s<>]+/y;
 const escapable = /[!-/:-@[-`{-~]/;
+/** The only letters that can mean something. All others are passed over at once, for long notes. */
+const special = /[\\`[!*_~=]|https?:/g;
 
 /** Longest first, so three stars are bold and italic and not a star and bold. */
 const pairs: [string, Style][] = [
@@ -147,6 +149,9 @@ function readRuns(text: string, at: number, to: number, style: Style, add: (run:
     put(plain, from);
   };
   while (at < to) {
+    special.lastIndex = at;
+    at = special.exec(text)?.index ?? to;
+    if (at >= to) break;
     const letter = text[at];
     if (letter === '\\' && at + 1 < to && escapable.test(text[at + 1])) {
       upTo(at);

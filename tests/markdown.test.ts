@@ -11,7 +11,7 @@ import {
   applyAction,
   applyEdit,
   editBetween,
-  enterInList,
+  pressEnter,
   finishLink,
   linkBeingTyped,
   looks,
@@ -184,6 +184,10 @@ describe('typing Markdown', () => {
     expect(act('a **|b c|** d', 'bold')).toBe('a |b c| d');
     expect(act('a| b |c', 'bold')).toBe('a **|b|** c');
     expect(act('a |', 'bold')).toBe('a **|**');
+    // Again after typing goes on behind the words.
+    expect(act('a **b|** c', 'bold')).toBe('a **b**| c');
+    expect(act('[[b|]]', 'link')).toBe('[[b]]|');
+    expect(act('**a** |**b**', 'bold')).not.toBe('**a** **|b**');
     expect(act('x\nBell|', 'task')).toBe('x\n- [ ] Bell|');
     expect(act('- [x] Bell|', 'task')).toBe('Bell|');
     expect(act('- [ ] Bell|', 'bullet')).toBe('- Bell|');
@@ -193,8 +197,10 @@ describe('typing Markdown', () => {
   });
 
   it('goes on with a list on Enter, and ends it on an empty line', () => {
-    const enter = (text: string) => {
-      const edit = enterInList(text, text.length);
+    const enter = (marked: string) => {
+      const at = marked.includes('|') ? marked.indexOf('|') : marked.length;
+      const text = marked.replace('|', '');
+      const edit = pressEnter(text, at);
       return edit && applyEdit(text, edit);
     };
     expect(enter('- a')).toBe('- a\n- ');
@@ -202,6 +208,11 @@ describe('typing Markdown', () => {
     expect(enter('9. a')).toBe('9. a\n10. ');
     expect(enter('- a\n- ')).toBe('- a\n');
     expect(enter('a')).toBeNull();
+    // A pair that was opened with a button stays whole.
+    expect(enter('a **b|**\nc')).toBe('a **b**\n\nc');
+    expect(enter('- [ ] Ask [[Mara|]]')).toBe('- [ ] Ask [[Mara]]\n- [ ] ');
+    expect(enter('a |** b')).toBeNull();
+    expect(enter('a|**')).toBeNull();
   });
 
   it('knows which link is being typed', () => {
