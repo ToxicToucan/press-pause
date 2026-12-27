@@ -5,6 +5,7 @@ import { canDictate } from '@/state/dictation';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { RiseWithKeys } from './feel';
 import { DoneIcon, MicIcon } from './mic-icon';
 import { ContentContext, useContent } from './page-end';
 import { useDictation } from './use-dictation';
@@ -146,14 +147,14 @@ function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, belo
           {input}
           <View style={styles.under}>
             <View>{mic}</View>
-            <View>{done}</View>
+            {done && <RiseWithKeys>{done}</RiseWithKeys>}
           </View>
         </View>
       ) : (
         <View style={styles.row}>
           {mic && <View style={styles.onLeft}>{mic}</View>}
           {input}
-          {done && <View style={styles.onRight}>{done}</View>}
+          {done && <RiseWithKeys style={[styles.frame, styles.onRight]}>{done}</RiseWithKeys>}
         </View>
       )}
       {below}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, PanResponder, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing as Ease, Keyboard, PanResponder, View, type StyleProp, type ViewStyle } from 'react-native';
 import Moving, {
   Easing,
   useAnimatedStyle,
@@ -227,6 +227,48 @@ export function Arrive({
       ? { scale: there.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }
       : { translateY: there.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) };
   return <Animated.View style={[style, { transform: [move] }]}>{children}</Animated.View>;
+}
+
+/** A box over the keys gets its size as they arrive, and its page then scrolls to it. This is after both. */
+const settleMs = 300;
+/** For a keyboard that never says it has arrived, such as one on a desk. */
+const noKeysMs = 700;
+
+/**
+ * Something that comes with the keyboard. It slides up from under the bottom edge of its place, and only
+ * once the page has stopped changing size. Before that it would be carried along and seem to fall.
+ */
+export function RiseWithKeys({ style, children }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
+  const there = useMovement(0);
+  // More than any button, until its place is measured.
+  const [height, setHeight] = useState(300);
+  useEffect(() => {
+    const rise = () =>
+      Animated.timing(there, {
+        toValue: 1,
+        duration: isStill() ? 0 : 180,
+        easing: Ease.out(Ease.cubic),
+        useNativeDriver: true,
+      }).start();
+    let timer = setTimeout(rise, Keyboard.isVisible() ? settleMs : noKeysMs);
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      clearTimeout(timer);
+      timer = setTimeout(rise, settleMs);
+    });
+    return () => {
+      clearTimeout(timer);
+      shown.remove();
+      there.stopAnimation();
+    };
+  }, [there]);
+  const translateY = there.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
+  return (
+    <View
+      onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+      style={[style, { overflow: 'hidden' }]}>
+      <Animated.View style={{ flexGrow: 1, transform: [{ translateY }] }}>{children}</Animated.View>
+    </View>
+  );
 }
 
 /** Far enough, or fast enough, to be meant. */
