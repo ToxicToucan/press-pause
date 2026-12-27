@@ -10,5 +10,7 @@ nothing to do with the journal and has its own app ID. It isn't for the App Stor
   Times from the simulator mean nothing.
 - Kokoro through Core ML runs without its quickest part here. That part needs the graphics chip, which iOS
   doesn't give to an app while the phone is locked.
+- Pocket comes from FluidAudio. Its usual way needs the graphics chip too, so the test uses the files that
+  run on the processor or the Neural Engine.
 
 The results are text to copy. The recordings show skipped or invented words.

@@ -6,6 +6,9 @@ packages:
   TTSKit:
     url: https://github.com/argmaxinc/argmax-oss-swift
     revision: 65e902c3126d23ee1c0bfe1bbecea5216b108a68
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio
+    revision: 7e73ea3099706a21cf06e478c4440d1e9cdd0830
   Kokoro:
     path: Vendor/kokoro-coreml
 targets:
@@ -28,6 +31,8 @@ targets:
         embed: false
       - package: TTSKit
         product: TTSKit
+      - package: FluidAudio
+        product: FluidAudio
       - package: Kokoro
         product: KokoroTTS
       - package: Kokoro

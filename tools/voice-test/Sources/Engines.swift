@@ -17,7 +17,7 @@ protocol Engine: AnyObject {
 }
 
 enum Voice: String, CaseIterable, Identifiable {
-  case phonon, phononNeural, kokoro, kokoroCoreML, qwen
+  case phonon, phononNeural, pocket, pocketNeural, kokoro, kokoroCoreML, qwen
 
   var id: String { rawValue }
 
@@ -25,6 +25,8 @@ enum Voice: String, CaseIterable, Identifiable {
     switch self {
     case .phonon: "Phonon, processor"
     case .phononNeural: "Phonon, Neural Engine"
+    case .pocket: "Pocket, processor"
+    case .pocketNeural: "Pocket, Neural Engine"
     case .kokoro: "Kokoro, as in Listen"
     case .kokoroCoreML: "Kokoro, Core ML"
     case .qwen: "Qwen3 0.6B"
@@ -34,6 +36,7 @@ enum Voice: String, CaseIterable, Identifiable {
   var size: String {
     switch self {
     case .phonon, .phononNeural: "96 MB, one download for both"
+    case .pocket, .pocketNeural: "400 MB, one download for both"
     case .kokoro: "114 MB"
     case .kokoroCoreML: "210 MB"
     case .qwen: "1.1 GB"
@@ -44,6 +47,8 @@ enum Voice: String, CaseIterable, Identifiable {
     switch self {
     case .phonon: Phonon(unit: PTTS_UNIT_CPU)
     case .phononNeural: Phonon(unit: PTTS_UNIT_ANE)
+    case .pocket: Pocket(isNeural: false)
+    case .pocketNeural: Pocket(isNeural: true)
     case .kokoro: KokoroInListen()
     case .kokoroCoreML: KokoroCoreML()
     case .qwen: Qwen()
@@ -53,7 +58,7 @@ enum Voice: String, CaseIterable, Identifiable {
 
 private let files = FileManager.default
 /// Not in Caches, so iOS doesn't clear a voice between two tests.
-private let home: URL = {
+let home: URL = {
   var folder = URL.applicationSupportDirectory.appending(path: "voices")
   try? files.createDirectory(at: folder, withIntermediateDirectories: true)
   var values = URLResourceValues()
