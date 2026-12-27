@@ -563,6 +563,8 @@ export default function HomeScreen() {
             onScroll={onScroll}
             sections={shelves.map((shelf) => ({
               ...shelf,
+              // With other shelves around it a heading starts afresh, or iOS leaves it where it stuck before.
+              key: `${shelf.state} of ${shelves.map(({ state }) => state).join()}`,
               data: [shelf.games],
             }))}
             keyExtractor={(_, index) => String(index)}

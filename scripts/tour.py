@@ -1964,6 +1964,10 @@ def dragging_a_game():
         x, y = middle(expect("Lantern Hollow (sample), "))
         heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
         print("game at", (x, y), "shelves at", heads)
+        # A heading that stuck to the top must not stay where it stuck.
+        head = middle(expect("On hold, "))[1]
+        cover = next((middle(f)[1] for name, f in elements() if ", On hold" in name and f["height"] > 100), None)
+        assert cover is None or head < cover - 60, "a shelf's heading lies on its games"
         hold_and_drag((x, y), (150, target[1]), 5, f"26-again-{go}")
         print("moved in:", states())
         link("", "Show, ")
