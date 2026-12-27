@@ -1143,11 +1143,17 @@ def closing_the_keyboard():
 
     link("game/id-1/time", ", hours")
     tap(", hours")
-    done = expect("Done")
+    # iOS lists the bar over the keys, but not the button in it. That is near the right end of the page.
+    _, y = middle(expect("Toolbar"))
     shot("21-number-keys")
-    ui("tap", *middle(done))
-    time.sleep(2)
-    assert not find("Done"), "Done left the number keys up"
+    for x in (325, 340, 310):
+        ui("tap", x, y)
+        time.sleep(2)
+        if not find("Toolbar"):
+            break
+    shot("21-number-keys-done")
+    assert not find("Toolbar"), "Done left the number keys up"
+    expect("Total, hours")
     link("", "Now playing")
 
 
