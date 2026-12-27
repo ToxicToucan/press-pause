@@ -2101,6 +2101,59 @@ def welcome_back():
     tap("Cancel")
 
 
+def type_in(box, text):
+    """Types into a large text box and closes the keyboard with the checkmark. Its name can be the words above it."""
+    x, y = scroll_to(box, 40)
+    for down in (0, 45):
+        if wait_for("Close the keyboard", 10):
+            break
+        ui("tap", x, y + down)
+        time.sleep(1.5)
+    expect("Close the keyboard", 40)
+    write(text, starts_empty=True)
+    tap("Close the keyboard", 40)
+
+
+def did_and_going():
+    """Update without a session, a to-do as the next step, and what a new item may open."""
+    game = journal("SELECT id FROM games WHERE title = 'Night Ferry'")[0]["id"]
+    link(f"game/{game}/going", "Where are you going next?")
+    type_in("In your own words", "Lit the lamp")
+    tap("Follow the buoys", 40)
+    shot("53-update")
+    tap("Save", 40)
+    link(f"game/{game}", "Where you were going: Follow the buoys")
+    tap("Open Recap", 40)
+    expect("What you did", 40)
+    expect("Lit the lamp", 40)
+    scroll_to("Where you were going", 40)
+    shot("53-did-and-going")
+    saved = journal("SELECT * FROM goings WHERE game_id = ?", game)
+    assert any(row["entry_id"] for row in saved), f"the to-do is not the next step: {saved}"
+    assert journal("SELECT id FROM sessions WHERE game_id = ?", game), "what was done was not saved"
+    # The same to-do is in the Journal box too, further down. The one meant here follows its heading.
+    expect("Follow the buoys", 40)
+    on = elements() or elements()
+    heading = max(at for at, (name, _) in enumerate(on) if name == "Where you were going")
+    ui("tap", *middle(next(frame for name, frame in on[heading:] if name.startswith("Follow the buoys"))))
+    expect("Where to next?", 40)
+    expect("Done since then", 40)
+    shot("53-ticked")
+    assert journal("SELECT done_at FROM entries WHERE text = 'Follow the buoys'")[0]["done_at"], "it was not ticked"
+
+    link(f"game/{game}/write?kind=discovery&find=item", "Note text")
+    type_in("Note text", "Small key")
+    tap("Save", 40)
+    print("message:", [name for name, _ in elements() if "may help" in name])
+    shot("53-may-help")
+    key = journal("SELECT id FROM entries WHERE game_id = ? AND discovery_type = 'item'", game)[0]["id"]
+    link(f"game/{game}/read?entry={key}", "Try it here")
+    expect("Chest below deck", 40)
+    shot("53-try-it-here")
+    tap("Not here: Chest below deck", 40)
+    assert journal("SELECT * FROM not_here"), "the spot was not taken off"
+
+
 def reminder():
     link("game/id-1", "Add 1 to Bring gold spiders")
     for _ in range(3):
@@ -2436,6 +2489,7 @@ check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
+check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
