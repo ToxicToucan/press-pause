@@ -6,7 +6,7 @@ import type { Genre } from './game';
 /** The tabs on a game's page, in the owner's order. The ones named like a find group hold those finds. */
 export const tabs = {
   journal: 'Journal',
-  /** A page to write on, and under it Misc, with the notes that have no category. */
+  /** A page to write on, and under it General, with the notes in no other category. */
   notes: 'Notes',
   /** A script for a video. Only for someone who turned scripts on in Options. */
   script: 'Script',
@@ -47,7 +47,7 @@ const byGenre: Partial<Record<Genre, readonly TabId[]>> = {
 
 /**
  * Only what the player turned on or off. The genre decides the rest, so changing it can't undo a choice.
- * Misc was a tab of its own once, and is part of Notes now.
+ * General was a tab of its own once, and is part of Notes now.
  */
 export type TabChoices = Partial<Record<TabId | 'misc', boolean>>;
 
@@ -67,14 +67,14 @@ export const fromTabChoices = (choices: TabChoices): string | null =>
     .map((id) => (choices[id] ? id : `-${id}`))
     .join(',') || null;
 
-/** Turns a tab on or off. Turning Notes off is about Misc as well. */
+/** Turns a tab on or off. Turning Notes off is about General as well. */
 export const turnTab = (choices: TabChoices, id: TabId, on: boolean): TabChoices => ({
   ...choices,
   [id]: on,
   ...(id === 'notes' && { misc: on }),
 });
 
-/** A saved link or shortcut may still ask for Misc. */
+/** A saved link or shortcut may still ask for General, as `misc`. */
 export const tabFor = (asked: string | undefined) => (asked === 'misc' ? 'notes' : asked);
 
 /**
@@ -117,7 +117,7 @@ export function countTabs(
 
 /**
  * The player's choice first, then anything with something in it, then what the genre starts with.
- * Notes is on until it is turned off, and so is Script for someone who `writesScripts`. Someone who did that while Misc was a tab beside it keeps Misc.
+ * Notes is on until it is turned off, and so is Script for someone who `writesScripts`. Someone who did that while General was a tab beside it keeps General.
  */
 export function isTabOn(
   id: TabId,

@@ -809,7 +809,7 @@ def last_game():
     """Last game is under Options, and the end of the strip is only for Back."""
     link("game/id-1", "Journal")
     back = middle(expect("Back"))
-    link("", "Now playing")
+    link("", "Search your journal")
     assert all(name != "Back" for name, _ in elements()), "Home has a Back button"
     forward = middle(expect("Last game, "))
     options = middle(expect("Options"))
@@ -822,7 +822,7 @@ def last_game():
     assert max(abs(a - b) for a, b in zip(back, again)) <= 2, "Back is not in the same spot on Options"
     assert middle(expect("Last game, ")) == forward, "Last game moved"
     tap("Back")
-    expect("Now playing")
+    expect("Search your journal")
     ui("tap", *forward)
     time.sleep(1.5)
     expect("Let's play!")
@@ -1191,7 +1191,7 @@ def notes_page():
     launch()
     link("game/id-1?tab=notes", "Saved as you type.")
     shot("21-notes")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def notepad():
@@ -1301,7 +1301,7 @@ def closing_the_keyboard():
     shot("21-number-keys-done")
     assert not find("Toolbar"), "Done left the number keys up"
     expect("Total, hours")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def more_about_a_game():
@@ -1918,7 +1918,7 @@ def main_page():
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
         time.sleep(0.6)
-    link("", "Now playing")
+    link("", "Search your journal")
     for name in ("Write a note for", "Write a to-do for", "Switch game"):
         assert find(name), f"{name} is not on the page"
     note, to_do = middle(expect("Write a note for")), middle(expect("Write a to-do for"))
@@ -1950,7 +1950,10 @@ def quick_add():
     link("inbox", "Write it down")
     # Before To-do is picked, the row under the text has the games.
     if not find("Add steps"):
-        tap("Lantern Hollow")
+        # Behind another game that is being played, only its start is in sight.
+        game = expect("Lantern Hollow")
+        ui("tap", int(game["x"]) + 20, middle(game)[1])
+        time.sleep(1.2)
         tap("To-do")
     spot = None
     # The message shows for six seconds, which a slow Mac can miss. Then another to-do has a go.
@@ -1992,6 +1995,35 @@ def quick_add():
     assert box["y"] + box["height"] <= key["y"] - 40, f"the step at {box} was under the keys at {key}"
 
 
+def picking_up_again():
+    """The name of the window on Home, Welcome back on any day, and the game of a session in Quick add."""
+    link("game/id-1", "Choose tabs")
+    if find("I'm done"):
+        print("a session was open already")
+    else:
+        link("", "Continue playing")
+        shot("53-continue-playing")
+        ui("tap", *scroll_to("What should I play?"))
+        expect("Pick for me")
+        shot("53-pick")
+        link("game/id-1", "Choose tabs")
+        if find("Open Recap"):
+            tap("Open Recap")
+        tap("Welcome back")
+        expect("You last played ")
+        shot("53-welcome-back-any-day")
+        tap("Let's play!")
+        expect("I'm done")
+    link("", "Now playing")
+    shot("53-now-playing")
+    link("inbox", "Write it down")
+    chips = {name: frame for name, frame in elements() if name in ("Lantern Hollow (sample)", "No game yet")}
+    shot("53-quick-add-in-a-session")
+    assert len(chips) == 2, f"the games are {list(chips)}"
+    assert chips["Lantern Hollow (sample)"]["x"] < chips["No game yet"]["x"], "the game is not picked"
+    expect("Goes to General, in the Notes tab.")
+
+
 def filling_the_page():
     """A large text box or a game's tab takes the room that is left, and a setting keeps its own size."""
     for path, label in (
@@ -2014,14 +2046,14 @@ def filling_the_page():
     print("the last button is at", last)
     assert last["y"] + last["height"] > 600, "the text box did not take the room"
     tap("Cancel")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
     link("memo?kind=mystery", "Which game?")
     shot("21-memo")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def closed_boxes():
@@ -2323,7 +2355,7 @@ def page_arrangement():
 def large_text_and_light():
     simctl("ui", "content_size", "accessibility-large")
     for name, path, label in [
-        ("29-large-home", "", "Now playing"),
+        ("29-large-home", "", "Search your journal"),
         ("30-large-notes", "inbox", "Write it down"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
@@ -2489,6 +2521,7 @@ check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
+check("Picking up again", picking_up_again)
 check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)

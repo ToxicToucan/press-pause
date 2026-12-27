@@ -59,7 +59,7 @@ const shownAtFirst = 4;
 const shownFromLastTime: readonly string[] = [...didSections, 'next', 'latest'];
 
 export default function StartScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, back } = useLocalSearchParams<{ id: string; back?: string }>();
   const game = useGame(id);
   const sessions = useSessions(id);
   const entries = useEntries(id);
@@ -96,6 +96,12 @@ export default function StartScreen() {
     .sort()
     .at(-1);
   const away = !time.sitting && lastPlayed ? describeBreak(lastPlayed) : null;
+  // After weeks away it opens by itself, and from Recap at any time.
+  const since = away
+    ? `It's been ${away}.`
+    : back && lastPlayed
+      ? `You last played ${describeDay(lastPlayed).toLowerCase()}.`
+      : null;
   const form = {
     game,
     isOpen: Boolean(time.sitting),
@@ -117,13 +123,13 @@ export default function StartScreen() {
       close();
     },
   };
-  if (away) {
+  if (since) {
     const earlier = sessions.filter((one) => one.id !== session?.id && one.id !== latest?.id);
     return (
       <StartForm
         {...form}
         page={(goals, button) => (
-          <WelcomeBack {...{ game, away, earlier, people, entries, goals, button }} onCancel={form.onCancel}>
+          <WelcomeBack {...{ game, since, earlier, people, entries, goals, button }} onCancel={form.onCancel}>
             {{ sections: lastTime, going }}
           </WelcomeBack>
         )}
@@ -151,8 +157,8 @@ export default function StartScreen() {
 
 type BackProps = {
   game: Game;
-  /** How long it has been, such as "7 weeks". */
-  away: string;
+  /** How long it has been, such as "It's been 7 weeks." */
+  since: string;
   earlier: Session[];
   people: Person[];
   entries: Entry[];
@@ -172,10 +178,10 @@ const backBoxes = {
   controls: 'Controls',
 };
 
-/** After weeks away the page is long, so its boxes work as on the game's page and the button stays in sight. */
+/** This page is long, so its boxes work as on the game's page and the button stays in sight. */
 function WelcomeBack({
   game,
-  away,
+  since,
   earlier,
   entries,
   goals,
@@ -207,7 +213,7 @@ function WelcomeBack({
             <FormTop title={game.title} onCancel={onCancel} />
             <View>
               <AppText variant="screenTitle">Welcome back</AppText>
-              <AppText variant="small">{`It's been ${away}.${played}`}</AppText>
+              <AppText variant="small">{`${since}${played}`}</AppText>
             </View>
           </>
         }
@@ -280,7 +286,7 @@ type FormProps = {
   plan: Plan;
   /** Above the goals. */
   children?: ReactNode;
-  /** After a long break, a page of another kind around the goals and the button. */
+  /** For Welcome back, a page of another kind around the goals and the button. */
   page?: (goals: ReactNode, button: ReactNode) => ReactNode;
   onDraft: (plan: Plan) => void;
   onCancel: () => void;
