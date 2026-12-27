@@ -172,7 +172,7 @@ def held(start, end, duration, delta):
     at = lambda part: HIDTouch(point=Point(*(a + (b - a) * part for a, b in zip(start, end))))
     yield HIDPress(action=at(0), direction=HIDDirection.DOWN)
     # It is picked up after 0.4 seconds, and holding still as long again opens its menu instead.
-    yield HIDDelay(duration=0.5)
+    yield HIDDelay(duration=0.6)
     # So the first step is a clear one. On a slow Mac many small ones can come too late.
     first = min(1, 14 / max(1, math.dist(start, end)))
     for step in range(30):
@@ -1354,13 +1354,14 @@ def notepad_folders():
     upper = min(titles, key=lambda title: middle(expect(title))[1])
     before = row(upper)
     # Below the other one, in the same folder.
-    for go in range(3):  # A slow Mac can miss a drag, and holding still opens the menu.
+    for go in range(3):  # A slow Mac can scroll instead of dragging, or open the menu.
         hold_and_drag(first, (first[0] + 10, second[1] + 12), rest=1, picture=f"24-dragging-{go}")
         shot(f"24-dragged-{go}")
         print("from", before, "to", row(upper))
-        if not find("Move to..."):
+        if row(upper)["position"] != before["position"]:
             break
-        tap("Cancel")
+        if find("Move to..."):
+            tap("Cancel")
     assert middle(expect(upper))[1] > middle(expect(next(title for title in titles if title != upper)))[1], "it did not move down"
     # Into a folder that is shut. On a slow Mac one on the way can open first and take it, which is as good.
     filed = lambda: row(upper)["discovery_type"]
