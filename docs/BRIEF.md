@@ -631,7 +631,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M2-26
   - **Build** — Select under Home’s title, or in the menu of a held game, starts picking games. Every shelf then opens into a grid, or the list gets boxes to tick. All takes a shelf, and Select all takes what Show lists. One button opens the menu of a held game for all of them: play state, Favorite, Up next, collections, archive and delete. Each change is saved in one step and has one Undo. Many games marked Beaten keep Finished on empty and don’t count as played that day.
   - **Verify** — With 200 games, pick some from several lists, change each thing and undo it. Start from a game far down the page and find it still in sight. File games in a new collection. Leave for another tab. Fold an iPhone Duo while picking, and repeat with VoiceOver and large text.
-  - **Evidence** — 2026-12-27 · Jest · tests/many.test.ts, tests/select-many.test.tsx, tests/random-player.test.ts · Seen in a browser with 200 made-up games at the sizes of a phone and a closed and an open iPhone Duo · Left: an iPhone, VoiceOver and large text
+  - **Evidence** — 2026-12-27 · Jest · tests/many.test.ts, tests/select-many.test.tsx, tests/random-player.test.ts · Seen in a browser with 200 made-up games at the sizes of a phone and a closed and an open iPhone Duo · On the iPhone Duo simulator, picking from a held game, changing two games at once, Undo and dragging a game passed (52098446943) · Left: an iPhone, VoiceOver and large text
 
 - [?] **M3-97 · What you did and where you're going**
   - **Needs** — M2-61, M3-83, M3-85
