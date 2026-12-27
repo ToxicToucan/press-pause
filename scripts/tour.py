@@ -163,6 +163,7 @@ def hold(x, y):
 
 # idb can press or swipe, but not do one after the other without letting go. This swipe does.
 held_swipe = """
+import math
 import idb.grpc.client as client
 from idb.cli.main import main
 from idb.common.types import HIDDelay, HIDDirection, HIDPress, HIDTouch, Point
@@ -172,8 +173,10 @@ def held(start, end, duration, delta):
     yield HIDPress(action=at(0), direction=HIDDirection.DOWN)
     # It is picked up after 0.4 seconds, and holding still as long again opens its menu instead.
     yield HIDDelay(duration=0.5)
-    for step in range(1, 31):
-        yield HIDPress(action=at(step / 30), direction=HIDDirection.DOWN)
+    # So the first step is a clear one. On a slow Mac many small ones can come too late.
+    first = min(1, 14 / max(1, math.dist(start, end)))
+    for step in range(30):
+        yield HIDPress(action=at(first + (1 - first) * step / 29), direction=HIDDirection.DOWN)
         yield HIDDelay(duration=0.03)
     yield HIDDelay(duration=duration)
     yield HIDPress(action=at(1), direction=HIDDirection.UP)
@@ -1323,13 +1326,21 @@ def notepad_folders():
     upper = min(titles, key=lambda title: middle(expect(title))[1])
     before = row(upper)
     # Below the other one, in the same folder.
-    hold_and_drag(first, (first[0] + 10, second[1] + 12), rest=1, picture="24-dragging")
-    shot("24-dragged")
-    print("from", before, "to", row(upper))
+    for go in range(3):  # A slow Mac can miss a drag, and holding still opens the menu.
+        hold_and_drag(first, (first[0] + 10, second[1] + 12), rest=1, picture=f"24-dragging-{go}")
+        shot(f"24-dragged-{go}")
+        print("from", before, "to", row(upper))
+        if not find("Move to..."):
+            break
+        tap("Cancel")
     assert middle(expect(upper))[1] > middle(expect(next(title for title in titles if title != upper)))[1], "it did not move down"
     # Into a folder that is shut.
-    into = middle(expect("Items, "))
-    hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4)
+    for go in range(3):
+        into = middle(expect("Items, "))
+        hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4)
+        if not find("Move to..."):
+            break
+        tap("Cancel")
     shot("24-filed")
     assert row(upper)["discovery_type"] == "item", f"it was not filed under Items: {row(upper)}"
     tap("Undo")
