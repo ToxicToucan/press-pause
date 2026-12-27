@@ -80,7 +80,7 @@ it('walks through the first build demo', async () => {
   expect(await recap()).toEqual({
     todos: ['Find the key'],
     elsewhere: ['Weird door near waterfall'],
-    notes: ['The ferryman talks at night'],
+    latest: ['The ferryman talks at night'],
   });
 
   await journal.sessions.add({
@@ -131,12 +131,16 @@ it('keeps the last real note in the recap after a session with nothing to say', 
   expect(narrate('quick', sessions, []).map((line) => line.text)).toEqual([
     'Last time: Played a bit, nothing noteworthy.',
     'You stopped in The Falls.',
-    'Next: Go behind the water.',
+    'Where you were going: Go behind the water.',
   ]);
 
   await add('only-notes', 5, { notes: 'Found a door' });
   const next = await journal.sessions.list(gameId);
-  expect(narrate('quick', next, []).map((line) => line.text)).toEqual(['What happened: Found a door.']);
+  expect(narrate('quick', next, []).map((line) => line.text)).toEqual([
+    'What you did: Found a door.',
+    // It says nothing about where to go, so that is as it was.
+    'Where you were going: Go behind the water.',
+  ]);
   await journal.close();
 });
 

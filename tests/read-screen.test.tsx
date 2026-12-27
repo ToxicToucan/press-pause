@@ -167,7 +167,7 @@ it('reads Game notes and a session, and leaves when the session is deleted', asy
   const again = await renderRouter('./src/app', { initialUrl: `/game/${id}/recap` });
   await press(/^Met Oren/);
   await waitFor(() => expect(again.getPathname()).toBe(`/game/${id}/read`));
-  expect(await screen.findByText('What happened')).toBeTruthy();
+  expect(await screen.findByText('What you did')).toBeTruthy();
   await press('Delete');
   await waitFor(() => expect(again.getPathname()).toBe(`/game/${id}/recap`));
   await act(async () => again.unmount());

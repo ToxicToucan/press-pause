@@ -1,5 +1,6 @@
 import { lastTheory, whatItNeeds } from './clues';
 import { nextReminder } from './counter';
+import { didLabel, goingLabel, type SavedGoing } from './going';
 import { checklistOf, sortEntries, type Entry } from './entry';
 import { doneMark, toWords } from './markdown';
 import type { Place } from './place';
@@ -99,8 +100,9 @@ export function narrate(
   sessions: Session[],
   entries: Entry[],
   places: Place[] = [],
+  goings: SavedGoing[] = [],
 ): Statement[] {
-  const recap = buildRecap(sessions, entries, places);
+  const recap = buildRecap(sessions, entries, places, goings);
   const { todos, discoveries } = sortEntries(entries);
   const active = discoveries.filter(({ stage }) => stage !== 'aside');
   const tell = (entry: Entry) => sayDiscovery(entry, entries);
@@ -134,24 +136,24 @@ export function narrate(
   const from = (id: Recap['sections'][number]['id'], say: (text: string) => string): Statement[] => {
     const section = recap.sections.find((other) => other.id === id);
     if (!section) return [];
-    return section.lines
-      .filter(({ source }) => source.kind === 'session')
-      .map((line) => ({ id: line.id, text: say(line.text), source: line.source }));
+    return section.lines.map((line) => ({ id: line.id, text: say(line.text), source: line.source }));
   };
   const nearest = todos
-    .filter((entry) => untilReminder(entry) !== null)
+    .filter((entry) => untilReminder(entry) !== null && entry.id !== recap.going?.todoId)
     .sort((a, b) => untilReminder(a)! - untilReminder(b)!)[0];
-  const start = [
-    ...from('stopped', (text) => sentence(`You stopped in ${spoken(text)}`)),
-    ...from('next', (text) => sentence(`Next: ${text}`)),
-  ];
-  const happened = from('notes', (text) => sentence(`What happened: ${text}`));
+  // What is behind the player is always said before where they were going, and never mixed with it.
   const lately = from('lately', (text) => sentence(`Last time: ${text}`));
+  const happened = from('notes', (text) => sentence(`${didLabel}: ${text}`));
+  const stopped = from('stopped', (text) => sentence(`You stopped in ${spoken(text)}`));
+  const finished = from('finished', (text) => sentence(`Done since then: ${text}`));
+  const next = from('next', (text) => sentence(`${goingLabel}: ${text}`));
   if (mode === 'quick') {
     // Without a place, what happened says best where the story is.
-    if (!start.some(({ id }) => id.endsWith('/stopped'))) start.unshift(...happened);
-    const goal = nearest ?? (start.length < 2 ? todos[0] : undefined);
-    return [...lately, ...start, ...(goal ? [fromEntry(sayTodo)(goal)] : [])];
+    const did = stopped.length > 0 ? stopped : happened;
+    const goal =
+      nearest ??
+      (did.length + next.length < 2 ? todos.find(({ id }) => id !== recap.going?.todoId) : undefined);
+    return [...lately, ...did, ...finished, ...next, ...(goal ? [fromEntry(sayTodo)(goal)] : [])];
   }
   const listed = (id: 'todos' | 'here' | 'elsewhere', say: (entry: Entry) => string): Statement[] => {
     const section = recap.sections.find((other) => other.id === id);
@@ -167,12 +169,15 @@ export function narrate(
   };
   return [
     ...lately,
-    ...start,
+    ...happened,
+    ...from('accomplished', (text) => sentence(`You got done: ${text}`)),
     ...from('doing', (text) => sentence(`You were doing this: ${text}`)),
+    ...stopped,
+    ...finished,
+    ...next,
     ...listed('todos', sayTodo),
     ...listed('here', tell),
     ...listed('elsewhere', tell),
-    ...from('accomplished', (text) => sentence(`You got done: ${text}`)),
-    ...happened,
+    ...from('latest', sentence),
   ];
 }

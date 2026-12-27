@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { toWords } from '@/domain/markdown';
-import { buildRecap, summarize } from '@/domain/recap';
-import { useEntries, useJournal, useRecapOpen, useSessions } from '@/state/journal-provider';
+import { goingLabel, wordsOfGoing } from '@/domain/going';
+import { buildRecap, didIn, didSections } from '@/domain/recap';
+import { useEntries, useGoings, useJournal, useRecapOpen, useSessions } from '@/state/journal-provider';
+import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
@@ -11,7 +13,8 @@ import { Button } from './button';
 import { Panel } from './panel';
 import { RecapLines } from './recap';
 import { describeGoals, describeWhen, openListen, openRecap, SessionRows, writeStop } from './session-list';
-import { openRead } from './world-links';
+import { TabGlyph } from './tab-box';
+import { openRead, updateGoing } from './world-links';
 
 /**
  * The last note in one line, which opens in place to all of it and every
@@ -21,10 +24,11 @@ export function RecapBox({ gameId }: { gameId: string }) {
   const { settings } = useJournal();
   const sessions = useSessions(gameId);
   const entries = useEntries(gameId);
+  const goings = useGoings(gameId);
   const saved = useRecapOpen();
   // Opens at once, without waiting for the save.
   const [picked, setPicked] = useState<boolean | null>(null);
-  if (!sessions || !entries || saved === undefined) return null;
+  if (!sessions || !entries || !goings || saved === undefined) return null;
 
   const isOpen = picked ?? saved;
   const onToggle = () => {
@@ -32,28 +36,47 @@ export function RecapBox({ gameId }: { gameId: string }) {
     // If this can't be saved it is only closed again next time.
     settings.set('recapOpen', isOpen ? 'no' : 'yes').catch(() => undefined);
   };
-  // Without entries it is only the stopping point. The journal is right below.
-  const { session, latest, sections } = buildRecap(sessions, []);
+  const recap = buildRecap(sessions, entries, [], goings);
+  const { session, latest, going } = recap;
+  // Only what was done and what comes next. The journal is right below.
+  const sections = recap.sections.filter(({ id }) => id === 'next' || didSections.includes(id));
+  const done = sections.find(({ id }) => id === 'finished')?.lines.map(({ id }) => id) ?? [];
   const others = sessions.filter(({ id }) => id !== session?.id && id !== latest?.id);
-  const goals = session ? describeGoals(session, entries) : [];
-  const summary = session ? summarize(session) : toWords(latest?.notes ?? 'No note yet');
+  // One that is listed as done there needs no second line.
+  const goals = session
+    ? describeGoals(
+        session,
+        entries.filter(({ id }) => !done.includes(id)),
+      )
+    : [];
+  const next = going && !going.todo?.doneAt ? wordsOfGoing(going) : null;
+  const did = session ? didIn(session) || 'Hidden stopping point' : toWords(latest?.notes ?? 'No note yet');
   return (
     <Panel
       lined
       label="Recap"
-      note={latest ? describeWhen(latest) : undefined}
+      // Open, the half about what they did says when.
+      note={latest && !(isOpen && latest === session) ? describeWhen(latest) : undefined}
       fold={{ isOpen, onToggle }}
       menu={[
         { label: 'Listen', onPress: () => openListen(gameId) },
         { label: 'Full recap', onPress: () => openRecap(gameId) },
       ]}>
-      {!isOpen && <Summary text={summary} muted={!session} onPress={onToggle} />}
+      {!isOpen && <Summary text={next ?? did} isGoing={next !== null} muted={!session} onPress={onToggle} />}
       {isOpen && (
         <>
-          <RecapLines gameId={gameId} sections={sections} />
-          {session && sections.length === 0 && <AppText>{summary}</AppText>}
+          <RecapLines
+            gameId={gameId}
+            sections={sections}
+            going={going}
+            when={session ? describeWhen(session) : undefined}
+          />
+          {session && sections.length === 0 && <AppText>{did}</AppText>}
           {goals.length > 0 && <AppText variant="small">{goals.join('\n')}</AppText>}
-          {!session && (
+          {(session || going) && (
+            <Button label="Update" kind="outline" small onPress={() => updateGoing(gameId)} />
+          )}
+          {!session && !going && (
             <>
               <AppText tone="textMuted">
                 When you end a session, leave yourself a line about where you are and what comes next.
@@ -74,7 +97,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
           {others.length > 0 && (
             <View>
               <AppText variant="small" accessibilityRole="header">
-                {session ? 'Other sessions' : 'Sessions'}
+                {session ? 'Earlier sessions' : 'Sessions'}
               </AppText>
               <SessionRows gameId={gameId} sessions={others} />
             </View>
@@ -85,16 +108,32 @@ export function RecapBox({ gameId }: { gameId: string }) {
   );
 }
 
-type SummaryProps = { text: string; muted: boolean; onPress: () => void };
+type SummaryProps = {
+  text: string;
+  isGoing: boolean;
+  muted: boolean;
+  onPress: () => void;
+};
 
 /** The title bar opens the box for VoiceOver, so this only takes a finger. */
-function Summary({ text, muted, onPress }: SummaryProps) {
+function Summary({ text, isGoing, muted, onPress }: SummaryProps) {
+  const { colors } = useTheme();
   const hold = useHold();
   return (
-    <Pressable accessible={false} onPress={onPress} onLongPress={hold}>
-      <AppText numberOfLines={1} tone={muted ? 'textMuted' : 'text'}>
+    <Pressable accessible={false} onPress={onPress} onLongPress={hold} style={styles.summary}>
+      {isGoing && <TabGlyph name="forward" color={colors.accent} />}
+      <AppText
+        accessibilityLabel={isGoing ? `${goingLabel}: ${text}` : text}
+        numberOfLines={1}
+        tone={muted && !isGoing ? 'textMuted' : 'text'}
+        style={styles.words}>
         {text}
       </AppText>
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  words: { flex: 1 },
+});

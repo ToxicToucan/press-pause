@@ -12,6 +12,7 @@ import {
 } from '@/domain/entry';
 import { canSolve } from '@/domain/finds';
 import { playStates, type Game } from '@/domain/game';
+import { goingOf, nextOf, wordsOfGoing } from '@/domain/going';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { readMarkdown, toWords, wordsBetween } from '@/domain/markdown';
 import { placeChain, placePath, placeTree } from '@/domain/place';
@@ -62,6 +63,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     thoughts,
     connections,
     { script },
+    goings,
   ] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
@@ -76,6 +78,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.reviews.list(id),
     journal.connections.list(id),
     journal.scripts.find(id),
+    journal.goings.list(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -151,6 +154,8 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     ].join('\n');
   };
   const open = sortEntries(visible);
+  const going = goingOf(sessions, goings, visible);
+  if (going && !going.todo?.doneAt) add('Where I was going', [`- ${line(wordsOfGoing(going))}`]);
   add('To do', open.todos.map(written));
   add('Notes', openNotes(open).map(written));
   add('Finished', open.finished.map(written));
@@ -169,8 +174,10 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
 
   add(
     'Where I left off',
-    sessions.flatMap(({ playedAt, place, doing, nextStep, accomplished, notes }) => {
-      const said = [place, doing, nextStep && `Next: ${nextStep}`, accomplished, notes]
+    sessions.flatMap((session) => {
+      const { playedAt, place, doing, accomplished, notes } = session;
+      const next = nextOf(session, visible);
+      const said = [place, doing, accomplished, notes, next && `Next: ${next}`]
         .filter((text): text is string => Boolean(text))
         .map(words);
       return said.length > 0 ? [`- ${day(playedAt)}: ${said.join('. ')}`] : [];

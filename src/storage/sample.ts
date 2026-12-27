@@ -7,12 +7,13 @@ import { today } from '@/domain/dates';
 import { blankEntry, type EntryDetails } from '@/domain/entry';
 import type { Game } from '@/domain/game';
 import { blankPerson } from '@/domain/person';
+import { noteSpot } from '@/domain/try-here';
 
 import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 11;
+export const sampleVersion = 12;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -360,6 +361,28 @@ Opens when the *second* bell rings, behind the [[Docks]].
     gameId,
     id: sessions.newId(),
   });
+
+  // A key that fits a door and a chest by the words used, and one place where it was tried already.
+  const key = await add({ kind: 'discovery', text: 'Mill key', discoveryType: 'item', place: 'Docks' });
+  await add({
+    kind: 'discovery',
+    text: 'Small chest under the stairs',
+    discoveryType: 'mystery',
+    needs: 'A little key',
+    place: 'Mill > Cellar',
+    needsReturn: true,
+  });
+  const box = await add({
+    kind: 'discovery',
+    text: 'Music box that needs winding',
+    discoveryType: 'mystery',
+    needs: 'A tiny key',
+    place: 'Castle',
+    needsReturn: true,
+  });
+  await journal.goings.setNotHere(gameId, key.id, noteSpot(box));
+  const ask = await add({ kind: 'todo', text: 'Ask the ferryman about the moon symbol', place: 'Docks' });
+  await journal.goings.set(gameId, { text: null, todoId: ask.id });
 
   // Shown once scripts are turned on.
   const { scripts } = journal;

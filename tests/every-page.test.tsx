@@ -52,7 +52,19 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
   } = journal;
   const each = async (from: Parameters<typeof ids>[0], toPage: (id: string) => string) =>
     (await ids(from)).map(toPage);
-  const tabs = ['notes', 'note', 'misc', 'mystery', 'item', 'power', 'puzzle', 'code', 'place', 'person', 'script'];
+  const tabs = [
+    'notes',
+    'note',
+    'misc',
+    'mystery',
+    'item',
+    'power',
+    'puzzle',
+    'code',
+    'place',
+    'person',
+    'script',
+  ];
   const parts = (await journal.scripts.find(id)).script?.parts.slice(0, 3) ?? [];
   return [
     '',
@@ -61,6 +73,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...[
       'edit',
       'recap',
+      'going',
       'listen',
       'start',
       'stop',

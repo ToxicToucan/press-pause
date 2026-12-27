@@ -5,6 +5,7 @@ import { Database, type SqlDriver } from './database';
 import { createDraftRepository, type DraftRepository } from './drafts';
 import { createEntryRepository, type EntryRepository } from './entries';
 import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTools } from './games';
+import { createGoingRepository, type GoingRepository } from './goings';
 import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
@@ -36,6 +37,7 @@ export type Journal = {
   people: PersonRepository;
   ownTabs: OwnTabRepository;
   sessions: SessionRepository;
+  goings: GoingRepository;
   playTime: PlayTimeRepository;
   links: LinkRepository;
   collections: CollectionRepository;
@@ -96,6 +98,7 @@ export async function openJournal(
     people,
     ownTabs: createOwnTabRepository(db, tools),
     sessions: createSessionRepository(db, tools),
+    goings: createGoingRepository(db, tools),
     playTime: createPlayTimeRepository(db, tools, entries),
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),

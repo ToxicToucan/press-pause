@@ -850,6 +850,47 @@ export const migrations: readonly string[] = [
   CREATE INDEX script_notes_by_game ON script_notes (game_id);
   CREATE INDEX script_notes_by_source ON script_notes (source_id);
   `,
+
+  `
+  -- Where the player is going next, a row each time they say so. The newest one holds. It is typed or a
+  -- to-do, and with neither they are going nowhere yet. One with a session was picked as that ended.
+  CREATE TABLE goings (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    text TEXT CHECK (length(trim(text)) > 0),
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    session_id TEXT REFERENCES sessions (id) ON DELETE RESTRICT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    CHECK (text IS NULL OR entry_id IS NULL),
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX goings_by_playthrough ON goings (playthrough_id, created_at);
+  CREATE INDEX goings_by_entry ON goings (entry_id);
+  CREATE INDEX goings_by_session ON goings (session_id);
+  -- What the player says an item is not for: a note, or a door by where it stands on its map.
+  CREATE TABLE not_here (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    item_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    entry_id TEXT REFERENCES entries (id) ON DELETE RESTRICT,
+    map_id TEXT REFERENCES maps (id) ON DELETE RESTRICT,
+    door TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    CHECK ((entry_id IS NULL) <> (map_id IS NULL)),
+    CHECK ((map_id IS NULL) = (door IS NULL)),
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX not_here_by_playthrough ON not_here (playthrough_id);
+  CREATE INDEX not_here_by_item ON not_here (item_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

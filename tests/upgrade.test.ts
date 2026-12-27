@@ -28,7 +28,7 @@ it('brings a journal from format 7 along, photos and counters included', async (
   await old.close();
 
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  expect(latestSchemaVersion).toBe(27);
+  expect(latestSchemaVersion).toBe(28);
   const [game] = await journal.games.list();
   expect(game).toMatchObject({
     platform: 'Switch',
