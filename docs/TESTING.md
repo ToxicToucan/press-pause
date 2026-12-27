@@ -691,6 +691,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
 5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
 6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.
+7. Tap the status icon at the top of a game's page. Under the play states are Favorite and Up next. Turn both on: the status stays as it was, and Undo takes each back.
 
 ### The day a game was beaten
 
