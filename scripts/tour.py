@@ -2018,6 +2018,31 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def home_as_a_list():
+    """Little covers, a color for each state, and a long title that slides by once. The shots show the way."""
+    title = "The Lantern Keepers of Old Marrow Bay Deluxe"
+    link("add-game", "Game title")
+    write(title, starts_empty=True)
+    hide_keyboard()
+    tap("Save")
+    expect("Let's play!")
+    link("", "Show, ")
+    if find("Show a list"):
+        tap("Show a list")
+    x, y = scroll_to("The Lantern Keepers")
+    for moment in range(8):
+        shot(f"27-list-{moment}")
+        time.sleep(0.5)
+    said = [name for name, _ in elements() if name.startswith("The Lantern Keepers")]
+    print("said:", said)
+    assert len(said) == 1, "VoiceOver meets the title more than once"
+    # Until it rests again, the row stays where it is and opens as any other.
+    ui("tap", x, y)
+    expect("Let's play!")
+    link("", "Show, ")
+    tap("Show covers")
+
+
 def hold_card(title):
     """Opens the menu of a game on Home. On a slow Mac a hold can arrive as a tap, which opens the game."""
     for _ in range(3):
@@ -2310,6 +2335,8 @@ check("Lists", lists)
 check("Long press", long_press)
 check("Dragging a game", dragging_a_game)
 check("A game in the bin", a_game_in_the_bin)
+# After the checks that drag games, because it adds one to a shelf.
+check("Home as a list", home_as_a_list)
 check("Page arrangement", page_arrangement)
 check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)
