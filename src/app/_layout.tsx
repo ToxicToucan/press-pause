@@ -156,12 +156,14 @@ function Navigation() {
                 name="game/[id]/crop"
                 options={{ presentation: 'modal', gestureEnabled: false }}
               />
+              <Stack.Screen name="game/[id]/months" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/time" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/place/[place]" />
               <Stack.Screen name="game/[id]/map" />
               <Stack.Screen name="game/[id]/map-text" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/map-convert" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="game/[id]/from-picture" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/board" />
               <Stack.Screen name="game/[id]/connections" />
@@ -208,6 +210,7 @@ function Navigation() {
               <Stack.Screen name="credits" />
               <Stack.Screen name="numbers" />
               <Stack.Screen name="year" />
+              <Stack.Screen name="year-add" options={{ presentation: 'modal' }} />
               <Stack.Screen name="pick" />
               <Stack.Screen name="privacy" />
               <Stack.Screen name="report" />

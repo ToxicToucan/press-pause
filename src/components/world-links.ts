@@ -128,5 +128,9 @@ export const addToScript = (id: string, part?: string) =>
 export const shareScript = (id: string) =>
   router.push({ pathname: '/game/[id]/script-share', params: { id } });
 
+/** The months a game was played in. Without a year it opens on the last one it was played in. */
+export const openMonths = (id: string, year?: number) =>
+  router.push({ pathname: '/game/[id]/months', params: { id, year } });
+
 /** Back, or up to the page this one belongs under when it was opened directly. */
 export const backTo = (up: () => void) => (router.canGoBack() ? router.back() : up());

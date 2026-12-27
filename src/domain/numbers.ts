@@ -52,6 +52,14 @@ export function addUp(games: Game[], spent: TimeSpent[], finishes: Finish[], yea
     }),
   );
 
+  const inMonths = new Map<string, number>();
+  if (year !== null) {
+    for (const { gameId, at, minutes: spent } of mine) {
+      const key = `${gameId} ${new Date(at).getMonth() + 1}`;
+      inMonths.set(key, (inMonths.get(key) ?? 0) + (spent ?? 0));
+    }
+  }
+
   const unknown = mine.filter((item) => item.minutes === null);
   return {
     minutes,
@@ -60,6 +68,9 @@ export function addUp(games: Game[], spent: TimeSpent[], finishes: Finish[], yea
     played: new Set([...most.map(({ key }) => key), ...unknown.map(({ gameId }) => gameId)]).size,
     /** Months of the year, or years when it is about everything. */
     when: year === null ? years : months,
+    /** The time of one game in the year, or in one month of it from 1 to 12. 0 when none was written down. */
+    of: (gameId: string, month?: number) =>
+      Math.floor((month ? inMonths.get(`${gameId} ${month}`) : byGame.get(gameId)) ?? 0),
     /** Part of the total that has no day. */
     undated: year === null ? Math.max(0, minutes - Math.floor(sum(mine))) : 0,
     /** Stopping points without a length. They are left out, not counted as nothing. */

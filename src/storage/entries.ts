@@ -314,6 +314,16 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       id,
     );
 
+  /** How many the player has of something. Nothing finishes with it, unlike a to-do that counts. */
+  const saveAmount = (sql: Sql, id: string, amount: number | null) =>
+    sql.run(
+      `UPDATE entries SET count = ?, target = NULL, step = 1, unit = NULL, auto_finish = 0, updated_at = ?,
+         version = version + 1 WHERE id = ?`,
+      checkCounter({ ...blankEntry.counter, count: amount }).count,
+      now().toISOString(),
+      id,
+    );
+
   type Owner = { id: string; gameId: string; playthroughId: string };
 
   /** Writes one to-do that the app adds by itself: a step, or what a reminder calls for. */
@@ -551,6 +561,8 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       await saveProgress(sql, id, progressAfter(blank, details.counter));
       await saveSteps(sql, { id, gameId, playthroughId: playthrough.id }, [], details.steps);
       await saveReminders(sql, id, [], details.reminders, details.counter.count ?? 0);
+    } else if (details.counter.count !== null) {
+      await saveAmount(sql, id, details.counter.count);
     }
     return mustRead(sql, id);
   }
@@ -576,6 +588,13 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
 
     /** For adding one as part of a larger save. */
     addIn: insert,
+    /** Changes how many there are of a note, as part of a larger save. Returns how many there were. */
+    setAmountIn: async (sql: Sql, id: string, amount: number | null): Promise<number | null> => {
+      const { kind, counter } = await mustRead(sql, id);
+      if (kind === 'todo') throw new Error('A to-do has a count of its own.');
+      await saveAmount(sql, id, amount);
+      return counter.count;
+    },
     add: (input: NewEntry): Promise<Entry> => db.transaction((sql) => insert(sql, input)),
 
     /** With a `kind` a note can go to another category, which may be saved as another kind. */
@@ -641,6 +660,8 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           );
           await reach(sql, id, entry.counter.count);
           await followSteps(sql, id);
+        } else if (next.counter.count !== entry.counter.count) {
+          await saveAmount(sql, id, next.counter.count);
         }
         return mustShow(sql, id);
       });

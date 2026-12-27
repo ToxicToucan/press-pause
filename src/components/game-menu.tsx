@@ -19,10 +19,13 @@ import { openRecap } from './session-list';
 import { sessionWords } from './session-words';
 import { StatusChoices, useStatusChange } from './status-menu';
 import { useUndo } from './undo';
-import { sendToFriend } from './world-links';
+import { openMonths, sendToFriend } from './world-links';
 
-/** The actions for a game in a list. Show `menu` on the page and call `open` from each game. */
-export function useGameMenu() {
+/**
+ * The actions for a game in a list. Show `menu` on the page and call `open` from each game. On a page
+ * about one `year`, its months come first.
+ */
+export function useGameMenu({ year }: { year?: number } = {}) {
   const { games } = useJournal();
   const offerUndo = useUndo();
   const styles = useStyles(makeStyles);
@@ -49,7 +52,9 @@ export function useGameMenu() {
 
   function itemsFor({ id, title, archivedAt }: Game) {
     const archived = Boolean(archivedAt);
+    const months = { label: 'Months played', onPress: () => openMonths(id, year) };
     return [
+      ...(year ? [months] : []),
       { label: 'Open', onPress: () => openGame(id) },
       { label: 'Recap', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
@@ -58,6 +63,7 @@ export function useGameMenu() {
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => startSession(id) },
       { label: 'Share', onPress: () => sendToFriend(id) },
+      ...(year ? [] : [months]),
       {
         label: archived ? 'Bring back' : 'Archive',
         onPress: () =>

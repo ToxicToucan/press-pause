@@ -1,6 +1,7 @@
 import type { Achievement } from './achievement';
-import { describeStars, type Game, type PlayState } from './game';
+import type { Game, PlayState } from './game';
 import { runKinds, type Run } from './playthrough';
+import { describeStars, type Rating } from './score';
 import { describePlayTime } from './session';
 import { textWidth } from './year-picture';
 
@@ -36,7 +37,7 @@ export type FriendPicture = {
   /** Lines under the title, such as the platform. */
   about: string[];
   hasCover: boolean;
-  stars: number | null;
+  rating: Rating | null;
   /** Null when none was written down or the player keeps it off. */
   minutes: number | null;
   /** A day such as 2026-12-24. */
@@ -77,7 +78,7 @@ export function friendPicture({ game, runs, achievements, leftOut, words }: Inpu
     title: game.title,
     about: [game.platform, run && runKinds[run.kind]].filter((line): line is string => Boolean(line)),
     hasCover: shows('cover'),
-    stars: shows('stars') ? game.stars : null,
+    rating: shows('stars') ? game.rating : null,
     minutes: shows('time') && minutes > 0 ? minutes : null,
     finishedOn: shows('day') ? game.finishedOn : null,
     achievements: shows('achievements') && earned > 0 ? earned : null,
@@ -91,7 +92,7 @@ export function partsWithSomething(input: Omit<Input, 'leftOut' | 'words'>): Fri
   const all = friendPicture({ ...input, leftOut: [], words: '' });
   const has: Record<FriendPart, boolean> = {
     cover: true,
-    stars: all.stars !== null,
+    stars: all.rating !== null,
     time: all.minutes !== null,
     day: all.finishedOn !== null,
     achievements: all.achievements !== null,
@@ -101,12 +102,13 @@ export function partsWithSomething(input: Omit<Input, 'leftOut' | 'words'>): Fri
 }
 
 /** The month and day in short, and the year, because a picture has little room. */
-export function shortDay(day: string): { day: string; year: string } {
-  const date = new Date(`${day}T00:00:00Z`);
+export function shortDay(day: string): { day: string; year: string | null } {
+  if (day.length === 4) return { day, year: null };
+  const date = new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`);
   return {
     day: date.toLocaleDateString(undefined, {
       month: 'short',
-      day: 'numeric',
+      ...(day.length === 10 && { day: 'numeric' as const }),
       timeZone: 'UTC',
     }),
     year: day.slice(0, 4),
@@ -117,15 +119,15 @@ export const describeEarned = (count: number) => (count === 1 ? 'achievement' : 
 
 /** Everything on it in words, for VoiceOver. */
 export function describeFriendPicture(picture: FriendPicture): string {
-  const { heading, title, about, stars, minutes, finishedOn, achievements, bars, words } = picture;
+  const { heading, title, about, rating, minutes, finishedOn, achievements, bars, words } = picture;
   const day = finishedOn && shortDay(finishedOn);
   return [
     heading.replace('!', ''),
     title,
     ...about,
-    stars !== null && describeStars(stars),
+    rating && describeStars(rating),
     minutes !== null && `${describePlayTime(minutes)} played`,
-    day && `Finished ${day.day}, ${day.year}`,
+    day && `Finished ${[day.day, day.year].filter(Boolean).join(', ')}`,
     achievements !== null && `${achievements} ${describeEarned(achievements)}`,
     ...bars.map(({ label, percent }) => `${label} ${percent}%`),
     words,

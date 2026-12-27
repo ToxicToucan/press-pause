@@ -20,8 +20,10 @@ type Props<T extends string> = {
   footer?: ReactNode;
   /** What the boxes are saved under when shut, such as "options". */
   name: string;
-  /** The setting that keeps their order. */
-  order: BoxOrder;
+  /** The setting that keeps their order. Without one they stay where they are, such as months. */
+  order?: BoxOrder;
+  /** What comes after the boxes. */
+  bottom?: ReactNode;
   /** Those that stay shut until the player opens them once. */
   startShut?: readonly NoInfer<T>[];
   /** Each box by what it is called, in the order they start in. */
@@ -37,6 +39,7 @@ type Props<T extends string> = {
 export function BoxPage<T extends string>({
   top,
   footer,
+  bottom,
   name,
   order,
   boxes,
@@ -53,7 +56,9 @@ export function BoxPage<T extends string>({
   useScrollToTop(scroller);
   const parts = toParts(saved ?? null, Object.keys(boxes) as T[]);
   const visible = parts.map(({ id }) => id).filter((id) => children[id] !== null);
-  const arrange = (next: Part[]) => settings.set(order, fromParts(next));
+  const arrange = async (next: Part[]) => {
+    if (order) await settings.set(order, fromParts(next));
+  };
   const arranger = useArranging({
     scroller,
     place,
@@ -78,7 +83,8 @@ export function BoxPage<T extends string>({
       part={part}
       arranger={arranger}
       closed={closed}
-      moves={movesFor(part, visible)}
+      moves={order ? movesFor(part, visible) : []}
+      stays={!order}
       onMove={(to) => arrange(moveBox(parts, part, to, visible))}
       isHidden={false}
       startsShut={startShut?.includes(part)}
@@ -96,6 +102,7 @@ export function BoxPage<T extends string>({
           onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
           {top}
           {visible.map((part) => box(part))}
+          {bottom}
         </Screen>
       </View>
       <FullWindow full={full} viewOf={arranger.viewOf}>

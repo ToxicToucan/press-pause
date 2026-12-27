@@ -1,3 +1,4 @@
+import { today } from '@/domain/dates';
 import {
   formats,
   genres,
@@ -22,9 +23,11 @@ import {
 } from '@/domain/game';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 import { fromParts, toParts } from '@/domain/review';
+import { readRating } from '@/domain/score';
 
 import type { Database, Sql } from './database';
 import { photosAndLinksToRuns } from './migrations';
+import { dropChange, filledToday, giveChangesToRun, noteChange, type StateChange } from './state-changes';
 
 export type RecordTools = {
   now: () => Date;
@@ -57,7 +60,8 @@ type GameRow = CopyRow & {
   favorite: number;
   story: number | null;
   overall: number | null;
-  stars: number | null;
+  score: number | null;
+  score_as: string | null;
   part_stars: string | null;
   review: string | null;
   priority: string | null;
@@ -106,8 +110,8 @@ const toGame = (row: GameRow): Game => ({
   favorite: row.favorite === 1,
   story: divide(row.story, 10),
   overall: divide(row.overall, 10),
-  stars: divide(row.stars, 2),
-  partStars: toParts(row.part_stars),
+  rating: readRating(divide(row.score, 10), row.score_as),
+  partRatings: toParts(row.part_stars),
   review: row.review,
   priority: row.priority && row.priority in priorities ? (row.priority as Priority) : null,
   wantsReplay: row.wants_replay === 1,
@@ -158,7 +162,7 @@ const selectGames = `
     editions.platform, editions.region, editions.release_year, editions.ownership,
     editions.format, editions.store,
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
-    entries.story, entries.overall, entries.stars, entries.part_stars, entries.review,
+    entries.story, entries.overall, entries.score, entries.score_as, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
     entries.sections, entries.tabs, entries.tab_order, entries.state_changed_at, entries.page_colors,
     (
@@ -237,6 +241,7 @@ export async function ensurePlaythrough(
     at,
   );
   await sql.exec(photosAndLinksToRuns);
+  await giveChangesToRun(sql, gameId, playthrough.id);
   return playthrough;
 }
 
@@ -255,7 +260,9 @@ export const cleanUpPhotos = (db: Database): Promise<void> =>
 type StatusChange = Partial<GameStatus> & { archived?: boolean };
 
 /** What changes a game inside a transaction that someone else started. */
-export function gameWriter({ now, newId }: RecordTools) {
+export function gameWriter(tools: RecordTools) {
+  const { now, newId } = tools;
+
   const read = async (sql: Sql, id: string): Promise<Game | null> => {
     const row = await sql.first<GameRow>(`${selectGames} AND games.id = ?`, id);
     return row && toGame(row);
@@ -346,14 +353,45 @@ export function gameWriter({ now, newId }: RecordTools) {
     return mustRead(sql, id);
   }
 
-  async function setStatus(sql: Sql, id: string, change: StatusChange): Promise<Game> {
+  /**
+   * What Finished on says after a change of play state. Beaten fills in today when it is empty. A game
+   * that goes there straight from Haven't started was most likely beaten long ago, so it stays empty.
+   * Leaving Beaten on the day that was filled in means it was a slip.
+   */
+  async function finishedAfter(sql: Sql, game: Game, playState: PlayState): Promise<string | null> {
+    const { id, playState: was, finishedOn } = game;
+    if (playState === 'beaten') {
+      return finishedOn ?? (was !== 'notStarted' || game.lastPlayedAt ? today(now()) : null);
+    }
+    return was === 'beaten' && (await filledToday(sql, tools, id, finishedOn)) ? null : finishedOn;
+  }
+
+  async function setStatus(
+    sql: Sql,
+    id: string,
+    change: StatusChange,
+    source: 'hand' | 'file' = 'hand',
+  ): Promise<Game> {
     const game = await mustRead(sql, id);
     const at = now().toISOString();
     const next = { ...game, ...change };
+    if (next.playState !== game.playState) {
+      if (source === 'hand' && change.finishedOn === undefined) {
+        next.finishedOn = await finishedAfter(sql, game, next.playState);
+      }
+      const isFilled = change.finishedOn === undefined && next.finishedOn !== game.finishedOn;
+      await noteChange(sql, tools, {
+        gameId: id,
+        was: game.playState,
+        state: next.playState,
+        source,
+        filledDay: isFilled ? next.finishedOn : null,
+      });
+    }
     const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
     await sql.run(
       `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
-         story = ?, overall = ?, stars = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
+         story = ?, overall = ?, score = ?, score_as = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
          finished_on = ?, archived_at = ?, updated_at = ?, version = version + 1
        WHERE game_id = ?`,
       next.playState,
@@ -362,8 +400,9 @@ export function gameWriter({ now, newId }: RecordTools) {
       Number(next.favorite),
       multiply(next.story, 10),
       multiply(next.overall, 10),
-      multiply(next.stars, 2),
-      fromParts(next.partStars),
+      multiply(next.rating?.score ?? null, 10),
+      next.rating?.as ?? null,
+      fromParts(next.partRatings),
       next.review,
       next.priority,
       Number(next.wantsReplay),
@@ -376,11 +415,35 @@ export function gameWriter({ now, newId }: RecordTools) {
     return mustRead(sql, id);
   }
 
-  return { read, mustRead, insertCopy, updateCopy, add, edit, setStatus };
+  /** Undoes a change of play state, as if it never happened. */
+  async function undoState(sql: Sql, id: string, before: PlayState): Promise<void> {
+    const { playState, finishedOn } = await mustRead(sql, id);
+    const dropped = await dropChange(sql, id, before, playState);
+    if (!dropped) return void (await setStatus(sql, id, { playState: before }));
+    await sql.run(
+      `UPDATE library_entries SET play_state = ?, finished_on = ?, updated_at = ?, version = version + 1
+       WHERE game_id = ?`,
+      before,
+      dropped.filled !== null && dropped.filled === finishedOn ? null : finishedOn,
+      now().toISOString(),
+      id,
+    );
+  }
+
+  return { read, mustRead, insertCopy, updateCopy, add, edit, setStatus, undoState };
 }
 
 export const readGames = async (sql: Sql): Promise<Game[]> =>
   (await sql.all<GameRow>(`${selectGames} ORDER BY games.created_at DESC, games.id`)).map(toGame);
+
+export const readStateChanges = (sql: Sql): Promise<StateChange[]> =>
+  sql.all<StateChange>(
+    `SELECT state_changes.id, state_changes.game_id AS gameId, playthrough_id AS playthroughId,
+       was, state, source, changed_at AS at
+     FROM state_changes JOIN games ON games.id = state_changes.game_id AND games.deleted_at IS NULL
+     WHERE playthrough_id IS NULL OR ${notInDeletedRun('state_changes')}
+     ORDER BY changed_at, state_changes.rowid`,
+  );
 
 export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[]> => {
   const rows = await sql.all<CopyRow & { id: string; game_id: string }>(
@@ -391,7 +454,7 @@ export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[
 
 export function createGameRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
-  const { read, mustRead, insertCopy, updateCopy, add, edit, setStatus } = gameWriter(tools);
+  const { read, mustRead, insertCopy, updateCopy, add, edit, setStatus, undoState } = gameWriter(tools);
 
   async function setPictures(sql: Sql, id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>) {
     const game = await mustRead(sql, id);
@@ -597,6 +660,13 @@ export function createGameRepository(db: Database, tools: RecordTools) {
     /** Changes only what is given. Marking a game beaten never touches Want to buy. */
     setStatus: (id: string, change: StatusChange): Promise<Game> =>
       db.transaction((sql) => setStatus(sql, id, change)),
+
+    /** For Undo: takes the last change of play state back, with the day it filled in. */
+    undoState: (id: string, before: PlayState): Promise<void> =>
+      db.transaction((sql) => undoState(sql, id, before)),
+
+    /** Every change of play state, oldest first, without deleted games and playthroughs. */
+    listStateChanges: (): Promise<StateChange[]> => db.read(readStateChanges),
 
     /** Hides the game and everything written about it. `restore` brings it all back. */
     remove: (id: string): Promise<void> =>

@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 8;
+export const sampleVersion = 11;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -99,6 +99,13 @@ export async function addSampleBasics({
     details: 'The gate under the mill',
     discoveryType: 'code',
     place: 'Mill > Cellar',
+  });
+  await add({
+    kind: 'discovery',
+    text: 'Lantern oil',
+    details: 'The ferryman trades it for a ride',
+    discoveryType: 'item',
+    counter: { ...blankEntry.counter, count: 3 },
   });
   await add({ kind: 'discovery', text: 'Double jump', discoveryType: 'power' });
   await add({
@@ -275,6 +282,13 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
     ].reduce((fog, at) => rubFog(fog, at, 'open'), fullFog(sheetSize)),
   );
 
+  // Played a month before anything was written down, so nothing else in the journal could know.
+  const earlier = new Date();
+  earlier.setDate(1);
+  earlier.setMonth(earlier.getMonth() - 1);
+  const month = today(earlier).slice(0, 7);
+  await journal.years.save({ gameId, year: Number(month.slice(0, 4)), months: [{ month, isIn: true }] });
+
   await games.setNotes(
     gameId,
     `# Plan
@@ -324,10 +338,10 @@ Opens when the *second* bell rings, behind the [[Docks]].
   });
 
   await games.setStatus(gameId, {
-    stars: 4,
-    partStars: [
-      { name: 'Music', stars: 5 },
-      { name: 'Story', stars: 4 },
+    rating: { score: 80, as: 'stars' },
+    partRatings: [
+      { name: 'Music', score: 100, as: 'stars' },
+      { name: 'Story', score: 80, as: 'stars' },
     ],
   });
   await journal.reviews.add(gameId, {

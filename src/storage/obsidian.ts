@@ -19,8 +19,10 @@ import { photoIdOf } from '@/domain/picture';
 import { placeChain, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
 import { thoughtKinds } from '@/domain/review';
+import { starsOf, writeStars } from '@/domain/score';
 import { notesOf } from '@/domain/script';
 import { describePlayTime } from '@/domain/session';
+import { allMonths, type PlayedData } from '@/domain/year';
 
 import type { Journal } from './journal';
 
@@ -59,7 +61,12 @@ type Namer = ReturnType<typeof createNamer>;
 async function writeGame(
   journal: Journal,
   game: Game,
-  { home, nameFor, collections }: { home: string; nameFor: Namer; collections: string[] },
+  {
+    home,
+    nameFor,
+    collections,
+    played,
+  }: { home: string; nameFor: Namer; collections: string[]; played: PlayedData },
 ): Promise<Pick<ObsidianExport, 'notes' | 'pictures'>> {
   const { id } = game;
   const all = {
@@ -397,10 +404,11 @@ async function writeGame(
       platform: copies.map(({ platform }) => platform).filter(isText),
       genre: game.genre && genres[game.genre],
       owned: game.ownership && ownerships[game.ownership],
-      stars: game.stars,
+      stars: game.rating && starsOf(game.rating),
       progress: game.hidesProgress ? null : game.overall,
       story: game.hidesProgress ? null : game.story,
       hours: game.playMinutes > 0 ? Math.round(game.playMinutes / 6) / 10 : null,
+      played: allMonths(game, played),
       finished: game.finishedOn,
       'last played': game.lastPlayedAt && day(game.lastPlayedAt),
       favorite: game.favorite,
@@ -417,8 +425,10 @@ async function writeGame(
       `This is the playthrough called ${prose(runTitle(current, runs))}. The others aren't in this folder.`,
     sessions.length > 0 && wikiLink(`${top}/${journalPath}`, 'Journal of every session'),
     script && wikiLink(`${top}/${scriptPath}`, 'Script'),
-    game.partStars.length > 0 &&
-      game.partStars.map(({ name: part, stars }) => `${prose(part)}: ${stars} of 5 stars`).join(' · '),
+    game.partRatings.length > 0 &&
+      game.partRatings
+        .map(({ name: part, ...rating }) => `${prose(part)}: ${writeStars(rating)}`)
+        .join(' · '),
     game.review && section('Review', [words(game.review)]),
     section(
       'What I thought',
@@ -469,11 +479,13 @@ export async function obsidianExport(journal: Journal, folder: string): Promise<
   // Oldest first, so a new game or character never takes the name of an older one.
   const games = (await journal.games.list()).sort(byAge);
   const collections = await journal.collections.list();
+  const played = await journal.years.read();
   const notes: ObsidianExport['notes'] = [];
   const pictures: ObsidianExport['pictures'] = [];
   const shelves = new Map<PlayState, string[]>();
   for (const game of games) {
     const written = await writeGame(journal, game, {
+      played,
       home,
       nameFor,
       collections: collections.filter(({ gameIds }) => gameIds.includes(game.id)).map(({ name }) => name),

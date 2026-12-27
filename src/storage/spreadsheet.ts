@@ -238,7 +238,7 @@ const statusFields = [
   'playState',
   'story',
   'overall',
-  'stars',
+  'rating',
   'finishedOn',
   'priority',
   'wantsToPlay',
@@ -300,7 +300,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
       ...pick(values, statusFields),
       ...(values.isArchived !== undefined && { archived: values.isArchived }),
     };
-    if (Object.keys(status).length > 0) await writer.setStatus(sql, id, status);
+    if (Object.keys(status).length > 0) await writer.setStatus(sql, id, status, 'file');
     if (values.hours !== undefined) {
       await sql.run(
         'UPDATE library_entries SET extra_minutes = extra_minutes + ?, updated_at = ? WHERE game_id = ?',

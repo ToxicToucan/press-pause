@@ -51,7 +51,7 @@ import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { TrashBin, useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
-import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
+import { openMonths, openRuns, sendToFriend, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
 import { textDocument } from '@/domain/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
@@ -521,6 +521,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             { label: 'Change picture', onPress: () => changePicture(id) },
             { label: 'Send to a friend', onPress: () => sendToFriend(id) },
             { label: 'Share notes', onPress: () => setIsSharing(true) },
+            { label: 'Months played', onPress: () => openMonths(id) },
             { label: 'Another copy', onPress: () => openCopy() },
             runs && runs.length > 1
               ? { label: 'Playthroughs', onPress: () => openRuns(id) }
