@@ -1,7 +1,7 @@
-import type { CoverPalette } from '@/components/cover-art';
-import type { PlayState } from '@/domain/game';
+import type { CoverPalette } from "@/components/cover-art";
+import type { PlayState } from "@/domain/game";
 
-import type { TextStyles } from './style';
+import type { TextStyles } from "./style";
 
 /**
  * A palette changes colors and how edges are drawn. Every one uses the same
@@ -12,15 +12,15 @@ export type Palette = {
   /** Sets the keyboard and system controls. */
   dark: boolean;
   /** Color of the phone's own clock and battery. */
-  statusBar: 'light' | 'dark';
+  statusBar: "light" | "dark";
   /** The main window's title bar. */
-  titleBar: 'striped' | 'solid';
+  titleBar: "striped" | "solid";
   /** Raised edges in place of a line border and shadow. */
   bevel: { light: string; dark: string } | null;
   /** How a window's own buttons look. Left out for a plain outline. Raised edges draw them raised. */
-  windowButtons?: 'solid' | 'typed';
+  windowButtons?: "solid" | "typed";
   /** Fills the open tab of a dark theme, among tabs in `tabBar`. Left out for an outline. */
-  openTab?: 'filled';
+  openTab?: "filled";
   /** Raised buttons: a border and a hard shadow. A pressed button drops onto it. Left out for flat ones. */
   keys?: { edge: string; shadow: string };
   /** Thicker lines around windows and buttons, and a deeper shadow under windows. */
@@ -69,8 +69,11 @@ export type Palette = {
     /** Error text. Only readable inside a window. */
     danger: string;
   };
-  /** The glow and icon tag for each play state. Haven't started has none. */
-  status: Record<Exclude<PlayState, 'notStarted'>, { fill: string; ink: string }>;
+  /** The icon tag for each play state and for two lists, and the glow of a state. Haven't started has none. */
+  status: Record<
+    Exclude<PlayState, "notStarted"> | "favorite" | "upNext",
+    { fill: string; ink: string }
+  >;
   /** Four colors per scene: shade, middle, light, silhouette. */
   covers: Record<CoverPalette, readonly [string, string, string, string]>;
 };
