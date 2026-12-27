@@ -2092,15 +2092,29 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def clear_of_heading(label):
+    """Where the label is, once it is well below the heading that stays on top of Home, with room under it."""
+    scroll_to(label)
+    for _ in range(4):
+        x, y = middle(expect(label))
+        if 200 < y < 400:
+            break
+        # A slow swipe moves the page about as far as the finger goes.
+        far = max(-240, min(240, 300 - y))
+        ui("swipe", "--duration", 0.6, 372, 420 - far // 2, 372, 420 + far // 2)
+        time.sleep(1)
+    return middle(expect(label))
+
+
 def hold_card(title):
     """Opens the menu of a game on Home. On a slow Mac a hold can arrive as a tap, which opens the game."""
     for _ in range(3):
         link("", "Show, ")
         # With the comma it is the one on a shelf, not the one in Now playing.
-        hold(*scroll_to(f"{title}, "))
-        if not find("Banner picture"):
+        hold(*clear_of_heading(f"{title}, "))
+        if wait_for("Months played", 3):
             return
-    raise AssertionError(f"holding {title} opened its page")
+    raise AssertionError(f"holding {title} did not open its menu")
 
 
 def two_on_a_shelf():
@@ -2126,11 +2140,8 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     before = states()
-    scroll_to("Lantern Hollow (sample), ")
     # Far enough up that the next shelf shows too.
-    ui("swipe", "--duration", 0.6, 372, 500, 372, 290)
-    time.sleep(1)
-    x, y = middle(expect("Lantern Hollow (sample), "))
+    x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
     names = ("Playing", "On hold", "Haven't started", "Beaten", "Dropped")
     heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
