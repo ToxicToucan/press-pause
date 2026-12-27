@@ -14,6 +14,13 @@ it('says the same about privacy in the app and on the web', () => {
   }
 });
 
+it('names one address for questions and problem reports everywhere', () => {
+  const address = app.expo.extra.reportEmail;
+  expect(address).toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/);
+  for (const page of ['docs/PRIVACY.md', 'docs/APP-STORE.md'])
+    expect(readFileSync(page, 'utf8')).toContain(address);
+});
+
 it('gives credit for every package, with its license', () => {
   const names = credits.groups.flatMap(({ items }) => items.map(({ name }) => name));
   // Run scripts/credits.py after adding a package.

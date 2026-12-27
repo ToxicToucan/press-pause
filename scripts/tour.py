@@ -1198,13 +1198,13 @@ def obsidian():
 
 
 def report_a_problem():
-    """Only iOS can name the phone and open the share sheet. A simulator gives its chip instead of a name."""
+    """Only iOS can name the phone. A simulator gives its chip instead of a name, and has no email app."""
     link("report", "What went wrong?")
     expect("arm64")
     shot("35-report")
-    tap("Send the report")
-    time.sleep(3)
-    shot("35-report-shared")
+    tap("Write the email")
+    expect("No email app opened")
+    shot("35-report-no-email")
     simctl("terminate", bundle)
     launch()
 
