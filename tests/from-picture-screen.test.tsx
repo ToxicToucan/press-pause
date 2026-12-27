@@ -89,6 +89,7 @@ it('logs the items of a picture, warns about the ones that are there, and undoes
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}?tab=item` });
   await press('From a picture');
   await press('Choose');
+  await press('Use all of it');
   // Nothing is saved by reading.
   await button('Add 2, change 1');
   expect(screen.getByRole('checkbox', { name: 'Potion ×3, Change 5 to 3.' })).toBeChecked();
@@ -116,25 +117,120 @@ it('logs the items of a picture, warns about the ones that are there, and undoes
   app.unmount();
 });
 
-it('reads only the part inside the box, and goes back to all of it', async () => {
+const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 528, height: 278 } } };
+/** The picture is 1000 by 500 and lies at half its size, 14 points from the edges. */
+async function drag(from: [number, number], to: [number, number]) {
+  const areas = screen.getByTestId('screen-areas');
+  const at = ([x, y]: [number, number]) => ({
+    nativeEvent: { locationX: x, locationY: y, pageX: x + 40, pageY: y + 90, touches: [{}] },
+  });
+  await fireEvent(areas, 'responderGrant', at(from));
+  await fireEvent(areas, 'responderMove', at(to));
+  await fireEvent(areas, 'responderRelease', at(to));
+}
+
+it('reads as many boxes as the player draws, all at once', async () => {
   const id = await start();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/from-picture?kind=item` });
   await press('Choose');
-  await press('Read only a part');
+  await button('Use all of it');
+  await fireEvent(screen.getByTestId('screen-areas'), 'layout', layout);
+  await drag([264, 14], [514, 114]);
+  await button('Read 1 box');
+  await drag([264, 150], [514, 250]);
+  await drag([20, 150], [200, 250]);
+  await button('Read 3 boxes');
+  // The X of the third, then the second one moves down and its corner makes it smaller.
+  await drag([200, 150], [200, 150]);
+  await button('Read 2 boxes');
+  await drag([400, 200], [400, 214]);
+  await drag([264, 264], [314, 244]);
+  // A finger that only taps draws nothing.
+  await drag([60, 60], [62, 61]);
+  await button('Read 2 boxes');
+
+  const asked: Part[] = [];
   mockRead.mockImplementation(async (_: string, box: Part) => {
-    expect(box).toEqual({ x: 500, y: 0, width: 500, height: 500 });
-    return { ...size, lines: lines(['Copper Bell', 600, 90], ['Salt Ring', 600, 140]) };
+    asked.push(box);
+    const [name, y] = box.y === 0 ? ['Copper Bell', 90] : ['Salt Ring', 400];
+    return { ...size, lines: lines([name as string, 650, y as number]) };
   });
-  // The page has to be measured before it can show the picture.
-  const room = await screen.findByTestId('picture-room');
-  await fireEvent(room, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 100 } } });
-  const picture = await screen.findByTestId('screen-picture');
-  await fireEvent(picture, 'accessibilityAction', { nativeEvent: { actionName: 'right' } });
+  await press('Read 2 boxes');
   await button('Add 2');
+  expect(asked).toEqual([
+    { x: 500, y: 0, width: 500, height: 200 },
+    { x: 600, y: 300, width: 400, height: 160 },
+  ]);
   await screen.findByRole('checkbox', { name: 'Copper Bell' });
-  expect(screen.queryByText(/Ether/)).toBeNull();
-  await press('Whole picture');
+  await screen.findByRole('checkbox', { name: 'Salt Ring' });
+  // What is outside the boxes can still be picked.
+  await fireEvent.press(screen.getByText(/^Show \d+ other words/));
+  await screen.findByRole('checkbox', { name: 'Ether' });
+
+  // Going back without reading changes nothing, and without boxes it is the whole picture again.
+  await press('Choose what to read');
+  await press('Remove boxes');
+  await press('Back');
+  await button('Add 2');
+  await press('Choose what to read');
+  await press('Remove boxes');
+  await press('Use all of it');
   await button('Add 2, change 1');
+  expect(asked).toHaveLength(2);
+  app.unmount();
+});
+
+it('makes the picture larger with two fingers, and has the boxes for VoiceOver', async () => {
+  const id = await start();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/from-picture?kind=item` });
+  await press('Choose');
+  await button('Use all of it');
+  const areas = screen.getByTestId('screen-areas');
+  await fireEvent(areas, 'layout', layout);
+  const two = (apart: number) => ({
+    nativeEvent: {
+      locationX: 264,
+      locationY: 139,
+      pageX: 264,
+      pageY: 139,
+      touches: [
+        { pageX: 264 - apart, pageY: 139 },
+        { pageX: 264 + apart, pageY: 139 },
+      ],
+    },
+  });
+  await fireEvent(areas, 'responderGrant', two(50));
+  await fireEvent(areas, 'responderMove', two(50));
+  await fireEvent(areas, 'responderMove', two(100));
+  await fireEvent(areas, 'responderRelease', two(100));
+  expect(screen.queryByTestId('reading-box')).toBeNull();
+  // Twice as large, so the same way across the screen is half as much of the picture.
+  await drag([264, 139], [364, 239]);
+  mockRead.mockResolvedValue({ ...size, lines: [] });
+  await press('Read 1 box');
+  expect(mockRead).toHaveBeenLastCalledWith(expect.anything(), { x: 500, y: 250, width: 100, height: 100 });
+
+  await press('Choose what to read');
+  const act = (actionName: string) =>
+    fireEvent(screen.getByTestId('screen-areas'), 'accessibilityAction', { nativeEvent: { actionName } });
+  await act('left');
+  await button('Read 2 boxes');
+  await act('last');
+  await button('Read 1 box');
+  await act('none');
+  await button('Use all of it');
+  app.unmount();
+});
+
+it('opens a list that build 103 left behind', async () => {
+  const id = await start();
+  const part = { box: { x: 0, y: 0, width: 1000, height: 170 }, lines: bag.slice(0, 2) };
+  const left = { address: 'file:///cache/screen.jpg', size, lines: bag, part, choices: {} };
+  await withJournal(({ drafts }) => drafts.set(`from-picture/${id}/item`, left));
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/from-picture?kind=item` });
+  await button('Change 1');
+  await press('Choose what to read');
+  await button('Read 1 box');
   app.unmount();
 });
 
@@ -142,6 +238,7 @@ it('keeps the list when the app closes', async () => {
   const id = await start();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/from-picture?kind=item` });
   await press('Choose');
+  await press('Use all of it');
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Ether ×4' }));
   await button('Add 1, change 1');
   app.unmount();
@@ -157,7 +254,7 @@ it('opens with the list from last time, and gives it up with Cancel', async () =
   await press('From a picture');
   await button('Add 1, change 1');
   // Without the picture there is nothing to drag a box on.
-  expect(screen.queryByText('Read only a part')).toBeNull();
+  expect(screen.queryByText('Choose what to read')).toBeNull();
   await press('Cancel');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await press('From a picture');
@@ -174,6 +271,7 @@ it('says when nothing was found, and when it can’t be read', async () => {
   await press('Choose');
   await screen.findByText('That picture can’t be read. Try another one.');
   await press('Choose');
+  await press('Use all of it');
   await screen.findByText(/No words found/);
   expect(await button('Nothing to add')).toBeDisabled();
   app.unmount();
@@ -192,6 +290,7 @@ it('knows characters by any of their names, and never tells of a hidden one', as
   });
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/from-picture?kind=person` });
   await press('Choose');
+  await press('Use all of it');
   await press('Add 2');
   await screen.findByText('Added 2 characters');
   expect(await withJournal(({ people }) => people.list(id))).toHaveLength(4);

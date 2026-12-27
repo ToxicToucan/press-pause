@@ -1,16 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ComponentProps, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { CanvasBar } from '@/components/canvas-bar';
 import { CheckRow } from '@/components/check-row';
 import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { ScreenAreas } from '@/components/screen-areas';
 import { ScreenPicture } from '@/components/screen-picture';
 import { useUndo } from '@/components/undo';
 import { icons, WayButton } from '@/components/way-button';
@@ -33,6 +35,7 @@ import {
   isHardToRead,
   joinLooks,
   linesIn,
+  namesInParts,
   namesOnScreen,
   type ScreenKind,
   type ScreenLine,
@@ -42,6 +45,7 @@ import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/j
 import { dropRead, pasteToRead, pickToRead } from '@/state/photos';
 import { canReadScreens, readScreen } from '@/state/read-screen';
 import { space, useTheme } from '@/theme';
+import { useScreenInsets } from '@/theme/layout';
 
 const kinds: Record<ScreenKind, { one: string; many: string; about: string }> = {
   item: {
@@ -73,9 +77,21 @@ type Reading = {
   address: string | null;
   size: Size;
   lines: ScreenLine[];
-  part: { box: Part; lines: ScreenLine[] } | null;
+  /** The boxes the player drew, with what a closer look found in each. None means all of it counts. */
+  areas: { box: Part; lines: ScreenLine[] }[];
+  /** Set once the player said what to read. Until then the picture is open. */
+  isPicked: boolean;
   choices: Choices;
 };
+/** Build 103 kept one part, and showed the list at once. */
+type Kept = Omit<Reading, 'areas' | 'isPicked'> &
+  Partial<Reading> & { part?: Reading['areas'][number] | null };
+const asReading = ({ part, ...kept }: Kept): Reading => ({
+  ...kept,
+  areas: kept.areas ?? (part ? [part] : []),
+  // A pasted picture isn't kept, and without it there is nothing to draw on.
+  isPicked: kept.address === null || (kept.isPicked ?? true),
+});
 
 export default function FromPictureScreen() {
   const params = useLocalSearchParams<{ id: string; kind?: string }>();
@@ -83,9 +99,15 @@ export default function FromPictureScreen() {
   const kind = isKind(params.kind) ? params.kind : 'item';
   const game = useGame(id);
   const had = useHad(id, kind);
-  const draft = useDraft<Reading>(`from-picture/${id}/${kind}`);
+  const draft = useDraft<Kept>(`from-picture/${id}/${kind}`);
   if (!game || !had || draft.saved === undefined) return <Screen />;
-  return <FromPictureForm {...{ id, kind, had, draft }} title={game.title} start={draft.saved} />;
+  return (
+    <FromPictureForm
+      {...{ id, kind, had, draft }}
+      title={game.title}
+      start={draft.saved && asReading(draft.saved)}
+    />
+  );
 }
 
 /** What the journal has of that kind. Something with a hidden name would be told apart by it, so it stays out. */
@@ -115,7 +137,7 @@ type FormProps = {
   title: string;
   had: Had[];
   start: Reading | null;
-  draft: ReturnType<typeof useDraft<Reading>>;
+  draft: ReturnType<typeof useDraft<Kept>>;
 };
 
 function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
@@ -126,6 +148,7 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [isPicking, setIsPicking] = useState(false);
+  const [boxes, setBoxes] = useState<Part[]>(() => start?.areas.map(({ box }) => box) ?? []);
   const [showOthers, setShowOthers] = useState(false);
   const { saving, problem, run, clearProblem } = useSave();
 
@@ -157,21 +180,32 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
       if (!address) return;
       const { lines, ...size } = await readScreen(address);
       if (reading?.address) dropRead(reading.address);
-      keep({ address, size, lines, part: null, choices: {} });
+      keep({ address, size, lines, areas: [], isPicked: false, choices: {} });
+      setBoxes([]);
     });
 
-  const readPart = (box: Part) =>
+  /** Looks closer at each box, one after the other, and then shows the list. */
+  const readBoxes = () =>
     attempt(async () => {
       if (!reading?.address) return;
-      const { lines } = await readScreen(reading.address, box);
+      const areas: Reading['areas'] = [];
+      for (const box of boxes) {
+        const done = reading.areas.find((area) => area.box === box);
+        if (done) areas.push(done);
+        else {
+          const { lines } = await readScreen(reading.address, box);
+          // The closer look comes on top of what the first one found there.
+          areas.push({ box, lines: joinLooks([linesIn(reading.lines, box), lines]) });
+        }
+      }
       setIsPicking(false);
-      // The closer look comes on top of what the first one found there.
-      keep({ ...reading, part: { box, lines: joinLooks([linesIn(reading.lines, box), lines]) } });
+      keep({ ...reading, areas, isPicked: true });
     });
 
   function startOver() {
     if (reading?.address) dropRead(reading.address);
     setReading(null);
+    setBoxes([]);
     setIsPicking(false);
     setFailed(null);
     void draft.clear();
@@ -227,24 +261,54 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
     );
   }
 
-  const { address, size, part, choices } = reading;
-  if (isPicking && address) {
+  const { address, size, areas, choices } = reading;
+  if (address && (isPicking || !reading.isPicked)) {
+    const back = () => {
+      if (!reading.isPicked) return startOver();
+      setBoxes(areas.map(({ box }) => box));
+      setFailed(null);
+      setIsPicking(false);
+    };
+    const count = boxes.length;
     return (
-      <FormScreen title={title} onCancel={() => setIsPicking(false)}>
-        <Panel main label="Read only a part">
-          <AppText>
-            {isBusy
-              ? 'Reading that part...'
-              : `Drag a box around the ${many} you want. Lift your finger to read it.`}
-          </AppText>
-          <ScreenPicture address={address} size={size} part={null} onPart={(box) => void readPart(box)} />
-          <Problem text={failed} />
-        </Panel>
-      </FormScreen>
+      <AreasPage
+        onBack={back}
+        failed={failed}
+        words={
+          isBusy
+            ? 'Reading...'
+            : count > 0
+              ? 'Only the boxes are read. Drag one to move it, or a corner to change its size. Two fingers zoom in.'
+              : reading.lines.length === 0
+                ? 'No words were found. A box around them can help, because it is read from closer.'
+                : 'The marked words were found. To read only some of it, or what was missed, drag a box around it. You can draw as many as you like. Two fingers zoom in.'
+        }
+        clear={count > 0 && !isBusy ? () => setBoxes([]) : null}
+        read={{
+          label: count === 0 ? 'Use all of it' : count === 1 ? 'Read 1 box' : `Read ${count} boxes`,
+          disabled: isBusy,
+          onPress: () => void readBoxes(),
+        }}>
+        <ScreenAreas
+          address={address}
+          size={size}
+          lines={reading.lines}
+          parts={boxes}
+          onChange={(next) => !isBusy && setBoxes(next)}
+        />
+      </AreasPage>
     );
   }
 
-  const names = namesOnScreen(part?.lines ?? reading.lines, kind);
+  const isInBox = (line: ScreenLine) => areas.some(({ box }) => linesIn([line], box).length > 0);
+  const names =
+    areas.length > 0
+      ? namesInParts(
+          areas.map(({ lines }) => lines),
+          reading.lines.filter((line) => !isInBox(line)),
+          kind,
+        )
+      : namesOnScreen(reading.lines, kind);
   const list = listOf(names, had, choices);
   const saves = toSave(list);
   const label = describeSave(saves);
@@ -276,19 +340,14 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
       onCancel={cancel}
       save={{ problem, disabled: saving || !label, onPress: () => void save() }}>
       <Panel label="Your picture">
-        {address && <ScreenPicture address={address} size={size} part={part?.box ?? null} />}
+        {address && <ScreenPicture address={address} size={size} parts={areas.map(({ box }) => box)} />}
         {isHardToRead(names) && (
           <AppText>Much of it was hard to read. A closer picture from straight ahead works better.</AppText>
         )}
         <View style={styles.buttons}>
           {address && (
             <View style={styles.button}>
-              <Button
-                small
-                kind="quiet"
-                label={part ? 'Whole picture' : 'Read only a part'}
-                onPress={() => (part ? keep({ ...reading, part: null }) : setIsPicking(true))}
-              />
+              <Button small kind="quiet" label="Choose what to read" onPress={() => setIsPicking(true)} />
             </View>
           )}
           <View style={styles.button}>
@@ -355,6 +414,44 @@ function FromPictureForm({ id, kind, title, had, start, draft }: FormProps) {
       <Problem text={problem} />
       <Button label={label ?? 'Nothing to add'} disabled={saving || !label} onPress={() => void save()} />
     </FormScreen>
+  );
+}
+
+/** The picture over the whole page, with what to do under it. */
+function AreasPage(
+  props: PropsWithChildren<{
+    words: string;
+    failed: string | null;
+    /** Null while there are no boxes. The button stays, or the picture would move under the finger. */
+    clear: (() => void) | null;
+    read: ComponentProps<typeof Button>;
+    onBack: () => void;
+  }>,
+) {
+  const { words, failed, clear, read, onBack, children } = props;
+  const { colors } = useTheme();
+  const insets = useScreenInsets();
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.background,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+        paddingBottom: Math.max(insets.bottom, space.md),
+      }}>
+      <CanvasBar title={<AppText variant="cardTitle">What to read</AppText>} onBack={onBack}>
+        <Button small kind="quiet" label="Remove boxes" disabled={!clear} onPress={() => clear?.()} />
+      </CanvasBar>
+      {children}
+      <View style={styles.under}>
+        <AppText variant="small" tone="text" accessibilityLiveRegion="polite">
+          {words}
+        </AppText>
+        <Problem text={failed} />
+        <Button {...read} />
+      </View>
+    </View>
   );
 }
 
@@ -457,6 +554,7 @@ function NameRow(props: { row: ListRow; kind: ScreenKind; onChoose: (choice: Cho
 }
 
 const styles = StyleSheet.create({
+  under: { gap: space.sm, paddingHorizontal: space.md },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   button: { flexGrow: 1 },
   fold: { minHeight: 44, justifyContent: 'center' },
