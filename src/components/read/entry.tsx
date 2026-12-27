@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
-import { stages, usedFor } from '@/domain/clues';
+import { stages } from '@/domain/clues';
+import { linkedElsewhere } from '@/domain/try-here';
 import { describeDay } from '@/domain/dates';
 import { isFrom, type Entry, type Step } from '@/domain/entry';
 import { entryDocument } from '@/domain/document';
@@ -21,6 +22,7 @@ import { LinkRow } from '../link-row';
 import { LinksAbout } from '../links';
 import { OnTheMap } from '../maps-box';
 import { Panel } from '../panel';
+import { TryHere, useTries } from '../try-here';
 import { PhotoList } from '../photo-list';
 import { Passages } from '../reading';
 import { openPerson, openPlace, openRead } from '../world-links';
@@ -75,7 +77,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
               onRemoveStep={(step) => void actions.remove(unnamed(step))}
             />
           </Panel>
-          <About entry={entry} all={all!} people={people!} places={places!} />
+          <Uses entry={entry} all={all!} people={people!} places={places!} />
           {/* Pictures and links can tell what is hidden. */}
           {isWhole && (
             <>
@@ -99,7 +101,20 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
   );
 }
 
+/** What it may be good for, and then what it goes with. What is in the first isn't said again in the second. */
+function Uses(props: Omit<AboutProps, 'tried'>) {
+  const tries = useTries(props.entry, props.all);
+  return (
+    <>
+      <TryHere entry={props.entry} all={props.all} tries={tries} />
+      <About {...props} tried={tries.notes} />
+    </>
+  );
+}
+
 type AboutProps = {
+  /** Notes that are listed above already. */
+  tried: Entry[];
   entry: Entry;
   all: Entry[];
   people: Person[];
@@ -107,7 +122,7 @@ type AboutProps = {
 };
 
 /** Where and who it is about, and the notes and to-dos that go with it. Each one opens. */
-function About({ entry, all, people, places }: AboutProps) {
+function About({ entry, all, people, places, tried }: AboutProps) {
   const { gameId, placeId, otherPlaceIds, stage, needsReturn } = entry;
   const placeIds = [...new Set([placeId, ...otherPlaceIds])].filter(
     (id): id is string => id !== null && places.some((place) => place.id === id),
@@ -120,7 +135,7 @@ function About({ entry, all, people, places }: AboutProps) {
       entry.kind === 'todo' ? 'The note it came from' : 'It needs this',
       all.filter(({ id }) => isFrom(entry, id)),
     ],
-    ['Needs this', usedFor(entry, all)],
+    ['Needs this', linkedElsewhere(entry, all, tried)],
     ['To-do from this note', all.filter((other) => other.kind === 'todo' && isFrom(other, entry.id))],
   ];
   const linked = others.flatMap(([about, list]) => list.map((other) => ({ about, other })));

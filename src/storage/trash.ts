@@ -186,6 +186,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       // Its hours went when it was deleted. Without this they would count again.
       await run('DELETE FROM plays WHERE session_id = ?');
       await run('UPDATE sittings SET session_id = NULL WHERE session_id = ?');
+      await run('DELETE FROM goings WHERE session_id = ?');
     }
     if (kind === 'entry' || kind === 'person' || kind === 'place') {
       await run(
@@ -201,6 +202,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     }
     if (kind === 'map') {
       await run('DELETE FROM pins WHERE map_id = ?');
+      await run('DELETE FROM not_here WHERE map_id = ?');
       await forget(kind, '?');
     }
     if (kind === 'connection') {
@@ -213,6 +215,9 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       for (const step of steps) await eraseRow(sql, 'entry', step.id);
       await run('DELETE FROM reminders WHERE entry_id = ?');
       await run('UPDATE achievements SET entry_id = NULL WHERE entry_id = ?');
+      // Going nowhere now, and not back to where the player went before that.
+      await run('UPDATE goings SET entry_id = NULL, session_id = NULL WHERE entry_id = ?');
+      await run('DELETE FROM not_here WHERE ? IN (item_id, entry_id)');
       await run('UPDATE reminders SET todo_id = NULL WHERE todo_id = ?');
       await run('UPDATE entries SET source_id = NULL WHERE source_id = ?');
       await run('DELETE FROM entry_people WHERE entry_id = ?');
@@ -271,6 +276,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         const rows = await sql.all<{ id: string }>(`SELECT id FROM ${table} WHERE playthrough_id = ?`, id);
         for (const row of rows) await eraseRow(sql, part, row.id);
       }
+      await run('DELETE FROM goings WHERE playthrough_id = ?');
       await run('DELETE FROM state_changes WHERE playthrough_id = ?');
       await run('DELETE FROM boards WHERE playthrough_id = ?');
       await run('DELETE FROM plays WHERE playthrough_id = ?');
@@ -300,6 +306,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'links',
         'photos',
         'pins',
+        'goings',
+        'not_here',
         'maps',
         'achievements',
         'connections',

@@ -3,6 +3,7 @@ import type { Palette } from '@/theme/theme';
 
 import { withoutHiddenText, type Entry } from './entry';
 import type { Game } from './game';
+import type { SavedGoing } from './going';
 import type { Place } from './place';
 import { asksAt, runningPlay, sittingLength, type PlayTime } from './play-time';
 import { buildRecap } from './recap';
@@ -88,11 +89,16 @@ export function glanceClock(time: PlayTime, now: number): GlanceClock | null {
 const mostLetters = 200;
 
 /**
- * What to do next, in the player's own words: the next step they wrote, else the first open to-do, else
+ * What to do next, in the player's own words: where they said they were going, else the first open to-do, else
  * where they stopped. Takes records whose hidden parts are gone, and leaves out what only says "Hidden to-do".
  */
-export function glanceNext(sessions: Session[], entries: Entry[], places: Place[]) {
-  const { sections } = buildRecap(sessions, withoutHiddenText(entries), places);
+export function glanceNext(
+  sessions: Session[],
+  entries: Entry[],
+  places: Place[],
+  goings: SavedGoing[] = [],
+) {
+  const { sections } = buildRecap(sessions, withoutHiddenText(entries), places, goings);
   for (const wanted of ['next', 'todos', 'stopped'] as const) {
     const section = sections.find(({ id }) => id === wanted);
     if (section) {

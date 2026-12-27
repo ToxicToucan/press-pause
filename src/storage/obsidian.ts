@@ -6,6 +6,7 @@ import { today } from '@/domain/dates';
 import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { canSolve } from '@/domain/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
+import { goingLabel, goingOf } from '@/domain/going';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { sayFloor } from '@/domain/floors';
 import { readSheet } from '@/domain/map';
@@ -79,7 +80,17 @@ async function writeGame(
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
   };
-  const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies, { script, notes: forScript }] = await Promise.all([
+  const [
+    sessions,
+    ownTabs,
+    freeNotes,
+    controls,
+    runs,
+    thoughts,
+    copies,
+    { script, notes: forScript },
+    goings,
+  ] = await Promise.all([
     journal.sessions.list(id),
     journal.ownTabs.list(id),
     journal.games.findNotes(id),
@@ -88,6 +99,7 @@ async function writeGame(
     journal.reviews.list(id),
     journal.games.listCopies(id),
     journal.scripts.find(id),
+    journal.goings.list(id),
   ]);
 
   const hidesText = new Set(all.entries.filter(({ hidden }) => hidden.includes('text')).map((e) => e.id));
@@ -347,14 +359,15 @@ async function writeGame(
       ...[...sessions]
         .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || a.id.localeCompare(b.id))
         .map((session) => {
+          const next = session.nextStep ? words(session.nextStep) : linkTo(session.nextTodoId ?? null);
           const goals = session.goalIds.flatMap((goalId) => entries.filter((entry) => entry.id === goalId));
           return [
             `## ${[day(session.playedAt), session.minutes ? describePlayTime(session.minutes) : null].filter(isText).join(' · ')}`,
             session.place && `**Where:** ${words(session.place)}`,
             session.doing && `**Doing:** ${words(session.doing)}`,
             session.accomplished && `**Got done:** ${words(session.accomplished)}`,
-            session.nextStep && `**Next:** ${words(session.nextStep)}`,
             session.notes && words(session.notes),
+            next && `**Next:** ${next}`,
             goals.length > 0 &&
               `**Goals:** ${goals.map((goal) => `${words(oneLine(goal.text))}${goal.doneAt ? ' (done)' : ''}`).join(', ')}`,
           ]
@@ -390,6 +403,8 @@ async function writeGame(
   }
 
   const sorted = sortEntries(entries.filter(({ kind }) => kind === 'todo'));
+  const going = goingOf(sessions, goings, entries);
+  const goingTo = going && !going.todo?.doneAt && (going.text ? words(going.text) : linkTo(going.todoId));
   const found = sortEntries(noted);
   const bullets = (list: { id: string }[]) => linksTo(list.map((item) => item.id)).map((link) => `- ${link}`);
   const cover = photoIdOf(game.cover);
@@ -439,6 +454,7 @@ async function writeGame(
       'Controls',
       linesOf(controls).map((control) => `- ${control}`),
     ),
+    goingTo && section(goingLabel, [goingTo]),
     section('To do', sorted.todos.map(line)),
     section('Notes', bullets(openNotes(found))),
     section(

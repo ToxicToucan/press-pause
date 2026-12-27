@@ -3,6 +3,7 @@ import { linesOf } from '@/domain/controls';
 import { today } from '@/domain/dates';
 import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
+import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/going';
 import { addressOf, linkKinds, nameOfLink } from '@/domain/link';
 import { personKinds } from '@/domain/person';
 import { placeChain, placePath, placeTree } from '@/domain/place';
@@ -102,7 +103,7 @@ function inPieces(words: string): string[] {
 
 /** Like a readable copy, it only asks for what a screen may show, and never says that a hidden thing exists. */
 async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows): Promise<void> {
-  const [entries, sessions, places, people, links, ownTabs, page, controls, achievements, thoughts] =
+  const [entries, sessions, places, people, links, ownTabs, page, controls, achievements, thoughts, goings] =
     await Promise.all([
       journal.entries.list(id),
       journal.sessions.list(id),
@@ -114,6 +115,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       journal.games.findControls(id),
       journal.achievements.list(id),
       journal.reviews.list(id),
+      journal.goings.list(id),
     ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -124,6 +126,8 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   const parentOf = (entry: Entry) => entries.find((other) => other.id === entry.parentId);
 
   if (page.trim()) for (const piece of inPieces(page.trim())) rows.Journal.push([game, 'Notes page', piece]);
+  const going = goingOf(sessions, goings, open);
+  if (going && !going.todo?.doneAt) rows.Journal.push([game, goingLabel, wordsOfGoing(going)]);
   for (const control of linesOf(controls)) rows.Journal.push([game, 'Controls', control]);
   for (const { kind, day: on, text: words } of thoughts) {
     rows.Journal.push([game, thoughtKinds[kind], words, ...Array<null>(11).fill(null), on]);
@@ -154,10 +158,18 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       day(entry.doneAt),
     ]);
   }
-  for (const { playedAt, minutes, place, doing, nextStep, accomplished, notes } of [...sessions].sort(
-    (a, b) => a.playedAt.localeCompare(b.playedAt),
-  )) {
-    rows.Sessions.push([game, day(playedAt), minutes, place, doing, nextStep, accomplished, notes]);
+  for (const session of [...sessions].sort((a, b) => a.playedAt.localeCompare(b.playedAt))) {
+    const { playedAt, minutes, place, doing, accomplished, notes } = session;
+    rows.Sessions.push([
+      game,
+      day(playedAt),
+      minutes,
+      place,
+      doing,
+      nextOf(session, open),
+      accomplished,
+      notes,
+    ]);
   }
   for (const person of known) {
     rows.Characters.push([

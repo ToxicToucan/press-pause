@@ -199,6 +199,7 @@ const compared = {
   playthroughs: ['playthrough', 'playthroughs'],
   entries: ['note or to-do', 'notes and to-dos'],
   sessions: ['stopping point', 'stopping points'],
+  goings: ['next step', 'next steps'],
   people: ['character', 'characters'],
   places: ['place', 'places'],
   connections: ['connection', 'connections'],

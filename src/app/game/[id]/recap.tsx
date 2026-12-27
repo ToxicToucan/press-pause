@@ -10,8 +10,9 @@ import { RecapLines } from '@/components/recap';
 import { Screen } from '@/components/screen';
 import { openListen, SessionRows, writeStop } from '@/components/session-list';
 import { describeDay } from '@/domain/dates';
+import { updateGoing } from '@/components/world-links';
 import { buildRecap } from '@/domain/recap';
-import { useEntries, useGame, usePlaces, useSessions } from '@/state/journal-provider';
+import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/journal-provider';
 
 export default function RecapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,10 +20,11 @@ export default function RecapScreen() {
   const sessions = useSessions(id);
   const entries = useEntries(id);
   const places = usePlaces(id);
+  const goings = useGoings(id);
   const openGamePage = () => router.navigate({ pathname: '/game/[id]', params: { id } });
-  if (!game || !sessions || !places || !entries) return <Screen />;
+  if (!game || !sessions || !places || !entries || !goings) return <Screen />;
 
-  const { session, latest, sections } = buildRecap(sessions, entries, places);
+  const { session, latest, going, sections } = buildRecap(sessions, entries, places, goings);
   const others = sessions.filter(({ id: other }) => other !== session?.id && other !== latest?.id);
 
   return (
@@ -44,19 +46,20 @@ export default function RecapScreen() {
         </Panel>
       )}
 
-      {sections.length > 0 && (
+      {(sections.length > 0 || going) && (
         <Panel
           main={Boolean(session)}
           label={session ? 'Your notes' : 'So far'}
           note={latest ? describeDay(latest.playedAt) : undefined}>
-          <RecapLines gameId={id} sections={sections} />
+          <RecapLines gameId={id} sections={sections} going={going} />
+          <Button label="Update" kind="outline" small onPress={() => updateGoing(id)} />
           <ListenButton onPress={() => openListen(id)} />
         </Panel>
       )}
       {others.length > 0 && (
         <Panel
           list={others.length}
-          label={session ? 'Other sessions' : 'Sessions'}
+          label={session ? 'Earlier sessions' : 'Sessions'}
           note={String(others.length)}>
           <SessionRows gameId={id} sessions={others} />
         </Panel>

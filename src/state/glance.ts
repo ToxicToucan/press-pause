@@ -27,7 +27,7 @@ export type Sent = {
 };
 
 export async function readGlance(journal: Journal, now = Date.now()): Promise<Sent> {
-  const { games, playTime, sessions, entries, places, photos, settings } = journal;
+  const { games, playTime, sessions, goings, entries, places, photos, settings } = journal;
   const [all, running, open, picked, theme, island, named, timer] = await Promise.all([
     games.list(),
     playTime.running(),
@@ -44,7 +44,12 @@ export async function readGlance(journal: Journal, now = Date.now()): Promise<Se
   const photo = photoId ? await photos.findSmall(photoId) : null;
   const art = game && widgetArt(game);
   const about = game && {
-    next: glanceNext(await sessions.list(game.id), await entries.list(game.id), await places.list(game.id)),
+    next: glanceNext(
+      await sessions.list(game.id),
+      await entries.list(game.id),
+      await places.list(game.id),
+      await goings.list(game.id),
+    ),
     clock: running || timer !== 'off' ? glanceClock(await playTime.find(game.id), now) : null,
     scene: photo ? null : art!.cells,
   };

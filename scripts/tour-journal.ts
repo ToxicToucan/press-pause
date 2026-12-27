@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 
 import { today } from '@/domain/dates';
+import { blankEntry } from '@/domain/entry';
 import { openJournal } from '@/storage/journal';
 import { addSampleBasics } from '@/storage/sample';
 
@@ -59,5 +60,16 @@ it('writes the journal for the simulator tour', async () => {
     minutes: 40,
   });
   await games.setControls(harbor.id, 'Hold circle to fold');
+  // Something to do and something shut, for Update and Try it here.
+  const ferry = (await games.list()).find(({ title }) => title === 'Night Ferry')!;
+  await journal.entries.add({ ...blankEntry, gameId: ferry.id, kind: 'todo', text: 'Follow the buoys' });
+  await journal.entries.add({
+    ...blankEntry,
+    gameId: ferry.id,
+    kind: 'discovery',
+    text: 'Chest below deck',
+    discoveryType: 'mystery',
+    needs: 'A small key',
+  });
   await journal.close();
 });

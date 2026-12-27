@@ -89,7 +89,7 @@ it('says what is next in the player’s own words, and never what is hidden', as
     nextStep: 'Ring the bell',
     playedAt: new Date(time).toISOString(),
   });
-  expect(await next()).toEqual(['Next', 'Ring the bell']);
+  expect(await next()).toEqual(['Where you were going', 'Ring the bell']);
   await journal.hidden.set(id, 'session', 's', { parts: ['nextStep'], label: null });
   expect(await next()).toEqual(['Where you stopped', 'The pier']);
   expect(JSON.stringify(await read())).not.toMatch(/ferryman|bell/);

@@ -4,6 +4,9 @@ import { writeSpot, type Spot } from '@/domain/map';
 
 import type { TabId } from '@/domain/tabs';
 
+/** Where the player is going, and what they did since. */
+export const updateGoing = (id: string) => router.push({ pathname: '/game/[id]/going', params: { id } });
+
 /** A game's page with one of its tabs open. The player's own go by their id. */
 export const openTab = (id: string, tab: TabId | (string & {})) =>
   router.push({ pathname: '/game/[id]', params: { id, tab } });

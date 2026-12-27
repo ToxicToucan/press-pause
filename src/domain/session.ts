@@ -5,7 +5,9 @@ export type SessionDetails = {
   place: string | null;
   /** What they were in the middle of. */
   doing: string | null;
+  /** Where they go next, typed. A to-do they picked instead is `nextTodoId`, and never both. */
   nextStep: string | null;
+  nextTodoId?: string | null;
   accomplished: string | null;
   notes: string | null;
   /** When they played, which can be before they wrote it down. */
@@ -35,8 +37,8 @@ const maxLength: Record<SessionText, number> = {
   notes: 20_000,
 };
 
-export const isBlankSession = (details: Pick<SessionDetails, SessionText>) =>
-  sessionTexts.every((name) => !details[name]?.trim());
+export const isBlankSession = (details: Pick<SessionDetails, SessionText | 'nextTodoId'>) =>
+  !details.nextTodoId && sessionTexts.every((name) => !details[name]?.trim());
 
 /** What the No notes button writes. The words are Mitch's. */
 export const nothingNew = 'Played a bit, nothing noteworthy.';
@@ -56,6 +58,7 @@ export function parseSessionDetails(input: SessionDetails): SessionDetails {
     }
     parsed[name] = text;
   }
+  if (parsed.nextStep) parsed.nextTodoId = null;
   if (Number.isNaN(Date.parse(input.playedAt))) throw new ValidationError('Pick the day you played.');
   return parsed;
 }
