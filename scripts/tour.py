@@ -2051,13 +2051,20 @@ def hold_card(title):
 
 
 def two_on_a_shelf():
-    """Where the games are on the first shelf in reach that has more than one."""
-    spots = {}
-    for name, frame in elements():
-        if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
-            spots.setdefault(round(frame["y"]), []).append(middle(frame))
-    print("covers:", spots)
-    return next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 640), None)
+    """Where the games are on the first shelf that has more than one, once they are clear of the page's own heading."""
+    for _ in range(4):
+        spots = {}
+        for name, frame in elements():
+            if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
+                spots.setdefault(round(frame["y"]), []).append(middle(frame))
+        print("covers:", spots)
+        row = next((spots[top] for top in spots if len(spots[top]) > 1), None)
+        if not row or 240 < row[0][1] < 560:
+            return row
+        start, end = (300, 500) if row[0][1] <= 240 else (500, 300)
+        ui("swipe", "--duration", 0.6, 372, start, 372, end)
+        time.sleep(1)
+    return None
 
 
 def dragging_a_game():
