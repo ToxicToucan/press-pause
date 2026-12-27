@@ -150,7 +150,7 @@ Save a full backup first.
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In Options, open Look and feel, then Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
-4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
+4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on, and go five seconds back and forward from there.
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
 7. Downloaded voices are off in this build and on in build 69. Do 4 again with one there. Note whether there are gaps between lines, or whether it stops after a while.
@@ -556,8 +556,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Reading and hearing what you wrote
 
 1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
-2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go back and forward by a line. Try the same on the Listen page, in Notepad mode, where Stop is in the bar, and with the arrows on the lock screen.
-3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game.
+2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Kitten Micro, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where Stop is in the bar and a tap on a line goes there while it reads.
+3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game. It has arrows with a 5, and they work. Try headphones too.
 4. Tap Edit, change a word and save. You are back at the note, with the new word.
 5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
 6. On a game's Notes tab, tap Listen under Game notes. In Quick add, tap a note without a game.

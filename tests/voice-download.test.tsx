@@ -3,6 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { voiceSpeeds } from '@/domain/voice';
 import { voicePacks } from '@/domain/voice-packs';
+import { toWav } from '@/domain/wav';
 import type { SqlValue } from '@/storage/database';
 import { openJournal } from '@/storage/journal';
 
@@ -49,8 +50,8 @@ jest.mock('expo-file-system', () => {
     async digest() {
       return mockDisk.get(this.uri)!.sha;
     }
-    async write() {
-      mockDisk.set(this.uri, { size: 1, sha: '' });
+    async write(sound: Uint8Array) {
+      mockDisk.set(this.uri, { size: sound.length, sha: '' });
     }
     static downloadFileAsync = (...args: unknown[]) => mockDownload(...args);
   }
@@ -69,13 +70,21 @@ jest.mock('@/state/voice-engine', () => ({
 }));
 
 type Status = { didJustFinish: boolean };
-const mockPlayers: { play: jest.Mock; setPlaybackRate: jest.Mock; finish: () => void }[] = [];
+const mockPlayers: {
+  play: jest.Mock;
+  setPlaybackRate: jest.Mock;
+  currentTime: number;
+  size: number;
+  finish: () => void;
+}[] = [];
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
-  createAudioPlayer: () => {
+  createAudioPlayer: ({ uri }: { uri: string }) => {
     let listener: (status: Status) => void = () => undefined;
     const player = {
       play: jest.fn(),
+      currentTime: 0,
+      size: mockDisk.get(uri)!.size,
       pause: jest.fn(),
       setPlaybackRate: jest.fn(),
       remove: jest.fn(),
@@ -213,6 +222,59 @@ it('starts with the new voice, not the old one, also when the settings are read 
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
   expect(speak).not.toHaveBeenCalled();
   await view.unmount();
+});
+
+it('goes five seconds back and forward in the sound itself, and makes no line twice', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  await journal.settings.set('voice', 'kitten:bella');
+  await journal.settings.set('voiceOffer', 'done');
+  await journal.close();
+  const rate = 1000;
+  // "To do." is 2 seconds, and the others are 8.
+  mockMake.mockImplementation(async ({ text }: { text: string }) => {
+    const seconds = text === 'To do.' ? 2 : 8;
+    return { wav: toWav([new Float32Array(seconds * rate)], rate), seconds };
+  });
+  const view = await openListen(['Light the lamp', 'Wake the ferryman']);
+  await waitFor(() => expect(mockPlayers).toHaveLength(1));
+  const player = () => mockPlayers.at(-1)!;
+  const secondsLeft = () => (player().size - 44) / 2 / rate;
+  await waitFor(() => expect(made()).toHaveLength(2));
+
+  // From 1 second into the first line to 4 into the second one.
+  player().currentTime = 1;
+  await press('Forward 5 seconds');
+  await waitFor(() => expect(mockPlayers).toHaveLength(2));
+  expect(secondsLeft()).toBe(4);
+  // That player starts at 0, and the line is at 4. One more second is 5, so back is where the line begins.
+  player().currentTime = 1;
+  await press('Back 5 seconds');
+  await waitFor(() => expect(mockPlayers).toHaveLength(3));
+  // And from there into the line before.
+  player().currentTime = 4;
+  await press('Back 5 seconds');
+  await waitFor(() => expect(mockPlayers).toHaveLength(4));
+  expect(secondsLeft()).toBe(1);
+
+  // While paused it stays quiet, and goes on from where the taps went.
+  await press('Pause');
+  await press('Forward 5 seconds');
+  await press('Forward 5 seconds');
+  expect(mockPlayers).toHaveLength(4);
+  await press('Go on');
+  await waitFor(() => expect(mockPlayers).toHaveLength(5));
+  // 10 seconds on from 1 second into the first line: 1 is left of that one, 8 are the second, 1 is in the third.
+  expect(secondsLeft()).toBe(7);
+  expect([...made()].sort()).toEqual([...new Set(made())].sort());
+
+  // Past the last line it is finished.
+  await press('Forward 5 seconds');
+  await waitFor(() => expect(mockPlayers).toHaveLength(6));
+  expect(secondsLeft()).toBe(2);
+  await press('Forward 5 seconds');
+  expect(await button('Play again')).toBeTruthy();
+  await view.unmount();
+  expect([...mockDisk.keys()].filter((name) => name.includes('line-'))).toEqual([]);
 });
 
 it('goes on with the phone’s voice when the downloaded one fails', async () => {

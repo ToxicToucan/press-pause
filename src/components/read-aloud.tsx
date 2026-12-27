@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
+import { skipSeconds } from '@/domain/skip';
 import { whenUnlocked } from '@/state/app-lock';
 import { useJournal, useVoiceChoice } from '@/state/journal-provider';
 import type { LockScreenTitle } from '@/state/lock-screen';
@@ -81,16 +82,19 @@ function PlayButton({ reader, label }: ButtonProps) {
   );
 }
 
-/** Play and pause, with a line back and forward beside it while it is on. The same wherever something is read. */
+/** Play and pause, with five seconds back and forward beside it while it is on. The same wherever something is read. */
 export function PlayButtons({ reader, label }: ButtonProps) {
-  const { isOn, previous, next } = reader;
+  const { isOn, back, forward } = reader;
+  const note = String(skipSeconds);
   return (
     <View style={styles.row}>
-      {isOn && <IconButton icon="rewind" label="Previous line" onPress={previous} />}
+      {isOn && <IconButton icon="rewind" note={note} label={`Back ${note} seconds`} onPress={back} />}
       <View style={styles.play}>
         <PlayButton reader={reader} label={label} />
       </View>
-      {isOn && <IconButton icon="skip" label="Next line" disabled={!next} onPress={() => next?.()} />}
+      {isOn && (
+        <IconButton icon="skip" note={note} noteFirst label={`Forward ${note} seconds`} onPress={forward} />
+      )}
     </View>
   );
 }
