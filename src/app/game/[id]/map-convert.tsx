@@ -6,14 +6,25 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { MapView } from '@/components/map-view';
+import { MapColors } from '@/components/map-colors';
+import { MapView, type MapZoom } from '@/components/map-view';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
 import { backTo, openMap, openPlaces } from '@/components/world-links';
-import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where, type Spot } from '@/domain/map';
-import { layGrid, readMap, spotOnPicture, survey, type Laid, type Survey } from '@/domain/map-reader';
+import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where } from '@/domain/map';
+import type { ColorTag } from '@/domain/map-colors';
+import {
+  isFloorAt,
+  layGrid,
+  readMap,
+  spotOnPicture,
+  survey,
+  type Laid,
+  type MapTap,
+  type Survey,
+} from '@/domain/map-reader';
 import { inSteps } from '@/domain/steps';
 import { useGame, useJournal, useMaps } from '@/state/journal-provider';
 import { readPixels } from '@/state/map-pixels';
@@ -41,7 +52,8 @@ export default function MapConvertScreen() {
 }
 
 const sizeStep = 1.25;
-const mostAcross = 140;
+/** Thin paths on a large map need small squares, and zooming in makes them large enough to tap. */
+const mostAcross = 200;
 const fewestAcross = 8;
 
 function Convert({ map, names }: { map: GameMap; names: string[] }) {
@@ -52,10 +64,12 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
   const [found, setFound] = useState<Survey | null>(null);
   const [laid, setLaid] = useState<Laid | null>(null);
   const [failed, setFailed] = useState(false);
-  const [taps, setTaps] = useState<Spot[]>([]);
+  const [taps, setTaps] = useState<MapTap[]>([]);
+  const [tags, setTags] = useState<Record<number, ColorTag>>({});
   const [isOnlyTapped, setOnlyTapped] = useState(false);
   const [showsPicture, setShowsPicture] = useState(false);
   const [view, setView] = useState<Where>();
+  const zoom = useRef<MapZoom>(null);
 
   const isGone = useRef(false);
   useEffect(() => () => void (isGone.current = true), []);
@@ -79,7 +93,10 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
     };
   }, [games, pictureId]);
 
-  const read = useMemo(() => laid && readMap(laid, { taps, isOnlyTapped }), [laid, taps, isOnlyTapped]);
+  const read = useMemo(
+    () => laid && readMap(laid, { taps, tags, isOnlyTapped }),
+    [laid, taps, tags, isOnlyTapped],
+  );
   if (failed) return <AppText tone="textMuted">This picture can&apos;t be read as a map.</AppText>;
 
   const isBusy = !found || !laid || !read;
@@ -112,16 +129,35 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
       <AppText variant="small">
         {isOnlyTapped
           ? 'Tap the inside of each room or hallway. The rest stays empty.'
-          : 'Tap anything that came out wrong. Tap a part again to turn it back.'}
+          : 'Tap anything that came out wrong. Tap it again to turn it back.'}
       </AppText>
-      <Chips accessibilityRole="radiogroup">
-        <Chip role="radio" label="Rooms" selected={!showsPicture} onPress={() => setShowsPicture(false)} />
-        <Chip role="radio" label="Picture" selected={showsPicture} onPress={() => setShowsPicture(true)} />
-      </Chips>
+      <View style={styles.row}>
+        <Chips accessibilityRole="radiogroup" style={styles.grows}>
+          <Chip role="radio" label="Rooms" selected={!showsPicture} onPress={() => setShowsPicture(false)} />
+          <Chip role="radio" label="Picture" selected={showsPicture} onPress={() => setShowsPicture(true)} />
+        </Chips>
+        <Button
+          label="-"
+          kind="quiet"
+          small
+          accessibilityLabel="Zoom out"
+          disabled={!read}
+          onPress={() => zoom.current?.out()}
+        />
+        <Button
+          label="+"
+          kind="quiet"
+          small
+          accessibilityLabel="Zoom in"
+          disabled={!read}
+          onPress={() => zoom.current?.in()}
+        />
+      </View>
       <View style={{ height: Math.max(220, page.height * 0.45) }}>
         {read ? (
           <MapView
             key={showsPicture ? 'picture' : 'rooms'}
+            zoom={zoom}
             map={{
               name: map.name,
               pictureId: showsPicture
@@ -142,7 +178,10 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
             onHere={ignore}
             onMoveHere={ignore}
             onMovePin={ignore}
-            onTap={(spot) => setTaps([...taps, showsPicture ? spot : spotOnPicture(read, spot)])}
+            onTap={(spot) => {
+              const at = showsPicture ? spot : spotOnPicture(read, spot);
+              setTaps([...taps, { ...at, isFloor: !isFloorAt(read, at) }]);
+            }}
           />
         ) : (
           <AppText accessibilityLiveRegion="polite">Reading the map. Cancel stops it.</AppText>
@@ -153,17 +192,25 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
           Nothing here yet. Tap Picture, then the inside of a room.
         </AppText>
       )}
+      {!isOnlyTapped && read && read.colors.length > 0 && (
+        <MapColors colors={read.colors} onTag={(index, tag) => setTags({ ...tags, [index]: tag })} />
+      )}
       <View style={styles.row}>
-        <Chip
-          role="checkbox"
-          label="Only what I tap"
-          selected={isOnlyTapped}
-          onPress={() => {
-            // A tap means something else now, so they start over.
-            setTaps([]);
-            setOnlyTapped(!isOnlyTapped);
-          }}
-        />
+        <View style={styles.grows}>
+          <Button
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isOnlyTapped }}
+            aria-checked={isOnlyTapped}
+            label="Only my taps"
+            kind={isOnlyTapped ? 'primary' : 'quiet'}
+            small
+            onPress={() => {
+              // A tap means something else now, so they start over.
+              setTaps([]);
+              setOnlyTapped(!isOnlyTapped);
+            }}
+          />
+        </View>
         <View style={styles.grows}>
           <Button
             label="Undo tap"
@@ -175,14 +222,24 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
         </View>
       </View>
       <View style={styles.row}>
+        <AppText variant="small" style={styles.name}>
+          Squares
+        </AppText>
         {(
           [
-            ['Smaller squares', 1 / sizeStep],
-            ['Larger squares', sizeStep],
+            ['Smaller', 1 / sizeStep],
+            ['Larger', sizeStep],
           ] as const
         ).map(([label, by]) => (
           <View key={label} style={styles.grows}>
-            <Button label={label} kind="quiet" small disabled={isBusy || !fits(by)} onPress={resize(by)} />
+            <Button
+              label={label}
+              accessibilityLabel={`${label} squares`}
+              kind="quiet"
+              small
+              disabled={isBusy || !fits(by)}
+              onPress={resize(by)}
+            />
           </View>
         ))}
       </View>
@@ -198,6 +255,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
 const ignore = () => undefined;
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  grows: { flexGrow: 1 },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: space.sm },
+  grows: { flex: 1 },
+  name: { alignSelf: 'center' },
 });

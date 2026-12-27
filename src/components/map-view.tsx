@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import {
   Image,
   PixelRatio,
@@ -155,11 +155,15 @@ type Props = {
   /** A pin was dragged somewhere else. */
   onMovePin: (pin: ShownPin, to: Spot) => void;
   tool?: FingerTool | null;
+  /** For a page that has its own zoom buttons beside the map. The map then has none on it. */
+  zoom?: Ref<MapZoom>;
 };
+
+export type MapZoom = { in: () => void; out: () => void };
 
 /** A map to drag with one finger, zoom with two, and hold for a new pin. */
 export function MapView(props: Props) {
-  const { map, pins, selected, view, onView, focus, aim = null, tool = null } = props;
+  const { map, pins, selected, view, onView, focus, aim = null, tool = null, zoom } = props;
   const { onPin, onHold, onTap, onHere, onMoveHere, onMovePin } = props;
   const aiming = aim !== null;
   const styles = useStyles(makeStyles);
@@ -307,6 +311,7 @@ export function MapView(props: Props) {
   const nudge = (by: { x: number; y: number; scale: number }) => {
     if (size && box && now) onView(moveView(size, box, now, by, aiming));
   };
+  useImperativeHandle(zoom, () => ({ in: () => nudge(moves.in.by), out: () => nudge(moves.out.by) }));
 
   return (
     <View ref={area} style={styles.area} onLayout={onLayout}>
@@ -410,7 +415,7 @@ export function MapView(props: Props) {
         ))}
       {aim && box && <PinMark x={box.width / 2} y={box.height / 2} icon={aim} selected />}
       {/* While drawing they would cover a corner of the map, and two fingers do the same. */}
-      {!tool && (
+      {!tool && !zoom && (
         <View style={styles.zoom}>
           <Button
             label="+"

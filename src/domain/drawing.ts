@@ -5,18 +5,21 @@ import type { DoorState, StampIcon } from './stamps';
 /** A square of the grid, counted from the top left. */
 export type Cell = [x: number, y: number];
 
-export type Shape =
+/** Without a `floor` it is on the first one. */
+export type Shape = { floor?: number } &
   /** Drawn by hand. Each point is two numbers, from 0 to 1 across and down. */
-  | { kind: 'pen'; points: number[] }
-  | { kind: 'room'; x: number; y: number; width: number; height: number }
-  /** A room of any other shape. */
-  | { kind: 'area'; cells: Cell[] }
-  /** Squares next to each other, in the order they were walked. */
-  | { kind: 'path'; cells: Cell[] }
-  /** Its middle, in squares. `to` is the map that stairs lead to, and `state` is for doors. */
-  | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string; state?: DoorState; needs?: string }
-  /** Words with their middle here, in squares. */
-  | { kind: 'label'; text: string; x: number; y: number };
+  (
+    | { kind: 'pen'; points: number[] }
+    | { kind: 'room'; x: number; y: number; width: number; height: number }
+    /** A room of any other shape. */
+    | { kind: 'area'; cells: Cell[] }
+    /** Squares next to each other, in the order they were walked. */
+    | { kind: 'path'; cells: Cell[] }
+    /** Its middle, in squares. `to` is the map that stairs lead to, and `state` is for doors. */
+    | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string; state?: DoorState; needs?: string }
+    /** Words with their middle here, in squares. */
+    | { kind: 'label'; text: string; x: number; y: number }
+  );
 
 /** Squares across and down. */
 export type Grid = { across: number; down: number };
