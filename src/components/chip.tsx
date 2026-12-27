@@ -58,7 +58,8 @@ export function Chips(props: ViewProps) {
 
 const row = StyleSheet.create({
   // As wide as the window, past the room it keeps around what is in it.
-  scroller: { marginHorizontal: -12, flexGrow: 0 },
+  // Never lower than its chips, or a window that is short on room would cut them off.
+  scroller: { marginHorizontal: -12, flexGrow: 0, flexShrink: 0 },
   chips: {
     flexDirection: 'row',
     gap: space.sm,
