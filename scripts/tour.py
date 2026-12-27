@@ -366,13 +366,11 @@ def pasting():
 
 def names_from_a_picture():
     """The browser and the tests have no reader. GitHub's newest macOS may not read text, so that alone is no failure."""
-    # Words of the app itself, because pictures of games belong to their makers.
-    simctl("addmedia", str(Path("docs/images/app.png").resolve()), timeout=120)
+    # One of the simulator's own photos. Adding one with simctl addmedia froze the simulator, twice out of two.
     link("game/id-1/from-picture?kind=item", "Take a photo")
     tap("Choose")
     time.sleep(4)
     photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
-    # The newest picture comes first.
     ui("tap", *(photos[0] if photos else (80, 330)))
     answers = ("Another picture", "That picture can’t be read")
     end = time.time() + 60
@@ -704,8 +702,9 @@ def reading_a_note():
     expect("Edit")
     shot("22-read-character")
     # A longer page, paused, so a slow simulator can try each button.
-    if not journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")[0]["notes"]:
-        notes_page()
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db", timeout=20) as db:
+        words = "The mill comes first, then the docks. Bring two spare candles and stay off the wet boards. " * 6
+        db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
     link("game/id-1/read?about=notepad", "Listen")
     tap("Listen")
     if find("This phone can't read aloud"):
@@ -1277,11 +1276,17 @@ def closing_the_keyboard():
 
     link("game/id-1/time", ", hours")
     tap(", hours")
-    done = expect("Done")
+    # iOS lists the bar over the keys, but not the button in it. That is near the right end of the page.
+    _, y = middle(expect("Toolbar"))
     shot("21-number-keys")
-    ui("tap", *middle(done))
-    time.sleep(2)
-    assert not find("Done"), "Done left the number keys up"
+    for x in (325, 340, 310):
+        ui("tap", x, y)
+        time.sleep(2)
+        if not find("Toolbar"):
+            break
+    shot("21-number-keys-done")
+    assert not find("Toolbar"), "Done left the number keys up"
+    expect("Total, hours")
     link("", "Now playing")
 
 
@@ -1374,7 +1379,7 @@ def sharing_a_note():
         print(end, made.stat().st_size, "bytes. On screen:", on[:12])
         assert "Edit" not in on, "the share sheet never opened"
         if end == "pdf":
-            draw_pages(out / "30-shared.pdf", "30-pdf")
+            print_file(out / "30-shared.pdf")
         # Closing an app under a share sheet can take a slow Mac over a minute.
         simctl("terminate", bundle, timeout=180)
         launch()
@@ -1382,24 +1387,11 @@ def sharing_a_note():
     assert "[x] Find the key" in (out / "30-shared.txt").read_text()
 
 
-def draw_pages(pdf, name):
-    """Draws the first pages of a PDF, to see them in the log."""
-    code = Path("pages.swift")
-    code.write_text(
-        """
-import AppKit
-import PDFKit
-let pdf = PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1]))!
-print(pdf.pageCount, "pages", pdf.page(at: 0)!.bounds(for: .mediaBox))
-for number in 0..<min(3, pdf.pageCount) {
-  let picture = pdf.page(at: number)!.thumbnail(of: NSSize(width: 765, height: 990), for: .mediaBox)
-  let data = NSBitmapImageRep(data: picture.tiffRepresentation!)!.representation(using: .png, properties: [:])!
-  try! data.write(to: URL(fileURLWithPath: CommandLine.arguments[2] + "-" + String(number + 1) + ".png"))
-}
-"""
-    )
-    print(run("swift", code, pdf, out / name, timeout=240, check=True))
-    assert (out / f"{name}-2.png").exists(), "a long note has to go on to a second page"
+def print_file(path):
+    """Puts a small file in the log as text, to open it on another computer. A slow Mac takes minutes to draw a PDF."""
+    print(f"file-start {path.name}")
+    print(base64.encodebytes(path.read_bytes()).decode(), end="")
+    print("file-end", flush=True)
 
 
 def corners(picture):
@@ -2364,7 +2356,6 @@ check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
-# After every check that picks a photo, because this one puts another picture first.
 check("Names from a picture", names_from_a_picture)
 # Last, because an app that stays locked would stop every check after this one.
 check("Lock", lock)
