@@ -9,7 +9,6 @@ import { dropSoon } from './shared-file';
 
 const kinds = {
   json: { mimeType: 'application/json', UTI: 'public.json' },
-  md: { mimeType: 'text/markdown', UTI: 'net.daringfireball.markdown' },
 };
 
 /** Opens the share sheet. The player picks where the file goes, and nothing is sent before that. */

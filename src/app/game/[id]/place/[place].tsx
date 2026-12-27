@@ -18,6 +18,7 @@ import { Passages, ReadingPage, useReading } from '@/components/reading';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPerson, openPlace, openPlaces, writePlace } from '@/components/world-links';
+import { placeDocument } from '@/domain/document';
 import { placeIdsOf } from '@/domain/entry';
 import { isInside, placeChain, placePath } from '@/domain/place';
 import { nothingToRead, readPlace } from '@/domain/reading';
@@ -79,7 +80,9 @@ export default function PlaceScreen() {
       }
       reading={reading}
       onBack={goBack}
-      onEdit={() => writePlace(id, { place: place.id })}>
+      onEdit={() => writePlace(id, { place: place.id })}
+      file={placeDocument(saved, places, game.title)}
+      leavesOut={saved.hidden.length > 0}>
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={

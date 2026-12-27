@@ -8,13 +8,12 @@ import {
   placeIdsOf,
   sortEntries,
   withoutHiddenText,
-  wordsOf,
   type Entry,
 } from '@/domain/entry';
 import { canSolve } from '@/domain/finds';
 import { playStates, type Game } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
-import { toWords } from '@/domain/markdown';
+import { readMarkdown, toWords, wordsBetween } from '@/domain/markdown';
 import { placeChain, placePath, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
 import { thoughtKinds } from '@/domain/review';
@@ -26,6 +25,16 @@ import type { Journal } from './journal';
 const line = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
 /** The player's own, on one line, where the signs of Markdown would mean nothing. */
 const words = (text: string) => line(toWords(text));
+/** A longer text under its item in a list. It keeps its lines, lists and looks, moved in to belong there. */
+const under = (text: string): string[] =>
+  readMarkdown(text).flatMap((one) => {
+    const typed = text.slice(one.from, one.to);
+    if (!typed.trim()) return [];
+    // A large line or a quote can't start inside an item everywhere, so these become words.
+    if (one.kind !== 'heading' && one.kind !== 'quote') return [`  ${typed}`];
+    const said = wordsBetween(text, [one], one.words, one.to);
+    return [one.kind === 'heading' ? `  **${said}**` : `  ${said}`];
+  });
 const day = (instant: string) => {
   const date = new Date(instant);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -124,9 +133,13 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     // An item with a hidden name isn't mentioned at all.
     const needs = whatItNeeds(entry, visible);
     const box = entry.kind !== 'todo' && !canSolve(entry) ? '' : entry.doneAt ? '[x] ' : '[ ] ';
+    // Only its first line fits in the list. A code stays whole, because every sign counts there.
+    const [first, ...rest] =
+      entry.discoveryType === 'code' ? [line(entry.text)] : entry.text.trim().split('\n');
     return [
-      `- ${box}${line(wordsOf(entry))} (${about.join(', ')})`,
-      ...(entry.details ? [`  ${words(entry.details)}`] : []),
+      `- ${box}${entry.discoveryType === 'code' ? first : words(first)} (${about.join(', ')})`,
+      ...under(rest.join('\n')),
+      ...(entry.details ? under(entry.details) : []),
       ...(needs ? [`  Needs: ${words(needs)}`] : []),
       ...entry.clues.map((clue) => `  ${words(describeClue(clue))}`),
       ...(entry.solution ? [`  It turned out: ${words(entry.solution)}`] : []),

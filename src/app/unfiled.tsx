@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/dates';
+import { textDocument } from '@/domain/document';
 import { nothingToRead, readTexts } from '@/domain/reading';
 import { useInbox, useJournal } from '@/state/journal-provider';
 
@@ -31,6 +32,7 @@ export default function UnfiledScreen() {
       title={mainTabs.inbox}
       reading={reading}
       onBack={back}
+      file={note ? textDocument(note.text) : undefined}
       onEdit={note ? () => router.push({ pathname: '/unfiled-form', params: { note: note.id } }) : undefined}>
       {!note ? (
         <Gone text="This is no longer here. It may have a game now." />

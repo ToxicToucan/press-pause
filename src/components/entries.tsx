@@ -20,12 +20,13 @@ import {
   type EntryKind,
   type Step,
 } from '@/domain/entry';
+import { entryDocument } from '@/domain/document';
 import { canSolve, filingsFor, groupOf, type Filing, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
 import { titleOf, toWords } from '@/domain/markdown';
 import type { Person } from '@/domain/person';
 import { buzz } from '@/state/feel';
-import { useJournal, useOwnTabs } from '@/state/journal-provider';
+import { useGame, useJournal, useOwnTabs } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
@@ -35,6 +36,7 @@ import { useHeld, useLingering } from './feel';
 import { chooseHidden } from './hidden';
 import { Menu } from './menu';
 import { ProgressBar } from './progress-bar';
+import { ShareAs, withoutHidden } from './share-as';
 import { StepList } from './step-list';
 import { useUndo } from './undo';
 import { useMore } from './use-more';
@@ -220,6 +222,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
                       onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
                     },
                   ]),
+              { label: 'Share', onPress: () => setSharedId(held.id) },
               {
                 label: 'Delete',
                 onPress: () => void remove(held),
@@ -230,6 +233,19 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
     </Menu>
   );
 
+  const [sharedId, setSharedId] = useState<string | null>(null);
+  // Looked up again, because in Notepad mode the last letters may have come after the menu.
+  const shared = all.find(({ id }) => id === sharedId);
+  const sharedGame = useGame(shared?.gameId ?? '');
+  const sharedTabs = useOwnTabs(shared?.gameId ?? '');
+  const shareMenu = shared && sharedGame && sharedTabs && (
+    <ShareAs
+      document={entryDocument(shared, { all, tabs: sharedTabs, gameTitle: sharedGame.title })}
+      note={shared.hidden.length > 0 ? withoutHidden : undefined}
+      onClose={() => setSharedId(null)}
+    />
+  );
+
   return {
     failed,
     toggle,
@@ -238,7 +254,12 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
     count,
     remove,
     hold: setHeld,
-    menu,
+    menu: (
+      <>
+        {menu}
+        {shareMenu}
+      </>
+    ),
   };
 }
 

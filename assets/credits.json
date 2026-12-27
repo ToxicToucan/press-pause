@@ -259,6 +259,11 @@
      "text": 14
     },
     {
+     "name": "expo-print",
+     "license": "MIT",
+     "text": 14
+    },
+    {
      "name": "expo-router",
      "license": "MIT, 650 Industries, Inc.",
      "text": 0

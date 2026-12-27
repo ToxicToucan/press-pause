@@ -1,4 +1,5 @@
-import type { DiscoveryType, Entry } from './entry';
+import { discoveryTypes, entryKinds, type DiscoveryType, type Entry } from './entry';
+import type { OwnTab } from './own-tab';
 
 /**
  * The sections a discovery can be filed in. Saved values are the discovery's own type, so moving
@@ -93,4 +94,14 @@ export function filingsFor(
       })),
     ...mine,
   ];
+}
+
+/** What kind of note it is, in the words of the tab it is in. */
+export function nameOfKind(entry: Entry, tabs: OwnTab[]): string {
+  if (entry.kind === 'todo') return entry.parentId ? 'Step' : entryKinds.todo;
+  const own = tabs.find(({ id }) => id === entry.tabId);
+  const group = groupOf(entry);
+  if (own) return own.name;
+  if (group) return findGroups[group].label;
+  return entry.discoveryType ? discoveryTypes[entry.discoveryType] : entryKinds.note;
 }
