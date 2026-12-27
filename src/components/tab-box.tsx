@@ -28,6 +28,7 @@ const isFilled = ({ dark, openTab }: Theme) => !dark || openTab === 'filled';
 type TabBoxProps = Pick<
   PressableProps,
   | 'onPress'
+  | 'disabled'
   | 'onLongPress'
   | 'delayLongPress'
   | 'accessibilityLabel'
@@ -43,10 +44,12 @@ type TabBoxProps = Pick<
   fixed?: boolean;
   /** Under the finger that moves it, so it covers what is below. */
   isLifted?: boolean;
+  /** Does something instead of being a page. `selected` then says that what it opens is there. */
+  isButton?: boolean;
 };
 
 /** A tab with its icon over its name: a page of the app or a part of a game. */
-export function TabBox({ icon, label, selected, edge, fixed, isLifted, ...props }: TabBoxProps) {
+export function TabBox({ icon, label, selected, edge, fixed, isLifted, isButton, ...props }: TabBoxProps) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const { colors, bevel, openTab } = theme;
@@ -56,9 +59,9 @@ export function TabBox({ icon, label, selected, edge, fixed, isLifted, ...props 
   return (
     <Pressable
       {...props}
-      accessibilityRole="tab"
-      accessibilityState={{ selected }}
-      aria-selected={selected}
+      accessibilityRole={isButton ? 'button' : 'tab'}
+      accessibilityState={isButton ? { disabled: Boolean(props.disabled) } : { selected }}
+      aria-selected={isButton ? undefined : selected}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       style={({ pressed }) => [
@@ -66,6 +69,7 @@ export function TabBox({ icon, label, selected, edge, fixed, isLifted, ...props 
         fixed && styles.fixed,
         selected && [styles.open, filled && styles.filled, styles[`${edge}Open`]],
         pressed && !isLifted && styles.pressed,
+        props.disabled && styles.off,
       ]}>
       {selected && (
         // A bar and a pointer, so that color isn't the only sign.
@@ -182,6 +186,7 @@ const makeStyles = (theme: Theme) => {
     },
     actionPressed: keyDown(theme, smallKeyDepth),
     pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
+    off: { opacity: 0.4 },
     label: { fontSize: 11, lineHeight: 13 },
     longLabel: { fontSize: 10 },
   });

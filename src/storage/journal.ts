@@ -79,6 +79,7 @@ export async function openJournal(
     throw error;
   }
   const entries = createEntryRepository(db, tools);
+  const inbox = createInboxRepository(db, tools, entries);
   return {
     games: createGameRepository(db, tools),
     playthroughs: createPlaythroughRepository(db, tools),
@@ -90,7 +91,7 @@ export async function openJournal(
     playTime: createPlayTimeRepository(db, tools, entries),
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),
-    inbox: createInboxRepository(db, tools, entries),
+    inbox,
     photos: createPhotoRepository(db, tools),
     maps: createMapRepository(db, tools),
     connections: createConnectionRepository(db, tools),
@@ -100,7 +101,7 @@ export async function openJournal(
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),
-    pages: createPageRepository(db, tools),
+    pages: createPageRepository(db, tools, { entries, inbox }),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

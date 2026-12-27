@@ -31,6 +31,7 @@ import {
 import { useGameMenu } from '@/components/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
 import { IconButton } from '@/components/icon-button';
+import { openNotepad } from '@/components/notepad/opened';
 import { NowPlaying } from '@/components/now-playing';
 import { PauseMark } from '@/components/pause-mark';
 import { Screen } from '@/components/screen';
@@ -505,17 +506,21 @@ export default function HomeScreen() {
             {mainTabs.index}
           </AppText>
           <View style={styles.actions}>
-            <Button
-              label={isList ? 'Covers' : 'List'}
-              accessibilityLabel={isList ? 'Show covers' : 'Show a list without covers'}
-              kind="quiet"
-              small
-              onPress={() => settings.set('libraryView', isList ? 'covers' : 'list')}
+            <IconButton
+              icon={isList ? 'covers' : 'list'}
+              label={isList ? 'Show covers' : 'Show a list without covers'}
+              onPress={() => void settings.set('libraryView', isList ? 'covers' : 'list')}
             />
             <IconButton icon="search" label="Search your journal" onPress={() => router.push('/search')} />
             <TourSpot step="library">
               <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
             </TourSpot>
+            <IconButton
+              icon="pad"
+              label="Notepad mode"
+              hint="Shows your games as folders and pages"
+              onPress={() => openNotepad()}
+            />
           </View>
         </View>
         <Pressable

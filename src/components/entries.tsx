@@ -32,6 +32,7 @@ import { AppText, InsideWindow } from './app-text';
 import { Button } from './button';
 import { Check, checkArea } from './check-row';
 import { useHeld, useLingering } from './feel';
+import { chooseHidden } from './hidden';
 import { Menu } from './menu';
 import { ProgressBar } from './progress-bar';
 import { StepList } from './step-list';
@@ -81,8 +82,8 @@ export function doneWord({ kind }: Entry): string {
   return kind === 'discovery' ? 'Solved' : 'Finished';
 }
 
-/** Everything that can be done to an entry without opening it. */
-export function useEntryActions(all: Entry[]) {
+/** Everything that can be done to an entry without opening it. In Notepad mode it is open already. */
+export function useEntryActions(all: Entry[], isInNotepad = false) {
   const { entries: journal } = useJournal();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
@@ -198,21 +199,34 @@ export function useEntryActions(all: Entry[]) {
                     },
                   ]
                 : []),
-              {
-                label: 'Listen',
-                onPress: () => openRead({ id: held.gameId, entry: held.id, play: 'yes' }),
-              },
-              {
-                label: 'Edit',
-                onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
-              },
+              ...(isInNotepad
+                ? [
+                    {
+                      label: 'Details',
+                      onPress: () => openRead({ id: held.gameId, entry: held.id }),
+                    },
+                    {
+                      label: held.hidden.length > 0 ? 'Change what’s hidden' : 'Hide spoilers',
+                      onPress: () => chooseHidden(held.gameId, 'entry', held.id),
+                    },
+                  ]
+                : [
+                    {
+                      label: 'Listen',
+                      onPress: () => openRead({ id: held.gameId, entry: held.id, play: 'yes' }),
+                    },
+                    {
+                      label: 'Edit',
+                      onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
+                    },
+                  ]),
               {
                 label: 'Delete',
                 onPress: () => void remove(held),
               },
             ]
       }>
-      <AppText numberOfLines={3}>{held.text}</AppText>
+      <AppText numberOfLines={3}>{wordsOf(held)}</AppText>
     </Menu>
   );
 

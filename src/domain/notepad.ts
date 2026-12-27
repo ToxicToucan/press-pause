@@ -57,6 +57,12 @@ export function folderOf(entry: Pick<Entry, 'kind' | 'discoveryType' | 'tabId'>,
   return groupOf({ ...entry, tabId: null }) ?? 'notes';
 }
 
+/** What a folder is called: the tab it is, or To-dos. */
+export function folderLabel(id: string, own: OwnTab[]): string {
+  if (id === 'todo') return 'To-dos';
+  return isTab(id) ? tabs[id] : (own.find((tab) => tab.id === id)?.name ?? tabs.notes);
+}
+
 /** As in the app: pinned first, then the newest, and what is finished at the end. */
 const inOrder = (a: Entry, b: Entry) =>
   Number(Boolean(a.doneAt)) - Number(Boolean(b.doneAt)) ||
@@ -102,15 +108,14 @@ export function foldersOf(
     }
     return inFolder(id);
   };
-  const labelOf = (id: string) => (isTab(id) ? tabs[id] : (own.find((tab) => tab.id === id)?.name ?? ''));
   const skipped: readonly string[] = ['journal', 'achievement'] satisfies TabId[];
   const folders = order
     .filter((id) => !skipped.includes(id))
-    .map((id): Folder => ({ id, label: labelOf(id), pages: pagesOf(id) }))
+    .map((id): Folder => ({ id, label: folderLabel(id, own), pages: pagesOf(id) }))
     .filter(({ id, pages }) => shown.includes(id) || pages.length > (id === 'notes' ? 1 : 0));
   // The Journal tab holds a bit of everything. Here its to-dos are a folder of their own.
   const at = folders.findIndex(({ id }) => id === 'notes') + 1;
-  const todos = { id: 'todo', label: 'To-dos', pages: pagesOf('todo') };
+  const todos = { id: 'todo', label: folderLabel('todo', own), pages: pagesOf('todo') };
   return [...folders.slice(0, at), todos, ...folders.slice(at)];
 }
 

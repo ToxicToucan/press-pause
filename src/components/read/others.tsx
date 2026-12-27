@@ -1,10 +1,11 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { progressOf } from '@/domain/achievement';
 import { describeConnection } from '@/domain/connection';
 import { formatDate, today } from '@/domain/dates';
 import { toWords } from '@/domain/markdown';
+import { gameNotes } from '@/domain/notepad';
 import { readSession, readTexts } from '@/domain/reading';
 import { thoughtKinds } from '@/domain/review';
 import { nothingNew } from '@/domain/session';
@@ -14,12 +15,11 @@ import {
   useEntries,
   useGame,
   useJournal,
-  useJournalQuery,
+  useNotes,
   usePeople,
   useSessions,
   useThoughts,
 } from '@/state/journal-provider';
-import type { Journal } from '@/storage/journal';
 import { space, useTheme } from '@/theme';
 
 import { writeAchievement } from '../achievements';
@@ -132,10 +132,10 @@ export function ReadReview(props: Omit<ReadProps, 'record'>) {
   );
 }
 
-/** The Notepad as it is now. It is saved with every letter, so it is always read fresh. */
+/** The free page as it is now. It is saved with every letter, so it is always read fresh. */
 export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
   const { id } = props.game;
-  const notes = useJournalQuery(useCallback((journal: Journal) => journal.games.findNotes(id), [id]));
+  const notes = useNotes(id);
   const saved = useMemo(
     () => (notes === undefined ? undefined : readTexts([['text', null, notes]])),
     [notes],
@@ -143,7 +143,7 @@ export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
   return (
     <ReadText
       {...props}
-      label="Notepad"
+      label={gameNotes}
       saved={saved}
       // It is written on the page it was opened from.
       onEdit={() => backTo(() => openTab(id, 'notes'))}

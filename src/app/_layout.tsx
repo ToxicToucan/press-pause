@@ -178,6 +178,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/runs" />
               <Stack.Screen name="game/[id]/share" />
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
+              {/* The same journal from another side, so it turns up in place. */}
+              <Stack.Screen name="notepad" options={{ animation: 'fade' }} />
               <Stack.Screen name="unfiled" />
               <Stack.Screen name="unfiled-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="search" />

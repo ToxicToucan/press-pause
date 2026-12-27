@@ -50,7 +50,13 @@ function toBlocks(text: string): Block[] {
     if (last && last.kind === line.kind && together.includes(line.kind)) last.lines.push(line);
     else blocks.push({ kind: line.kind, lines: [line] });
   }
-  return blocks;
+  // Empty lines before something else, such as a list, are only space.
+  return blocks.flatMap((block) => {
+    if (block.kind !== 'text') return [block];
+    const end = block.lines.findLastIndex((line) => line.to > line.from) + 1;
+    const parts = [block.lines.slice(0, end), block.lines.slice(end)];
+    return parts.filter((lines) => lines.length > 0).map((lines) => ({ ...block, lines }));
+  });
 }
 
 /** The letters of these lines without their signs, and the line breaks between them. */
@@ -212,9 +218,11 @@ export function MarkdownText({ text, lines, now, onSentence, isCode, isLarge, ..
           </View>
         );
       default:
-        return (
+        return some.every((line) => line.to === line.from) ? (
+          <View key={key} style={{ height: some.length * styles.gap.height }} />
+        ) : (
           <AppText key={key} accessibilityRole="text" selectable={!onWords}>
-            {inside.length > 0 ? inside : ' '}
+            {inside}
           </AppText>
         );
     }
@@ -252,6 +260,7 @@ const makeStyles = ({ colors, type }: Theme) =>
       backgroundColor: colors.selected,
       textShadowColor: colors.onSelected,
     },
+    gap: { height: Math.round(type.body.lineHeight / 2) },
     heading: { paddingTop: space.sm },
     block: { backgroundColor: colors.surfaceRaised, paddingHorizontal: space.sm },
     quote: { borderLeftWidth: 4, borderColor: colors.accent, paddingLeft: space.md },

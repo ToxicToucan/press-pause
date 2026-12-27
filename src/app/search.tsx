@@ -15,6 +15,7 @@ import { Screen } from '@/components/screen';
 import { openMap, openPerson, openPlace, openRead, openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { findPages } from '@/domain/app-pages';
+import { pageKey } from '@/domain/notepad';
 import { search, type RecordKind, type SearchHit } from '@/domain/search';
 import { useGames, useSearchRecords } from '@/state/journal-provider';
 
@@ -35,6 +36,15 @@ const sections: [RecordKind, string][] = [
 
 const shownAtFirst = 5;
 
+/** What has a page in Notepad mode opens there when the search began there. */
+function openInNotepad({ kind, id, gameId }: SearchHit): boolean {
+  const isPage = (kind === 'entry' || kind === 'person' || kind === 'place') && gameId;
+  if (!isPage && kind !== 'thought' && kind !== 'game') return false;
+  const page = kind === 'game' ? undefined : pageKey({ kind, id });
+  router.dismissTo({ pathname: '/notepad', params: { game: gameId ?? undefined, page, tab: undefined } });
+  return true;
+}
+
 function open({ kind, id, gameId, texts }: SearchHit) {
   if (kind === 'collection') return router.push({ pathname: '/collection', params: { id } });
   if (kind === 'thought') return openUnfiled(id);
@@ -54,7 +64,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
 
 /** Looks through the whole journal, or one game's part of it. */
 export default function SearchScreen() {
-  const { game: gameId } = useLocalSearchParams<{ game?: string }>();
+  const { game: gameId, pad } = useLocalSearchParams<{ game?: string; pad?: 'yes' }>();
   const records = useSearchRecords();
   const games = useGames();
   const [typed, setTyped] = useState('');
@@ -117,7 +127,7 @@ export default function SearchScreen() {
                   about={[hit.because, kind !== 'game' && !(onlyThis && gameId) && titleOf(hit.gameId)]
                     .filter(Boolean)
                     .join(' · ')}
-                  onPress={() => open(hit)}
+                  onPress={() => (pad && openInNotepad(hit)) || open(hit)}
                 />
               ))}
             </View>

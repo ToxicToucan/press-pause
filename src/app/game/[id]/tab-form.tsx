@@ -20,18 +20,18 @@ const suggestions = Array.from('🗝⚔🛡💀🏆🗺💎🔥⭐❤👾🧙�
 
 /** Makes a tab for one game, or changes one: a name and an emoji. */
 export default function TabFormScreen() {
-  const { id, tab: tabId } = useLocalSearchParams<{ id: string; tab?: string }>();
+  const { id, tab: tabId, pad } = useLocalSearchParams<{ id: string; tab?: string; pad?: 'yes' }>();
   const game = useGame(id);
   const own = useOwnTabs(id);
   const ideas = useTabIdeas(id);
   if (!game || !own || !ideas) return <Screen />;
   const tab = own.find((other) => other.id === tabId);
-  return <TabForm key={tab?.id} gameId={id} gameTitle={game.title} tab={tab} ideas={ideas} />;
+  return <TabForm key={tab?.id} gameId={id} gameTitle={game.title} tab={tab} ideas={ideas} isFolder={pad === 'yes'} />;
 }
 
-type Props = { gameId: string; gameTitle: string; tab?: OwnTab; ideas: OwnTabDetails[] };
+type Props = { gameId: string; gameTitle: string; tab?: OwnTab; ideas: OwnTabDetails[]; isFolder: boolean };
 
-function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
+function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
   const { ownTabs } = useJournal();
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
@@ -49,7 +49,8 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
     run(async () => {
       const saved = await ownTabs.save(gameId, tab?.id ?? null, details);
       if (tab) close();
-      // A new tab opens right away.
+      // A new tab opens right away, where it was made.
+      else if (isFolder) router.dismissTo({ pathname: '/notepad', params: { game: gameId, tab: saved } });
       else router.dismissTo({ pathname: '/game/[id]', params: { id: gameId, tab: saved } });
     });
   const remove = (old: OwnTab) =>
@@ -64,9 +65,9 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
       title={gameTitle}
       onCancel={close}
       save={{ problem, disabled: saving || !name.trim(), onPress: () => save({ name, emoji }) }}>
-      <Panel main label={tab ? 'Change tab' : 'New tab'}>
+      <Panel main label={isFolder ? 'New folder' : tab ? 'Change tab' : 'New tab'}>
         <Field
-          label="Tab name"
+          label={isFolder ? 'Folder name' : 'Tab name'}
           autoCapitalize="sentences"
           placeholder="Recipes, Theories, Builds"
           maxLength={longestTabName}
@@ -77,6 +78,7 @@ function TabForm({ gameId, gameTitle, tab, ideas }: Props) {
           }}
         />
         <EmojiField label="Emoji" value={emoji} suggestions={suggestions} onChange={pick} />
+        {isFolder && <AppText variant="small">In the app it is a tab of this game.</AppText>}
         <Problem text={problem} />
         <Button label="Save" disabled={saving || !name.trim()} onPress={() => save({ name, emoji })} />
       </Panel>

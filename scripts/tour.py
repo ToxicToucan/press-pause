@@ -1032,6 +1032,58 @@ def notes_page():
     link("", "Now playing")
 
 
+def notepad():
+    """Notepad mode, with signs that turn into looks while a note is typed. Only iOS has that text box."""
+    link("notepad?game=id-1&tab=notes", "New note")
+    if not find("Add Note, in Notes"):  # A closed iPhone Duo starts with the folders over the page.
+        tap("Show the folders")
+    shot("23-folders")
+    tap("Add Note, in Notes")
+    expect("Done writing")
+    tap("Heading")
+    write("Old mill")
+    shot("23-typing-heading")
+    ui("key", 40)
+    write("The wheel turns ")
+    tap("Bold")
+    write("only at night")
+    shot("23-typing-bold")
+    ui("key", 40)
+    tap("Box to tick")
+    write("Find the key")
+    ui("key", 40)  # The next line of the list starts by itself.
+    write("Ask ")
+    tap("Link to something")
+    write("Spi")
+    shot("23-typing-link")
+    tap("Link to Spider Faces")
+    ui("key", 40)
+    ui("key", 40)  # On an empty line it ends the list.
+    write("Then rest")
+    shot("23-typing-list")
+    tap("Undo")
+    shot("23-undone")
+    # A tap on the box of the first to-do, which is drawn where its sign is.
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("before the keys are down, the newest note is", repr(note))
+    tap("Done writing")
+    expect("Listen to this page")
+    shot("23-page")
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("saved as", repr(note))
+    assert note.startswith("# "), "the heading was not saved"
+    assert "- [ ] " in note, "the box was not saved"
+    assert "[[Spider Faces]]" in note, "the link was not saved"
+    # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
+    tap("Write more")
+    expect("Done writing")
+    shot("23-again")
+    tap("Done writing")
+    tap("App mode")
+    expect("More for Lantern Hollow")
+    shot("23-back")
+
+
 def more_about_a_game():
     """The menu closes and a page opens at the same moment, which iOS can refuse."""
     link("game/id-1", "Journal")
@@ -1947,6 +1999,7 @@ check("Picture into rooms", picture_into_rooms)
 check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
+check("Notepad", notepad)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)

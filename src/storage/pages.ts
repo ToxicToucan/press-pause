@@ -1,9 +1,13 @@
 import { parseEntryText } from '@/domain/entry';
 import { titleOf } from '@/domain/markdown';
+import type { Filing } from '@/domain/finds';
 import type { PageKind, PageRef } from '@/domain/notepad';
 
 import type { Database } from './database';
+import { retireDraft } from './drafts';
+import type { EntryRepository } from './entries';
 import type { RecordTools } from './games';
+import type { InboxRepository } from './inbox';
 import { followRename } from './text-links';
 
 /** The one column that each kind of page writes in. */
@@ -18,8 +22,26 @@ const columns = {
 export type WrittenPage = PageRef & { kind: keyof typeof columns };
 
 /** Pages of Notepad mode. They are the same rows as everywhere else, written a letter at a time. */
-export function createPageRepository(db: Database, { now }: RecordTools) {
+export function createPageRepository(
+  db: Database,
+  { now }: RecordTools,
+  { entries, inbox }: { entries: EntryRepository; inbox: InboxRepository },
+) {
   return {
+    /** A new note, whose `draft` is used up in the same save. Without a game it waits in Quick add. */
+    create: ({
+      gameId,
+      text,
+      draft,
+      ...filing
+    }: Filing & { gameId: string | null; text: string; draft: string }): Promise<PageRef> =>
+      db.transaction(async (sql) => {
+        await retireDraft(sql, draft);
+        if (gameId === null) return { kind: 'thought', id: await inbox.addIn(sql, text) };
+        const { id } = await entries.addIn(sql, { ...filing, gameId, text });
+        return { kind: 'entry', id };
+      }),
+
     /** How many pages each game has, for the folders that are shut. */
     count: (): Promise<Record<string, number>> =>
       db.read(async (sql) => {

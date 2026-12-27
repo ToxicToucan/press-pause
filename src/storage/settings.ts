@@ -18,6 +18,7 @@ type SettingKey =
   | 'gameList'
   | 'lastGame'
   | 'nowPicked'
+  | 'notepadPage'
   | 'closedBoxes'
   | 'listenMode'
   | 'voice'

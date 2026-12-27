@@ -10,7 +10,7 @@ import { AppText } from './app-text';
 import { BackLink } from './back-link';
 import { Button } from './button';
 import { useLinks } from './links-in-text';
-import { MarkdownText } from './markdown';
+import { MarkdownText, type MarkdownTaps } from './markdown';
 import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud, type ReadAloud } from './read-aloud';
 import { Screen } from './screen';
 import { VoiceOffer } from './voice-offer';
@@ -82,11 +82,13 @@ type PassagesProps = {
   statements: Statement[];
   /** The game it is about, whose notes, characters and places its links go to. */
   gameId?: string;
+  /** What a tap on a link does instead of opening its page. */
+  links?: MarkdownTaps;
 };
 
 /** Every word the player wrote, never cut short. */
-export function Passages({ passages, reader, statements, gameId = '' }: PassagesProps) {
-  const links = useLinks(gameId);
+export function Passages({ passages, reader, statements, gameId = '', links: own }: PassagesProps) {
+  const links = { ...useLinks(gameId), ...own };
   const now = reader.isOn ? statements[reader.index]?.id : undefined;
   const readFrom = ({ id }: Line) => {
     const at = statements.findIndex((statement) => statement.id === id);
