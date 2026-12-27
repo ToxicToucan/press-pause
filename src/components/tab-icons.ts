@@ -22,7 +22,6 @@ export type TabIcon =
   | 'covers'
   | 'box'
   | 'undo'
-  | 'keysDown'
   | 'dots';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
@@ -61,14 +60,14 @@ export const tabIcons: Record<TabIcon, string> = {
     'M6 1h3v1h-3zM0 2h11v1h-11zM6 3h3v1h-3zM2 4h3v1h-3zM0 5h11v1h-11zM2 6h3v1h-3zM6 7h3v1h-3zM0 8h11v1h-11zM6 9h3v1h-3z',
   app: 'M0 0h11v1h-11zM0 1h1v8h-1zM10 1h1v8h-1zM0 9h11v1h-11zM1 2h9v1h-9zM2 4h3v4h-3zM6 4h3v1h-3zM6 6h3v1h-3z',
   folder: 'M0 1h5v1h-5zM0 2h1v1h-1zM5 2h6v1h-6zM0 3h1v5h-1zM10 3h1v5h-1zM0 8h11v1h-11zM1 4h9v1h-9z',
-  newFolder: 'M0 1h5v1h-5zM0 2h1v1h-1zM5 2h6v1h-6zM0 3h1v5h-1zM10 3h1v5h-1zM0 8h11v1h-11zM5 4h1v3h-1zM4 5h3v1h-3z',
+  newFolder:
+    'M0 1h5v1h-5zM0 2h1v1h-1zM5 2h6v1h-6zM0 3h1v5h-1zM10 3h1v5h-1zM0 8h11v1h-11zM5 4h1v3h-1zM4 5h3v1h-3z',
   play: 'M3 0h1v9h-1zM4 1h1v7h-1zM5 2h1v5h-1zM6 3h1v3h-1zM7 4h1v1h-1z',
   pause: 'M2 1h2v8h-2zM7 1h2v8h-2z',
   list: 'M0 1h2v2h-2zM4 1h7v1h-7zM0 5h2v2h-2zM4 5h7v1h-7zM4 9h5v1h-5z',
   covers: 'M1 0h4v4h-4zM6 0h4v4h-4zM1 5h4v4h-4zM6 5h4v4h-4z',
   box: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
   undo: 'M3 1h1v5h-1zM2 2h1v3h-1zM1 3h1v1h-1zM4 3h4v1h-4zM8 4h1v1h-1zM9 5h1v2h-1zM8 7h1v1h-1zM4 8h4v1h-4z',
-  keysDown: 'M0 2h11v1h-11zM0 3h1v3h-1zM10 3h1v3h-1zM0 6h11v1h-11zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM4 8h3v1h-3zM5 9h1v1h-1z',
   // Half steps are whole points at 22 by 20.
   dots: 'M1 4h2v2h-2zM4.5 4h2v2h-2zM8 4h2v2h-2z',
 };

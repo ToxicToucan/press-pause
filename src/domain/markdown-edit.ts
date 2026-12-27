@@ -215,6 +215,20 @@ export const looks = {
 const longestShown = 40_000;
 
 /**
+ * A space right before the closing signs undoes them in Markdown, and that happens after each word that is
+ * typed in bold. So the words would flash, and the iPhone's keyboard would lose track of the next one. A
+ * letter stands in for that space while the cursor is behind it.
+ */
+function withoutFlashing(text: string, selection: Selection | null): string {
+  if (!selection || selection.start !== selection.end) return text;
+  const at = selection.start;
+  if (!/[ \t]/.test(text[at - 1] ?? '') || pastClosers(text, at) === at) return text;
+  const line = text.slice(lineStart(text, at), at);
+  if (listStart.exec(line)![0] === line) return text;
+  return `${text.slice(0, at - 1)}x${text.slice(at)}`;
+}
+
+/**
  * How a text looks while it is typed: numbers in fours, for from, to, the look, and how far in a list is.
  * Signs show only on the lines that are selected, and never go away while someone is on them.
  */
@@ -224,7 +238,7 @@ export function looksOf(text: string, selection: Selection | null): number[] {
   const add = (from: number, to: number, look: number, level = 0) => {
     if (to > from) all.push(from, to, look, level);
   };
-  for (const { kind, from, to, words, level, done, runs } of readMarkdown(text)) {
+  for (const { kind, from, to, words, level, done, runs } of readMarkdown(withoutFlashing(text, selection))) {
     const isHere = selection !== null && selection.start <= to && selection.end >= from;
     if (kind === 'heading') add(from, to, level === 1 ? 1 : level === 2 ? 2 : 3);
     if (kind === 'quote') add(from, to, looks.quote);

@@ -4,6 +4,8 @@ import UIKit
 extension NSAttributedString.Key {
   /// Left out while drawing, and still in the text.
   static let noteHidden = NSAttributedString.Key("noteHidden")
+  /// A sign that shows, because the cursor is on its line.
+  static let noteFaded = NSAttributedString.Key("noteFaded")
   /// What is drawn in front of the line instead of its sign.
   static let noteSign = NSAttributedString.Key("noteSign")
 }
@@ -137,7 +139,7 @@ struct NoteStyles {
       for key: NSAttributedString.Key in [.underlineStyle, .strikethroughStyle, .shadow, .backgroundColor] {
         all.removeAttribute(key, range: range)
       }
-      all.addAttribute(.foregroundColor, value: colors.muted, range: range)
+      all.addAttributes([.foregroundColor: colors.muted, .noteFaded: true], range: range)
     case 12:
       all.addAttributes(
         [
