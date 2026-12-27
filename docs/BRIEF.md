@@ -619,7 +619,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M2-26
   - **Build** — While typing in a box of more than one line, a checkmark puts the keyboard away and keeps the words. On a page to write on, the microphone is in the bottom left corner and the checkmark in the bottom right, in a row the words never run under. In smaller boxes the microphone is at the left side too, and the checkmark at the right of a box of a few lines. The microphone never moves. One line and numbers have Done on the keyboard.
   - **Verify** — Type in Game notes, Notepad mode, a new note and a box of two lines, tap the checkmark, and check the words. Write more than fits. Do it while the microphone listens, on number keys, with VoiceOver and with large text.
-  - **Evidence** — 2026-12-27 · Jest · The checkmark shows only while typing, closes the keyboard and keeps the words. tests/field.test.tsx · Seen in the browser preview with a pretend microphone · Left: a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-27 · Jest · The checkmark shows only while typing, closes the keyboard and keeps the words. tests/field.test.tsx · Seen in the browser preview with a pretend microphone · iPhone Duo simulator: the checkmark and Done close the keyboard and the words stay · Left: a real iPhone and VoiceOver
 
 - [?] **M3-95 · Names from a picture of the screen**
   - **Needs** — M2-62, M3-85
