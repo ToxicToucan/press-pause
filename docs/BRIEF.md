@@ -655,7 +655,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M2-63
   - **Build** — Phonon 31M, with the speakers Zoey and Easton, takes the place of Kitten Micro next to Kokoro. It works with everything Listen does: five seconds back and forward, speed, How to say it and a locked phone. Whoever has Kitten Micro keeps it until they use another voice, and then its room is freed. Phonon hides before iOS 18.
   - **Verify** — Get it on Wi-Fi, also with little room left, and close the app in the middle. Listen to a long recap with the phone locked. Jump, change the speed, and switch to Kokoro and back. Update from a build with Kitten Micro, and listen before and after picking another voice.
-  - **Evidence** — 2026-12-27 · Jest · The download, getting it ready, no room for it, talking, jumping, speed, the settings, and Kitten Micro kept until another voice is used. tests/voice-download.test.tsx, tests/retired-voice.test.tsx · Left: the simulator, and a real iPhone for speed, heat, a locked phone and how it sounds
+  - **Evidence** — 2026-12-27 · Jest · The download, getting it ready, no room for it, talking, jumping, speed, the settings, and Kitten Micro kept until another voice is used. tests/voice-download.test.tsx, tests/retired-voice.test.tsx · Simulator run 52136076024, iPhone · Phonon was offered, downloaded, unpacked and read a recap in Listen, at other speeds and after jumps, and the voices switched to Kokoro. Speech recognition got every word of its recording right. It took 0.23 seconds for each second of speech there, and about 105 MB of room · Left: a real iPhone for speed, heat, a locked phone and how it sounds
 
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
