@@ -172,6 +172,7 @@ it('asks first, and "Not now" plays the phone’s voice right away and never ask
   expect(speak).not.toHaveBeenCalled();
   expect(mockDownload).not.toHaveBeenCalled();
 
+  expect(await button('Hear the voices first')).toBeTruthy();
   await press('Not now');
   await waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
   expect(screen.queryByText('Want a better voice?')).toBeNull();

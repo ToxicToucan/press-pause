@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { megabytes, voicePacks } from '@/domain/voice-packs';
@@ -13,6 +14,7 @@ import { Panel } from './panel';
 
 /** Asked once, the first time Listen is tapped. Getting a voice in the settings answers it too. */
 export function VoiceOffer() {
+  const router = useRouter();
   const { settings } = useJournal();
   const states = usePackStates();
   const close = () => void settings.set('voiceOffer', 'done');
@@ -50,6 +52,7 @@ export function VoiceOffer() {
           </View>
         );
       })}
+      <Button label="Hear the voices first" kind="outline" onPress={() => router.push('/voice')} />
       <Button label="Not now" kind="quiet" onPress={close} />
       <AppText variant="small">
         It comes from Hugging Face or GitHub, sites that host such files. Nothing from your journal is sent.
