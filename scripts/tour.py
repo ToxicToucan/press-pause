@@ -829,10 +829,13 @@ def pixel_player():
     link(path, "Status, ")
     tap("Status, ")
     tap("Beaten")
+    ui("tap", *middle(expect("Undo")))  # At once, because the message only stays a few seconds.
+    time.sleep(2)
+    assert count() == before, "Undo left the finished game in"
+    tap("Status, ")
+    tap("Beaten")
     shot("21-finished")
     assert count() == before + 1, "the finished game was not counted"
-    tap("Undo")
-    assert count() == before, "Undo left the finished game in"
     link(path, "Start a session of")
     tap("Start a session of")
     tap("Let's play!")
