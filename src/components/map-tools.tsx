@@ -14,6 +14,7 @@ import {
 import { stampAt, stamps, withStamp, type StampIcon } from '@/domain/stamps';
 import { tidy } from '@/domain/tidy';
 import { rubAlong, rubFog, type Fog } from '@/domain/fog';
+import { onFloor, putFloor, withFloor } from '@/domain/floors';
 import { growDrawing, growPoints, growSpot, roomNeeded, type Growth } from '@/domain/canvas';
 import type { Spot } from '@/domain/map';
 import { buzz } from '@/state/feel';
@@ -75,8 +76,10 @@ function useSteps<T extends object>(start: T, save: (value: T) => Promise<unknow
         ? () => {
             const before = back[back.length - 1];
             setBack(back.slice(0, -1));
+            const from = now.current;
             show(before);
             keep(before);
+            return { from, to: before };
           }
         : null,
     /** Everything is in the journal. */
@@ -102,6 +105,8 @@ export function useDrawTool(
   /** Squares to keep free at the edge. The map grows for that. */
   near: number,
   grow: (by: Growth, drawing: Drawing, kind: DrawTool) => Promise<boolean>,
+  /** Where all of it goes. What is on the others is left alone. */
+  floor: number,
   /** Asks for the words that go at a spot. */
   write: (spot: Spot) => void,
 ) {
@@ -121,23 +126,28 @@ export function useDrawTool(
   const { across, down } = steps.value;
   const grid = { across, down };
 
-  const add = (before: Drawing, shape: Shape): Drawing => ({ ...before, shapes: [...before.shapes, shape] });
+  const add = (before: Drawing, shape: Shape): Drawing => ({
+    ...before,
+    shapes: [...before.shapes, withFloor(shape, floor)],
+  });
+  const put = (before: Drawing, icon: StampIcon, spot: Spot) =>
+    withStamp(before, withFloor(stampAt(icon, before, spot), floor));
   const rubTo = (now: Stroke, spot: Spot) => {
     const [right, below] = [spot.x - now.last.x, spot.y - now.last.y];
     const count = Math.max(1, Math.ceil(Math.hypot(right * across, below * down) / rubStep));
     for (let i = 1; i <= count; i++) {
       const at = { x: now.last.x + (right * i) / count, y: now.last.y + (below * i) / count };
-      const rubbed = rubOut(steps.now(), at, now.among, now.wide);
+      const rubbed = rubOut(onFloor(steps.now(), floor), at, now.among, now.wide);
       if (!rubbed) continue;
       // Rubbing out a line never takes the room under it along.
       now.among = [rubbed.layer];
       if (rubbed.layer !== 'lines') buzz('pick');
-      steps.show(rubbed.drawing);
+      steps.show(putFloor(steps.now(), floor, rubbed.drawing));
     }
   };
   const drawTo = (now: Stroke, spot: Spot) => {
     if (kind === 'stamps') {
-      if (stamp !== 'text') steps.show(withStamp(now.before, stampAt(stamp, now.before, spot)));
+      if (stamp !== 'text') steps.show(put(now.before, stamp, spot));
       return;
     }
     const points = lineTo(now.points, spot);
@@ -149,7 +159,7 @@ export function useDrawTool(
   const ask = (spot: Spot) => {
     waiting.current = true;
     const inside = (at: number) => Math.min(1, Math.max(0, at));
-    void steps.settled().then(() => write({ x: inside(spot.x), y: inside(spot.y) }));
+    void steps.settled().then(() => write(withFloor<Spot>({ x: inside(spot.x), y: inside(spot.y) }, floor)));
   };
 
   const tool: FingerTool = {
@@ -179,10 +189,10 @@ export function useDrawTool(
       const touched = kind === 'stamps' ? [now.last.x, now.last.y] : now.points;
       /** What the line or stamp turns into, once there is room for it. */
       const finish = (before: Drawing, points: number[], last: Spot): Drawing | null => {
-        if (kind === 'stamps')
-          return stamp === 'text' ? null : withStamp(before, stampAt(stamp, before, last));
+        if (kind === 'stamps') return stamp === 'text' ? null : put(before, stamp, last);
         const inside = points.map((value) => Math.min(1, Math.max(0, value)));
-        const shape: Shape | null = kind === 'rooms' ? tidy(inside, before) : { kind: 'pen', points: inside };
+        const shape: Shape | null =
+          kind === 'rooms' ? tidy(inside, onFloor(before, floor)) : { kind: 'pen', points: inside };
         return shape && add(before, shape);
       };
       const by = roomNeeded(touched, grid, near);
@@ -224,7 +234,7 @@ export function useDrawTool(
               label: stamp === 'text' ? 'Write in the middle' : `Put it in the middle: ${stamps[stamp]}`,
               act: (spot) => {
                 if (stamp === 'text') return ask(spot);
-                steps.show(withStamp(steps.now(), stampAt(stamp, steps.now(), spot)));
+                steps.show(put(steps.now(), stamp, spot));
                 steps.commit();
               },
             }
@@ -258,11 +268,12 @@ export function useDrawTool(
 
 export type FogTool = 'open' | 'covered';
 
-export function useFogTool(start: Fog, save: (fog: Fog) => Promise<unknown>) {
+export function useFogTool(start: Fog, floor: number, save: (fog: Fog) => Promise<unknown>) {
   const [kind, setKind] = useState<FogTool>('open');
   const steps = useSteps(start, save);
   const last = useRef<Spot | null>(null);
-  const rub = (spot: Spot) => {
+  const rub = (at: Spot) => {
+    const spot = withFloor(at, floor);
     steps.show(
       last.current ? rubAlong(steps.now(), last.current, spot, kind) : rubFog(steps.now(), spot, kind),
     );
@@ -282,7 +293,7 @@ export function useFogTool(start: Fog, save: (fog: Fog) => Promise<unknown>) {
     middle: {
       label: kind === 'open' ? 'Rub away the middle' : 'Cover the middle',
       act: (spot) => {
-        steps.show(rubFog(steps.now(), spot, kind));
+        steps.show(rubFog(steps.now(), withFloor(spot, floor), kind));
         steps.commit();
       },
     },

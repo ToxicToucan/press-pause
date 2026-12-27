@@ -131,6 +131,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
               fog: null,
               here: null,
               offLayers: [],
+              turn: 0,
               canvas: null,
             }}
             pins={[]}

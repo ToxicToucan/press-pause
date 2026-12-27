@@ -1,5 +1,5 @@
 import { gridOf, type Drawing, type Grid, type Shape } from './drawing';
-import { isExplored, type Fog } from './fog';
+import { bitsOn, type Fog } from './fog';
 import type { MapView, Spot } from './map';
 import type { Size } from './picture';
 
@@ -66,9 +66,13 @@ export function growCanvas(canvas: Canvas | null, grid: Grid, by: Growth): Canva
 
 const exact = (value: number) => Math.round(value * 100_000) / 100_000;
 
-export function growSpot({ x, y }: Spot, grid: Grid, by: Growth): Spot {
+export function growSpot({ x, y, ...rest }: Spot, grid: Grid, by: Growth): Spot {
   const { across, down } = grownGrid(grid, by);
-  return { x: exact((x * grid.across + by.left) / across), y: exact((y * grid.down + by.top) / down) };
+  return {
+    ...rest,
+    x: exact((x * grid.across + by.left) / across),
+    y: exact((y * grid.down + by.top) / down),
+  };
 }
 
 export function growPoints(points: number[], grid: Grid, by: Growth): number[] {
@@ -94,14 +98,25 @@ export function growDrawing(drawing: Drawing, by: Growth): Drawing {
 /** What is new is covered, because nobody has been there. */
 export function growFog(fog: Fog, grid: Grid, by: Growth): Fog {
   const next = grownGrid(grid, by);
-  let open = '';
-  for (let row = 0; row < next.down; row++) {
-    for (let col = 0; col < next.across; col++) {
-      const [x, y] = [(col - by.left + 0.5) / grid.across, (row - by.top + 0.5) / grid.down];
-      open += x > 0 && x < 1 && y > 0 && y < 1 && isExplored(fog, { x, y }) ? '1' : '0';
+  const grow = (bits: string) => {
+    let open = '';
+    for (let row = 0; row < next.down; row++) {
+      for (let col = 0; col < next.across; col++) {
+        // The fog can have other squares than the drawing.
+        const x = Math.floor(((col - by.left + 0.5) / grid.across) * fog.across);
+        const y = Math.floor(((row - by.top + 0.5) / grid.down) * fog.down);
+        const isInside = x >= 0 && x < fog.across && y >= 0 && y < fog.down;
+        open += isInside && bits[y * fog.across + x] === '1' ? '1' : '0';
+      }
     }
-  }
-  return { ...next, open };
+    return open;
+  };
+  const more = Object.keys(fog.more ?? {}).map((floor) => [floor, grow(bitsOn(fog, Number(floor)))]);
+  return {
+    ...next,
+    open: grow(fog.open),
+    ...(more.length > 0 && { more: Object.fromEntries(more) as Record<number, string> }),
+  };
 }
 
 /** Squares added at once, so it doesn't happen with every line. */

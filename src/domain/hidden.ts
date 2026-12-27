@@ -185,6 +185,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
       pins: [],
       here: null,
       north: 0,
+      turn: 0,
       offLayers: [],
     }),
     ...(hides('name') && { name: nameWhenHidden('map', label) }),

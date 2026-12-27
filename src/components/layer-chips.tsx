@@ -33,7 +33,7 @@ export function LayerChips({ map }: { map: GameMap }) {
   };
   return (
     <View style={{ gap: space.sm }}>
-      <AppText variant="small">Layers that show</AppText>
+      <AppText variant="small">Show on the map</AppText>
       <Chips>
         {listed.map((id) => (
           <Chip
@@ -48,7 +48,7 @@ export function LayerChips({ map }: { map: GameMap }) {
         {has.picture && !map.offLayers.includes('picture') && (
           <Chip
             role="checkbox"
-            label="Faint picture"
+            label="Transparent picture"
             selected={map.offLayers.includes('faint')}
             onPress={() => turn('faint')}
           />

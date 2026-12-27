@@ -2,8 +2,14 @@ import { gridOf, type Grid } from './drawing';
 import type { Spot } from './map';
 import type { Size } from './picture';
 
-/** Which squares of a map the player has explored. `open` has a 1 for each of those, row by row. */
-export type Fog = Grid & { open: string };
+/**
+ * Which squares of a map the player has explored. `open` has a 1 for each of those, row by row. That is
+ * floor 1, and `more` has the others by their number. One that isn't in it is all covered.
+ */
+export type Fog = Grid & { open: string; more?: Record<number, string> };
+
+export const bitsOn = ({ across, down, open, more }: Fog, floor = 1) =>
+  floor === 1 ? open : (more?.[floor] ?? '0'.repeat(across * down));
 
 export function fullFog(size: Size): Fog {
   return covered(gridOf(size));
@@ -13,22 +19,30 @@ export const covered = ({ across, down }: Grid): Fog => ({ across, down, open: '
 
 export function readFog(saved: string | null): Fog | null {
   if (!saved) return null;
-  const [, across, down, open] = /^(\d+)x(\d+):([01]+)$/.exec(saved) ?? [];
-  const fog = { across: Number(across), down: Number(down), open: open ?? '' };
+  const [first, ...others] = saved.split('|');
+  const [, across, down, open] = /^(\d+)x(\d+):([01]+)$/.exec(first) ?? [];
+  const fog: Fog = { across: Number(across), down: Number(down), open: open ?? '' };
+  for (const other of others) {
+    const [, floor, bits] = /^(-?\d+):([01]+)$/.exec(other) ?? [];
+    // Without it that floor is covered, which gives nothing away.
+    if (bits?.length === fog.open.length) fog.more = { ...fog.more, [Number(floor)]: bits };
+  }
   if (fog.open && fog.open.length === fog.across * fog.down) return fog;
   // It hides things, so one that can't be read covers everything instead of nothing.
   return { across: 1, down: 1, open: '0' };
 }
 
-export const writeFog = ({ across, down, open }: Fog) => `${across}x${down}:${open}`;
+/** "24x32:0011...", and "|2:0011..." after it for each other floor. */
+export const writeFog = ({ across, down, open, more = {} }: Fog) =>
+  [`${across}x${down}:${open}`, ...Object.entries(more).map(([floor, bits]) => `${floor}:${bits}`)].join('|');
 
 /** How much a finger rubs away, in squares from its middle. */
 const rub = 2.2;
 
 /** Opens or covers what is around a spot. */
-export function rubFog(fog: Fog, { x, y }: Spot, to: 'open' | 'covered'): Fog {
+export function rubFog(fog: Fog, { x, y, floor = 1 }: Spot, to: 'open' | 'covered'): Fog {
   const [middleX, middleY] = [x * fog.across, y * fog.down];
-  const next = [...fog.open];
+  const next = [...bitsOn(fog, floor)];
   const mark = to === 'open' ? '1' : '0';
   let isChanged = false;
   for (let row = Math.max(0, Math.floor(middleY - rub)); row < Math.min(fog.down, middleY + rub); row++) {
@@ -40,7 +54,9 @@ export function rubFog(fog: Fog, { x, y }: Spot, to: 'open' | 'covered'): Fog {
       isChanged = true;
     }
   }
-  return isChanged ? { ...fog, open: next.join('') } : fog;
+  if (!isChanged) return fog;
+  const bits = next.join('');
+  return floor === 1 ? { ...fog, open: bits } : { ...fog, more: { ...fog.more, [floor]: bits } };
 }
 
 /** Everything on the way, so a quick finger leaves no gaps. */
@@ -50,20 +66,26 @@ export function rubAlong(fog: Fog, from: Spot, to: Spot, mark: 'open' | 'covered
   let next = fog;
   for (let i = 1; i <= steps; i++) {
     const part = i / steps;
-    next = rubFog(next, { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part }, mark);
+    next = rubFog(
+      next,
+      { ...to, x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part },
+      mark,
+    );
   }
   return next;
 }
 
 /** Whether a spot has been explored. Without fog all of it has. */
-export function isExplored(fog: Fog | null, { x, y }: Spot): boolean {
+export function isExplored(fog: Fog | null, { x, y, floor = 1 }: Spot): boolean {
   if (!fog) return true;
+  const bits = floor === 1 ? fog.open : fog.more?.[floor];
+  if (!bits) return false;
   const col = Math.min(fog.across - 1, Math.floor(x * fog.across));
   const row = Math.min(fog.down - 1, Math.floor(y * fog.down));
-  return fog.open[row * fog.across + col] === '1';
+  return bits[row * fog.across + col] === '1';
 }
 
-/** What is covered as an SVG path, in squares. `light` is every other square of it, for a pattern. */
+/** What is covered on floor 1 as an SVG path, in squares. `light` is every other square of it, for a pattern. */
 export function fogShape({ across, down, open }: Fog): { dark: string; light: string } {
   let dark = '';
   let light = '';

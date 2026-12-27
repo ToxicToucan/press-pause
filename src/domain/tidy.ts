@@ -1,3 +1,4 @@
+import { eachFloor } from './floors';
 import { cellAt, floorCells, roomBetween, type Cell, type Drawing, type Grid, type Shape } from './drawing';
 
 /** A point on the map, counted in squares. */
@@ -256,7 +257,9 @@ function joinLines(lines: number[][], grid: Grid): number[][] {
 }
 
 /** Every line on the map as rooms and hallways. Dots stay as they are. */
-export function tidyAll(drawing: Drawing): Drawing {
+export const tidyAll = (drawing: Drawing): Drawing => eachFloor(drawing, tidyFloor);
+
+function tidyFloor(drawing: Drawing): Drawing {
   const isPen = (shape: Shape) => shape.kind === 'pen';
   const pens = drawing.shapes.flatMap((shape) => (shape.kind === 'pen' ? [shape.points] : []));
   const kept = drawing.shapes.filter((shape) => !isPen(shape));
