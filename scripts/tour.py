@@ -1002,6 +1002,46 @@ def maps():
     assert journal("SELECT * FROM entries WHERE text = 'Moon on the gate' AND deleted_at IS NULL"), "its text went too"
 
 
+def turning_a_map():
+    """A pin on a turned map follows the finger, and comes off in the bin."""
+    link("game/id-1/map?map=tour-map", "Map: Cellar")
+    for _ in range(3):
+        tap("Zoom out")
+    page = expect("Map: Cellar")
+    hold(round(page["x"] + page["width"] * 0.35), round(page["y"] + page["height"] * 0.55))
+    tap("Drop a pin here")
+    new_pin("Turned stone")
+    expect("Map: Cellar")
+    before = saved_pin("Turned stone")
+    tap("Turn the map right")
+    time.sleep(1)
+    shot("34-turned")
+
+    def grip():
+        frame = expect("Turned stone. ")
+        return [round(at) for at in (frame["x"] + frame["width"] / 2, frame["y"] + 14)]
+
+    x, y = grip()
+    hold_and_drag((x, y), (x - 40, y))
+    after = saved_pin("Turned stone")
+    print("turned right and dragged to the left:", before, "to", after)
+    # The top of the map is on the right now, so left on the screen is down on the map.
+    assert after[1] - before[1] > 0.02 and abs(after[0] - before[0]) < 0.02, "the pin went the wrong way"
+    shot("34-dragged")
+    for _ in range(15):  # A message lifts the bin.
+        if not find("Undo"):
+            break
+        time.sleep(1)
+    x, y = grip()
+    to_bin = min(x + 170, page["x"] + page["width"] - 54) if x < page["x"] + page["width"] / 2 else max(x - 170, 54)
+    hold_and_drag((x, y), (round(to_bin), 610))
+    shot("34-in-the-bin")
+    assert not find("Turned stone. "), "the bin did not take the pin"
+    tap("Undo")
+    expect("Turned stone. ")
+    tap("Turn the map left")
+
+
 def own_tab():
     link("game/id-1/tab-form", "Tab name")
     tap("Tab name")
@@ -1949,6 +1989,7 @@ check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Last game", last_game)
 check("Maps", maps)
+check("Turning a map", turning_a_map)
 check("Draw a map", draw)
 check("Picture into rooms", picture_into_rooms)
 check("Board", board)
