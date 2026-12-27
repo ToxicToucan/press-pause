@@ -1746,11 +1746,12 @@ def dragging_a_game():
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
     hold_and_drag((x, y), (150, target[1]))
-    shot("26-dragged-to-shelf")
+    # Undo shows for six seconds, so nothing slow comes before it.
     after = states()
     print("states:", before, "to", after)
     assert before != after, "the game stayed on its shelf"
     tap("Undo")
+    shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
     link("", "Show, ")
     row = two_on_a_shelf()
@@ -1765,10 +1766,10 @@ def dragging_a_game():
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
     hold_and_drag(row[0], (row[1][0] + 25, row[1][1]))
-    shot("26-dragged-in-shelf")
     print("sort:", saved("librarySort"), saved("libraryOrder"))
     assert saved("librarySort") == "custom", "the order was not saved"
     tap("Undo")
+    shot("26-back-in-shelf")
     assert saved("librarySort") != "custom", "Undo did not bring the sort back"
 
 
