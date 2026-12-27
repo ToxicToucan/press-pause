@@ -174,7 +174,7 @@ function readCounter(draft: EntryDraft): Counter {
 }
 
 /** The parts only a to-do has, ready to save. */
-function readGoal(draft: EntryDraft): Pick<EntryDetails, 'counter' | 'reminders' | 'steps'> {
+export function readGoal(draft: EntryDraft): Pick<EntryDetails, 'counter' | 'reminders' | 'steps'> {
   const isTodo = draft.kind === 'todo';
   return {
     counter: readCounter(draft),
@@ -184,6 +184,24 @@ function readGoal(draft: EntryDraft): Pick<EntryDetails, 'counter' | 'reminders'
         : [],
     steps: isTodo && draft.hasSteps ? draft.steps : [],
   };
+}
+
+/** The same parts as lines of text, for where there is only room for words. Empty when nothing was filled in. */
+export function goalWords({ counts, count, target, unit, reminders, hasSteps, steps }: EntryDraft): string {
+  if (hasSteps) {
+    return steps
+      .filter(({ text }) => text.trim())
+      .map(({ text, optional }) => `- ${text.trim()}${optional ? ' (optional)' : ''}`)
+      .join('\n');
+  }
+  const [what, soFar, total] = [unit, count, target].map((typed) => typed.trim());
+  const then = reminders.filter(({ at, text }) => at.trim() || text.trim());
+  if (!counts || !(what || soFar || total || then.length > 0)) return '';
+  const numbers = total ? `${soFar || 0} of ${total}` : soFar;
+  return [
+    `- ${[what, numbers].filter(Boolean).join(': ') || 'Counter'}`,
+    ...then.map(({ at, text }) => `- At ${at.trim() || '?'}: ${text.trim() || 'remind me'}`),
+  ].join('\n');
 }
 
 /** What it is called when the first box is left empty, from whatever else was filled in. Null when nothing was. */
@@ -356,34 +374,7 @@ export function EntryForm(props: Props) {
             onChangeText={(details) => change({ details })}
           />
         )}
-        {kind === 'todo' && (
-          <View style={{ flexDirection: 'row', gap: space.md }}>
-            {!entry?.parentId && (
-              <WriteChoice
-                icon="steps"
-                label="Add steps"
-                about="Do it in parts"
-                selected={draft.hasSteps}
-                onPress={() =>
-                  change({
-                    hasSteps: !draft.hasSteps,
-                    counts: false,
-                    steps: draft.steps.length > 0 ? draft.steps : [blankStep],
-                  })
-                }
-              />
-            )}
-            <WriteChoice
-              icon="count"
-              label="Count"
-              about="Like 12 of 50"
-              selected={draft.counts}
-              onPress={() => change({ counts: !draft.counts, hasSteps: false })}
-            />
-          </View>
-        )}
-        {kind === 'todo' && draft.counts && <CounterFields draft={draft} change={change} entry={entry} />}
-        {kind === 'todo' && draft.hasSteps && <StepFields draft={draft} change={change} />}
+        {kind === 'todo' && <GoalFields draft={draft} change={change} entry={entry} />}
         <Problem text={problem} />
         {savedOne && (
           <AppText variant="small" accessibilityLiveRegion="polite">
@@ -560,6 +551,40 @@ type GoalProps = {
   entry?: Entry;
   change: (part: Partial<EntryDraft>) => void;
 };
+
+/** What a to-do can have besides its words: steps or a count, and nothing when neither is picked. */
+export function GoalFields({ draft, change, entry }: GoalProps) {
+  return (
+    <>
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        {!entry?.parentId && (
+          <WriteChoice
+            icon="steps"
+            label="Add steps"
+            about="Do it in parts"
+            selected={draft.hasSteps}
+            onPress={() =>
+              change({
+                hasSteps: !draft.hasSteps,
+                counts: false,
+                steps: draft.steps.length > 0 ? draft.steps : [blankStep],
+              })
+            }
+          />
+        )}
+        <WriteChoice
+          icon="count"
+          label="Count"
+          about="Like 12 of 50"
+          selected={draft.counts}
+          onPress={() => change({ counts: !draft.counts, hasSteps: false })}
+        />
+      </View>
+      {draft.counts && <CounterFields draft={draft} change={change} entry={entry} />}
+      {draft.hasSteps && <StepFields draft={draft} change={change} />}
+    </>
+  );
+}
 
 type LinkProps = {
   gameId: string;

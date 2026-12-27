@@ -1783,6 +1783,34 @@ def main_page():
     hide_keyboard()
 
 
+def quick_add():
+    """A to-do in Quick add can have steps, and the message after saving opens it."""
+    link("inbox", "Write it down")
+    # Before To-do is picked, the row under the text has the games.
+    if not find("Add steps"):
+        tap("Lantern Hollow")
+        tap("To-do")
+    tap("Add steps")
+    ui("tap", *scroll_to("Step 1"))
+    time.sleep(1.5)
+    write("Red gem", starts_empty=True)
+    tap("+ Step")
+    time.sleep(1)
+    write("Blue gem", starts_empty=True)
+    shot("52-quick-add-steps-with-keys")
+    hide_keyboard()
+    shot("52-quick-add-steps")
+    tap("Save")
+    expect("Open: Saved to")
+    shot("52-quick-add-saved")
+    ui("tap", *middle(find("Open: Saved to")))
+    time.sleep(1.5)
+    shot("52-quick-add-opened")
+    expect("Listen")
+    steps = journal("SELECT text FROM entries WHERE parent_id IS NOT NULL ORDER BY created_at DESC LIMIT 2")
+    assert {step["text"] for step in steps} == {"Red gem", "Blue gem"}, f"the steps are {steps}"
+
+
 def filling_the_page():
     """A large text box or a game's tab takes the room that is left, and a setting keeps its own size."""
     for path, label in (
@@ -2169,6 +2197,7 @@ check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
+check("Quick add", quick_add)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
