@@ -15,6 +15,8 @@ export type PageScrollControls = {
   start?: RefObject<ViewInstance | null>;
   /** Keeps it still while something on it is dragged. */
   lock: (locked: boolean) => void;
+  /** Leaves this much room under the page, while the keys cover its end. */
+  makeRoom?: (room: number) => void;
   /** The trash bin it draws. */
   bin?: Bin;
 };

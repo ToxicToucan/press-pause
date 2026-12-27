@@ -11,6 +11,7 @@ import {
 import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, maxReadingWidth, useScreenInsets } from '@/theme/layout';
 
+import { useKeyRoom } from './above-keys';
 import { DraftTrouble } from './draft-trouble';
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
@@ -63,11 +64,12 @@ export function Screen({
   const offset = useRef(0);
   const start = useRef<ViewInstance>(null);
   const [isHeld, setIsHeld] = useState(false);
+  const { room, makeRoom } = useKeyRoom();
   const ownBin = useBin();
   const bin = given ?? ownBin;
   const scroll = useMemo(
-    () => ({ scroller: page, place: () => offset.current, start, lock: setIsHeld, bin }),
-    [page, bin],
+    () => ({ scroller: page, place: () => offset.current, start, lock: setIsHeld, makeRoom, bin }),
+    [page, makeRoom, bin],
   );
   const view = (
     <ScrollView
@@ -94,7 +96,7 @@ export function Screen({
             {
               maxWidth: wide ? maxContentWidth : maxReadingWidth,
               paddingTop: banner ? space.lg : insets.top + space.md,
-              paddingBottom: bottom,
+              paddingBottom: bottom + room,
               paddingLeft: space.lg + insets.left,
               paddingRight: space.lg + insets.right,
             },

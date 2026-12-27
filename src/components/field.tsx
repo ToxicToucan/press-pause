@@ -4,6 +4,7 @@ import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { canDictate } from '@/state/dictation';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
+import { useAboveKeys } from './above-keys';
 import { AppText } from './app-text';
 import { RiseWithKeys } from './feel';
 import { DoneIcon, MicIcon } from './mic-icon';
@@ -98,6 +99,7 @@ function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, belo
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
   const [isTyping, setIsTyping] = useState(false);
+  const { box, setIsTyping: seeAbove } = useAboveKeys(height !== undefined);
   // One line stays one line, and a height of its own is above the keys.
   const isLarge = canFill && lines !== undefined;
   useContent(isLarge ? 'text' : null, use(ContentContext));
@@ -119,10 +121,12 @@ function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, belo
       {...rest}
       onFocus={(event) => {
         setIsTyping(true);
+        seeAbove(true);
         rest.onFocus?.(event);
       }}
       onBlur={(event) => {
         setIsTyping(false);
+        seeAbove(false);
         rest.onBlur?.(event);
       }}
       style={[
@@ -140,7 +144,7 @@ function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, belo
     />
   );
   return (
-    <View style={[styles.field, fills && styles.fills]}>
+    <View ref={box} collapsable={false} style={[styles.field, fills && styles.fills]}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
       {isPage ? (
         <View style={[styles.frame, fills && styles.fills]}>
@@ -189,7 +193,13 @@ const makeStyles = (theme: Theme) =>
     onLeft: { marginRight: -borderWidth },
     onRight: { marginLeft: -borderWidth },
     // They lie on the line around the page.
-    under: { flexDirection: 'row', justifyContent: 'space-between', height: buttonSize, margin: -borderWidth, marginTop: 0 },
+    under: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      height: buttonSize,
+      margin: -borderWidth,
+      marginTop: 0,
+    },
     button: {
       width: buttonSize,
       minHeight: buttonSize,
