@@ -76,6 +76,7 @@ import {
   usePinned,
   useRunningGame,
 } from '@/state/journal-provider';
+import { look } from '@/state/one-at-a-time';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxContentWidth, useLayout, useScreenInsets } from '@/theme/layout';
 import { gapFor, rowGap, shelfFor } from '@/theme/shelf';
@@ -315,6 +316,7 @@ export default function HomeScreen() {
   const flat: ShelfId = filter === 'upNext' ? 'upNext' : 'all';
   const onScroll = ({ nativeEvent }: { nativeEvent: { contentOffset: { y: number } } }) => {
     scrolled.current = nativeEvent.contentOffset.y;
+    look();
   };
   const reorder = (id: string, spot: DropSpot) => {
     const before = sortGames(filterGames(games, 'all'), sort, order).map((game) => game.id);
@@ -515,7 +517,7 @@ export default function HomeScreen() {
           <View style={styles.actions}>
             <IconButton
               icon={isList ? 'covers' : 'list'}
-              label={isList ? 'Show covers' : 'Show a list without covers'}
+              label={isList ? 'Show covers' : 'Show a list'}
               onPress={() => void settings.set('libraryView', isList ? 'covers' : 'list')}
             />
             <IconButton icon="search" label="Search your journal" onPress={() => router.push('/search')} />

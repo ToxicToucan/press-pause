@@ -5,6 +5,9 @@ import { Field } from '@/components/field';
 import { PageEnd } from '@/components/page-end';
 import { Panel } from '@/components/panel';
 
+// These boxes stand by themselves, without a page of the app around them.
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }));
+
 const ends = () =>
   screen.queryAllByTestId('page-end').map((view) => within(view).getByRole('header').props.children);
 const page = (children: ReactNode) => <PageEnd own>{children}</PageEnd>;

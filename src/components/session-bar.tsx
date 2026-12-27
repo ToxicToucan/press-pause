@@ -17,6 +17,7 @@ import { PauseMark } from './pause-mark';
 import { usePauseSession } from './session-button';
 import { sessionWords } from './session-words';
 import { useSessionOnTabs } from './shown-session';
+import { SlidingTextOverPages } from './sliding-text';
 import { openTime, StateIcon, useSessionClock } from './timer';
 import { sessionBarHeight, useUndo } from './undo';
 
@@ -63,9 +64,9 @@ function SessionBar({ gameId, title }: { gameId: string; title: string }) {
         onPress={open}
         style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
         <StateIcon state={state} />
-        <AppText variant="small" tone="text" numberOfLines={1} style={styles.title}>
+        <SlidingTextOverPages variant="small" tone="text" style={styles.title}>
           {title}
-        </AppText>
+        </SlidingTextOverPages>
         <AppText variant="small" tone="text" style={styles.clock}>
           {forgotten ? 'Still playing?' : clock}
         </AppText>

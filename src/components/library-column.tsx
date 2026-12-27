@@ -11,6 +11,7 @@ import { AppText, InsideWindow } from './app-text';
 import { Button } from './button';
 import { Held } from './feel';
 import { useGameMenu } from './game-menu';
+import { SlidingText } from './sliding-text';
 import { StatusTag } from './status-tag';
 
 const row = 64;
@@ -95,9 +96,13 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
                         pressed && styles.pressed,
                       ]}>
                       <StatusTag state={game.playState} size={26} />
-                      <AppText numberOfLines={2} tone={selected ? 'onSelected' : 'text'} style={styles.title}>
+                      <SlidingText
+                        lines={2}
+                        touched={selected}
+                        tone={selected ? 'onSelected' : 'text'}
+                        style={styles.title}>
                         {game.title}
-                      </AppText>
+                      </SlidingText>
                     </Pressable>
                   )}
                 </Held>

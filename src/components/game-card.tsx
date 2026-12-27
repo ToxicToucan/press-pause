@@ -4,14 +4,17 @@ import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'reac
 import { describeDay } from '@/domain/dates';
 import { playStates, type Game } from '@/domain/game';
 import { shortPlatform } from '@/domain/platform';
-import { describeStars } from '@/domain/score';
+import { describeStars, starsOf } from '@/domain/score';
+import { describePlayTime } from '@/domain/session';
 import { useCoverGlow } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+import { useLargeText } from '@/theme/layout';
 
 import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
 import { holdMs } from './feel';
-import { CoverRating, starStripHeight, useSayRating } from './stars';
+import { SlidingText } from './sliding-text';
+import { CoverRating, SmallStars, starStripHeight, useSayRating } from './stars';
 import { StatusTag } from './status-tag';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
@@ -29,12 +32,17 @@ export function describeGame(game: Game): string {
 
 export const menuActions = [{ name: 'menu', label: 'More actions' }];
 
-/** The cover in the light of its play state. Haven't started stays dark. */
+/** The color of its play state. Haven't started has none, and neither has any game with the glow off. */
+function useGlow({ playState }: Game) {
+  const { status } = useTheme();
+  return useCoverGlow() && playState !== 'notStarted' ? status[playState].fill : null;
+}
+
+/** The cover in the light of its play state. */
 function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; pressed: boolean }) {
-  const { dark, status, colors } = useTheme();
-  const glows = useCoverGlow();
+  const { dark, colors } = useTheme();
   const { playState, rating } = game;
-  const fill = glows && playState !== 'notStarted' ? status[playState].fill : null;
+  const fill = useGlow(game);
   return (
     <View
       style={{
@@ -143,9 +151,9 @@ export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Prop
         <>
           <GlowingCover game={game} tag={!onShelf} pressed={pressed} />
           <View>
-            <AppText style={caption} numberOfLines={titleLines}>
+            <SlidingText textStyle={caption} lines={titleLines} touched={pressed}>
               {title}
-            </AppText>
+            </SlidingText>
             <SystemAndYear system={shared ? null : system} year={game.releaseYear} />
           </View>
         </>
@@ -154,38 +162,77 @@ export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Prop
   );
 }
 
-/** One line of the list view, for finding a game by name. */
-export function GameRow({ game, ...holding }: { game: Game } & Holding) {
+/** Such as "PS2 - 1995", as under a cover. */
+const systemAndYear = ({ platform, releaseYear }: Game) =>
+  [platform && shortPlatform(platform), releaseYear].filter(Boolean).join(' - ');
+
+/** One game of the list view. The facts are always in the same places, so a long list reads at a glance. */
+export function GameRow({ game, holds, ...holding }: { game: Game; holds?: boolean } & Holding) {
   const styles = useStyles(makeStyles);
-  const about = [
+  const isLarge = useLargeText();
+  const fill = useGlow(game);
+  const progress = game.overall !== null && !game.hidesProgress && `${game.overall}%`;
+  const time = game.playMinutes > 0 && describePlayTime(roughMinutes(game.playMinutes));
+  const lastPlayed = game.lastPlayedAt && describeDay(game.lastPlayedAt);
+  const said = [
+    game.title,
     game.favorite && 'Favorite',
-    describeGame(game),
-    game.overall !== null && !game.hidesProgress && `${game.overall}%`,
+    playStates[game.playState],
+    [game.platform, game.region, game.releaseYear].filter(Boolean).join(' · '),
     game.rating && describeStars(game.rating),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    progress && `${progress} done`,
+    time && `${time} played`,
+    lastPlayed && `last played ${lastPlayed.toLowerCase()}`,
+  ];
+  const where = [playStates[game.playState], systemAndYear(game), progress].filter(Boolean).join(' · ');
+  const played = [time, lastPlayed].filter(Boolean).join(' · ');
   return (
     <InsideWindow value={true}>
-      <View style={styles.row}>
+      {/* Fainter than around a cover, because the lines are close together. 59 is 35%. */}
+      <View style={[styles.row, fill && { borderColor: fill, boxShadow: `0 0 7px ${fill}59` }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${game.title}, ${about}`}
+          accessibilityLabel={said.filter(Boolean).join(', ')}
           accessibilityHint="Opens this game"
           {...actionsFor(holding)}
           onPress={() => openGame(game.id)}
           onLongPress={holding.onHold}
           delayLongPress={holdMs}
           style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-          <AppText bold numberOfLines={2}>
-            {game.title}
-          </AppText>
-          <View style={styles.about}>
-            {game.favorite && <StatusTag state="favorite" size={20} />}
-            <AppText variant="small" numberOfLines={1} style={styles.words}>
-              {about}
-            </AppText>
-          </View>
+          {({ pressed }) => (
+            <>
+              <View style={styles.cover}>
+                <Cover game={game} />
+                {/* Beside the state it would take the room of the year. */}
+                {game.favorite && (
+                  <View style={styles.favorite}>
+                    <StatusTag state="favorite" size={20} />
+                  </View>
+                )}
+              </View>
+              <View style={styles.facts}>
+                <SlidingText bold lines={isLarge ? 2 : 1} stillLines={2} touched={pressed} holds={holds}>
+                  {game.title}
+                </SlidingText>
+                <View style={styles.about}>
+                  <StatusTag state={game.playState} size={20} />
+                  <SlidingText variant="small" tone="text" holds={holds} style={styles.words}>
+                    {where}
+                  </SlidingText>
+                </View>
+                {(game.rating || played !== '') && (
+                  <View style={styles.about}>
+                    {game.rating && <SmallStars value={starsOf(game.rating)} />}
+                    {played !== '' && (
+                      <SlidingText variant="small" holds={holds} style={styles.words}>
+                        {played}
+                      </SlidingText>
+                    )}
+                  </View>
+                )}
+              </View>
+            </>
+          )}
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -199,6 +246,9 @@ export function GameRow({ game, ...holding }: { game: Game } & Holding) {
   );
 }
 
+/** Minutes say nothing once there are hours of it. */
+const roughMinutes = (minutes: number) => (minutes < 60 ? minutes : Math.round(minutes / 60) * 60);
+
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     row: {
@@ -208,15 +258,12 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
-    open: {
-      flex: 1,
-      minHeight: 56,
-      justifyContent: 'center',
-      paddingVertical: space.sm,
-      paddingLeft: space.md,
-    },
+    open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 6 },
+    cover: { width: 50 },
+    favorite: { position: 'absolute', right: 0, bottom: 0 },
+    facts: { flex: 1, gap: 3 },
     about: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     words: { flexShrink: 1 },
-    more: { width: 52, alignItems: 'center', justifyContent: 'center' },
+    more: { width: 44, alignItems: 'center', justifyContent: 'center' },
     pressed: { opacity: 0.6 },
   });

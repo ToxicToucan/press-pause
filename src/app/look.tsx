@@ -44,7 +44,7 @@ export default function LookScreen() {
             value={picture && gamePictures[picture]}
             onPress={() => router.push('/game-page')}
           />
-          <SwitchRow label="Glow on covers" on={glow} onChange={(on) => turn('coverGlow', on)} />
+          <SwitchRow label="Glow around games" on={glow} onChange={(on) => turn('coverGlow', on)} />
           <SwitchRow
             label="Ratings in % on covers"
             hint="Covers then say 87% instead of showing stars. Other pages keep the stars."
