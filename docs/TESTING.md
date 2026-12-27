@@ -570,6 +570,15 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Open Options, Timer, and + Character. Those boxes keep their own size.
 5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.
 
+### The trash bin
+
+1. Hold a game on Home and move it. A bin comes up at the bottom, to the side of your finger. Drag straight down until the page scrolls: the bin is never under your finger.
+2. Move over the bin. It turns red, its lid opens and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
+3. Drop a game in the bin. It is gone, Undo brings it back, and without Undo it is in Deleted. From the Up next shelf, the bin only takes it out of the line.
+4. On a game's page, do the same with a box (Hide), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
+5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
+6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
+
 ### Easy to reach
 
 1. Open a tab you made and tap + Note. That tab is the first button under the text. Tap another: nothing in the row moves. The same goes for a place, from + Note on a place's page, and for the game in Notes.

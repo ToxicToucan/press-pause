@@ -39,6 +39,7 @@ import {
 import { AppText, InsideWindow } from './app-text';
 import { Thumbnail } from './photo-list';
 import { tabIcons } from './tab-icons';
+import type { Bin } from './trash-bin';
 
 export type ShownCard = BoardCard & { person: Person };
 
@@ -165,9 +166,7 @@ function read({ nativeEvent: { touches } }: GestureResponderEvent) {
 type Fingers = ReturnType<typeof read>;
 
 type Gesture = { fingers: Fingers; view: Where; moved: boolean } & (
-  | { kind: 'pan' }
-  | { kind: 'card'; card: ShownCard }
-  | { kind: 'string'; card: ShownCard }
+  { kind: 'pan' } | { kind: 'card'; card: ShownCard } | { kind: 'string'; card: ShownCard }
 );
 /** What is under the finger now: a card on its way, or the loose end of a string. */
 type Held = { kind: 'card' | 'string'; id: string; at: BoardSpot };
@@ -185,6 +184,9 @@ type Props = {
   /** `isLow` is true when it is in the lower half, where a window would cover it. */
   onPick: (picked: Picked | null, isLow: boolean) => void;
   onMove: (personId: string, to: BoardSpot) => Promise<void>;
+  /** A card went in the trash bin, which the page draws. */
+  onTakeOff: (personId: string) => Promise<unknown>;
+  bin: Bin;
   /** A string was drawn from one card to another. */
   onConnect: (from: string, to: string) => void;
   /** The small square under a card was tapped. */
@@ -193,7 +195,20 @@ type Props = {
 
 /** Cards to drag, with strings between them. One finger moves the board, two fingers zoom. */
 export function BoardView(props: Props) {
-  const { cards, connections, view, onView, onBox, picked, onPick, onMove, onConnect, onStart } = props;
+  const {
+    cards,
+    connections,
+    view,
+    onView,
+    onBox,
+    picked,
+    onPick,
+    onMove,
+    onTakeOff,
+    bin,
+    onConnect,
+    onStart,
+  } = props;
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const [box, setBox] = useState<Size | null>(null);
@@ -237,6 +252,7 @@ export function BoardView(props: Props) {
     // A finger more or less starts over from here, so nothing jumps.
     if (!from || from.fingers.count !== fingers.count) {
       setHeld(null);
+      bin.close();
       gesture.current = { kind: 'pan', fingers, view: now, moved: true };
       return;
     }
@@ -249,6 +265,10 @@ export function BoardView(props: Props) {
       return;
     }
     const { card } = from;
+    if (from.kind === 'card') {
+      const onDrop = () => void onTakeOff(card.personId).finally(() => setHeld(null));
+      bin.follow(fingers, { label: 'Take off', onDrop });
+    }
     setHeld({
       kind: from.kind,
       id: card.personId,
@@ -271,6 +291,7 @@ export function BoardView(props: Props) {
       if (target && target.personId !== held.id) onConnect(held.id, target.personId);
       return;
     }
+    if (bin.drop()) return;
     // Stays where it was let go until the saved spot arrives.
     void onMove(held.id, held.at).finally(() => setHeld(null));
   }
@@ -317,6 +338,7 @@ export function BoardView(props: Props) {
       onResponderTerminate={() => {
         gesture.current = null;
         started.current = null;
+        bin.close();
         setHeld(null);
       }}>
       {box && now && (

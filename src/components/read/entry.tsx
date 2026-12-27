@@ -80,6 +80,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
               onCount={(amount) => void actions.count(saved!, amount)}
               onStep={(step) => void actions.toggleStep(unnamed(step))}
               onOrder={(order, moved) => void actions.orderSteps(entry, order, unnamed(moved))}
+              onRemoveStep={(step) => void actions.remove(unnamed(step))}
             />
           </Panel>
           <About entry={entry} all={all!} people={people!} places={places!} />

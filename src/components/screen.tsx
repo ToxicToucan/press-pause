@@ -15,6 +15,7 @@ import { DraftTrouble } from './draft-trouble';
 import { PageEnd } from './page-end';
 import { PageScroll } from './page-scroll';
 import { StillSheet } from './still-sheet';
+import { TrashBin, useBin, type Bin } from './trash-bin';
 import { usePageBottom } from './undo';
 
 /**
@@ -33,6 +34,7 @@ export function Screen({
   tabs,
   scroller,
   locked,
+  bin: given,
 }: PropsWithChildren<{
   wide?: boolean;
   banner?: ReactNode;
@@ -46,6 +48,8 @@ export function Screen({
   scroller?: RefObject<ScrollViewInstance | null>;
   /** Keeps the page still while something on it is dragged. */
   locked?: boolean;
+  /** The trash bin to draw, for a page that moves things itself. */
+  bin?: Bin;
 }>) {
   const insets = useScreenInsets();
   const bottom = usePageBottom();
@@ -59,9 +63,11 @@ export function Screen({
   const offset = useRef(0);
   const start = useRef<ViewInstance>(null);
   const [isHeld, setIsHeld] = useState(false);
+  const ownBin = useBin();
+  const bin = given ?? ownBin;
   const scroll = useMemo(
-    () => ({ scroller: page, place: () => offset.current, start, lock: setIsHeld }),
-    [page],
+    () => ({ scroller: page, place: () => offset.current, start, lock: setIsHeld, bin }),
+    [page, bin],
   );
   const view = (
     <ScrollView
@@ -112,7 +118,6 @@ export function Screen({
       </View>
     </ScrollView>
   );
-  if (!backdrop && !tabs) return view;
   return (
     <View style={styles.fill}>
       {backdrop}
@@ -130,6 +135,7 @@ export function Screen({
           {tabs(true)}
         </View>
       )}
+      <TrashBin bin={bin} />
     </View>
   );
 }

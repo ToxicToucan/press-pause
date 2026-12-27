@@ -30,6 +30,7 @@ import { AppText } from './app-text';
 import type { Slide } from './box-context';
 import { Button } from './button';
 import { MakesRoom, stayMs, useMovement, useReach } from './feel';
+import { useBin, type Bin, type Binning } from './trash-bin';
 
 const tickMs = 33;
 /** Close to the top or bottom of the screen the page starts to scroll. */
@@ -86,6 +87,10 @@ export type Arranger = {
   /** How far the others move to open a gap where it would land. */
   room: Record<string, Shift>;
   offset: Animated.ValueXY;
+  /** It went in the trash bin, and is about to leave the page. */
+  isBinned: boolean;
+  /** The page draws it with `TrashBin`. */
+  bin: Bin;
   /** `grab` lifts the box that is being held as well. */
   start: (id: string, grab: boolean) => void;
   /** Picks up what is held, as on the Home Screen: moving the finger drags it, holding still is `onStay`. */
@@ -113,6 +118,10 @@ type Options = {
   areaRef?: RefObject<ViewInstance | null>;
   /** Boxes shut while they are moved. Tabs and the lines of a list stay as they are. */
   what?: 'boxes' | 'tabs' | 'lines';
+  /** What the trash bin does with one, or null for what can't be taken away. */
+  toBin?: (id: string) => Binning | null;
+  /** The bin of the page, when the page has one already. */
+  bin?: Bin;
 };
 
 /**
@@ -128,8 +137,13 @@ export function useArranging({
   across = false,
   areaRef,
   what = 'boxes',
+  toBin,
+  bin: given,
 }: Options): Arranger {
   const { height } = useWindowDimensions();
+  const own = useBin();
+  const bin = given ?? own;
+  const [isBinned, setIsBinned] = useState(false);
   const limits = useRef<[number, number] | null>(null);
   const [mode, setMode] = useState<'once' | 'many' | null>(null);
   const isOn = mode !== null;
@@ -144,6 +158,7 @@ export function useArranging({
     setHeldId(null);
     setSpot(null);
     setRoom(noRoom);
+    setIsBinned(false);
     if (mode === 'once') setMode(null);
   }
   const [slid, setSlid] = useState<Arranger['slid']>(null);
@@ -178,13 +193,19 @@ export function useArranging({
     now.grip ??= { x: now.finger.x - frame.x, y: now.finger.y - frame.y };
     if (what === 'boxes') now.grip.y = Math.min(now.grip.y, Math.max(lowestGrip, frame.height - lowestGrip));
     offset.setValue({ x: now.finger.x - now.grip.x - frame.x, y: now.finger.y - now.grip.y - frame.y });
+    // Over the bin it lands nowhere on the page.
+    if (bin.get().isOver) {
+      setSpot(null);
+      setRoom(noRoom);
+      return;
+    }
     const others = [...frames.current.values()].filter(({ id }) => id !== now.id && views.current.has(id));
     const next = dropSpot(others, now.finger, across);
     setSpot((old) => (old?.id === next?.id && old?.side === next?.side ? old : next));
     const { others: shifts } = next ? makeRoom([...others, frame], now.id, next, across) : { others: noRoom };
     // Measured again and again while boxes shut, and only drawn when something changed.
     setRoom((old) => (isSame(old, shifts) ? old : shifts));
-  }, [offset, across, what]);
+  }, [offset, across, what, bin]);
 
   useEffect(() => {
     if (!heldId) return;
@@ -193,14 +214,14 @@ export function useArranging({
       if (at === undefined || drag.current?.waiting) return;
       const [first, last] = (areaRef && limits.current) ?? [0, height];
       const near = areaRef ? smallEdge : edge;
-      const by = at < first + near ? -scrollStep : at > last - near ? scrollStep : 0;
+      const by = bin.get().isOver ? 0 : at < first + near ? -scrollStep : at > last - near ? scrollStep : 0;
       if (by)
         scroller.current?.scrollTo({ [across ? 'x' : 'y']: Math.max(0, place() + by), animated: false });
       measure();
       follow();
     }, tickMs);
     return () => clearInterval(timer);
-  }, [heldId, height, scroller, place, measure, follow, across, areaRef]);
+  }, [heldId, height, scroller, place, measure, follow, across, areaRef, bin]);
 
   /** Shutting every box moves the page. This one stays where it was on the screen, or at the finger. */
   const keep = (id: string) => {
@@ -228,12 +249,14 @@ export function useArranging({
     clearTimeout(stay.current);
     clearTimeout(landed.current);
     drag.current = null;
+    bin.close();
     offset.setValue({ x: 0, y: 0 });
+    setIsBinned(false);
     setLanding(null);
     setHeldId(null);
     setSpot(null);
     setRoom(noRoom);
-  }, [offset]);
+  }, [offset, bin]);
   // Shut, the page was short, so it is near the top already and stays there.
   const end = useCallback(() => {
     letGo();
@@ -295,6 +318,8 @@ export function useArranging({
     heldId,
     room,
     offset,
+    isBinned,
+    bin,
     start,
     stop: () => {
       if (isOn) end();
@@ -337,6 +362,7 @@ export function useArranging({
         setMode('once');
         if (what === 'boxes') keep(now.id);
       }
+      bin.follow(now.finger, toBin?.(now.id) ?? null);
       follow();
     },
     release: () => {
@@ -347,6 +373,13 @@ export function useArranging({
         // Let go without moving it: the same as holding on.
         letGo();
         return now.waiting.onStay();
+      }
+      if (bin.drop()) {
+        drag.current = null;
+        setIsBinned(true);
+        setLanding(order);
+        landed.current = setTimeout(mode === 'once' ? end : letGo, longestSave);
+        return;
       }
       if (spot && onDrop(now.id, spot)) land(now.id, spot);
       else if (mode === 'once') end();
@@ -422,7 +455,7 @@ export function Slot({
   viewRef?: RefObject<ViewInstance | null>;
 }>) {
   const styles = useStyles(makeStyles);
-  const { isOn, heldId, room, offset, register, touch, move, release, cancel } = arranger;
+  const { isOn, heldId, room, offset, isBinned, register, touch, move, release, cancel } = arranger;
   const isHeld = heldId === id;
   const turn = useMovement(0);
   const wobbles = isOn && !isHeld;
@@ -477,7 +510,7 @@ export function Slot({
           style={[
             styles.grow,
             {
-              opacity: dim && isOn ? 0.55 : 1,
+              opacity: isHeld && isBinned ? 0 : dim && isOn ? 0.55 : 1,
               transform: [
                 {
                   rotate: turn.interpolate({

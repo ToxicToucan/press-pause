@@ -152,7 +152,7 @@ it('moves steps, in the form and in the Journal, with Undo', async () => {
   await press('Move down');
   expect((await screen.findByLabelText('Step 1')).props.value).toBe('Blue gem');
   await press('More for step 3');
-  await press('Remove');
+  await press('Delete step');
   await press('Save');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/read`));
   await act(async () => app.unmount());
