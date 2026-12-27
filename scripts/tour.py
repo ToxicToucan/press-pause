@@ -2235,11 +2235,14 @@ def quick_add():
         # Once it was seen, its place is known, and nothing slow comes before the tap.
         if not spot and (message := wait_for("Open: Saved to", 4)):
             spot = middle(message)
+        if not spot and turn > 0:
+            # Too slow to be told where it is, so go by the picture of a closed iPhone Duo.
+            spot = (112, 603)
         if spot:
             ui("tap", *spot)
             if wait_for("Listen"):
                 break
-        print("missed the message, so once more")
+        print(f"missed the message at {spot}, so once more")
     shot("52-quick-add-opened")
     expect("Listen")
     steps = journal("SELECT text FROM entries WHERE parent_id IS NOT NULL ORDER BY created_at DESC LIMIT 2")
