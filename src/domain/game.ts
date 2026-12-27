@@ -1,5 +1,6 @@
 import { ValidationError } from './errors';
 import type { PartRating } from './review';
+import type { Rating } from './score';
 
 /** Where a game's page gets its colors. */
 export const pageColors = { theme: 'Theme', cover: 'Match cover' } as const;
@@ -81,9 +82,9 @@ export type GameStatus = {
   story: number | null;
   overall: number | null;
   /** 0.5 to 5 in halves. */
-  stars: number | null;
-  /** Stars for parts of it, such as Music. Empty when there are none. */
-  partStars: PartRating[];
+  rating: Rating | null;
+  /** Ratings for parts of it, such as Music. Empty when there are none. */
+  partRatings: PartRating[];
   review: string | null;
   priority: Priority | null;
   wantsReplay: boolean;
@@ -178,8 +179,6 @@ export function parsePercent(typed: string): number | null {
 }
 
 export const parseReview = (typed: string) => parseOptional(typed, 'review', maxReviewLength);
-
-export const describeStars = (stars: number) => `${stars} ${stars === 1 ? 'star' : 'stars'}`;
 
 /** Takes a day such as 2026-12-24. Empty means the player hasn't said. */
 export function parseDay(typed: string): string | null {

@@ -136,7 +136,7 @@ const game = (title: string, change: Partial<Game> = {}) =>
   ({
     id: title,
     title,
-    stars: null,
+    rating: null,
     favorite: false,
     hidesProgress: false,
     playState: 'playing',
@@ -149,8 +149,8 @@ const inMonths = (gameId: string, ...months: string[]) =>
 
 it('says what a year was like, without what is hidden', () => {
   const games = [
-    game('Ember', { stars: 5, playState: 'beaten' }),
-    game('Hollow', { stars: 3.5 }),
+    game('Ember', { rating: { score: 100, as: 'stars' }, playState: 'beaten' }),
+    game('Hollow', { rating: { score: 70, as: 'stars' } }),
     game('Secret', { playState: 'beaten', hidesProgress: true }),
     game('Static', { playState: 'dropped' }),
   ];

@@ -55,7 +55,7 @@ it('exports, shows what an import would do, does it and undoes it', async () => 
   app.unmount();
   const after = await open('later');
   expect(await after.games.list()).toMatchObject([
-    { title: 'Lantern Hollow', playState: 'notStarted', stars: null },
+    { title: 'Lantern Hollow', playState: 'notStarted', rating: null },
   ]);
   await after.close();
 });

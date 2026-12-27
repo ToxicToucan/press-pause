@@ -62,7 +62,7 @@ it('shows a year by month and as a list, with the time played', async () => {
   const journal = await open();
   const id = await addAt(journal, 'Lantern Hollow', '2025-02-10T12:00:00.000Z', 95);
   await addAt(journal, 'Tidewatch', '2025-03-10T12:00:00.000Z', null);
-  await journal.games.setStatus(id, { finishedOn: '2025-02-10', stars: 4 });
+  await journal.games.setStatus(id, { finishedOn: '2025-02-10', rating: { score: 80, as: 'stars' } });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/numbers?year=2025' });
   expect(await screen.findByLabelText('February, 1 game')).toBeTruthy();

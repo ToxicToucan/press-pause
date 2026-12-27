@@ -86,7 +86,12 @@ it('keeps hidden progress out of filters and sorting, and priority apart from th
   const { journal, ids } = await withGames('Done', 'Half', 'New');
   const { games } = journal;
   await games.setStatus(ids[0], { overall: 100, hidesProgress: true, priority: 'low' });
-  await games.setStatus(ids[1], { overall: 47.3, priority: 'high', stars: 4, wantsReplay: true });
+  await games.setStatus(ids[1], {
+    overall: 47.3,
+    priority: 'high',
+    rating: { score: 80, as: 'stars' },
+    wantsReplay: true,
+  });
   const all = await games.list();
   const titles = (list: typeof all) => list.map(({ title }) => title);
   expect(filterGames(all, 'complete')).toEqual([]);

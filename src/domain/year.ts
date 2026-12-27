@@ -1,6 +1,7 @@
 import { today } from './dates';
 import { playStates, type Game, type PlayState } from './game';
 import type { Finish } from './numbers';
+import { starsOf } from './score';
 
 /** Something that happened with a game. Notes and to-dos are only a hint that it was played. */
 export type PlayedMark = { gameId: string; at: string; kind: 'played' | 'written' };
@@ -223,7 +224,7 @@ export function describeGameYear({ game, months, isBeaten, isLatest }: GameYear,
 
 /** The average of the ones with stars, to one decimal. Null when there are none. */
 export function averageStars(list: GameYear[]): number | null {
-  const stars = list.flatMap(({ game }) => (game.stars === null ? [] : [game.stars]));
+  const stars = list.flatMap(({ game }) => (game.rating ? [starsOf(game.rating)] : []));
   if (stars.length === 0) return null;
   return Math.round((stars.reduce((sum, value) => sum + value, 0) / stars.length) * 10) / 10;
 }
@@ -263,10 +264,11 @@ export function lookBack(list: GameYear[], year: number, now = new Date()): Look
   const turns = yearToLookBackOn(now) === year;
   return {
     favorites: list
-      .filter(({ game }) => game.stars !== null)
+      .filter(({ game }) => game.rating !== null)
       .sort(
         (a, b) =>
-          (b.game.stars ?? 0) - (a.game.stars ?? 0) || Number(b.game.favorite) - Number(a.game.favorite),
+          (b.game.rating?.score ?? 0) - (a.game.rating?.score ?? 0) ||
+          Number(b.game.favorite) - Number(a.game.favorite),
       )
       .slice(0, fewFavorites),
     // With two in one month nobody knows which was first.

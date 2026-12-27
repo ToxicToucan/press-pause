@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeStars, type Game } from '@/domain/game';
+import type { Game } from '@/domain/game';
+import { describeStars, starsOf } from '@/domain/score';
 import { describePlayTime, describeShortTime } from '@/domain/session';
 import { describeGameYear, type GameYear } from '@/domain/year';
 import { space, useTheme } from '@/theme';
@@ -10,7 +11,7 @@ import { AppText } from './app-text';
 import { Cover } from './cover';
 import { holdMs } from './feel';
 import { menuActions, openGame } from './game-card';
-import { SmallStars, StarStrip } from './stars';
+import { CoverRating, SmallStars, useSayRating } from './stars';
 import { StatusTag } from './status-tag';
 
 /** A cover with its stars, a check in the month it was beaten, and the time when there is any. */
@@ -28,13 +29,14 @@ function PlayedCover({
   onMenu?: () => void;
 }) {
   const { caption } = useTheme();
+  const say = useSayRating();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[
         game.title,
         isBeaten && 'beaten',
-        game.stars !== null && describeStars(game.stars),
+        game.rating && say(game.rating),
         minutes > 0 && describePlayTime(minutes),
       ]
         .filter(Boolean)
@@ -52,7 +54,7 @@ function PlayedCover({
             <StatusTag state="beaten" />
           </View>
         )}
-        {game.stars !== null && <StarStrip value={game.stars} />}
+        {game.rating && <CoverRating rating={game.rating} />}
       </View>
       <AppText style={caption} numberOfLines={2}>
         {game.title}
@@ -115,7 +117,7 @@ export function YearRow({
   const { game } = played;
   const about = [
     describeGameYear(played, year),
-    game.stars !== null && describeStars(game.stars),
+    game.rating && describeStars(game.rating),
     minutes > 0 && describePlayTime(minutes),
   ]
     .filter(Boolean)
@@ -140,9 +142,9 @@ export function YearRow({
           <AppText variant="small" numberOfLines={2}>
             {describeGameYear(played, year)}
           </AppText>
-          {(game.stars !== null || minutes > 0) && (
+          {(game.rating || minutes > 0) && (
             <View style={styles.line}>
-              {game.stars !== null && <SmallStars value={game.stars} />}
+              {game.rating && <SmallStars value={starsOf(game.rating)} />}
               {minutes > 0 && <AppText variant="small">{describePlayTime(minutes)}</AppText>}
             </View>
           )}
