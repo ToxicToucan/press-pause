@@ -5,11 +5,12 @@ import { NativeModules } from 'react-native';
 
 import { britishDictionary } from '@/domain/british';
 import { letterSounds, unpackNumbers } from '@/domain/letter-sounds';
-import { readAloud, type Dictionary } from '@/domain/read-aloud';
+import { readAloud, spellNumbers, type Dictionary } from '@/domain/read-aloud';
 import { voicePacks, type PackId, type SpeakerId } from '@/domain/voice-packs';
 import { toVoiceNumbers, type SoundStyle } from '@/domain/voice-sounds';
 import { toWav } from '@/domain/wav';
 
+import { moreVoices } from './more-voices';
 import { phonon } from './phonon';
 
 /** Runs a downloaded voice on the phone. Nothing it reads leaves the phone. */
@@ -92,7 +93,8 @@ function loadStyle(id: SpeakerId): Promise<Float32Array> {
 
 /** One voice at a time, because each takes a lot of memory. */
 let loaded: { path: string; session: Promise<Ort.InferenceSession> } | null = null;
-let isPhononLoaded = false;
+/** A voice that reads by itself. Each keeps its own memory. */
+let reading: 'phonon' | 'pocket' | 'qwen' | null = null;
 /** Work waits its turn, so a voice is never removed from memory while it talks. */
 let turn: Promise<unknown> = Promise.resolve();
 const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
@@ -108,8 +110,8 @@ async function unload() {
     (session) => session.release(),
     () => undefined,
   );
-  if (isPhononLoaded) await phonon?.rest();
-  isPhononLoaded = false;
+  if (reading) await (reading === 'phonon' ? phonon : moreVoices)?.rest();
+  reading = null;
 }
 
 async function load(path: string): Promise<Ort.InferenceSession> {
@@ -132,7 +134,7 @@ async function load(path: string): Promise<Ort.InferenceSession> {
 }
 
 /** Gives the memory back. The next sentence loads the voice again. */
-export const restVoice = () => (loaded || isPhononLoaded ? inTurn(unload) : Promise.resolve());
+export const restVoice = () => (loaded || reading ? inTurn(unload) : Promise.resolve());
 
 export type Line = {
   packId: PackId;
@@ -155,15 +157,23 @@ async function during<T>(part: string, work: Promise<T>): Promise<T> {
   }
 }
 
-/** Phonon reads the words by itself. Null when it was stopped on the way. */
-async function sayWithPhonon({ path, speaker, text }: Line, isWanted: () => boolean) {
-  if (!phonon) throw new Error('This phone can’t run the voice.');
-  if (!isPhononLoaded) await unload();
-  isPhononLoaded = true;
-  const { name } = voicePacks.phonon.voices.find(({ id }) => id === speaker)!;
-  const look = setInterval(() => isWanted() || phonon!.stop(), 100);
+/** For voices that read the words by themselves. Null when it was stopped on the way. */
+async function sayByItself({ packId, path, speaker, text }: Line, isWanted: () => boolean) {
+  if (packId !== 'phonon' && packId !== 'pocket' && packId !== 'qwen')
+    throw new Error('This voice needs its words spelled out.');
+  const engine = packId === 'phonon' ? phonon : moreVoices;
+  if (!engine) throw new Error('This phone can’t run the voice.');
+  if (reading !== packId) await unload();
+  reading = packId;
+  const { id, name, called = id } = voicePacks[packId].voices.find((voice) => voice.id === speaker)!;
+  const look = setInterval(() => isWanted() || engine.stop(), 100);
   try {
-    const sound = await during('Talking', phonon.speak(path, name, text));
+    const sound = await during(
+      'Talking',
+      packId === 'phonon'
+        ? phonon!.speak(path, name, text)
+        : moreVoices!.speak(packId, path, called, spellNumbers(text)),
+    );
     // A copy, because four bytes in a row have to start at the right place.
     return sound && [new Float32Array(sound.slice().buffer)];
   } finally {
@@ -204,7 +214,7 @@ export const makeSound = (line: Line, isWanted: () => boolean) =>
     if (!isWanted()) return null;
     const { style: usual, voices } = voicePacks[line.packId];
     const style = voices.find(({ id }) => id === line.speaker)?.style ?? usual;
-    const parts = await (style ? sayWithSounds(line, style, isWanted) : sayWithPhonon(line, isWanted));
+    const parts = await (style ? sayWithSounds(line, style, isWanted) : sayByItself(line, isWanted));
     if (!parts) return null;
     const samples = parts.reduce((sum, { length }) => sum + length, 0);
     if (samples === 0) throw new Error('There was nothing to say.');

@@ -616,10 +616,10 @@ def hear(name, start):
     return bool(ears.sounds)
 
 
-def time_voice(name):
+def time_voice(name, wait=120):
     link("voice", "Better voices")
     tap(f"Test the speed of {name}")
-    end = time.time() + 120
+    end = time.time() + wait
     while time.time() < end and not (result := [said for said, _ in elements() if "each second of speech" in said or "The reason" in said]):
         time.sleep(1)
     print(name, result)
@@ -658,7 +658,7 @@ def jump_in_sound(name):
 
 
 def better_voices():
-    """Gets both voices from where the app gets them, and has each read the recap to the end."""
+    """Gets each voice from where the app gets it, and has it read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
     spoke = {"Phonon, right after the download": hear("Phonon", lambda: tap("Phonon"))}
@@ -688,6 +688,20 @@ def better_voices():
     tap("Remove Kokoro")
     tap("Remove Phonon")
     expect("Download Phonon")
+    tap("Download Pocket")
+    expect("Remove Pocket", 400)
+    link("game/id-1/listen?play=yes", "Full recap")
+    spoke["Pocket"] = hear("Pocket", play)
+    time_voice("Pocket")
+    print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))))
+    tap("Remove Pocket")
+    # Far slower than the others here, so the phone's voice may step in for it. Its own page waits longer.
+    tap("Download Qwen3")
+    expect("Remove Qwen3", 600)
+    shot("23-qwen")
+    time_voice("Qwen3", 400)
+    tap("Remove Qwen3")
+    expect("Download Qwen3")
     assert all(spoke.values()), f"some never spoke: {spoke}"
 
 

@@ -68,8 +68,13 @@ const ordinalWords = (digits: string) =>
     (last) => ordinals[last] ?? (last.endsWith('y') ? `${last.slice(0, -1)}ieth` : `${last}th`),
   );
 
-const money: Record<string, string> = { $: 'dollar', '€': 'euro', '£': 'pound' };
+const money: Record<string, string> = {
+  $: 'dollar',
+  '€': 'euro',
+  '£': 'pound',
+};
 const number = String.raw`\d{1,3}(?:,\d{3})+|\d+`;
+/** Numbers and signs as words. */
 const sayNumbers = (text: string) =>
   text
     .replace(/\b(\d{1,2}):(\d\d)\b/g, (_, hour: string, minute: string) =>
@@ -97,8 +102,21 @@ const sayNumbers = (text: string) =>
         ` ${wholeWords(whole)}${part ? ` point ${digitByDigit(part)}` : ''} `,
     );
 
+/** For voices that read by themselves, so all of them say a number the same way. */
+export const spellNumbers = (text: string) =>
+  sayNumbers(text)
+    .replace(/ {2,}/g, ' ')
+    .replace(/ (?=[.,!?;:)])/g, '')
+    .replace(/\( /g, '(')
+    .trim();
+
 /** Short forms that would sound odd. */
-const shortForms: Record<string, string> = { kg: 'kilograms', km: 'kilometers', lvl: 'level', vs: 'versus' };
+const shortForms: Record<string, string> = {
+  kg: 'kilograms',
+  km: 'kilometers',
+  lvl: 'level',
+  vs: 'versus',
+};
 
 /** Letters that don't come apart into a plain one and an accent. */
 const otherLetters: Record<string, string> = {

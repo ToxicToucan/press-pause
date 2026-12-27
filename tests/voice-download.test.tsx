@@ -12,8 +12,12 @@ import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
-jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+jest.mock('@/storage/expo-driver', () => ({
+  openExpoDriver: () => mockOpen(),
+}));
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
+}));
 jest.mock('expo-speech', () => ({
   speak: jest.fn(),
   stop: jest.fn(async () => undefined),
@@ -47,6 +51,9 @@ jest.mock('expo-file-system', () => {
       mockDisk.delete(this.uri);
       this.uri = to.uri;
     }
+    get parentDirectory() {
+      return new Directory(this.uri.slice(0, this.uri.lastIndexOf('/')));
+    }
     async digest() {
       return mockDisk.get(this.uri)!.sha;
     }
@@ -62,14 +69,19 @@ jest.mock('expo-file-system', () => {
       this.uri = new File(...parts).uri;
     }
     get exists() {
-      return new File(this.uri).exists;
+      return [...mockDisk.keys()].some((uri) => uri === this.uri || uri.startsWith(`${this.uri}/`));
     }
     delete() {
-      new File(this.uri).delete();
+      for (const uri of mockDisk.keys())
+        if (uri === this.uri || uri.startsWith(`${this.uri}/`)) mockDisk.delete(uri);
     }
     create() {}
   }
-  return { File, Directory, Paths: { cache: { uri: 'cache' }, document: { uri: 'document' } } };
+  return {
+    File,
+    Directory,
+    Paths: { cache: { uri: 'cache' }, document: { uri: 'document' } },
+  };
 });
 
 const mockInstall = jest.fn();
@@ -78,6 +90,11 @@ jest.mock('@/state/phonon', () => ({
     isInstalled: (folder: string) => mockDisk.has(folder),
     install: (...args: unknown[]) => mockInstall(...args),
   },
+}));
+
+const mockPrepare = jest.fn();
+jest.mock('@/state/more-voices', () => ({
+  moreVoices: { prepare: (...args: unknown[]) => mockPrepare(...args) },
 }));
 
 const mockMake = jest.fn();
@@ -116,7 +133,10 @@ jest.mock('expo-audio', () => ({
   },
 }));
 
-type Options = { onProgress: (data: { bytesWritten: number }) => void; signal: AbortSignal };
+type Options = {
+  onProgress: (data: { bytesWritten: number }) => void;
+  signal: AbortSignal;
+};
 let finishDownload: (sha: string) => void;
 let progress: Options['onProgress'];
 const speak = jest.mocked(Speech.speak);
@@ -126,11 +146,15 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockPlayers.length = 0;
   mockOpen.mockImplementation(async () => openNodeDriver(path()));
-  mockMake.mockImplementation(async () => ({ wav: new Uint8Array(), seconds: 2 }));
+  mockMake.mockImplementation(async () => ({
+    wav: new Uint8Array(),
+    seconds: 2,
+  }));
   mockInstall.mockImplementation(async (download: string, folder: string) => {
     mockDisk.delete(download);
     mockDisk.set(folder, { size: 0, sha: '' });
   });
+  mockPrepare.mockResolvedValue(undefined);
   mockDownload.mockImplementation(
     (url: string, file: { uri: string }, { onProgress, signal }: Options) =>
       new Promise((resolve, reject) => {
@@ -154,7 +178,9 @@ async function openListen(todos = ['Light the lamp']) {
   for (const text of todos) await journal.entries.add({ gameId: id, kind: 'todo', text });
   await journal.settings.set('listenMode', 'objectives');
   await journal.close();
-  return renderRouter('./src/app', { initialUrl: `/game/${id}/listen?play=yes` });
+  return renderRouter('./src/app', {
+    initialUrl: `/game/${id}/listen?play=yes`,
+  });
 }
 const saved = async (key: 'voice' | 'voiceOffer' | 'voiceSpeed') => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
@@ -172,6 +198,8 @@ it('asks first, and "Not now" plays the phone’s voice right away and never ask
   expect(speak).not.toHaveBeenCalled();
   expect(mockDownload).not.toHaveBeenCalled();
 
+  // The first question stays small. The page with all voices has the others.
+  expect(screen.queryByRole('button', { name: /^(Pocket|Qwen3)/ })).toBeNull();
   expect(await button('Hear the voices first')).toBeTruthy();
   await press('Not now');
   await waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
@@ -220,7 +248,11 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
   await act(async () => ready());
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
   expect(await saved('voice')).toBe('phonon:zoey');
-  expect(mockMake.mock.calls[0][0]).toMatchObject({ packId: 'phonon', speaker: 'zoey', speed: 1 });
+  expect(mockMake.mock.calls[0][0]).toMatchObject({
+    packId: 'phonon',
+    speaker: 'zoey',
+    speed: 1,
+  });
   expect(made()[0]).toBe('To do.');
   expect(speak).not.toHaveBeenCalled();
 
@@ -236,7 +268,9 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
   await act(async () => mockPlayers[0].finish());
   await waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
   expect(speak.mock.calls[0][0]).toBe('Find ニックス.');
-  expect(speak.mock.calls[0][1]).toMatchObject({ rate: voiceSpeeds.fast.phoneRate });
+  expect(speak.mock.calls[0][1]).toMatchObject({
+    rate: voiceSpeeds.fast.phoneRate,
+  });
   await act(async () => (speak.mock.calls[0][1] as { onDone: () => void }).onDone());
   await waitFor(() => expect(mockPlayers).toHaveLength(2));
   expect(made().at(-1)).toBe('Light the lamp.');
@@ -355,11 +389,14 @@ describe('when iOS or a voice never answers', () => {
     const view = await openListen();
     await waitFor(() => expect(mockPlayers).toHaveLength(1));
     expect(list).not.toHaveBeenCalled();
-    list
-      .mockReset()
-      .mockResolvedValue([
-        { identifier: 'a', name: 'Ada', language: 'en-US', quality: Speech.VoiceQuality.Default },
-      ]);
+    list.mockReset().mockResolvedValue([
+      {
+        identifier: 'a',
+        name: 'Ada',
+        language: 'en-US',
+        quality: Speech.VoiceQuality.Default,
+      },
+    ]);
     await view.unmount();
   });
 
@@ -395,11 +432,14 @@ describe('when iOS or a voice never answers', () => {
     // Nothing is ever heard, so the page says so.
     await act(() => jest.advanceTimersByTimeAsync(70_000));
     expect(screen.getByText(/can't read aloud right now/)).toBeTruthy();
-    list
-      .mockReset()
-      .mockResolvedValue([
-        { identifier: 'a', name: 'Ada', language: 'en-US', quality: Speech.VoiceQuality.Default },
-      ]);
+    list.mockReset().mockResolvedValue([
+      {
+        identifier: 'a',
+        name: 'Ada',
+        language: 'en-US',
+        quality: Speech.VoiceQuality.Default,
+      },
+    ]);
     await view.unmount();
   });
 });
@@ -407,7 +447,12 @@ describe('when iOS or a voice never answers', () => {
 it('switches, adds and removes voices in the settings', async () => {
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
   await fireEvent.press(await screen.findByRole('radio', { name: 'Easton, American man' }));
-  await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'easton', speed: 1 }));
+  await waitFor(() =>
+    expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({
+      speaker: 'easton',
+      speed: 1,
+    }),
+  );
   await press('Test the speed of Phonon');
   expect(
     await screen.findByText(
@@ -427,7 +472,9 @@ it('switches, adds and removes voices in the settings', async () => {
   await press('Download Kokoro, 114 MB');
   await act(async () => finishDownload(voicePacks.kokoro.sha256));
   await waitFor(() =>
-    expect(screen.getByRole('radio', { name: 'Heart, American woman' }).props.accessibilityState).toMatchObject({
+    expect(
+      screen.getByRole('radio', { name: 'Heart, American woman' }).props.accessibilityState,
+    ).toMatchObject({
       checked: true,
     }),
   );
@@ -445,4 +492,70 @@ it('switches, adds and removes voices in the settings', async () => {
     expect.stringContaining('voices/phonon-'),
   ]);
   await view.unmount();
+});
+
+describe('a voice of many files', () => {
+  const { files = [], url: start } = voicePacks.pocket;
+  const urls = () => mockDownload.mock.calls.map(([url]) => url as string);
+  const onPhone = () => [...mockDisk.keys()].filter((name) => name.includes('voices/pocket'));
+  /** The files arrive one after another, until the one that breaks. */
+  const arrive = (breaksAt = Infinity) =>
+    mockDownload.mockImplementation(async (url: string, file: { uri: string }) => {
+      const at = files.findIndex(({ path }) => start + path === url);
+      if (at === breaksAt) throw new Error('offline');
+      mockDisk.set(file.uri, {
+        size: files[at].bytes,
+        sha: files[at].sha256,
+      });
+    });
+
+  it('keeps what arrived when the connection breaks, and gets only the rest after that', async () => {
+    arrive(3);
+    const view = await renderRouter('./src/app', { initialUrl: '/voice' });
+    await press('Download Pocket, 270 MB');
+    expect(await screen.findByText(/didn't finish/)).toBeTruthy();
+    expect(onPhone()).toHaveLength(3);
+    expect(mockPrepare).not.toHaveBeenCalled();
+
+    mockDownload.mockClear();
+    arrive();
+    await press('Download Pocket, 270 MB');
+    expect(await screen.findByRole('radio', { name: 'Caro, British woman' })).toBeTruthy();
+    expect(urls()).toEqual(files.slice(3).map(({ path }) => start + path));
+    expect(onPhone()).toHaveLength(files.length);
+    expect(mockPrepare).toHaveBeenCalledWith('pocket', expect.stringMatching(/voices\/pocket-/));
+    await waitFor(async () => expect(await saved('voice')).toBe('pocket:caro'));
+
+    await press('Remove Pocket, frees 270 MB');
+    expect(await button('Download Pocket, 270 MB')).toBeTruthy();
+    expect(onPhone()).toEqual([]);
+    await view.unmount();
+  });
+
+  it('leaves nothing behind when it can’t run here, or when it is stopped', async () => {
+    arrive();
+    mockPrepare.mockRejectedValueOnce(new Error('no memory'));
+    const view = await renderRouter('./src/app', { initialUrl: '/voice' });
+    await press('Download Pocket, 270 MB');
+    expect(await screen.findByText(/didn't finish/)).toBeTruthy();
+    expect(onPhone()).toEqual([]);
+
+    let reached = 0;
+    mockDownload.mockImplementation(
+      (url: string, file: { uri: string }, { signal }: Options) =>
+        new Promise<void>((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new Error('stopped')));
+          const { bytes, sha256: sha } = files[reached];
+          if (reached++ === 2) return;
+          mockDisk.set(file.uri, { size: bytes, sha });
+          resolve();
+        }),
+    );
+    await press('Download Pocket, 270 MB');
+    await waitFor(() => expect(reached).toBe(3));
+    await press('Stop getting Pocket');
+    expect(await button('Download Pocket, 270 MB')).toBeTruthy();
+    expect(onPhone()).toEqual([]);
+    await view.unmount();
+  });
 });

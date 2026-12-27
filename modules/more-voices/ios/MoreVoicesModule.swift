@@ -1,0 +1,60 @@
+import ExpoModulesCore
+
+/// Pocket and Qwen3, two voices that run on Apple's Core ML. The app downloads and checks their files,
+/// and asks for one thing at a time. The work is in tasks of its own, because Expo runs the calls of all
+/// modules one after another, and these take seconds.
+public final class MoreVoicesModule: Module {
+  private let voices = Voices()
+
+  public func definition() -> ModuleDefinition {
+    Name("MoreVoices")
+
+    /// Their models need iOS 18.
+    Function("isSupported") { () -> Bool in
+      if #available(iOS 18.0, *) { return true }
+      return false
+    }
+
+    /// Opens a voice once, right after its download. Then iOS makes the version for this phone, which
+    /// takes the longest and is kept.
+    AsyncFunction("prepare") { (engine: String, folder: URL, promise: Promise) in
+      self.start(promise) {
+        try await self.voices.prepare(engine, in: folder)
+        return nil
+      }
+    }
+
+    /// The sound of a text: 24,000 numbers of 4 bytes a second. Null when it was stopped.
+    AsyncFunction("speak") { (engine: String, folder: URL, speaker: String, text: String, promise: Promise) in
+      let ending = self.voices.newEnding()
+      self.start(promise) { try await self.voices.speak(text, by: speaker, of: engine, in: folder, until: ending) }
+    }
+
+    /// Ends what is being said now.
+    Function("stop") { self.voices.stop() }
+
+    /// Gives the memory back.
+    AsyncFunction("rest") { (promise: Promise) in
+      self.start(promise) {
+        await self.voices.rest()
+        return nil
+      }
+    }
+
+    OnDestroy {
+      self.voices.stop()
+      Task { await self.voices.rest() }
+    }
+  }
+
+  private func start(_ promise: Promise, _ work: @escaping () async throws -> Data?) {
+    Task.detached(priority: .userInitiated) {
+      do {
+        let sound = try await work()
+        promise.resolve(sound.map { $0 as Any })
+      } catch {
+        promise.reject("ERR_VOICE", error.localizedDescription)
+      }
+    }
+  }
+}

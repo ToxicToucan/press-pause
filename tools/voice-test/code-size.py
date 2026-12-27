@@ -10,6 +10,8 @@ NAMES = {
     'PhononCore': 'Phonon',
     'NemoTextProcessing': 'FluidAudio, its number reader',
     'FluidAudio': 'FluidAudio (Pocket)',
+    'PocketVoice': 'Pocket',
+    'MoreVoices': 'Pocket and Qwen3, our own part',
     'TTSKit': 'TTSKit (Qwen3)',
     'ArgmaxCore': 'TTSKit (Qwen3)',
     'KokoroPipeline': 'Kokoro Core ML',

@@ -69,6 +69,19 @@
      "text": 1
     },
     {
+     "name": "Pocket TTS",
+     "license": "Kyutai, converted to Core ML by FluidInference, CC BY 4.0, creativecommons.org/licenses/by/4.0"
+    },
+    {
+     "name": "Pocket's voices",
+     "license": "Vera, Charles, Paul and Eve from the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. Caro, Peter and Bill from volunteers of LibriVox, public domain"
+    },
+    {
+     "name": "Qwen3-TTS 0.6B",
+     "license": "Alibaba Cloud, converted to Core ML by Argmax, Apache License 2.0",
+     "text": 1
+    },
+    {
      "name": "Kitten TTS Micro 0.8",
      "license": "KittenML, Apache License 2.0",
      "text": 1
@@ -674,6 +687,11 @@
    "title": "Code",
    "items": [
     {
+     "name": "Argmax OSS",
+     "license": "Copyright 2024 argmax, inc., MIT",
+     "text": 0
+    },
+    {
      "name": "await-lock",
      "license": "MIT",
      "text": 17
@@ -884,6 +902,11 @@
      "text": 21
     },
     {
+     "name": "FluidAudio",
+     "license": "FluidInference, its part for Pocket TTS, Apache License 2.0",
+     "text": 1
+    },
+    {
      "name": "{fmt}",
      "license": "Copyright 2012 - present Victor Zverovich and {fmt} contributors, MIT",
      "text": 0
@@ -1091,6 +1114,11 @@
      "name": "standard-navigation",
      "license": "MIT, Satyajit Sahoo",
      "text": 0
+    },
+    {
+     "name": "swift-transformers",
+     "license": "Copyright 2022 Hugging Face SAS, changed by Argmax, Apache License 2.0",
+     "text": 1
     },
     {
      "name": "@ungap/structured-clone",

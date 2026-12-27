@@ -21,6 +21,10 @@
 
 - **PhononCore** 0.10.2, by Gradium, from [xn-ptts](https://github.com/gradium-ai/xn-ptts). MIT License or Apache License 2.0. It runs the Phonon voice. What it is made of is in [scripts/licenses/phonon-core.json](scripts/licenses/phonon-core.json), with every license, and in the app under Credits. All of it is under licenses such as MIT and Apache 2.0, and nothing in it is GPL.
 
+- **FluidAudio**, copyright FluidInference, from [FluidInference/FluidAudio](https://github.com/FluidInference/FluidAudio). Apache License 2.0. Only its part for Pocket TTS is in the app, and `pods/PocketVoice.podspec` says what was changed.
+
+- **Argmax OSS**, copyright 2024 argmax, inc., from [argmaxinc/argmax-oss-swift](https://github.com/argmaxinc/argmax-oss-swift). MIT License, below. Its parts ArgmaxCore and TTSKit run Qwen3. Inside is some of swift-transformers, copyright 2022 Hugging Face SAS, Apache License 2.0.
+
 ## Voices in Listen
 
 These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
@@ -28,12 +32,14 @@ These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
 - **CMU Pronouncing Dictionary**, copyright 1993-2015 Carnegie Mellon University, says how English words sound. Its license, in the BSD style, is in [assets/voices/CMUDICT-LICENSE.txt](assets/voices/CMUDICT-LICENSE.txt). The first way to say each word is kept.
 - **g2p_en**, by Kyubyong Park and Jongseok Park. Apache License 2.0. Its small network guesses how names sound. Its numbers are stored in fewer bits.
 - **The speakers' styles** of Kokoro and Kitten TTS, stored in fewer bits. The same licenses as the voices below.
-- **Samples of each voice**, in `assets/voices/samples`, which Kokoro and Phonon read from made-up words. How British words sound is worked out from the American list by the app's own rules.
+- **Samples of each voice**, in `assets/voices/samples`, which the voices below read from made-up words. How British words sound is worked out from the American list by the app's own rules.
 
 The player can download these from Hugging Face or GitHub. They are not in this repo or in the app.
 
 - **Kokoro-82M** 1.0, by hexgrad, converted by the sherpa-onnx project. Apache License 2.0.
 - **Phonon 31M** for English, by Gradium, with eight of its speakers. Apache License 2.0. Its larger sizes are not for commercial use, so they are not used.
+- **Pocket TTS**, by Kyutai, converted to Core ML by FluidInference. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its voices Vera, Charles, Paul and Eve are from the CSTR VCTK Corpus of the University of Edinburgh, CC BY 4.0. Caro, Peter and Bill are CC0. Its voices Cosette and Jean are not for commercial use, so they are never fetched.
+- **Qwen3-TTS** 0.6B CustomVoice, by Alibaba Cloud, converted to Core ML by Argmax, with its speakers Ryan and Aiden. Apache License 2.0.
 - **Kitten TTS Micro** 0.8, by KittenML, converted by the sherpa-onnx project. Apache License 2.0. No longer offered, and still used by those who have it.
 
 The Apache License 2.0 is in [assets/voices/APACHE-2.0.txt](assets/voices/APACHE-2.0.txt).

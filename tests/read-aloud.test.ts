@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { britishDictionary } from '@/domain/british';
 import { letterSounds } from '@/domain/letter-sounds';
-import { canReadAloud, numberWords, readAloud, type Dictionary } from '@/domain/read-aloud';
+import { canReadAloud, numberWords, readAloud, spellNumbers, type Dictionary } from '@/domain/read-aloud';
 import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/voice-packs';
 import { toVoiceNumbers, writeWord } from '@/domain/voice-sounds';
 import { toWav } from '@/domain/wav';
@@ -185,4 +185,25 @@ it('keeps voice IDs apart from the phone’s own', () => {
   expect(downloadedVoice('com.apple.voice.compact.en-US.Samantha')).toBeNull();
   expect(downloadedVoice('kokoro:nobody')).toBeNull();
   expect(downloadedVoice(null)).toBeNull();
+});
+
+it('gives a voice that reads by itself its numbers as words, and leaves the rest', () => {
+  expect(spellNumbers('You found 17/20 lanterns, 3 keys (85%). Ask Nyx at 9:05!')).toBe(
+    'You found seventeen out of twenty lanterns, three keys (eighty five percent). Ask Nyx at nine oh five!',
+  );
+});
+
+it('lists every file of a voice that is a folder, and none that may not be sold', () => {
+  for (const { files, bytes } of Object.values(voicePacks)) {
+    if (!files) continue;
+    expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(bytes);
+    for (const { path, sha256, url } of files) {
+      expect(path).not.toMatch(/\.\.|cosette|jean/);
+      expect(sha256).toMatch(/^[0-9a-f]{64}$/);
+      if (url) expect(url).toMatch(/^https:\/\/huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\//);
+    }
+  }
+  const has = (path: string) => voicePacks.pocket.files!.some((file) => file.path === path);
+  for (const { id, called = id } of voicePacks.pocket.voices)
+    expect(has(`constants_bin/${called}.safetensors`)).toBe(true);
 });

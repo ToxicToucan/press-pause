@@ -98,12 +98,16 @@ Record elapsed time, taps, required fields, mistakes, backtracking, privacy fail
   - **Tasks:** M2-61, M2-63
   - https://docs.expo.dev/versions/latest/sdk/speech/
 
-- **Downloaded voices for Listen.** Small voices that run on the phone. Kokoro and Phonon 31M are offered. Phonon's larger sizes are not for commercial use, and espeak's word lists are GPL, so neither is used.
-  - **Tasks:** M2-63
-  - **Status:** Run on a computer, not on an iPhone yet.
+- **Downloaded voices for Listen.** Small voices that run on the phone. Kokoro, Phonon 31M, Pocket TTS and Qwen3-TTS are offered. Ming is not: it needs the graphics chip, which iOS keeps from an app while the phone is locked, and it isn't clear that its voices may be used in a paid app. Phonon's larger sizes are not for commercial use, and espeak's word lists are GPL, so neither is used.
+  - **Tasks:** M2-63, M3-101, M3-102
+  - **Status:** All ran on a computer. Phonon and Kokoro also read in the app on a simulator. Listen on a real iPhone was tried with an older build.
   - https://huggingface.co/hexgrad/Kokoro-82M
   - https://huggingface.co/gradium/phonon-31m-en
   - https://github.com/gradium-ai/xn-ptts
+  - https://huggingface.co/kyutai/pocket-tts
+  - https://github.com/FluidInference/FluidAudio
+  - https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice
+  - https://github.com/argmaxinc/argmax-oss-swift
   - https://huggingface.co/KittenML/kitten-tts-micro-0.8 (no longer offered)
   - https://github.com/k2-fsa/sherpa-onnx
   - https://github.com/Kyubyong/g2p

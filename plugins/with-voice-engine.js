@@ -3,7 +3,7 @@ const { withPodfile } = require('expo/config-plugins');
 /** Gets the code that runs downloaded voices from the places named in pods/. */
 module.exports = (config) =>
   withPodfile(config, (podfile) => {
-    for (const pod of ['onnxruntime-c', 'PhononCore']) {
+    for (const pod of ['onnxruntime-c', 'PhononCore', 'PocketVoice', 'TTSKit']) {
       const line = `  pod '${pod}', :podspec => '../pods/${pod}.podspec'`;
       const { contents } = podfile.modResults;
       if (contents.includes(line)) continue;

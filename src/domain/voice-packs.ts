@@ -5,10 +5,11 @@ import saved from './voice-packs.json';
  * Voices the player can download for Listen. Each address names one exact version of the file,
  * and the size and SHA-256 show that all of it arrived. Voice IDs are saved, so they never change.
  */
-export type PackId = 'phonon' | 'kokoro' | 'kitten';
+export type PackId = 'phonon' | 'kokoro' | 'pocket' | 'qwen' | 'kitten';
 export type KokoroSpeaker = 'heart' | 'michael' | 'emma' | 'isabella' | 'george' | 'fable';
 export type PhononSpeaker = 'zoey' | 'easton' | 'bryony' | 'imogen' | 'maeve' | 'hugh' | 'spencer' | 'edwin';
-export type SpeakerId = KokoroSpeaker | PhononSpeaker | 'bella' | 'hugo';
+export type PocketSpeaker = 'caro' | 'vera' | 'peter' | 'charles' | 'paul' | 'eve' | 'bill';
+export type SpeakerId = KokoroSpeaker | PhononSpeaker | PocketSpeaker | 'ryan' | 'aiden' | 'bella' | 'hugo';
 export type PackSpeaker = {
   id: SpeakerId;
   name: string;
@@ -18,6 +19,16 @@ export type PackSpeaker = {
   pace: number;
   /** When this speaker says words another way than the rest of the pack. */
   style?: SoundStyle;
+  /** The name its makers use, where it isn't the ID. */
+  called?: string;
+};
+export type VoiceFile = {
+  /** Where it goes in the folder of the voice, and where it is behind the pack's address. */
+  path: string;
+  bytes: number;
+  sha256: string;
+  /** For the few that come from somewhere else. */
+  url?: string;
 };
 export type VoicePack = {
   label: string;
@@ -27,8 +38,12 @@ export type VoicePack = {
   /** How the app writes down sounds for it. Null for one that reads the words by itself. */
   style: SoundStyle | null;
   url: string;
+  /** All of it together. */
   bytes: number;
+  /** For a voice of many files, this only tells one version from another. */
   sha256: string;
+  /** Voices of many files are a folder, and the address is the start of theirs. */
+  files?: VoiceFile[];
   /** The first one talks until the player picks another. */
   voices: PackSpeaker[];
 };
@@ -48,4 +63,5 @@ export function downloadedVoice(voiceId: string | null) {
   return pack && speaker ? { packId: packId as PackId, pack, speaker } : null;
 }
 
-export const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`;
+export const megabytes = (bytes: number) =>
+  bytes < 999_500_000 ? `${Math.round(bytes / 1_000_000)} MB` : `${(bytes / 1e9).toFixed(1)} GB`;

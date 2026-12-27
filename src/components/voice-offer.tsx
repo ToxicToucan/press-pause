@@ -12,6 +12,9 @@ import { Button } from './button';
 import { PackProgress } from './pack-progress';
 import { Panel } from './panel';
 
+/** Two are enough for a first question. The page with all voices has the others. */
+const firstPacks = offeredPacks.slice(0, 2);
+
 /** Asked once, the first time Listen is tapped. Getting a voice in the settings answers it too. */
 export function VoiceOffer() {
   const router = useRouter();
@@ -39,7 +42,7 @@ export function VoiceOffer() {
           The download didn&apos;t finish. Check your connection and the space on your phone, then try again.
         </AppText>
       )}
-      {offeredPacks.map((id, at) => {
+      {firstPacks.map((id, at) => {
         const { label, about, bytes } = voicePacks[id];
         return (
           <View key={id} style={styles.pack}>

@@ -1,12 +1,15 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { downloadedVoice, packIds, voicePacks, type PackId } from '@/domain/voice-packs';
+import { downloadedVoice, packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/voice-packs';
 
+import { moreVoices, type CoreVoice } from './more-voices';
 import { phonon } from './phonon';
 import { canSpeak, openWords } from './voice-engine';
 
-const canRun = (id: PackId) => (id === 'phonon' ? phonon !== null : canSpeak);
+const isCoreVoice = (id: PackId): id is CoreVoice => id === 'pocket' || id === 'qwen';
+const canRun = (id: PackId) =>
+  isCoreVoice(id) ? moreVoices !== null : id === 'phonon' ? phonon !== null : canSpeak;
 /** The voices a player can get here. Expo Go and the browser have none. */
 export const offeredPacks = packIds.filter((id) => canRun(id) && !voicePacks[id].retired);
 export const canDownloadVoices = offeredPacks.length > 0;
@@ -25,14 +28,22 @@ export type PackState =
  */
 const folder = () => new Directory(Paths.cache, 'voices');
 const nameOf = (id: PackId) => `${id}-${voicePacks[id].sha256.slice(0, 8)}`;
-/** Phonon is a folder of files, and the others are one file each. */
+/** Kokoro and Kitten are one file each, and the others are a folder. */
 const placeOf = (id: PackId) =>
-  id === 'phonon' ? new Directory(folder(), nameOf(id)) : new File(folder(), `${nameOf(id)}.onnx`);
+  id === 'phonon' || isCoreVoice(id)
+    ? new Directory(folder(), nameOf(id))
+    : new File(folder(), `${nameOf(id)}.onnx`);
+const fileIn = (id: PackId, { path }: VoiceFile) => new File(folder(), nameOf(id), path);
+function hasFile(id: PackId, file: VoiceFile): boolean {
+  const place = fileIn(id, file);
+  return place.exists && place.size === file.bytes;
+}
 function isWhole(id: PackId): boolean {
   if (!canRun(id)) return false;
   const place = placeOf(id);
   if (place instanceof File) return place.exists && place.size === voicePacks[id].bytes;
-  return phonon!.isInstalled(place.uri);
+  const { files } = voicePacks[id];
+  return files ? files.every((file) => hasFile(id, file)) : phonon!.isInstalled(place.uri);
 }
 
 const states = new Map<PackId, PackState>();
@@ -60,53 +71,98 @@ export function voiceFile(id: PackId): string | null {
   return null;
 }
 
+type Fetch = { url: string; bytes: number; sha256: string };
+/** Gets one file under another name until it is known to be whole, so half a voice is never used. */
+async function fetchFile(
+  { url, bytes, sha256 }: Fetch,
+  part: File,
+  signal: AbortSignal,
+  onBytes: (bytes: number) => void,
+) {
+  if (part.exists) part.delete();
+  await File.downloadFileAsync(url, part, {
+    signal,
+    onProgress: ({ bytesWritten }) => onBytes(Math.min(bytes, bytesWritten)),
+  });
+  if (signal.aborted) throw new Error('Stopped');
+  if ((await part.digest('SHA-256')).toLowerCase() !== sha256)
+    throw new Error('The voice did not arrive whole.');
+}
+
+function putInPlace(part: File, place: File) {
+  if (place.exists) place.delete();
+  part.move(place);
+}
+
 /** True once the voice is there. False when it was stopped or something went wrong. */
 export async function downloadVoice(id: PackId): Promise<boolean> {
   if (voiceFile(id)) return true;
   const now = stateOf(id);
   if (now.kind === 'loading' || now.kind === 'preparing') return false;
-  const { url, bytes, sha256, style, voices } = voicePacks[id];
+  const pack = voicePacks[id];
   const stop = new AbortController();
   stops.set(id, stop);
   setState(id, { kind: 'loading', fraction: 0 });
-  if (style) openWords();
-  // Under another name until it is known to be whole, so half a voice is never used.
-  const part = new File(folder(), `${id}.part`);
+  if (pack.style) openWords();
+  // A new one each time, because moving a file changes where its object points.
+  const newPart = () => new File(folder(), `${id}.part`);
+  const place = placeOf(id);
+  let shown = 0;
+  const show = (bytes: number) => {
+    const fraction = Math.min(1, bytes / pack.bytes);
+    if (fraction - shown < 0.01 || stop.signal.aborted) return;
+    shown = fraction;
+    setState(id, { kind: 'loading', fraction });
+  };
   try {
     folder().create({ intermediates: true, idempotent: true });
-    if (part.exists) part.delete();
-    let shown = 0;
-    await File.downloadFileAsync(url, part, {
-      signal: stop.signal,
-      onProgress: ({ bytesWritten }) => {
-        const fraction = Math.min(1, bytesWritten / bytes);
-        if (fraction - shown < 0.01 || stop.signal.aborted) return;
-        shown = fraction;
-        setState(id, { kind: 'loading', fraction });
-      },
-    });
-    if (stop.signal.aborted) throw new Error('Stopped');
-    if ((await part.digest('SHA-256')).toLowerCase() !== sha256)
-      throw new Error('The voice did not arrive whole.');
-    const place = placeOf(id);
-    if (place instanceof File) {
-      if (place.exists) place.delete();
-      part.move(place);
-    } else {
+    if (isCoreVoice(id)) {
+      let done = 0;
+      for (const file of pack.files!) {
+        // What arrived before the connection broke is kept, because this can be a lot.
+        if (!hasFile(id, file)) {
+          const { url = pack.url + file.path, bytes, sha256 } = file;
+          const before = done;
+          const part = newPart();
+          await fetchFile({ url, bytes, sha256 }, part, stop.signal, (now) => show(before + now));
+          const own = fileIn(id, file);
+          own.parentDirectory.create({ intermediates: true, idempotent: true });
+          putInPlace(part, own);
+        }
+        done += file.bytes;
+        show(done);
+      }
       setState(id, { kind: 'preparing' });
-      await phonon!.install(
-        part.uri,
-        place.uri,
-        voices.map(({ name }) => name),
-      );
+      try {
+        await moreVoices!.prepare(id, place.uri);
+      } catch (error) {
+        // It doesn't run here, so it shouldn't take up room either.
+        if (place.exists) place.delete();
+        throw error;
+      }
+    } else {
+      const part = newPart();
+      await fetchFile(pack, part, stop.signal, show);
+      if (place instanceof File) putInPlace(part, place);
+      else {
+        setState(id, { kind: 'preparing' });
+        await phonon!.install(
+          part.uri,
+          place.uri,
+          pack.voices.map(({ name }) => name),
+        );
+      }
     }
     setState(id, { kind: 'ready' });
     return true;
   } catch (error) {
     // Only what went wrong with the file. Nothing of the journal is in it.
-    if (!stop.signal.aborted) console.warn('Getting a voice:', error instanceof Error ? error.message : error);
+    if (!stop.signal.aborted)
+      console.warn('Getting a voice:', error instanceof Error ? error.message : error);
     try {
+      const part = newPart();
       if (part.exists) part.delete();
+      if (stop.signal.aborted && place.exists) place.delete();
     } catch {
       // What is left is in the cache, so iOS clears it.
     }

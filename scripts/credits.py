@@ -74,6 +74,13 @@ voices = [
     item("g2p_en", "Kyubyong Park and Jongseok Park, Apache License 2.0", apache),
     item("Kokoro-82M", "hexgrad, Apache License 2.0", apache),
     item("Phonon 31M", "Gradium, Apache License 2.0", apache),
+    item("Pocket TTS", "Kyutai, converted to Core ML by FluidInference, CC BY 4.0, creativecommons.org/licenses/by/4.0"),
+    item(
+        "Pocket's voices",
+        "Vera, Charles, Paul and Eve from the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. "
+        "Caro, Peter and Bill from volunteers of LibriVox, public domain",
+    ),
+    item("Qwen3-TTS 0.6B", "Alibaba Cloud, converted to Core ML by Argmax, Apache License 2.0", apache),
     item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
     item("sherpa-onnx", "converted Kokoro and Kitten TTS, Apache License 2.0", apache),
 ]
@@ -95,6 +102,9 @@ packages = [
     item("SocketRocket", "Copyright 2016-present Facebook, Inc.", bsd),
     item("SQLite", "Public domain"),
     item("ONNX Runtime", "Copyright Microsoft Corporation, MIT", mit),
+    item("FluidAudio", "FluidInference, its part for Pocket TTS, Apache License 2.0", apache),
+    item("Argmax OSS", "Copyright 2024 argmax, inc., MIT", mit),
+    item("swift-transformers", "Copyright 2022 Hugging Face SAS, changed by Argmax, Apache License 2.0", apache),
 ]
 for name in sorted(names):
     folder = modules / name
