@@ -65,7 +65,7 @@ export const writeEntry = (params: WriteParams) => router.push({ pathname: '/gam
 
 const shownAtFirst = 6;
 
-const shorten = (text: string, most = 40) => {
+export const shorten = (text: string, most = 40) => {
   const letters = Array.from(toWords(text).replace(/\s+/g, ' ').trim());
   return letters.length > most ? `${letters.slice(0, most).join('').trim()}…` : letters.join('');
 };

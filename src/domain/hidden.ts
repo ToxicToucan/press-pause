@@ -166,7 +166,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...session,
     ...(hides('place') && { place: null }),
     ...(hides('doing') && { doing: null }),
-    ...(hides('nextStep') && { nextStep: null }),
+    ...(hides('nextStep') && { nextStep: null, nextTodoId: null }),
     ...(hides('accomplished') && { accomplished: null }),
     ...(hides('notes') && { notes: null }),
   }),

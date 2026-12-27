@@ -11,10 +11,12 @@ import {
 import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
-import { describeReached, type WriteParams } from '@/components/entries';
-import type { EntryDetails } from '@/domain/entry';
+import { openRead } from '@/components/world-links';
+import { describeReached, shorten, type WriteParams } from '@/components/entries';
+import type { Entry, EntryDetails } from '@/domain/entry';
 import { isFindGroup } from '@/domain/finds';
 import { placePath } from '@/domain/place';
+import { triesFor } from '@/domain/try-here';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
 import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
@@ -111,6 +113,24 @@ export default function WriteScreen() {
     offerUndo(message, undo);
   }
 
+  /** Says when something new may be what an older note or a door was waiting for. It is saved by then. */
+  async function suggest(added: Entry) {
+    if (added.kind !== 'discovery') return;
+    try {
+      const [all, maps] = await Promise.all([entries.list(id), journal.maps.list(id)]);
+      const { doors, notes } = triesFor(added, all, maps);
+      const count = doors.length + notes.length;
+      if (count === 0) return;
+      offerUndo(
+        `Saved. “${shorten(added.text)}” may help in ${count} ${count === 1 ? 'spot' : 'spots'} you wrote down`,
+        async () => openRead({ id, entry: added.id }),
+        'Show',
+      );
+    } catch {
+      // The note's own page says the same.
+    }
+  }
+
   // A note takes the kind of its category, which a draft remembers.
   const isTodo = Boolean(source) || kind === 'todo';
   return (
@@ -128,7 +148,10 @@ export default function WriteScreen() {
       )}
       onSave={async (savedKind, details, another, filedAs) => {
         if (filedAs) await fileElsewhere(filedAs, details);
-        else await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
+        else {
+          const added = await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
+          await suggest(added);
+        }
         await draft.clear();
         if (!another) close();
       }}

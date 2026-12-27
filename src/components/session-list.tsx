@@ -3,13 +3,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
 import type { Entry } from '@/domain/entry';
+import { goingLabel, nextOf } from '@/domain/going';
 import { titleOf, toWords } from '@/domain/markdown';
 import { describePlayTime, type Session } from '@/domain/session';
 import { useEntries } from '@/state/journal-provider';
-import { space, useStyles, type Theme } from '@/theme';
+import { space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
+import { TabGlyph } from './tab-box';
 import { useMore } from './use-more';
 import { openRead } from './world-links';
 
@@ -38,6 +40,7 @@ export function SessionRows({ gameId, sessions }: ListProps) {
         <SessionRow
           key={session.id}
           session={session}
+          next={nextOf(session, entries ?? [])}
           goalLines={describeGoals(session, entries ?? [])}
           first={index === 0}
         />
@@ -61,24 +64,27 @@ export const describeGoals = (session: Session, entries: Entry[]) =>
 export const describeWhen = ({ playedAt, minutes }: Session) =>
   [describeDay(playedAt), minutes && describePlayTime(minutes)].filter(Boolean).join(' · ');
 
-type RowProps = { session: Session; goalLines: string[]; first: boolean };
+type RowProps = {
+  session: Session;
+  /** Where they were going after it. */
+  next: string | null;
+  goalLines: string[];
+  first: boolean;
+};
 
-function SessionRow({ session, goalLines, first }: RowProps) {
+function SessionRow({ session, next, goalLines, first }: RowProps) {
   const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
   const about = describeWhen(session);
   const hold = useHold();
-  const [main, ...rest] = [
-    session.place,
-    session.doing,
-    session.nextStep && `Next: ${session.nextStep}`,
-    session.accomplished,
-    session.notes,
-  ].flatMap((text) => (text ? [toWords(text)] : []));
+  const [main, ...rest] = [session.notes, session.accomplished, session.doing, session.place].flatMap(
+    (text) => (text ? [toWords(text)] : []),
+  );
   const title = main ?? (session.hidden.length > 0 ? 'Hidden stopping point' : 'Played, no note');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${about}. ${[title, ...rest, ...goalLines].join('. ')}`}
+      accessibilityLabel={`${about}. ${[title, ...rest, next && `${goingLabel}: ${toWords(next)}`, ...goalLines].filter(Boolean).join('. ')}`}
       accessibilityHint="Opens it to read, hear or change"
       onPress={() => openRead({ id: session.gameId, session: session.id })}
       onLongPress={hold}
@@ -88,6 +94,14 @@ function SessionRow({ session, goalLines, first }: RowProps) {
         <AppText variant="small" numberOfLines={3}>
           {rest.join('\n')}
         </AppText>
+      )}
+      {next && (
+        <View style={styles.next}>
+          <TabGlyph name="forward" color={colors.textMuted} />
+          <AppText variant="small" style={styles.words}>
+            {toWords(next)}
+          </AppText>
+        </View>
       )}
       {goalLines.length > 0 && <AppText variant="small">{goalLines.join('\n')}</AppText>}
       <AppText variant="small">{about}</AppText>
@@ -105,6 +119,8 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.panelLine,
     },
     first: { borderTopWidth: 0, paddingTop: 0 },
+    next: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    words: { flex: 1 },
     fold: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
     pressed: { opacity: 0.6 },
   });

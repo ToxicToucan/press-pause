@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
-import { toWords } from '@/domain/markdown';
-import { latestSession } from '@/domain/recap';
+import { didLabel, goingLabel, goingOf, wordsOfGoing } from '@/domain/going';
+import { didIn, latestSession } from '@/domain/recap';
 import { buzz } from '@/state/feel';
-import { useJournal, useSessions } from '@/state/journal-provider';
+import { useEntries, useGoings, useJournal, useSessions } from '@/state/journal-provider';
 import { borderWidth, space, useTheme } from '@/theme';
 import { useLargeText, useLayout } from '@/theme/layout';
 
@@ -21,15 +21,20 @@ import { Menu, type MenuItem } from './menu';
 import { Panel } from './panel';
 import { buttonRow, SessionButtons } from './session-button';
 import { openRecap } from './session-list';
+import { TabGlyph } from './tab-box';
 import { useSessionClock } from './timer';
 import { useUndo } from './undo';
 
-/** Where a game was left, in a line or two. */
+/** What the player did last in a game, and where they were going. */
 function useLeftOff(gameId: string) {
-  const session = latestSession(useSessions(gameId) ?? []);
-  const where = session && toWords(session.place || session.doing || session.notes || '');
-  const next = session?.nextStep && `Next: ${toWords(session.nextStep)}`;
-  return { where, next, isEmpty: !where && !next };
+  const sessions = useSessions(gameId) ?? [];
+  const goings = useGoings(gameId) ?? [];
+  const entries = useEntries(gameId) ?? [];
+  const session = latestSession(sessions);
+  const going = goingOf(sessions, goings, entries);
+  const did = session && didIn(session);
+  const next = going && !going.todo?.doneAt ? wordsOfGoing(going) : null;
+  return { did, next, isEmpty: !did && !next };
 }
 
 type Props = {
@@ -49,9 +54,10 @@ export function NowPlaying({ playing, onMenu, box }: Props) {
   const held = useHeld(() => onMenu(game));
   const { settings } = useJournal();
   const offer = useUndo();
+  const { colors } = useTheme();
   const largeText = useLargeText();
   const [isSwitching, setIsSwitching] = useState(false);
-  const { where, next, isEmpty } = useLeftOff(game.id);
+  const { did, next, isEmpty } = useLeftOff(game.id);
   const { id, title } = game;
   const time = useSessionClock(id);
   const total = time?.hasTime ? `${time.total} played` : undefined;
@@ -109,16 +115,31 @@ export function NowPlaying({ playing, onMenu, box }: Props) {
           {!isEmpty && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Where you left off. ${[where, next].filter(Boolean).join('. ')}`}
+              accessibilityLabel={[did && `${didLabel}: ${did}`, next && `${goingLabel}: ${next}`]
+                .filter(Boolean)
+                .join('. ')}
               accessibilityHint="Opens the recap"
               onPress={() => openRecap(id)}
               style={({ pressed }) => [styles.leftOff, pressed && styles.pressed]}>
-              {where && (
-                <AppText variant="small" numberOfLines={isFull ? undefined : next ? 1 : 2}>
-                  {where}
-                </AppText>
+              {did && (
+                <View style={styles.line}>
+                  <TabGlyph name="done" color={colors.textMuted} />
+                  <AppText
+                    variant="small"
+                    style={styles.fills}
+                    numberOfLines={isFull ? undefined : next ? 1 : 2}>
+                    {did}
+                  </AppText>
+                </View>
               )}
-              {next && <AppText numberOfLines={isFull ? undefined : 2}>{next}</AppText>}
+              {next && (
+                <View style={styles.line}>
+                  <TabGlyph name="forward" color={colors.accent} />
+                  <AppText style={styles.fills} numberOfLines={isFull ? undefined : 2}>
+                    {next}
+                  </AppText>
+                </View>
+              )}
             </Pressable>
           )}
         </View>
@@ -211,6 +232,8 @@ const styles = StyleSheet.create({
   large: { width: 120 },
   words: { flex: 1, gap: 2 },
   leftOff: { minHeight: 44 },
+  line: { flexDirection: 'row', gap: 6 },
+  fills: { flex: 1 },
   // Keeps the badge on the timer clear of the cover.
   session: { marginTop: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

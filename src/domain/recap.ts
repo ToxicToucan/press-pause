@@ -1,9 +1,10 @@
 import { lastTheory, stages, whatItNeeds } from './clues';
 import { describeCount, nextReminder } from './counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
+import { doneSince, goingLabel, goingOf, withWords, type Going, type SavedGoing } from './going';
 import { toWords } from './markdown';
 import { pathSeparator, placePath, sameName, type Place } from './place';
-import { isBlankSession, isUneventful, type Session } from './session';
+import { isUneventful, type Session } from './session';
 
 /**
  * A recap is only ever the player's own words, picked by the rules below.
@@ -15,13 +16,24 @@ export type RecapLine = {
   text: string;
   /** How far a counted to-do is, such as "17/20 spiders", or what a discovery needs. */
   count?: string;
-  source: { kind: 'session' | 'entry'; id: string };
+  source: { kind: 'session' | 'entry' | 'going'; id: string };
   /** When the player wrote it. */
   at: string;
 };
 
 export type RecapSection = {
-  id: 'lately' | 'stopped' | 'next' | 'doing' | 'todos' | 'here' | 'elsewhere' | 'accomplished' | 'notes';
+  id:
+    | 'lately'
+    | 'notes'
+    | 'accomplished'
+    | 'doing'
+    | 'stopped'
+    | 'finished'
+    | 'next'
+    | 'todos'
+    | 'here'
+    | 'elsewhere'
+    | 'latest';
   label: string;
   lines: RecapLine[];
   /** How many more there are than the lines shown. */
@@ -33,10 +45,22 @@ export type Recap = {
   session: Session | null;
   /** The last one played that says anything: that one, or a newer one where nothing much happened. */
   latest: Session | null;
+  /** Where they are going. Its to-do can be done by now, and then it isn't in the sections anymore. */
+  going: Going | null;
   sections: RecapSection[];
 };
 
 const mostLines = 3;
+
+/** The sections about what is behind the player. They always come before `next`, and apart from it. */
+export const didSections: readonly RecapSection['id'][] = [
+  'lately',
+  'notes',
+  'accomplished',
+  'doing',
+  'stopped',
+  'finished',
+];
 
 /** The place itself or anything inside it. A stopping point can name any level of the path. */
 function isThere(path: string | null, stoppedAt: string | null): boolean {
@@ -48,28 +72,24 @@ function isThere(path: string | null, stoppedAt: string | null): boolean {
   );
 }
 
-/** The ones with something written in them, newest first. Time alone says nothing about where you were. */
-const withWords = (sessions: Session[]) =>
-  sessions
-    .filter((session) => session.hidden.length > 0 || !isBlankSession(session))
-    .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt.localeCompare(a.createdAt));
-
 /** The last one that says where the player was. */
 export const latestSession = (sessions: Session[]): Session | null =>
   withWords(sessions).find((session) => !isUneventful(session)) ?? null;
 
-/** The one line that helps most: what comes next, or else what happened. */
-export function summarize({ nextStep, place, doing, accomplished, notes }: Session): string {
-  if (nextStep) return `Next: ${toWords(nextStep)}`;
-  return toWords(notes || [place, doing].filter(Boolean).join(': ') || accomplished || 'Hidden stopping point');
-}
+/** What was done in a session, in one line. Empty when it only says what comes next. */
+export const didIn = ({ place, doing, accomplished, notes }: Session): string =>
+  toWords(notes || accomplished || [place, doing].filter(Boolean).join(': '));
 
 function howFar(entry: Entry, all: Entry[]): string | undefined {
   const { kind, stage, counter, steps, reminders } = entry;
   if (kind === 'discovery') {
     const needs = whatItNeeds(entry, all);
     const theory = lastTheory(entry);
-    const parts = [stage && stages[stage], needs && `Needs: ${needs}`, theory && `Theory: ${toWords(theory)}`];
+    const parts = [
+      stage && stages[stage],
+      needs && `Needs: ${needs}`,
+      theory && `Theory: ${toWords(theory)}`,
+    ];
     return parts.filter(Boolean).join(' · ') || undefined;
   }
   if (counter.count !== null) {
@@ -80,9 +100,15 @@ function howFar(entry: Entry, all: Entry[]): string | undefined {
   return checklist ? describeChecklist(checklist) : undefined;
 }
 
-export function buildRecap(sessions: Session[], entries: Entry[], places: Place[] = []): Recap {
+export function buildRecap(
+  sessions: Session[],
+  entries: Entry[],
+  places: Place[] = [],
+  goings: SavedGoing[] = [],
+): Recap {
   const session = latestSession(sessions);
   const latest = withWords(sessions)[0] ?? null;
+  const going = goingOf(sessions, goings, entries);
   const { todos, discoveries: open, notes } = sortEntries(entries);
   // Set aside means not to be reminded of it.
   const discoveries = open.filter(({ stage }) => stage !== 'aside');
@@ -113,22 +139,26 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
         : [],
     );
   const fromEntries = (list: Entry[]) =>
-    list.map(
-      (entry): RecapLine => ({
-        id: entry.id,
-        text: toWords(entry.text),
-        ...(howFar(entry, entries) && { count: howFar(entry, entries) }),
-        source: { kind: 'entry', id: entry.id },
-        at: entry.createdAt,
-      }),
-    );
+    list.map((entry): RecapLine => ({
+      id: entry.id,
+      text: toWords(entry.text),
+      ...(howFar(entry, entries) && { count: howFar(entry, entries) }),
+      source: { kind: 'entry', id: entry.id },
+      at: entry.createdAt,
+    }));
 
   if (latest !== session) fromSession('lately', 'Last time', latest?.notes ?? null, latest);
-  fromSession('stopped', 'Where you stopped', session?.place ?? null);
-  fromSession('next', 'Next', session?.nextStep ?? null);
   fromSession('notes', 'What happened', session?.notes ?? null);
+  fromSession('accomplished', 'You got done', session?.accomplished ?? null);
   fromSession('doing', 'You were doing', session?.doing ?? null);
-  add('todos', 'Still to do', fromEntries(todos));
+  fromSession('stopped', 'Where you stopped', session?.place ?? null);
+  add('finished', 'Done since then', fromEntries(doneSince(session, sessions, goings, entries)));
+  if (going?.todo && !going.todo.doneAt) add('next', goingLabel, fromEntries([going.todo]));
+  if (going?.text) {
+    const { source, at } = going;
+    add('next', goingLabel, [{ id: `${source.id}/next`, text: toWords(going.text), source, at }]);
+  }
+  add('todos', 'Still to do', fromEntries(todos.filter(({ id }) => id !== going?.todoId)));
   const stoppedAt = session?.place ?? null;
   const here = discoveries.filter(
     ({ place, otherPlaceIds }) =>
@@ -140,8 +170,7 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
     here.length > 0 ? 'Still to solve elsewhere' : 'Still to solve',
     fromEntries(discoveries.filter((entry) => !here.includes(entry))),
   );
-  fromSession('accomplished', 'You got done', session?.accomplished ?? null);
   // Without a stopping point, the newest notes are the best reminder there is.
-  if (!session) add('notes', 'Your latest notes', fromEntries(notes));
-  return { session, latest, sections };
+  if (!session) add('latest', 'Your latest notes', fromEntries(notes));
+  return { session, latest, going, sections };
 }
