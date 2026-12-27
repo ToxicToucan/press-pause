@@ -70,7 +70,11 @@ it('saves the rooms of a picture as a new map, and leaves the picture alone', as
 it('grows past its edge with the same squares', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
-  const drawing = { across: 20, down: 10, shapes: [{ kind: 'area' as const, cells: [[0, 4] as [number, number]] }] };
+  const drawing = {
+    across: 20,
+    down: 10,
+    shapes: [{ kind: 'area' as const, cells: [[0, 4] as [number, number]] }],
+  };
   const map = await journal.maps.add(id, 'Cellar', 'sheet:480x240', drawing);
   const by = { left: 8, top: 0, right: 0, bottom: 0 };
   await journal.maps.grow(map, by, growDrawing(drawing, by));
@@ -80,12 +84,28 @@ it('grows past its edge with the same squares', async () => {
   expect(grown.drawing).toMatchObject({ across: 28, down: 10, shapes: [{ cells: [[8, 4]] }] });
 });
 
+it('lets a color be left out, or put on another floor', async () => {
+  const { gameId, map } = await start();
+  mockRead.mockResolvedValue(twoRooms());
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map-convert?map=${map}` });
+  await fireEvent.press(await button('blue, Floor 1'));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Leave out' }));
+  expect(await button('Save as a new map')).toBeDisabled();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Floor 2' }));
+  await button('blue, Floor 2');
+  await fireEvent.press(await button('Save as a new map'));
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${gameId}/map`));
+  const made = (await saved(gameId)).find(({ name }) => name === 'Cellar, drawn')!;
+  expect(made.drawing!.shapes.map(({ floor }) => floor)).toEqual(made.drawing!.shapes.map(() => 2));
+  app.unmount();
+});
+
 it('takes taps, and starts empty when only taps count', async () => {
   const { gameId, map } = await start();
   mockRead.mockResolvedValue(twoRooms());
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map-convert?map=${map}` });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Save as a new map' })).toBeEnabled());
-  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Only what I tap' }));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Only my taps' }));
   expect(await button('Save as a new map')).toBeDisabled();
   const area = await screen.findByTestId('map');
   await fireEvent(area.parent!, 'layout', {
