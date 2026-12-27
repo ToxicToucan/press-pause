@@ -6,6 +6,7 @@ import { linksIn, sameName, titleOf } from './markdown';
 import type { OwnTab } from './own-tab';
 import type { Person } from './person';
 import { pathSeparator, placePath, placeTree, type Place } from './place';
+import type { ScriptPart } from './script';
 import { isTab, tabs, type TabId } from './tabs';
 
 /**
@@ -20,7 +21,9 @@ export type PageKind =
   /** The free page of a game. Its id is the game's. */
   | 'notes'
   /** A note without a game. */
-  | 'thought';
+  | 'thought'
+  /** One part of a game's script. */
+  | 'script';
 
 export type PageRef = { kind: PageKind; id: string };
 
@@ -43,7 +46,7 @@ export const pageKey = ({ kind, id }: PageRef) => `${kind}/${id}`;
 
 export function toPageRef(saved: string | null | undefined): PageRef | null {
   const [kind, id] = saved?.split('/') ?? [];
-  const known: readonly string[] = ['entry', 'person', 'place', 'map', 'notes', 'thought'];
+  const known: readonly string[] = ['entry', 'person', 'place', 'map', 'notes', 'thought', 'script'];
   return id && known.includes(kind) ? { kind: kind as PageKind, id } : null;
 }
 
@@ -80,6 +83,8 @@ export function foldersOf(
   order: string[],
   shown: string[],
   own: OwnTab[],
+  /** The parts of its script. */
+  parts: ScriptPart[] = [],
 ): Folder[] {
   const page = (ref: PageRef, title: string, more: Partial<TreePage> = {}): TreePage => ({
     ...ref,
@@ -98,6 +103,7 @@ export function foldersOf(
   const pagesOf = (id: string): TreePage[] => {
     if (id === 'notes') return [page({ kind: 'notes', id: gameId }, gameNotes), ...inFolder(id)];
     if (id === 'person') return people.map(({ id: one, name }) => page({ kind: 'person', id: one }, name));
+    if (id === 'script') return parts.map(({ id: one, title }) => page({ kind: 'script', id: one }, title));
     if (id === 'place') {
       return [
         ...maps.map(({ id: one, name }) => page({ kind: 'map', id: one }, name)),
@@ -206,7 +212,12 @@ export function suggest(targets: Target[], typed: string, most = 4): Target[] {
 }
 
 /** The pages with a link to this one in them. */
-export function linkedFrom(page: PageRef, records: Omit<Records, 'maps'>, notes: string): Target[] {
+export function linkedFrom(
+  page: PageRef,
+  records: Omit<Records, 'maps'>,
+  notes: string,
+  parts: ScriptPart[] = [],
+): Target[] {
   const targets = targetsOf(records);
   const pointsHere = (...texts: (string | null)[]) =>
     texts.some(
@@ -229,7 +240,12 @@ export function linkedFrom(page: PageRef, records: Omit<Records, 'maps'>, notes:
     ...records.places.filter(({ notes: words }) => pointsHere(words)).map(({ id }) => id),
   ]);
   from.delete(page.id);
-  const found = targets.filter(({ id }) => from.has(id));
+  const found = [
+    ...targets.filter(({ id }) => from.has(id)),
+    ...parts
+      .filter(({ text }) => pointsHere(text))
+      .map(({ id, title }) => ({ kind: 'script' as const, id, name: title, about: 'Script', others: [] })),
+  ];
   return page.kind !== 'notes' && pointsHere(notes)
     ? [{ kind: 'notes', id: '', name: gameNotes, about: 'Page', others: [] }, ...found]
     : found;

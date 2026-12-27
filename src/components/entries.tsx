@@ -20,12 +20,13 @@ import {
   type EntryKind,
   type Step,
 } from '@/domain/entry';
+import { entryDocument } from '@/domain/document';
 import { canSolve, filingsFor, groupOf, type Filing, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
 import { titleOf, toWords } from '@/domain/markdown';
 import type { Person } from '@/domain/person';
 import { buzz } from '@/state/feel';
-import { useJournal, useOwnTabs } from '@/state/journal-provider';
+import { useGame, useJournal, useOwnTabs } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
@@ -35,6 +36,8 @@ import { useHeld, useLingering } from './feel';
 import { chooseHidden } from './hidden';
 import { Menu } from './menu';
 import { ProgressBar } from './progress-bar';
+import { useScriptUse } from './script-notes';
+import { ShareAs, withoutHidden } from './share-as';
 import { StepList } from './step-list';
 import { useUndo } from './undo';
 import { useMore } from './use-more';
@@ -154,6 +157,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
   /** The menu shows where it can go instead of what can be done. */
   const [isMoving, setIsMoving] = useState(false);
   const ownTabs = useOwnTabs(held?.gameId ?? '');
+  const scriptUse = useScriptUse(held && { gameId: held.gameId, source: 'entry', sourceId: held.id });
   const filings = held ? filingsFor(held, ownTabs ?? []) : [];
   const file = ({ id, gameId, text, kind, discoveryType, tabId }: Entry, label: string, filing: Filing) =>
     attempt(async () => {
@@ -201,6 +205,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
                     },
                   ]
                 : []),
+              ...scriptUse,
               ...(isInNotepad
                 ? [
                     {
@@ -222,6 +227,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
                       onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
                     },
                   ]),
+              { label: 'Share', onPress: () => setSharedId(held.id) },
               {
                 label: 'Delete',
                 onPress: () => void remove(held),
@@ -232,6 +238,19 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
     </Menu>
   );
 
+  const [sharedId, setSharedId] = useState<string | null>(null);
+  // Looked up again, because in Notepad mode the last letters may have come after the menu.
+  const shared = all.find(({ id }) => id === sharedId);
+  const sharedGame = useGame(shared?.gameId ?? '');
+  const sharedTabs = useOwnTabs(shared?.gameId ?? '');
+  const shareMenu = shared && sharedGame && sharedTabs && (
+    <ShareAs
+      document={entryDocument(shared, { all, tabs: sharedTabs, gameTitle: sharedGame.title })}
+      note={shared.hidden.length > 0 ? withoutHidden : undefined}
+      onClose={() => setSharedId(null)}
+    />
+  );
+
   return {
     failed,
     toggle,
@@ -240,7 +259,12 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
     count,
     remove,
     hold: setHeld,
-    menu,
+    menu: (
+      <>
+        {menu}
+        {shareMenu}
+      </>
+    ),
   };
 }
 
@@ -412,6 +436,8 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
     done && entry.solution && `It turned out: ${toWords(entry.solution)}`,
     !done && [entry.stage && stages[entry.stage], needs && `Needs: ${needs}`].filter(Boolean).join('. '),
   ].filter((fact) => typeof fact === 'string' && fact !== '');
+  // Its page has the buttons that change it, so a long list of items stays short.
+  const amount = entry.kind === 'todo' ? null : entry.counter.count;
   const isCode = entry.discoveryType === 'code';
   const open = () => openRead({ id: entry.gameId, entry: entry.id });
   const held = useHeld(onHold);
@@ -428,7 +454,9 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
       <View style={styles.entry}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[words, ...known, about].join('. ')}
+          accessibilityLabel={[words, amount !== null && `${amount} of them`, ...known, about]
+            .filter(Boolean)
+            .join('. ')}
           accessibilityHint="Opens it to read, hear or change"
           accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
           onAccessibilityAction={onHold}
@@ -456,8 +484,9 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           ))}
           {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
-        <EntryTools entry={entry} {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
+        <EntryTools entry={entry} inRow {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
       </View>
+      {amount !== null && <AppText style={styles.amount}>×{amount}</AppText>}
       {/* Holding the row does the same, but nothing on it says so. */}
       <Pressable
         accessibilityRole="button"
@@ -472,10 +501,13 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   );
 }
 
-type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder' | 'onRemoveStep'>;
+type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder' | 'onRemoveStep'> & {
+  /** The row says how many there are by itself. */
+  inRow?: boolean;
+};
 
 /** What can be done with an entry under its words: solve it, copy it, count, and tick its steps. */
-export function EntryTools({ entry, onToggle, onCount, onStep, onOrder, onRemoveStep }: ToolsProps) {
+export function EntryTools({ entry, inRow, onToggle, onCount, onStep, onOrder, onRemoveStep }: ToolsProps) {
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
   const isCode = entry.discoveryType === 'code';
@@ -495,7 +527,9 @@ export function EntryTools({ entry, onToggle, onCount, onStep, onOrder, onRemove
         </View>
       )}
       {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
-      {entry.counter.count !== null && <CountRow entry={entry} onOpen={edit} onCount={onCount} />}
+      {entry.counter.count !== null && !(inRow && entry.kind !== 'todo') && (
+        <CountRow entry={entry} onOpen={edit} onCount={onCount} />
+      )}
       {entry.steps.length > 0 && (
         <View style={styles.steps}>
           {checklist && (
@@ -639,6 +673,7 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
+    amount: { alignSelf: 'flex-start', paddingTop: 10 },
     more: {
       alignSelf: 'flex-start',
       width: 44,

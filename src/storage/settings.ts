@@ -38,6 +38,10 @@ type SettingKey =
   | 'yearView'
   | 'yearPutAway'
   | 'friendLeavesOut'
+  | 'scripts'
+  | 'scriptSpeed'
+  | 'scriptLength'
+  | 'scriptLeavesOut'
   | 'sampleGame'
   | 'sampleVersion';
 

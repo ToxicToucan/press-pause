@@ -18,6 +18,7 @@ import { startSession } from './session-button';
 import { openRecap } from './session-list';
 import { sessionWords } from './session-words';
 import { StatusChoices, useStatusChange } from './status-menu';
+import { StatusTag } from './status-tag';
 import { useUndo } from './undo';
 import { openMonths, sendToFriend } from './world-links';
 
@@ -102,6 +103,7 @@ export function useGameMenu({ year }: { year?: number } = {}) {
           <Chip
             role="checkbox"
             label="Favorite"
+            mark={<StatusTag state="favorite" size={20} />}
             selected={favorite}
             onPress={() => {
               close();
@@ -115,6 +117,7 @@ export function useGameMenu({ year }: { year?: number } = {}) {
           <Chip
             role="checkbox"
             label="Up next"
+            mark={<StatusTag state="upNext" size={20} />}
             selected={queued}
             onPress={() => {
               close();

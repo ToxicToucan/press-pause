@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { personDocument, placeDocument, textDocument, type SharedDocument } from '@/domain/document';
 import type { Entry, Step } from '@/domain/entry';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { titleOf } from '@/domain/markdown';
@@ -16,7 +17,16 @@ import {
   type Target,
 } from '@/domain/notepad';
 import type { OwnTab } from '@/domain/own-tab';
+import { personKinds } from '@/domain/person';
 import { readEntry, readTexts } from '@/domain/reading';
+import {
+  clockOf,
+  hintFor,
+  secondsToSay,
+  type ScriptPage,
+  type ScriptPart,
+  type TalkSpeed,
+} from '@/domain/script';
 import { useDraft } from '@/state/drafts';
 import {
   useEntries,
@@ -28,6 +38,9 @@ import {
   usePeople,
   usePlaces,
   useRevealed,
+  useScript,
+  useScriptChoices,
+  useScripts,
 } from '@/state/journal-provider';
 import type { WrittenPage } from '@/storage/pages';
 import { space } from '@/theme';
@@ -40,8 +53,11 @@ import { LinkRow } from '../link-row';
 import { Gone } from '../missing-game';
 import { MoveMenu } from '../move-menu';
 import { Panel } from '../panel';
+import { gameDocument } from '../read/record';
+import { NotesToUse } from '../script-notes';
+import { usePartMoves } from '../script-tab';
 import { useUndo } from '../undo';
-import { openPerson, openPlace } from '../world-links';
+import { namePart, openPerson, openPlace } from '../world-links';
 import { PageFrame, PageTop, type PageProps } from './frame';
 import type { Opened } from './opened';
 import type { Store } from './page-text';
@@ -78,6 +94,7 @@ function GamePage({ gameId, page, ...props }: PageProps & { gameId: string; page
   const shared = { ...props, gameId, gameTitle: game.title, records, targets, tabs };
   const find = <T extends { id: string }>(list: T[]) => list.find(({ id }) => id === page.id);
   if (page.kind === 'notes') return <NotesPage {...shared} />;
+  if (page.kind === 'script') return <PartPage {...shared} id={page.id} />;
   if (page.kind === 'person') return <PersonPage {...shared} saved={find(records.people)} />;
   if (page.kind === 'place') return <PlacePage {...shared} saved={find(records.places)} />;
   return <EntryPage {...shared} saved={find(records.entries)} />;
@@ -172,6 +189,7 @@ type NamedProps<K extends 'person' | 'place'> = InGame & {
   kind: K;
   saved: HideableRecords[K] & { name: string; notes: string | null };
   folder: string;
+  file: SharedDocument | null;
   /** The page of the app with everything else about them. */
   openMore: () => void;
 };
@@ -181,6 +199,7 @@ function NamedPage<K extends 'person' | 'place'>({
   kind,
   saved,
   folder,
+  file,
   openMore,
   records,
   gameTitle,
@@ -212,6 +231,8 @@ function NamedPage<K extends 'person' | 'place'>({
         return { ...reading, statements: said };
       }}
       canWrite={revealed.isOpen ? Boolean(revealed.record) : !saved.hidden.includes('notes')}
+      file={file}
+      leavesOut={saved.hidden.length > 0}
       menu={[
         { label: 'Details', onPress: openMore },
         {
@@ -237,6 +258,7 @@ const PersonPage = ({ saved, ...props }: OneProps<Records['people'][number]>) =>
       kind="person"
       saved={saved}
       folder={folderLabel('person', props.tabs)}
+      file={personDocument(saved, `${props.gameTitle} · ${personKinds[saved.kind]}`)}
       openMore={() => openPerson(props.gameId, saved.id)}
     />
   ) : (
@@ -251,6 +273,7 @@ const PlacePage = ({ saved, ...props }: OneProps<Records['places'][number]>) =>
       kind="place"
       saved={saved}
       folder={folderLabel('place', props.tabs)}
+      file={placeDocument(saved, props.records.places, props.gameTitle)}
       openMore={() => openPlace(props.gameId, saved.id)}
     />
   ) : (
@@ -274,8 +297,48 @@ function OneNotesPage({ notes, gameTitle, tabs, records: _, ...props }: InGame &
       text={notes}
       store={store}
       read={(text) => readTexts([['text', null, text]])}
+      file={gameDocument(gameTitle, gameNotes, readTexts([['text', null, notes]]))}
       canWrite
     />
+  );
+}
+
+/** One part of a script: what to say, how long that takes, and the notes to use in it. */
+function PartPage({ id, ...props }: InGame & { id: string }) {
+  const page = useScript(props.gameId);
+  const choices = useScriptChoices();
+  if (!page || !choices) return <PageTop path="" corner={props.corner} />;
+  const part = page.script?.parts.find((one) => one.id === id);
+  if (!part) return <GonePage {...props} />;
+  return <OnePart {...props} key={id} part={part} page={page} speed={choices.speed} />;
+}
+
+type PartProps = InGame & { part: ScriptPart; page: ScriptPage; speed: TalkSpeed };
+
+function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props }: PartProps) {
+  const { id, title, text } = part;
+  const { gameId } = props;
+  const store = useRowStore({ kind: 'script', id });
+  const { remove, problem } = usePartMoves(page.script);
+  return (
+    <PageFrame
+      {...props}
+      path={`${gameTitle} > Script`}
+      title={title}
+      titleNote={(now) => (now.trim() ? `${clockOf(secondsToSay(now, speed))} to say` : 'Empty')}
+      hint={hintFor(title)}
+      text={text}
+      store={store}
+      read={(now) => readTexts([['text', null, now]])}
+      file={textDocument(text, { title, about: `${gameTitle} · Script`, name: `${gameTitle} ${title}` })}
+      canWrite
+      menu={[
+        { label: 'Rename', onPress: () => namePart(gameId, id) },
+        { label: 'Remove this part', onPress: () => remove(part) },
+      ]}
+      notice={problem && <AppText tone="danger">{problem}</AppText>}>
+      <NotesToUse gameId={gameId} page={page} partId={id} />
+    </PageFrame>
   );
 }
 
@@ -301,6 +364,7 @@ function ThoughtPage({ id, ...props }: PageProps & { id: string }) {
       store={store}
       read={(text) => readTexts([['text', null, text]])}
       targets={null}
+      file={textDocument(thought.text)}
       canWrite
       menu={[
         { label: 'Move to a game', onPress: () => setIsMoving(true) },
@@ -388,9 +452,11 @@ function LinkedFrom({
   onOpen,
 }: Pick<InGame, 'gameId' | 'records' | 'onOpen'> & { page: PageRef }) {
   const notes = useNotes(gameId);
+  const isOn = useScripts();
+  const script = useScript(gameId)?.script;
   const from = useMemo(
-    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? ''),
-    [ofKind, ofId, records, notes],
+    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? '', isOn ? script?.parts : undefined),
+    [ofKind, ofId, records, notes, isOn, script],
   );
   if (from.length === 0) return null;
   return (

@@ -10,6 +10,8 @@ export type RecordKind =
   | 'connection'
   | 'achievement'
   | 'review'
+  /** One part of a script. */
+  | 'script'
   | 'session'
   | 'link'
   | 'collection'

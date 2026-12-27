@@ -163,6 +163,7 @@ function Navigation() {
               <Stack.Screen name="game/[id]/map-text" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/map-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/map-convert" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="game/[id]/from-picture" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/pin" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/board" />
               <Stack.Screen name="game/[id]/connections" />
@@ -178,6 +179,9 @@ function Navigation() {
               <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/runs" />
               <Stack.Screen name="game/[id]/share" />
+              <Stack.Screen name="game/[id]/script-part" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="game/[id]/script-add" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="game/[id]/script-share" />
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
               {/* The same journal from another side, so it turns up in place. */}
               <Stack.Screen name="notepad" options={{ animation: 'fade' }} />
@@ -198,6 +202,7 @@ function Navigation() {
               <Stack.Screen name="look" />
               <Stack.Screen name="timer" />
               <Stack.Screen name="album" />
+              <Stack.Screen name="scripts" />
               <Stack.Screen name="lock" />
               <Stack.Screen name="about" />
               <Stack.Screen name="colors" />

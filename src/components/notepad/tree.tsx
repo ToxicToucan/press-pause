@@ -5,12 +5,12 @@ import Svg, { Path } from 'react-native-svg';
 import type { Game } from '@/domain/game';
 import { titleOf } from '@/domain/markdown';
 import { foldersOf, inShelfOrder, isNoteFolder, samePage, type Folder } from '@/domain/notepad';
-import { useEntries, useInbox, useMaps, usePageCounts, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useInbox, useMaps, usePageCounts, usePeople, usePlaces, useScript } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '../app-text';
 import { useGameTabs } from '../game-tabs';
-import { openMap, writeMap, writePerson, writePlace } from '../world-links';
+import { namePart, openMap, openTab, writeMap, writePerson, writePlace } from '../world-links';
 import { archived, inGame, noGame, type Opened, type Unfolded } from './opened';
 
 type Shared = {
@@ -88,7 +88,7 @@ function GameFolder({
 }
 
 /** What the last line of a folder adds to it. */
-const adds: Record<string, string> = { todo: '+ To-do', person: '+ Character', place: '+ Place' };
+const adds: Record<string, string> = { todo: '+ To-do', person: '+ Character', place: '+ Place', script: '+ Part' };
 
 function Folders({ game, depth, ...shared }: Shared & { game: Game; depth: number }) {
   const { id: gameId } = game;
@@ -97,6 +97,7 @@ function Folders({ game, depth, ...shared }: Shared & { game: Game; depth: numbe
   const places = usePlaces(gameId);
   const maps = useMaps(gameId);
   const tabs = useGameTabs(game);
+  const parts = useScript(gameId)?.script?.parts;
   if (!entries || !people || !places || !maps || !tabs) return null;
   const folders = foldersOf(
     gameId,
@@ -104,6 +105,7 @@ function Folders({ game, depth, ...shared }: Shared & { game: Game; depth: numbe
     tabs.order.map(({ id }) => id),
     tabs.all.map(({ id }) => id),
     tabs.own,
+    parts,
   );
   return folders.map((folder) => (
     <InnerFolder key={folder.id} {...shared} gameId={gameId} folder={folder} depth={depth} />
@@ -130,7 +132,11 @@ function InnerFolder({
   const add = () => {
     if (id === 'person') writePerson(gameId);
     else if (id === 'place') writePlace(gameId);
-    else onNew(gameId, id);
+    else if (id === 'script') {
+      // Without a script there is one to start first.
+      if (pages.length > 0) namePart(gameId);
+      else openTab(gameId, 'script');
+    } else onNew(gameId, id);
   };
   return (
     <>
@@ -163,7 +169,7 @@ function InnerFolder({
             <Row depth={depth + 1} label="+ Map" isAction onPress={() => writeMap(gameId)} />
           )}
           {(isNoteFolder(id) || id in adds) && (
-            <Row depth={depth + 1} label={adds[id] ?? '+ Note'} about={label} isAction onPress={add} />
+            <Row depth={depth + 1} label={id === 'script' && pages.length === 0 ? '+ Script' : (adds[id] ?? '+ Note')} about={label} isAction onPress={add} />
           )}
         </>
       )}

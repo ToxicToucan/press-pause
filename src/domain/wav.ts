@@ -25,3 +25,19 @@ export function toWav(parts: Float32Array[], rate: number): Uint8Array {
   }
   return new Uint8Array(file.buffer);
 }
+
+/** The same sound without its first seconds. At least a moment is left, so it can still play to its end. */
+export function cutWav(wav: Uint8Array, seconds: number): Uint8Array {
+  const from = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+  const rate = from.getUint32(24, true);
+  const count = (wav.byteLength - 44) / 2;
+  const skipped = Math.max(0, Math.min(Math.round(seconds * rate), count - Math.round(rate / 10)));
+  if (skipped === 0) return wav;
+  const file = new Uint8Array(wav.byteLength - skipped * 2);
+  file.set(wav.subarray(0, 44));
+  file.set(wav.subarray(44 + skipped * 2), 44);
+  const header = new DataView(file.buffer);
+  header.setUint32(4, file.byteLength - 8, true);
+  header.setUint32(40, file.byteLength - 44, true);
+  return file;
+}

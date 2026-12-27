@@ -3,11 +3,13 @@ import { ValidationError } from '@/domain/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
 import { siteOf } from '@/domain/link';
 import { runKinds, type RunKind } from '@/domain/playthrough';
+import { noteSources, scriptKinds, toScriptKind } from '@/domain/script';
 import { trashKinds, type TrashItem, type TrashKind } from '@/domain/trash';
 
 import type { Database, Sql } from './database';
 import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
 import { readHider } from './hidden';
+import { checkNoScript } from './scripts';
 
 const tableOf: Record<TrashKind, string> = {
   game: 'games',
@@ -22,6 +24,8 @@ const tableOf: Record<TrashKind, string> = {
   connection: 'connections',
   achievement: 'achievements',
   review: 'reviews',
+  script: 'scripts',
+  part: 'script_parts',
   link: 'links',
   collection: 'collections',
   copy: 'editions',
@@ -73,6 +77,11 @@ const queries: Record<TrashKind, string> = {
   connection: ofRun('connections', 'connections.id', "'connection'"),
   achievement: ofRun('achievements', 'achievements.title', "'achievement'"),
   review: ofRun('reviews', 'reviews.text'),
+  script: ofGame('scripts', 'scripts.kind'),
+  // A part goes with its script.
+  part: `${ofGame('script_parts', 'script_parts.title')} AND script_parts.script_id IN (
+    SELECT id FROM scripts WHERE deleted_at IS NULL
+  )`,
   link: ofRun('links', 'coalesce(label, url)'),
   collection: loose('collections', 'name'),
   copy: ofGame('editions', "coalesce(platform, 'Copy')"),
@@ -96,6 +105,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     hides: (kind: HideableKind, id: string, part: string) => boolean,
   ): Promise<string> {
     if (kind === 'run') return row.title ?? runKinds[(row.run_kind ?? 'first') as RunKind] ?? runKinds.first;
+    if (kind === 'script') return scriptKinds[toScriptKind(row.title!)].label;
     if (row.other_run) return `${trashKinds[kind]} from another playthrough`;
     const label = async () =>
       (
@@ -160,6 +170,14 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     const forget = async (record: HideableKind, where: string) =>
       run(`DELETE FROM hidden_parts WHERE record = '${record}' AND record_id IN (${where})`);
 
+    if ((noteSources as readonly string[]).includes(kind)) {
+      await run(`DELETE FROM script_notes WHERE source = '${kind}' AND source_id = ?`);
+    }
+    if (kind === 'part') await run('UPDATE script_notes SET part_id = NULL WHERE part_id = ?');
+    if (kind === 'script') {
+      const parts = await sql.all<{ id: string }>('SELECT id FROM script_parts WHERE script_id = ?', id);
+      for (const part of parts) await eraseRow(sql, 'part', part.id);
+    }
     if (kind === 'photo' || kind === 'link' || kind === 'achievement') {
       await forget(kind, '?');
     }
@@ -170,6 +188,10 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('UPDATE sittings SET session_id = NULL WHERE session_id = ?');
     }
     if (kind === 'entry' || kind === 'person' || kind === 'place') {
+      await run(
+        `DELETE FROM script_notes WHERE source = 'photo'
+         AND source_id IN (SELECT id FROM photos WHERE ${kind}_id = ?)`,
+      );
       for (const about of ['photo', 'link'] as const) {
         await forget(about, `SELECT id FROM ${about}s WHERE ${kind}_id = ?`);
         await run(`DELETE FROM ${about}s WHERE ${kind}_id = ?`);
@@ -272,6 +294,9 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('DELETE FROM memberships WHERE person_id IN (SELECT id FROM people WHERE game_id = ?)');
       for (const table of [
         'hidden_parts',
+        'script_notes',
+        'script_parts',
+        'scripts',
         'links',
         'photos',
         'pins',
@@ -390,6 +415,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
           if (twin)
             throw new ValidationError('You have a collection with that name now. Rename that one first.');
         }
+        if (kind === 'script') await checkNoScript(sql, id);
         if (kind === 'connection') {
           const ends = await sql.first<{ from_id: string; to_id: string }>(
             'SELECT from_id, to_id FROM connections WHERE id = ?',

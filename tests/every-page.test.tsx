@@ -52,7 +52,8 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
   } = journal;
   const each = async (from: Parameters<typeof ids>[0], toPage: (id: string) => string) =>
     (await ids(from)).map(toPage);
-  const tabs = ['notes', 'note', 'misc', 'mystery', 'item', 'power', 'puzzle', 'code', 'place', 'person'];
+  const tabs = ['notes', 'note', 'misc', 'mystery', 'item', 'power', 'puzzle', 'code', 'place', 'person', 'script'];
+  const parts = (await journal.scripts.find(id)).script?.parts.slice(0, 3) ?? [];
   return [
     '',
     ...tabs.map((tab) => `?tab=${tab}`),
@@ -84,12 +85,15 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
       'write',
     ],
     ...['connection', 'link', 'map-form', 'person-form', 'place-form', 'achievement-form'],
+    ...['item', 'power', 'place', 'person'].map((kind) => `from-picture?kind=${kind}`),
     ...(await each(entries, (entry) => `write?entry=${entry}`)),
     ...(await each(entries, (entry) => `read?entry=${entry}`)),
     ...(await each(sessions, (session) => `read?session=${session}`)),
     ...(await each(connections, (connection) => `read?connection=${connection}`)),
     ...(await each(achievements, (achievement) => `read?achievement=${achievement}`)),
     ...(await each(reviews, (thought) => `read?thought=${thought}`)),
+    ...['script-part', 'script-add', 'script-share', 'read?about=script'],
+    ...parts.flatMap((part) => [`script-part?part=${part.id}`, `script-add?part=${part.id}`]),
     ...['read?about=review', 'read?about=notepad', 'read?entry=nobody'],
     ...(await each(entries, (entry) => `hide?kind=entry&record=${entry}`)),
     ...(await each(entries, (entry) => `write?kind=discovery&source=${entry}`)),
@@ -114,6 +118,8 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
         '&tab=place',
         `&page=notes/${id}`,
         '&page=entry/nobody',
+        '&page=script/nobody',
+        ...parts.map((part) => `&page=script/${part.id}`),
         ...(await each(entries, (entry) => `&page=entry/${entry}`)),
         ...(await each(people, (person) => `&page=person/${person}`)),
         ...(await each(places, (place) => `&page=place/${place}`)),
@@ -147,7 +153,7 @@ const mainPages = [
     '/game-page',
     '/sections',
   ],
-  ...['/look', '/timer', '/album', '/lock', '/about'],
+  ...['/look', '/timer', '/album', '/scripts', '/lock', '/about'],
   ...['/colors', '/voice', '/voice-memos', '/report', '/add-game', '/privacy', '/credits'],
 ];
 

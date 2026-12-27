@@ -109,7 +109,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. The banner has no Back of its own there. On an iPhone without the strip it is a small arrow in the banner, and moves to the start of the tabs as the page scrolls. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 14. Tap I'm done. There are two even buttons. Tap No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
-15. Home, Quick add and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
+15. Home, Quick add and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, with Last game on its own below Options, about one button lower. The bottom of the strip is only for Back: on Quick add and Options it goes to Home, on Home it is empty, and nothing else in the strip moves. Notepad mode has Back there too, one page back after a link and otherwise out of Notepad. Last game opens the game and tab you left, and isn't there before you have opened a game.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
 ### Build 74, a picture for a friend
@@ -150,7 +150,7 @@ Save a full backup first.
 1. Open a game and tap Notes. Write a few lines, swipe the app away and open it again. All of it is there, with no Save button.
 2. In Options, open Look and feel, then Game page and pick Notes under Opens on. Games now start on that page.
 3. Start a timer in the Clock app and come back. The clock and battery move down the strip, and the tabs move down with them. Stop the timer: they move back.
-4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on and skip a line from there.
+4. Tap Listen, then lock the phone. It keeps reading. The lock screen says Recap and never the name of the game. Pause, go on, and go five seconds back and forward from there.
 5. The same with headphones: pause and skip with their buttons. Take them off while it reads: it pauses and nothing comes out of the speaker.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
 7. Downloaded voices are off in this build and on in build 69. Do 4 again with one there. Note whether there are gaps between lines, or whether it stops after a while.
@@ -181,7 +181,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 13. While it reads, lock the phone. It stops. Unlock it and tap Go on.
 14. Hide a to-do's total, then listen to To-dos. The total isn't said.
 15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
-16. At the end of Listen, tap Voice, speed and names. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
+16. On the Listen page, tap Voice, speed and names under the speeds. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
 17. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
 18. Unfold the phone sideways and open a game. Your library is on the left. Tap another game, then fold and unfold. The same game, tab and place on the page are still there. Hide puts the list away and Show list brings it back.
 
@@ -261,7 +261,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 3. Hide a to-do that counts. The + button still works, and the total is back when you show it.
 4. Hide a photo. The list shows a plain square until you open it.
 5. Delete a note, a photo and a character. In Options, open Deleted, restore one, and delete another forever.
-6. Tap the three dots at the top of a game's page, then "Share as text", and open the file. Nothing hidden is in it.
+6. Tap the three dots at the top of a game's page, then "Share notes" and "PDF", and open the file. Nothing hidden is in it.
 
 ### M1-24
 
@@ -396,6 +396,21 @@ Save a full backup first.
 8. Tap Save as a new map. It opens beside the first one, which still has its picture and pins. Its floors can be shown one at a time.
 9. Tap Draw on the new map and add a door, a key and an item. Erase a wall that is wrong.
 10. Do it with a photo of a map on graph paper, taken straight from above. Then try Only my taps on a map that came out badly.
+
+### M3-95, names from a picture of the screen
+
+Use games you own, and don't share the pictures: they belong to their makers.
+
+1. Open a game, then Items, and tap From a picture next to + Item. Take a photo of an item screen on your TV, from straight ahead and close enough that the screen fills the picture.
+2. Write down how long it reads. The names and amounts of the screen are under New items, and buttons, headings and numbers of the character are under "other words".
+3. Tap the pen on a name that is wrong, correct it and tap Done. Untick one you don't want. Tap Add: they are in Items, in the order of the screen, with the amounts at the side.
+4. Tap Undo in the message. All of them are gone again.
+5. Do it again and keep them. Then photograph the same screen: everything is under You already have, and nothing is added twice. Use one of the items in the game and photograph it once more: it offers to change the amount.
+6. Tap Read only a part and drag a box around half of the list. The page stays still under your finger, and only that half is read. Tap Whole picture to go back.
+7. Do it with a screenshot from Photos, and with one that was copied.
+8. Do it from the side and from across the room, and write down when names start to go wrong.
+9. Read a list of characters from Characters, places from Maps and skills from Powers.
+10. Turn on airplane mode and do it once more. It works the same.
 
 ### M3-78, Face ID lock
 
@@ -567,11 +582,11 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Reading and hearing what you wrote
 
 1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
-2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on.
-3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game.
+2. Tap the small speaker beside Edit. It turns into one row: back, pause, forward, Stop and the speed. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Kitten Micro, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where the row is at the bottom above the bar and a tap on a line goes there while it reads.
+3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game. It has arrows with a 5, and they work. Try headphones too.
 4. Tap Edit, change a word and save. You are back at the note, with the new word.
 5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
-6. On a game's Notes tab, tap Listen under Game notes. In Quick add, tap a note without a game.
+6. On a game's Notes tab, tap the speaker under Game notes. In Quick add, tap a note without a game.
 7. Hide the text of a note. Its page shows only the harmless name, and Listen says only that. Show once brings it back until you leave.
 8. Hold a note. The menu has Listen and Edit too.
 
@@ -588,7 +603,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. On a game's page, tap the square at the top right. The folders of that game open. Tap Notes, then + Note.
 2. Type `# Plan`, a new line, and `Take the **lamp** to [[`. The heading is large and lamp is bold at once, and the signs only show on the line you are on. Characters, places and notes of the game are offered above the keys. Tap one.
 3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time. The microphone stays at the left end of the bar and the checkmark at the right, and iOS changes none of your words.
-4. Tap the checkmark. The page is formatted. Tick a box, tap the link, and go back with the arrow. Tap in the middle of a sentence: typing starts there.
+4. Tap the checkmark. The page is formatted. Tick a box, tap the link, and go back with the arrow, or with Back in the strip on a closed iPhone Duo. Tap in the middle of a sentence: typing starts there.
 5. Close the app from the app switcher in the middle of a word and open it again. The words are there.
 6. Tap the square in the same corner. You are back in the same game, and the note is on its Notes tab, with the same formatting when you open it.
 7. Rename something a note links to. The link has the new name and still works.
@@ -596,6 +611,26 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 9. Do the same from Home. All games are there as folders, and what has no game is under No game yet.
 10. On an open iPhone Duo the folders stay beside the page. Fold it while writing: no word is lost and the cursor stays.
 11. With VoiceOver, the square says Notepad mode, and App mode on the other side.
+
+### Scripts for videos
+
+1. In Options, open Scripts and turn on Write scripts. Every game now has a Script tab.
+2. While playing, tap the three dots on a note, then Use in script. Do the same with a character. Both wait under Saved for the script.
+3. On the Script tab, pick Review. Tap Hook and write a few lines. The time to say it grows as you write.
+4. Under the page, tap + From your journal, tick two things and add them. Tick one when you have used it, and tap it to read the whole note.
+5. Hold a part and drag it. Remove one, then Undo: its words and notes are back.
+6. Tap Listen, then Share. Send the file as a PDF and as Markdown. Something you hid isn't in it until you tick Hidden spoilers, and that is off again next time.
+7. Read a part aloud against a clock. If the time is off, change How fast you talk.
+8. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
+
+### Sharing notes as files
+
+1. Write a note with a heading, a list, a ticked box, bold words and a link. Open it and tap Share, then PDF. The share sheet opens, and Quick Look shows the formatting in black on white.
+2. Save it to Files. Then share the same note as Text and as Markdown. The text has no signs of Markdown but keeps its lists, and the Markdown is as you typed it.
+3. Share a note of several pages as a PDF. No line is cut in half between two pages.
+4. Hold a note in a list and tap Share. In Notepad mode, use the three dots. A character, a place, a session and Game notes have it too.
+5. Hide a part of a note, tap Show once, then share it. The hidden part isn't in the file. Hide what the note says: Share only tells you why there is no file.
+6. Share a whole game from the three dots on its page, and the whole journal from Options, Backup.
 
 ### The trash bin
 

@@ -5,6 +5,7 @@ import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
+import { ListenButton } from '@/components/read-aloud';
 import { RecapLines } from '@/components/recap';
 import { Screen } from '@/components/screen';
 import { openListen, SessionRows, writeStop } from '@/components/session-list';
@@ -49,7 +50,7 @@ export default function RecapScreen() {
           label={session ? 'Your notes' : 'So far'}
           note={latest ? describeDay(latest.playedAt) : undefined}>
           <RecapLines gameId={id} sections={sections} />
-          <Button label="Listen" kind="outline" onPress={() => openListen(id)} />
+          <ListenButton onPress={() => openListen(id)} />
         </Panel>
       )}
       {others.length > 0 && (

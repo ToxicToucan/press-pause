@@ -2,10 +2,10 @@ import { View } from 'react-native';
 
 import { stages, usedFor } from '@/domain/clues';
 import { describeDay } from '@/domain/dates';
-import { discoveryTypes, entryKinds, isFrom, type Entry, type Step } from '@/domain/entry';
-import { findGroups, groupOf } from '@/domain/finds';
+import { isFrom, type Entry, type Step } from '@/domain/entry';
+import { entryDocument } from '@/domain/document';
+import { nameOfKind } from '@/domain/finds';
 import { titleOf, toWords } from '@/domain/markdown';
-import type { OwnTab } from '@/domain/own-tab';
 import type { Person } from '@/domain/person';
 import { placePath, type Place } from '@/domain/place';
 import { readEntry } from '@/domain/reading';
@@ -26,16 +26,6 @@ import { Passages } from '../reading';
 import { openPerson, openPlace, openRead } from '../world-links';
 import { ReadRecord, type ReadProps } from './record';
 
-/** What kind of note it is, in the words of the tab it is in. */
-function nameOf(entry: Entry, tabs: OwnTab[]): string {
-  if (entry.kind === 'todo') return entry.parentId ? 'Step' : entryKinds.todo;
-  const own = tabs.find(({ id }) => id === entry.tabId);
-  const group = groupOf(entry);
-  if (own) return own.name;
-  if (group) return findGroups[group].label;
-  return entry.discoveryType ? discoveryTypes[entry.discoveryType] : entryKinds.note;
-}
-
 /** A note or a to-do, with everything it is linked to. */
 export function ReadEntry({ game, record: id, ...props }: ReadProps) {
   const all = useEntries(game.id);
@@ -53,10 +43,11 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
       kind="entry"
       saved={people && places && tabs ? saved : undefined}
       read={(entry) => readEntry(entry, all ?? [])}
+      toFile={(entry) => entryDocument(entry, { all: all ?? [], tabs: tabs ?? [], gameTitle: game.title })}
       onEdit={() => writeEntry({ id: game.id, entry: id })}>
       {(entry, reading, isWhole) => (
         <>
-          <Panel main label={nameOf(entry, tabs!)} note={describeDay(entry.createdAt)}>
+          <Panel main label={nameOfKind(entry, tabs!)} note={describeDay(entry.createdAt)}>
             {actions.failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
             <View style={{ flexDirection: 'row' }}>
               {entry.kind === 'todo' && (

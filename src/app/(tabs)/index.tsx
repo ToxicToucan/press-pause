@@ -37,7 +37,7 @@ import { PauseMark } from '@/components/pause-mark';
 import { Screen } from '@/components/screen';
 import { ShowsSession } from '@/components/shown-session';
 import { useStatusChange } from '@/components/status-menu';
-import { StatusTag } from '@/components/status-tag';
+import { filterMark, StatusTag } from '@/components/status-tag';
 import { TabGlyph } from '@/components/tab-box';
 import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
@@ -434,6 +434,7 @@ export default function HomeScreen() {
           options={usefulFilters(games, filter, collections)}
           value={filter}
           onChange={setFilter}
+          markFor={filterMark}
         />
         <Dropdown
           label="Sort"
@@ -468,7 +469,7 @@ export default function HomeScreen() {
           'upNext',
           isQueueShut,
           <ShelfHeading
-            mark={<TabGlyph name="forward" color={theme.colors.onBackground} />}
+            mark={<StatusTag state="upNext" />}
             name="Up next"
             count={queue.length}
             action={
@@ -563,6 +564,8 @@ export default function HomeScreen() {
             onScroll={onScroll}
             sections={shelves.map((shelf) => ({
               ...shelf,
+              // With other shelves around it a heading starts afresh, or iOS leaves it where it stuck before.
+              key: `${shelf.state} of ${shelves.map(({ state }) => state).join()}`,
               data: [shelf.games],
             }))}
             keyExtractor={(_, index) => String(index)}

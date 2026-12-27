@@ -18,6 +18,10 @@ export type TabIcon =
   | 'newFolder'
   | 'play'
   | 'pause'
+  | 'stop'
+  | 'rewind'
+  | 'skip'
+  | 'speaker'
   | 'list'
   | 'covers'
   | 'box'
@@ -45,6 +49,7 @@ export const tabIcons: Record<TabIcon, string> = {
     'M6 0h3v1h-3zM5 1h3v1h-3zM4 2h3v1h-3zM3 3h3v1h-3zM2 4h7v1h-7zM1 5h7v1h-7zM4 6h3v1h-3zM3 7h3v1h-3zM2 8h3v1h-3zM2 9h1v1h-1z',
   achievement:
     'M2 0h7v1h-7zM0 1h11v1h-11zM0 2h1v1h-1zM2 2h7v1h-7zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h7v1h-7zM10 3h1v1h-1zM1 4h9v1h-9zM3 5h5v1h-5zM4 6h3v1h-3zM5 7h1v1h-1zM4 8h3v1h-3zM2 9h7v1h-7z',
+  script: 'M0 0h2v1h-2zM4 0h2v1h-2zM8 0h2v1h-2zM1 1h2v1h-2zM5 1h2v1h-2zM9 1h2v1h-2zM0 2h11v1h-11zM0 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM2 4h6v1h-6zM10 4h1v1h-1zM0 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM2 6h6v1h-6zM10 6h1v1h-1zM0 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM0 9h11v1h-11z',
   back: 'M0 4h1v2h-1zM1 3h1v4h-1zM2 2h1v6h-1zM3 1h1v8h-1zM4 4h7v2h-7z',
   forward: 'M10 4h1v2h-1zM9 3h1v4h-1zM8 2h1v6h-1zM7 1h1v8h-1zM0 4h7v2h-7z',
   manage:
@@ -63,6 +68,11 @@ export const tabIcons: Record<TabIcon, string> = {
     'M0 1h5v1h-5zM0 2h1v1h-1zM5 2h6v1h-6zM0 3h1v5h-1zM10 3h1v5h-1zM0 8h11v1h-11zM5 4h1v3h-1zM4 5h3v1h-3z',
   play: 'M3 0h1v9h-1zM4 1h1v7h-1zM5 2h1v5h-1zM6 3h1v3h-1zM7 4h1v1h-1z',
   pause: 'M2 1h2v8h-2zM7 1h2v8h-2z',
+  stop: 'M2 1h7v7h-7z',
+  rewind: 'M1 4h1v1h-1zM2 3h1v3h-1zM3 2h1v5h-1zM4 1h1v7h-1zM6 4h1v1h-1zM7 3h1v3h-1zM8 2h1v5h-1zM9 1h1v7h-1z',
+  skip: 'M1 1h1v7h-1zM2 2h1v5h-1zM3 3h1v3h-1zM4 4h1v1h-1zM6 1h1v7h-1zM7 2h1v5h-1zM8 3h1v3h-1zM9 4h1v1h-1z',
+  speaker:
+    'M0 3h2v4h-2zM2 2h1v6h-1zM3 1h1v8h-1zM4 0h1v10h-1zM6 3h1v1h-1zM7 4h1v2h-1zM6 6h1v1h-1zM8 1h1v1h-1zM9 2h1v1h-1zM10 3h1v4h-1zM9 7h1v1h-1zM8 8h1v1h-1z',
   list: 'M0 1h2v2h-2zM4 1h7v1h-7zM0 5h2v2h-2zM4 5h7v1h-7zM4 9h5v1h-5z',
   covers: 'M1 0h4v4h-4zM6 0h4v4h-4zM1 5h4v4h-4zM6 5h4v4h-4z',
   box: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',

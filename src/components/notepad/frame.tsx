@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import type { SharedDocument } from '@/domain/document';
 import { toggleTask } from '@/domain/markdown';
 import { editBetween, type Selection } from '@/domain/markdown-edit';
 import { findTarget, type Target } from '@/domain/notepad';
@@ -16,15 +17,16 @@ import { MarkdownText, type MarkdownTaps } from '../markdown';
 import { Menu, type MenuItem } from '../menu';
 import { NoteEditor, type Editor } from '../note-editor';
 import { Passages, ReadingHelp, useReading } from '../reading';
+import { ShareAs, withoutHidden } from '../share-as';
 import { usePageBottom } from '../undo';
-import type { ReadAloud } from '../read-aloud';
+import { SmallControls } from '../read-aloud';
 import type { Opened } from './opened';
 import { usePageText, type Store } from './page-text';
 
 /** What the buttons outside the page need to know about it. */
 export type PageControls = {
   /** Null while there is nothing to read aloud. */
-  listen: { state: ReadAloud['state']; press: () => void } | null;
+  listen: { isOn: boolean; press: () => void } | null;
   isWriting: boolean;
 };
 
@@ -51,6 +53,10 @@ type Props = PageProps & {
   path: string;
   /** A name that isn't part of the text, such as a character's. */
   title?: string;
+  /** Beside the name, such as how long it takes to say. Given what is written now. */
+  titleNote?: (text: string) => string;
+  /** On an empty page. */
+  hint?: string;
   /** What the journal has. */
   text: string;
   store: Store;
@@ -62,8 +68,11 @@ type Props = PageProps & {
   canWrite: boolean;
   /** A new page opens with the keys up. */
   startsWriting?: boolean;
-  /** What the three dots offer, or what they do instead. */
+  /** What the three dots offer next to Share, or what they do instead. */
   menu?: MenuItem[];
+  /** What Share makes a file of. Null when it is hidden, and left out where `onMore` has Share. */
+  file?: SharedDocument | null;
+  leavesOut?: boolean;
   onMore?: () => void;
   /** Between the row at the top and the words. */
   notice?: ReactNode;
@@ -118,6 +127,8 @@ export function PageFrame({
   gameId,
   path,
   title,
+  titleNote,
+  hint = 'Write anything.',
   text: saved,
   store,
   read,
@@ -125,7 +136,9 @@ export function PageFrame({
   isCode,
   canWrite,
   startsWriting = false,
-  menu,
+  menu = [],
+  file,
+  leavesOut,
   onMore,
   notice,
   mark,
@@ -135,6 +148,7 @@ export function PageFrame({
   const { text, state, isWriting, setIsWriting, write, finish } = usePageText(saved, store, startsWriting);
   const [cursor, setCursor] = useState<Selection>({ start: saved.length, end: saved.length });
   const [menuIsOpen, setMenuIsOpen] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const editor = useRef<Editor>(null);
   // Reading all of it again at every letter would hold up the next one.
   const words = isWriting ? nothingToRead : read(text);
@@ -148,21 +162,20 @@ export function PageFrame({
     setIsWriting(true);
   };
   const canListen = !isWriting && words.statements.length > 0 && reader.state !== 'unavailable';
-  // The reader is a new object after each drawing. Its state is what the button outside shows.
+  // The reader is a new object after each drawing. Whether it is on is what the button outside shows.
   const latest = useRef(reader);
   useEffect(() => {
     latest.current = reader;
   });
-  const { state: readerState } = reader;
+  const { isOn } = reader;
   useEffect(() => {
     const press = () => {
-      const { state: now, pause, resume, listen } = latest.current;
-      if (now === 'playing') pause();
-      else if (now === 'paused') resume();
+      const { isOn: isReading, stop, listen } = latest.current;
+      if (isReading) stop();
       else listen();
     };
-    onControls({ listen: canListen ? { state: readerState, press } : null, isWriting });
-  }, [onControls, canListen, isWriting, readerState]);
+    onControls({ listen: canListen ? { isOn, press } : null, isWriting });
+  }, [onControls, canListen, isWriting, isOn]);
   useEffect(() => () => onControls(null), [onControls]);
 
   const openLink = (name: string) => {
@@ -184,10 +197,14 @@ export function PageFrame({
   const others = words.passages.filter((passage) => passage !== main);
   const now = reader.isOn ? words.statements[reader.index]?.id : undefined;
 
+  // A page with nothing on it has nothing to share.
+  const canShare = file === null || (file && (file.sections.length > 0 || Boolean(text.trim())));
+  const items = canShare ? [{ label: 'Share', onPress: () => setIsSharing(true) }, ...menu] : menu;
+
   return (
     <View style={styles.fill}>
       <PageTop path={path} corner={corner} state={state} onBack={onBack}>
-        {(menu || onMore) && (
+        {(items.length > 0 || onMore) && (
           <IconButton
             icon="dots"
             label="More for this page"
@@ -199,7 +216,14 @@ export function PageFrame({
           />
         )}
       </PageTop>
-      {menuIsOpen && menu && <Menu title="This page" items={menu} onClose={() => setMenuIsOpen(false)} />}
+      {menuIsOpen && <Menu title="This page" items={items} onClose={() => setMenuIsOpen(false)} />}
+      {isSharing && file !== undefined && (
+        <ShareAs
+          document={file}
+          note={leavesOut ? withoutHidden : undefined}
+          onClose={() => setIsSharing(false)}
+        />
+      )}
       {isWriting ? (
         <>
           <View style={[styles.fill, styles.writing]}>
@@ -235,7 +259,14 @@ export function PageFrame({
         <ScrollView style={styles.fill} contentContainerStyle={[styles.page, { paddingBottom: bottom }]}>
           <ReadingHelp reader={reader} />
           {notice}
-          {title && <AppText variant="cardTitle">{title}</AppText>}
+          {title && (
+            <View style={styles.title}>
+              <AppText variant="cardTitle" style={styles.name}>
+                {title}
+              </AppText>
+              {titleNote && <AppText variant="small">{titleNote(text)}</AppText>}
+            </View>
+          )}
           <View style={styles.words}>
             {mark}
             <View style={styles.text}>
@@ -267,12 +298,17 @@ export function PageFrame({
               accessibilityLabel={text.trim() ? 'Write more' : 'Write'}
               onPress={() => startAt(text.length)}
               style={styles.more}>
-              {!text.trim() && <AppText tone="textMuted">Write anything.</AppText>}
+              {!text.trim() && <AppText tone="textMuted">{hint}</AppText>}
             </Pressable>
           )}
           <Passages {...reading} passages={others} gameId={gameId ?? ''} links={links} />
           {children}
         </ScrollView>
+      )}
+      {canListen && isOn && (
+        <View style={styles.reading}>
+          <SmallControls reader={reader} />
+        </View>
       )}
     </View>
   );
@@ -281,6 +317,8 @@ export function PageFrame({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
+  // Beside the button that started it, and it stays while the page scrolls.
+  reading: { width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center', paddingVertical: space.sm },
   path: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
   where: { flexDirection: 'row', flexShrink: 1 },
   game: { flexShrink: 1 },
@@ -300,6 +338,8 @@ const styles = StyleSheet.create({
     maxWidth: maxReadingWidth,
     alignSelf: 'center',
   },
+  title: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
+  name: { flex: 1 },
   words: { flexDirection: 'row' },
   text: { flex: 1 },
   // The empty page under the words starts typing too.

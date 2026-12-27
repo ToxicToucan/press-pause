@@ -206,6 +206,7 @@ const compared = {
   maps: ['map', 'maps'],
   achievements: ['achievement', 'achievements'],
   reviews: ['set of thoughts', 'sets of thoughts'],
+  script_parts: ['part of a script', 'parts of scripts'],
   links: ['link', 'links'],
   thoughts: ['note without a game', 'notes without a game'],
   collections: ['collection', 'collections'],
@@ -221,6 +222,7 @@ const gameDetails = ['game’s rating, progress or controls', 'games’ ratings,
 /** Too small to name one by one, such as the order of a list. The page still says that something is different. */
 const small: Partial<Record<Table, string[]>> = {
   entries: ['position'],
+  script_parts: ['position'],
   library_entries: ['sections', 'tabs', 'tab_order', 'page_colors', 'queue_position', 'state_changed_at'],
 };
 const stamps = ['created_at', 'updated_at', 'version'];

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
+import { StripBack } from '../strip-back';
 import { TabBox, tabGap, useTabLine } from '../tab-box';
 import type { PageControls } from './frame';
 
@@ -12,10 +13,12 @@ type Props = {
   onFolders: () => void;
   listen: PageControls['listen'];
   onNote: () => void;
+  /** One step back. Only the strip has a button for it. */
+  onBack: () => void;
 };
 
 /** Folders, Listen and Note: where the main tabs are in the app, along the bottom or under the clock. */
-export function Bars({ foldersAreOn, onFolders, listen, onNote }: Props) {
+export function Bars({ foldersAreOn, onFolders, listen, onNote, onBack }: Props) {
   const styles = useStyles(makeStyles);
   const { rail, inClockStrip } = useLayout();
   const insets = useScreenInsets();
@@ -27,8 +30,7 @@ export function Bars({ foldersAreOn, onFolders, listen, onNote }: Props) {
     <View style={[!inClockStrip && styles.share, !isOn && line]}>{button}</View>
   );
   const shared = { edge, fixed: inClockStrip, isButton: true } as const;
-  const isReading = listen?.state === 'playing';
-  const reads = isReading ? 'Pause' : listen?.state === 'paused' ? 'Go on' : 'Listen';
+  const isOn = Boolean(listen?.isOn);
   const buttons = (
     <>
       {place(
@@ -44,13 +46,13 @@ export function Bars({ foldersAreOn, onFolders, listen, onNote }: Props) {
       )}
       <View style={between} />
       {place(
-        false,
+        isOn,
         <TabBox
           {...shared}
-          icon={isReading ? 'pause' : 'play'}
-          label={reads}
-          accessibilityLabel={reads === 'Listen' ? 'Listen to this page' : reads}
-          selected={false}
+          icon="speaker"
+          label="Listen"
+          accessibilityLabel={isOn ? 'Stop reading' : 'Listen to this page'}
+          selected={isOn}
           disabled={!listen}
           onPress={listen?.press}
         />,
@@ -83,6 +85,7 @@ export function Bars({ foldersAreOn, onFolders, listen, onNote }: Props) {
     <View style={[styles.bar, styles.strip, { [side]: 0, width: insets[side], paddingTop: clockHeight }]}>
       {buttons}
       <View style={[line, styles.fill]} />
+      <StripBack onPress={onBack} />
     </View>
   );
 }
