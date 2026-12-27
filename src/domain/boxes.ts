@@ -187,3 +187,12 @@ export function placeBox<P extends Part>(list: P[], id: string, { id: next, side
 
 export const setShown = <P extends Part>(list: readonly P[], id: P['id'], shown: boolean): P[] =>
   list.map((part) => (part.id === id ? { ...part, shown } : part));
+
+/** How far a page has to move up to show a text box above the keys. A tall box keeps its start in sight. */
+export function scrollToSee(
+  box: { y: number; height: number },
+  sight: { top: number; bottom: number },
+): number {
+  const hidden = box.y + box.height - sight.bottom;
+  return Math.max(0, Math.min(hidden, box.y - sight.top));
+}

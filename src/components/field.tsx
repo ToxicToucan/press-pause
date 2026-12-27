@@ -7,6 +7,7 @@ import type { PageRef } from '@/domain/notepad';
 import { canDictate } from '@/state/dictation';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
+import { useAboveKeys } from './above-keys';
 import { AppText } from './app-text';
 import { RiseWithKeys } from './feel';
 import type { Writes } from './format-bar';
@@ -153,8 +154,9 @@ function Box({ label, hideLabel, large, lines, mic, below, ...rest }: BoxProps) 
   const input = useInput({ label, lines });
   const heightOf = useHeightOf();
   const [isTyping, setIsTyping] = useState(false);
+  const { box, setIsTyping: seeAbove } = useAboveKeys();
   return (
-    <View style={styles.field}>
+    <View ref={box} collapsable={false} style={styles.field}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
       <View style={styles.row}>
         {mic && <View style={styles.onLeft}>{mic}</View>}
@@ -163,10 +165,12 @@ function Box({ label, hideLabel, large, lines, mic, below, ...rest }: BoxProps) 
           {...rest}
           onFocus={(event) => {
             setIsTyping(true);
+            seeAbove(true);
             rest.onFocus?.(event);
           }}
           onBlur={(event) => {
             setIsTyping(false);
+            seeAbove(false);
             rest.onBlur?.(event);
           }}
           style={[

@@ -1,14 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  TextInput,
-  useWindowDimensions,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { useCallback, useState } from 'react';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -67,22 +59,6 @@ const openPage = (note: NoteDraft): Page =>
 const noteOn = ({ note, isTouched, savedDuring }: Page, inSession: string | null): NoteDraft =>
   !isTouched && inSession && inSession !== savedDuring ? { ...blank, gameId: inSession } : note;
 
-/** How much of the screen the keys take, or null while they are down. */
-function useKeys() {
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
-      setHeight(endCoordinates.height),
-    );
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(null));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
-  return height;
-}
-
 /** A note pad for everything. Saying which game it belongs to can wait. */
 export default function NotesScreen() {
   const thoughts = useInbox();
@@ -134,19 +110,6 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
   // Only a to-do of a game has steps or a count. Anywhere else they are saved as words, so none are lost.
   const spare = isTodo ? '' : goalWords(todo);
 
-  const keys = useKeys();
-  const { height } = useWindowDimensions();
-  const scroller = useRef<ScrollViewInstance>(null);
-  // iOS only brings a box above the keys when the page had room to scroll before they came.
-  const scrolled = useRef(0);
-  useEffect(() => {
-    if (keys === null) return;
-    TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _width, tall) => {
-      const hidden = y + tall + space.md - (height - keys);
-      if (hidden > 0) scroller.current?.scrollTo({ y: scrolled.current + hidden });
-    });
-  }, [keys, height]);
-
   function change(part: Partial<NoteDraft>) {
     const next = { ...draft, ...part };
     setPage({ note: next, isTouched: true });
@@ -191,11 +154,7 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
   const disabled = saving || isEmpty;
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen
-        scroller={scroller}
-        onScroll={({ nativeEvent }) => {
-          scrolled.current = nativeEvent.contentOffset.y;
-        }}>
+      <Screen>
         <AppText variant="screenTitle">{mainTabs.inbox}</AppText>
         <Panel main label="Write it down">
           <Field
