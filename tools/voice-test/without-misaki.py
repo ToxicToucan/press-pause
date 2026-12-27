@@ -1,4 +1,8 @@
-"""Takes MisakiSwift out of a copy of kokoro-coreml. Only sounds the app made itself go in."""
+"""Takes MisakiSwift and KokoroG2P out of a copy of kokoro-coreml.
+
+Only sounds the app made itself go in. KokoroG2P also brings a library that FluidAudio has too, and
+Xcode refuses the same name twice.
+"""
 
 import re
 import sys
@@ -18,6 +22,9 @@ def cut(pattern: str) -> None:
 
 cut(r'\n        \.package\(\n            url: "https://github\.com/mattmireles/MisakiSwift",.*?\n        \),')
 cut(r'\n                \.product\(name: "MisakiSwift", package: "MisakiSwift"\),')
+cut(r'\n        \.library\(name: "KokoroG2P", targets: \["KokoroG2P"\]\),')
+cut(r'\n        \.target\(\n            name: "KokoroG2P",.*?\n        \),')
+cut(r'\n        \.binaryTarget\(\n            name: "NemoTextProcessing",.*?\n        \),')
 package.write_text(text)
 
 (root / "swift-tts/Sources/KokoroTTS/KokoroMisakiPhonemizer.swift").write_text(
