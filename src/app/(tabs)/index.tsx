@@ -61,7 +61,7 @@ import {
   type LibraryFilter,
   type LibrarySort,
 } from '@/domain/library';
-import { pickSources } from '@/domain/pick';
+import { anyGame, candidates, pickSources } from '@/domain/pick';
 import {
   useClosedBoxes,
   useCollections,
@@ -255,6 +255,9 @@ export default function HomeScreen() {
   };
   const attempt = (save: () => Promise<unknown>, then?: () => void) =>
     void save().then(then, () => offer("That didn't save", save, 'Try again'));
+  // Pausing doesn't end a session, so the name stays until I'm done.
+  const isOn = playing.some(({ id }, at) => at === 0 && (id === running?.gameId || open.includes(id)));
+  const nowName = isOn ? 'Now playing' : 'Continue playing';
   const hasNow = isWhole && playing.length > 0;
   const isNowHidden = closed.includes(nowHidden);
   const isNowShut = closed.includes(nowShut);
@@ -263,6 +266,7 @@ export default function HomeScreen() {
     <NowPlaying
       key={playing[0].id}
       playing={playing}
+      name={nowName}
       onMenu={menu.open}
       box={{
         isClosed: isNowShut && !fills,
@@ -289,7 +293,7 @@ export default function HomeScreen() {
     hasNow && isNowHidden ? (
       <View style={[styles.width, sides, styles.back]}>
         <Button
-          label="Show Now playing"
+          label={`Show ${nowName}`}
           kind="quiet"
           onPress={() => attempt(() => putAway(nowHidden, false))}
         />
@@ -394,7 +398,7 @@ export default function HomeScreen() {
       )}
       {filter in pickSources && (
         <Button
-          label="Pick for me"
+          label="What should I play?"
           kind="quiet"
           small
           onPress={() => router.push({ pathname: '/pick', params: { source: filter } })}
@@ -497,6 +501,11 @@ export default function HomeScreen() {
             />
           ),
         )}
+      {isWhole && candidates(games, anyGame).length > 0 && (
+        <View style={[styles.width, sides, styles.pick]}>
+          <Button label="What should I play?" kind="quiet" small onPress={() => router.push('/pick')} />
+        </View>
+      )}
     </View>
   );
 
@@ -688,6 +697,7 @@ const makeStyles = ({ colors }: Theme) =>
     statsText: { flexShrink: 1 },
     now: { paddingBottom: space.md },
     back: { paddingTop: space.md },
+    pick: { paddingBottom: space.sm },
     pinned: { paddingBottom: space.md },
     choices: { flexDirection: 'row', gap: space.sm, paddingBottom: space.sm },
     // Headings stay on top while their shelf scrolls away under them.

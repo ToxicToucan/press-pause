@@ -1,16 +1,25 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { toWords } from '@/domain/markdown';
 import { buildRecap, summarize } from '@/domain/recap';
 import { useEntries, useJournal, useRecapOpen, useSessions } from '@/state/journal-provider';
+import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
 import { Button } from './button';
 import { Panel } from './panel';
 import { RecapLines } from './recap';
-import { describeGoals, describeWhen, openListen, openRecap, SessionRows, writeStop } from './session-list';
+import {
+  describeGoals,
+  describeWhen,
+  openListen,
+  openRecap,
+  openWelcomeBack,
+  SessionRows,
+  writeStop,
+} from './session-list';
 import { openRead } from './world-links';
 
 /**
@@ -46,6 +55,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
       menu={[
         { label: 'Listen', onPress: () => openListen(gameId) },
         { label: 'Full recap', onPress: () => openRecap(gameId) },
+        ...(sessions.length > 0 ? [{ label: 'Welcome back', onPress: () => openWelcomeBack(gameId) }] : []),
       ]}>
       {!isOpen && <Summary text={summary} muted={!session} onPress={onToggle} />}
       {isOpen && (
@@ -61,15 +71,30 @@ export function RecapBox({ gameId }: { gameId: string }) {
               <Button label="Write where I left off" kind="quiet" small onPress={() => writeStop(gameId)} />
             </>
           )}
-          {session && (
-            <Button
-              label={sections.length > 0 ? 'Full recap' : 'Show it'}
-              kind="quiet"
-              small
-              onPress={() =>
-                sections.length > 0 ? openRecap(gameId) : openRead({ id: gameId, session: session.id })
-              }
-            />
+          {sessions.length > 0 && (
+            <View style={styles.actions}>
+              {session && (
+                <View style={styles.action}>
+                  <Button
+                    label={sections.length > 0 ? 'Full recap' : 'Show it'}
+                    kind="quiet"
+                    small
+                    onPress={() =>
+                      sections.length > 0 ? openRecap(gameId) : openRead({ id: gameId, session: session.id })
+                    }
+                  />
+                </View>
+              )}
+              <View style={styles.action}>
+                <Button
+                  label="Welcome back"
+                  accessibilityHint="Everything you need to pick this game up again"
+                  kind="quiet"
+                  small
+                  onPress={() => openWelcomeBack(gameId)}
+                />
+              </View>
+            </View>
           )}
           {others.length > 0 && (
             <View>
@@ -98,3 +123,8 @@ function Summary({ text, muted, onPress }: SummaryProps) {
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
+});

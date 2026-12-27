@@ -35,6 +35,8 @@ function useLeftOff(gameId: string) {
 type Props = {
   /** Every game that could be here, starting with the one that is. */
   playing: Game[];
+  /** What the window is called now. */
+  name: string;
   onMenu: (game: Game) => void;
   /** Its window. It stays above the shelves, so holding it only opens its menu. */
   box: Omit<BoxControls, 'moves' | 'isArranging' | 'arrange' | 'lift'>;
@@ -44,7 +46,7 @@ type Props = {
  * The game being played, with everything for picking it up again. Holding the cover or the title opens
  * the same menu as on a shelf. Filling the page, it has every game to switch to as well.
  */
-export function NowPlaying({ playing, onMenu, box }: Props) {
+export function NowPlaying({ playing, name, onMenu, box }: Props) {
   const [game] = playing;
   const held = useHeld(() => onMenu(game));
   const { settings } = useJournal();
@@ -80,7 +82,7 @@ export function NowPlaying({ playing, onMenu, box }: Props) {
     { label: 'More', onPress: () => onMenu(game) },
   ];
   const panel = (
-    <Panel main label="Now playing" note={isClosed && twoPane ? title : undefined} menu={items}>
+    <Panel main label={name} note={isClosed && twoPane ? title : undefined} menu={items}>
       <View style={[styles.game, largeText && styles.stacked]}>
         <Animated.View style={[styles.cover, isFull && styles.large, held.style]}>
           <Pressable

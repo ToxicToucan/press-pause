@@ -791,7 +791,7 @@ def last_game():
     """Last game is under Options, and the end of the strip is only for Back."""
     link("game/id-1", "Journal")
     back = middle(expect("Back"))
-    link("", "Now playing")
+    link("", "Search your journal")
     assert all(name != "Back" for name, _ in elements()), "Home has a Back button"
     forward = middle(expect("Last game, "))
     options = middle(expect("Options"))
@@ -804,7 +804,7 @@ def last_game():
     assert max(abs(a - b) for a, b in zip(back, again)) <= 2, "Back is not in the same spot on Options"
     assert middle(expect("Last game, ")) == forward, "Last game moved"
     tap("Back")
-    expect("Now playing")
+    expect("Search your journal")
     ui("tap", *forward)
     time.sleep(1.5)
     expect("Let's play!")
@@ -1171,7 +1171,7 @@ def notes_page():
     launch()
     link("game/id-1?tab=notes", "Saved as you type.")
     shot("21-notes")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def notepad():
@@ -1275,7 +1275,7 @@ def closing_the_keyboard():
     ui("tap", *middle(done))
     time.sleep(2)
     assert not find("Done"), "Done left the number keys up"
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def more_about_a_game():
@@ -1895,7 +1895,7 @@ def main_page():
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
         time.sleep(0.6)
-    link("", "Now playing")
+    link("", "Search your journal")
     for name in ("Write a note for", "Write a to-do for", "Switch game"):
         assert find(name), f"{name} is not on the page"
     note, to_do = middle(expect("Write a note for")), middle(expect("Write a to-do for"))
@@ -1974,14 +1974,14 @@ def filling_the_page():
     print("the last button is at", last)
     assert last["y"] + last["height"] > 600, "the text box did not take the room"
     tap("Cancel")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
     link("memo?kind=mystery", "Which game?")
     shot("21-memo")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def closed_boxes():
@@ -2176,7 +2176,7 @@ def page_arrangement():
 def large_text_and_light():
     simctl("ui", "content_size", "accessibility-large")
     for name, path, label in [
-        ("29-large-home", "", "Now playing"),
+        ("29-large-home", "", "Search your journal"),
         ("30-large-notes", "inbox", "Write it down"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:

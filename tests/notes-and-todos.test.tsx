@@ -313,3 +313,85 @@ it('opens what was saved from the message about it, and leaves a deleted one alo
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Open: / })).toBeNull();
 });
+
+/** Quick add with a session of Lantern Hollow on, and Tidewatch being played too. */
+async function duringSession() {
+  const journal = await open();
+  const { id: other } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(other, { playState: 'playing' });
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.playTime.start(id);
+  await journal.close();
+  return {
+    id,
+    other,
+    app: await renderRouter('./src/app', { initialUrl: '/inbox' }),
+  };
+}
+
+it('starts Quick add with the game of the session, and keeps what the player picks instead', async () => {
+  const { id, app } = await duringSession();
+  expect(await last('radio', 'Lantern Hollow')).toBeChecked();
+  await note('The lamp is out');
+  await press('Save');
+  expect(await screen.findByText('Saved to Lantern Hollow, Misc')).toBeTruthy();
+  await choose('No game yet');
+  await note('Call Sam');
+  expect(await last('radio', 'No game yet')).toBeChecked();
+  // As when the phone closes the app.
+  await act(async () => app.unmount());
+  const again = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect(await last('radio', 'No game yet')).toBeChecked();
+  await press('Save');
+  expect(await screen.findByText('Saved to Quick add')).toBeTruthy();
+  await act(async () => again.unmount());
+  expect((await written(id)).map(({ text }) => text)).toEqual(['The lamp is out']);
+});
+
+it('leaves a note in Quick add alone when a session starts or ends after it', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  // An older draft, without a game, doesn't say whether that was picked.
+  await journal.drafts.set('inbox', {
+    text: 'Milk',
+    gameId: null,
+    category: 'note',
+  });
+  await journal.playTime.start(id);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect(await last('radio', 'No game yet')).toBeChecked();
+  // Taken out again, nothing is left to protect, so the next visit starts with the session.
+  await note('');
+  expect(await last('radio', 'No game yet')).toBeChecked();
+  await act(async () => app.unmount());
+  const again = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect(await last('radio', 'Lantern Hollow')).toBeChecked();
+  await note('The lamp is out');
+  await act(async () => again.unmount());
+  const later = await open('later');
+  await later.playTime.end(id);
+  await later.close();
+  await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect(await last('radio', 'Lantern Hollow')).toBeChecked();
+  expect(screen.getAllByLabelText('Note')[0].props.value).toBe('The lamp is out');
+  await act(async () => screen.unmount());
+});
+
+it('starts Quick add with a paused session only when it is the only one open', async () => {
+  const { id, other, app } = await duringSession();
+  await act(async () => app.unmount());
+  const journal = await open('later');
+  await journal.playTime.pause(id);
+  await journal.close();
+  const paused = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect(await last('radio', 'Lantern Hollow')).toBeChecked();
+  await act(async () => paused.unmount());
+  const both = await open('both');
+  await both.playTime.start(other);
+  await both.playTime.pause(other);
+  await both.close();
+  await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect(await last('radio', 'No game yet')).toBeChecked();
+  await act(async () => screen.unmount());
+});

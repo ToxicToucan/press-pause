@@ -28,6 +28,17 @@ export function useGameChoices(): { games: Game[]; inSession: string | undefined
   };
 }
 
+/**
+ * The game something new is most likely about: the one whose timer is on, or else the only one with an
+ * open session, such as a paused one. Null when that isn't clear, and undefined while loading.
+ */
+export function useSessionGame(): string | null | undefined {
+  const running = useRunningGame();
+  const open = useOpenSessions();
+  if (running === undefined || !open) return undefined;
+  return running?.gameId ?? (open.length === 1 ? open[0] : null);
+}
+
 const shownAtFirst = 6;
 
 type Props = {

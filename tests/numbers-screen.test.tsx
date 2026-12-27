@@ -15,7 +15,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:cry
 
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
-const open = () => openJournal(openNodeDriver(path()), fakeTools());
+const open = (prefix?: string) => openJournal(openNodeDriver(path()), fakeTools(prefix));
 const press = async (name: string | RegExp) =>
   fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
 
@@ -145,4 +145,24 @@ it('looks back on Home as the year turns, until it is put away', async () => {
   expect(await screen.findByText('Lantern Hollow, in February')).toBeTruthy();
   await app.unmount();
   jest.useRealTimers();
+});
+
+it('leads from Home to What should I play? only when there is something to pick', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('Continue playing')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'What should I play?' })).toBeNull();
+  await app.unmount();
+
+  const later = await open('later');
+  await later.games.add({ title: 'Glass Orchard' });
+  await later.playTime.start(id);
+  await later.close();
+  const again = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('Now playing')).toBeOnTheScreen();
+  await fireEvent.press(await screen.findByRole('button', { name: 'What should I play?' }));
+  expect(again.getPathname()).toBe('/pick');
 });
