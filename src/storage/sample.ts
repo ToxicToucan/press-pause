@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 10;
+export const sampleVersion = 11;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -360,6 +360,28 @@ Opens when the *second* bell rings, behind the [[Docks]].
     gameId,
     id: sessions.newId(),
   });
+
+  // Shown once scripts are turned on.
+  const { scripts } = journal;
+  await scripts.start(gameId, 'review');
+  const [hook, story] = (await scripts.find(gameId)).script!.parts;
+  await journal.pages.write(
+    { kind: 'script', id: hook.id },
+    `The first thing Lantern Hollow does is turn the lights off. One lantern, then the next, *all the way down the street*. Nobody in town says a word about it.
+
+I spent ten minutes just looking at the lamps. Then I noticed that the only person who wasn’t looking at them was [[Captain Orla]].`,
+  );
+  const [impression] = await journal.reviews.list(gameId);
+  await scripts.addNotes(gameId, hook.id, [
+    { source: 'review', sourceId: impression.id },
+    { source: 'person', sourceId: orla },
+  ]);
+  await scripts.setUsed((await scripts.find(gameId)).notes[0].id, true);
+  await scripts.addNotes(gameId, story.id, [{ source: 'entry', sourceId: secret.id }]);
+  await scripts.addNotes(gameId, null, [
+    { source: 'entry', sourceId: door },
+    { source: 'person', sourceId: lamplighter },
+  ]);
 
   // The first playthrough is the one that opens.
   const { before } = await journal.playthroughs.start(gameId, {

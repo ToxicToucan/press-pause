@@ -611,6 +611,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 10. On an open iPhone Duo the folders stay beside the page. Fold it while writing: no word is lost and the cursor stays.
 11. With VoiceOver, the square says Notepad mode, and App mode on the other side.
 
+### Scripts for videos
+
+1. In Options, open Scripts and turn on Write scripts. Every game now has a Script tab.
+2. While playing, tap the three dots on a note, then Use in script. Do the same with a character. Both wait under Saved for the script.
+3. On the Script tab, pick Review. Tap Hook and write a few lines. The time to say it grows as you write.
+4. Under the page, tap + From your journal, tick two things and add them. Tick one when you have used it, and tap it to read the whole note.
+5. Hold a part and drag it. Remove one, then Undo: its words and notes are back.
+6. Tap Listen, then Share. Send the file as a PDF and as Markdown. Something you hid isn't in it until you tick Hidden spoilers, and that is off again next time.
+7. Read a part aloud against a clock. If the time is off, change How fast you talk.
+8. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
+
 ### Sharing notes as files
 
 1. Write a note with a heading, a list, a ticked box, bold words and a link. Open it and tap Share, then PDF. The share sheet opens, and Quick Look shows the formatting in black on white.

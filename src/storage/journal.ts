@@ -20,6 +20,7 @@ import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
 import { createReviewRepository, type ReviewRepository } from './reviews';
 import { createScreenNameRepository, type ScreenNameRepository } from './screen-names';
+import { createScriptRepository, type ScriptRepository } from './scripts';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
@@ -45,6 +46,7 @@ export type Journal = {
   achievements: AchievementRepository;
   reviews: ReviewRepository;
   screenNames: ScreenNameRepository;
+  scripts: ScriptRepository;
   hidden: HiddenRepository;
   years: YearRepository;
   trash: TrashRepository;
@@ -104,6 +106,7 @@ export async function openJournal(
     achievements: createAchievementRepository(db, tools),
     reviews: createReviewRepository(db, tools),
     screenNames: createScreenNameRepository(db, tools, { entries, places, people }),
+    scripts: createScriptRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     years: createYearRepository(db, tools),
     trash: createTrashRepository(db, tools),

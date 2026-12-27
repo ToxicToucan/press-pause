@@ -8,6 +8,8 @@ export const tabs = {
   journal: 'Journal',
   /** A page to write on, and under it Misc, with the notes that have no category. */
   notes: 'Notes',
+  /** A script for a video. Only for someone who turned scripts on in Options. */
+  script: 'Script',
   mystery: 'Mysteries',
   item: 'Items',
   /** Its maps, and under them its places. */
@@ -89,6 +91,7 @@ export function countTabs(
   mapsAndPlaces: number,
   people: number,
   achievements: number,
+  scriptParts = 0,
 ): TabCounts {
   const finds = (group: ReturnType<typeof groupOf>) =>
     entries.filter(
@@ -104,6 +107,7 @@ export function countTabs(
     place: mapsAndPlaces,
     person: people,
     achievement: achievements,
+    script: scriptParts,
     ...(Object.fromEntries(findGroupIds.map((id) => [id, finds(id)])) as Record<
       (typeof findGroupIds)[number],
       number
@@ -113,11 +117,18 @@ export function countTabs(
 
 /**
  * The player's choice first, then anything with something in it, then what the genre starts with.
- * Notes is on until it is turned off. Someone who did that while Misc was a tab beside it keeps Misc.
+ * Notes is on until it is turned off, and so is Script for someone who `writesScripts`. Someone who did that while Misc was a tab beside it keeps Misc.
  */
-export function isTabOn(id: TabId, genre: Genre | null, choices: TabChoices, counts: TabCounts): boolean {
+export function isTabOn(
+  id: TabId,
+  genre: Genre | null,
+  choices: TabChoices,
+  counts: TabCounts,
+  writesScripts = false,
+): boolean {
   if (id === 'journal') return true;
   if (id === 'notes') return choices.notes !== false || (choices.misc ?? counts.misc > 0);
+  if (id === 'script') return writesScripts && choices.script !== false;
   const starting = (genre && byGenre[genre]) ?? usual;
   return choices[id] ?? (counts[id] > 0 || starting.includes(id));
 }

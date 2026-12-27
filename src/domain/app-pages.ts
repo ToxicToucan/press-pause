@@ -12,6 +12,11 @@ const appPages = [
   { path: '/timer', label: 'Timer', words: 'settings clock session island widget lock screen' },
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
   { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },
+  {
+    path: '/scripts',
+    label: 'Scripts',
+    words: 'settings video review essay youtube write script length speed',
+  },
   { path: '/notepad', label: 'Notepad mode', words: 'folders pages markdown obsidian write tree' },
   { path: '/pick', label: 'What should I play?', words: 'random choose game' },
   { path: '/numbers', label: 'Your year', words: 'numbers stats statistics hours time played months recap' },

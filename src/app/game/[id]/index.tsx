@@ -42,6 +42,7 @@ import { RecapBox } from '@/components/recap-box';
 import { RunRow } from '@/components/run-row';
 import { SampleRow } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
+import { ScriptTab } from '@/components/script-tab';
 import { ShareAs } from '@/components/share-as';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
@@ -617,6 +618,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           {open === 'notes' && <View style={styles.notes}>{notes.order.map((part) => notes.box(part))}</View>}
           {open === 'place' && <PlacesTab gameId={id} />}
           {open === 'person' && <PeopleTab gameId={id} />}
+          {open === 'script' && <ScriptTab gameId={id} />}
           {open === 'achievement' && <AchievementsTab gameId={id} />}
           {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
           {isFindGroup(open) && <FindsTab key={open} gameId={id} group={open} />}

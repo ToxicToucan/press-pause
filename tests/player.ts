@@ -460,6 +460,60 @@ export class Player {
       const { id: gameId } = await this.game();
       await this.journal.reviews.add(gameId, { kind: 'first', text: this.word(), day: '2026-01-02' });
     },
+    writeScript: async () => {
+      const { scripts, pages, settings } = this.journal;
+      const { pick, any, some, roll } = this.dice_;
+      const { id: gameId } = await this.game();
+      const { script, notes } = await scripts.find(gameId);
+      if (!script) {
+        await scripts.start(gameId, pick(['review', 'essay', 'blank'] as const));
+        return settings.set('scripts', 'on');
+      }
+      const part = any(script.parts);
+      const act = pick(['write', 'add', 'order', 'rename', 'drop', 'delete'] as const);
+      if (act === 'add') await scripts.addPart(gameId, this.word());
+      if (!part) return;
+      const page = { kind: 'script', id: part.id } as const;
+      if (act === 'write') {
+        await pages.write(page, `${part.text} ${this.word()}`);
+        await pages.settle(page, null);
+      } else if (act === 'order') {
+        const order = script.parts.map(({ id }) => id);
+        await scripts.orderParts([...order].reverse());
+        this.undo = () => scripts.orderParts(order);
+      } else if (act === 'rename') await scripts.renamePart(part.id, this.word());
+      else if (act === 'drop') {
+        await scripts.removePart(part.id);
+        this.undo = () => scripts.restorePart(part.id);
+      } else if (act === 'delete' && roll() < 0.3) {
+        await scripts.remove(script.id);
+        this.undo = () => scripts.restore(script.id);
+      } else {
+        const taken = await scripts.takeOut(some(notes).map(({ id }) => id));
+        this.undo = () => scripts.putBack(taken);
+      }
+    },
+    useInScript: async () => {
+      const { journal } = this;
+      const { pick, any, roll } = this.dice_;
+      const { id: gameId } = await this.game();
+      const sources = {
+        entry: journal.entries,
+        person: journal.people,
+        place: journal.places,
+        session: journal.sessions,
+        review: journal.reviews,
+        photo: journal.photos,
+      };
+      const source = pick(Object.keys(sources) as (keyof typeof sources)[]);
+      const found = any<{ id: string }>(await sources[source].list(gameId));
+      const { script, notes } = await journal.scripts.find(gameId);
+      const part = (roll() < 0.6 && any(script?.parts ?? [])?.id) || null;
+      if (found) await journal.scripts.addNotes(gameId, part, [{ source, sourceId: found.id }]);
+      const old = any(notes);
+      if (old && roll() < 0.5) await journal.scripts.setUsed(old.id, !old.isUsed);
+      if (old && roll() < 0.3) await journal.scripts.moveNote(old.id, part);
+    },
     inbox: async () => {
       const thought = this.dice_.any(await this.journal.inbox.list());
       if (!thought || this.dice_.roll() < 0.5) {
@@ -694,6 +748,7 @@ export async function see(journal: Journal) {
       ...page,
       board: await journal.connections.board(id),
       time: await journal.playTime.find(id),
+      script: await journal.scripts.find(id),
     });
   }
   return withoutTimes({

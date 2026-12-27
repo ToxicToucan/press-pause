@@ -53,6 +53,10 @@ type Props = PageProps & {
   path: string;
   /** A name that isn't part of the text, such as a character's. */
   title?: string;
+  /** Beside the name, such as how long it takes to say. Given what is written now. */
+  titleNote?: (text: string) => string;
+  /** On an empty page. */
+  hint?: string;
   /** What the journal has. */
   text: string;
   store: Store;
@@ -123,6 +127,8 @@ export function PageFrame({
   gameId,
   path,
   title,
+  titleNote,
+  hint = 'Write anything.',
   text: saved,
   store,
   read,
@@ -254,7 +260,14 @@ export function PageFrame({
         <ScrollView style={styles.fill} contentContainerStyle={[styles.page, { paddingBottom: bottom }]}>
           <ReadingHelp reader={reader} />
           {notice}
-          {title && <AppText variant="cardTitle">{title}</AppText>}
+          {title && (
+            <View style={styles.title}>
+              <AppText variant="cardTitle" style={styles.name}>
+                {title}
+              </AppText>
+              {titleNote && <AppText variant="small">{titleNote(text)}</AppText>}
+            </View>
+          )}
           <View style={styles.words}>
             {mark}
             <View style={styles.text}>
@@ -286,7 +299,7 @@ export function PageFrame({
               accessibilityLabel={text.trim() ? 'Write more' : 'Write'}
               onPress={() => startAt(text.length)}
               style={styles.more}>
-              {!text.trim() && <AppText tone="textMuted">Write anything.</AppText>}
+              {!text.trim() && <AppText tone="textMuted">{hint}</AppText>}
             </Pressable>
           )}
           <Passages {...reading} passages={others} gameId={gameId ?? ''} links={links} />
@@ -319,6 +332,8 @@ const styles = StyleSheet.create({
     maxWidth: maxReadingWidth,
     alignSelf: 'center',
   },
+  title: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
+  name: { flex: 1 },
   words: { flexDirection: 'row' },
   text: { flex: 1 },
   // The empty page under the words starts typing too.

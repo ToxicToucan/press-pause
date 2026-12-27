@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { buzz } from '@/state/feel';
@@ -60,6 +61,7 @@ export function CheckRow({
   label,
   about,
   isLast,
+  picture,
   onPress,
   ...saved
 }: {
@@ -68,6 +70,8 @@ export function CheckRow({
   checked: boolean;
   /** Ticking it finishes the whole list, which feels like more. */
   isLast?: boolean;
+  /** Drawn after the words. */
+  picture?: ReactNode;
   onPress: () => void;
 }) {
   const [checked, tick] = useEarly(saved.checked);
@@ -89,6 +93,7 @@ export function CheckRow({
         <AppText>{label}</AppText>
         {about && <AppText variant="small">{about}</AppText>}
       </View>
+      {picture}
     </Pressable>
   );
 }

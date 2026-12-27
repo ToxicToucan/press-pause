@@ -6,6 +6,7 @@ import {
   ReadConnection,
   ReadNotepad,
   ReadReview,
+  ReadScript,
   ReadSession,
   ReadThought,
 } from '@/components/read/others';
@@ -25,6 +26,7 @@ export default function ReadScreen() {
   if (achievement) return <ReadAchievement {...shared} record={achievement} />;
   if (connection) return <ReadConnection {...shared} record={connection} fromBoard={board === 'yes'} />;
   if (about === 'review') return <ReadReview {...shared} />;
+  if (about === 'script') return <ReadScript {...shared} />;
   if (about === 'notepad') return <ReadNotepad {...shared} />;
   return <ReadEntry {...shared} record={entry ?? ''} />;
 }
