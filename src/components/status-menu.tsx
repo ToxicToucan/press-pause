@@ -32,10 +32,12 @@ export function StatusChoices({ value, onChange }: ChoicesProps) {
 export function useStatusChange() {
   const { games } = useJournal();
   const offerUndo = useUndo();
-  return async ({ id, title, playState: before }: Game, playState: PlayState) => {
+  return async ({ id, title, playState: before, finishedOn }: Game, playState: PlayState) => {
     if (playState === before) return;
-    await games.setStatus(id, { playState });
-    offerUndo(`${title}: ${playStates[playState]}`, () => games.setStatus(id, { playState: before }));
+    const after = await games.setStatus(id, { playState });
+    // Says so when Finished on was filled in.
+    const day = after.finishedOn !== null && after.finishedOn !== finishedOn ? ' today' : '';
+    offerUndo(`${title}: ${playStates[playState]}${day}`, () => games.undoState(id, before));
   };
 }
 

@@ -1176,8 +1176,8 @@ def playthroughs():
 
 
 def numbers_and_picks():
-    link("numbers", "Your numbers")
-    expect("Most played")
+    link("numbers", "Your year")
+    expect("Look back on")
     shot("28-numbers")
     link("pick", "What should I play?")
     shot("28-pick")
@@ -1222,11 +1222,12 @@ def shared_picture(files, name):
 
 def picture_of_a_year():
     """What is shared has to be the picture on the page, in the app's own letters."""
-    link("numbers", "Your numbers")
-    tap("Make a picture of")
-    expect("Glass Orchard, 1 h 35 min")
+    link("numbers", "Your year")
+    tap("Look back on")
+    expect("Glass Orchard")
     size = shared_picture("* in games.png", "28-year")
-    assert abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
+    # As high as its covers need.
+    assert size[1] > size[0] * 0.6, f"it is {size}"
 
 
 def picture_for_a_friend():

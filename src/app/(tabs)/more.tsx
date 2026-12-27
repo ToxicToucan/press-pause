@@ -135,7 +135,7 @@ export default function MoreScreen() {
           <Panel label={boxes.games} note={games && String(games.length)}>
             <View>
               <LinkRow label="What should I play?" onPress={() => router.push('/pick')} />
-              <LinkRow label="Your numbers" onPress={() => router.push('/numbers')} />
+              <LinkRow label="Your year" onPress={() => router.push('/numbers')} />
               <LinkRow label="Collections" onPress={() => router.push('/collections')} />
               {room && room.count > 0 && (
                 <LinkRow

@@ -122,6 +122,17 @@ export function StarStrip({ value }: { value: number }) {
   );
 }
 
+/** The player's rating under a title in a list. The line it is on says it in words. */
+export const SmallStars = ({ value }: { value: number }) => (
+  <Svg width={rowWidth} height={starSize.height + 4} viewBox={`0 -4 ${rowWidth} ${starSize.height + 4}`}>
+    {[1, 2, 3, 4, 5].map((star) => (
+      <G key={star} transform={`translate(${(star - 1) * step} 0)`}>
+        <StarSquares filled={filledOf(value, star)} />
+      </G>
+    ))}
+  </Svg>
+);
+
 const styles = StyleSheet.create({
   strip: {
     position: 'absolute',

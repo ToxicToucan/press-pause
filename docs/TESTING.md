@@ -155,8 +155,8 @@ Save a full backup first.
 6. Call the phone while it reads. It pauses, and stays paused after the call until you tap Go on.
 7. Downloaded voices are off in this build and on in build 69. Do 4 again with one there. Note whether there are gaps between lines, or whether it stops after a while.
 8. In Options, tap What should I play? and then Pick for me. It names a game you haven't started, put on hold, lined up or want to replay, and says why. Pick another gives a different one.
-9. In Options, tap Your numbers. The hours match the ones on the games' own pages. Pick a year: it shows the months.
-10. On Your numbers, tap Make a picture of the year. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
+9. In Options, tap Your year, and pick All time. The hours match the ones on the games' own pages. Pick a year: it shows the months.
+10. On Your year, tap Look back. Leave a game out and turn the time off: the picture changes at once. Tap Share and save it to Photos. It is sharp, in the same pixel letters, and shows nothing else. Your choices are still there when you come back.
 11. On a game's page, tap + Thoughts, write a line and save. Write another one later. Both stay, and the review doesn't change. Tap one to read it, then Edit to change its day or delete it.
 12. Under Change, tap Rate parts of it. Add Music and a name of your own, and give both stars. On another game, that name is offered.
 13. On a game with two or more to-dos, Progress and rating says how far they are together. Finish one and it goes up.
@@ -599,3 +599,19 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
 5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
 6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.
+
+### The day a game was beaten
+
+1. Set a game you are playing to Beaten. The message says "Beaten today", and Progress and rating has today under Finished on. Undo takes both back.
+2. Add a game and set it straight to Beaten. Finished on stays empty, because it was most likely beaten long ago. You can write the day yourself.
+3. Set a game to Beaten, then back to Playing on the same day. The day goes again. A day you wrote yourself always stays.
+
+### Your year in games
+
+1. Home has a box with your year until the end of January. Tap Look back. It has a picture with your covers, your favorites, and what stood out.
+2. Tap Share there and save the picture to Photos. Every cover is on it, also the ones that are photos, and none is cut off or empty.
+3. Tap the line under Home's title. Your year opens, with a box for each month. The games you beat have a check in that month. Time you recorded shows at the top, in each month and under each game. A game without any shows no time.
+4. Tap List, then the three dots on a game, then Months played. Turn a month off and another on, and save. Undo takes it back.
+5. Tap + Game and type one you played years ago. Pick its year, tap Not sure when, and save. That year is now under Show.
+6. Pick a month under Beaten for it. Its own page says it was finished in that month.
+7. Tap Not now on Home. The box goes, and Undo brings it back.

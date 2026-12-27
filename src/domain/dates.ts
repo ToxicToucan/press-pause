@@ -38,9 +38,19 @@ export const today = (now = new Date()) =>
     .map((part) => String(part).padStart(2, '0'))
     .join('-');
 
-/** A day such as 2026-12-24 in the phone's own words. It has no time zone, so it never shifts. */
+/**
+ * A day such as 2026-12-24 in the phone's own words. It has no time zone, so it never shifts. Also takes
+ * a month such as 2026-12, or only a year.
+ */
 export const formatDate = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { dateStyle: 'long', timeZone: 'UTC' });
+  day.length === 4
+    ? day
+    : new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`).toLocaleDateString(
+        undefined,
+        day.length === 7
+          ? { month: 'long', year: 'numeric', timeZone: 'UTC' }
+          : { dateStyle: 'long', timeZone: 'UTC' },
+      );
 
 /** Whether this phone's region writes December 24 as 24/12. */
 export const writesDayFirst = () =>

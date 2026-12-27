@@ -13,7 +13,7 @@ const appPages = [
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
   { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },
   { path: '/pick', label: 'What should I play?', words: 'random choose game' },
-  { path: '/numbers', label: 'Your numbers', words: 'stats statistics hours time played' },
+  { path: '/numbers', label: 'Your year', words: 'numbers stats statistics hours time played months recap' },
   { path: '/collections', label: 'Collections', words: 'lists shelves' },
   { path: '/up-next', label: 'Up next', words: 'queue backlog order' },
   { path: '/photos', label: 'Photos', words: 'pictures images space storage' },
