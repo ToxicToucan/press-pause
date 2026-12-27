@@ -47,10 +47,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#3f8a4f', ink: '#141210' },
-      onHold: { fill: '#e3a51c', ink: '#141210' },
-      started: { fill: '#3f7d99', ink: '#ffffff' },
+      onHold: { fill: '#e07b2c', ink: '#141210' },
+      started: { fill: '#9a958a', ink: '#141210' },
       beaten: { fill: '#8a5a94', ink: '#ffffff' },
       dropped: { fill: '#b23a24', ink: '#ffffff' },
+      favorite: { fill: '#f0c23c', ink: '#141210' },
+      upNext: { fill: '#4a8fb8', ink: '#141210' },
     },
     covers: {
       door: ['#5a2b1e', '#c9683c', '#f6d27a', '#26221c'],
@@ -100,10 +102,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#a9bb68', ink: '#141210' },
-      onHold: { fill: '#f5cf5a', ink: '#141210' },
-      started: { fill: '#7fb0b5', ink: '#141210' },
+      onHold: { fill: '#f59b3a', ink: '#141210' },
+      started: { fill: '#a39a8c', ink: '#141210' },
       beaten: { fill: '#c794b8', ink: '#141210' },
       dropped: { fill: '#e0654a', ink: '#141210' },
+      favorite: { fill: '#f5cf5a', ink: '#141210' },
+      upNext: { fill: '#6fa9d8', ink: '#141210' },
     },
     covers: {
       door: ['#2a1c14', '#8a4a22', '#f2a93b', '#15100c'],
@@ -153,10 +157,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#9ccf6a', ink: '#141210' },
-      onHold: { fill: '#f5dc4e', ink: '#141210' },
-      started: { fill: '#58c6b4', ink: '#141210' },
+      onHold: { fill: '#f59a4a', ink: '#141210' },
+      started: { fill: '#9095a6', ink: '#141210' },
       beaten: { fill: '#ea88b6', ink: '#141210' },
       dropped: { fill: '#b3857f', ink: '#141210' },
+      favorite: { fill: '#f5dc4e', ink: '#141210' },
+      upNext: { fill: '#6fa3f5', ink: '#141210' },
     },
     covers: {
       door: ['#231c2a', '#8e4b3a', '#f0b068', '#101016'],
@@ -207,10 +213,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#9ca382', ink: '#141210' },
-      onHold: { fill: '#d4b26f', ink: '#141210' },
-      started: { fill: '#73a0a9', ink: '#141210' },
+      onHold: { fill: '#d48a4c', ink: '#141210' },
+      started: { fill: '#858b8e', ink: '#141210' },
       beaten: { fill: '#c9a9a2', ink: '#141210' },
       dropped: { fill: '#c26960', ink: '#141210' },
+      favorite: { fill: '#e0c46c', ink: '#141210' },
+      upNext: { fill: '#6f9fc4', ink: '#141210' },
     },
     covers: {
       door: ['#222622', '#8f554d', '#d4b26f', '#161916'],
@@ -262,10 +270,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#4fd18b', ink: '#111111' },
-      onHold: { fill: '#ffd02e', ink: '#111111' },
-      started: { fill: '#7cc7ff', ink: '#111111' },
+      onHold: { fill: '#ffa62b', ink: '#111111' },
+      started: { fill: '#b9b4a8', ink: '#111111' },
       beaten: { fill: '#c9a4ff', ink: '#111111' },
       dropped: { fill: '#ff7350', ink: '#111111' },
+      favorite: { fill: '#ffdf33', ink: '#111111' },
+      upNext: { fill: '#7cc7ff', ink: '#111111' },
     },
     covers: {
       door: ['#d6452a', '#ff7350', '#ffd02e', '#111111'],
@@ -315,10 +325,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#98c379', ink: '#141210' },
-      onHold: { fill: '#e5c07b', ink: '#141210' },
-      started: { fill: '#61afef', ink: '#141210' },
+      onHold: { fill: '#e5954f', ink: '#141210' },
+      started: { fill: '#9da5b4', ink: '#141210' },
       beaten: { fill: '#c678dd', ink: '#141210' },
       dropped: { fill: '#e06c75', ink: '#141210' },
+      favorite: { fill: '#ecca6f', ink: '#141210' },
+      upNext: { fill: '#61afef', ink: '#141210' },
     },
     covers: {
       door: ['#21252b', '#7a5a3e', '#e5c07b', '#181a1f'],
@@ -368,10 +380,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#50fa7b', ink: '#141210' },
-      onHold: { fill: '#f1fa8c', ink: '#141210' },
-      started: { fill: '#8be9fd', ink: '#141210' },
+      onHold: { fill: '#ffa94f', ink: '#141210' },
+      started: { fill: '#a4a8bd', ink: '#141210' },
       beaten: { fill: '#bd93f9', ink: '#141210' },
       dropped: { fill: '#ff5555', ink: '#141210' },
+      favorite: { fill: '#f7e86a', ink: '#141210' },
+      upNext: { fill: '#8be9fd', ink: '#141210' },
     },
     covers: {
       door: ['#3d3551', '#8f71bd', '#ffb86c', '#191a21'],
@@ -421,10 +435,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#72f1b8', ink: '#141210' },
-      onHold: { fill: '#fede5d', ink: '#141210' },
-      started: { fill: '#36c9f6', ink: '#141210' },
+      onHold: { fill: '#ff9a4a', ink: '#141210' },
+      started: { fill: '#a59fb8', ink: '#141210' },
       beaten: { fill: '#ff7edb', ink: '#141210' },
       dropped: { fill: '#fe4450', ink: '#141210' },
+      favorite: { fill: '#fede5d', ink: '#141210' },
+      upNext: { fill: '#36c9f6', ink: '#141210' },
     },
     covers: {
       door: ['#4d2b4b', '#bf60a7', '#fede5d', '#1b1423'],
@@ -474,10 +490,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#a6e3a1', ink: '#11111b' },
-      onHold: { fill: '#f9e2af', ink: '#11111b' },
-      started: { fill: '#89b4fa', ink: '#11111b' },
+      onHold: { fill: '#faa968', ink: '#11111b' },
+      started: { fill: '#9399b2', ink: '#11111b' },
       beaten: { fill: '#cba6f7', ink: '#11111b' },
       dropped: { fill: '#f38ba8', ink: '#11111b' },
+      favorite: { fill: '#f9e08f', ink: '#11111b' },
+      upNext: { fill: '#89b4fa', ink: '#11111b' },
     },
     covers: {
       door: ['#453534', '#b98669', '#f9e2af', '#12121c'],
@@ -527,10 +545,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#9ece6a', ink: '#141210' },
-      onHold: { fill: '#e0af68', ink: '#141210' },
-      started: { fill: '#7aa2f7', ink: '#141210' },
+      onHold: { fill: '#ff9e64', ink: '#141210' },
+      started: { fill: '#a0a6c0', ink: '#141210' },
       beaten: { fill: '#bb9af7', ink: '#141210' },
       dropped: { fill: '#f7768e', ink: '#141210' },
+      favorite: { fill: '#ecc96f', ink: '#141210' },
+      upNext: { fill: '#7aa2f7', ink: '#141210' },
     },
     covers: {
       door: ['#453028', '#bc774e', '#e0af68', '#111117'],
@@ -580,10 +600,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#b8bb26', ink: '#141210' },
-      onHold: { fill: '#fabd2f', ink: '#141210' },
-      started: { fill: '#83a598', ink: '#141210' },
+      onHold: { fill: '#fe8a2a', ink: '#141210' },
+      started: { fill: '#a89984', ink: '#141210' },
       beaten: { fill: '#d3869b', ink: '#141210' },
       dropped: { fill: '#fb4934', ink: '#141210' },
+      favorite: { fill: '#fad02f', ink: '#141210' },
+      upNext: { fill: '#6fa8d0', ink: '#141210' },
     },
     covers: {
       door: ['#492f19', '#bd6319', '#fabd2f', '#161819'],
@@ -633,10 +655,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#a3be8c', ink: '#141210' },
-      onHold: { fill: '#ebcb8b', ink: '#141210' },
-      started: { fill: '#81a1c1', ink: '#141210' },
+      onHold: { fill: '#dd9460', ink: '#141210' },
+      started: { fill: '#b4bac6', ink: '#141210' },
       beaten: { fill: '#b48ead', ink: '#141210' },
       dropped: { fill: '#cf737c', ink: '#141210' },
+      favorite: { fill: '#ebcb8b', ink: '#141210' },
+      upNext: { fill: '#81a1c1', ink: '#141210' },
     },
     covers: {
       door: ['#473a3b', '#9f6b5d', '#ebcb8b', '#20242c'],
@@ -686,10 +710,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#a6e22e', ink: '#141210' },
-      onHold: { fill: '#e6db74', ink: '#141210' },
-      started: { fill: '#66d9ef', ink: '#141210' },
+      onHold: { fill: '#fd971f', ink: '#141210' },
+      started: { fill: '#a8a795', ink: '#141210' },
       beaten: { fill: '#ae81ff', ink: '#141210' },
       dropped: { fill: '#f92672', ink: '#141210' },
+      favorite: { fill: '#e6db74', ink: '#141210' },
+      upNext: { fill: '#66d9ef', ink: '#141210' },
     },
     covers: {
       door: ['#4a3317', '#bd731c', '#e6db74', '#171715'],
@@ -739,10 +765,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#8fc1a0', ink: '#141210' },
-      onHold: { fill: '#f6c177', ink: '#141210' },
-      started: { fill: '#9ccfd8', ink: '#141210' },
+      onHold: { fill: '#ee9a5c', ink: '#141210' },
+      started: { fill: '#918da8', ink: '#141210' },
       beaten: { fill: '#c4a7e7', ink: '#141210' },
       dropped: { fill: '#eb6f92', ink: '#141210' },
+      favorite: { fill: '#f5d27a', ink: '#141210' },
+      upNext: { fill: '#6fb7dc', ink: '#141210' },
     },
     covers: {
       door: ['#462a3b', '#b05673', '#f6c177', '#171623'],
@@ -792,10 +820,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#859900', ink: '#141210' },
-      onHold: { fill: '#c99a00', ink: '#141210' },
-      started: { fill: '#268bd2', ink: '#141210' },
+      onHold: { fill: '#dd7a1c', ink: '#141210' },
+      started: { fill: '#93a1a1', ink: '#141210' },
       beaten: { fill: '#6c71c4', ink: '#ffffff' },
       dropped: { fill: '#dc322f', ink: '#ffffff' },
+      favorite: { fill: '#c9a800', ink: '#141210' },
+      upNext: { fill: '#268bd2', ink: '#141210' },
     },
     covers: {
       door: ['#43443e', '#9a4824', '#eec552', '#1d4249'],
@@ -844,10 +874,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#00ff00', ink: '#000000' },
-      onHold: { fill: '#ffff00', ink: '#000000' },
-      started: { fill: '#00ffff', ink: '#000000' },
+      onHold: { fill: '#ff9a20', ink: '#000000' },
+      started: { fill: '#808080', ink: '#000000' },
       beaten: { fill: '#ff80ff', ink: '#000000' },
       dropped: { fill: '#ff5050', ink: '#000000' },
+      favorite: { fill: '#ffe000', ink: '#000000' },
+      upNext: { fill: '#50a0ff', ink: '#000000' },
     },
     covers: {
       door: ['#400000', '#c05000', '#ffff00', '#000000'],
@@ -901,6 +933,8 @@ export const themes = {
       started: { fill: '#000000', ink: '#ffffff' },
       beaten: { fill: '#000000', ink: '#ffffff' },
       dropped: { fill: '#000000', ink: '#ffffff' },
+      favorite: { fill: '#000000', ink: '#ffffff' },
+      upNext: { fill: '#000000', ink: '#ffffff' },
     },
     covers: {
       door: ['#000000', '#ffffff', '#ffffff', '#000000'],
@@ -951,10 +985,12 @@ export const themes = {
     },
     status: {
       playing: { fill: '#00e070', ink: '#000022' },
-      onHold: { fill: '#ffdd33', ink: '#000022' },
-      started: { fill: '#66ccff', ink: '#000022' },
+      onHold: { fill: '#ffa033', ink: '#000022' },
+      started: { fill: '#b4bcc8', ink: '#000022' },
       beaten: { fill: '#ff99dd', ink: '#000022' },
       dropped: { fill: '#ff6655', ink: '#000022' },
+      favorite: { fill: '#ffe04a', ink: '#000022' },
+      upNext: { fill: '#66ccff', ink: '#000022' },
     },
     covers: {
       door: ['#00264d', '#0055aa', '#ff8800', '#000022'],
@@ -1008,6 +1044,8 @@ export const themes = {
       started: { fill: '#2f9a4c', ink: '#08110a' },
       beaten: { fill: '#b8ffca', ink: '#08110a' },
       dropped: { fill: '#2a7a40', ink: '#ffffff' },
+      favorite: { fill: '#8dffa8', ink: '#08110a' },
+      upNext: { fill: '#4fd975', ink: '#08110a' },
     },
     covers: {
       door: ['#0a2a12', '#2f9a4a', '#a6ffba', '#050b06'],

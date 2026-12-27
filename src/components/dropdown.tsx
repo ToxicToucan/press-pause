@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -25,12 +25,14 @@ type Props<T extends string> = {
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** A small mark before a name in the list. */
+  markFor?: (id: T) => ReactNode;
 };
 
 type Place = { left: number; top: number; width: number; windowWidth: number; windowHeight: number };
 
 /** A button that shows the current choice and opens the others under it. */
-export function Dropdown<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function Dropdown<T extends string>({ label, options, value, onChange, markFor }: Props<T>) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const window = useWindowDimensions();
@@ -135,6 +137,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange }: 
                         selected && styles.selected,
                         pressed && styles.pressed,
                       ]}>
+                      {markFor?.(id)}
                       <AppText tone={selected ? 'onSelected' : 'text'} style={styles.name}>
                         {name}
                       </AppText>
