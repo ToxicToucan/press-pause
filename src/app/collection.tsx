@@ -16,9 +16,9 @@ import type { Game } from '@/domain/game';
 import { sortGames } from '@/domain/library';
 import { useCollections, useGames, useJournal } from '@/state/journal-provider';
 
-/** Edits a collection, or makes a new one that starts with `game` in it. */
+/** Edits a collection, or makes a new one that starts with `games` in it. */
 export default function CollectionScreen() {
-  const { id, game } = useLocalSearchParams<{ id?: string; game?: string }>();
+  const { id, games: first } = useLocalSearchParams<{ id?: string; games?: string }>();
   const collections = useCollections();
   const games = useGames();
   if (!collections || !games) return <Screen />;
@@ -28,7 +28,7 @@ export default function CollectionScreen() {
       key={collection?.id}
       collection={collection}
       games={sortGames(games, 'title')}
-      start={collection?.gameIds ?? (game ? [game] : [])}
+      start={collection?.gameIds ?? first?.split(',') ?? []}
     />
   );
 }

@@ -9,6 +9,7 @@ import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
 import { createLinkRepository, type LinkRepository } from './links';
 import { createConnectionRepository, type ConnectionRepository } from './connections';
+import { createManyRepository, type ManyRepository } from './many';
 import { createMapRepository, type MapRepository } from './maps';
 import { isBehind, migrate } from './migrations';
 import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
@@ -30,6 +31,7 @@ import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
   games: GameRepository;
+  many: ManyRepository;
   playthroughs: PlaythroughRepository;
   entries: EntryRepository;
   places: PlaceRepository;
@@ -90,6 +92,7 @@ export async function openJournal(
   const people = createPersonRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
+    many: createManyRepository(db, tools),
     playthroughs: createPlaythroughRepository(db, tools),
     entries,
     places,

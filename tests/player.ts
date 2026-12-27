@@ -611,6 +611,26 @@ export class Player {
       });
       await this.journal.games.setQueued(id, roll() < 0.5);
     },
+    many: async () => {
+      const { roll, pick } = this.dice_;
+      const { games, many, collections } = this.journal;
+      const some = (await games.list()).filter(() => roll() < 0.4).map(({ id }) => id);
+      this.undo =
+        roll() < 0.3
+          ? await many.collect(some, new Map((await collections.list()).map(({ id }) => [id, roll() < 0.5])))
+          : await many.change(
+              some,
+              pick([
+                { playState: 'beaten' },
+                { playState: 'onHold' },
+                { favorite: true },
+                { queued: true },
+                { queued: false },
+                { archived: roll() < 0.3 },
+                { deleted: true },
+              ] as const),
+            );
+    },
     collect: async () => {
       const { id } = await this.game();
       const { collections } = this.journal;

@@ -24,9 +24,9 @@ import { openMonths, sendToFriend } from './world-links';
 
 /**
  * The actions for a game in a list. Show `menu` on the page and call `open` from each game. On a page
- * about one `year`, its months come first.
+ * about one `year`, its months come first. `onSelect` starts picking several games, with this one picked.
  */
-export function useGameMenu({ year }: { year?: number } = {}) {
+export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id: string) => void } = {}) {
   const { games } = useJournal();
   const offerUndo = useUndo();
   const styles = useStyles(makeStyles);
@@ -63,6 +63,7 @@ export function useGameMenu({ year }: { year?: number } = {}) {
       open?.includes(id)
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => startSession(id) },
+      ...(onSelect ? [{ label: 'Select', onPress: () => onSelect(id) }] : []),
       { label: 'Share', onPress: () => sendToFriend(id) },
       ...(year ? [] : [months]),
       {
