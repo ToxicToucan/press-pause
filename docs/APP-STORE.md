@@ -1,6 +1,13 @@
 # App Store draft
 
-Everything here is a draft. Nothing has been sent to Apple. Submitting is Mitch's decision and needs the Apple Developer Program, which costs money. Sizes and limits were read from Apple's pages on 23 December 2026, so check them again before submitting.
+Everything here is a draft. Nothing has been sent to Apple. Mitch joined the Apple Developer Program on 27 December 2026, and submitting is Mitch's decision. Sizes and limits were read from Apple's pages on 23 December 2026, so check them again before submitting.
+
+## Price
+
+$4.99 once, for everything, chosen by Mitch on 27 December 2026 as "$5 to start". No free version, subscription or purchases inside the app. It replaces the earlier idea of ten free games and a lifetime unlock.
+
+- Apple keeps 15% in the [Small Business Program](https://developer.apple.com/app-store/small-business-program/), or 30% without it. Mitch has to enroll, after accepting the Paid Apps Agreement. The lower rate starts some weeks after Apple approves it.
+- The price can change later. People who bought it keep it.
 
 ## Name
 
@@ -112,6 +119,36 @@ No account or sign-in is needed.
 7. "Look it up", when adding a game, searches IGDB for a title. Every other feature works in airplane mode.
 ```
 
+## Without the lookup
+
+If IGDB hasn't answered by launch, the app goes out without "Look it up", and players type a title and add their own cover. The app then hides the button, the credit to IGDB and its line in Privacy by itself. In the texts here, change three things:
+
+- Description: "Only opening links and downloading a voice need internet." in place of the line about looking a game up.
+- Reviewer notes: leave out step 7.
+- App privacy: Data Not Collected, once Mitch has checked it.
+
+## Signing and uploading
+
+The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". It hasn't uploaded a build yet, so expect the first run to need a fix.
+
+Mitch sets this up once:
+
+1. At developer.apple.com, Certificates, Identifiers & Profiles, Identifiers: an App Group `group.com.toxictoucan.gamejournal`, then three App IDs with App Groups turned on and that group picked: `com.toxictoucan.gamejournal`, `com.toxictoucan.gamejournal.widgets` and `com.toxictoucan.gamejournal.share`.
+2. In App Store Connect, Apps, New App: iOS, the name above, English (U.S.), the bundle ID without an ending, and `press-pause` as SKU.
+3. In App Store Connect, Users and Access, Integrations: a team key with the Admin role, which cloud signing for the store needs. The `.p8` file downloads only once.
+4. On GitHub, Settings, Environments: one called `app-store`, with only the branch `main` allowed, and in it the secrets `APP_STORE_KEY` (the whole text of the `.p8` file), `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID` and `APPLE_TEAM_ID`.
+
+The key can do nearly everything in the Apple account. It goes only into that GitHub secret, never in the repo, a chat or an email. If it ever gets out, revoke it on the page of step 3.
+
+## Moving Mitch's journal to the store's app
+
+The sideloaded app is signed by another team, so iOS doesn't update it to the one from TestFlight or the App Store. The old one has to be deleted first, and **deleting it deletes the journal**. So, in this order:
+
+1. Install the newest sideloaded build over the old one, and save a full backup to Files. Keep a second copy somewhere else, such as on the PC.
+2. Install the same IPA once more in the sideloading tool, with the identifier `com.toxictoucan.gamejournal.copy` and the name Press Pause Copy. It is a separate app with an empty journal, and the real one stays as it is.
+3. Restore the backup in the copy, and compare games, notes, photos, maps and hours with the real one.
+4. Only when it all matches: save one last backup, delete the old app, install from TestFlight and restore there. Keep the copy until the new one has been in use for a while.
+
 ## Screenshots
 
 Apple asks for these today:
@@ -119,7 +156,7 @@ Apple asks for these today:
 | Screen | Size | Needed |
 |---|---|---|
 | iPhone, medium | 1206 × 2622 or 1179 × 2556 | Yes |
-| iPad 13-inch | 2064 × 2752 or 2048 × 2732 | Yes, while `supportsTablet` is true |
+| iPad 13-inch | 2064 × 2752 or 2048 × 2732 | No, `supportsTablet` is false |
 | iPhone Duo, outer | 1398 × 2034 | From April 2027 |
 | iPhone Duo, inner | 2007 × 2853 or 2853 × 2007 | From April 2027 |
 
@@ -127,16 +164,18 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 
 ## Before submitting
 
-- [ ] Mitch says go, joins the Apple Developer Program and accepts its terms.
-- [ ] Mitch has IGDB's partnership, or the lookup is turned off with an empty `lookupUrl`.
+- [ ] Mitch says go. Joining the Apple Developer Program is done, on 27 December 2026.
+- [ ] Mitch accepted the Paid Apps Agreement in App Store Connect, Business, and filled in tax and bank details. Apple won't take a paid app without it.
+- [ ] Mitch answered the trader question for the EU. A trader's address or P.O. box, phone number and email show on the store page there. Leaving the EU out avoids it.
+- [ ] Mitch has IGDB's partnership, or the build is made with `lookup` off. Mitch has applied, and there is no answer yet on 27 December 2026. Without it, use the changes under Without the lookup. It can come back in an update.
 - [ ] Mitch checks the App privacy answers against the server as it runs, and Cloudflare's logs are off.
 - [ ] Mitch settles the name. A web search found no game journal called Press Pause. No trademark search has been done.
-- [ ] iPad: test the app on one, or set `supportsTablet` to false. It has only been laid out for iPhone.
+- [x] iPad: `supportsTablet` is false, because nobody has tested it on one. An iPad can still run it as an iPhone app. iPad support can be added after launch, but not taken away. Apple says iPhone Duo [doesn't need it](https://developer.apple.com/forums/thread/847945).
 - [ ] The privacy and support links open for someone who is signed out.
 - [ ] Run `scripts/credits.py`, so Options, About, Credits lists every package.
 - [ ] Every open line in `docs/TESTING.md` is checked on a real iPhone, with VoiceOver and with large text.
 - [ ] The build is made with Mitch's signing, and has the same bundle ID.
-- [ ] A backup from the last test build opens in it.
+- [ ] A backup from the last test build opens in it, following the steps above.
 - [ ] Screenshots are taken from that build.
 
 ## Known issues

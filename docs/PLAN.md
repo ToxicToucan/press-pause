@@ -59,6 +59,10 @@ The complete backup with images (M1-24) stays in M1. The three later tasks keep 
 - **Siri.** "Press pause" is also something people say to control playback, so Siri may confuse the two. This is a guess until it is tested, and it belongs early in the Siri work (M3-43).
 - **Conflicts.** A quick web search found no video game journal with this name. [Pause Menu](https://apps.apple.com/us/app/pause-menu/id6781281375), a social app for gamers, uses "Press pause. Find your people." as its App Store subtitle. There are unrelated apps with "Pause" in the name and a "Press Pause Productions" trademark record whose status was not checked. A proper check comes before any public branding.
 
+## Price
+
+$4.99 once, for everything, chosen by the owner on 27 December 2026. [APP-STORE.md](APP-STORE.md) has what is left before it can go on sale.
+
 ## Risks to settle along the way
 
 | Risk | When it gets settled |

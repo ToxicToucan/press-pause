@@ -7,14 +7,20 @@ name: iPhone build
 #   publish-ipa      puts the newest IPA from this branch in a draft release, no Mac needed.
 #                    Only people who can write to the repo see a draft.
 #   simulator-check  starts the app in the iPhone and iPhone Duo simulators
+#   app-store        signs the app as Mitch and uploads it to App Store Connect, for TestFlight. Only by
+#                    hand. From another branch it stops before the upload. It never submits anything for review or sale.
 on:
   workflow_dispatch:
     inputs:
       task:
         description: What to do
         type: choice
-        options: [build-ipa, publish-ipa, simulator-check]
+        options: [build-ipa, publish-ipa, simulator-check, app-store]
         default: build-ipa
+      lookup:
+        description: Keep "Look it up" in the App Store build. Needs IGDB's partnership.
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
 
@@ -63,27 +69,8 @@ jobs:
           app=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
           mkdir Payload && cp -R "$app" Payload/
           inside="Payload/$(basename "$app")"
-          # A standalone app has to carry its own code, or it can't start offline.
-          test -s "$inside/main.jsbundle"
+          bash scripts/check-app.sh "$inside"
           read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$inside/Info.plist"; }
-          # Without its reason, iOS closes the app the moment it asks for one of these.
-          for reason in Microphone SpeechRecognition Camera PhotoLibrary PhotoLibraryAdd FaceID; do
-            read_plist "NS${reason}UsageDescription"
-          done
-          read_plist UIBackgroundModes | grep -q audio
-          # The Island timer and the widget. iOS refuses an app whose extension has another version.
-          widgets="$inside/PlugIns/GlanceWidgets.appex"
-          test -s "$widgets/GlanceWidgets" && test -s "$widgets/GlanceWidgets-DepartureMono-Regular.otf" &&
-            test -s "$widgets/GlanceWidgets-fusion-pixel-12px-proportional-ja.ttf"
-          read_plist NSSupportsLiveActivities | grep -q true
-          # Press Pause in the share sheet of other apps.
-          share="$inside/PlugIns/ShareSheet.appex"
-          test -s "$share/ShareSheet"
-          for key in CFBundleShortVersionString CFBundleVersion; do
-            for extension in "$widgets" "$share"; do
-              test "$(/usr/libexec/PlistBuddy -c "Print :$key" "$extension/Info.plist")" = "$(read_plist $key)"
-            done
-          done
           version=$(read_plist CFBundleShortVersionString)
           build=$(read_plist CFBundleVersion)
           ipa="PressPause-$version-$build-unsigned.ipa"
@@ -169,3 +156,98 @@ jobs:
           name: simulator-screens
           path: simulator-screens
           retention-days: 14
+
+  # Two jobs, so the key to the App Store never sits on a Mac that has run code from npm.
+  # This one has no secrets, so it can be tried on any branch.
+  store-app:
+    if: inputs.task == 'app-store'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Create the Xcode project
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          LOOKUP: ${{ inputs.lookup }}
+        run: |
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json'));c.expo.ios.buildNumber=process.env.BUILD_NUMBER;if(process.env.LOOKUP!=='true')c.expo.extra.lookupUrl='';fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          CI=1 npx expo prebuild --platform ios
+      - name: Archive without signing
+        run: |
+          set -o pipefail
+          cd ios
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build -archivePath PressPause.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
+            archive | xcbeautify --renderer github-actions
+      - name: Check it, and note what it may use
+        run: |
+          app=$(ls -d ios/PressPause.xcarchive/Products/Applications/*.app)
+          bash scripts/check-app.sh "$app"
+          # Signing for the store copies these from the signature that is there. Without this
+          # step the app would lose the group it shares with the widget and the share sheet.
+          for target in GlanceWidgets ShareSheet; do
+            codesign --force --sign - --entitlements "ios/$target/$target.entitlements" "$app/PlugIns/$target.appex"
+          done
+          name=$(basename "$app" .app)
+          codesign --force --sign - --entitlements "ios/$name/$name.entitlements" "$app"
+          for part in "$app" "$app"/PlugIns/*.appex; do
+            codesign -d --entitlements - --xml "$part" | grep -q group.com.toxictoucan.gamejournal
+          done
+          tar -czf archive.tgz -C ios PressPause.xcarchive
+      - uses: actions/upload-artifact@v6
+        with:
+          name: store-archive
+          path: archive.tgz
+          retention-days: 1
+
+  store-upload:
+    needs: store-app
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    # Holds the four secrets, and gives them only to main. docs/APP-STORE.md has the setup.
+    environment: app-store
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: store-archive
+      - name: Sign and upload to App Store Connect
+        env:
+          KEY: ${{ secrets.APP_STORE_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in KEY KEY_ID ISSUER_ID TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::A secret of the app-store environment is missing ($name). See docs/APP-STORE.md."
+              exit 1
+            fi
+          done
+          tar -xzf archive.tgz
+          key="$RUNNER_TEMP/key.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$KEY" > "$key")
+          options="$RUNNER_TEMP/options.plist"
+          set_option() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$options" >/dev/null; }
+          set_option method string app-store-connect
+          set_option destination string upload
+          set_option signingStyle string automatic
+          set_option teamID string "$TEAM_ID"
+          set_option uploadSymbols bool true
+          # Keep our build number, so the one in Report a problem is the one here.
+          set_option manageAppVersionAndBuildNumber bool false
+          xcodebuild -exportArchive -archivePath PressPause.xcarchive -exportPath export \
+            -exportOptionsPlist "$options" -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+          echo "::notice title=App Store Connect::Build ${{ github.run_number }} uploaded. Apple needs a while before TestFlight shows it."

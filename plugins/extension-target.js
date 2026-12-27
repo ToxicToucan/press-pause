@@ -97,7 +97,7 @@ module.exports = (config, { target, id, code, resources, frameworks, point, info
           MARKETING_VERSION: `"${mod.version ?? '1.0'}"`,
           SKIP_INSTALL: 'YES',
           SWIFT_VERSION: '5.0',
-          TARGETED_DEVICE_FAMILY: '"1,2"',
+          TARGETED_DEVICE_FAMILY: mod.ios.supportsTablet ? '"1,2"' : '"1"',
           ...(configurations[value].name === 'Release'
             ? {
                 SWIFT_COMPILATION_MODE: 'wholemodule',
