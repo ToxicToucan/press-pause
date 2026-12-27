@@ -14,6 +14,7 @@ import { canDictate } from '@/state/dictation';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { RiseWithKeys } from './feel';
 import { DoneIcon, MicIcon } from './mic-icon';
 import type { Editor } from './note-editor';
 import { TabGlyph } from './tab-box';
@@ -123,9 +124,11 @@ export function FormatBar({ editor, text, selection, targets, gameId }: Props) {
           {button('link')}
           {icon('Undo', 'undo', () => editor.current?.undo())}
         </ScrollView>
-        <Key label="Close the keyboard" hint="What you typed stays" onPress={() => editor.current?.close()}>
-          {(color) => <DoneIcon color={color} />}
-        </Key>
+        <RiseWithKeys>
+          <Key label="Close the keyboard" hint="What you typed stays" onPress={() => editor.current?.close()}>
+            {(color) => <DoneIcon color={color} />}
+          </Key>
+        </RiseWithKeys>
       </View>
     </View>
   );

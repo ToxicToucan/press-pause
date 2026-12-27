@@ -312,7 +312,7 @@ Needs our own build. Expo Go has no microphone buttons.
 
 ### M3-94, a checkmark that closes the keyboard
 
-1. Open a game's Notes tab and type in Game notes. The microphone is bottom left and a checkmark is bottom right.
+1. Open a game's Notes tab and type in Game notes. The microphone is bottom left and a checkmark is bottom right. The checkmark slides up from under the edge once the keyboard is there. It never falls down, also in Quick add and Notepad mode.
 2. Tap the checkmark. The keyboard goes away, the words stay, and the checkmark is gone.
 3. Type more than fits. The words scroll and never go under the two buttons.
 4. Do the same in + Note, and under Notes on the main menu.
