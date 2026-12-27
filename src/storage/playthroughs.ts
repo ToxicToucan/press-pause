@@ -14,7 +14,8 @@ const kept = [
   'play_state',
   'story',
   'overall',
-  'stars',
+  'score',
+  'score_as',
   'part_stars',
   'review',
   'finished_on',
@@ -172,7 +173,7 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
 
     /**
      * Starts another playthrough with an empty journal and switches to it. The one
-     * before keeps everything. Stars come along, because they give nothing away.
+     * before keeps everything. The rating comes along, because it gives nothing away.
      */
     start: (gameId: string, { keepLinks, ...input }: NewRun): Promise<{ id: string; before: string }> =>
       db.transaction(async (sql) => {
@@ -183,9 +184,10 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
         const id = newId();
         const at = now().toISOString();
         await sql.run(
-          `INSERT INTO playthroughs (id, game_id, edition_id, is_current, kind, name, play_state, stars, part_stars,
+          `INSERT INTO playthroughs (id, game_id, edition_id, is_current, kind, name, play_state, score, score_as, part_stars,
              started_at, created_at, updated_at)
-           VALUES (?1, ?2, ?3, 0, ?4, ?5, 'playing', (SELECT stars FROM library_entries WHERE game_id = ?2),
+           VALUES (?1, ?2, ?3, 0, ?4, ?5, 'playing', (SELECT score FROM library_entries WHERE game_id = ?2),
+             (SELECT score_as FROM library_entries WHERE game_id = ?2),
              (SELECT part_stars FROM library_entries WHERE game_id = ?2),
              ?6, ?6, ?6)`,
           id,

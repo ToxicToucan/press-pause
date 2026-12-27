@@ -529,7 +529,7 @@ export class Player {
       const { roll, pick, maybe } = this.dice_;
       await this.journal.games.setStatus(id, {
         playState: pick(['playing', 'onHold', 'beaten', 'dropped', 'notStarted'] as const),
-        stars: maybe(4),
+        rating: maybe({ score: 87.5, as: 'ten' } as const),
         archived: roll() < 0.1,
         favorite: roll() < 0.5,
       });

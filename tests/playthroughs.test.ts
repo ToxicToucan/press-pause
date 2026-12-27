@@ -67,7 +67,7 @@ async function played(journal: Journal) {
     playState: 'beaten',
     story: 100,
     overall: 47.3,
-    stars: 4.5,
+    rating: { score: 90, as: 'stars' },
     review: 'Canary ending',
     finishedOn: '2026-01-01',
     wantsReplay: true,
@@ -127,7 +127,7 @@ it('starts a blind replay and brings the first playthrough back exactly as it wa
     finishedOn: null,
     wantsReplay: false,
     // Nothing gives the story away here, so these stay.
-    stars: 4.5,
+    rating: { score: 90, as: 'stars' },
     favorite: true,
     playMinutes: 90,
   });
@@ -140,7 +140,7 @@ it('starts a blind replay and brings the first playthrough back exactly as it wa
   );
 
   const [before] = await journal.playthroughs.list(gameId);
-  await journal.games.setStatus(gameId, { stars: 1, story: 5 });
+  await journal.games.setStatus(gameId, { rating: { score: 20, as: 'stars' }, story: 5 });
   await journal.playthroughs.switchTo(before.id);
   const back = await everything(journal, gameId);
   const { text } = back;
@@ -150,7 +150,11 @@ it('starts a blind replay and brings the first playthrough back exactly as it wa
   expect(text).toContain("Others aren't in this text");
   const [, second] = await journal.playthroughs.list(gameId);
   await journal.playthroughs.switchTo(second.id);
-  expect(await journal.games.find(gameId)).toMatchObject({ stars: 1, story: 5, review: null });
+  expect(await journal.games.find(gameId)).toMatchObject({
+    rating: { score: 20, as: 'stars' },
+    story: 5,
+    review: null,
+  });
   await journal.close();
 });
 
@@ -337,6 +341,10 @@ const build40 = `
   PRAGMA user_version = 13;
 `;
 
+/** Half stars became a percentage in tenths. */
+const inScores = ({ stars, ...row }: Record<string, unknown>) =>
+  stars === undefined ? row : { ...row, score: stars && Number(stars) * 100 };
+
 it('brings a journal from build 40 along without changing a row, and can then start a replay', async () => {
   const old = openNodeDriver(path());
   await old.exec(build40);
@@ -361,7 +369,7 @@ it('brings a journal from build 40 along without changing a row, and can then st
   for (const [index, table] of tables.entries()) {
     const after = await rows(upgraded, table);
     expect(after).toHaveLength(before[index].length);
-    after.forEach((row, line) => expect(row).toMatchObject(before[index][line]));
+    after.forEach((row, line) => expect(row).toMatchObject(inScores(before[index][line])));
   }
   await upgraded.close();
 
@@ -369,7 +377,7 @@ it('brings a journal from build 40 along without changing a row, and can then st
   expect(await again.games.find('g')).toMatchObject({
     playState: 'beaten',
     overall: 47.3,
-    stars: 4.5,
+    rating: { score: 90, as: 'stars' },
     playMinutes: 120,
   });
   expect(await again.playthroughs.list('g')).toMatchObject([
