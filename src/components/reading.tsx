@@ -64,7 +64,8 @@ export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShar
           />
         </View>
       )}
-      {onShare && (
+      {/* Stop takes its place while something is read, so the bar stays on one line. */}
+      {onShare && !isOn && (
         <View style={styles.button}>
           <Button label="Share" kind="quiet" onPress={onShare} />
         </View>

@@ -1235,7 +1235,8 @@ def sharing_a_note():
         tap("Share")
         shot(f"30-share-menu-{end}")
         tap(kind)
-        time.sleep(4)
+        wait_for("dismiss popup", 30)
+        time.sleep(1)
         shot(f"30-share-{end}")
         made = caches / f"Old mill.{end}"
         assert made.exists(), f"no {end} was made: {[file.name for file in caches.iterdir()]}"
@@ -1244,11 +1245,13 @@ def sharing_a_note():
         on = [name for name, _ in elements()]
         print(end, made.stat().st_size, "bytes. On screen:", on[:12])
         assert "Edit" not in on, "the share sheet never opened"
-        simctl("terminate", bundle)
+        if end == "pdf":
+            draw_pages(out / "30-shared.pdf", "30-pdf")
+        # Closing an app under a share sheet can take a slow Mac over a minute.
+        simctl("terminate", bundle, timeout=180)
         launch()
     assert (out / "30-shared.md").read_text().startswith("\n".join(lines) + "\n")
     assert "[x] Find the key" in (out / "30-shared.txt").read_text()
-    draw_pages(out / "30-shared.pdf", "30-pdf")
 
 
 def draw_pages(pdf, name):
