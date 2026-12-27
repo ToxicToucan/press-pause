@@ -3,12 +3,14 @@ import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'reac
 
 import { describeDay } from '@/domain/dates';
 import { describeStars, playStates, type Game } from '@/domain/game';
+import { shortPlatform } from '@/domain/platform';
 import { useCoverGlow } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
 import { Cover } from './cover';
 import { holdMs } from './feel';
+import { StarStrip, starStripHeight } from './stars';
 import { StatusTag } from './status-tag';
 
 export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
@@ -30,7 +32,7 @@ export const menuActions = [{ name: 'menu', label: 'More actions' }];
 function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; pressed: boolean }) {
   const { dark, status, colors } = useTheme();
   const glows = useCoverGlow();
-  const { playState } = game;
+  const { playState, stars } = game;
   const fill = glows && playState !== 'notStarted' ? status[playState].fill : null;
   return (
     <View
@@ -44,8 +46,9 @@ function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; presse
             : `0 0 12px 1px ${fill}8c`,
       }}>
       <Cover game={game} outline={fill ?? undefined} />
+      {stars !== null && <StarStrip value={stars} />}
       {tag && (
-        <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
+        <View style={{ position: 'absolute', left: 0, bottom: stars === null ? 0 : starStripHeight }}>
           <StatusTag state={playState} />
         </View>
       )}
@@ -68,24 +71,66 @@ const actionsFor = ({ onMenu, moves }: Holding) => ({
 
 type Props = {
   game: Game;
-  compact: boolean;
   titleLines: number;
-  /** Another game has the same title, so the platform goes first. */
+  /** Another game has the same title, so the system is named too. */
   shared: boolean;
   /** Its shelf already says how far along it is. */
   onShelf?: boolean;
 } & Holding;
 
-export function GameCard({ game, compact, titleLines, shared, onShelf, ...holding }: Props) {
+/**
+ * Such as "PS2 - 1995" on one line, or only the year when both don't fit. The year then wraps to a
+ * second line, and only the last line is in sight. So nothing is measured, at any size of text.
+ */
+function SystemAndYear({ system, year }: { system: string | null; year: number | null }) {
+  if (year === null || !system) {
+    return (
+      (year ?? system) !== null && (
+        <AppText variant="small" numberOfLines={1}>
+          {year ?? system}
+        </AppText>
+      )
+    );
+  }
+  return (
+    <View style={{ overflow: 'hidden' }}>
+      <AppText variant="small" numberOfLines={1} style={{ opacity: 0 }}>
+        {'\u00a0'}
+      </AppText>
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+        }}>
+        <AppText variant="small" numberOfLines={1}>
+          {system}
+        </AppText>
+        <AppText variant="small" style={{ marginHorizontal: 3 }}>
+          -
+        </AppText>
+        <AppText variant="small" numberOfLines={1}>
+          {year}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Props) {
   const { caption } = useTheme();
-  const about = onShelf
-    ? [game.platform, game.releaseYear].filter(Boolean).join(' · ')
-    : [playStates[game.playState], game.platform].filter(Boolean).join(' · ');
-  const title = compact && shared && game.platform ? `${game.platform} · ${game.title}` : game.title;
+  const system = game.platform && shortPlatform(game.platform);
+  // A shared title names the system first, because the line under it may have no room for one.
+  const title = shared && system ? `${system} · ${game.title}` : game.title;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${game.title}, ${describeGame(game)}`}
+      accessibilityLabel={[game.title, describeGame(game), game.stars !== null && describeStars(game.stars)]
+        .filter(Boolean)
+        .join(', ')}
       accessibilityHint="Opens this game"
       {...actionsFor(holding)}
       onPress={() => openGame(game.id)}
@@ -99,11 +144,7 @@ export function GameCard({ game, compact, titleLines, shared, onShelf, ...holdin
             <AppText style={caption} numberOfLines={titleLines}>
               {title}
             </AppText>
-            {about !== '' && (
-              <AppText variant="small" numberOfLines={1}>
-                {about}
-              </AppText>
-            )}
+            <SystemAndYear system={shared ? null : system} year={game.releaseYear} />
           </View>
         </>
       )}
