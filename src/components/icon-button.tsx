@@ -52,6 +52,6 @@ const makeStyles = (theme: Theme) =>
       ...keyUp(theme, keyDepth),
       backgroundColor: theme.colors.surfaceRaised,
     },
-    wide: { width: 'auto', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md },
+    wide: { width: 'auto', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.sm },
     pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
   });
