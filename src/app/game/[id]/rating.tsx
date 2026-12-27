@@ -8,12 +8,20 @@ import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
+import { Rate } from '@/components/rate';
 import { Screen } from '@/components/screen';
-import { Stars } from '@/components/stars';
 import { backTo } from '@/components/world-links';
 import { today } from '@/domain/dates';
-import { describeStars, parseFinished, parsePercent, parseReview } from '@/domain/game';
-import { longestPartName, hasPart, parseParts, partsToOffer, type PartRating } from '@/domain/review';
+import { parseFinished, parsePercent, parseReview } from '@/domain/game';
+import {
+  longestPartName,
+  hasPart,
+  parseParts,
+  partsToOffer,
+  readPart,
+  type PartRating,
+} from '@/domain/review';
+import type { Rating } from '@/domain/score';
 import { useDraft } from '@/state/drafts';
 import { useGame, useGames, useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -24,8 +32,8 @@ type Draft = {
   review: string;
   hidesProgress: boolean;
   finishedOn: string;
-  /** Parts of the game with stars of their own, null until they are given. */
-  parts: { name: string; stars: number | null }[];
+  /** Parts of the game with a rating of their own, null until it is given. */
+  parts: { name: string; rating: Rating | null }[];
 };
 
 export default function RatingScreen() {
@@ -44,14 +52,23 @@ export default function RatingScreen() {
     review: game.review ?? '',
     hidesProgress: game.hidesProgress,
     finishedOn: game.finishedOn ?? '',
-    parts: game.partStars,
+    parts: game.partRatings.map(({ name, ...rating }) => ({ name, rating })),
   };
   return (
     <RatingForm
       title={game.title}
-      others={all.map(({ partStars }) => partStars)}
-      // An older build may have saved a draft with fewer parts.
-      start={{ ...start, ...draft.saved }}
+      others={all.map(({ partRatings }) => partRatings)}
+      // An older build may have saved a draft with fewer fields, or with stars for the parts.
+      start={{
+        ...start,
+        ...draft.saved,
+        ...(draft.saved?.parts && {
+          parts: draft.saved.parts.map(({ name, rating, ...older }) => ({
+            name,
+            rating: rating ?? readPart({ name, ...older }),
+          })),
+        }),
+      }}
       onDraft={draft.keep}
       onCancel={() => {
         void draft.clear();
@@ -62,7 +79,7 @@ export default function RatingScreen() {
           story: parsePercent(story),
           overall: parsePercent(overall),
           review: parseReview(review),
-          partStars: parseParts(parts),
+          partRatings: parseParts(parts),
           hidesProgress,
           finishedOn: parseFinished(finishedOn),
         });
@@ -153,7 +170,7 @@ function RatingForm({ title, others, start, onDraft, onCancel, onSave }: Props) 
 
 type Parts = Draft['parts'];
 
-/** Stars for parts of the game, named by the player. Closed until they want it. */
+/** Ratings for parts of the game, named by the player. Closed until they want it. */
 function PartFields({
   others,
   parts,
@@ -168,7 +185,7 @@ function PartFields({
   if (!isOpen) return <Button label="Rate parts of it" kind="quiet" onPress={() => setIsOpen(true)} />;
   const name = typed.replace(/\s+/g, ' ').trim();
   const add = (part: string) => {
-    if (!hasPart(parts, part)) onChange([...parts, { name: part, stars: null }]);
+    if (!hasPart(parts, part)) onChange([...parts, { name: part, rating: null }]);
   };
   return (
     <View style={styles.parts}>
@@ -176,16 +193,13 @@ function PartFields({
       {parts.map((part) => (
         <View key={part.name}>
           <AppText>{part.name}</AppText>
-          <View style={styles.part}>
-            <Stars
-              about={part.name}
-              value={part.stars}
-              onChange={(stars) =>
-                onChange(parts.map((other) => (other.name === part.name ? { ...other, stars } : other)))
-              }
-            />
-            <AppText variant="small">{part.stars === null ? 'Not rated' : describeStars(part.stars)}</AppText>
-          </View>
+          <Rate
+            about={part.name}
+            value={part.rating}
+            onChange={(rating) =>
+              onChange(parts.map((other) => (other.name === part.name ? { ...other, rating } : other)))
+            }
+          />
         </View>
       ))}
       <Chips>
@@ -217,7 +231,7 @@ function PartFields({
           }}
         />
       )}
-      <AppText variant="small">Clear the stars to take a part out.</AppText>
+      <AppText variant="small">Clear a rating to take the part out.</AppText>
     </View>
   );
 }

@@ -160,8 +160,8 @@ describe('order', () => {
     const bell = await add('A Bell for Ash');
     const copper = await add('Copper & Moss');
     await add('a-ha'); // Not an article.
-    await journal.games.setStatus(quiet, { stars: 3, overall: 0 });
-    await journal.games.setStatus(copper, { stars: 4.5 });
+    await journal.games.setStatus(quiet, { rating: { score: 60, as: 'stars' }, overall: 0 });
+    await journal.games.setStatus(copper, { rating: { score: 90, as: 'stars' } });
     await journal.playTime.start(bell);
     await journal.playTime.pause(bell);
     const sorted = async (sort: LibrarySort) => titles(sortGames(await journal.games.list(), sort));

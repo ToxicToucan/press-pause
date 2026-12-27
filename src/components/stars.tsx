@@ -2,11 +2,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Rect } from 'react-native-svg';
 
 import { buzz } from '@/state/feel';
-import { describeStars } from '@/domain/game';
+import { describePercent, describeStars, starsOf, type Rating } from '@/domain/score';
 import { readableOnBlack } from '@/domain/glance';
+import { useCoverPercent } from '@/state/journal-provider';
 import { borderWidth, useTheme } from '@/theme';
 
+import { AppText } from './app-text';
+
 type Props = {
+  /** Any share of them, such as 4.35. */
   value: number | null;
   onChange: (stars: number | null) => void;
   /** What the stars are for, when there is more than one row of them. */
@@ -25,7 +29,7 @@ export function Stars({ value, onChange, about }: Props) {
         <Pressable
           key={star}
           accessibilityRole="button"
-          accessibilityLabel={about ? `${about}, ${describeStars(star)}` : describeStars(star)}
+          accessibilityLabel={[about, describeStars({ score: star * 20 })].filter(Boolean).join(', ')}
           accessibilityHint="Tap the same star again for half, and once more to clear"
           accessibilityState={{
             selected: value !== null && Math.ceil(value) === star,
@@ -102,24 +106,45 @@ const step = starSize.width + 3;
 const rowWidth = step * 5 - 3;
 export const starStripHeight = 20;
 
-/** The player's rating along the bottom of a cover, on black so it reads on any picture. */
-export function StarStrip({ value }: { value: number }) {
+/**
+ * The player's rating along the bottom of a cover, on black so it reads on any picture. It is stars, or
+ * a percentage when the player wants that, with a star before it so it isn't taken for progress.
+ */
+export function CoverRating({ rating }: { rating: Rating }) {
   const { colors } = useTheme();
+  const inPercent = useCoverPercent();
+  const lit = readableOnBlack(colors.accent, colors.onAccent, colors.surface);
+  if (inPercent) {
+    return (
+      <View accessible={false} testID="percent-strip" style={[styles.strip, styles.percent]}>
+        <Svg {...starSize} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
+          <StarSquares filled={1} lit={lit} />
+        </Svg>
+        {/* The strip can't grow, or it would hide the picture. */}
+        <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={1} style={styles.number}>
+          {describePercent(rating)}
+        </AppText>
+      </View>
+    );
+  }
+  const value = starsOf(rating);
   return (
     <View accessible={false} testID="star-strip" style={styles.strip}>
       <Svg width="100%" height={starSize.height} viewBox={`0 0 ${rowWidth} ${starSize.height}`}>
         {[1, 2, 3, 4, 5].map((star) => (
           <G key={star} transform={`translate(${(star - 1) * step} 0)`}>
-            <StarSquares
-              filled={filledOf(value, star)}
-              lit={readableOnBlack(colors.accent, colors.onAccent, colors.surface)}
-              unlit="#ffffff"
-            />
+            <StarSquares filled={filledOf(value, star)} lit={lit} unlit="#ffffff" />
           </G>
         ))}
       </Svg>
     </View>
   );
+}
+
+/** What VoiceOver says for the rating on a cover. */
+export function useSayRating() {
+  const inPercent = useCoverPercent();
+  return (rating: Rating) => (inPercent ? `rated ${describePercent(rating)}` : describeStars(rating));
 }
 
 /** The player's rating under a title in a list. The line it is on says it in words. */
@@ -144,9 +169,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     backgroundColor: '#000000e0',
   },
-  stars: { flexDirection: 'row' },
+  percent: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  number: { color: '#ffffff' },
+  // Closer together when the words beside them need the room.
+  stars: { flexDirection: 'row', flexShrink: 1 },
   star: {
     width: 44,
+    minWidth: 34,
+    flexShrink: 1,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

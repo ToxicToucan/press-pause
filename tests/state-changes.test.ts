@@ -35,7 +35,7 @@ it('keeps every change of play state with its day, and the day a game was beaten
   goTo('2026-04-10');
   await games.setStatus(id, { playState: 'onHold' });
   // Something else about the game is no change of state.
-  await games.setStatus(id, { stars: 4, playState: 'onHold' });
+  await games.setStatus(id, { rating: { score: 4 * 20, as: 'stars' }, playState: 'onHold' });
   goTo('2026-06-20');
   await games.setStatus(id, { playState: 'beaten' });
   expect(await told({ games })).toEqual([

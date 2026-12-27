@@ -23,7 +23,7 @@ it('makes a picture of a game for a friend, and remembers what stays off it', as
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
   await journal.games.setStatus(id, {
     playState: 'beaten',
-    stars: 4,
+    rating: { score: 80, as: 'stars' },
     story: 80,
     review: 'The mayor did it',
   });
