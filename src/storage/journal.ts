@@ -12,6 +12,7 @@ import { createConnectionRepository, type ConnectionRepository } from './connect
 import { createMapRepository, type MapRepository } from './maps';
 import { isBehind, migrate } from './migrations';
 import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
+import { createPageRepository, type PageRepository } from './pages';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
@@ -45,6 +46,7 @@ export type Journal = {
   trash: TrashRepository;
   spreadsheet: SpreadsheetRepository;
   search: SearchRepository;
+  pages: PageRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
@@ -98,6 +100,7 @@ export async function openJournal(
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),
+    pages: createPageRepository(db, tools),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

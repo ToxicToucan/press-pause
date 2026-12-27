@@ -14,6 +14,7 @@ import {
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
+import { followRename } from './text-links';
 
 type PlaceRow = {
   id: string;
@@ -186,6 +187,7 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
     edit: (gameId: string, id: string, input: PlaceDetails): Promise<void> =>
       db.transaction(async (sql) => {
         const details = await check(sql, gameId, input, id);
+        const before = await sql.first<{ name: string }>('SELECT name FROM places WHERE id = ?', id);
         await sql.run(
           `UPDATE places SET name = ?, parent_id = ?, notes = ?, updated_at = ?, version = version + 1
            WHERE id = ? AND game_id = ?`,
@@ -196,6 +198,7 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
           id,
           gameId,
         );
+        await followRename(sql, gameId, before?.name ?? '', details.name, now().toISOString());
       }),
 
     /** What was written there stays, without a place, until it is restored. */
