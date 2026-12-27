@@ -674,6 +674,21 @@ def listening():
     expect("Play again", 120)
 
 
+def start_reading():
+    """Taps the small speaker, and answers the question about a better voice if it comes up."""
+    tap("Listen")
+    # The question can take a while on a slow Mac. A short note can also be over before anyone looks.
+    end = time.time() + 20
+    while time.time() < end:
+        on = elements()
+        if find("Not now", on):
+            tap("Not now")
+            return
+        if find("Back 5 seconds", on) or find("This phone can't read aloud", on):
+            return
+        time.sleep(0.5)
+
+
 def reading_a_note():
     """A tapped note opens to read, with Listen and Edit beside each other at the top."""
     note = "The ferryman only talks after"
@@ -683,13 +698,11 @@ def reading_a_note():
     shot("22-read")
     assert abs(middle(listen)[1] - middle(edit)[1]) <= 2, "Listen and Edit are on two lines"
     assert edit["y"] + edit["height"] < 300, "Listen and Edit are not at the top"
-    tap("Listen")
-    if find("Not now"):
-        tap("Not now")
+    start_reading()
     time.sleep(1)
     shot("22-read-aloud")
     # The end brings the small speaker back.
-    expect("Listen", 60)
+    expect("Listen", 150)
     tap("Edit")
     expect("Note text")
     shot("22-read-edit")
@@ -706,10 +719,11 @@ def reading_a_note():
         words = "The mill comes first, then the docks. Bring two spare candles and stay off the wet boards. " * 6
         db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
     link("game/id-1/read?about=notepad", "Listen")
-    tap("Listen")
+    start_reading()
     if find("This phone can't read aloud"):
         print("NOT CHECKED: this simulator has no voice.")
         return
+    expect("Back 5 seconds", 30)  # "Press Pause", the app itself, would do for Pause.
     tap("Pause")
     row = [expect(name) for name in ("Back 5 seconds", "Go on", "Forward 5 seconds", "Stop", "Change the speed")]
     assert max(middle(one)[1] for one in row) - min(middle(one)[1] for one in row) <= 2, "the controls are on two lines"
