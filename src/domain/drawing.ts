@@ -5,8 +5,7 @@ import type { DoorState, StampIcon } from './stamps';
 /** A square of the grid, counted from the top left. */
 export type Cell = [x: number, y: number];
 
-/** Without a `floor` it is on the first one. */
-export type Shape = { floor?: number } &
+export type Shape =
   /** Drawn by hand. Each point is two numbers, from 0 to 1 across and down. */
   (
     | { kind: 'pen'; points: number[] }
@@ -15,11 +14,23 @@ export type Shape = { floor?: number } &
     | { kind: 'area'; cells: Cell[] }
     /** Squares next to each other, in the order they were walked. */
     | { kind: 'path'; cells: Cell[] }
-    /** Its middle, in squares. `to` is the map that stairs lead to, and `state` is for doors. */
-    | { kind: 'stamp'; icon: StampIcon; x: number; y: number; to?: string; state?: DoorState; needs?: string }
+    /** Its middle, in squares. `to` is the map that stairs lead to, with `toFloor` for a floor of it, and `state` is for doors. */
+    | {
+        kind: 'stamp';
+        icon: StampIcon;
+        x: number;
+        y: number;
+        to?: string;
+        toFloor?: number;
+        state?: DoorState;
+        needs?: string;
+      }
     /** Words with their middle here, in squares. */
     | { kind: 'label'; text: string; x: number; y: number }
-  );
+  ) & {
+    /** Its number, for a map with more than one. See `floors.ts`. */
+    floor?: number;
+  };
 
 /** Squares across and down. */
 export type Grid = { across: number; down: number };
@@ -44,6 +55,7 @@ export const emptyDrawing = (size: Size): Drawing => ({ ...gridOf(size), shapes:
 const isCount = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
 
 function isShape(shape: Shape): boolean {
+  if (shape?.floor !== undefined && !Number.isInteger(shape.floor)) return false;
   if (shape?.kind === 'pen') return Array.isArray(shape.points) && shape.points.every(Number.isFinite);
   if (shape?.kind === 'room') return [shape.x, shape.y, shape.width, shape.height].every(isCount);
   if (shape?.kind === 'stamp')

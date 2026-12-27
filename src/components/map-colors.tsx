@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { nameFloor, sayFloor } from '@/domain/floors';
 import type { ColorTag } from '@/domain/map-colors';
 import type { ReadColor } from '@/domain/map-reader';
 import { buzz } from '@/state/feel';
@@ -12,14 +13,14 @@ import { Chip, Chips } from './chip';
 const nameTag = (tag: ColorTag) => {
   if (tag === 'door') return 'Doors';
   if (tag === 'out') return 'Leave out';
-  return tag.length === 1 ? `Floor ${tag[0]}` : `Floors ${tag.join(' and ')}`;
+  return tag.length === 1 ? sayFloor(tag[0]) : `Floors ${tag.map(nameFloor).join(' and ')}`;
 };
 
 /** The same in as few letters as fit under a small square. */
 const shortTag = (tag: ColorTag) => {
   if (tag === 'door') return 'Doors';
   if (tag === 'out') return 'Out';
-  return tag.length === 1 ? `Floor ${tag[0]}` : tag.join(' + ');
+  return tag.length === 1 ? sayFloor(tag[0]) : tag.map(nameFloor).join(' + ');
 };
 
 const isSame = (a: ColorTag, b: ColorTag) => String(a) === String(b);

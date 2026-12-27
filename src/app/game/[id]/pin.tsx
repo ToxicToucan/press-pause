@@ -64,7 +64,19 @@ type Draft = { text: string; kind: Kind | null; isNew: boolean };
 
 /** Says what a new pin stands for: something new, or something already in the journal. */
 export default function PinScreen() {
-  const { id, map: mapId, x, y } = useLocalSearchParams<{ id: string; map: string; x: string; y: string }>();
+  const {
+    id,
+    map: mapId,
+    x,
+    y,
+    floor,
+  } = useLocalSearchParams<{
+    id: string;
+    map: string;
+    x: string;
+    y: string;
+    floor?: string;
+  }>();
   const game = useGame(id);
   const maps = useMaps(id);
   const saved = maps?.find((item) => item.id === mapId);
@@ -83,7 +95,7 @@ export default function PinScreen() {
       {map ? (
         <PinForm
           map={map}
-          at={parseSpot({ x: Number(x) || 0, y: Number(y) || 0 })}
+          at={parseSpot({ x: Number(x) || 0, y: Number(y) || 0, floor: Number(floor ?? 1) })}
           start={draft.saved ?? { text: '', kind: null, isNew: false }}
           onDraft={draft.keep}
           onDone={async () => {

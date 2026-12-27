@@ -1,4 +1,5 @@
-import { gridOf, type Drawing, type Shape } from './drawing';
+import { gridOf, stampReach, type Drawing, type Shape } from './drawing';
+import { floorOf, withFloor } from './floors';
 import { isExplored } from './fog';
 import { sheetSize, type GameMap, type Spot } from './map';
 
@@ -46,7 +47,9 @@ export const nameStamp = (stamp: Stamp) =>
 /** A new stamp takes the place of one on the same spot. A door on a door changes the one that is there. */
 export function withStamp(drawing: Drawing, stamp: Stamp): Drawing {
   const isOn = (shape: Shape): shape is Stamp =>
-    shape.kind === 'stamp' && Math.hypot(shape.x - stamp.x, shape.y - stamp.y) < 1;
+    shape.kind === 'stamp' &&
+    floorOf(shape) === floorOf(stamp) &&
+    Math.hypot(shape.x - stamp.x, shape.y - stamp.y) < 1;
   const old = drawing.shapes.find(isOn);
   const isDoor = stamp.icon === 'door' && old?.icon === 'door';
   return {
@@ -63,31 +66,72 @@ export const setDoor = (drawing: Drawing, door: Stamp, state: DoorState): Drawin
   shapes: drawing.shapes.map((shape) => (isSame(shape, door) ? { ...door, state } : shape)),
 });
 
-export const spotOf = ({ x, y }: { x: number; y: number }, { across, down }: Drawing): Spot => ({
+export const spotOf = (
+  { x, y, floor }: { x: number; y: number; floor?: number },
+  { across, down }: Drawing,
+): Spot => ({
+  ...(floor !== undefined && { floor }),
   x: x / across,
   y: y / down,
 });
 
+export type Stairs = {
+  stamp: Stamp;
+  spot: Spot;
+  to: GameMap | null;
+  /** Set when they lead to another floor of the same map. */
+  toFloor: number | null;
+};
+
 /** The stairs a player can see, with where they lead. Nothing for a map that is gone. */
-export function stairsOn(map: GameMap, maps: GameMap[]): { stamp: Stamp; spot: Spot; to: GameMap | null }[] {
+export function stairsOn(map: GameMap, maps: GameMap[]): Stairs[] {
   const { drawing, fog } = map;
   if (!drawing || map.offLayers.includes('stamps')) return [];
   return drawing.shapes.flatMap((shape) => {
     if (shape.kind !== 'stamp' || shape.icon !== 'stairs') return [];
     const spot = spotOf(shape, drawing);
     if (!isExplored(fog, spot)) return [];
-    return [{ stamp: shape, spot, to: maps.find(({ id }) => id === shape.to && id !== map.id) ?? null }];
+    const toFloor = shape.to === map.id ? (shape.toFloor ?? null) : null;
+    const other = maps.find(({ id }) => id === shape.to && id !== map.id) ?? null;
+    return [{ stamp: shape, spot, to: toFloor === null ? other : map, toFloor }];
   });
 }
 
 /** The journal may have been read again since the stairs were tapped. */
 export const isSame = (shape: Shape, stamp: Stamp) =>
-  shape.kind === 'stamp' && shape.icon === stamp.icon && shape.x === stamp.x && shape.y === stamp.y;
+  shape.kind === 'stamp' &&
+  shape.icon === stamp.icon &&
+  shape.x === stamp.x &&
+  shape.y === stamp.y &&
+  floorOf(shape) === floorOf(stamp);
 
-const leadTo = (drawing: Drawing, stamp: Stamp, to: string): Drawing => ({
+const leadTo = (drawing: Drawing, stamp: Stamp, to: string, toFloor?: number): Drawing => ({
   ...drawing,
-  shapes: drawing.shapes.map((shape) => (isSame(shape, stamp) ? { ...stamp, to } : shape)),
+  shapes: drawing.shapes.map((shape) => (isSame(shape, stamp) ? { ...stamp, to, toFloor } : shape)),
 });
+
+/**
+ * Leads stairs to another floor of the same map, and back. The floors lie on top of each other, so the
+ * way back is on the same spot. Stairs that are there already stay the way they are.
+ */
+export function linkFloors(map: GameMap, stamp: Stamp, toFloor: number): Drawing | null {
+  if (!map.drawing) return null;
+  const drawing = leadTo(map.drawing, stamp, map.id, toFloor);
+  const from = floorOf(stamp);
+  const there = drawing.shapes.find(
+    (shape): shape is Stamp =>
+      shape.kind === 'stamp' &&
+      shape.icon === 'stairs' &&
+      floorOf(shape) === toFloor &&
+      Math.hypot(shape.x - stamp.x, shape.y - stamp.y) <= stampReach,
+  );
+  if (there) return there.to ? drawing : leadTo(drawing, there, map.id, from);
+  const back = withFloor<Stamp>(
+    { kind: 'stamp', icon: 'stairs', x: stamp.x, y: stamp.y, to: map.id, toFloor: from },
+    toFloor,
+  );
+  return { ...drawing, shapes: [...drawing.shapes, back] };
+}
 
 export type Redrawn = { id: string; drawing: Drawing | null };
 

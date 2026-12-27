@@ -62,7 +62,7 @@ export function useMapActions(map: GameMap, onDeleted?: () => void): MenuItem[] 
           },
         ]
       : []),
-    { label: 'Name and picture', onPress: () => writeMap(gameId, { map: id }) },
+    { label: 'Change name or picture', onPress: () => writeMap(gameId, { map: id }) },
     { label: 'Delete map', onPress: remove },
   ];
 }

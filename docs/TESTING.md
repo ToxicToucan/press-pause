@@ -344,7 +344,7 @@ Save a full backup first.
 3. Hold a spot and tap Drop a pin here. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held.
 4. Hold another spot and pick something from the list. It has everything you wrote down, sorted by kind. Then hold a pin until it grows, and drag it somewhere else.
 5. Tap + Pin. Move the map under the pin and tap Put it here.
-6. Tap a pin. Try Open, Resolved, Move and Remove, then Undo.
+6. Tap a pin. Edit opens the form with its name and kind. Try Open, Resolved, Move and Remove, then Undo.
 7. Open the place or discovery you pinned. On the map shows its spot. Tap it: the map opens there.
 8. Add a second map, such as another floor. Switch between them with the names at the top.
 9. Fold and unfold with the map open. Every pin is still on the same spot.
@@ -364,12 +364,12 @@ Save a full backup first.
 7. Tap Layers. Turn things off and on, then draw on one that is off: it shows again.
 8. Close the app in the middle of drawing and open it again. Everything up to the last line is there.
 9. Tap Done. Tap a door: its card has the four states. Pick Locked, tap What does it need? and type a key. On the Maps tab the door is under Come back to, and a tap opens the map there.
-10. Tap the stairs, then New floor. The new map has stairs that lead back. Tap Done, and tap them.
+10. Tap the stairs, then New floor above. A row of floor numbers appears, and the floor below shows through while you draw. Tap Done, and tap the stairs to go down and up. Try All, and draw a room, a door and a pin on each floor. Then make other stairs lead to a New map.
 11. Hold an empty spot, then a room, a door and some text. The menu fits what is there. I am here puts your marker. Drag the marker somewhere else.
 12. Play and tap I'm done. Mark where I am on the map takes you there and back. The Journal tab's map opens around the marker.
-13. Tap the compass. It turns a little each time.
+13. Turn the map with the two buttons under the compass. The needle turns along, and pins, doors and text stay upright. Tap the compass: north is up again. Tap it once more, or hold it, to say where north is. Draw a room and drag a pin while the map is turned: both land under your finger.
 14. In Options, turn on fog. Rub over the map. Pins, doors and text under the fog show only once you rub there. Pins that were there before you turned it on stay.
-15. On a map that is a screenshot, draw over it. In Options try Faint picture, then Remove picture: the drawing, pins and fog stay. Undo brings the picture back.
+15. On a map that is a screenshot, draw over it. In Options try Transparent picture, then Remove picture: the drawing, pins and fog stay. Undo brings the picture back.
 16. Hold the map on the Maps tab for its options, and use Erase drawing and Delete map, each with Undo.
 17. Fold and unfold while drawing, also on a map that grew. Nothing moves away from its place.
 18. Save a full backup and restore it. The larger map, doors, text and stairs come back as they were.

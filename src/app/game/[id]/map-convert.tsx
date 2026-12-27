@@ -6,6 +6,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
+import { FloorRow } from '@/components/floor-row';
 import { MapColors } from '@/components/map-colors';
 import { MapView, type MapZoom } from '@/components/map-view';
 import { Panel } from '@/components/panel';
@@ -13,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
 import { backTo, openMap, openPlaces } from '@/components/world-links';
+import { floorsOf, mapOn } from '@/domain/floors';
 import { drawnName, readSheet, sheetFor, type GameMap, type MapView as Where } from '@/domain/map';
 import type { ColorTag } from '@/domain/map-colors';
 import {
@@ -70,6 +72,7 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
   const [showsPicture, setShowsPicture] = useState(false);
   const [view, setView] = useState<Where>();
   const zoom = useRef<MapZoom>(null);
+  const [pickedFloor, setPickedFloor] = useState<number | null>(null);
 
   const isGone = useRef(false);
   useEffect(() => () => void (isGone.current = true), []);
@@ -96,6 +99,24 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
   const read = useMemo(
     () => laid && readMap(laid, { taps, tags, isOnlyTapped }),
     [laid, taps, tags, isOnlyTapped],
+  );
+  const floors = floorsOf(read?.drawing ?? null);
+  // A color that was on it may be on another floor now.
+  const floor =
+    pickedFloor !== null && floors.length > 1 && floors.includes(pickedFloor) ? pickedFloor : null;
+  const shown = useMemo(
+    () =>
+      read && {
+        name: map.name,
+        pictureId: showsPicture
+          ? pictureId
+          : sheetFor({ width: read.drawing.across * 24, height: read.drawing.down * 24 }),
+        ...mapOn({ drawing: showsPicture ? null : read.drawing, fog: null, here: null }, floor),
+        offLayers: [],
+        canvas: null,
+        turn: 0 as const,
+      },
+    [read, map.name, pictureId, showsPicture, floor],
   );
   if (failed) return <AppText tone="textMuted">This picture can&apos;t be read as a map.</AppText>;
 
@@ -153,22 +174,13 @@ function Convert({ map, names }: { map: GameMap; names: string[] }) {
           onPress={() => zoom.current?.in()}
         />
       </View>
+      {!showsPicture && <FloorRow floors={floors} picked={floor} onPick={setPickedFloor} />}
       <View style={{ height: Math.max(220, page.height * 0.45) }}>
-        {read ? (
+        {read && shown ? (
           <MapView
             key={showsPicture ? 'picture' : 'rooms'}
             zoom={zoom}
-            map={{
-              name: map.name,
-              pictureId: showsPicture
-                ? pictureId
-                : sheetFor({ width: read.drawing.across * 24, height: read.drawing.down * 24 }),
-              drawing: showsPicture ? null : read.drawing,
-              fog: null,
-              here: null,
-              offLayers: [],
-              canvas: null,
-            }}
+            map={shown}
             pins={[]}
             selected={null}
             view={view}

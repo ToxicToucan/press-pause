@@ -2,13 +2,15 @@ import { memo, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
-import { floorPlan, layerOf, penLine, type Drawing, type Grid } from '@/domain/drawing';
+import { floorPlan, layerOf, penLine, type Drawing, type Grid, type Shape } from '@/domain/drawing';
+import { floorOf, floorsOf } from '@/domain/floors';
 import { fogShape, type Fog } from '@/domain/fog';
-import type { MapLayout, OffLayer } from '@/domain/map';
+import { spotUnder, type MapLayout, type OffLayer } from '@/domain/map';
 import { stateOf, type Stamp } from '@/domain/stamps';
 import type { Size } from '@/domain/picture';
 import { useTheme } from '@/theme';
 
+import { floorInk } from './floor-ink';
 import { doorInk, doorLooks, stampPaths } from './stamp-icons';
 
 /** Red like a marker, which shows on nearly every picture. The dark line under it helps on red ones. */
@@ -24,13 +26,13 @@ const box = { side: 1.8, line: 0.14 };
 const iconScale = 1.25 / 11;
 
 /** A small plate, so it reads on a picture too. Stairs that lead somewhere are filled in. */
-function StampMark({ stamp, scale }: { stamp: Stamp; scale: number }) {
+function StampMark({ stamp, scale, turn }: { stamp: Stamp; scale: number; turn: number }) {
   const { colors } = useTheme();
   const { icon, x, y, to } = stamp;
   const door = icon === 'door' ? doorLooks[stateOf(stamp)] : null;
   const ink = door?.fill ? doorInk : to ? colors.onAccent : colors.text;
   return (
-    <G transform={`translate(${x} ${y}) scale(${scale})`}>
+    <G transform={`translate(${x} ${y}) rotate(${-turn}) scale(${scale})`}>
       <Rect
         x={-box.side / 2}
         y={-box.side / 2}
@@ -47,6 +49,26 @@ function StampMark({ stamp, scale }: { stamp: Stamp; scale: number }) {
   );
 }
 
+type RoomsProps = { shapes: Shape[]; ink: string; opacity: number };
+
+/** The rooms of one floor. A line that is being drawn beside them doesn't work them out again. */
+const Rooms = memo(
+  function Rooms({ shapes, ink, opacity }: RoomsProps) {
+    const { floor, walls } = floorPlan(shapes);
+    return (
+      <>
+        <Path d={floor} fill={ink} fillOpacity={opacity} />
+        <Path d={walls} stroke={ink} strokeWidth={0.25} strokeLinecap="square" fill="none" />
+      </>
+    );
+  },
+  (a, b) =>
+    a.ink === b.ink &&
+    a.opacity === b.opacity &&
+    a.shapes.length === b.shapes.length &&
+    a.shapes.every((shape, i) => shape === b.shapes[i]),
+);
+
 type DrawnProps = {
   drawing: Drawing;
   isSheet: boolean;
@@ -59,12 +81,17 @@ const Drawn = memo(function Drawn({ drawing, isSheet, off }: DrawnProps) {
     () => drawing.shapes.filter((shape) => !off.includes(layerOf(shape))),
     [drawing, off],
   );
-  const { floor, walls } = useMemo(() => floorPlan(shapes), [shapes]);
   const pens = shapes.filter((shape) => shape.kind === 'pen');
   return (
     <>
-      <Path d={floor} fill={colors.accent} fillOpacity={isSheet ? 0.25 : 0.45} />
-      <Path d={walls} stroke={colors.accent} strokeWidth={0.25} strokeLinecap="square" fill="none" />
+      {floorsOf({ ...drawing, shapes }).map((floor) => (
+        <Rooms
+          key={floor}
+          shapes={shapes.filter((shape) => layerOf(shape) === 'floors' && floorOf(shape) === floor)}
+          ink={floorInk(floor, colors.accent)}
+          opacity={isSheet ? 0.25 : 0.45}
+        />
+      ))}
       {pens.map((pen, i) => {
         const line = penLine(pen, drawing);
         return (
@@ -78,13 +105,13 @@ const Drawn = memo(function Drawn({ drawing, isSheet, off }: DrawnProps) {
   );
 });
 
-type StampsProps = Pick<DrawnProps, 'drawing' | 'off'> & { scale: number };
+type StampsProps = Pick<DrawnProps, 'drawing' | 'off'> & { scale: number; turn: number };
 
-/** On their own, because only they change size while a large map is zoomed. */
-const Stamps = memo(function Stamps({ drawing, off, scale }: StampsProps) {
+/** On their own, because only they change size while a large map is zoomed, and stay upright on a turned one. */
+const Stamps = memo(function Stamps({ drawing, off, scale, turn }: StampsProps) {
   if (off.includes('stamps')) return null;
   return drawing.shapes.map(
-    (shape, i) => shape.kind === 'stamp' && <StampMark key={i} stamp={shape} scale={scale} />,
+    (shape, i) => shape.kind === 'stamp' && <StampMark key={i} stamp={shape} scale={scale} turn={turn} />,
   );
 });
 
@@ -101,16 +128,17 @@ const block = 16;
 const leastApart = 7;
 
 /** The part of a large map that is on the screen. */
-function inSight({ across, down }: Grid, { left, top, width, height }: MapLayout, box: Size): Range {
-  const side = width / across;
-  const low = (at: number) => Math.max(0, Math.floor(-at / side / block) * block);
-  const high = (at: number, room: number, most: number) =>
-    Math.min(most, Math.ceil((room - at) / side / block) * block);
+function inSight({ across, down }: Grid, layout: MapLayout, box: Size): Range {
+  const side = layout.width / across;
+  const corners = [0, box.width].flatMap((x) => [0, box.height].map((y) => spotUnder(layout, { x, y })));
+  const [xs, ys] = [corners.map(({ x }) => x * across), corners.map(({ y }) => y * down)];
+  const low = (at: number[]) => Math.max(0, Math.floor(Math.min(...at) / block) * block);
+  const high = (at: number[], most: number) => Math.min(most, Math.ceil(Math.max(...at) / block) * block);
   return {
-    left: low(left),
-    top: low(top),
-    right: high(left, box.width, across),
-    bottom: high(top, box.height, down),
+    left: low(xs),
+    top: low(ys),
+    right: high(xs, across),
+    bottom: high(ys, down),
     step: side < leastApart ? 4 : 1,
   };
 }
@@ -142,6 +170,8 @@ const Fogged = memo(function Fogged({ fog }: { fog: Fog }) {
 
 /** One list, so a map that shows everything isn't drawn again for nothing. */
 const noLayers: readonly OffLayer[] = [];
+/** Of another floor only the rooms show through. */
+const ghostOff: readonly OffLayer[] = ['lines'];
 
 type Props = {
   /** The part of the screen the map is in. */
@@ -150,6 +180,8 @@ type Props = {
   /** There is no picture under it. */
   isSheet: boolean;
   drawing: Drawing | null;
+  /** Another floor to draw after, which shows through. */
+  ghost?: Drawing | null;
   /** The layers that don't show. */
   off?: readonly OffLayer[];
   fog: Fog | null;
@@ -161,40 +193,53 @@ type Props = {
  * What lies on a map: rooms, lines and fog. It is as large as the screen, never as the map, and
  * drawn again as the map moves. That keeps it sharp close up without a huge picture in memory.
  */
-export function MapLayers({ box, layout, isSheet, drawing, off = noLayers, fog, grid }: Props) {
+export function MapLayers({ box, layout, isSheet, drawing, ghost, off = noLayers, fog, grid }: Props) {
   const { colors } = useTheme();
+  const { turn = 0 } = layout;
   const drawn = drawing && (
     <G transform={toScreen(drawing, layout)}>
       <Drawn drawing={drawing} isSheet={isSheet} off={off} />
-      <Stamps drawing={drawing} off={off} scale={stampScale(layout.width / drawing.across)} />
+      <Stamps drawing={drawing} off={off} scale={stampScale(layout.width / drawing.across)} turn={turn} />
     </G>
   );
   if (!isSheet && !drawing && !fog && !grid) return null;
   return (
     <Svg width={box.width} height={box.height} style={StyleSheet.absoluteFill}>
-      {isSheet && (
-        <Rect
-          x={layout.left}
-          y={layout.top}
-          width={layout.width}
-          height={layout.height}
-          fill={colors.surface}
-          stroke={colors.line}
-          strokeWidth={2}
-        />
-      )}
-      {!grid && drawn}
-      {fog && (
-        <G transform={toScreen(fog, layout)}>
-          <Fogged fog={fog} />
-        </G>
-      )}
-      {grid && (
-        <G transform={toScreen(grid, layout)}>
-          <Dots {...inSight(grid, layout, box)} />
-        </G>
-      )}
-      {grid && drawn}
+      <G
+        transform={
+          turn
+            ? `rotate(${turn} ${layout.left + layout.width / 2} ${layout.top + layout.height / 2})`
+            : undefined
+        }>
+        {isSheet && (
+          <Rect
+            x={layout.left}
+            y={layout.top}
+            width={layout.width}
+            height={layout.height}
+            fill={colors.surface}
+            stroke={colors.line}
+            strokeWidth={2}
+          />
+        )}
+        {!grid && drawn}
+        {fog && (
+          <G transform={toScreen(fog, layout)}>
+            <Fogged fog={fog} />
+          </G>
+        )}
+        {grid && (
+          <G transform={toScreen(grid, layout)}>
+            <Dots {...inSight(grid, layout, box)} />
+          </G>
+        )}
+        {grid && ghost && (
+          <G transform={toScreen(ghost, layout)} opacity={0.3}>
+            <Drawn drawing={ghost} isSheet={isSheet} off={ghostOff} />
+          </G>
+        )}
+        {grid && drawn}
+      </G>
     </Svg>
   );
 }
