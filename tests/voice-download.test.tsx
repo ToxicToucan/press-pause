@@ -321,6 +321,15 @@ describe('when iOS or a voice never answers', () => {
     await view.unmount();
   });
 
+  it('opens the page for voices without waiting for the list', async () => {
+    list.mockImplementationOnce(never);
+    const view = await renderRouter('./src/app', { initialUrl: '/voice' });
+    expect(await screen.findByText("Getting your phone's voices…")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Speed, double' })).toBeTruthy();
+    await view.unmount();
+  });
+
   it('lets the phone’s voice step in when a downloaded one takes too long', async () => {
     mockMake.mockImplementation(never);
     await choose('kitten:hugo');

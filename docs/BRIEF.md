@@ -583,7 +583,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M2-62, M3-85
   - **Build** — A tap on a note, to-do, mystery, item, session, thought, review, achievement or connection opens it whole, to read. Listen and Edit sit at the top there and on characters and places, and stay in sight while scrolling. The line being read is marked, and a tap on a line reads on from it. Until then Listen is a small speaker. While it reads, five seconds back, pause, five forward, Stop and the speed are together in one low row, and only the Listen page has large buttons. The lock screen has back, pause and forward. The Notepad and notes without a game have Listen too. Hidden parts are neither shown nor said until Show once.
   - **Verify** — Open one of each from its list, the recap, search, a map and the board. Listen, pause, change the speed, lock the phone, then edit. Hide a part and listen again. Repeat with VoiceOver and large text.
-  - **Evidence** — 2026-12-26 · Jest · A long note whole, read aloud, line by line, edited and deleted, hidden parts never shown or said. tests/reading.test.ts, tests/read-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview with a pretend voice · Left: a simulator, a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-26 · Jest · A long note whole, read aloud, line by line, edited and deleted, hidden parts never shown or said. tests/reading.test.ts, tests/read-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview with a pretend voice · iPhone Duo simulator, closed, runs 52068001788 and 52071088507: the small speaker, its row, and Kitten Micro going on after five seconds back and forward · Left: a real iPhone and VoiceOver
 
 - [?] **M3-89 · Markdown in notes**
   - **Needs** — M3-88
@@ -601,7 +601,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-88, M3-89, M3-90
   - **Build** — One Share button beside Listen and Edit on everything the player wrote, and in the menus of a note and of a page in Notepad mode. It offers PDF, Text and Markdown, then opens the share sheet. A PDF shows the formatting, in black on white. A whole game and the whole journal offer the same three. Hidden parts stay out, also while Show once is on, and a note whose words are hidden can't be shared. Other pages, such as a script, can use the same files and menu.
   - **Verify** — Share a formatted note of several pages as each kind and open them in other apps. Hide a part, show it once and share again. Repeat from a list, Notepad mode, a character, a game and the backup page, and with VoiceOver.
-  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · iPhone Duo simulator, closed, run 52066162439: the PDF and the text file are made and the share sheet opens with them · Left: the pages of the iPhone's own PDF, a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · iPhone Duo simulator, closed, run 52074888690: a note of three pages as PDF, text and Markdown, each with its share sheet, and the pages of the iPhone's own PDF · Left: a real iPhone, opening the files in other apps, and VoiceOver
 
 - [?] **M3-92 · Script for a review or video essay**
   - **Needs** — M3-88, M3-90, M3-91
