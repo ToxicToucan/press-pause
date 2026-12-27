@@ -316,7 +316,7 @@ Needs our own build. Expo Go has no microphone buttons.
 2. Tap the checkmark. The keyboard goes away, the words stay, and the checkmark is gone.
 3. Type more than fits. The words scroll and never go under the two buttons.
 4. Do the same in + Note, and under Notes on the main menu.
-5. On Send to a friend, type a message. The checkmark is under the microphone.
+5. On Send to a friend, type a message. The microphone is at the left of the box and the checkmark at the right.
 6. Type a game's title, then a number such as hours played. The keyboard has Done.
 7. With VoiceOver, the checkmark says "Close the keyboard".
 

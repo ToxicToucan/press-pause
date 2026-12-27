@@ -151,13 +151,9 @@ function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, belo
         </View>
       ) : (
         <View style={styles.row}>
+          {mic && <View style={styles.onLeft}>{mic}</View>}
           {input}
-          {(mic || done) && (
-            <View style={styles.beside}>
-              {mic && <View style={styles.share}>{mic}</View>}
-              {done && <View style={[styles.share, mic ? styles.overLine : null]}>{done}</View>}
-            </View>
-          )}
+          {done && <View style={styles.onRight}>{done}</View>}
         </View>
       )}
       {below}
@@ -188,12 +184,11 @@ const makeStyles = (theme: Theme) =>
       fontSize: 16,
     },
     large: { minHeight: 54, fontSize: theme.largeInput },
-    // The buttons share the height of the box, with one line between it and them.
-    beside: { width: buttonSize, marginLeft: -borderWidth },
+    // As tall as the box, with one line between it and them.
+    onLeft: { marginRight: -borderWidth },
+    onRight: { marginLeft: -borderWidth },
     // They lie on the line around the page.
     under: { flexDirection: 'row', justifyContent: 'space-between', height: buttonSize, margin: -borderWidth, marginTop: 0 },
-    share: { flexGrow: 1 },
-    overLine: { marginTop: -borderWidth },
     button: {
       width: buttonSize,
       minHeight: buttonSize,

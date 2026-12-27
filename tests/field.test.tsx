@@ -4,7 +4,10 @@ import { Keyboard } from 'react-native';
 
 import { Field } from '@/components/field';
 
-jest.mock('@/state/microphone', () => ({ microphone: null }));
+jest.mock('@/state/dictation', () => ({ canDictate: true, dictate: jest.fn() }));
+jest.mock('@/components/use-dictation', () => ({
+  useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
+}));
 
 function Typed({ start = '', lines, fills }: { start?: string; lines?: number; fills?: boolean }) {
   const [value, setValue] = useState(start);
@@ -24,6 +27,11 @@ it.each([
   expect(checkmark()).toBeNull();
   await fireEvent(box(), 'focus');
   await fireEvent.changeText(box(), 'The gate opens at dusk');
+  // The microphone stays on the left.
+  expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
+    'Talk instead of typing: Note',
+    'Close the keyboard',
+  ]);
   await fireEvent.press(checkmark()!);
   expect(dismiss).toHaveBeenCalledTimes(1);
   await fireEvent(box(), 'blur');
