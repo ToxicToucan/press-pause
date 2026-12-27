@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeStars, type Game } from '@/domain/game';
+import { describePlayTime, describeShortTime } from '@/domain/session';
 import { describeGameYear, type GameYear } from '@/domain/year';
 import { space, useTheme } from '@/theme';
 import { maxReadingWidth, useLayout } from '@/theme/layout';
@@ -12,23 +13,30 @@ import { menuActions, openGame } from './game-card';
 import { SmallStars, StarStrip } from './stars';
 import { StatusTag } from './status-tag';
 
-/** A cover with its stars, and a check in the month it was beaten. */
+/** A cover with its stars, a check in the month it was beaten, and the time when there is any. */
 function PlayedCover({
   game,
   width,
   isBeaten,
+  minutes = 0,
   onMenu,
 }: {
   game: Game;
   width: number;
   isBeaten?: boolean;
+  minutes?: number;
   onMenu?: () => void;
 }) {
   const { caption } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[game.title, isBeaten && 'beaten', game.stars !== null && describeStars(game.stars)]
+      accessibilityLabel={[
+        game.title,
+        isBeaten && 'beaten',
+        game.stars !== null && describeStars(game.stars),
+        minutes > 0 && describePlayTime(minutes),
+      ]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint="Opens this game"
@@ -49,6 +57,11 @@ function PlayedCover({
       <AppText style={caption} numberOfLines={2}>
         {game.title}
       </AppText>
+      {minutes > 0 && (
+        <AppText variant="small" numberOfLines={1}>
+          {describeShortTime(minutes)}
+        </AppText>
+      )}
     </Pressable>
   );
 }
@@ -64,7 +77,7 @@ export function PlayedCovers({
   games,
   onMenu,
 }: {
-  games: { game: Game; isBeaten?: boolean }[];
+  games: { game: Game; isBeaten?: boolean; minutes?: number }[];
   onMenu?: (game: Game) => void;
 }) {
   const inside = Math.min(useLayout().contentWidth, readingWidth) - windowSides;
@@ -72,12 +85,13 @@ export function PlayedCovers({
   const width = Math.floor((inside - gap * (across - 1)) / across);
   return (
     <View style={styles.covers}>
-      {games.map(({ game, isBeaten }) => (
+      {games.map(({ game, isBeaten, minutes }) => (
         <PlayedCover
           key={game.id}
           game={game}
           width={width}
           isBeaten={isBeaten}
+          minutes={minutes}
           onMenu={onMenu && (() => onMenu(game))}
         />
       ))}
@@ -86,9 +100,24 @@ export function PlayedCovers({
 }
 
 /** One game of a year on a line, with what can be changed about it behind the dots. */
-export function YearRow({ played, year, onMenu }: { played: GameYear; year: number; onMenu: () => void }) {
+export function YearRow({
+  played,
+  year,
+  minutes,
+  onMenu,
+}: {
+  played: GameYear;
+  year: number;
+  /** 0 when no time was written down. Then nothing is said about it. */
+  minutes: number;
+  onMenu: () => void;
+}) {
   const { game } = played;
-  const about = [describeGameYear(played, year), game.stars !== null && describeStars(game.stars)]
+  const about = [
+    describeGameYear(played, year),
+    game.stars !== null && describeStars(game.stars),
+    minutes > 0 && describePlayTime(minutes),
+  ]
     .filter(Boolean)
     .join(', ');
   return (
@@ -111,7 +140,12 @@ export function YearRow({ played, year, onMenu }: { played: GameYear; year: numb
           <AppText variant="small" numberOfLines={2}>
             {describeGameYear(played, year)}
           </AppText>
-          {game.stars !== null && <SmallStars value={game.stars} />}
+          {(game.stars !== null || minutes > 0) && (
+            <View style={styles.line}>
+              {game.stars !== null && <SmallStars value={game.stars} />}
+              {minutes > 0 && <AppText variant="small">{describePlayTime(minutes)}</AppText>}
+            </View>
+          )}
         </View>
       </Pressable>
       <Pressable
@@ -156,6 +190,7 @@ const styles = StyleSheet.create({
   },
   small: { width: 40 },
   words: { flex: 1 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   more: { width: 44, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   pressed: { opacity: 0.6 },

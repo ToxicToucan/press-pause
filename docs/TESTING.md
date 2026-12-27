@@ -600,7 +600,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. Home has a box with your year until the end of January. Tap Look back. It has a picture with your covers, your favorites, and what stood out.
 2. Tap Share there and save the picture to Photos. Every cover is on it, also the ones that are photos, and none is cut off or empty.
-3. Tap the line under Home's title. Your year opens, with a box for each month. The games you beat have a check in that month.
+3. Tap the line under Home's title. Your year opens, with a box for each month. The games you beat have a check in that month. Time you recorded shows at the top, in each month and under each game. A game without any shows no time.
 4. Tap List, then the three dots on a game, then Months played. Turn a month off and another on, and save. Undo takes it back.
 5. Tap + Game and type one you played years ago. Pick its year, tap Not sure when, and save. That year is now under Show.
 6. Pick a month under Beaten for it. Its own page says it was finished in that month.
