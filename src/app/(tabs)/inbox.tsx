@@ -23,7 +23,6 @@ import { fileAs, filedIn } from '@/domain/memo';
 import { useDraft } from '@/state/drafts';
 import { useGames, useInbox, useJournal } from '@/state/journal-provider';
 import type { Thought } from '@/storage/inbox';
-import { space } from '@/theme';
 
 type NoteDraft = Filing & {
   text: string;
