@@ -38,6 +38,11 @@ public final class NoteEditorModule: Module {
   public func definition() -> ModuleDefinition {
     Name("NoteEditor")
 
+    // Not an async one: those of all modules wait for each other.
+    Function("raiseKeys") { (isDark: Bool, capitalizes: Bool) in
+      DispatchQueue.main.async { KeyHolder.shared.take(isDark: isDark, capitalizes: capitalizes) }
+    }
+
     View(NoteEditorView.self) {
       Events("onWrite", "onSelect", "onTick", "onStart", "onEnd")
 

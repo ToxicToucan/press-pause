@@ -91,9 +91,21 @@ type NativeProps = ViewProps & {
 };
 
 /** From modules/note-editor. Null where the app was built without it, such as Expo Go. */
-const Native: ComponentType<NativeProps> | null = requireOptionalNativeModule('NoteEditor')
+const module = requireOptionalNativeModule<{ raiseKeys: (isDark: boolean, capitalizes: boolean) => void }>(
+  'NoteEditor',
+);
+const Native: ComponentType<NativeProps> | null = module
   ? requireNativeView<NativeProps>('NoteEditor')
   : null;
+
+/**
+ * For a tap that is about to show a `NoteEditor`: the keys start coming up at once, or stay up when another box
+ * has them, and the new one takes them over. When none does, they go away by themselves.
+ */
+export function useRaiseKeys() {
+  const { dark } = useTheme();
+  return (capitalizes = true) => module?.raiseKeys(dark, capitalizes);
+}
 
 /** The theme in the words of modules/note-editor, with the phone's text size in it. */
 function lookOf({ colors, type, boldFont, italicFont, dark }: Theme) {

@@ -12,6 +12,7 @@ import { AppText } from './app-text';
 import { RiseWithKeys } from './feel';
 import type { Writes } from './format-bar';
 import { DownIcon, MicIcon } from './mic-icon';
+import { useRaiseKeys } from './note-editor';
 import { lend, takeBack, type LentBox } from './notepad/lent';
 import { openNotepad } from './notepad/opened';
 import { ContentContext, useContent } from './page-end';
@@ -258,17 +259,18 @@ function PageField({
     latest.current = { value, onChangeText };
   });
   const place = () => rectOf(frame.current)?.y ?? 0;
-  const open = () => {
+  const open = (from = place()) => {
     dictation.onTyped();
     const end = latest.current.value.length;
     setSheet({
-      from: place(),
+      from,
       at: Math.min(cursor.current?.start ?? end, end),
       isLeaving: false,
     });
   };
   const shrink = () => setSheet((now) => now && { ...now, from: place(), isLeaving: true });
 
+  const raiseKeys = useRaiseKeys();
   const loan = useRef<string | null>(null);
   useEffect(
     () => () => {
@@ -289,6 +291,7 @@ function PageField({
       savesItself,
       text: latest.current.value,
       selection: cursor.current ?? { start: length, end: length },
+      wasOpen,
       write: (text) => {
         box.text = text;
         latest.current.onChangeText?.(text);
@@ -297,13 +300,14 @@ function PageField({
         if (loan.current) takeBack(loan.current);
         loan.current = null;
         cursor.current = box.selection;
-        if (wasOpen) open();
+        // The words are in sight already, so nothing slides.
+        if (wasOpen) open(0);
       },
     };
     loan.current = lend(box);
-    // It leaves as soon as this page is no longer the one in front, and not before that. So the box of Notepad
-    // mode takes the keyboard over, and it doesn't go down and come up again. The browser's keeps the cursor to
-    // itself while it is there.
+    raiseKeys(rest.autoCapitalize !== 'none');
+    // It leaves as soon as this page is no longer the one in front, so the page isn't seen in between. The
+    // browser's keeps the cursor to itself while it is there.
     if (Platform.OS !== 'ios') setSheet(null);
     openNotepad(game ?? undefined, undefined, loan.current);
   };
@@ -328,7 +332,7 @@ function PageField({
           onFocus={(event) => {
             rest.onFocus?.(event);
             clearTimeout(opening.current);
-            opening.current = setTimeout(open, cursorMs);
+            opening.current = setTimeout(() => open(), cursorMs);
           }}
           style={[
             styles.input,

@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View }
 
 import { AppText } from '@/components/app-text';
 import { IconButton } from '@/components/icon-button';
+import { useRaiseKeys } from '@/components/note-editor';
 import { Bars } from '@/components/notepad/bars';
 import { Drawer, useFolderSwipe } from '@/components/notepad/drawer';
 import { PageTop, type PageControls, type PageProps } from '@/components/notepad/frame';
@@ -100,6 +101,7 @@ const unfoldFor = ({ game, tab }: Params): string[] => {
 
 function Notepad({ params, games, last }: { params: Params; games: Game[]; last: Opened | null }) {
   const { settings } = useJournal();
+  const raiseKeys = useRaiseKeys();
   const navigation = useNavigation();
   const styles = useStyles(makeStyles);
   const { inClockStrip, rail } = useLayout();
@@ -169,19 +171,19 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
     show(next);
     setTrail([]);
   };
-  const newNote = (gameId: string | null, folder: string, words = ''): Opened => ({
-    gameId,
-    page: null,
-    folder,
-    start: words,
-    key: ++nextKey.current,
-  });
+  const newNote = (gameId: string | null, folder: string, words = ''): Opened => {
+    raiseKeys(folder !== 'code');
+    return { gameId, page: null, folder, start: words, key: ++nextKey.current };
+  };
   const gameId = opened ? opened.gameId : (params.game ?? null);
   const game = games.find(({ id }) => id === gameId);
 
   const flip = () => {
     // The page with the box is under this one, and has what was written.
-    if (box) return router.back();
+    if (box) {
+      if (box.wasOpen) raiseKeys(!box.isCode);
+      return router.back();
+    }
     // A page may have been opened from a link or from Search, so what is under this one decides.
     const { routes, index } = navigation.getState() ?? { routes: [], index: 0 };
     const under = routes[index - 1];
@@ -203,7 +205,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
         setTrail(trail.slice(0, -1));
       }
     : null;
-  const leave = () => (router.canGoBack() ? router.back() : flip());
+  const leave = () => (router.canGoBack() && !box ? router.back() : flip());
 
   const pageProps: PageProps = {
     corner: (

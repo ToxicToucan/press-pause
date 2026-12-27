@@ -188,7 +188,14 @@ function Navigation() {
               <Stack.Screen name="game/[id]/script-share" />
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
               {/* The same journal from another side, so it turns up in place. A swipe shows its folders there. */}
-              <Stack.Screen name="notepad" options={{ animation: 'fade', gestureEnabled: false }} />
+              <Stack.Screen
+                name="notepad"
+                options={({ route }) => ({
+                  // With a text box from the app, the words are there already and so are the keys.
+                  animation: (route.params as { box?: string } | undefined)?.box ? 'none' : 'fade',
+                  gestureEnabled: false,
+                })}
+              />
               <Stack.Screen name="unfiled" />
               <Stack.Screen name="unfiled-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="search" />

@@ -15,6 +15,8 @@ export type LentBox = {
   savesItself: boolean;
   text: string;
   selection: Selection;
+  /** It covered its page, so it does that again after Notepad mode. */
+  wasOpen: boolean;
   write: (text: string) => void;
   /** Notepad mode was left. */
   onBack: () => void;

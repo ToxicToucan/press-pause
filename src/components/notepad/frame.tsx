@@ -15,7 +15,7 @@ import { IconButton } from '../icon-button';
 import { openUrl } from '../links-in-text';
 import { MarkdownText, type MarkdownTaps } from '../markdown';
 import { Menu, type MenuItem } from '../menu';
-import { NoteEditor, type Editor } from '../note-editor';
+import { NoteEditor, useRaiseKeys, type Editor } from '../note-editor';
 import { Passages, ReadingHelp, useReading } from '../reading';
 import { ShareAs, withoutHidden } from '../share-as';
 import { usePageBottom } from '../undo';
@@ -165,6 +165,7 @@ export function PageFrame({
   const [menuIsOpen, setMenuIsOpen] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const editor = useRef<Editor>(null);
+  const raiseKeys = useRaiseKeys();
   // Reading all of it again at every letter would hold up the next one.
   const words = isWriting ? nothingToRead : read(text);
   const reading = useReading(words);
@@ -176,6 +177,7 @@ export function PageFrame({
   };
   const startAt = (at: number) => {
     if (!canWrite) return;
+    raiseKeys(!isCode);
     reader.stop();
     moveCursor({ start: at, end: at });
     setIsWriting(true);

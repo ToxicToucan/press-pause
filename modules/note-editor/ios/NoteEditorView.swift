@@ -132,7 +132,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
 
   func textViewDidEndEditing(_ textView: UITextView) {
     tell()
-    onEnd([:])
+    if !KeyHolder.shared.isTaking { onEnd([:]) }
   }
 
   /// The next letter looks like the one before it, so a word in bold is bold from its first moment and
