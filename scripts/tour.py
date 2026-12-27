@@ -632,6 +632,8 @@ def reading_a_note():
     time.sleep(1)
     shot("22-read-aloud")
     if not find("This phone can't read aloud"):
+        expect("Previous line")
+        tap("Next line")
         expect("Play again", 60)
     tap("Edit")
     expect("Note text")

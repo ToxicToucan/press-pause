@@ -7,7 +7,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Panel } from '@/components/panel';
-import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
+import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
 import { Screen } from '@/components/screen';
 import { VoiceOffer } from '@/components/voice-offer';
 import { buttonRow } from '@/components/session-button';
@@ -73,33 +73,12 @@ export default function ListenScreen() {
       {asksForVoice && statements.length > 0 && <VoiceOffer />}
       {!asksForVoice && statements.length > 0 && state !== 'unavailable' && (
         <View style={buttonRow}>
-          <View style={styles.button}>
-            <PlayButton reader={reader} label="Play" />
+          <View style={styles.whole}>
+            <PlayButtons reader={reader} label="Play" />
           </View>
           {isOn && (
             <View style={styles.button}>
-              <Button label="Stop" kind="outline" onPress={reader.stop} />
-            </View>
-          )}
-          {isOn && (
-            <View style={styles.button}>
-              <Button
-                label="Previous"
-                accessibilityLabel="Previous line"
-                kind="quiet"
-                onPress={reader.previous}
-              />
-            </View>
-          )}
-          {isOn && (
-            <View style={styles.button}>
-              <Button
-                label="Next"
-                accessibilityLabel="Next line"
-                kind="quiet"
-                disabled={!reader.next}
-                onPress={() => reader.next?.()}
-              />
+              <Button label="Stop" kind="quiet" onPress={reader.stop} />
             </View>
           )}
         </View>
@@ -159,6 +138,7 @@ export default function ListenScreen() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     button: { flexGrow: 1, flexBasis: '40%' },
+    whole: { width: '100%' },
     line: {
       minHeight: 44,
       justifyContent: 'center',

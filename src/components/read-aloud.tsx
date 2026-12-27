@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
 import { whenUnlocked } from '@/state/app-lock';
@@ -7,9 +8,11 @@ import { useJournal, useVoiceChoice } from '@/state/journal-provider';
 import type { LockScreenTitle } from '@/state/lock-screen';
 import { useNarrator } from '@/state/narrator';
 import { canDownloadVoices } from '@/state/voice-files';
+import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { IconButton } from './icon-button';
 import { PauseMark, StartMark } from './pause-mark';
 import { SpeedPicker } from './speed-picker';
 
@@ -55,17 +58,15 @@ export type ReadAloud = ReturnType<typeof useReadAloud>;
 type ButtonProps = {
   reader: ReadAloud;
   label: string;
-  kind?: 'primary' | 'outline';
 };
 
 /** Starts, pauses and goes on. `label` is what it says before the first time. */
-export function PlayButton({ reader, label, kind }: ButtonProps) {
+function PlayButton({ reader, label }: ButtonProps) {
   const { state, pause, resume, listen } = reader;
   if (state === 'playing') {
     return (
       <Button
         label="Pause"
-        kind={kind}
         icon={(color) => <PauseMark height={16} color={color} />}
         onPress={pause}
       />
@@ -74,10 +75,23 @@ export function PlayButton({ reader, label, kind }: ButtonProps) {
   return (
     <Button
       label={state === 'paused' ? 'Go on' : state === 'finished' ? 'Play again' : label}
-      kind={kind}
       icon={(color) => <StartMark height={16} color={color} />}
       onPress={state === 'paused' ? resume : listen}
     />
+  );
+}
+
+/** Play and pause, with a line back and forward beside it while it is on. The same wherever something is read. */
+export function PlayButtons({ reader, label }: ButtonProps) {
+  const { isOn, previous, next } = reader;
+  return (
+    <View style={styles.row}>
+      {isOn && <IconButton icon="rewind" label="Previous line" onPress={previous} />}
+      <View style={styles.play}>
+        <PlayButton reader={reader} label={label} />
+      </View>
+      {isOn && <IconButton icon="skip" label="Next line" disabled={!next} onPress={() => next?.()} />}
+    </View>
   );
 }
 
@@ -112,3 +126,8 @@ export function ReadingTrouble({ reader: { state, isPreparing } }: { reader: Rea
     </AppText>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: space.sm },
+  play: { flex: 1 },
+});

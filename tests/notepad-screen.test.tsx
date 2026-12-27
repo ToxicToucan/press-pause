@@ -1,5 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 
+import * as Speech from 'expo-speech';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankPerson } from '@/domain/person';
@@ -12,6 +13,14 @@ const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+jest.mock('expo-speech', () => ({
+  speak: jest.fn(),
+  stop: jest.fn(async () => undefined),
+  VoiceQuality: { Default: 'Default', Enhanced: 'Enhanced' },
+  getAvailableVoicesAsync: jest.fn(async () => [
+    { identifier: 'a', name: 'Ada', language: 'en-US', quality: 'Default' },
+  ]),
+}));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
 const open = (prefix = 'id') => openJournal(openNodeDriver(path()), fakeTools(prefix));
@@ -143,4 +152,28 @@ it('goes back to Home, or to the game whose page was opened from there', async (
   await press('Game notes');
   await press('App mode');
   await at(`/game/${id}`);
+});
+
+it('reads a page aloud, with pause, back and forward while it does', async () => {
+  await start(
+    async (journal, gameId) => {
+      const { id } = await journal.entries.add({ gameId, kind: 'note', text: '# Plan\nOil the **lamp**.' });
+      await journal.settings.set('notepadPage', `${gameId} entry/${id}`);
+    },
+    () => '/notepad',
+  );
+  const last = () => jest.mocked(Speech.speak).mock.calls.at(-1)?.[0];
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Listen to this page' })).toBeEnabled());
+  expect(screen.queryByRole('button', { name: 'Next line' })).toBeNull();
+  await press('Listen to this page');
+  await waitFor(() => expect(last()).toBe('Plan.'));
+  await press('Next line');
+  await waitFor(() => expect(last()).toBe('Oil the lamp.'));
+  await press('Previous line');
+  await waitFor(() => expect(last()).toBe('Plan.'));
+  await press('Pause');
+  expect(await screen.findByRole('button', { name: 'Go on' })).toBeTruthy();
+  await press('Stop reading');
+  expect(await screen.findByRole('button', { name: 'Listen to this page' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Next line' })).toBeNull();
 });

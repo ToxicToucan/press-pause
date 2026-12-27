@@ -61,6 +61,12 @@ it('opens a tapped note to read, reads it aloud, and goes quiet when it is chang
   // A tap on a line goes on from there.
   await fireEvent.press(screen.getByText('The king is ill.'));
   await waitFor(() => expect(said().at(-1)).toBe('The king is ill.'));
+  // A line back and forward, with nothing after the last one.
+  expect(screen.getByRole('button', { name: 'Next line' })).toBeDisabled();
+  await press('Previous line');
+  await waitFor(() => expect(said().at(-1)).toBe('Nobody goes there.'));
+  await press('Next line');
+  await waitFor(() => expect(said().at(-1)).toBe('The king is ill.'));
   await press('Pause');
   expect(await screen.findByRole('button', { name: 'Go on' })).toBeTruthy();
 

@@ -19,14 +19,14 @@ import { NoteEditor, type Editor } from '../note-editor';
 import { Passages, ReadingHelp, useReading } from '../reading';
 import { ShareAs, withoutHidden } from '../share-as';
 import { usePageBottom } from '../undo';
-import type { ReadAloud } from '../read-aloud';
+import { PlayButtons } from '../read-aloud';
 import type { Opened } from './opened';
 import { usePageText, type Store } from './page-text';
 
 /** What the buttons outside the page need to know about it. */
 export type PageControls = {
   /** Null while there is nothing to read aloud. */
-  listen: { state: ReadAloud['state']; press: () => void } | null;
+  listen: { isOn: boolean; press: () => void } | null;
   isWriting: boolean;
 };
 
@@ -162,21 +162,20 @@ export function PageFrame({
     setIsWriting(true);
   };
   const canListen = !isWriting && words.statements.length > 0 && reader.state !== 'unavailable';
-  // The reader is a new object after each drawing. Its state is what the button outside shows.
+  // The reader is a new object after each drawing. Whether it is on is what the button outside shows.
   const latest = useRef(reader);
   useEffect(() => {
     latest.current = reader;
   });
-  const { state: readerState } = reader;
+  const { isOn } = reader;
   useEffect(() => {
     const press = () => {
-      const { state: now, pause, resume, listen } = latest.current;
-      if (now === 'playing') pause();
-      else if (now === 'paused') resume();
+      const { isOn: isReading, stop, listen } = latest.current;
+      if (isReading) stop();
       else listen();
     };
-    onControls({ listen: canListen ? { state: readerState, press } : null, isWriting });
-  }, [onControls, canListen, isWriting, readerState]);
+    onControls({ listen: canListen ? { isOn, press } : null, isWriting });
+  }, [onControls, canListen, isWriting, isOn]);
   useEffect(() => () => onControls(null), [onControls]);
 
   const openLink = (name: string) => {
@@ -224,6 +223,11 @@ export function PageFrame({
           note={leavesOut ? withoutHidden : undefined}
           onClose={() => setIsSharing(false)}
         />
+      )}
+      {canListen && isOn && (
+        <View style={styles.reading}>
+          <PlayButtons reader={reader} label="Listen" />
+        </View>
       )}
       {isWriting ? (
         <>
@@ -313,6 +317,8 @@ export function PageFrame({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
+  // It stays while the page under it scrolls.
+  reading: { width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center', paddingBottom: space.sm },
   path: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
   where: { flexDirection: 'row', flexShrink: 1 },
   game: { flexShrink: 1 },

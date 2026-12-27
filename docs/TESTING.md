@@ -556,7 +556,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Reading and hearing what you wrote
 
 1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
-2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on.
+2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go back and forward by a line. Try the same on the Listen page, in Notepad mode, where Stop is in the bar, and with the arrows on the lock screen.
 3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game.
 4. Tap Edit, change a word and save. You are back at the note, with the new word.
 5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.

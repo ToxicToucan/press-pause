@@ -12,7 +12,7 @@ import { BackLink } from './back-link';
 import { Button } from './button';
 import { useLinks } from './links-in-text';
 import { MarkdownText, type MarkdownTaps } from './markdown';
-import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud, type ReadAloud } from './read-aloud';
+import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud, type ReadAloud } from './read-aloud';
 import { Screen } from './screen';
 import { ShareAs, withoutHidden } from './share-as';
 import { VoiceOffer } from './voice-offer';
@@ -43,8 +43,8 @@ export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShar
   return (
     <View style={[styles.bar, pinned && styles.pinned]}>
       {canListen && (
-        <View style={styles.button}>
-          <PlayButton reader={reader} label="Listen" />
+        <View style={isOn ? styles.whole : styles.button}>
+          <PlayButtons reader={reader} label="Listen" />
         </View>
       )}
       {canListen && isOn && (
@@ -192,4 +192,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pinned: { paddingVertical: space.sm },
   button: { flexGrow: 1, flexBasis: '30%' },
+  whole: { width: '100%' },
 });

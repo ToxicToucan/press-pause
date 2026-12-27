@@ -5,10 +5,10 @@ import { borderWidth, keyDepth, keyDown, keyUp, useStyles, useTheme, type Theme 
 import { TabGlyph } from './tab-box';
 import type { TabIcon } from './tab-icons';
 
-type Props = { icon: TabIcon; label: string; hint?: string; onPress: () => void };
+type Props = { icon: TabIcon; label: string; hint?: string; disabled?: boolean; onPress: () => void };
 
 /** A small button with only a drawing. `label` is for VoiceOver. */
-export function IconButton({ icon, label, hint, onPress }: Props) {
+export function IconButton({ icon, label, hint, disabled, onPress }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   return (
@@ -16,10 +16,12 @@ export function IconButton({ icon, label, hint, onPress }: Props) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      disabled={disabled}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.button, disabled && styles.dimmed, pressed && styles.pressed]}>
       <TabGlyph name={icon} color={colors.onSurfaceRaised} />
     </Pressable>
   );
@@ -36,5 +38,6 @@ const makeStyles = (theme: Theme) =>
       ...keyUp(theme, keyDepth),
       backgroundColor: theme.colors.surfaceRaised,
     },
+    dimmed: { opacity: 0.4 },
     pressed: { opacity: 0.6, ...keyDown(theme, keyDepth) },
   });
