@@ -67,7 +67,7 @@ LOOKS LIKE AN OLD COMPUTER
 | What | Where |
 |---|---|
 | Privacy policy | `docs/PRIVACY.md` on GitHub, as long as the repo is public |
-| Support | The email address made for the app, the same as `reportEmail` in `app.json`. Mitch still has to make it |
+| Support | presspausejournal@gmail.com, the same as `reportEmail` in `app.json` |
 
 If the repo goes private again, both pages need another home first. Apple checks that they open.
 
@@ -93,6 +93,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 | `press-pause-lookup.presspausejournal.workers.dev` | "Look it up" is tapped | The title in the box. Kept as described under App privacy answers |
 | `images.igdb.com` | A cover from the lookup is shown | A request for that picture |
 | `huggingface.co` and its file servers | A better voice is downloaded | A request for that file |
+| The player's own email app | "Write the email" is tapped in Report a problem, and the player sends it | The report shown on that page |
 | Any web page | A link or a search is tapped | Whatever that page asks a browser for |
 
 There are no analytics or crash reports, and the app writes nothing from the journal to the iPhone's log.
