@@ -117,7 +117,7 @@ def scroll_to(label, seconds=6):
         if 40 < y < 645:
             return x, y
         lower, upper = (500, 260) if y >= 645 else (260, 500)
-        ui("swipe", "--duration", 0.4, 372, lower, 372, upper)
+        ui("swipe", "--duration", 0.4, 355, lower, 355, upper)  # Between the boxes and the strip.
         time.sleep(0.6)
     raise AssertionError(f"“{label}” would not scroll onto the screen")
 
@@ -140,7 +140,8 @@ def hide_keyboard():
 
 def write(text, starts_empty=False):
     """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says when it did."""
-    arrived = lambda: any(text in name for name, _ in elements())
+    # What is in a text box is its value. Its label is the name of the box.
+    arrived = lambda: text in ui("describe-all")
     for _ in range(3):
         for piece in re.findall(r".{1,3}", text):
             ui("text", piece)
