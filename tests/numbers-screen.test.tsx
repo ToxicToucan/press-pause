@@ -134,10 +134,18 @@ it('looks back on Home as the year turns, until it is put away', async () => {
   const journal = await open();
   const year = 2025;
   const id = await addAt(journal, 'Lantern Hollow', `${year}-02-10T12:00:00.000Z`, null);
-  await journal.games.setStatus(id, { finishedOn: `${year}-02-10` });
+  await journal.games.setStatus(id, { finishedOn: `${year}-02-10`, playState: 'beaten' });
+  const { id: playing } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(playing, { playState: 'playing' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('You played 1 game and beat it.')).toBeTruthy();
+  // It never pushes down the games being played.
+  const inOrder = screen
+    .getAllByText(/^(Tidewatch|Your 2025 in games|Beaten)$/)
+    .map((each) => String(each.props.children));
+  expect(inOrder.indexOf('Your 2025 in games')).toBeGreaterThan(inOrder.lastIndexOf('Tidewatch'));
+  expect(inOrder.indexOf('Your 2025 in games')).toBeLessThan(inOrder.lastIndexOf('Beaten'));
   await press(`Put your ${year} away`);
   await waitFor(() => expect(screen.queryByText('You played 1 game and beat it.')).toBeNull());
   await press('Undo');
