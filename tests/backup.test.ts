@@ -47,7 +47,11 @@ async function filled() {
     minutes: 30,
   });
   await addSampleGame(journal);
-  await journal.games.setStatus(game.id, { overall: 47.3, stars: 4.5, review: 'Odd' });
+  await journal.games.setStatus(game.id, {
+    overall: 47.3,
+    rating: { score: 90, as: 'stars' },
+    review: 'Odd',
+  });
   await journal.settings.set('theme', 'beige');
   await journal.games.remove(gone.id);
   return { journal, gameId: game.id };
@@ -75,7 +79,7 @@ it('restores everything into an empty journal', async () => {
   // Again over a journal that already has checklists and reminders in it.
   await empty.backup.restore(text);
   expect(await everything(empty, gameId)).toEqual(await everything(journal, gameId));
-  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 21, sessions: 3 });
+  expect(summarize(parseBackup(text))).toMatchObject({ games: 2, entries: 22, sessions: 3 });
   await journal.close();
   await empty.close();
 });
@@ -535,7 +539,7 @@ it('doesn’t call an older backup the same when it lacks something that is in t
   });
   const preview = await journal.backup.preview(noControls);
   expect(preview.isSame).toBe(false);
-  expect(preview.getsNewer).toBe('1 game’s stars, progress or controls');
+  expect(preview.getsNewer).toBe('1 game’s rating, progress or controls');
   await journal.close();
 });
 

@@ -87,7 +87,7 @@ it('exports the journal and finds nothing to change when it comes straight back'
   await journal.games.setStatus(id, {
     playState: 'beaten',
     story: 47.3,
-    stars: 4.5,
+    rating: { score: 90, as: 'stars' },
     finishedOn: '2025-02-03',
     review: 'One\nTwo',
     archived: true,
@@ -123,7 +123,11 @@ it('leaves what is hidden out of the file', async () => {
 
 it('brings back only what was changed in Excel, and undoes it', async () => {
   const { id } = await journal.games.add({ title: 'Tidewatch', platform: 'PC' });
-  await journal.games.setStatus(id, { playState: 'playing', stars: 3, review: 'Fine' });
+  await journal.games.setStatus(id, {
+    playState: 'playing',
+    rating: { score: 60, as: 'stars' },
+    review: 'Fine',
+  });
   await journal.playTime.setTotal(id, 95);
   const file = await edited(([row]) => {
     row.Status = 'Beaten';
@@ -132,7 +136,7 @@ it('brings back only what was changed in Excel, and undoes it', async () => {
     row['Hours played'] = 3.6;
   });
   // Since the export, on the phone.
-  await journal.games.setStatus(id, { stars: 5 });
+  await journal.games.setStatus(id, { rating: { score: 100, as: 'stars' } });
   await journal.playTime.setTotal(id, 155);
   const before = await journal.games.find(id);
 
@@ -146,7 +150,7 @@ it('brings back only what was changed in Excel, and undoes it', async () => {
   const undo = await journal.spreadsheet.apply(plan);
   expect(await journal.games.find(id)).toMatchObject({
     playState: 'beaten',
-    stars: 5,
+    rating: { score: 100, as: 'stars' },
     review: null,
     playMinutes: 276,
   });
@@ -184,13 +188,28 @@ it('takes a copied row with a new title for a new game', async () => {
   expect(plan.added.map(({ values }) => values.title)).toEqual(['Tidewatch 2']);
 });
 
+it('takes a rating typed into its own file in any way, without reading the others anew', async () => {
+  for (const title of ['Tidewatch', 'Red Relay']) {
+    const { id } = await journal.games.add({ title });
+    await journal.games.setStatus(id, { rating: { score: 80, as: 'stars' } });
+  }
+  const file = await edited((rows) => {
+    rows.find(({ Title }) => Title === 'Tidewatch')!.Stars = 8.7;
+  });
+  const plan = await preview(file);
+  expect(plan).toMatchObject({ same: 1, notes: [] });
+  expect(plan.changed.map(({ lines }) => lines)).toEqual([['Stars: 4 stars → 4.35 stars']]);
+  await journal.spreadsheet.apply(plan);
+  expect((await byTitle('Tidewatch')).rating).toEqual({ score: 87, as: 'ten' });
+});
+
 it('reads a list made in another program, and only fills in what is empty', async () => {
   const mine = await journal.games.add({ title: 'lantern hollow', platform: 'Switch' });
   await journal.games.setStatus(mine.id, { playState: 'playing' });
   const file = readFileSync(join(__dirname, 'fixtures/game-list.xlsx'));
   const plan = await preview(file);
   expect(plan).toMatchObject({ kept: 1, unused: ['Shelf color'] });
-  expect(plan.notes).toEqual(['Scores go up to 10 in this list, so they become stars out of 5.']);
+  expect(plan.notes).toEqual(['Scores go up to 10 in this list, so 10 is five stars.']);
   expect(plan.problems).toEqual([
     'Row 7, Tidewatch: Status says “Vibing”',
     'Row 7, Tidewatch: Finished on says “last summer”',
@@ -198,7 +217,7 @@ it('reads a list made in another program, and only fills in what is empty', asyn
   const undo = await journal.spreadsheet.apply(plan);
   expect(await byTitle('lantern hollow')).toMatchObject({
     playState: 'playing',
-    stars: 4.5,
+    rating: { score: 90, as: 'ten' },
     overall: 100,
     finishedOn: '2025-03-14',
     playMinutes: 750,
@@ -206,9 +225,13 @@ it('reads a list made in another program, and only fills in what is empty', asyn
     releaseYear: 2021,
   });
   expect(await byTitle('1942')).toMatchObject({ platform: 'NES', overall: 12.5, playState: 'notStarted' });
-  expect(await byTitle('Night & Day')).toMatchObject({ stars: 4, playMinutes: 210, playState: 'onHold' });
+  expect(await byTitle('Night & Day')).toMatchObject({
+    rating: { score: 80, as: 'ten' },
+    playMinutes: 210,
+    playState: 'onHold',
+  });
   const tide = await byTitle('Tidewatch');
-  expect(tide).toMatchObject({ platform: 'PC', wantsToBuy: true, stars: 3.5 });
+  expect(tide).toMatchObject({ platform: 'PC', wantsToBuy: true, rating: { score: 70, as: 'ten' } });
   expect((await journal.games.listCopies(tide.id)).map(({ platform }) => platform)).toEqual(['PC', 'PS5']);
   // The second time there is nothing left to do.
   expect(await preview(file)).toMatchObject({ added: [], changed: [] });
@@ -232,7 +255,7 @@ it('says so when a title fits more than one game', async () => {
   expect(plan.problems).toEqual([
     'Row 2: you have more than one game called Tidewatch, so this row was left out',
   ]);
-  expect(plan.changed).toMatchObject([{ set: { stars: 3 } }]);
+  expect(plan.changed).toMatchObject([{ set: { rating: { score: 60, as: 'stars' } } }]);
 });
 
 it.each([

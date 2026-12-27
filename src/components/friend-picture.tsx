@@ -4,6 +4,7 @@ import Svg, { ClipPath, Defs, G, Image, Rect, Text } from 'react-native-svg';
 import { describeEarned, shortDay, wrapText, type FriendPicture } from '@/domain/friend-picture';
 import type { Game } from '@/domain/game';
 import { placePhoto, showsWhole, type Size } from '@/domain/picture';
+import { starsOf } from '@/domain/score';
 import { describeHours, fitTitle } from '@/domain/year-picture';
 import type { ShownPhoto } from '@/state/photos';
 import { useTheme, type Theme } from '@/theme';
@@ -54,7 +55,7 @@ function titleLines(title: string, room: number) {
 
 /** Where everything goes. The picture is as high as what is on it, so nothing leaves a hole. */
 export function layOut(
-  { title, about, hasCover, stars, minutes, finishedOn, achievements, bars, words }: FriendPicture,
+  { title, about, hasCover, rating, minutes, finishedOn, achievements, bars, words }: FriendPicture,
   photo: ShownPhoto | null,
   { type, letterWidth }: Pick<Theme, 'type' | 'letterWidth'>,
 ) {
@@ -72,14 +73,14 @@ export function layOut(
   const aboutY = aboutLines.map((_, index) => y + 16 + index * lineHeight);
   y += aboutLines.length * lineHeight;
   const starsY = y + 6;
-  if (stars !== null) y = starsY + starSize.height * starScale;
+  if (rating) y = starsY + starSize.height * starScale;
   y = Math.max(y, isBeside ? top + frame.height : 0) + 20;
 
   const day = finishedOn && shortDay(finishedOn);
   const facts = [
     minutes !== null && [describeHours(minutes), 'played'],
     achievements !== null && [String(achievements), describeEarned(achievements)],
-    day && [day.day, `finished ${day.year}`],
+    day && [day.day, ['finished', day.year].filter(Boolean).join(' ')],
   ].filter((fact): fact is string[] => Boolean(fact));
   const widthsAt = (size: number) =>
     facts.map(([value, label]) => Math.max(value.length * size * titleLetter, label.length * letterWidth));
@@ -186,12 +187,12 @@ export function FriendCard({ picture, game, photo, layout, ref }: Props) {
           {line}
         </Text>
       ))}
-      {picture.stars !== null &&
+      {picture.rating &&
         [1, 2, 3, 4, 5].map((star) => (
           <G
             key={star}
             transform={`translate(${textX + (star - 1) * starStep} ${starsY}) scale(${starScale})`}>
-            <StarSquares filled={filledOf(picture.stars, star)} />
+            <StarSquares filled={filledOf(starsOf(picture.rating!), star)} />
           </G>
         ))}
 

@@ -5,6 +5,7 @@ import { BoardBox } from './connections';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
+import { FromPicture } from './from-picture';
 import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { Thumbnail } from './photo-list';
@@ -41,7 +42,9 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
   return (
     <>
       <Panel main fills label="Characters" note={people.length > 0 ? String(shown.length) : undefined}>
-        <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
+        <FromPicture gameId={id} kind="person">
+          <Button label="+ Character or group" kind="quiet" onPress={() => writePerson(id)} />
+        </FromPicture>
         {searches && (
           <>
             <Field

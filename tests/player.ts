@@ -12,6 +12,7 @@ import { ValidationError } from '@/domain/errors';
 import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { blankPerson } from '@/domain/person';
 import { wholeGame } from '@/domain/photo';
+import { toYears } from '@/domain/year';
 import type { Journal } from '@/storage/journal';
 
 /** The same numbers every time for the same seed. */
@@ -88,7 +89,7 @@ export class Player {
       personIds: some(people).map(({ id }) => id),
       discoveryIds: kind === 'note' ? [] : some(finds).map(({ id }) => id),
       discoveryType:
-        kind === 'discovery' ? maybe(pick(['puzzle', 'keyItem', 'code', 'symbol'] as const)) : null,
+        kind === 'discovery' ? maybe(pick(['puzzle', 'item', 'keyItem', 'code', 'symbol'] as const)) : null,
       tabId: maybe(any(tabs))?.id ?? null,
       pinned: roll() < 0.3,
       needsReturn: kind === 'discovery' && roll() < 0.3,
@@ -105,7 +106,7 @@ export class Player {
               unit: maybe(word()),
               autoFinish: roll() < 0.5,
             }
-          : blankEntry.counter,
+          : { ...blankEntry.counter, count: kind === 'discovery' ? maybe(Math.floor(roll() * 9)) : null },
       reminders:
         kind === 'todo' && roll() < 0.3 ? [{ id: null, at: Math.ceil(roll() * 6), text: maybe(word()) }] : [],
       steps:
@@ -221,6 +222,41 @@ export class Player {
         met: [input.firstMet],
         notes: [input.notes],
       });
+    },
+    fromPicture: async () => {
+      const { maybe, pick, roll } = this.dice_;
+      const { id } = await this.game();
+      const kind = pick(['item', 'power', 'place', 'person'] as const);
+      const names = [1, 2].map(() => ({
+        name: this.word(),
+        amount: Math.floor(roll() * 9),
+        about: maybe(this.word()),
+      }));
+      const known = (await this.journal.entries.list(id)).filter(
+        ({ discoveryType }) => discoveryType === 'item',
+      );
+      const amounts = kind === 'item' ? known.slice(0, 2).map((item) => ({ id: item.id, amount: 7 })) : [];
+      const saved = await this.journal.screenNames.save(id, kind, { names, amounts });
+      saved.added.forEach((added, index) => {
+        const { name, about } = names[index];
+        if (kind === 'place') this.wrote('place', added, { name: [name], notes: [about] });
+        else if (kind === 'person') this.wrote('person', added, { name: [name], description: [about] });
+        else this.wrote('entry', added, { text: [name], details: [about] });
+      });
+      this.undo = () => this.journal.screenNames.undo(saved);
+    },
+    correctMonths: async () => {
+      const { id } = await this.game();
+      const { maybe, some, pick } = this.dice_;
+      const year = pick([2025, 2026]);
+      const month = pick(['01', '02', '11']);
+      const before = await this.journal.years.save({
+        gameId: id,
+        year,
+        months: some(['01', '02', '11']).map((each) => ({ month: `${year}-${each}`, isIn: each === month })),
+        ...(this.dice_.roll() < 0.4 && { finishedOn: maybe(`${year}-${month}`) }),
+      });
+      this.undo = () => this.journal.years.undo(before);
     },
     writeControls: async () => {
       const { id } = await this.game();
@@ -569,7 +605,7 @@ export class Player {
       const { roll, pick, maybe } = this.dice_;
       await this.journal.games.setStatus(id, {
         playState: pick(['playing', 'onHold', 'beaten', 'dropped', 'notStarted'] as const),
-        stars: maybe(4),
+        rating: maybe({ score: 87.5, as: 'ten' } as const),
         archived: roll() < 0.1,
         favorite: roll() < 0.5,
       });
@@ -721,6 +757,7 @@ export async function see(journal: Journal) {
     pinned: await journal.entries.listPinned(),
     inbox: await journal.inbox.list(),
     collections: await journal.collections.list(),
+    years: [...toYears(games, await journal.years.read())],
     found: await journal.search.records(),
   });
 }

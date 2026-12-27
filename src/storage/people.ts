@@ -146,6 +146,32 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
       );
     });
 
+  async function insert(sql: Sql, gameId: string, input: PersonInput): Promise<string> {
+    const details = parsePersonDetails(input);
+    const playthrough = await ensurePlaythrough(sql, gameId, tools);
+    const owner = { gameId, playthroughId: playthrough.id };
+    const placeId = await resolvePlace(sql, tools, owner, {
+      placeId: details.placeId,
+      place: input.place ?? null,
+    });
+    const id = newId();
+    const at = now().toISOString();
+    await sql.run(
+      `INSERT INTO people
+         (kind, name, official_name, aliases, description, affiliation, status, first_met, last_seen,
+          place_id, notes, id, game_id, playthrough_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ...valuesOf(details, placeId),
+      id,
+      gameId,
+      playthrough.id,
+      at,
+      at,
+    );
+    await saveGroups(sql, gameId, id, details.groupIds);
+    return id;
+  }
+
   return {
     list: (gameId: string): Promise<Person[]> =>
       db.read(async (sql) => {
@@ -159,32 +185,10 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
     reveal: (gameId: string, id: string): Promise<Person | null> =>
       db.read(async (sql) => (await readPeople(sql, gameId)).find((person) => person.id === id) ?? null),
 
+    /** For adding someone as part of a larger save. */
+    addIn: insert,
     add: (gameId: string, input: PersonInput): Promise<string> =>
-      db.transaction(async (sql) => {
-        const details = parsePersonDetails(input);
-        const playthrough = await ensurePlaythrough(sql, gameId, tools);
-        const owner = { gameId, playthroughId: playthrough.id };
-        const placeId = await resolvePlace(sql, tools, owner, {
-          placeId: details.placeId,
-          place: input.place ?? null,
-        });
-        const id = newId();
-        const at = now().toISOString();
-        await sql.run(
-          `INSERT INTO people
-             (kind, name, official_name, aliases, description, affiliation, status, first_met, last_seen,
-              place_id, notes, id, game_id, playthrough_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          ...valuesOf(details, placeId),
-          id,
-          gameId,
-          playthrough.id,
-          at,
-          at,
-        );
-        await saveGroups(sql, gameId, id, details.groupIds);
-        return id;
-      }),
+      db.transaction((sql) => insert(sql, gameId, input)),
 
     edit: (gameId: string, id: string, input: PersonInput): Promise<void> =>
       db.transaction(async (sql) => {

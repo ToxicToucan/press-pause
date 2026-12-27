@@ -1,64 +1,61 @@
 import type { Game } from './game';
-import { addUp, type Finish, type TimeSpent } from './numbers';
-
-export type YearRow = {
-  id: string;
-  title: string;
-  /** Null when nobody said how long. */
-  minutes: number | null;
-};
+import { busiestMonth, countBeaten, countGames, monthName, type GameYear } from './year';
 
 export type YearPicture = {
   year: number;
   /** Null when the player keeps time off it, or none was written down. */
   minutes: number | null;
-  played: number;
-  finished: number;
-  /** Most played first, then the ones without a time. */
-  rows: YearRow[];
+  beaten: number;
+  /** The month with the most games, when one stands out. */
+  busiest: number | null;
+  /** The last played first, as on the page. */
+  games: Game[];
 };
 
 type Input = {
-  games: Game[];
-  spent: TimeSpent[];
-  finishes: Finish[];
+  list: GameYear[];
   year: number;
+  /** Time with a day in that year, for each game. */
+  minutes: Map<string, number>;
   /** Games the player keeps off it. They count toward nothing. */
   leftOut: string[];
   hidesTime: boolean;
 };
 
 /**
- * What the picture of a year says: titles, times and counts, and never a word from the journal.
- * A game that hides how far along it is doesn't show that it was finished.
+ * What the picture of a year says: covers, time and counts, and never a word from the journal.
+ * A game that hides how far along it is doesn't count as beaten.
  */
-export function yearPicture({ games, spent, finishes, year, leftOut, hidesTime }: Input): YearPicture {
-  const shown = games.filter(({ id }) => !leftOut.includes(id));
-  const secret = new Set(shown.filter(({ hidesProgress }) => hidesProgress).map(({ id }) => id));
-  const visible = finishes.filter(({ gameId }) => !secret.has(gameId));
-  const { minutes, most, finished } = addUp(shown, spent, visible, year);
-  const timed = new Map(most.map((bar) => [bar.key, bar.minutes]));
-  const inYear = new Set([
-    ...spent.filter(({ at }) => new Date(at).getFullYear() === year).map(({ gameId }) => gameId),
-    ...finished.map(({ game }) => game.id),
-  ]);
-  const rows = shown
-    .filter(({ id }) => inYear.has(id))
-    .map(
-      ({ id, title }): YearRow => ({
-        id,
-        title,
-        minutes: timed.get(id) ?? null,
-      }),
-    )
-    .sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0) || a.title.localeCompare(b.title));
+export function yearPicture({ list, year, minutes, leftOut, hidesTime }: Input): YearPicture {
+  const shown = list.filter(({ game }) => !leftOut.includes(game.id));
+  const time = Math.floor(shown.reduce((sum, { game }) => sum + (minutes.get(game.id) ?? 0), 0));
   return {
     year,
-    minutes: hidesTime || minutes === 0 ? null : minutes,
-    played: rows.length,
-    finished: new Set(finished.map(({ game }) => game.id)).size,
-    rows: hidesTime ? rows.map((row) => ({ ...row, minutes: null })) : rows,
+    minutes: hidesTime || time === 0 ? null : time,
+    beaten: countBeaten(shown),
+    busiest: busiestMonth(shown)?.month ?? null,
+    games: shown.map(({ game }) => game),
   };
+}
+
+/** Everything on it in words, for VoiceOver. */
+export function describeYearPicture({ year, minutes, beaten, busiest, games }: YearPicture): string {
+  return [
+    `${year} in games`,
+    countGames(games.length),
+    beaten > 0 && `${beaten} beaten`,
+    busiest !== null && `Busiest in ${monthName(busiest)}`,
+    minutes !== null && `${describeHours(minutes)} played`,
+    ...games.map(({ title }) => title),
+  ]
+    .filter(Boolean)
+    .join('. ');
+}
+
+/** How many covers fit next to each other, and in all. More games make them smaller, up to a point. */
+export function coverGrid(count: number): { across: number; shown: number } {
+  const across = count <= 3 ? 3 : count <= 12 ? 4 : count <= 20 ? 5 : 6;
+  return { across, shown: Math.min(count, 36) };
 }
 
 /** Rounded down, because a picture has room for one number. */

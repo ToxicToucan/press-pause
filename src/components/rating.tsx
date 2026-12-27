@@ -2,9 +2,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatDate } from '@/domain/dates';
 import { knownProgress } from '@/domain/known-progress';
-import { describeStars, type Game, type GameStatus } from '@/domain/game';
+import type { Game, GameStatus } from '@/domain/game';
 import { toWords } from '@/domain/markdown';
 import { thoughtKinds } from '@/domain/review';
+import { describeStars } from '@/domain/score';
 import { useEntries, useThoughts } from '@/state/journal-provider';
 import { space } from '@/theme';
 
@@ -14,8 +15,8 @@ import { Button } from './button';
 import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
+import { Rate } from './rate';
 import { ListenButton } from './read-aloud';
-import { Stars } from './stars';
 import { openRating, openRead, sendToFriend, writeThought } from './world-links';
 
 type Props = {
@@ -26,7 +27,7 @@ type Props = {
 
 /** How far along the game is and what the player thinks of it. All of it is optional. */
 export function Rating({ game, onChange, onAchievements }: Props) {
-  const { stars, partStars, story, overall, review, hidesProgress, finishedOn } = game;
+  const { rating, partRatings, story, overall, review, hidesProgress, finishedOn } = game;
   const thoughts = useThoughts(game.id);
   const known = knownProgress(useEntries(game.id) ?? []);
   const bars = [
@@ -34,7 +35,12 @@ export function Rating({ game, onChange, onAchievements }: Props) {
     ['Overall', overall],
   ] as const;
   const isBlank =
-    story === null && overall === null && !review && !hidesProgress && !finishedOn && partStars.length === 0;
+    story === null &&
+    overall === null &&
+    !review &&
+    !hidesProgress &&
+    !finishedOn &&
+    partRatings.length === 0;
   const change = () => openRating(game.id);
   return (
     <Panel
@@ -57,22 +63,16 @@ export function Rating({ game, onChange, onAchievements }: Props) {
             </View>
           ),
       )}
-      <View style={styles.line}>
-        <Stars value={stars} onChange={(next) => onChange({ stars: next })} />
-        <AppText variant="small" accessibilityLiveRegion="polite">
-          {stars === null ? 'Not rated' : describeStars(stars)}
-        </AppText>
-      </View>
-      {stars !== null && (
-        <AppText variant="small">Tap the same star again for a half, then to clear.</AppText>
-      )}
-      {partStars.map(({ name, stars: given }) => (
+      <Rate value={rating} onChange={(next) => onChange({ rating: next })} />
+      {partRatings.map(({ name, ...given }) => (
         <View key={name} style={styles.line}>
           <AppText>{name}</AppText>
           <AppText variant="small">{describeStars(given)}</AppText>
         </View>
       ))}
-      {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
+      {finishedOn && (
+        <AppText variant="small">{`Finished ${finishedOn.length === 10 ? 'on' : 'in'} ${formatDate(finishedOn)}`}</AppText>
+      )}
       {review && (
         <>
           <AppText>{toWords(review)}</AppText>

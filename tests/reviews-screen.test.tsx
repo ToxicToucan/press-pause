@@ -62,9 +62,9 @@ it('rates parts of a game with names of the player’s own', async () => {
   app.unmount();
   const after = await open('later');
   // Story was never given any stars.
-  expect((await after.games.find(id))?.partStars).toEqual([
-    { name: 'Music', stars: 3.5 },
-    { name: 'Bosses', stars: 2 },
+  expect((await after.games.find(id))?.partRatings).toEqual([
+    { name: 'Music', score: 70, as: 'stars' },
+    { name: 'Bosses', score: 40, as: 'stars' },
   ]);
   await after.close();
 });
@@ -91,16 +91,14 @@ it('leaves a game and the time off the picture of a year, and remembers it', asy
   }
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/numbers' });
-  await press(`Make a picture of ${year}`);
+  await press(`Look back on ${year}`);
   expect(
     await screen.findByLabelText(
-      `${year} in games. 2 h played. 2 games. Lantern Hollow, 1 h 35 min. Tidewatch, 30 min`,
+      `${year} in games. 2 games. Busiest in February. 2 h played. Lantern Hollow. Tidewatch`,
     ),
   ).toBeTruthy();
   await fireEvent.press(screen.getByRole('checkbox', { name: /^Lantern Hollow/ }));
-  expect(
-    await screen.findByLabelText(`${year} in games. 30 min played. 1 game. Tidewatch, 30 min`),
-  ).toBeTruthy();
+  expect(await screen.findByLabelText(`${year} in games. 1 game. 30 min played. Tidewatch`)).toBeTruthy();
   await fireEvent.press(screen.getByRole('switch', { name: 'How long I played' }));
   expect(await screen.findByLabelText(`${year} in games. 1 game. Tidewatch`)).toBeTruthy();
   expect(screen.queryByLabelText(/secret/i)).toBeNull();

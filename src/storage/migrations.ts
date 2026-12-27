@@ -53,6 +53,19 @@ export const photosAndLinksToRuns = ['photos', 'links']
   .join('');
 
 /**
+ * The newest change of each game was all that was kept before format 25. For Playing it can be the day
+ * of something else. Also run after restoring a backup from before that.
+ */
+export const changesFromStates = `
+  INSERT INTO state_changes (id, game_id, playthrough_id, state, source, changed_at)
+    SELECT 'before-' || game_id, game_id, (
+      SELECT id FROM playthroughs
+      WHERE playthroughs.game_id = library_entries.game_id AND is_current = 1 AND deleted_at IS NULL
+    ), play_state, 'before', state_changed_at
+    FROM library_entries WHERE state_changed_at IS NOT NULL AND play_state <> 'notStarted';
+`;
+
+/**
  * Position in this list is the schema version, starting at 1.
  * Never edit or reorder a migration that has been on a phone. Add a new one.
  */
@@ -745,6 +758,49 @@ export const migrations: readonly string[] = [
   ALTER TABLE pins ADD COLUMN floor INTEGER;
   -- How the player turned a map on the screen, in degrees to the right. NULL is not at all.
   ALTER TABLE maps ADD COLUMN turned INTEGER;
+  `,
+
+  `
+  -- Every time a game went to another play state, so that the months it was played in can be told later.
+  -- library_entries only has the newest. The app writes these itself, because switching to another
+  -- playthrough also changes the state there and is no change of the game.
+  CREATE TABLE state_changes (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- NULL until the first one begins.
+    playthrough_id TEXT,
+    was TEXT,
+    state TEXT NOT NULL,
+    source TEXT NOT NULL,
+    -- The day such as 2026-12-24 it put in Finished on by itself.
+    filled_day TEXT,
+    changed_at TEXT NOT NULL,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX state_changes_by_game ON state_changes (game_id, changed_at);
+  -- What the player said about the months a game was played in, where that differs from what the rest of
+  -- the journal tells. A month such as 2026-03, or only a year when they don't know the month.
+  CREATE TABLE played_months (
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    month TEXT NOT NULL,
+    is_in INTEGER NOT NULL CHECK (is_in IN (0, 1)),
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (game_id, month)
+  ) STRICT;
+  ${changesFromStates}
+  `,
+
+  `
+  -- A rating as a percentage in tenths, so 8.7 out of 10 is 870, and what it was given in. This takes
+  -- the place of half stars. A backup from before is changed in the same way, in backup.ts.
+  ALTER TABLE library_entries ADD COLUMN score INTEGER CHECK (score BETWEEN 1 AND 1000);
+  ALTER TABLE library_entries ADD COLUMN score_as TEXT CHECK (score_as IN ('stars', 'ten', 'hundred'));
+  UPDATE library_entries SET score = stars * 100, score_as = 'stars' WHERE stars IS NOT NULL;
+  ALTER TABLE library_entries DROP COLUMN stars;
+  ALTER TABLE playthroughs ADD COLUMN score INTEGER CHECK (score BETWEEN 1 AND 1000);
+  ALTER TABLE playthroughs ADD COLUMN score_as TEXT CHECK (score_as IN ('stars', 'ten', 'hundred'));
+  UPDATE playthroughs SET score = stars * 100, score_as = 'stars' WHERE stars IS NOT NULL;
+  ALTER TABLE playthroughs DROP COLUMN stars;
   `,
 
   `

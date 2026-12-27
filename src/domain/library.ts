@@ -26,7 +26,7 @@ export const libraryFilters = {
   wantToPlay: { label: 'Want to play', matches: (game) => active(game) && game.wantsToPlay },
   wantToBuy: { label: 'Want to buy', matches: (game) => active(game) && game.wantsToBuy },
   replay: { label: 'Want to replay', matches: (game) => active(game) && game.wantsReplay },
-  unrated: { label: 'Not rated', matches: (game) => active(game) && game.stars === null },
+  unrated: { label: 'Not rated', matches: (game) => active(game) && game.rating === null },
   archived: { label: 'Archived', matches: (game) => !active(game) },
 } satisfies Record<string, Filter>;
 
@@ -133,7 +133,7 @@ export const librarySorts = {
   lastPlayed: { label: 'Last played', value: (game) => game.lastPlayedAt },
   added: { label: 'Recently added', value: (game) => game.createdAt },
   title: { label: 'Title', value: () => null },
-  rating: { label: 'Rating', value: (game) => game.stars },
+  rating: { label: 'Rating', value: (game) => game.rating?.score ?? null },
   playTime: { label: 'Play time', value: (game) => game.playMinutes || null },
   percent: { label: 'Percent done', value: (game) => (game.hidesProgress ? null : game.overall) },
   priority: {

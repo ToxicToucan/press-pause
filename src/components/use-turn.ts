@@ -2,7 +2,15 @@ import { useJournal } from '@/state/journal-provider';
 
 import { useUndo } from './undo';
 
-type Setting = 'coverGlow' | 'easyText' | 'buzz' | 'islandTimer' | 'namedWhenLocked' | 'photoAlbum' | 'scripts';
+type Setting =
+  | 'coverGlow'
+  | 'coverPercent'
+  | 'easyText'
+  | 'buzz'
+  | 'islandTimer'
+  | 'namedWhenLocked'
+  | 'photoAlbum'
+  | 'scripts';
 
 /** Saves a setting that is on or off, and offers to try again when that fails. */
 export function useTurn() {

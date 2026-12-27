@@ -55,7 +55,8 @@ export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShar
           />
         </View>
       )}
-      {onShare && (
+      {/* Stop takes its place while something is read, so the bar stays on one line. */}
+      {onShare && !isOn && (
         <View style={styles.button}>
           <Button label="Share" kind="quiet" onPress={onShare} />
         </View>
@@ -176,5 +177,6 @@ export function ReadingPage({
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pinned: { paddingVertical: space.sm },
-  button: { flexGrow: 1, flexBasis: '30%' },
+  // As wide as its words at least, or Listen breaks in two on a closed iPhone Duo.
+  button: { flexGrow: 1 },
 });

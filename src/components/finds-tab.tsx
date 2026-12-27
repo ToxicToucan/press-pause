@@ -9,6 +9,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Entries, writeEntry } from './entries';
 import { Field } from './field';
+import { FromPicture } from './from-picture';
 import { Panel } from './panel';
 
 const searchFrom = 8;
@@ -42,17 +43,19 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
   );
   return (
     <Panel main={!!group} fills label={plural} note={mine.length > 0 ? String(shown.length) : undefined}>
-      <Button
-        label={`+ ${label}`}
-        kind="quiet"
-        onPress={() =>
-          writeEntry({
-            id,
-            kind: group ? 'discovery' : 'note',
-            find: group ?? undefined,
-          })
-        }
-      />
+      <FromPicture gameId={id} kind={group === 'item' || group === 'power' ? group : null}>
+        <Button
+          label={`+ ${label}`}
+          kind="quiet"
+          onPress={() =>
+            writeEntry({
+              id,
+              kind: group ? 'discovery' : 'note',
+              find: group ?? undefined,
+            })
+          }
+        />
+      </FromPicture>
       {mine.length >= searchFrom && (
         <Field label={`Find in ${plural.toLowerCase()}`} value={typed} onChangeText={setTyped} />
       )}

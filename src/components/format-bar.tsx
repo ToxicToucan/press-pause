@@ -14,7 +14,7 @@ import { canDictate } from '@/state/dictation';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
-import { MicIcon } from './mic-icon';
+import { DoneIcon, MicIcon } from './mic-icon';
 import type { Editor } from './note-editor';
 import { TabGlyph } from './tab-box';
 import { useDictation } from './use-dictation';
@@ -36,10 +36,30 @@ const signs: Record<Exclude<EditAction, 'task' | 'bullet'>, [sign: string, label
   link: ['[[ ]]', 'Link to something in this game'],
 };
 
-/** The buttons over the keys. While a link is typed, what it can go to is above them. */
+/**
+ * The buttons over the keys. The microphone is at the left and the checkmark at the right, as in every text
+ * box, and both stay while the rest scrolls. While a link is typed, what it can go to is above them.
+ */
 export function FormatBar({ editor, text, selection, targets, gameId }: Props) {
   const styles = useStyles(makeStyles);
   const act = (action: EditAction) => editor.current?.change(applyAction(text, selection, action));
+  // Spoken words come faster than the box answers, so each change starts from the one before it.
+  const asked = useRef(text);
+  const dictation = useDictation({
+    value: text,
+    onChange: (next) => {
+      editor.current?.change(editBetween(asked.current, next));
+      asked.current = next;
+    },
+    oneLine: false,
+    gameId,
+  });
+  const isOn = dictation.state !== 'off';
+  const talk = () => {
+    asked.current = text;
+    dictation.onCursor(selection);
+    dictation.toggle();
+  };
   const link = linkBeingTyped(text, selection);
   const found = link ? suggest(targets, link.typed) : [];
   const button = (action: keyof typeof signs) => (
@@ -51,7 +71,7 @@ export function FormatBar({ editor, text, selection, targets, gameId }: Props) {
       )}
     </Key>
   );
-  const icon = (label: string, name: 'box' | 'list' | 'undo' | 'keysDown', onPress: () => void) => (
+  const icon = (label: string, name: 'box' | 'list' | 'undo', onPress: () => void) => (
     <Key label={label} onPress={onPress}>
       {(color) => <TabGlyph name={name} color={color} />}
     </Key>
@@ -77,7 +97,19 @@ export function FormatBar({ editor, text, selection, targets, gameId }: Props) {
           ))}
         </View>
       )}
+      {dictation.problem && (
+        <View style={styles.problem}>
+          <AppText variant="small" accessibilityLiveRegion="polite">
+            {dictation.problem}
+          </AppText>
+        </View>
+      )}
       <View style={styles.bar}>
+        {canDictate && (
+          <Key label={isOn ? 'Stop listening' : 'Talk instead of typing'} isOn={isOn} onPress={talk}>
+            {(color) => <MicIcon on={isOn} color={color} />}
+          </Key>
+        )}
         {/* A tap here must not put the keys away. */}
         <ScrollView
           horizontal
@@ -90,63 +122,31 @@ export function FormatBar({ editor, text, selection, targets, gameId }: Props) {
           {icon('List', 'list', () => act('bullet'))}
           {button('link')}
           {icon('Undo', 'undo', () => editor.current?.undo())}
-          {canDictate && <TalkKey {...{ editor, text, selection, gameId }} />}
         </ScrollView>
-        {icon('Done writing', 'keysDown', () => editor.current?.close())}
+        <Key label="Close the keyboard" hint="What you typed stays" onPress={() => editor.current?.close()}>
+          {(color) => <DoneIcon color={color} />}
+        </Key>
       </View>
     </View>
   );
 }
 
-/** Types what the player says. */
-function TalkKey({ editor, text, selection, gameId }: Omit<Props, 'targets'>) {
-  // Words come faster than the box answers, so each change starts from the one before it.
-  const asked = useRef(text);
-  const dictation = useDictation({
-    value: text,
-    onChange: (next) => {
-      editor.current?.change(editBetween(asked.current, next));
-      asked.current = next;
-    },
-    oneLine: false,
-    gameId,
-  });
-  const isOn = dictation.state !== 'off';
-  return (
-    <>
-      <Key
-        label={isOn ? 'Stop listening' : 'Talk instead of typing'}
-        isOn={isOn}
-        onPress={() => {
-          asked.current = text;
-          dictation.onCursor(selection);
-          dictation.toggle();
-        }}>
-        {(color) => <MicIcon on={isOn} color={color} />}
-      </Key>
-      {dictation.problem && (
-        <AppText variant="small" accessibilityLiveRegion="polite">
-          {dictation.problem}
-        </AppText>
-      )}
-    </>
-  );
-}
-
 type KeyProps = {
   label: string;
+  hint?: string;
   isOn?: boolean;
   onPress: () => void;
   children: (color: string) => ReactNode;
 };
 
-function Key({ label, isOn, onPress, children }: KeyProps) {
+function Key({ label, hint, isOn, onPress, children }: KeyProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       onPress={onPress}
       style={({ pressed }) => [styles.key, isOn && styles.on, pressed && styles.pressed]}>
       {children(isOn ? colors.onAccent : colors.onSurfaceRaised)}
@@ -170,6 +170,12 @@ const makeStyles = (theme: Theme) =>
     },
     name: { flexShrink: 1, flexGrow: 1 },
     about: { flexShrink: 0 },
+    problem: {
+      padding: space.md,
+      borderTopWidth: borderWidth,
+      borderColor: theme.colors.panelLine,
+      backgroundColor: theme.colors.surface,
+    },
     bar: {
       flexDirection: 'row',
       borderTopWidth: borderWidth,

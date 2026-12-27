@@ -168,7 +168,12 @@ it('C: finds the way back after 47 days', async () => {
 it('D: keeps story, overall, stars and Beaten apart', async () => {
   let journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
-  await journal.games.setStatus(gameId, { story: 100, overall: 47.3, stars: 4.5, playState: 'beaten' });
+  await journal.games.setStatus(gameId, {
+    story: 100,
+    overall: 47.3,
+    rating: { score: 90, as: 'stars' },
+    playState: 'beaten',
+  });
   const personIds = [
     await journal.people.add(gameId, { ...blankPerson, name: 'Lamp Man' }),
     await journal.people.add(gameId, { ...blankPerson, name: 'Ferryman' }),
@@ -178,7 +183,9 @@ it('D: keeps story, overall, stars and Beaten apart', async () => {
 
   journal = await restart(journal);
   const all = await journal.games.list();
-  expect(all).toMatchObject([{ story: 100, overall: 47.3, stars: 4.5, playState: 'beaten' }]);
+  expect(all).toMatchObject([
+    { story: 100, overall: 47.3, rating: { score: 90, as: 'stars' }, playState: 'beaten' },
+  ]);
   expect(filterGames(all, 'complete')).toEqual([]);
   const [linked, ...others] = await journal.entries.list(gameId);
   expect(others).toEqual([]);

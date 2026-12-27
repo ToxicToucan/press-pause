@@ -13,6 +13,8 @@ export const tables = [
   'collections',
   'collection_games',
   'playthroughs',
+  'state_changes',
+  'played_months',
   'places',
   'people',
   'memberships',

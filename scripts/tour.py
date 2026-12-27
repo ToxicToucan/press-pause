@@ -363,6 +363,30 @@ def pasting():
     assert game()["banner"] not in (None, before), "the banner was not saved"
 
 
+def names_from_a_picture():
+    """The browser and the tests have no reader. GitHub's newest macOS may not read text, so that alone is no failure."""
+    # Words of the app itself, because pictures of games belong to their makers.
+    simctl("addmedia", str(Path("docs/images/app.png").resolve()), timeout=120)
+    link("game/id-1/from-picture?kind=item", "Take a photo")
+    tap("Choose")
+    time.sleep(4)
+    photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
+    # The newest picture comes first.
+    ui("tap", *(photos[0] if photos else (80, 330)))
+    answers = ("Another picture", "That picture can’t be read")
+    end = time.time() + 60
+    while time.time() < end and not any(find(answer) for answer in answers):
+        time.sleep(2)
+    shot("37-names-from-a-picture")
+    said = [name for name, _ in elements()]
+    print("names:", said[:40])
+    assert any(answer in name for name in said for answer in answers), "the reader never answered"
+    if not find("Another picture"):
+        print("NOT CHECKED: this Mac can't read text, but the reader answered.")
+    # The next check opens another page, and this one would still cover it.
+    tap("Cancel")
+
+
 def in_photos():
     """How many pictures Photos has, and how many of them are in the app's album."""
     file = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Media/PhotoData/Photos.sqlite"
@@ -945,8 +969,11 @@ def new_pin(text):
     tap("What is it?")
     write(text, starts_empty=True)
     shot("33-new-pin")
-    ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
-    time.sleep(1)
+    for _ in range(3):
+        ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
+        time.sleep(1)
+        if wait_for("Drop the pin", 6):
+            break
     tap("Drop the pin")
 
 
@@ -1145,12 +1172,14 @@ def notepad():
         tap("Show the folders")
     shot("23-folders")
     tap("Add Note, in Notes")
-    expect("Done writing")
+    expect("Close the keyboard")
     tap("Heading")
     write("Old mill")
+    talk, done = expect("Talk instead of typing"), expect("Close the keyboard")
+    assert talk["x"] < expect("Heading")["x"] < done["x"], f"the microphone is at {talk}, the checkmark at {done}"
     shot("23-typing-heading")
     ui("key", 40)
-    write("The wheel turns ")
+    write("Open at night, ")
     tap("Bold")
     started = time.time()
     write("only at night")
@@ -1174,18 +1203,20 @@ def notepad():
     # A tap on the box of the first to-do, which is drawn where its sign is.
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("before the keys are down, the newest note is", repr(note))
-    tap("Done writing")
+    tap("Close the keyboard")
     expect("Listen to this page")
     shot("23-page")
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("saved as", repr(note))
     assert note.startswith("# "), "the heading was not saved"
-    assert "night**\n" in note, "Enter tore the bold words apart"
+    assert "**\n" in note, "Enter tore the bold words apart"
+    assert "Open at night, " in note, "the keyboard changed plain words that were typed"
+    assert "**only at night**" in note, "the keyboard changed words that were typed in bold"
     assert "- [ ] " in note, "the box was not saved"
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
     tap("Write more")
-    expect("Done writing")
+    expect("Close the keyboard")
     shot("23-again")
     box = [frame for name, frame in elements() if name == "Note"]
     print("the text box is at", box)
@@ -1194,7 +1225,7 @@ def notepad():
         ui("tap", int(tall["x"] + 10), int(tall["y"] + 28 + 23 + 12))
         time.sleep(1.2)
         shot("23-ticked")
-    tap("Done writing")
+    tap("Close the keyboard")
     time.sleep(1)
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("after a tap on the first box", repr(note))
@@ -1202,6 +1233,40 @@ def notepad():
     tap("App mode")
     expect("More for Lantern Hollow")
     shot("23-back")
+
+
+def keys_are_up():
+    return any(name in ("q", "Q") for name, _ in elements())
+
+
+def closing_the_keyboard():
+    """The checkmark in a large text box, and Done over the number keys, which have no Return."""
+    link("game/id-1?tab=notes", "Saved as you type.")
+    assert not find("Close the keyboard"), "the checkmark shows before anyone types"
+    before = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    ui("tap", 190, 440)
+    expect("Close the keyboard")
+    time.sleep(2)
+    assert keys_are_up(), "the keyboard did not open"
+    done = expect("Close the keyboard")
+    talk = expect("Talk instead of typing: Notes")
+    shot("21-checkmark")
+    assert talk["x"] < done["x"] and abs(talk["y"] - done["y"]) < 3, f"the microphone is at {talk}, the checkmark at {done}"
+    ui("tap", *middle(done))
+    time.sleep(2)
+    shot("21-checkmark-tapped")
+    assert not keys_are_up(), "the checkmark left the keyboard up"
+    assert not find("Close the keyboard"), "the checkmark is still there"
+    assert journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'") == before, "the words changed"
+
+    link("game/id-1/time", ", hours")
+    tap(", hours")
+    done = expect("Done")
+    shot("21-number-keys")
+    ui("tap", *middle(done))
+    time.sleep(2)
+    assert not find("Done"), "Done left the number keys up"
+    link("", "Now playing")
 
 
 def more_about_a_game():
@@ -1256,8 +1321,8 @@ def playthroughs():
 
 
 def numbers_and_picks():
-    link("numbers", "Your numbers")
-    expect("Most played")
+    link("numbers", "Your year")
+    expect("Look back on")
     shot("28-numbers")
     link("pick", "What should I play?")
     shot("28-pick")
@@ -1282,7 +1347,8 @@ def sharing_a_note():
         tap("Share")
         shot(f"30-share-menu-{end}")
         tap(kind)
-        time.sleep(4)
+        wait_for("dismiss popup", 30)
+        time.sleep(1)
         shot(f"30-share-{end}")
         made = caches / f"Old mill.{end}"
         assert made.exists(), f"no {end} was made: {[file.name for file in caches.iterdir()]}"
@@ -1291,11 +1357,13 @@ def sharing_a_note():
         on = [name for name, _ in elements()]
         print(end, made.stat().st_size, "bytes. On screen:", on[:12])
         assert "Edit" not in on, "the share sheet never opened"
-        simctl("terminate", bundle)
+        if end == "pdf":
+            draw_pages(out / "30-shared.pdf", "30-pdf")
+        # Closing an app under a share sheet can take a slow Mac over a minute.
+        simctl("terminate", bundle, timeout=180)
         launch()
     assert (out / "30-shared.md").read_text().startswith("\n".join(lines) + "\n")
     assert "[x] Find the key" in (out / "30-shared.txt").read_text()
-    draw_pages(out / "30-shared.pdf", "30-pdf")
 
 
 def draw_pages(pdf, name):
@@ -1354,11 +1422,12 @@ def shared_picture(files, name):
 
 def picture_of_a_year():
     """What is shared has to be the picture on the page, in the app's own letters."""
-    link("numbers", "Your numbers")
-    tap("Make a picture of")
-    expect("Glass Orchard, 1 h 35 min")
+    link("numbers", "Your year")
+    tap("Look back on")
+    expect("Glass Orchard")
     size = shared_picture("* in games.png", "28-year")
-    assert abs(size[1] / size[0] - 1.25) < 0.01, f"it is {size}"
+    # As high as its covers need.
+    assert size[1] > size[0] * 0.6, f"it is {size}"
 
 
 def picture_for_a_friend():
@@ -1983,10 +2052,7 @@ def dragging_a_game():
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
     hold_and_drag((x, y), (150, target[1]))
-    # Undo shows for six seconds, so nothing slow comes before it.
-    after = states()
-    print("states:", before, "to", after)
-    assert before != after, "the game stayed on its shelf"
+    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it.
     tap("Undo")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
@@ -2222,6 +2288,7 @@ check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Notepad", notepad)
+check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
@@ -2253,6 +2320,8 @@ check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
+# After every check that picks a photo, because this one puts another picture first.
+check("Names from a picture", names_from_a_picture)
 # Last, because an app that stays locked would stop every check after this one.
 check("Lock", lock)
 
