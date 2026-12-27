@@ -5,8 +5,8 @@ import type { Sql } from './database';
 import type { RecordTools } from './games';
 
 /**
- * Where a change of play state came from. `file` is a list that was brought in, which says nothing
- * about when the game was played. `before` is what an older journal still knew, and can be off.
+ * Where a change of play state came from. `file` is a list that was brought in, or many games changed at
+ * once, which says nothing about when they were played. `before` is what an older journal still knew, and can be off.
  */
 export type StateSource = 'hand' | 'session' | 'playthrough' | 'file' | 'before';
 

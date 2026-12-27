@@ -658,6 +658,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
 6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
 
+### M3-96, changing many games at once
+
+1. On Home, tap Select on the line under the title. Every shelf opens into a grid, and Now playing steps aside. Tap a few covers. The title counts them.
+2. Tap All on a shelf, then None. Pick a list under Show, such as Beaten, and tap Select all. What you picked before stays, and a line says how many aren't in this list.
+3. Tap Change. The covers on top are the games you picked. Tap On hold. All of them move, and one Undo puts each back where it was.
+4. Do the same with Favorite, Up next, Collections, Archive and Delete. After Archive and Delete nothing is picked any more.
+5. Mark a few games Beaten that weren't. Finished on stays empty, and Your year doesn't count them.
+6. Scroll far down, hold a game until its menu opens and tap Select. That game is picked and still in sight.
+7. Tap New collection under Collections. The page has your games ticked. Save, and you are back with the same games picked.
+8. Repeat in the list without covers, with large text, with VoiceOver, and fold the phone while picking.
+
 ### Easy to reach
 
 1. Open a tab you made and tap + Note. That tab is the first button under the text. Tap another: nothing in the row moves. The same goes for a place, from + Note on a place's page, and for the game in Quick add.
