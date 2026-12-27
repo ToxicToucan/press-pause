@@ -704,3 +704,14 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Tapping the stars still gives whole and half ones, and clears them.
 7. Ratings you gave before the update are the same as they were.
 8. In Options, Look and feel, turn on Ratings in % on covers. Covers on Home and in your year now show a star and a number such as 87%. The game's page still has stars.
+
+### Home as a list, and text that slides
+
+1. On Home, tap the list button. Each game has a little cover, a box in the color of its state, its system, year and percentage, and your stars, time and last day. A favorite has a gold star on its cover.
+2. Find a game whose title doesn't fit. It slides by one time, waits, goes back and stays still. Two titles never slide at once.
+3. Scroll down. New long titles slide after the list has come to rest. Scroll back up: the first ones stay still.
+4. Put a finger on a long title and scroll away without opening it. It slides again.
+5. Show covers again. Long titles under the covers slide the same way, and so does the name of a long tab of your own.
+6. Turn on Reduce Motion in the iPhone's settings and open the app again. Nothing slides, and a long title in the list takes two lines.
+7. Turn off the glow in Options, Look and feel. The boxes in the list lose their color too.
+8. With VoiceOver on, a game in the list says its whole title and every fact once.

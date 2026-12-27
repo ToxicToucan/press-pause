@@ -22,6 +22,7 @@ import { MapView, useGround } from '@/components/map-view';
 import { Menu, type MenuItem } from '@/components/menu';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { SlidingText } from '@/components/sliding-text';
 import { stampPaths } from '@/components/stamp-icons';
 import { StillSheet } from '@/components/still-sheet';
 import { TrashBin, useBin } from '@/components/trash-bin';
@@ -560,9 +561,9 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
         </View>
       </ScrollView>
     ) : (
-      <AppText variant="cardTitle" numberOfLines={1} style={inClockStrip && styles.fill}>
+      <SlidingText variant="cardTitle" style={inClockStrip && styles.fill}>
         {map.name}
-      </AppText>
+      </SlidingText>
     );
 
   return (

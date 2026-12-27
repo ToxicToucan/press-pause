@@ -2177,6 +2177,50 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def keep_settings(values):
+    """Writes settings while the app is closed. None takes one away."""
+    now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        for name, value in values.items():
+            db.execute("DELETE FROM settings WHERE key = ?", (name,))
+            if value is not None:
+                db.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)", (name, value, now))
+
+
+def home_as_a_list():
+    """Little covers, a color for each state, and a long title that slides by once. The shots show the way."""
+    title = "The Lantern Keepers of Old Marrow Bay Deluxe"
+    link("add-game", "Game title")
+    write(title, starts_empty=True)
+    hide_keyboard()
+    tap("Save")
+    expect("Let's play!")
+    link("", "Show, ")
+    if find("Show a list"):
+        tap("Show a list")
+    # Finding a row takes a slow Mac longer than its title slides. So this game comes first, and the app starts again.
+    simctl("terminate", bundle)
+    ids = [row["id"] for row in journal("SELECT id FROM games ORDER BY title NOT LIKE 'The Lantern Keepers%'")]
+    first = {"librarySort": "custom", "libraryOrder": ",".join(ids), "closedBoxes": "home.now.hidden", "yearPutAway": time.strftime("%Y")}
+    before = {row["key"]: row["value"] for row in journal("SELECT key, value FROM settings") if row["key"] in first}
+    keep_settings(first)
+    simctl("launch", bundle, check=True, timeout=180)
+    for moment in range(18):
+        shot(f"27-list-{moment:02}")
+    x, y = scroll_to("The Lantern Keepers")
+    said = [name for name, _ in elements() if name.startswith("The Lantern Keepers")]
+    print("said:", said)
+    assert len(said) == 1, "VoiceOver meets the title more than once"
+    # Until it rests again, the row stays where it is and opens as any other.
+    ui("tap", x, y)
+    expect("Let's play!")
+    link("", "Show, ")
+    tap("Show covers")
+    simctl("terminate", bundle)
+    keep_settings({name: before.get(name) for name in first})
+    launch()
+
+
 def clear_of_heading(label):
     """Where the label is, once it is well below the heading that stays on top of Home, with room under it."""
     scroll_to(label)
@@ -2531,6 +2575,8 @@ check("Long press", long_press)
 check("Dragging a game", dragging_a_game)
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)
+# After the checks that drag games, because it adds one to a shelf.
+check("Home as a list", home_as_a_list)
 check("Page arrangement", page_arrangement)
 check("More about a game", more_about_a_game)
 check("Own achievement", own_achievement)

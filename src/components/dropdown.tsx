@@ -17,6 +17,7 @@ import {
 } from '@/theme';
 
 import { AppText, InsideWindow } from './app-text';
+import { SlidingText } from './sliding-text';
 
 type Option<T extends string> = { id: T; label: string; count?: number };
 
@@ -74,14 +75,13 @@ export function Dropdown<T extends string>({ label, options, value, onChange, ma
         <AppText variant="small" tone={open ? 'onSelected' : 'onSurfaceRaised'} numberOfLines={1}>
           {`${label}:`}
         </AppText>
-        <AppText
+        <SlidingText
           variant="small"
           bold
           tone={open ? 'onSelected' : 'onSurfaceRaised'}
-          numberOfLines={1}
           style={styles.value}>
-          {current?.label}
-        </AppText>
+          {current?.label ?? ''}
+        </SlidingText>
         <Svg width={14} height={8} viewBox="0 0 7 4">
           <Path
             d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z"

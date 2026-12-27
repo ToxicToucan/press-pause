@@ -20,6 +20,7 @@ import { Passages, ReadingHelp, useReading } from '../reading';
 import { ShareAs, withoutHidden } from '../share-as';
 import { usePageBottom } from '../undo';
 import { SmallControls } from '../read-aloud';
+import { SlidingText } from '../sliding-text';
 import type { Opened } from './opened';
 import { usePageText, type Store } from './page-text';
 
@@ -97,9 +98,9 @@ export const PageTop = ({ path, corner, state, onBack, children }: TopProps) => 
     <View style={styles.path}>
       {/* The folder says more than the game, so a long title gives way. */}
       <View style={styles.where}>
-        <AppText variant="small" numberOfLines={1} style={styles.game}>
+        <SlidingText variant="small" style={styles.game}>
           {path.includes(' > ') ? path.slice(0, path.lastIndexOf(' > ')) : path}
-        </AppText>
+        </SlidingText>
         {path.includes(' > ') && (
           <AppText variant="small" numberOfLines={1} style={styles.folder}>
             {path.slice(path.lastIndexOf(' > '))}
