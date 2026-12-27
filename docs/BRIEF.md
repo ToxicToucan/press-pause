@@ -595,7 +595,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-34, M3-89
   - **Build** — The same journal as folders and pages, behind one switch at the top right of Home and of each game, which leads back from the same corner. A game is a folder, its tabs are the folders in it, and a note is a page that saves by itself. Formatting shows while typing, and the signs only on the line being written. Folders sit beside the page where there is room and slide over it on a phone. A to-do, a character and a place keep everything they have in the app. Nothing is stored twice, so a page can later be one file in a vault.
   - **Verify** — Write, format, link, undo and empty a note with the keys up. Flip back in the same game. Fold an iPhone Duo while writing. Close the app in the middle of a word. Repeat with VoiceOver, large text and a hidden note.
-  - **Evidence** — 2026-12-27 · Jest · tests/notepad.test.ts, tests/notepad-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview at a phone's size and on closed and open Duo sizes, dark and light, where typing shows plain Markdown · @SIM@ · Left: a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-27 · Jest · tests/notepad.test.ts, tests/notepad-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview at a phone's size and on closed and open Duo sizes, dark and light, where typing shows plain Markdown · Left: the iPhone simulator, a real iPhone and VoiceOver
 
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
