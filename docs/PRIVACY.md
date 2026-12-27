@@ -2,7 +2,7 @@
 
 Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Lock and privacy.
 
-Last changed on December 26, 2026.
+Last changed on December 27, 2026.
 
 ## Your journal
 
@@ -36,4 +36,4 @@ Last changed on December 26, 2026.
 
 ## Questions
 
-Open an issue at https://github.com/ToxicToucan/press-pause/issues. Issues are public, so leave your notes out of it.
+Write to presspausejournal@gmail.com, or open an issue at https://github.com/ToxicToucan/press-pause/issues. Issues are public, so leave your notes out of those.
