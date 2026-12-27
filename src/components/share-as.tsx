@@ -1,0 +1,50 @@
+import { documentKinds, type DocumentKind, type SharedDocument } from '@/domain/document';
+import { shareDocument } from '@/state/share-document';
+
+import { AppText } from './app-text';
+import { Menu } from './menu';
+import { useUndo } from './undo';
+
+type Props = {
+  /** Asked for once a kind of file is picked. Null when it is hidden, and then there is nothing to pick. */
+  document: SharedDocument | null | (() => Promise<SharedDocument>);
+  /** What isn't in the file. */
+  note?: string;
+  onClose: () => void;
+};
+
+/** For something with a part that is hidden. */
+export const withoutHidden = 'What you hid stays out of the file.';
+
+const kinds = Object.keys(documentKinds) as DocumentKind[];
+
+/** The one way out of the app for words: as a PDF, as text or as Markdown. */
+export function ShareAs({ document, note, onClose }: Props) {
+  const offer = useUndo();
+  const share = async (kind: DocumentKind): Promise<void> => {
+    if (!document) return;
+    try {
+      await shareDocument(typeof document === 'function' ? await document() : document, kind);
+    } catch {
+      offer("The file wasn't made", () => share(kind), 'Try again');
+    }
+  };
+  return (
+    <Menu
+      title="Share as"
+      items={
+        document
+          ? kinds.map((kind) => ({
+              label: documentKinds[kind],
+              onPress: () => void share(kind),
+            }))
+          : []
+      }
+      onClose={onClose}>
+      {!document && (
+        <AppText>This is hidden, so it stays in the app. To share it, stop hiding it first.</AppText>
+      )}
+      {document && note && <AppText variant="small">{note}</AppText>}
+    </Menu>
+  );
+}

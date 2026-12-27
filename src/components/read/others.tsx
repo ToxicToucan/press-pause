@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { progressOf } from '@/domain/achievement';
-import { describeConnection } from '@/domain/connection';
+import { progressOf, type Achievement } from '@/domain/achievement';
+import { describeConnection, type Connection } from '@/domain/connection';
 import { formatDate, today } from '@/domain/dates';
+import { readingDocument, staysInApp } from '@/domain/document';
 import { toWords } from '@/domain/markdown';
 import { gameNotes } from '@/domain/notepad';
 import { readSession, readTexts } from '@/domain/reading';
@@ -43,7 +44,7 @@ import {
   writeConnection,
   writeThought,
 } from '../world-links';
-import { DeleteButton, ReadRecord, ReadText, type ReadProps } from './record';
+import { DeleteButton, gameDocument, ReadRecord, ReadText, type ReadProps } from './record';
 
 const byId = <T extends { id: string }>(list: T[] | undefined, id: string) =>
   list && (list.find((item) => item.id === id) ?? null);
@@ -60,6 +61,13 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
       kind="session"
       saved={entries ? saved : undefined}
       read={readSession}
+      toFile={(session) =>
+        gameDocument(
+          game.title,
+          `Session ${formatDate(today(new Date(session.playedAt)))}`,
+          readSession(session),
+        )
+      }
       onEdit={() => writeStop(game.id, id)}>
       {(session, reading) => {
         const goals = entries!.filter((entry) => session.goalIds.includes(entry.id));
@@ -108,6 +116,7 @@ export function ReadThought({ record: id, ...props }: ReadProps) {
       {...props}
       label={thought ? thoughtKinds[thought.kind] : ''}
       note={thought ? formatDate(thought.day) : undefined}
+      fileLabel={thought ? `${thoughtKinds[thought.kind]} ${formatDate(thought.day)}` : ''}
       saved={thought && readTexts([['text', null, thought.text]])}
       onEdit={() => writeThought(game.id, id)}>
       <DeleteButton
@@ -126,6 +135,7 @@ export function ReadReview(props: Omit<ReadProps, 'record'>) {
     <ReadText
       {...props}
       label="Your review"
+      fileLabel="Review"
       saved={game && readTexts([['text', null, game.review]])}
       onEdit={() => openRating(props.game.id)}
     />
@@ -144,6 +154,7 @@ export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
     <ReadText
       {...props}
       label={gameNotes}
+      fileLabel={gameNotes}
       saved={saved}
       // It is written on the page it was opened from.
       onEdit={() => backTo(() => openTab(id, 'notes'))}
@@ -157,6 +168,11 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
   const { colors } = useTheme();
   const entries = useEntries(game.id);
   const saved = byId(useAchievements(game.id), id);
+  const read = ({ title, notes }: Achievement) =>
+    readTexts([
+      ['text', null, title],
+      ['notes', 'Notes', notes],
+    ]);
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
   const earn = (day: string | null, before: string | null) =>
@@ -171,11 +187,11 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
       {...props}
       kind="achievement"
       saved={entries ? saved : undefined}
-      read={({ title, notes }) =>
-        readTexts([
-          ['text', null, title],
-          ['notes', 'Notes', notes],
-        ])
+      read={read}
+      toFile={(achievement) =>
+        staysInApp(achievement)
+          ? null
+          : readingDocument(read(achievement), { about: `${game.title} · Achievement` })
       }
       onEdit={() => writeAchievement(game.id, id)}>
       {({ icon, earnedOn, entryId }, reading) => {
@@ -225,17 +241,28 @@ export function ReadConnection({ record: id, fromBoard, ...props }: ReadProps & 
   const entries = useEntries(game.id);
   const people = usePeople(game.id);
   const saved = byId(useConnections(game.id), id);
+  const read = (connection: Connection) =>
+    readTexts([
+      ['ends', null, connection.fromId ? endsOf(connection, people ?? []) : null],
+      ['text', null, describeConnection(connection)],
+      ['notes', 'Notes', connection.notes],
+    ]);
+  /** Also when only one of the two has a hidden name. */
+  const isHidden = (connection: Connection) =>
+    staysInApp(connection) ||
+    (people ?? []).some(
+      (person) => (person.id === connection.fromId || person.id === connection.toId) && staysInApp(person),
+    );
   return (
     <ReadRecord
       {...props}
       kind="connection"
       saved={entries && people ? saved : undefined}
-      read={(connection) =>
-        readTexts([
-          ['ends', null, connection.fromId ? endsOf(connection, people ?? []) : null],
-          ['text', null, describeConnection(connection)],
-          ['notes', 'Notes', connection.notes],
-        ])
+      read={read}
+      toFile={(connection) =>
+        isHidden(connection)
+          ? null
+          : readingDocument(read(connection), { about: `${game.title} · Connection` })
       }
       onEdit={() =>
         writeConnection(game.id, {

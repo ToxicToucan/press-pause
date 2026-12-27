@@ -597,6 +597,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Write, format, link, undo and empty a note with the keys up. Flip back in the same game. Fold an iPhone Duo while writing. Close the app in the middle of a word. Repeat with VoiceOver, large text and a hidden note.
   - **Evidence** — 2026-12-27 · Jest · tests/notepad.test.ts, tests/notepad-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview at a phone's size and on closed and open Duo sizes, dark and light, where typing shows plain Markdown · iPhone Duo simulator, closed, run 52067671953: heading, bold, boxes, a link picked from the list, Enter, Undo, a box ticked while typing, and back to the game · Left: a real iPhone, an open Duo with the keys up, and VoiceOver
 
+- [?] **M3-91 · Share notes as PDF, TXT or MD**
+  - **Needs** — M3-88, M3-89, M3-90
+  - **Build** — One Share button beside Listen and Edit on everything the player wrote, and in the menus of a note and of a page in Notepad mode. It offers PDF, Text and Markdown, then opens the share sheet. A PDF shows the formatting, in black on white. A whole game and the whole journal offer the same three. Hidden parts stay out, also while Show once is on, and a note whose words are hidden can't be shared. Other pages, such as a script, can use the same files and menu.
+  - **Verify** — Share a formatted note of several pages as each kind and open them in other apps. Hide a part, show it once and share again. Repeat from a list, Notepad mode, a character, a game and the backup page, and with VoiceOver.
+  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · iPhone Duo simulator, closed, run 52066162439: the PDF and the text file are made and the share sheet opens with them · Left: the pages of the iPhone's own PDF, a real iPhone and VoiceOver
+
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
   - **Build** — Show the games played month by month and as one list, with what was beaten and its stars, also for players who never use the timer. Months come from play time, changes of play state and what was written, and can be corrected by hand. A look back at the end of the year, with a picture to share.

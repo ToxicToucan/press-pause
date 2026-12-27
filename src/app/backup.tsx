@@ -8,8 +8,10 @@ import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
+import { ShareAs } from '@/components/share-as';
 import { useUndo } from '@/components/undo';
 import { describeDay } from '@/domain/dates';
+import { textDocument } from '@/domain/document';
 import { NewerJournalError, ValidationError } from '@/domain/errors';
 import {
   dropSafetyCopy,
@@ -26,7 +28,7 @@ import type { BackupPreview, SafetyCopies } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable';
 
 /** Shown in the window whose button was tapped, or it could be out of sight. */
-type Place = 'save' | 'share' | 'restore';
+type Place = 'save' | 'restore';
 type Message = { text: string; problem?: boolean };
 
 const today = () => {
@@ -89,6 +91,7 @@ export default function BackupScreen() {
   const [place, setPlace] = useState<Place>('save');
   const [chosen, setChosen] = useState<{ text: string; preview: BackupPreview } | null>(null);
   const [hasEarlier, setHasEarlier] = useState(hasSafetyCopy);
+  const [isSharing, setIsSharing] = useState(false);
   const [working, setWorking] = useState(false);
   /** The page was opened with a file, from Files or a share sheet. */
   const [cameIn, setCameIn] = useState(false);
@@ -119,16 +122,6 @@ export default function BackupScreen() {
         return null;
       },
       "The backup file wasn't made. Your journal is fine. Try again.",
-    );
-
-  const shareReadable = () =>
-    run(
-      'share',
-      async () => {
-        await shareFile(`journal-${today()}`, 'md', await readableCopy(journal));
-        return null;
-      },
-      "The file wasn't made. Your journal is fine. Try again.",
     );
 
   const choose = () =>
@@ -250,6 +243,12 @@ export default function BackupScreen() {
 
   return (
     <Screen>
+      {isSharing && (
+        <ShareAs
+          document={async () => textDocument(await readableCopy(journal), { name: `journal-${today()}` })}
+          onClose={() => setIsSharing(false)}
+        />
+      )}
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Backup and restore</AppText>
 
@@ -267,15 +266,20 @@ export default function BackupScreen() {
         </AppText>
       </Panel>
 
-      <Panel label="Share as text">
-        {messageIn('share')}
+      <Panel label="Share your notes">
         <AppText>
-          A file anyone can read, with your notes, characters, places and links. It leaves out photos and
-          whatever you hid or deleted. It can&apos;t be restored from.
+          A PDF, text or Markdown file anyone can read, with your notes, characters, places and links. It
+          leaves out photos and whatever you hid or deleted. It can&apos;t be restored from.
         </AppText>
-        <Button label="Make a readable copy" kind="quiet" disabled={working} onPress={shareReadable} />
+        <Button
+          label="Make a readable copy"
+          kind="quiet"
+          disabled={working}
+          onPress={() => setIsSharing(true)}
+        />
         <AppText variant="small">
-          For a single game, tap ... at the top of its page, then Share as text.
+          For a single game, tap ... at the top of its page, then Share notes. A single note has Share at its
+          top.
         </AppText>
       </Panel>
 
