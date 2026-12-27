@@ -1,22 +1,36 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
+import { router } from "expo-router";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+} from "react-native";
 
-import { describeDay } from '@/domain/dates';
-import { playStates, type Game } from '@/domain/game';
-import { shortPlatform } from '@/domain/platform';
-import { describeStars } from '@/domain/score';
-import { useCoverGlow } from '@/state/journal-provider';
-import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+import { describeDay } from "@/domain/dates";
+import { playStates, type Game } from "@/domain/game";
+import { shortPlatform } from "@/domain/platform";
+import { describeStars, starsOf } from "@/domain/score";
+import { describePlayTime } from "@/domain/session";
+import { useCoverGlow } from "@/state/journal-provider";
+import { borderWidth, space, useStyles, useTheme, type Theme } from "@/theme";
+import { useLargeText } from "@/theme/layout";
 
-import { AppText, InsideWindow } from './app-text';
-import { Cover } from './cover';
-import { CheckBox } from './check-row';
-import { holdMs } from './feel';
-import { CornerCheck, useSelecting } from './selecting';
-import { CoverRating, starStripHeight, useSayRating } from './stars';
-import { StatusTag } from './status-tag';
+import { AppText, InsideWindow } from "./app-text";
+import { Cover } from "./cover";
+import { CheckBox } from "./check-row";
+import { holdMs } from "./feel";
+import { CornerCheck, useSelecting } from "./selecting";
+import { SlidingText } from "./sliding-text";
+import {
+  CoverRating,
+  SmallStars,
+  starStripHeight,
+  useSayRating,
+} from "./stars";
+import { StatusTag } from "./status-tag";
 
-export const openGame = (id: string) => router.push({ pathname: '/game/[id]', params: { id } });
+export const openGame = (id: string) =>
+  router.push({ pathname: "/game/[id]", params: { id } });
 
 /** Tells two games with the same title apart, and says where each one stands. */
 export function describeGame(game: Game): string {
@@ -24,14 +38,29 @@ export function describeGame(game: Game): string {
     game.platform,
     game.region,
     game.releaseYear,
-    game.playState !== 'notStarted' && playStates[game.playState],
+    game.playState !== "notStarted" && playStates[game.playState],
   ].filter(Boolean);
-  return facts.length > 0 ? facts.join(' · ') : `Added ${describeDay(game.createdAt).toLowerCase()}`;
+  return facts.length > 0
+    ? facts.join(" · ")
+    : `Added ${describeDay(game.createdAt).toLowerCase()}`;
 }
 
-export const menuActions = [{ name: 'menu', label: 'More actions' }];
+export const menuActions = [{ name: "menu", label: "More actions" }];
 
-/** The cover in the light of its play state. Haven't started stays dark. */
+/**
+ * The color of its play state. Haven't started has none, and neither has any game with the glow off, or
+ * while games are being picked, so that only what is picked stands out.
+ */
+function useGlow({ id, playState }: Game) {
+  const { status } = useTheme();
+  const glows = useCoverGlow();
+  const isPicking = useSelecting(id) !== null;
+  return glows && !isPicking && playState !== "notStarted"
+    ? status[playState].fill
+    : null;
+}
+
+/** The cover in the light of its play state. */
 function GlowingCover({
   game,
   tag,
@@ -41,14 +70,13 @@ function GlowingCover({
   game: Game;
   tag: boolean;
   pressed: boolean;
-  /** Left out unless games are being picked. Nothing glows then, so only what is picked stands out. */
+  /** Left out unless games are being picked. */
   isPicked?: boolean;
 }) {
-  const { dark, status, colors } = useTheme();
-  const glows = useCoverGlow();
+  const { dark, colors } = useTheme();
   const { playState, rating } = game;
   const isPicking = isPicked !== undefined;
-  const fill = glows && !isPicking && playState !== 'notStarted' ? status[playState].fill : null;
+  const fill = useGlow(game);
   return (
     <View
       style={{
@@ -59,13 +87,23 @@ function GlowingCover({
           : !fill
             ? undefined
             : pressed
-              ? `0 0 ${dark ? '16px 3px' : '14px 4px'} ${fill}`
+              ? `0 0 ${dark ? "16px 3px" : "14px 4px"} ${fill}`
               : `0 0 12px 1px ${fill}8c`,
-      }}>
-      <Cover game={game} outline={isPicked ? colors.accent : (fill ?? undefined)} />
+      }}
+    >
+      <Cover
+        game={game}
+        outline={isPicked ? colors.accent : (fill ?? undefined)}
+      />
       {rating && <CoverRating rating={rating} />}
       {tag && (
-        <View style={{ position: 'absolute', left: 0, bottom: rating ? starStripHeight : 0 }}>
+        <View
+          style={{
+            position: "absolute",
+            left: 0,
+            bottom: rating ? starStripHeight : 0,
+          }}
+        >
           <StatusTag state={playState} />
         </View>
       )}
@@ -82,8 +120,13 @@ type Holding = {
 };
 
 const actionsFor = ({ onMenu, moves }: Holding) => ({
-  accessibilityActions: [...menuActions, ...moves.map(({ label }) => ({ name: label, label }))],
-  onAccessibilityAction: ({ nativeEvent: { actionName } }: AccessibilityActionEvent) =>
+  accessibilityActions: [
+    ...menuActions,
+    ...moves.map(({ label }) => ({ name: label, label })),
+  ],
+  onAccessibilityAction: ({
+    nativeEvent: { actionName },
+  }: AccessibilityActionEvent) =>
     (moves.find(({ label }) => label === actionName)?.onPress ?? onMenu)(),
 });
 
@@ -100,7 +143,13 @@ type Props = {
  * Such as "PS2 - 1995" on one line, or only the year when both don't fit. The year then wraps to a
  * second line, and only the last line is in sight. So nothing is measured, at any size of text.
  */
-function SystemAndYear({ system, year }: { system: string | null; year: number | null }) {
+function SystemAndYear({
+  system,
+  year,
+}: {
+  system: string | null;
+  year: number | null;
+}) {
   if (year === null || !system) {
     return (
       (year ?? system) !== null && (
@@ -111,19 +160,20 @@ function SystemAndYear({ system, year }: { system: string | null; year: number |
     );
   }
   return (
-    <View style={{ overflow: 'hidden' }}>
+    <View style={{ overflow: "hidden" }}>
       <AppText variant="small" numberOfLines={1} style={{ opacity: 0 }}>
-        {'\u00a0'}
+        {"\u00a0"}
       </AppText>
       <View
         style={{
-          position: 'absolute',
+          position: "absolute",
           left: 0,
           right: 0,
           bottom: 0,
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-        }}>
+          flexDirection: "row",
+          flexWrap: "wrap",
+        }}
+      >
         <AppText variant="small" numberOfLines={1}>
           {system}
         </AppText>
@@ -138,7 +188,13 @@ function SystemAndYear({ system, year }: { system: string | null; year: number |
   );
 }
 
-export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Props) {
+export function GameCard({
+  game,
+  titleLines,
+  shared,
+  onShelf,
+  ...holding
+}: Props) {
   const { caption } = useTheme();
   const say = useSayRating();
   const selecting = useSelecting(game.id);
@@ -148,24 +204,41 @@ export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Prop
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)]
+      accessibilityLabel={[
+        game.title,
+        describeGame(game),
+        game.rating && say(game.rating),
+      ]
         .filter(Boolean)
-        .join(', ')}
-      accessibilityHint={selecting ? undefined : 'Opens this game'}
+        .join(", ")}
+      accessibilityHint={selecting ? undefined : "Opens this game"}
       {...(!selecting && actionsFor(holding))}
       onPress={() => openGame(game.id)}
       onLongPress={selecting ? undefined : holding.onHold}
       delayLongPress={holdMs}
       {...selecting?.props}
-      style={{ gap: space.sm }}>
+      style={{ gap: space.sm }}
+    >
       {({ pressed }) => (
         <>
-          <GlowingCover game={game} tag={!onShelf} pressed={pressed} isPicked={selecting?.isPicked} />
+          <GlowingCover
+            game={game}
+            tag={!onShelf}
+            pressed={pressed}
+            isPicked={selecting?.isPicked}
+          />
           <View>
-            <AppText style={caption} numberOfLines={titleLines}>
+            <SlidingText
+              textStyle={caption}
+              lines={titleLines}
+              touched={pressed}
+            >
               {title}
-            </AppText>
-            <SystemAndYear system={shared ? null : system} year={game.releaseYear} />
+            </SlidingText>
+            <SystemAndYear
+              system={shared ? null : system}
+              year={game.releaseYear}
+            />
           </View>
         </>
       )}
@@ -173,50 +246,121 @@ export function GameCard({ game, titleLines, shared, onShelf, ...holding }: Prop
   );
 }
 
-/** One line of the list view, for finding a game by name. */
-export function GameRow({ game, ...holding }: { game: Game } & Holding) {
-  const styles = useStyles(makeStyles);
-  const selecting = useSelecting(game.id);
-  const about = [
-    game.favorite && 'Favorite',
-    describeGame(game),
-    game.overall !== null && !game.hidesProgress && `${game.overall}%`,
-    game.rating && describeStars(game.rating),
-  ]
+/** Such as "PS2 - 1995", as under a cover. */
+const systemAndYear = ({ platform, releaseYear }: Game) =>
+  [platform && shortPlatform(platform), releaseYear]
     .filter(Boolean)
-    .join(' · ');
+    .join(" - ");
+
+/** One game of the list view. The facts are always in the same places, so a long list reads at a glance. */
+export function GameRow({
+  game,
+  holds,
+  ...holding
+}: { game: Game; holds?: boolean } & Holding) {
+  const styles = useStyles(makeStyles);
+  const isLarge = useLargeText();
+  const fill = useGlow(game);
+  const selecting = useSelecting(game.id);
+  const isStill = holds || selecting !== null;
+  const progress =
+    game.overall !== null && !game.hidesProgress && `${game.overall}%`;
+  const time =
+    game.playMinutes > 0 && describePlayTime(roughMinutes(game.playMinutes));
+  const lastPlayed = game.lastPlayedAt && describeDay(game.lastPlayedAt);
+  const said = [
+    game.title,
+    game.favorite && "Favorite",
+    playStates[game.playState],
+    [game.platform, game.region, game.releaseYear].filter(Boolean).join(" · "),
+    game.rating && describeStars(game.rating),
+    progress && `${progress} done`,
+    time && `${time} played`,
+    lastPlayed && `last played ${lastPlayed.toLowerCase()}`,
+  ];
+  const where = [playStates[game.playState], systemAndYear(game), progress]
+    .filter(Boolean)
+    .join(" · ");
+  const played = [time, lastPlayed].filter(Boolean).join(" · ");
   return (
     <InsideWindow value={true}>
-      <View style={[styles.row, selecting?.isPicked && styles.picked]}>
+      {/* Fainter than around a cover, because the lines are close together. 59 is 35%. */}
+      <View
+        style={[
+          styles.row,
+          fill && { borderColor: fill, boxShadow: `0 0 7px ${fill}59` },
+          selecting?.isPicked && styles.picked,
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${game.title}, ${about}`}
-          accessibilityHint={selecting ? undefined : 'Opens this game'}
+          accessibilityLabel={said.filter(Boolean).join(", ")}
+          accessibilityHint={selecting ? undefined : "Opens this game"}
           {...(!selecting && actionsFor(holding))}
           onPress={() => openGame(game.id)}
           onLongPress={selecting ? undefined : holding.onHold}
           delayLongPress={holdMs}
           {...selecting?.props}
-          style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-          {selecting && <CheckBox checked={selecting.isPicked} />}
-          <View style={styles.lines}>
-            <AppText bold numberOfLines={2}>
-              {game.title}
-            </AppText>
-            <View style={styles.about}>
-              {game.favorite && <StatusTag state="favorite" size={20} />}
-              <AppText variant="small" numberOfLines={1} style={styles.words}>
-                {about}
-              </AppText>
-            </View>
-          </View>
+          style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+        >
+          {({ pressed }) => (
+            <>
+              {selecting && <CheckBox checked={selecting.isPicked} />}
+              <View style={styles.cover}>
+                <Cover game={game} />
+                {/* Beside the state it would take the room of the year. */}
+                {game.favorite && (
+                  <View style={styles.favorite}>
+                    <StatusTag state="favorite" size={20} />
+                  </View>
+                )}
+              </View>
+              <View style={styles.facts}>
+                <SlidingText
+                  bold
+                  lines={isLarge ? 2 : 1}
+                  stillLines={2}
+                  touched={pressed}
+                  holds={isStill}
+                >
+                  {game.title}
+                </SlidingText>
+                <View style={styles.about}>
+                  <StatusTag state={game.playState} size={20} />
+                  <SlidingText
+                    variant="small"
+                    tone="text"
+                    holds={isStill}
+                    style={styles.words}
+                  >
+                    {where}
+                  </SlidingText>
+                </View>
+                {(game.rating || played !== "") && (
+                  <View style={styles.about}>
+                    {game.rating && <SmallStars value={starsOf(game.rating)} />}
+                    {played !== "" && (
+                      <SlidingText
+                        variant="small"
+                        holds={isStill}
+                        style={styles.words}
+                      >
+                        {played}
+                      </SlidingText>
+                    )}
+                  </View>
+                )}
+              </View>
+            </>
+          )}
         </Pressable>
         {!selecting && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`More actions for ${game.title}`}
             onPress={holding.onMenu}
-            style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+            style={({ pressed }) => [styles.more, pressed && styles.pressed]}
+          >
             <AppText variant="control">...</AppText>
           </Pressable>
         )}
@@ -225,28 +369,35 @@ export function GameRow({ game, ...holding }: { game: Game } & Holding) {
   );
 }
 
+/** Minutes say nothing once there are hours of it. */
+const roughMinutes = (minutes: number) =>
+  minutes < 60 ? minutes : Math.round(minutes / 60) * 60;
+
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     row: {
       flex: 1,
-      flexDirection: 'row',
+      flexDirection: "row",
       borderWidth,
       borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
-    picked: { borderColor: colors.accent, boxShadow: `0 0 0 2px ${colors.accent}` },
     open: {
       flex: 1,
-      minHeight: 56,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-      paddingVertical: space.sm,
-      paddingLeft: space.md,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      padding: 6,
     },
-    lines: { flex: 1 },
-    about: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    cover: { width: 50 },
+    favorite: { position: "absolute", right: 0, bottom: 0 },
+    facts: { flex: 1, gap: 3 },
+    picked: {
+      borderColor: colors.accent,
+      boxShadow: `0 0 0 2px ${colors.accent}`,
+    },
+    about: { flexDirection: "row", alignItems: "center", gap: 6 },
     words: { flexShrink: 1 },
-    more: { width: 52, alignItems: 'center', justifyContent: 'center' },
+    more: { width: 44, alignItems: "center", justifyContent: "center" },
     pressed: { opacity: 0.6 },
   });

@@ -11,6 +11,7 @@ import { AppText } from './app-text';
 import { Cover } from './cover';
 import { holdMs } from './feel';
 import { menuActions, openGame } from './game-card';
+import { SlidingText } from './sliding-text';
 import { CoverRating, SmallStars, useSayRating } from './stars';
 import { StatusTag } from './status-tag';
 
@@ -56,9 +57,9 @@ function PlayedCover({
         )}
         {game.rating && <CoverRating rating={game.rating} />}
       </View>
-      <AppText style={caption} numberOfLines={2}>
+      <SlidingText textStyle={caption} lines={2}>
         {game.title}
-      </AppText>
+      </SlidingText>
       {minutes > 0 && (
         <AppText variant="small" numberOfLines={1}>
           {describeShortTime(minutes)}

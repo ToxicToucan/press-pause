@@ -66,6 +66,39 @@ it('shows a percentage on covers when the player wants that, and stars again wit
   await page.unmount();
 });
 
+it('shows a cover, the state in its color and the facts on each line of the list', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({
+    title: 'Glass Orchard',
+    platform: 'Super Nintendo Entertainment System',
+    releaseYear: 1994,
+  });
+  await journal.games.setStatus(id, {
+    playState: 'onHold',
+    favorite: true,
+    overall: 40,
+    rating: { score: 75, as: 'ten' },
+  });
+  await journal.playTime.setTotal(id, 130);
+  const { id: secret } = await journal.games.add({ title: 'Paper Comet' });
+  await journal.games.setStatus(secret, { overall: 55, hidesProgress: true });
+  await journal.settings.set('libraryView', 'list');
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+
+  expect(
+    await screen.findByRole('button', {
+      name: /^Glass Orchard, Favorite, On hold, Super Nintendo Entertainment System · 1994, 3.75 stars, 40% done, 2 h played/,
+    }),
+  ).toBeTruthy();
+  expect(screen.getByText(/^On hold.*SNES - 1994.*40%$/)).toBeTruthy();
+  expect(screen.getByText(/^2 h/)).toBeTruthy();
+  // Nothing is made up for a game that has only a title, and hidden progress stays hidden.
+  expect(screen.getByRole('button', { name: "Paper Comet, Haven't started" })).toBeTruthy();
+  expect(screen.queryByText(/55%/, { includeHiddenElements: true })).toBeNull();
+  await app.unmount();
+});
+
 it('keeps the name of a system it does not know', () => {
   expect(shortPlatform('nintendo switch')).toBe('NS');
   expect(shortPlatform('My own console')).toBe('My own console');

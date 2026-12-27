@@ -28,6 +28,7 @@ import { holdMs, Snap, useGrown } from './feel';
 import { Menu, type MenuItem } from './menu';
 import { ContentContext, PageEnd, useContent, usePageEnd } from './page-end';
 import { SlideOver, useSlide } from './slide-over';
+import { SlidingText } from './sliding-text';
 import { WindowButtons, windowButtonsRoom } from './window-buttons';
 
 type Props = PropsWithChildren<{
@@ -212,15 +213,14 @@ export function Panel({ label, note, main, lined, menu, list = 0, fills, childre
                 ))}
               </View>
             )}
-            <AppText
+            <SlidingText
               variant="label"
               // The whole bar is the heading when it can be held.
               accessibilityRole={box ? 'text' : 'header'}
               tone={tone}
-              numberOfLines={1}
               style={[styles.title, patch, box && styles.boxTitle, Boolean(note) && styles.first]}>
               {label}
-            </AppText>
+            </SlidingText>
             {note && showsNote ? (
               <AppText
                 variant="small"

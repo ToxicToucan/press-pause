@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useStyles, useTheme, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
+import { SlidingText } from './sliding-text';
 import { tabIcons, type TabIcon } from './tab-icons';
 
 /** The side of a tab that has the line. The open tab is the gap in it. */
@@ -83,7 +83,7 @@ export function TabBox({ icon, label, selected, edge, fixed, isLifted, isButton,
         )}
         {typeof icon === 'string' ? <TabGlyph name={icon} color={colors[tone]} /> : icon(colors[tone])}
       </View>
-      <Label text={label} tone={tone} fixed={fixed} />
+      <Label text={label} tone={tone} fixed={fixed} touched={selected} holds={isLifted} />
     </Pressable>
   );
 }
@@ -125,18 +125,28 @@ export const TabGlyph = ({ name, color }: { name: TabIcon; color: string }) => (
   </Svg>
 );
 
-function Label({ text, tone, fixed }: { text: string; tone: keyof Theme['colors']; fixed?: boolean }) {
+type LabelProps = {
+  text: string;
+  tone: keyof Theme['colors'];
+  fixed?: boolean;
+  touched?: boolean;
+  holds?: boolean;
+};
+
+function Label({ text, tone, fixed, touched, holds }: LabelProps) {
   const styles = useStyles(makeStyles);
   return (
-    <AppText
+    <SlidingText
       variant="control"
       tone={tone}
-      numberOfLines={1}
+      touched={touched}
+      holds={holds}
       // The strip has no room to grow. Holding a tab there shows its name large.
       maxFontSizeMultiplier={fixed ? 1 : 1.4}
-      style={[styles.label, fixed && text.length >= longLabel && styles.longLabel]}>
+      style={styles.labelBox}
+      textStyle={[styles.label, fixed && text.length >= longLabel && styles.longLabel]}>
       {text}
-    </AppText>
+    </SlidingText>
   );
 }
 
@@ -188,6 +198,7 @@ const makeStyles = (theme: Theme) => {
     pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
     off: { opacity: 0.4 },
     label: { fontSize: 11, lineHeight: 13 },
+    labelBox: { maxWidth: '100%' },
     longLabel: { fontSize: 10 },
   });
 };
