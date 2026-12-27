@@ -182,10 +182,17 @@ main()
 """
 
 
-def hold_and_drag(start, end, rest=0.6):
-    """Holds until it is picked up, drags it, and rests a moment before letting go."""
+def hold_and_drag(start, end, rest=0.6, picture=None):
+    """Holds until it is picked up, drags it, and rests a moment before letting go. A picture is taken during that rest."""
     python = Path(shutil.which("idb")).parent / "python3"
-    run(python, "-c", held_swipe, "ui", "swipe", "--duration", str(rest), *map(str, (*start, *end)), "--udid", udid)
+    drag = (python, "-c", held_swipe, "ui", "swipe", "--duration", str(rest), *map(str, (*start, *end)), "--udid", udid)
+    if picture:
+        going = subprocess.Popen(list(map(str, drag)))
+        time.sleep(rest)
+        shot(picture)
+        going.wait(60)
+    else:
+        run(*drag)
     time.sleep(1.5)
 
 
@@ -994,6 +1001,8 @@ def maps():
     print("dragged to", wanted, "saved at", spot)
     assert all(abs(spot[i] - wanted[i]) < 0.03 for i in (0, 1)), "the pin did not go where it was dragged"
     shot("33-dragged")
+    # The window of the other pin can cover this one.
+    tap("Close")
     tap("Moon on the gate. ")
     expect("Open Moon on the gate")
     shot("33-pin-window")
@@ -1817,12 +1826,16 @@ def dragging_a_game():
     assert states() == before, "Undo did not put it back"
     link("", "Show, ")
     row = two_on_a_shelf()
-    for _ in range(3):
+    for go in range(3):
         if row:
             break
         # Run without the checks that add games, every shelf has one. So the game moves in with another.
         # A slow Mac can miss a drag, so it gets a few goes.
-        hold_and_drag((x, y), (150, target[1]))
+        # The page may have moved, so it asks again where the game is.
+        x, y = middle(expect("Lantern Hollow (sample), "))
+        heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
+        print("game at", (x, y), "shelves at", heads)
+        hold_and_drag((x, y), (150, target[1]), 5, f"26-again-{go}")
         print("moved in:", states())
         link("", "Show, ")
         row = two_on_a_shelf()
