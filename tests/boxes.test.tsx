@@ -13,7 +13,8 @@ import {
   placeBox,
   setShown,
   toParts,
-, scrollToSee } from '@/domain/boxes';
+  scrollToSee,
+} from '@/domain/boxes';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

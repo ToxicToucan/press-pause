@@ -8,11 +8,11 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { scrollToSee } from '@/domain/boxes';
 import { isStill } from '@/state/feel';
 import { space } from '@/theme';
-import { useScreenInsets } from '@/theme/layout';
 
 import { PageScroll } from './page-scroll';
 import { rectOf } from './rect';
@@ -49,7 +49,7 @@ const barHeight = 60;
 export function useAboveKeys(isOff: boolean) {
   const box = useRef<ViewInstance>(null);
   const page = use(PageScroll);
-  const { top } = useScreenInsets();
+  const top = use(SafeAreaInsetsContext)?.top ?? 0;
   const [isTyping, setIsTyping] = useState(false);
   const off = useRef(isOff);
   useEffect(() => {

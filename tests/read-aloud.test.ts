@@ -113,7 +113,7 @@ it('gives Kokoro its own numbers for the sounds it writes in capitals', () => {
   // From the config.json of hexgrad/Kokoro-82M. A wrong one is a word that sounds wrong, such as "gut" for "gate".
   const own = { EY: 24, AY: 25, OW: 31, AW: 39, OY: 41 };
   for (const [phone, number] of Object.entries(own))
-    expect(toVoiceNumbers([{ phones: [phone] }], 'kokoro')).toEqual([[number]]);
+    expect(toVoiceNumbers([{ phones: [`${phone}0`] }], 'kokoro')).toEqual([[number]]);
 });
 
 it('breaks a long note into parts without losing anything', () => {
