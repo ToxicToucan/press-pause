@@ -28,11 +28,12 @@ These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
 - **CMU Pronouncing Dictionary**, copyright 1993-2015 Carnegie Mellon University, says how English words sound. Its license, in the BSD style, is in [assets/voices/CMUDICT-LICENSE.txt](assets/voices/CMUDICT-LICENSE.txt). The first way to say each word is kept.
 - **g2p_en**, by Kyubyong Park and Jongseok Park. Apache License 2.0. Its small network guesses how names sound. Its numbers are stored in fewer bits.
 - **The speakers' styles** of Kokoro and Kitten TTS, stored in fewer bits. The same licenses as the voices below.
+- **Samples of each voice**, in `assets/voices/samples`, which Kokoro and Phonon read from made-up words. How British words sound is worked out from the American list by the app's own rules.
 
 The player can download these from Hugging Face or GitHub. They are not in this repo or in the app.
 
 - **Kokoro-82M** 1.0, by hexgrad, converted by the sherpa-onnx project. Apache License 2.0.
-- **Phonon 31M** for English, by Gradium, with the speakers Zoey and Easton. Apache License 2.0. Its larger sizes are not for commercial use, so they are not used.
+- **Phonon 31M** for English, by Gradium, with eight of its speakers. Apache License 2.0. Its larger sizes are not for commercial use, so they are not used.
 - **Kitten TTS Micro** 0.8, by KittenML, converted by the sherpa-onnx project. Apache License 2.0. No longer offered, and still used by those who have it.
 
 The Apache License 2.0 is in [assets/voices/APACHE-2.0.txt](assets/voices/APACHE-2.0.txt).

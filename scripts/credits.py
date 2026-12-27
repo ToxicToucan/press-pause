@@ -73,7 +73,7 @@ voices = [
     item("CMU Pronouncing Dictionary", "Carnegie Mellon University", file("assets/voices/CMUDICT-LICENSE.txt")),
     item("g2p_en", "Kyubyong Park and Jongseok Park, Apache License 2.0", apache),
     item("Kokoro-82M", "hexgrad, Apache License 2.0", apache),
-    item("Phonon 31M", "Gradium, with the speakers Zoey and Easton, Apache License 2.0", apache),
+    item("Phonon 31M", "Gradium, Apache License 2.0", apache),
     item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
     item("sherpa-onnx", "converted Kokoro and Kitten TTS, Apache License 2.0", apache),
 ]

@@ -41,7 +41,9 @@ with open(out + 'letters.bin', 'wb') as file:
 
 small, large = np.load(kitten), np.load(kokoro)
 for name, source, key in [('bella', small, 'expr-voice-2-f'), ('hugo', small, 'expr-voice-4-m'),
-                          ('heart', large, 'af_heart'), ('michael', large, 'am_michael')]:
+                          ('heart', large, 'af_heart'), ('michael', large, 'am_michael'),
+                          ('emma', large, 'bf_emma'), ('isabella', large, 'bf_isabella'),
+                          ('george', large, 'bm_george'), ('fable', large, 'bm_fable')]:
     with open(f'{out}{name}.bin', 'wb') as file:
         file.write(b''.join(pack([source[key]], 'i2')))
 print(len(lines), 'words')

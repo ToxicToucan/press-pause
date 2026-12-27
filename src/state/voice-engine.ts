@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import type * as Ort from 'onnxruntime-react-native';
 import { NativeModules } from 'react-native';
 
+import { britishDictionary } from '@/domain/british';
 import { letterSounds, unpackNumbers } from '@/domain/letter-sounds';
 import { readAloud, type Dictionary } from '@/domain/read-aloud';
 import { voicePacks, type PackId, type SpeakerId } from '@/domain/voice-packs';
@@ -31,6 +32,10 @@ const speakers: Partial<Record<SpeakerId, { file: number; rows: number }>> = {
   hugo: { file: require('@/assets/voices/hugo.bin'), rows: 400 },
   heart: { file: require('@/assets/voices/heart.bin'), rows: 510 },
   michael: { file: require('@/assets/voices/michael.bin'), rows: 510 },
+  emma: { file: require('@/assets/voices/emma.bin'), rows: 510 },
+  isabella: { file: require('@/assets/voices/isabella.bin'), rows: 510 },
+  george: { file: require('@/assets/voices/george.bin'), rows: 510 },
+  fable: { file: require('@/assets/voices/fable.bin'), rows: 510 },
 };
 
 async function openAsset(asset: number): Promise<File> {
@@ -172,10 +177,11 @@ async function sayWithSounds(line: Line, writing: SoundStyle, isWanted: () => bo
     during('Opening the speaker', loadStyle(line.speaker)),
     during('Opening the voice', load(line.path)),
   ]);
+  const said = writing === 'british' ? britishDictionary(words) : words;
   const [idsName, styleName, speedName] = session.inputNames;
   const { Tensor } = runtime!;
   const parts: Float32Array[] = [];
-  for (const numbers of toVoiceNumbers(readAloud(line.text, words), writing)) {
+  for (const numbers of toVoiceNumbers(readAloud(line.text, said), writing)) {
     if (!isWanted()) return null;
     const ids = [0, ...numbers, ...(writing === 'kitten' ? [10, 0] : [0])];
     const row = Math.min(numbers.length, style.length / styleSize - 1) * styleSize;
@@ -196,7 +202,8 @@ async function sayWithSounds(line: Line, writing: SoundStyle, isWanted: () => bo
 export const makeSound = (line: Line, isWanted: () => boolean) =>
   inTurn(async (): Promise<{ wav: Uint8Array; seconds: number } | null> => {
     if (!isWanted()) return null;
-    const { style } = voicePacks[line.packId];
+    const { style: usual, voices } = voicePacks[line.packId];
+    const style = voices.find(({ id }) => id === line.speaker)?.style ?? usual;
     const parts = await (style ? sayWithSounds(line, style, isWanted) : sayWithPhonon(line, isWanted));
     if (!parts) return null;
     const samples = parts.reduce((sum, { length }) => sum + length, 0);

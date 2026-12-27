@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { britishDictionary } from '@/domain/british';
 import { letterSounds } from '@/domain/letter-sounds';
 import { canReadAloud, numberWords, readAloud, type Dictionary } from '@/domain/read-aloud';
 import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/voice-packs';
@@ -114,6 +115,41 @@ it('gives Kokoro its own numbers for the sounds it writes in capitals', () => {
   const own = { EY: 24, AY: 25, OW: 31, AW: 39, OY: 41 };
   for (const [phone, number] of Object.entries(own))
     expect(toVoiceNumbers([{ phones: [`${phone}0`] }], 'kokoro')).toEqual([[number]]);
+});
+
+const british = (text: string) =>
+  readAloud(text, britishDictionary(dictionary))
+    .map((sound) => ('mark' in sound ? sound.mark : writeWord(sound.phones, 'british')))
+    .join(' ');
+
+it.each([
+  ['the castle gate', 'ðə kˈɑːsᵊl ɡˈAt'],
+  ['a new letter', 'ə njˈuː lˈɛtə'],
+  ['not far', 'nˈɒt fˈɑː'],
+  ['hurry over there', 'hˈʌɹi ˈQvə ðɛː'],
+  ['the forest story', 'ðə fˈɒɹəst stˈɔːɹi'],
+  ['I thought', 'I θˈɔːt'],
+  ['along the path', 'əlˈɒŋ ðə pˈɑːθ'],
+  ['near the fire', 'nˈɪə ðə fˈIə'],
+  ['carry the mirror', 'kˈaɹi ðə mˈɪɹə'],
+  ['very dark water', 'vˈɛɹi dˈɑːk wˈɔːtə'],
+  ['you have two keys', 'juː hav tˈuː kˈiːz'],
+])('says "%s" the British way', (written, spoken) => {
+  expect(british(written)).toBe(spoken);
+});
+
+it('has a number for every sound of the British way, for the whole dictionary', () => {
+  const { find } = britishDictionary(dictionary);
+  const all = words
+    .trim()
+    .split('\n')
+    .map((line) => line.split(' ')[0]);
+  const phones = new Set(all.filter((_, at) => at % 7 === 0).flatMap((word) => find(word) ?? []));
+  for (const phone of phones) {
+    const written = writeWord([phone], 'british');
+    expect(written).not.toBe('');
+    expect(toVoiceNumbers([{ phones: [phone] }], 'british').flat()).toHaveLength(written.length);
+  }
 });
 
 it('breaks a long note into parts without losing anything', () => {

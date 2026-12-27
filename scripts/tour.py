@@ -681,6 +681,10 @@ def better_voices():
 
     spoke["Kokoro"] = hear("Kokoro", play)
     time_voice("Kokoro")
+    tap("Emma, British woman")
+    link("game/id-1/listen?play=yes", "Full recap")
+    spoke["Kokoro, British"] = hear("Kokoro British", play)
+    link("voice", "Better voices")
     tap("Remove Kokoro")
     tap("Remove Phonon")
     expect("Download Phonon")

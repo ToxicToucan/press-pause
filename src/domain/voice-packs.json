@@ -1,24 +1,4 @@
 {
-  "kokoro": {
-    "label": "Kokoro",
-    "about": "Calm and clear. It may need a moment before it talks.",
-    "style": "kokoro",
-    "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx",
-    "bytes": 114202993,
-    "sha256": "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
-    "voices": [
-      {
-        "id": "heart",
-        "name": "Heart",
-        "pace": 1
-      },
-      {
-        "id": "michael",
-        "name": "Michael",
-        "pace": 1
-      }
-    ]
-  },
   "phonon": {
     "label": "Phonon",
     "about": "Lively and natural. Gets itself ready once, after the download.",
@@ -30,12 +10,100 @@
       {
         "id": "zoey",
         "name": "Zoey",
+        "about": "American woman",
         "pace": 1
       },
       {
         "id": "easton",
         "name": "Easton",
+        "about": "American man",
         "pace": 1
+      },
+      {
+        "id": "bryony",
+        "name": "Bryony",
+        "about": "British woman",
+        "pace": 1
+      },
+      {
+        "id": "imogen",
+        "name": "Imogen",
+        "about": "British woman",
+        "pace": 1
+      },
+      {
+        "id": "maeve",
+        "name": "Maeve",
+        "about": "British woman",
+        "pace": 1
+      },
+      {
+        "id": "hugh",
+        "name": "Hugh",
+        "about": "British man",
+        "pace": 1
+      },
+      {
+        "id": "spencer",
+        "name": "Spencer",
+        "about": "British man",
+        "pace": 1
+      },
+      {
+        "id": "edwin",
+        "name": "Edwin",
+        "about": "British man",
+        "pace": 1
+      }
+    ]
+  },
+  "kokoro": {
+    "label": "Kokoro",
+    "about": "Calm and clear. It may need a moment before it talks.",
+    "style": "kokoro",
+    "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx",
+    "bytes": 114202993,
+    "sha256": "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
+    "voices": [
+      {
+        "id": "heart",
+        "name": "Heart",
+        "about": "American woman",
+        "pace": 1
+      },
+      {
+        "id": "michael",
+        "name": "Michael",
+        "about": "American man",
+        "pace": 1
+      },
+      {
+        "id": "emma",
+        "name": "Emma",
+        "about": "British woman",
+        "pace": 1,
+        "style": "british"
+      },
+      {
+        "id": "isabella",
+        "name": "Isabella",
+        "about": "British woman",
+        "pace": 1,
+        "style": "british"
+      },
+      {
+        "id": "george",
+        "name": "George",
+        "about": "British man",
+        "pace": 1,
+        "style": "british"
+      },
+      {
+        "id": "fable",
+        "name": "Fable",
+        "about": "British man",
+        "pace": 1,
+        "style": "british"
       }
     ]
   },
@@ -51,12 +119,14 @@
       {
         "id": "bella",
         "name": "Bella",
-        "pace": 1.2
+        "pace": 1.2,
+        "about": "American woman"
       },
       {
         "id": "hugo",
         "name": "Hugo",
-        "pace": 1
+        "pace": 1,
+        "about": "American man"
       }
     ]
   }

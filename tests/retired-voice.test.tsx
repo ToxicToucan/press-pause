@@ -58,7 +58,7 @@ it('keeps a voice the app no longer offers until another one is used, and then f
 
   const first = await renderRouter('./src/app', { initialUrl: '/voice' });
   expect(await screen.findByText(/doesn't offer this one any more/)).toBeTruthy();
-  expect(screen.getByRole('radio', { name: 'Bella' }).props.accessibilityState).toMatchObject({
+  expect(screen.getByRole('radio', { name: 'Bella, American woman' }).props.accessibilityState).toMatchObject({
     checked: true,
   });
   expect(screen.getByRole('button', { name: 'Download Kokoro, 114 MB' })).toBeTruthy();
@@ -67,7 +67,7 @@ it('keeps a voice the app no longer offers until another one is used, and then f
   // Trying another one costs nothing yet.
   await fireEvent.press(await screen.findByRole('radio', { name: /^Phone's choice/ }));
   await waitFor(() =>
-    expect(screen.getByRole('radio', { name: 'Bella' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('radio', { name: 'Bella, American woman' }).props.accessibilityState).toMatchObject({
       checked: false,
     }),
   );

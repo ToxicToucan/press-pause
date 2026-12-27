@@ -26,6 +26,7 @@ import {
 import { downloadedVoice } from '@/domain/voice-packs';
 import { useJournal, useVoiceChoice } from '@/state/journal-provider';
 import { sayOnce, stopTalking, usePhoneVoices } from '@/state/narrator';
+import { stopSample } from '@/state/voice-samples';
 import { canDownloadVoices, useReadyPacks } from '@/state/voice-files';
 import { space } from '@/theme';
 
@@ -52,6 +53,7 @@ export default function VoiceScreen() {
 
   const change = (next: Partial<VoiceChoice>, save: () => Promise<void>) => {
     setFailed(false);
+    stopSample();
     save().catch(() => setFailed(true));
     sayOnce(sample, { ...choice, ...next }).catch(() => setFailed(true));
   };

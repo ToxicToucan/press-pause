@@ -98,12 +98,13 @@ const mockPlayers: {
 }[] = [];
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
-  createAudioPlayer: ({ uri }: { uri: string }) => {
+  createAudioPlayer: (source: { uri: string } | number) => {
     let listener: (status: Status) => void = () => undefined;
     const player = {
       play: jest.fn(),
       currentTime: 0,
-      size: mockDisk.get(uri)!.size,
+      // A number is a sample that comes with the app.
+      size: typeof source === 'number' ? 0 : mockDisk.get(source.uri)!.size,
       pause: jest.fn(),
       setPlaybackRate: jest.fn(),
       remove: jest.fn(),
@@ -214,7 +215,7 @@ it('downloads, starts by itself with the new voice, and gets the next line ready
   await act(async () => finishDownload(voicePacks.phonon.sha256));
   expect(await screen.findByText(/^Getting it ready for this phone/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Stop the download' })).toBeNull();
-  expect(mockInstall.mock.calls[0][2]).toEqual(['Zoey', 'Easton']);
+  expect(mockInstall.mock.calls[0][2]).toEqual(voicePacks.phonon.voices.map(({ name }) => name));
   await act(async () => ready());
   await waitFor(() => expect(mockPlayers).toHaveLength(1));
   expect(await saved('voice')).toBe('phonon:zoey');
@@ -404,7 +405,7 @@ describe('when iOS or a voice never answers', () => {
 
 it('switches, adds and removes voices in the settings', async () => {
   const view = await renderRouter('./src/app', { initialUrl: '/voice' });
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Easton' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Easton, American man' }));
   await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'easton', speed: 1 }));
   await press('Test the speed of Phonon');
   expect(
@@ -415,13 +416,22 @@ it('switches, adds and removes voices in the settings', async () => {
   expect(made().at(-1)).toMatch(/^You found 17 of 20/);
   expect(screen.queryByText(/isn't on this phone/)).toBeNull();
 
+  // Heard before it is downloaded.
+  expect(screen.queryByRole('button', { name: 'Hear Emma, British woman' })).toBeNull();
+  await press('Hear the 6 voices of Kokoro');
+  await press('Hear Emma, British woman');
+  await waitFor(() => expect(mockPlayers.at(-1)?.play).toHaveBeenCalled());
+  expect(mockDownload).not.toHaveBeenCalled();
+
   await press('Download Kokoro, 114 MB');
   await act(async () => finishDownload(voicePacks.kokoro.sha256));
   await waitFor(() =>
-    expect(screen.getByRole('radio', { name: 'Heart' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('radio', { name: 'Heart, American woman' }).props.accessibilityState).toMatchObject({
       checked: true,
     }),
   );
+  await fireEvent.press(screen.getByRole('radio', { name: 'Emma, British woman' }));
+  await waitFor(() => expect(mockMake.mock.calls.at(-1)?.[0]).toMatchObject({ speaker: 'emma' }));
   await press('Remove Kokoro, frees 114 MB');
   expect(await button('Download Kokoro, 114 MB')).toBeTruthy();
   await waitFor(() =>
