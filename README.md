@@ -13,16 +13,16 @@ Press Pause is a personal game journal and backlog tracker for iPhone. Put a gam
 ## The app
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows a count of games by status, the game being played, where the player left off, a Let's play button and a shelf of pixel art covers named Up next. Notes is a big box to type or talk in, with a row to pick a game, a row to pick what kind of note it is, and older notes that have no game yet. A game page has a banner, a row of tabs with pixel icons, a Recap box and a Journal box. Recap lists where the player stopped, what comes next, what is still to do and what is unresolved.">
+  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home shows a count of games by status, the game to continue, what the player did and where they were going, a Let's play button and a shelf of pixel art covers named Up next. Quick add is a big box to type in, with rows to pick a game and what kind of note it is. A game page has a banner, a row of tabs with pixel icons, a Recap box and a map. Player shows a small pixel person in a pirate hat, a level bar and badges.">
 </p>
 
-Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were. **Notes** takes anything else, and you can pick the game later.
+Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were. **Quick add** takes anything else, and you can pick the game later. **Player** is a small pixel person you dress up, who gains levels as you finish games. You can turn it off.
 
 <p align="center">
-  <img src="docs/images/app-more.png" alt="Four more screens. Places shows a map with two pins. A board joins five cards with labeled strings such as Wants revenge, Leads and Old friends. Achievements has one to earn and one earned. Notes is a blank page to type on.">
+  <img src="docs/images/app-more.png" alt="Four more screens. Maps shows a map with pins. A board joins five cards with labeled strings such as Wants revenge, Leads and Old friends. Achievements has one to earn and one earned. Notepad mode lists the same journal as folders for each game.">
 </p>
 
-Add only what suits the game. A map with pins, a board of who knows who, achievements you make up, or one blank page.
+Add only what suits the game. A map with pins, a board of who knows who, achievements you make up. Or switch to Notepad mode and just write.
 
 These are real screens, captured in a browser at iPhone size. The games are made up. Lantern Hollow is the sample game, which you can add from the app, tour and delete.
 
