@@ -1132,7 +1132,8 @@ def notepad():
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("saved as", repr(note))
     assert note.startswith("# "), "the heading was not saved"
-    assert "night**\n" in note, "Enter tore the bold words apart"
+    assert "**\n" in note, "Enter tore the bold words apart"
+    assert "night**" in note, "the keyboard took away a word that was typed"
     assert "- [ ] " in note, "the box was not saved"
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.

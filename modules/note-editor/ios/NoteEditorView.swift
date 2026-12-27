@@ -52,6 +52,8 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     // Two dashes have to stay two dashes, or lists and lines stop working.
     textView.smartDashesType = .no
     textView.smartInsertDeleteType = .no
+    // iOS would put the words it guesses in the text, where they would be read as written.
+    if #available(iOS 17.0, *) { textView.inlinePredictionType = .no }
     addSubview(textView)
 
     let tap = UITapGestureRecognizer(target: self, action: #selector(tickBox))
@@ -115,8 +117,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
   func textViewDidChange(_ textView: UITextView) { tell() }
 
   func textViewDidChangeSelection(_ textView: UITextView) {
-    // A letter typed right after something hidden must not be hidden too.
-    textView.typingAttributes = styles.base
+    prepareTyping()
     let range = textView.selectedRange
     onSelect(["start": range.location, "end": range.location + range.length, "version": version])
   }
@@ -124,6 +125,25 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
   func textViewDidEndEditing(_ textView: UITextView) {
     tell()
     onEnd([:])
+  }
+
+  /// The next letter looks like the one before it, so a word in bold is bold from its first moment and
+  /// nothing has to change under the keyboard. Only what belongs to a sign is not passed on.
+  private func prepareTyping() {
+    guard textView.markedTextRange == nil else { return }
+    let at = textView.selectedRange.location
+    var next = styles.base
+    if at > 0, at <= storage.length, (storage.string as NSString).character(at: at - 1) != 10 {
+      let before = storage.attributes(at: at - 1, effectiveRange: nil)
+      if before[.noteHidden] == nil {
+        next = before
+        if let sign = before[.noteSign] as? NoteSign, sign.kind != .bar { next[.noteSign] = nil }
+      } else {
+        next[.paragraphStyle] = before[.paragraphStyle]
+      }
+    }
+    // Setting it, even to the same, can make the keyboard lose the word it is on.
+    if !(textView.typingAttributes as NSDictionary).isEqual(to: next) { textView.typingAttributes = next }
   }
 
   private func tell() {
@@ -231,10 +251,13 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
       let next = wanted.attributedSubstring(from: range)
       if !next.isEqual(to: storage.attributedSubstring(from: range)) {
         next.enumerateAttributes(in: NSRange(location: 0, length: next.length)) { attributes, part, _ in
-          storage.setAttributes(
-            attributes, range: NSRange(location: range.location + part.location, length: part.length))
+          let place = NSRange(location: range.location + part.location, length: part.length)
+          // The rest of the line stays as it is, also for the keyboard.
+          guard !next.attributedSubstring(from: part).isEqual(to: storage.attributedSubstring(from: place))
+          else { return }
+          storage.setAttributes(attributes, range: place)
+          changed.append(place)
         }
-        changed.append(range)
       }
       at = NSMaxRange(range)
     }
@@ -244,7 +267,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
       layout.invalidateLayout(forCharacterRange: range, actualCharacterRange: nil)
     }
     if !changed.isEmpty {
-      textView.typingAttributes = styles.base
+      prepareTyping()
       textView.setNeedsDisplay()
     }
   }
