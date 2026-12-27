@@ -70,7 +70,7 @@ jobs:
   publish:
     name: Voice test in a draft release
     needs: build
-    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.build.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
