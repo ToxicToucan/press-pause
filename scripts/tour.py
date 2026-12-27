@@ -1090,6 +1090,40 @@ def notes_page():
     link("", "Now playing")
 
 
+def keys_are_up():
+    return any(name in ("q", "Q") for name, _ in elements())
+
+
+def closing_the_keyboard():
+    """The checkmark in a large text box, and Done over the number keys, which have no Return."""
+    link("game/id-1?tab=notes", "Saved as you type.")
+    assert not find("Close the keyboard"), "the checkmark shows before anyone types"
+    before = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    ui("tap", 190, 440)
+    expect("Close the keyboard")
+    time.sleep(2)
+    assert keys_are_up(), "the keyboard did not open"
+    done = expect("Close the keyboard")
+    talk = expect("Talk instead of typing: Notes")
+    shot("21-checkmark")
+    assert talk["x"] < done["x"] and abs(talk["y"] - done["y"]) < 3, f"the microphone is at {talk}, the checkmark at {done}"
+    ui("tap", *middle(done))
+    time.sleep(2)
+    shot("21-checkmark-tapped")
+    assert not keys_are_up(), "the checkmark left the keyboard up"
+    assert not find("Close the keyboard"), "the checkmark is still there"
+    assert journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'") == before, "the words changed"
+
+    link("game/id-1/time", ", hours")
+    tap(", hours")
+    done = expect("Done")
+    shot("21-number-keys")
+    ui("tap", *middle(done))
+    time.sleep(2)
+    assert not find("Done"), "Done left the number keys up"
+    link("", "Now playing")
+
+
 def more_about_a_game():
     """The menu closes and a page opens at the same moment, which iOS can refuse."""
     link("game/id-1", "Journal")
@@ -2055,6 +2089,7 @@ check("Picture into rooms", picture_into_rooms)
 check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
+check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
