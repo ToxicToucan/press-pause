@@ -191,5 +191,6 @@ export function ReadingPage({
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pinned: { paddingVertical: space.sm },
-  button: { flexGrow: 1, flexBasis: '30%' },
+  // As wide as its words at least, or Listen breaks in two on a closed iPhone Duo.
+  button: { flexGrow: 1 },
 });
