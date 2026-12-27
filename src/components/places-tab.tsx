@@ -4,6 +4,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { ComeBackTo } from './come-back-to';
 import { Entries } from './entries';
+import { FromPicture } from './from-picture';
 import { LinkRow } from './link-row';
 import { MapsBox, PretendMap } from './maps-box';
 import { Panel } from './panel';
@@ -30,7 +31,9 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
       {/* A map says where everything is, so it comes first. */}
       {maps.length === 0 ? <PretendMap gameId={id} /> : <MapsBox gameId={id} />}
       <Panel main fills label="Places" note={places.length > 0 ? String(places.length) : undefined}>
-        <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />
+        <FromPicture gameId={id} kind="place">
+          <Button label="+ Place" kind="quiet" onPress={() => writePlace(id)} />
+        </FromPicture>
         {places.length === 0 ? (
           <AppText tone="textMuted">
             Places you type while writing show up here. Write Castle &gt; East Hall for a room inside a

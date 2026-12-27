@@ -64,7 +64,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Keeps a copy of your pictures in a Press Pause album, if you turn that on. It leaves the rest of your photos alone.",
-          "cameraPermission": "Lets you take a photo for a game, a character or a map.",
+          "cameraPermission": "Lets you take a photo for a game, a character or a map, or of a game's screen to read the names on it.",
           "microphonePermission": "Lets you talk instead of typing. Your words are typed up on this iPhone, and no recording is kept."
         }
       ],
