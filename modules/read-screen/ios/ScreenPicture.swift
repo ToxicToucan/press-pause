@@ -47,8 +47,9 @@ struct ScreenPicture {
     return CGImageSourceCreateWithURL(url as CFURL, nil)
   }
 
-  /// `looks` has the lines of each look at it. The first is at all of it and the second closer, at where the
-  /// words are, because that finds small numbers the first one misses.
+  /// `looks` has the lines of each look at it. The first is at all of it, and the second closer, at where the
+  /// words are, because that finds small numbers the first one misses. Vision can also pass over a whole list
+  /// that way and read it well by itself, so the others are at one piece of the picture after the other.
   func read(part: [Double]?) throws -> [String: Any] {
     let all = CGRect(x: 0, y: 0, width: image.width, height: image.height)
     var looks: [[[String: Any]]] = []
@@ -65,8 +66,45 @@ struct ScreenPicture {
         // The first look is good enough when this one fails.
         if let closer = try? look(at: box) { looks.append(closer.map(\.said)) }
       }
+      for piece in ScreenPicture.pieces(of: all) {
+        guard let found = try? look(at: piece) else { continue }
+        looks.append(found.filter { !ScreenPicture.isCut($0.box, by: piece, in: all) }.map(\.said))
+      }
     }
     return ["width": image.width, "height": image.height, "looks": looks]
+  }
+
+  /// Six pieces, three along the longer side. Each covers a third of the next, so a name that is cut in one
+  /// is whole in another.
+  private static func pieces(of all: CGRect) -> [CGRect] {
+    let isWide = all.width >= all.height
+    let shared: CGFloat = 0.35
+    func parts(_ length: CGFloat, _ count: Int) -> (size: CGFloat, step: CGFloat) {
+      let size = length / (CGFloat(count) - CGFloat(count - 1) * shared)
+      return (size, size * (1 - shared))
+    }
+    let (columns, rows) = isWide ? (3, 2) : (2, 3)
+    let across = parts(all.width, columns)
+    let down = parts(all.height, rows)
+    var pieces: [CGRect] = []
+    for row in 0..<rows {
+      for column in 0..<columns {
+        let piece = CGRect(
+          x: CGFloat(column) * across.step, y: CGFloat(row) * down.step,
+          width: across.size, height: down.size)
+        pieces.append(piece.intersection(all).integral.intersection(all))
+      }
+    }
+    return pieces
+  }
+
+  /// Words that run into the edge of a piece go on beside it.
+  private static func isCut(_ line: CGRect, by piece: CGRect, in all: CGRect) -> Bool {
+    let near = min(line.width, line.height) * 0.5
+    return (piece.minX > all.minX && line.minX - piece.minX < near)
+      || (piece.maxX < all.maxX && piece.maxX - line.maxX < near)
+      || (piece.minY > all.minY && line.minY - piece.minY < near / 2)
+      || (piece.maxY < all.maxY && piece.maxY - line.maxY < near / 2)
   }
 
   private struct Line {

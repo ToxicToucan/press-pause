@@ -402,12 +402,12 @@ Save a full backup first.
 Use games you own, and don't share the pictures: they belong to their makers.
 
 1. Open a game, then Items, and tap From a picture next to + Item. Take a photo of an item screen on your TV, from straight ahead and close enough that the screen fills the picture.
-2. Write down how long it reads. The names and amounts of the screen are under New items, and buttons, headings and numbers of the character are under "other words".
+2. Write down how long it reads. The picture then fills the screen, with a mark on every word that was found. Look for names without a mark, and tap Use all of it. The names and amounts of the screen are under New items, and buttons, headings and numbers of the character are under "other words".
 3. Tap the pen on a name that is wrong, correct it and tap Done. Untick one you don't want. Tap Add: they are in Items, in the order of the screen, with the amounts at the side.
 4. Tap Undo in the message. All of them are gone again.
 5. Do it again and keep them. Then photograph the same screen: everything is under You already have, and nothing is added twice. Use one of the items in the game and photograph it once more: it offers to change the amount.
-6. Tap Read only a part and drag a box around half of the list. The page stays still under your finger, and only that half is read. Tap Whole picture to go back.
-7. Do it with a screenshot from Photos, and with one that was copied.
+6. Tap Choose what to read. Drag two boxes, move one, pull a corner of the other, add a third and take it away with its X. Drag down from the top of the page too: the page stays where it is. Zoom in with two fingers and draw a box around one name. Tap Read 3 boxes: only what is inside is ticked, and the rest is under "other words". Remove boxes goes back to the whole picture.
+7. Do it with a screenshot from Photos, and with one that was copied. An equipment screen with two lists has the names of both, before you draw a box.
 8. Do it from the side and from across the room, and write down when names start to go wrong.
 9. Read a list of characters from Characters, places from Maps and skills from Powers.
 10. Turn on airplane mode and do it once more. It works the same.

@@ -2,6 +2,7 @@ import {
   findKnown,
   isHardToRead,
   isLikeName,
+  namesInParts,
   namesOnScreen,
   type ScreenKind,
   type ScreenLine,
@@ -160,6 +161,40 @@ describe('names on a screen', () => {
     const blurry = flat(['Lamp', 50, 0], ['Rope', 50, 60]).map((line) => ({ ...line, sureness: 0.3 }));
     expect(isHardToRead(namesOnScreen(blurry, 'item'))).toBe(true);
     expect(isHardToRead(read('modern').names)).toBe(false);
+  });
+});
+
+describe('what is worn, and the parts the player picks', () => {
+  const column = (texts: string[], x = 50): ScreenLine[] =>
+    texts.map((text, row) => {
+      const [y, right] = [50 + row * 40, x + text.length * 12];
+      return { tries: [text], sureness: 1, corners: [x, y, right, y, right, y + 24, x, y + 24] };
+    });
+  const likely = (lines: ScreenLine[]) =>
+    namesOnScreen(lines, 'item')
+      .filter(({ isLikely }) => isLikely)
+      .map(({ name }) => name);
+
+  test('things with the place where they are worn over them', () => {
+    const worn = ['Equipment', 'Head (Light)', 'Straw Helm', 'Body', 'Tin Coat', 'Feet', 'Marsh Boots'];
+    expect(likely(column(worn))).toEqual(['Straw Helm', 'Tin Coat', 'Marsh Boots']);
+  });
+
+  test('an E for what is worn, but not the E key', () => {
+    const marked = ['[E] Iron Sword', 'Lamp Oil', 'Tin Coat (E)', 'Moon Ring'];
+    expect(likely(column(marked))).toEqual(['Iron Sword', 'Lamp Oil', 'Tin Coat', 'Moon Ring']);
+    expect(likely(column(['Iron Sword', 'Lamp Oil', '[E] Open']))).toEqual(['Iron Sword', 'Lamp Oil']);
+  });
+
+  test('each part is its own list, and the rest stays reachable', () => {
+    const [worn, bag] = [column(['Straw Helm', 'Tin Coat']), column(['Moon Ring', 'Tin Coat', 'Salt'], 500)];
+    const names = namesInParts([worn, bag.slice(0, 2)], bag.slice(2), 'item');
+    expect(names.map(({ name, isLikely }) => [name, isLikely])).toEqual([
+      ['Straw Helm', true],
+      ['Tin Coat', true],
+      ['Moon Ring', true],
+      ['Salt', false],
+    ]);
   });
 });
 

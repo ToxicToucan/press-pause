@@ -372,7 +372,7 @@ def names_from_a_picture():
     time.sleep(4)
     photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
     ui("tap", *(photos[0] if photos else (80, 330)))
-    answers = ("Another picture", "That picture can’t be read")
+    answers = ("Use all of it", "That picture can’t be read")
     end = time.time() + 60
     while time.time() < end and not any(find(answer) for answer in answers):
         time.sleep(2)
@@ -380,8 +380,26 @@ def names_from_a_picture():
     said = [name for name, _ in elements()]
     print("names:", said[:40])
     assert any(answer in name for name in said for answer in answers), "the reader never answered"
-    if not find("Another picture"):
+    if not find("Use all of it"):
         print("NOT CHECKED: this Mac can't read text, but the reader answered.")
+        tap("Cancel")
+        return
+    # Mitch pulled the whole page down while drawing, so each box is drawn downward.
+    room = expect("Your picture, to pick what to read")
+    left, top, width, height = room["x"], room["y"], room["width"], room["height"]
+    middle_y = top + height / 2
+    for place in (0.2, 0.6):
+        x = left + width * place
+        ui("swipe", "--duration", 0.6, round(x), round(middle_y - 40), round(x + width * 0.2), round(middle_y + 40))
+        time.sleep(1)
+    shot("37-reading-boxes")
+    expect("Read 2 boxes")
+    # Down from where there is no picture, which closed the page before.
+    ui("swipe", "--duration", 0.4, round(left + 60), round(top - 30), round(left + 60), round(top + height))
+    time.sleep(1)
+    expect("Read 2 boxes")
+    tap("Read 2 boxes")
+    expect("Another picture")
     # The next check opens another page, and this one would still cover it.
     tap("Cancel")
 
