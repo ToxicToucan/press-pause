@@ -1,5 +1,5 @@
 import type { DiscoveryType, EntryKind } from './entry';
-import { groupOfType } from './finds';
+import { general, groupOfType } from './finds';
 import type { OwnTab } from './own-tab';
 import type { TabId } from './tabs';
 
@@ -88,7 +88,7 @@ export function fileAs(
 /** The name of the place `fileAs` puts it. */
 export const filedIn = (kind: string, ownTabs: OwnTab[]): string =>
   ownTabs.find(({ id }) => id === kind)?.name ??
-  (isMemoKind(kind) && kind !== 'note' && kind !== 'misc' ? memoKinds[kind] : 'Misc');
+  (isMemoKind(kind) && kind !== 'note' && kind !== 'misc' ? memoKinds[kind] : general);
 
 /** The link a shortcut opens. Leaving a part out makes the app ask for it. */
 export function memoLink(scheme: string, { game, kind }: { game?: string; kind?: MemoKind }): string {
