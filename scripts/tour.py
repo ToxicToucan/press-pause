@@ -1754,9 +1754,13 @@ def dragging_a_game():
     assert states() == before, "Undo did not put it back"
     link("", "Show, ")
     row = two_on_a_shelf()
-    if not row:
+    for _ in range(3):
+        if row:
+            break
         # Run without the checks that add games, every shelf has one. So the game moves in with another.
+        # A slow Mac can miss a drag, so it gets a few goes.
         hold_and_drag((x, y), (150, target[1]))
+        print("moved in:", states())
         link("", "Show, ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
@@ -1770,17 +1774,29 @@ def dragging_a_game():
 
 def a_game_in_the_bin():
     deleted = lambda: [game["title"] for game in journal("SELECT title FROM games WHERE deleted_at IS NOT NULL")]
-    old = deleted()
-    link("", "Show, ")
-    scroll_to("Lantern Hollow (sample), ")
-    x, y = middle(expect("Lantern Hollow (sample), "))
-    # The bin comes up at the bottom, 170 points to the side of the finger.
-    hold_and_drag((x, y), (x + 170, 600))
-    shot("26-dragged-to-bin")
-    print("deleted:", old, "to", deleted())
-    assert len(deleted()) == len(old) + 1, "the bin did not take the game"
-    tap("Undo")
-    assert deleted() == old, "Undo did not bring the game back"
+    # Undo shows for six seconds, which a slow Mac can miss. Then another game has a go.
+    for title in ("Lantern Hollow (sample)", "Tidewatch", "Night Ferry"):
+        old = deleted()
+        link("", "Show, ")
+        scroll_to(f"{title}, ")
+        x, y = middle(expect(f"{title}, "))
+        # The bin comes up at the bottom, 170 points to the side of the finger.
+        started = time.time()
+        hold_and_drag((x, y), (x + 170, 600))
+        dropped = time.time()
+        undo = find("Undo")
+        looked = time.time()
+        print(f"{title}: dragged in {dropped - started:.1f} s, looked for {looked - dropped:.1f} s, Undo {undo}")
+        print("deleted:", old, "to", deleted())
+        assert title in deleted(), "the bin did not take the game"
+        if undo:
+            ui("tap", *middle(undo))
+            time.sleep(1.2)
+            if deleted() == old:
+                shot("26-back-from-bin")
+                return
+        shot("26-dragged-to-bin")
+    raise AssertionError("Undo did not bring a game back")
 
 
 def long_press():
