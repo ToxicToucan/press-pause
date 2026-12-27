@@ -17,6 +17,7 @@ import { createPageRepository, type PageRepository } from './pages';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
+import { createPlayerRepository, type PlayerRepository } from './player';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
 import { createReviewRepository, type ReviewRepository } from './reviews';
@@ -51,6 +52,7 @@ export type Journal = {
   scripts: ScriptRepository;
   hidden: HiddenRepository;
   years: YearRepository;
+  player: PlayerRepository;
   trash: TrashRepository;
   spreadsheet: SpreadsheetRepository;
   search: SearchRepository;
@@ -112,6 +114,7 @@ export async function openJournal(
     scripts: createScriptRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     years: createYearRepository(db, tools),
+    player: createPlayerRepository(db, tools),
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),

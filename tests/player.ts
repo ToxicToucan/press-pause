@@ -789,5 +789,6 @@ export async function see(journal: Journal) {
     collections: await journal.collections.list(),
     years: [...toYears(games, await journal.years.read())],
     found: await journal.search.records(),
+    player: await journal.player.read(),
   });
 }

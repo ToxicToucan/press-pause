@@ -42,6 +42,8 @@ type SettingKey =
   | 'scriptSpeed'
   | 'scriptLength'
   | 'scriptLeavesOut'
+  | 'player'
+  | 'playerLook'
   | 'sampleGame'
   | 'sampleVersion';
 

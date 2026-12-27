@@ -45,7 +45,7 @@ export function useStartTour() {
   return start;
 }
 
-const tabPages = ['/', '/inbox', '/more'];
+const tabPages = ['/', '/inbox', '/player', '/more'];
 
 /**
  * The tour's window. It shows on the main pages and waits while another one is open. It moves to the

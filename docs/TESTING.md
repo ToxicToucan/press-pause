@@ -109,7 +109,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. The banner has no Back of its own there. On an iPhone without the strip it is a small arrow in the banner, and moves to the start of the tabs as the page scrolls. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 14. Tap I'm done. There are two even buttons. Tap No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
-15. Home, Quick add and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, with Last game on its own below Options, about one button lower. The bottom of the strip is only for Back: on Quick add and Options it goes to Home, on Home it is empty, and nothing else in the strip moves. Notepad mode has Back there too, one page back after a link and otherwise out of Notepad. Last game opens the game and tab you left, and isn't there before you have opened a game.
+15. Home, Quick add, Player and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, with Last game on its own below Options, about one button lower. The bottom of the strip is only for Back: on Quick add and Options it goes to Home, on Home it is empty, and nothing else in the strip moves. Notepad mode has Back there too, one page back after a link and otherwise out of Notepad. Last game opens the game and tab you left, and isn't there before you have opened a game.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
 ### Build 74, a picture for a friend
@@ -580,9 +580,19 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 9. Open Come back to on the Maps tab. What you may have the answer for is first.
 10. Repeat steps 1 to 4 and 8 with VoiceOver, and once with large text.
 
+### Player, levels and badges
+
+1. Tap Player. The level matches the games you have finished, with old ones counting up to level 5. Badges you earned come first and have a color.
+2. Tap Change look. Try each part, Surprise me, and Save. What isn't unlocked is faded and says its level.
+3. Set a game you are playing to Beaten. The message shows your player and the bar, and at a new level what came with it. Tap Undo: the bar on Player is back where it was.
+4. End a session. Your player waves under the buttons, and covers nothing.
+5. Look at Player with the phone closed and open, in a light and a dark theme, in One-Bit, and with large text. No tab is cut off.
+6. In Options, Look and feel, turn off Player, levels and badges. The tab goes, and finishing a game has the plain message. Turn it on again: that game has counted.
+7. Repeat steps 1 to 3 with VoiceOver, and step 3 with Reduce Motion.
+
 ### Home, Notes and Options
 
-1. The menu has Home, Quick add and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
+1. The menu has Home, Quick add, Player and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
 2. Tap Switch game and pick another. It is in front now, and closing the app keeps your pick. Hold its cover for the same menu as on a shelf.
 3. Tap + Note. The keyboard opens, and Save stays above it with the phone closed. Slide the row under the text sideways and pick To-do or Discovery.
 4. In Quick add, write something, pick a game and a category, and save. It says where it went, and Undo takes it back.

@@ -512,6 +512,16 @@ const savedCoverPercent = async (journal: Journal) => (await journal.settings.ge
 /** Whether covers show a rating as a percentage. Everywhere else it is stars. */
 export const useCoverPercent = () => useKept(savedCoverPercent) ?? false;
 
+const savedPlayerOn = async (journal: Journal) => (await journal.settings.get('player')) !== 'off';
+
+/** Whether the pixel player, levels and badges show. Finished games count either way. */
+export const usePlayerOn = () => useKept(savedPlayerOn) ?? true;
+
+const playerRecord = (journal: Journal) => journal.player.read();
+
+/** How the player looks, the games they finished and their badges. */
+export const usePlayerRecord = () => useKept(playerRecord);
+
 const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
 
 const savedAlbum = async (journal: Journal) => (await journal.settings.get('photoAlbum')) === 'on';

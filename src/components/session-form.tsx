@@ -22,6 +22,7 @@ import { GoingField } from './going-field';
 import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { Panel } from './panel';
+import { Hangout, PlayerPicture } from './player-picture';
 import { PlaceField } from './place-field';
 
 /** Everything on the page as typed. The id is made once, so a session can't be saved twice. */
@@ -152,6 +153,9 @@ export function SessionForm({
         {onKeepPlaying && (
           <Button label="Keep playing" kind="quiet" disabled={saving} onPress={() => run(onKeepPlaying)} />
         )}
+        <Hangout>
+          <PlayerPicture pose="wave" />
+        </Hangout>
       </FormScreen>
     );
   }

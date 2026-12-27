@@ -15,6 +15,7 @@ import type { Database, Sql, SqlValue } from './database';
 import type { RecordTools } from './games';
 import {
   changesFromStates,
+  finishesFromStates,
   latestSchemaVersion,
   photosAndLinksToRuns,
   placesFromText,
@@ -465,6 +466,7 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   // Before format 17 these had no playthrough. Later ones already say.
   await sql.exec(photosAndLinksToRuns);
   if (backup.schema < 25) await sql.exec(changesFromStates);
+  if (backup.schema < 29) await sql.exec(finishesFromStates);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
   // Only a copy of this phone's own journal has any. What was half written in the replaced one stays out.
   for (const { key, body, updated_at: at } of backup.drafts ?? []) {

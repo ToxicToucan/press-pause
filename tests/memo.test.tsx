@@ -58,6 +58,22 @@ const press = async (name: string | RegExp) =>
 const box = async (label: string) => (await screen.findAllByLabelText(label)).at(-1)!;
 const listening = (times = 1) => waitFor(() => expect(mic.start).toHaveBeenCalledTimes(times));
 
+/**
+ * For checks that read the journal. `waitFor` starts the next one while the last is still reading, and two
+ * at once upset every test after it.
+ */
+async function eventually(check: () => Promise<void>) {
+  for (let left = 40; left > 0; left--) {
+    const isDone = await check().then(
+      () => true,
+      () => false,
+    );
+    if (isDone) return;
+    await act(async () => jest.advanceTimersByTimeAsync(50));
+  }
+  await check();
+}
+
 async function fill<T>(write: (journal: Journal) => Promise<T>): Promise<T> {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const result = await write(journal);
@@ -116,7 +132,7 @@ it('starts from the menu of a game, and saves a plain note without a kind', asyn
   await listening();
   await say('The bridge is out.');
   await press('Save note');
-  await waitFor(async () => expect(await written(id)).toEqual([['note', 'The bridge is out.']]));
+  await eventually(async () => expect(await written(id)).toEqual([['note', 'The bridge is out.']]));
 });
 
 it('keeps a memo that is closed without a kind, and can take it back', async () => {
@@ -129,7 +145,7 @@ it('keeps a memo that is closed without a kind, and can take it back', async () 
   expect(await screen.findByText('Saved to Lantern Hollow, Misc')).toBeTruthy();
   expect(await written(id)).toEqual([['note', 'Come back with rope']]);
   await press('Undo');
-  await waitFor(async () => expect(await written(id)).toEqual([]));
+  await eventually(async () => expect(await written(id)).toEqual([]));
   // Nothing said leaves nothing.
   await press('Voice memo for Lantern Hollow');
   await listening(2);
@@ -153,7 +169,7 @@ it('uses a short memo as the name, and asks for one after a long one', async () 
   await press('Place');
   expect((await box('Name')).props.value).toBe('Old mill');
   await press('Save');
-  await waitFor(async () =>
+  await eventually(async () =>
     expect(await fill((journal) => journal.places.list(id))).toMatchObject([{ name: 'Old mill' }]),
   );
   // The name was there already, so it didn't listen again.
@@ -175,7 +191,7 @@ it('starts listening at once from a shortcut while a game is on, and can go agai
   expect((await box('What you said')).props.value).toBe('');
   await say('Ask the smith.');
   await press('Save');
-  await waitFor(async () => {
+  await eventually(async () => {
     const texts = (await fill((journal) => journal.entries.list(id))).map(({ kind, text }) => [kind, text]);
     expect(texts.sort()).toEqual([
       ['todo', 'Ask the smith.'],
@@ -192,7 +208,7 @@ it('asks for the game when none is on, even when the shortcut names one that is 
   await listening();
   await say('Look up that song.');
   await press('Save');
-  await waitFor(async () =>
+  await eventually(async () =>
     expect(await fill((journal) => journal.inbox.list())).toMatchObject([{ text: 'Look up that song.' }]),
   );
 });
@@ -308,7 +324,7 @@ it('writes a note for a game, or for none yet, and finds a game for it later', a
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'Lantern Hollow' })).at(-1)!);
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'To-do' })).at(-1)!);
   await press('Move');
-  await waitFor(async () => expect(await written(id)).toEqual([['todo', 'Password on the poster']]));
+  await eventually(async () => expect(await written(id)).toEqual([['todo', 'Password on the poster']]));
   await press('Undo');
   expect(await screen.findByRole('button', { name: /^Password on the poster/ })).toBeTruthy();
 

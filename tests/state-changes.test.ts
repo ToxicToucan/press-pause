@@ -145,9 +145,11 @@ it('starts from the newest change that an older journal or backup still knows', 
 
   // The same rows as the version before this one would have written them.
   const file = JSON.parse(await journal.backup.create());
-  delete file.tables.state_changes;
-  delete file.counts.state_changes;
-  delete file.hashes.state_changes;
+  for (const table of ['state_changes', 'finishes', 'badges']) {
+    delete file.tables[table];
+    delete file.counts[table];
+    delete file.hashes[table];
+  }
   await journal.backup.restore(JSON.stringify({ ...file, schema: 24 }));
   expect(await told(journal)).toEqual(expected);
 

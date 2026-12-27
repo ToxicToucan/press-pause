@@ -890,6 +890,7 @@ export const themes = {
   },
   onebit: {
     name: 'One-Bit',
+    inks: 'two',
     dark: false,
     statusBar: 'dark',
     titleBar: 'striped',
@@ -945,6 +946,7 @@ export const themes = {
   },
   bluedisk: {
     name: 'Blue Disk',
+    inks: 'few',
     dark: true,
     statusBar: 'light',
     titleBar: 'striped',
@@ -1001,6 +1003,7 @@ export const themes = {
   },
   phosphor: {
     name: 'Phosphor',
+    inks: 'few',
     dark: true,
     statusBar: 'light',
     titleBar: 'striped',

@@ -23,6 +23,8 @@ export type Palette = {
   openTab?: 'filled';
   /** Raised buttons: a border and a hard shadow. A pressed button drops onto it. Left out for flat ones. */
   keys?: { edge: string; shadow: string };
+  /** Only a few colors, so the pixel player is drawn in the ones of its covers. `two` leaves only its lines. */
+  inks?: 'few' | 'two';
   /** Thicker lines around windows and buttons, and a deeper shadow under windows. */
   heavy?: true;
   colors: {

@@ -22,9 +22,11 @@ import { useSessionOnTabs } from './shown-session';
 import { CloseMark } from './window-buttons';
 
 type Undo = () => Promise<unknown>;
-type Offer = { message: string; undo: Undo; label: string };
+type Offer = { message: string; undo: Undo; label: string; body?: ReactNode };
 
-const UndoContext = createContext<(message: string, undo: Undo, label?: string) => void>(() => undefined);
+const UndoContext = createContext<(message: string, undo: Undo, label?: string, body?: ReactNode) => void>(
+  () => undefined,
+);
 
 /** How much of the page's end the message covers. The page gets that much longer, so it can scroll clear. */
 const CoveredContext = createContext(0);
@@ -40,7 +42,10 @@ export function usePageBottom() {
   return space.lg + (covered > 0 ? bottom + covered : 0);
 }
 
-/** Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo. */
+/**
+ * Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo.
+ * `body` is drawn in place of the message, which VoiceOver still reads.
+ */
 export const useUndo = () => use(UndoContext);
 
 const shownFor = 6_000;
@@ -67,8 +72,8 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const [offer, setOffer] = useState<Offer | null>(null);
   const [height, setHeight] = useState(0);
 
-  const show = useCallback((message: string, undo: Undo, label = 'Undo') => {
-    setOffer({ message, undo, label });
+  const show = useCallback((message: string, undo: Undo, label = 'Undo', body?: ReactNode) => {
+    setOffer({ message, undo, label, body });
     AccessibilityInfo.announceForAccessibility(`${message}. ${label} is available.`);
   }, []);
 
@@ -108,11 +113,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         style={[
           styles.place,
           {
-            bottom:
-              insets.bottom +
-              space.sm +
-              (hasTabs ? tabBarHeight : 0) +
-              (hasBar ? sessionBarHeight : 0),
+            bottom: insets.bottom + space.sm + (hasTabs ? tabBarHeight : 0) + (hasBar ? sessionBarHeight : 0),
             paddingLeft: insets.left + space.md,
             paddingRight: insets.right + space.md,
           },
@@ -121,10 +122,16 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
           <InsideWindow value={true}>
             <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={styles.swipe}>
               <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
-                <Arrive from="below" style={styles.bar}>
-                  <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
-                    {offer.message}
-                  </AppText>
+                <Arrive from="below" style={[styles.bar, offer.body ? styles.under : null]}>
+                  {offer.body ? (
+                    <View accessible accessibilityLabel={offer.message} style={styles.body}>
+                      {offer.body}
+                    </View>
+                  ) : (
+                    <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
+                      {offer.message}
+                    </AppText>
+                  )}
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => undo(offer)}
@@ -168,6 +175,9 @@ const makeStyles = ({ colors }: Theme) =>
       backgroundColor: colors.selected,
     },
     message: { flexGrow: 1, flexShrink: 1, flexBasis: 150, paddingVertical: space.sm },
+    // What is drawn takes the whole width, with the buttons under it.
+    under: { justifyContent: 'flex-end' },
+    body: { flexGrow: 1, flexBasis: '100%', paddingTop: space.md, paddingRight: space.md },
     button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md },
     close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     underline: { textDecorationLine: 'underline' },

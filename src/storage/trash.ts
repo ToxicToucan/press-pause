@@ -278,6 +278,8 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       }
       await run('DELETE FROM goings WHERE playthrough_id = ?');
       await run('DELETE FROM state_changes WHERE playthrough_id = ?');
+      // It was finished all the same, so the level stays.
+      await run('UPDATE finishes SET of_game = NULL, of_run = NULL, change_id = NULL WHERE of_run = ?');
       await run('DELETE FROM boards WHERE playthrough_id = ?');
       await run('DELETE FROM plays WHERE playthrough_id = ?');
       await run('DELETE FROM sittings WHERE playthrough_id = ?');
@@ -285,6 +287,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     if (kind === 'tab') await run('UPDATE entries SET tab_id = NULL WHERE tab_id = ?');
     if (kind === 'collection') await run('DELETE FROM collection_games WHERE collection_id = ?');
     if (kind === 'game') {
+      await run('UPDATE finishes SET of_game = NULL, of_run = NULL, change_id = NULL WHERE of_game = ?');
       const entries = 'SELECT id FROM entries WHERE game_id = ?';
       await run('UPDATE entries SET source_id = NULL, parent_id = NULL WHERE game_id = ?');
       await run('UPDATE places SET parent_id = NULL WHERE game_id = ?');

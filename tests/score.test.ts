@@ -101,7 +101,13 @@ it('turns the stars from before into scores, in the journal and in a backup from
   });
   await check(journal);
   const other = await open(otherPath());
-  await other.backup.restore(text);
+  // That version had no table for finished games yet, and they are filled in from the play states.
+  for (const table of ['finishes', 'badges']) {
+    delete file.tables[table];
+    delete file.counts[table];
+    delete file.hashes[table];
+  }
+  await other.backup.restore(JSON.stringify(file));
   await check(other);
   await other.close();
   await journal.close();

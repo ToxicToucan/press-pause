@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { playStates, type Game, type PlayState } from '@/domain/game';
+import { countFinished } from '@/domain/player';
 import { useJournal } from '@/state/journal-provider';
 
 import { Chip, Chips } from './chip';
+import { FinishedGame, sayFinished } from './finished-game';
 import { Menu } from './menu';
 import { StatusTag } from './status-tag';
 import { useUndo } from './undo';
@@ -30,14 +32,27 @@ export function StatusChoices({ value, onChange }: ChoicesProps) {
 
 /** Saves a new play state and offers the old one back. */
 export function useStatusChange() {
-  const { games } = useJournal();
+  const { games, player, settings } = useJournal();
   const offerUndo = useUndo();
   return async ({ id, title, playState: before, finishedOn }: Game, playState: PlayState) => {
     if (playState === before) return;
+    const counts = playState === 'beaten' && (await settings.get('player')) !== 'off';
+    const finished = counts ? await player.finished() : null;
     const after = await games.setStatus(id, { playState });
     // Says so when Finished on was filled in.
     const day = after.finishedOn !== null && after.finishedOn !== finishedOn ? ' today' : '';
-    offerUndo(`${title}: ${playStates[playState]}${day}`, () => games.undoState(id, before));
+    const message = `${title}: ${playStates[playState]}${day}`;
+    const undo = () => games.undoState(id, before);
+    const now = finished && (await player.read());
+    // One from before it was added is a quiet head start, and one that was finished already adds nothing.
+    if (!now || now.finished.played === finished.played) return offerUndo(message, undo);
+    const count = countFinished(now.finished);
+    offerUndo(
+      `${message}. ${sayFinished(count)}`,
+      undo,
+      undefined,
+      <FinishedGame message={message} count={count} look={now.look} />,
+    );
   };
 }
 
