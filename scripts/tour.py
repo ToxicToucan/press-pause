@@ -2033,7 +2033,10 @@ def did_and_going():
     tap("Follow the buoys")
     shot("53-update")
     tap("Save")
-    link(f"game/{game}", "Where you were going")
+    link(f"game/{game}", "Where you were going: Follow the buoys")
+    tap("Open Recap")
+    expect("What you did")
+    expect("Lit the lamp")
     scroll_to("Where you were going")
     shot("53-did-and-going")
     saved = journal("SELECT * FROM goings WHERE game_id = ?", game)
@@ -2041,7 +2044,7 @@ def did_and_going():
     assert journal("SELECT id FROM sessions WHERE game_id = ?", game), "what was done was not saved"
     # The same to-do is in the Journal box too, further down. The one meant here follows its heading.
     on = elements()
-    heading = max(at for at, (name, _) in enumerate(on) if name.startswith("Where you were going"))
+    heading = max(at for at, (name, _) in enumerate(on) if name == "Where you were going")
     ui("tap", *middle(next(frame for name, frame in on[heading:] if name.startswith("Follow the buoys"))))
     expect("Where to next?")
     expect("Done since then")
