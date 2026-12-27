@@ -109,7 +109,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. The banner has no Back of its own there. On an iPhone without the strip it is a small arrow in the banner, and moves to the start of the tabs as the page scrolls. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 14. Tap I'm done. There are two even buttons. Tap No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
-15. Home, Quick add and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
+15. Home, Quick add and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, with Last game on its own below Options, about one button lower. The bottom of the strip is only for Back: on Quick add and Options it goes to Home, on Home it is empty, and nothing else in the strip moves. Notepad mode has Back there too, one page back after a link and otherwise out of Notepad. Last game opens the game and tab you left, and isn't there before you have opened a game.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
 ### Build 74, a picture for a friend
@@ -602,7 +602,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. On a game's page, tap the square at the top right. The folders of that game open. Tap Notes, then + Note.
 2. Type `# Plan`, a new line, and `Take the **lamp** to [[`. The heading is large and lamp is bold at once, and the signs only show on the line you are on. Characters, places and notes of the game are offered above the keys. Tap one.
 3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time. The microphone stays at the left end of the bar and the checkmark at the right, and iOS changes none of your words.
-4. Tap the checkmark. The page is formatted. Tick a box, tap the link, and go back with the arrow. Tap in the middle of a sentence: typing starts there.
+4. Tap the checkmark. The page is formatted. Tick a box, tap the link, and go back with the arrow, or with Back in the strip on a closed iPhone Duo. Tap in the middle of a sentence: typing starts there.
 5. Close the app from the app switcher in the middle of a word and open it again. The words are there.
 6. Tap the square in the same corner. You are back in the same game, and the note is on its Notes tab, with the same formatting when you open it.
 7. Rename something a note links to. The link has the new name and still works.
