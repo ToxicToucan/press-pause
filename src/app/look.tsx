@@ -12,6 +12,7 @@ import {
   gamePictures,
   useBuzz,
   useCoverGlow,
+  useCoverPercent,
   useEasyText,
   useGamePicture,
   useSavedTheme,
@@ -23,6 +24,7 @@ export default function LookScreen() {
   const choice = useSavedTheme();
   const picture = useGamePicture();
   const glow = useCoverGlow();
+  const percent = useCoverPercent();
   const easy = useEasyText();
   const buzz = useBuzz();
   const turn = useTurn();
@@ -43,6 +45,12 @@ export default function LookScreen() {
             onPress={() => router.push('/game-page')}
           />
           <SwitchRow label="Glow on covers" on={glow} onChange={(on) => turn('coverGlow', on)} />
+          <SwitchRow
+            label="Ratings in % on covers"
+            hint="Covers then say 87% instead of showing stars. Other pages keep the stars."
+            on={percent}
+            onChange={(on) => turn('coverPercent', on)}
+          />
           <SwitchRow
             label="Easy-to-read text"
             hint="Swaps the pixel letters in notes and lists for plainer ones."

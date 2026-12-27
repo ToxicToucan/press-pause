@@ -619,3 +619,14 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. Tap + Game and type one you played years ago. Pick its year, tap Not sure when, and save. That year is now under Show.
 6. Pick a month under Beaten for it. Its own page says it was finished in that month.
 7. Tap Not now on Home. The box goes, and Undo brings it back.
+
+### Ratings in any scale
+
+1. On a game's page, scroll to Progress and rating. Tap the words beside the stars, such as Not rated. The keys come up with a box and Scale beside it.
+2. Type 4: four stars fill. Pick Out of 10 under Scale: now it is two. Type 87: Scale goes to Out of 100 and 4.35 stars fill. Try 4/10 and 75% too.
+3. Save. Only the stars and how many there are show. Tap them again: the number and the scale are the ones you typed.
+4. On Home, the cover's stars fill to the same share.
+5. Open another game's rating. Scale is the one you used last.
+6. Tapping the stars still gives whole and half ones, and clears them.
+7. Ratings you gave before the update are the same as they were.
+8. In Options, Look and feel, turn on Ratings in % on covers. Covers on Home and in your year now show a star and a number such as 87%. The game's page still has stars.

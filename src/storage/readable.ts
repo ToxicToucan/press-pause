@@ -18,6 +18,7 @@ import { toWords } from '@/domain/markdown';
 import { placeChain, placePath, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
 import { thoughtKinds } from '@/domain/review';
+import { writeStars } from '@/domain/score';
 import { describePlayTime } from '@/domain/session';
 
 import type { Journal } from './journal';
@@ -86,7 +87,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     playStates[game.playState],
     game.platform,
     !game.hidesProgress && game.overall !== null && `${game.overall}% done`,
-    game.stars !== null && `${game.stars} of 5 stars`,
+    game.rating && writeStars(game.rating),
     game.playMinutes > 0 && `${describePlayTime(game.playMinutes)} played`,
   ].filter(Boolean);
   parts.push(facts.join(' · '));
@@ -94,8 +95,10 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   if (current && runs.length > 1) {
     parts.push(`Playthrough: ${line(runTitle(current, runs))}. Others aren't in this text.`);
   }
-  if (game.partStars.length > 0) {
-    parts.push(game.partStars.map(({ name, stars }) => `${line(name)}: ${stars} of 5 stars`).join(' · '));
+  if (game.partRatings.length > 0) {
+    parts.push(
+      game.partRatings.map(({ name, ...rating }) => `${line(name)}: ${writeStars(rating)}`).join(' · '),
+    );
   }
   if (game.review) parts.push(game.review);
   add(

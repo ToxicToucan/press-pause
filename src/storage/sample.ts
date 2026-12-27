@@ -331,10 +331,10 @@ Opens when the *second* bell rings, behind the [[Docks]].
   });
 
   await games.setStatus(gameId, {
-    stars: 4,
-    partStars: [
-      { name: 'Music', stars: 5 },
-      { name: 'Story', stars: 4 },
+    rating: { score: 80, as: 'stars' },
+    partRatings: [
+      { name: 'Music', score: 100, as: 'stars' },
+      { name: 'Story', score: 80, as: 'stars' },
     ],
   });
   await journal.reviews.add(gameId, {
