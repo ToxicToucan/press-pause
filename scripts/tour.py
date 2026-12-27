@@ -1950,7 +1950,10 @@ def quick_add():
     link("inbox", "Write it down")
     # Before To-do is picked, the row under the text has the games.
     if not find("Add steps"):
-        tap("Lantern Hollow")
+        # Behind another game that is being played, only its start is in sight.
+        game = expect("Lantern Hollow")
+        ui("tap", int(game["x"]) + 20, middle(game)[1])
+        time.sleep(1.2)
         tap("To-do")
     spot = None
     # The message shows for six seconds, which a slow Mac can miss. Then another to-do has a go.
