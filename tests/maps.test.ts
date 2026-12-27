@@ -12,6 +12,7 @@ import {
   sheetSize,
   spotAt,
   startView,
+  turnView,
   type MapView,
 } from '@/domain/map';
 import { roomBetween } from '@/domain/drawing';
@@ -71,6 +72,41 @@ describe('looking at a map', () => {
     const moved = spotAt(placeMap(map, closed, after), { x: 130, y: 206 })!;
     expect(moved.x).toBeCloseTo(before.x);
     expect(moved.y).toBeCloseTo(before.y);
+  });
+
+  it.each([0, 45, 90, 180, 270])('works the same on a map turned by %i degrees', (turn) => {
+    const view: MapView = { x: 0.4, y: 0.6, zoom: 4, turn };
+    const layout = placeMap(map, closed, view);
+    const back = spotAt(layout, pointOf(layout, doorway))!;
+    expect([back.x, back.y]).toEqual([expect.closeTo(doorway.x), expect.closeTo(doorway.y)]);
+    const at = { x: 180, y: 260 };
+    const before = spotAt(layout, at)!;
+    const after = moveView(map, closed, view, { x: 10, y: 6, scale: 1.3, at });
+    const moved = spotAt(placeMap(map, closed, after), { x: 190, y: 266 })!;
+    expect([moved.x, moved.y]).toEqual([expect.closeTo(before.x), expect.closeTo(before.y)]);
+    // All of it fits at first, and the spot in the middle stays there while it turns.
+    const whole = placeMap(map, closed, { x: 0.5, y: 0.5, zoom: 1, turn });
+    for (const [x, y] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ]) {
+      const corner = pointOf(whole, { x, y });
+      expect(corner.x).toBeGreaterThan(-0.01);
+      expect(corner.x).toBeLessThan(closed.width + 0.01);
+      expect(corner.y).toBeGreaterThan(-0.01);
+      expect(corner.y).toBeLessThan(closed.height + 0.01);
+    }
+    const turnedMore = placeMap(map, closed, turnView(map, closed, view, turn + 90));
+    expect(turnedMore.width).toBeCloseTo(layout.width);
+  });
+
+  it('has the top right of the map at the bottom right after a quarter to the right', () => {
+    const layout = placeMap(map, closed, { x: 0.5, y: 0.5, zoom: 1, turn: 90 });
+    const corner = pointOf(layout, { x: 1, y: 0 });
+    expect(corner.x).toBeGreaterThan(closed.width / 2);
+    expect(corner.y).toBeGreaterThan(closed.height / 2);
   });
 
   it('never leaves an empty edge beside a large map, or zooms without end', () => {

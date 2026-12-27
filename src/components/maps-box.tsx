@@ -2,9 +2,10 @@ import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 
 import type { GameMap, PinTarget } from '@/domain/map';
+import { floorOf, floorsOn, nameFloor } from '@/domain/floors';
 import { pinsOn } from '@/domain/map';
 import { useMaps, usePlaces } from '@/state/journal-provider';
-import { keepLastMap, lastMap } from '@/state/last-map';
+import { keepLastMap, lastFloor, lastMap } from '@/state/last-map';
 
 import { AppText } from './app-text';
 import { useHold } from './box-context';
@@ -94,6 +95,7 @@ function MapsPanel({ map, others, onPick, children }: PanelProps) {
   const held = useHeld(() => setShowsMenu(true));
   if (!find) return null;
   const pins = find(map.pins);
+  const floor = map.here ? floorOf(map.here) : (lastFloor(map.id) ?? null);
   return (
     <Panel
       label="Maps"
@@ -116,11 +118,25 @@ function MapsPanel({ map, others, onPick, children }: PanelProps) {
           onLongPress={lift ?? held.hold}
           style={({ pressed }) => pressed && { opacity: 0.6 }}>
           {map.pictureId !== '' && (
-            <MapPeek key={map.id} map={map} pins={pins} at={map.here ?? undefined} icon="here" height={200} />
+            <MapPeek
+              key={map.id}
+              map={map}
+              pins={pins}
+              at={map.here ?? undefined}
+              floor={floor}
+              icon="here"
+              height={200}
+            />
           )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingTop: 8 }}>
             <AppText style={{ flexShrink: 1 }}>{map.name}</AppText>
-            <AppText variant="small">{map.here ? 'You are here' : countPins(pins.length)}</AppText>
+            <AppText variant="small">
+              {map.here
+                ? floorsOn(map).length > 1
+                  ? `You are here, floor ${nameFloor(floorOf(map.here))}`
+                  : 'You are here'
+                : countPins(pins.length)}
+            </AppText>
           </View>
         </Pressable>
       </Animated.View>

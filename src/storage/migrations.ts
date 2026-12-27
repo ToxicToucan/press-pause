@@ -740,6 +740,12 @@ export const migrations: readonly string[] = [
   -- such as '40x32@8,0,24x32'.
   ALTER TABLE maps ADD COLUMN canvas TEXT;
   `,
+  `
+  -- The floor of a map with more than one. Nothing for floor 1.
+  ALTER TABLE pins ADD COLUMN floor INTEGER;
+  -- How the player turned a map on the screen, in degrees to the right. NULL is not at all.
+  ALTER TABLE maps ADD COLUMN turned INTEGER;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

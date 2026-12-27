@@ -105,6 +105,7 @@ function MapForm({ game, map, picture, startName, onDraft, onClose }: Props) {
     fog: null,
     here: null,
     north: 0,
+    turn: 0,
     offLayers: [],
   };
   /** Nothing to look at yet: the player still says how to add one. */

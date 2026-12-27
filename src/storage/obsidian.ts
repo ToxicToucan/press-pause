@@ -7,6 +7,7 @@ import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '
 import { canSolve } from '@/domain/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
+import { sayFloor } from '@/domain/floors';
 import { readSheet } from '@/domain/map';
 import { labelsOn, shutDoors } from '@/domain/map-words';
 import { nameStamp } from '@/domain/stamps';
@@ -297,9 +298,13 @@ async function writeGame(
           : show(map.pictureId, map.name),
       section(
         'Pins',
-        map.pins.flatMap(({ target, x, y }) => {
+        map.pins.flatMap(({ target, x, y, floor }) => {
           const link = linkTo(target.id);
-          return link ? [`- ${link}: ${percent(x)} across, ${percent(y)} down`] : [];
+          return link
+            ? [
+                `- ${link}: ${percent(x)} across, ${percent(y)} down${floor === undefined ? '' : `, ${sayFloor(floor).toLowerCase()}`}`,
+              ]
+            : [];
         }),
       ),
       section(

@@ -443,7 +443,7 @@ it('writes on a map while drawing, keeps the stamp before it, and says what a do
   await app.unmount();
 });
 
-it('makes a floor from stairs, ready to draw, with the way back on it', async () => {
+it('makes a new map from stairs, ready to draw, with the way back on it', async () => {
   const { journal, gameId } = await start();
   const cave = await journal.maps.add(gameId, 'Cave', sheet);
   const grid = emptyDrawing(sheetSize);
@@ -453,7 +453,7 @@ it('makes a floor from stairs, ready to draw, with the way back on it', async ()
   const map = await layOut();
   await fireEvent(map, 'responderGrant', touch(200, 200));
   await fireEvent(map, 'responderRelease', touch(200, 200));
-  await press('New floor');
+  await press('New map');
   await screen.findByText(/^Draw around a space/);
   // Drawing there right away must not take the stairs back away.
   await layOut();
@@ -473,5 +473,75 @@ it('makes a floor from stairs, ready to draw, with the way back on it', async ()
   expect(maps.find(({ id }) => id === cave)!.drawing!.shapes).toMatchObject([
     { icon: 'stairs', to: floor!.id },
   ]);
+  await app.unmount();
+});
+
+it('switches floors, adds one from stairs, and draws only on the one that shows', async () => {
+  const { journal, gameId } = await start();
+  const house = await journal.maps.add(gameId, 'House', sheet);
+  const grid = emptyDrawing(sheetSize);
+  await journal.maps.draw(house, withStamp(grid, stampAt('stairs', grid, { x: 0.5, y: 0.5 })));
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${house}` });
+  const map = await layOut();
+  expect(screen.queryByRole('radio', { name: 'Floor 1' })).toBeNull();
+  await fireEvent(map, 'responderGrant', touch(200, 200));
+  await fireEvent(map, 'responderRelease', touch(200, 200));
+  await press('New floor above');
+  expect(await screen.findByRole('radio', { name: 'Floor 2', checked: true })).toBeTruthy();
+  // One floor at a time while drawing.
+  expect(screen.queryByRole('radio', { name: 'All floors' })).toBeNull();
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Stamps' }));
+  await fireEvent(await screen.findByTestId('map'), 'responderGrant', touch(100, 100));
+  await fireEvent(await screen.findByTestId('map'), 'responderRelease', touch(100, 100));
+  await press('Done');
+  // The stairs lead back down.
+  await fireEvent.press(await screen.findByRole('radio', { name: 'All floors' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Floor 2' }));
+  await fireEvent(await screen.findByTestId('map'), 'responderGrant', touch(200, 200));
+  await fireEvent(await screen.findByTestId('map'), 'responderRelease', touch(200, 200));
+  expect(await screen.findByRole('radio', { name: 'Floor 1', checked: true })).toBeTruthy();
+  await app.unmount();
+  const after = await open();
+  const saved = (await after.maps.list(gameId)).find(({ id }) => id === house)!;
+  await after.close();
+  expect(saved.drawing!.shapes).toMatchObject([
+    { icon: 'stairs', to: house, toFloor: 2 },
+    { icon: 'stairs', to: house, toFloor: 1, floor: 2 },
+    { icon: 'door', floor: 2 },
+  ]);
+});
+
+it('turns the map, brings north to the top, and lets north be set', async () => {
+  const { journal, gameId, map } = await start();
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${map}` });
+  await layOut();
+  await press('Turn the map right');
+  expect(await screen.findByRole('button', { name: 'Compass. North is right' })).toBeTruthy();
+  await press(/^Compass/);
+  expect(await screen.findByRole('button', { name: 'Compass. North is up' })).toBeTruthy();
+  // Up already, so it asks.
+  await press(/^Compass/);
+  await fireEvent.press(await screen.findByRole('radio', { name: 'North is left' }));
+  expect(await screen.findByRole('button', { name: 'Compass. North is left' })).toBeTruthy();
+  await press(/^Compass/);
+  expect(await screen.findByRole('button', { name: 'Compass. North is up' })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText('Set north')).toBeTruthy());
+  await app.unmount();
+  const after = await open();
+  expect(await after.maps.list(gameId)).toMatchObject([{ north: 270, turn: 90 }]);
+  await after.close();
+});
+
+it('opens the form of what a pin stands for right from its card', async () => {
+  const { journal, gameId, map, door } = await start();
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${map}` });
+  await layOut();
+  await press(/^Moon door/);
+  await press('Edit Moon door');
+  expect(app.getPathname()).toBe(`/game/${gameId}/write`);
+  expect(app.getSearchParams()).toMatchObject({ entry: door.id });
   await app.unmount();
 });
