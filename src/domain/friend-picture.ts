@@ -101,12 +101,13 @@ export function partsWithSomething(input: Omit<Input, 'leftOut' | 'words'>): Fri
 }
 
 /** The month and day in short, and the year, because a picture has little room. */
-export function shortDay(day: string): { day: string; year: string } {
-  const date = new Date(`${day}T00:00:00Z`);
+export function shortDay(day: string): { day: string; year: string | null } {
+  if (day.length === 4) return { day, year: null };
+  const date = new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`);
   return {
     day: date.toLocaleDateString(undefined, {
       month: 'short',
-      day: 'numeric',
+      ...(day.length === 10 && { day: 'numeric' as const }),
       timeZone: 'UTC',
     }),
     year: day.slice(0, 4),
@@ -125,7 +126,7 @@ export function describeFriendPicture(picture: FriendPicture): string {
     ...about,
     stars !== null && describeStars(stars),
     minutes !== null && `${describePlayTime(minutes)} played`,
-    day && `Finished ${day.day}, ${day.year}`,
+    day && `Finished ${[day.day, day.year].filter(Boolean).join(', ')}`,
     achievements !== null && `${achievements} ${describeEarned(achievements)}`,
     ...bars.map(({ label, percent }) => `${label} ${percent}%`),
     words,
