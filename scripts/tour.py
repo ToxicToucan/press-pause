@@ -1998,13 +1998,24 @@ def welcome_back():
     tap("Cancel")
 
 
+def type_in(box, text):
+    """Types into a large text box and closes the keyboard with the checkmark. Its name can be the words above it."""
+    x, y = scroll_to(box)
+    for down in (0, 45):
+        if wait_for("Close the keyboard", 3):
+            break
+        ui("tap", x, y + down)
+        time.sleep(1.5)
+    expect("Close the keyboard")
+    write(text, starts_empty=True)
+    tap("Close the keyboard")
+
+
 def did_and_going():
     """Update without a session, a to-do as the next step, and what a new item may open."""
     game = journal("SELECT id FROM games WHERE title = 'Night Ferry'")[0]["id"]
     link(f"game/{game}/going", "Where are you going next?")
-    tap("In your own words")
-    write("Lit the lamp", starts_empty=True)
-    hide_keyboard()
+    type_in("In your own words", "Lit the lamp")
     tap("Follow the buoys")
     shot("53-update")
     tap("Save")
@@ -2024,9 +2035,7 @@ def did_and_going():
     assert journal("SELECT done_at FROM entries WHERE text = 'Follow the buoys'")[0]["done_at"], "it was not ticked"
 
     link(f"game/{game}/write?kind=discovery&find=item", "Note text")
-    tap("Note text")
-    write("Small key", starts_empty=True)
-    hide_keyboard()
+    type_in("Note text", "Small key")
     tap("Save")
     print("message:", [name for name, _ in elements() if "may help" in name])
     shot("53-may-help")
