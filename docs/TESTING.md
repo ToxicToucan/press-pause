@@ -310,6 +310,16 @@ Needs our own build. Expo Go has no microphone buttons.
 14. Say a long memo and tap Character. Your words are under More about it, and it listens for the name. A memo of a few words becomes the name.
 15. Tap the microphone on a game's page, and on the bar at the bottom while a session is on.
 
+### M3-94, a checkmark that closes the keyboard
+
+1. Open a game's Notes tab and type in the Notepad. The microphone is bottom left and a checkmark is bottom right.
+2. Tap the checkmark. The keyboard goes away, the words stay, and the checkmark is gone.
+3. Type more than fits. The words scroll and never go under the two buttons.
+4. Do the same in + Note, and under Notes on the main menu.
+5. On Send to a friend, type a message. The checkmark is under the microphone.
+6. Type a game's title, then a number such as hours played. The keyboard has Done.
+7. With VoiceOver, the checkmark says "Close the keyboard".
+
 ### M2-63, better voices for Listen
 
 Our own build only. Expo Go keeps the phone's voice.

@@ -1,11 +1,11 @@
-import { use, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { use, useState, type ComponentProps, type ReactNode } from 'react';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { canDictate } from '@/state/dictation';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
-import { MicIcon } from './mic-icon';
+import { DoneIcon, MicIcon } from './mic-icon';
 import { ContentContext, useContent } from './page-end';
 import { useDictation } from './use-dictation';
 
@@ -32,8 +32,8 @@ export function Field({ mic = true, ...props }: Props) {
   return canDictate && mic && keyboardType === 'default' ? <TalkField {...props} /> : <Box {...props} />;
 }
 
-/** A page to write on keeps its full width, with the microphone in its corner. */
-const isTall = (lines = 1) => lines >= 5;
+/** The buttons of a text box are this wide, and at least this tall. */
+const buttonSize = 46;
 
 function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
   const { label, lines, value = '', onChangeText, onSelectionChange } = props;
@@ -41,7 +41,6 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
   const styles = useStyles(makeStyles);
   const dictation = useDictation({ value, onChange: onChangeText, oneLine: !lines, atOnce: talk, gameId });
   const on = dictation.state !== 'off';
-  const isPage = isTall(lines);
   return (
     <Box
       {...props}
@@ -53,17 +52,12 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
         dictation.onCursor(event.nativeEvent.selection);
         onSelectionChange?.(event);
       }}
-      beside={
+      mic={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={on ? 'Stop listening' : `Talk instead of typing: ${label}`}
           onPress={dictation.toggle}
-          style={({ pressed }) => [
-            styles.mic,
-            isPage && styles.corner,
-            on && styles.micOn,
-            pressed && styles.pressed,
-          ]}>
+          style={({ pressed }) => [styles.button, on && styles.micOn, pressed && styles.pressed]}>
           <MicIcon on={on} color={on ? colors.onAccent : colors.onSurfaceRaised} />
         </Pressable>
       }
@@ -81,37 +75,91 @@ function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
   );
 }
 
-type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { beside?: ReactNode; below?: ReactNode };
+/** Puts the keyboard away. Return can't, in a box where it starts a new line. */
+function DoneButton() {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Close the keyboard"
+      accessibilityHint="What you typed stays"
+      onPress={() => Keyboard.dismiss()}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+      <DoneIcon color={colors.onSurfaceRaised} />
+    </Pressable>
+  );
+}
 
-function Box({ label, hideLabel, large, lines, height, fills: canFill, beside, below, ...rest }: BoxProps) {
+type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { mic?: ReactNode; below?: ReactNode };
+
+function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, below, ...rest }: BoxProps) {
   const { colors, dark, type } = useTheme();
   const styles = useStyles(makeStyles);
+  const [isTyping, setIsTyping] = useState(false);
   // One line stays one line, and a height of its own is above the keys.
   const isLarge = canFill && lines !== undefined;
   useContent(isLarge ? 'text' : null, use(ContentContext));
   const fills = isLarge && height === undefined;
+  // A page to write on keeps its full width, with the buttons in a row under the words.
+  const isPage = lines !== undefined && (isLarge || lines >= 5);
+  const done = lines !== undefined && isTyping && <DoneButton />;
+  const heightOf = (count: number) => count * type.body.lineHeight + space.md;
+  const input = (
+    <TextInput
+      accessibilityLabel={label}
+      autoCorrect={false}
+      placeholderTextColor={colors.textMuted}
+      selectionColor={colors.accent}
+      keyboardAppearance={dark ? 'dark' : 'light'}
+      multiline={Boolean(lines)}
+      // Number keys get a bar with Done from this.
+      returnKeyType={lines ? undefined : 'done'}
+      {...rest}
+      onFocus={(event) => {
+        setIsTyping(true);
+        rest.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setIsTyping(false);
+        rest.onBlur?.(event);
+      }}
+      style={[
+        styles.input,
+        !isPage && [styles.frame, styles.inRow],
+        large && styles.large,
+        lines ? { minHeight: heightOf(lines), textAlignVertical: 'top' } : null,
+        isPage && { minHeight: Math.max(heightOf(2), heightOf(lines) - buttonSize) },
+        height !== undefined && {
+          minHeight: 0,
+          height: isPage ? height - buttonSize - borderWidth : height,
+        },
+        isPage && fills && styles.fills,
+      ]}
+    />
+  );
   return (
     <View style={[styles.field, fills && styles.fills]}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
-      <View style={[styles.row, fills && styles.fills]}>
-        <TextInput
-          accessibilityLabel={label}
-          autoCorrect={false}
-          placeholderTextColor={colors.textMuted}
-          selectionColor={colors.accent}
-          keyboardAppearance={dark ? 'dark' : 'light'}
-          multiline={Boolean(lines)}
-          {...rest}
-          style={[
-            styles.input,
-            large && styles.large,
-            lines ? { minHeight: lines * type.body.lineHeight + space.md, textAlignVertical: 'top' } : null,
-            height !== undefined && { minHeight: 0, height },
-            beside && isTall(lines) ? styles.aboveCorner : null,
-          ]}
-        />
-        {beside}
-      </View>
+      {isPage ? (
+        <View style={[styles.frame, fills && styles.fills]}>
+          {input}
+          <View style={styles.under}>
+            <View>{mic}</View>
+            <View>{done}</View>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.row}>
+          {input}
+          {(mic || done) && (
+            <View style={styles.beside}>
+              {mic && <View style={styles.share}>{mic}</View>}
+              {done && <View style={[styles.share, mic ? styles.overLine : null]}>{done}</View>}
+            </View>
+          )}
+        </View>
+      )}
       {below}
     </View>
   );
@@ -121,18 +169,18 @@ const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     field: { gap: space.xs },
     fills: { flexGrow: 1, flexShrink: 1 },
-    // The microphone is as tall as its box.
     row: { flexDirection: 'row' },
-    input: {
-      flex: 1,
-      // The browser gives a box a width of its own.
-      minWidth: 0,
-      minHeight: 46,
-      paddingHorizontal: space.md,
-      paddingVertical: space.sm,
+    frame: {
       borderWidth,
       ...edges(theme, 'sunken', theme.colors.boxLine),
       backgroundColor: theme.colors.box,
+    },
+    // The browser gives a box a width of its own.
+    inRow: { flex: 1, minWidth: 0 },
+    input: {
+      minHeight: 46,
+      paddingHorizontal: space.md,
+      paddingVertical: space.sm,
       color: theme.colors.text,
       ...theme.type.body,
       // A line height pushes typed text off center on iPhone.
@@ -140,20 +188,22 @@ const makeStyles = (theme: Theme) =>
       fontSize: 16,
     },
     large: { minHeight: 54, fontSize: theme.largeInput },
-    mic: {
-      width: 46,
-      minHeight: 46,
+    // The buttons share the height of the box, with one line between it and them.
+    beside: { width: buttonSize, marginLeft: -borderWidth },
+    // They lie on the line around the page.
+    under: { flexDirection: 'row', justifyContent: 'space-between', height: buttonSize, margin: -borderWidth, marginTop: 0 },
+    share: { flexGrow: 1 },
+    overLine: { marginTop: -borderWidth },
+    button: {
+      width: buttonSize,
+      minHeight: buttonSize,
+      flexGrow: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      // One line between the box and the button.
-      marginLeft: -borderWidth,
       borderWidth,
       ...edges(theme, 'raised', theme.colors.boxLine),
       backgroundColor: theme.colors.surfaceRaised,
     },
-    corner: { position: 'absolute', right: 0, bottom: 0, height: 46 },
-    // The last line stays clear of the microphone.
-    aboveCorner: { paddingBottom: 50 },
     micOn: { backgroundColor: theme.colors.accent },
     pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
   });
