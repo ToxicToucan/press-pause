@@ -145,7 +145,7 @@ struct NoteStyles {
           .paragraphStyle: Self.lines(colors.lineHeight, first: 18, rest: 18),
         ], range: whole)
     case 13, 14, 15:
-      let sign = NoteSign(look == 13 ? .box : look == 14 ? .ticked : .dot, left: left(of: whole, in: all))
+      let sign = NoteSign(look == 13 ? .box : look == 14 ? .ticked : .dot, left: indent(of: whole, in: all))
       let start = sign.left + Self.signWidth
       all.addAttributes([.noteHidden: true, .noteSign: sign], range: range)
       all.addAttribute(
@@ -166,7 +166,7 @@ struct NoteStyles {
   }
 
   /// How far in the list is, which its own look said before the one of its sign.
-  private func left(of line: NSRange, in all: NSAttributedString) -> CGFloat {
+  private func indent(of line: NSRange, in all: NSAttributedString) -> CGFloat {
     let style = all.attribute(.paragraphStyle, at: line.location, effectiveRange: nil) as? NSParagraphStyle
     return style?.firstLineHeadIndent ?? 0
   }

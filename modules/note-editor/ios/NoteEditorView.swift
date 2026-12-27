@@ -148,8 +148,8 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
       let range = textView.textRange(from: a, to: b)
     else { return }
     textView.replace(range, withText: text)
-    let from = min(max(start, 0), storage.length)
-    textView.selectedRange = NSRange(location: from, length: min(max(end, from), storage.length) - from)
+    let cursor = min(max(start, 0), storage.length)
+    textView.selectedRange = NSRange(location: cursor, length: min(max(end, cursor), storage.length) - cursor)
     tell()
     showCursor()
   }
