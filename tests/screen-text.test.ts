@@ -2,6 +2,7 @@ import {
   findKnown,
   isHardToRead,
   isLikeName,
+  joinLooks,
   namesInParts,
   namesOnScreen,
   type ScreenKind,
@@ -9,6 +10,7 @@ import {
 } from '@/domain/screen-text';
 
 /** What Apple's text recognition read in pictures of made-up menus, on a Mac with macOS 15. */
+import pieces from './fixtures/screen-pieces.json';
 import screens from './fixtures/screens.json';
 
 const read = (name: keyof typeof screens, kind: ScreenKind = 'item') => {
@@ -90,6 +92,19 @@ describe('names on a screen', () => {
     expect(others).toEqual(expect.arrayContaining(['Maren', 'Attack', 'Remove All', 'Quick Save', 'Hands']));
     // The numbers beside the stats aren't amounts of anything.
     expect(names.filter(({ amount }) => amount && amount > 12)).toEqual([]);
+  });
+
+  test('a list the first two looks passed over, found in the pieces', () => {
+    // Build 103 had only those two, and missed everything that was worn on the owner's iPhone.
+    const found = (looks: ScreenLine[][]) =>
+      namesOnScreen(joinLooks(looks), 'item')
+        .filter(({ isLikely }) => isLikely)
+        .map(({ name, amount }) => (amount === null ? name : `${name} ${amount}`))
+        .sort();
+    const bagOnly = ['Copper Bow 1', 'Glass Dagger 1', 'Heavy Mallet 1', 'Moon Sickle 1'];
+    expect(found(pieces.slice(0, 2))).toEqual(bagOnly);
+    const worn = ['Marsh Coat', 'Oak Buckler', 'Salt Ring', 'Silver Circlet', 'Willow Staff'];
+    expect(found(pieces)).toEqual([...bagOnly, ...worn].sort());
   });
 
   test('an amount that could not be read stays empty instead of moving to another name', () => {
@@ -184,6 +199,12 @@ describe('what is worn, and the parts the player picks', () => {
     const marked = ['[E] Iron Sword', 'Lamp Oil', 'Tin Coat (E)', 'Moon Ring'];
     expect(likely(column(marked))).toEqual(['Iron Sword', 'Lamp Oil', 'Tin Coat', 'Moon Ring']);
     expect(likely(column(['Iron Sword', 'Lamp Oil', '[E] Open']))).toEqual(['Iron Sword', 'Lamp Oil']);
+  });
+
+  test('a small picture that was read as a letter', () => {
+    const lines = [...column(['Straw Helm', 'X Lamp', 'Moon Ring']), ...column(['T Tin Coat'], 24)];
+    lines[3].corners = lines[3].corners.map((at, index) => (index % 2 === 0 ? at : at + 120));
+    expect(likely(lines)).toEqual(['Straw Helm', 'X Lamp', 'Moon Ring', 'Tin Coat']);
   });
 
   test('each part is its own list, and the rest stays reachable', () => {

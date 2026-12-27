@@ -228,9 +228,13 @@ const statNames = new Set(
     .split('|')
     .map(closed),
 );
+/** Also with one letter of a long one read wrong. */
+const isStatWord = (word: string) =>
+  statNames.has(word) ||
+  (word.length >= 7 && [...statNames].some((name) => name.length >= 7 && changes([...word], [...name]) <= 1));
 /** "Attack 68", "Attack" and "Attack +12 Accuracy +7". "Sword +1" is a thing. */
 const isStatName = (text: string) =>
-  statNames.has(closed(text.replace(/[\d+%/ .-]+$/, ''))) || (text.match(/[+＋-]\s*\d/g) ?? []).length > 1;
+  isStatWord(closed(text.replace(/[\d+%/ .-]+$/, ''))) || (text.match(/[+＋-]\s*\d/g) ?? []).length > 1;
 
 const isStat = (text: string) =>
   isStatName(text) ||
@@ -262,6 +266,8 @@ const tidy = (text: string) =>
   text
     .normalize('NFC')
     .replace(/^[^\p{L}\p{N}"'“‘「『(¿¡]+/u, '')
+    // One letter and a comma was an icon.
+    .replace(/^[\p{L}\p{N}][,;:]\s+(?=\p{L})/u, '')
     .replace(/[\s.·…_|:：,-]+$/u, '')
     .replace(/\s+/g, ' ');
 
@@ -309,6 +315,29 @@ function countIn(line: Line, usesTimes: boolean, endsInNumbers: boolean): Counte
   }
   // "Potion 2" can be a name too.
   return { name: text, amount: null, isGuess: false };
+}
+
+const strayLetter = /^[\p{L}\p{N}][,.;:'’]?\s+(?=\p{L})/u;
+/**
+ * A small picture in front of a name is often read as a letter, as in "T Tin Coat". The names around it then
+ * start further in. "X Attack" starts where the others do, so it keeps its X.
+ */
+function withoutIcons(lines: Line[]): Line[] {
+  return lines.map((line) => {
+    if (!strayLetter.test(line.text)) return line;
+    const starts = lines
+      .filter(
+        (other) =>
+          other !== line && /\p{L}{2}/u.test(other.text) && Math.abs(other.y - line.y) < line.height * 8,
+      )
+      .map(({ left }) => (left - line.left) / line.height);
+    const further = starts.filter((start) => start >= 0.4 && start < 2.6);
+    // The frame of a name can have its icon in it too, so one that starts further in is enough.
+    if (further.length === 0) return line;
+    const start = median(further);
+    const tries = line.tries.map((text) => text.replace(strayLetter, ''));
+    return { ...line, text: tries[0], tries, left: line.left + start * line.height };
+  });
 }
 
 const inRow = (a: Line, b: Line) => Math.abs(a.y - b.y) < Math.max(a.height, b.height) * 0.6;
@@ -430,7 +459,7 @@ function splitColumns(line: ScreenLine): ScreenLine[] {
 export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[] {
   const counts = kind === 'item';
   const clear = read.filter(({ tries }) => tries[0]?.trim());
-  const lines = straighten((counts ? withoutWornMarks(clear) : clear).flatMap(splitColumns));
+  const lines = withoutIcons(straighten((counts ? withoutWornMarks(clear) : clear).flatMap(splitColumns)));
   const usesTimes = lines.some(({ text }) => withTimes(text) || /^[x×]\s*\d/i.test(text));
   const endsInNumbers =
     lines.filter(({ text }) => /\p{L}.*[\s.·…]\d{1,4}$/u.test(text) && !isStat(text)).length >= 3;
