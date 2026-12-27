@@ -13,6 +13,7 @@ import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
 import { useMore } from '@/components/use-more';
 import { placeId } from '@/domain/boxes';
@@ -40,6 +41,7 @@ export default function UpNextScreen() {
   const { scroller, place, remember } = useKeptPlace();
   const queue = upNext(games ?? []);
   const order = queue.map(({ id }) => id);
+  const bin = useBin();
   const arranger = useArranging({
     scroller,
     place,
@@ -53,6 +55,11 @@ export default function UpNextScreen() {
         journal.saveQueue(next).then(() => offerUndo(`Moved ${title}`, () => journal.saveQueue(order))),
       );
       return true;
+    },
+    bin,
+    toBin: (id) => {
+      const game = queue.find((one) => one.id === id);
+      return game ? { label: 'Take out', onDrop: () => void remove(game) } : null;
     },
   });
   if (!games) return <Screen />;
@@ -78,6 +85,7 @@ export default function UpNextScreen() {
     <Screen
       scroller={scroller}
       locked={arranger.isLocked}
+      bin={bin}
       onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <AppText variant="screenTitle">Up next</AppText>

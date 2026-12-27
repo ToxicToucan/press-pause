@@ -14,6 +14,7 @@ import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
 import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from './rect';
+import { TrashBin, useBin } from './trash-bin';
 import { usePageBottom } from './undo';
 
 /** The spring slows down long after it looks done, so the page waits for more than its length. */
@@ -70,7 +71,8 @@ function Growing<T extends string>({
   const scroller = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   const [isHeld, setIsHeld] = useState(false);
-  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: setIsHeld }), []);
+  const bin = useBin();
+  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: setIsHeld, bin }), [bin]);
   /** 0 in its place on the page, 1 when it fills it. */
   const amount = useSharedValue(isStill() ? 1 : 0);
   const from = useSharedValue<Rect | null>(null);
@@ -164,6 +166,7 @@ function Growing<T extends string>({
           </View>
         </View>
       </ScrollView>
+      <TrashBin bin={bin} />
     </View>
   );
 }

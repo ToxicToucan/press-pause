@@ -29,6 +29,7 @@ import { Cover } from './cover';
 import { coverHeight, coverWidth } from './cover-scenes';
 import { MakesRoom, stayMs, useMovement } from './feel';
 import { rectOf, type Rect } from './rect';
+import { Bin, TrashBin, type Binning } from './trash-bin';
 
 /** A play state, the line of games to play next, or every game together. */
 export type ShelfId = PlayState | 'upNext' | 'all';
@@ -62,6 +63,8 @@ type Host = {
   /** Whether a game gets a place between the others there. */
   canPlace: (from: ShelfId, to: ShelfId) => boolean;
   scrollBy: (distance: number) => void;
+  /** What the trash bin does with a game from that shelf. */
+  toBin: (game: Game, from: ShelfId) => Binning;
 };
 
 const nothing: State = { held: null, isMoving: false, over: null, room: {}, isLanding: false };
@@ -88,6 +91,7 @@ const where = ({ nativeEvent }: GestureResponderEvent): Point => {
 export class GameDragger {
   state = nothing;
   readonly offset = new Animated.ValueXY();
+  readonly bin = new Bin();
   private host: Host | null = null;
   private listeners = new Set<() => void>();
   private cards = new Map<string, { shelf: ShelfId; id: string; view: ViewInstance }>();
@@ -158,6 +162,8 @@ export class GameDragger {
       this.ticking = setInterval(() => this.tick(), tickMs);
     }
     this.offset.setValue(by);
+    const { held } = this.state;
+    this.bin.follow(this.finger, this.host?.toBin(held.game, held.from) ?? null);
     this.look();
   };
   /** Also without a finger, from an action for VoiceOver. */
@@ -168,17 +174,21 @@ export class GameDragger {
     const { held, isMoving, over } = this.state;
     if (!held || this.state.isLanding) return;
     if (!isMoving) return this.keepHolding();
+    if (this.bin.drop()) return this.land();
     const moves = over && (over.shelf !== held.from || Object.keys(this.state.room).length > 0);
-    if (moves) {
-      clearInterval(this.ticking);
-      this.set({ ...this.state, isLanding: true });
-      this.landing = setTimeout(this.stop, longestSave);
-    } else this.stop();
+    if (moves) this.land();
+    else this.stop();
     if (!over) return;
     buzz('tick');
     this.drop({ game: held.game, from: held.from, to: over.shelf, spot: over.spot });
   };
+  private land() {
+    clearInterval(this.ticking);
+    this.set({ ...this.state, isLanding: true });
+    this.landing = setTimeout(this.stop, longestSave);
+  }
   stop = () => {
+    this.bin.close();
     clearTimeout(this.stay);
     clearInterval(this.ticking);
     clearTimeout(this.landing);
@@ -190,6 +200,7 @@ export class GameDragger {
   }
 
   private tick() {
+    if (this.bin.get().isOver) return;
     const { x, y } = this.finger;
     const window = Dimensions.get('window');
     const isUp = y < Math.min(near.top, this.start.y - meant);
@@ -216,6 +227,10 @@ export class GameDragger {
   private look() {
     const { held, over } = this.state;
     if (!held) return;
+    if (this.bin.get().isOver) {
+      if (over) this.set({ ...this.state, over: null, room: {} });
+      return;
+    }
     let shelf: ShelfId | null = null;
     let least = Infinity;
     const inOrder = [...this.areas].sort(([a], [b]) => a.localeCompare(b));
@@ -267,6 +282,7 @@ export function GameDragArea({
       <View ref={setPage} collapsable={false} style={style}>
         {children}
         <Ghosts dragger={dragger} page={page} />
+        <TrashBin bin={dragger.bin} />
       </View>
     </DraggerContext>
   );

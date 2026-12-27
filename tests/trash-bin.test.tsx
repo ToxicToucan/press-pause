@@ -1,0 +1,203 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { binLeft } from '@/domain/bin';
+import { blankEntry } from '@/domain/entry';
+import { openJournal } from '@/storage/journal';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+const mockOpen = jest.fn();
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+// Nothing has a size in tests, so everything that is asked for is at the bottom, as the bin is.
+jest.mock('@/components/rect', () => ({
+  rectOf: (view: unknown) => (view ? { x: 200, y: 700, width: 84, height: 72 } : null),
+}));
+beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+
+const open = () => openJournal(openNodeDriver(path()), fakeTools());
+const press = async (name: string | RegExp) =>
+  fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
+const at = (pageX: number, pageY: number) => ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } });
+const overBin = [240, 730] as const;
+
+/** Holds what has this text, drags it there and lets go. `seen` runs just before that. */
+async function drag(text: string, to: readonly [number, number], seen?: () => void) {
+  const thing = (await screen.findAllByText(text)).at(-1)!;
+  await fireEvent(thing, 'touchStart', at(60, 300));
+  await fireEvent(thing, 'longPress');
+  await fireEvent(thing, 'touchMove', at(60, 340));
+  // Drawn by now, so the finger can reach it.
+  await fireEvent(thing, 'touchMove', at(...to));
+  seen?.();
+  await fireEvent(thing, 'touchEnd', at(...to));
+}
+const bin = () => screen.queryAllByTestId('trash-bin', { includeHiddenElements: true });
+const says = (label: string) => () => {
+  expect(bin()).toHaveLength(1);
+  expect(screen.getByText(label, { includeHiddenElements: true })).toBeTruthy();
+};
+
+it('stays out of the way of a finger that goes straight down', () => {
+  for (const [width, left, right] of [
+    [390, 0, 0],
+    [466, 0, 62],
+    [951, 62, 0],
+  ]) {
+    for (let finger = left; finger <= width - right; finger += 10) {
+      const start = binLeft(finger, { width, left, right }, 84);
+      expect(start).toBeGreaterThanOrEqual(left + 12);
+      expect(start + 84).toBeLessThanOrEqual(width - right - 12);
+      expect(Math.abs(start + 42 - finger)).toBeGreaterThan(42 + 40);
+    }
+  }
+});
+
+it('takes a game out of Up next, and only when it is let go over the bin', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const { id: other } = await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.saveQueue([id, other]);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/up-next' });
+  const out = { name: 'Take Tidewatch out' };
+  await screen.findByRole('button', out);
+  expect(bin()).toHaveLength(0);
+  await drag('Tidewatch', [60, 500], says('Take out'));
+  expect(bin()).toHaveLength(0);
+  expect(screen.getByRole('button', out)).toBeTruthy();
+  await drag('Tidewatch', overBin, says('Take out'));
+  await waitFor(() => expect(screen.queryByRole('button', out)).toBeNull());
+  expect(bin()).toHaveLength(0);
+  await press('Undo');
+  expect(await screen.findByRole('button', out)).toBeTruthy();
+  await act(async () => app.unmount());
+  const after = await open();
+  expect((await after.games.list()).map(({ title }) => title).sort()).toEqual(['Glass Orchard', 'Tidewatch']);
+  await after.close();
+});
+
+it('deletes a game from its shelf on Home, with Undo', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'Glass Orchard' });
+  await journal.settings.set('libraryView', 'list');
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await drag('Tidewatch', overBin, says('Delete'));
+  expect(await screen.findByText('Deleted Tidewatch')).toBeTruthy();
+  const saved = async () => {
+    const after = await open();
+    const game = (await after.games.list()).find((one) => one.id === id);
+    await after.close();
+    return Boolean(game);
+  };
+  expect(await saved()).toBe(false);
+  await press('Undo');
+  await screen.findByText('Tidewatch');
+  expect(await saved()).toBe(true);
+  await act(async () => app.unmount());
+});
+
+it('hides a box, turns off a tab, and has no bin for the journal', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await drag('Photos', overBin, says('Hide'));
+  expect(await screen.findByText(/^Photos hidden, not deleted/)).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Show what is hidden: Photos/ })).toBeTruthy();
+  await press('Undo');
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Show what is hidden/ })).toBeNull());
+
+  await drag('Characters', overBin, says('Turn off'));
+  expect(await screen.findByText('Characters is off. What was in it is kept')).toBeTruthy();
+  await press('Undo');
+  await waitFor(() => expect(screen.getAllByRole('tab', { name: 'Characters' }).length).toBeGreaterThan(0));
+  await drag('Journal', overBin, () => expect(bin()).toHaveLength(0));
+  await act(async () => app.unmount());
+});
+
+const withSteps = async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const steps = ['Ring the bell', 'Open the gate', 'Cross over'].map((text) => ({
+    id: null,
+    text,
+    optional: false,
+  }));
+  await journal.entries.add({ ...blankEntry, gameId: id, kind: 'todo', text: 'Get in', steps });
+  const todo = (await journal.entries.list(id)).find(({ parentId }) => !parentId)!;
+  await journal.close();
+  return { id, todo: todo.id };
+};
+const stepsOf = async (id: string) => {
+  const journal = await open();
+  const { steps } = (await journal.entries.find(id))!;
+  await journal.close();
+  return steps.map(({ text }) => text);
+};
+
+it('deletes a step in the journal, with Undo', async () => {
+  const { id, todo } = await withSteps();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await drag('Open the gate', overBin, says('Delete'));
+  expect(await screen.findByText('Deleted “Open the gate”')).toBeTruthy();
+  expect(await stepsOf(todo)).toEqual(['Ring the bell', 'Cross over']);
+  await press('Undo');
+  expect(await screen.findByText('Open the gate')).toBeTruthy();
+  await act(async () => app.unmount());
+  expect(await stepsOf(todo)).toEqual(['Ring the bell', 'Open the gate', 'Cross over']);
+});
+
+it('deletes a step in the form, where Undo is on the page itself', async () => {
+  const { id, todo } = await withSteps();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/read?entry=${todo}` });
+  await press('Edit');
+  await press('More for step 2');
+  await press('Delete step');
+  expect(await screen.findByText('Deleted “Open the gate”')).toBeTruthy();
+  expect(screen.queryByDisplayValue('Open the gate')).toBeNull();
+  await press('Undo deleting the step');
+  expect(screen.getByLabelText('Step 2').props.value).toBe('Open the gate');
+  await press('More for step 1');
+  await press('Delete step');
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/read`));
+  expect(await stepsOf(todo)).toEqual(['Open the gate', 'Cross over']);
+  await act(async () => app.unmount());
+});
+
+it('takes a pin off the map and keeps what it stands for', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const map = await journal.maps.add(gameId, 'Town', { data: 'QUJD', width: 400, height: 400 });
+  const place = await journal.places.add(gameId, { name: 'Mill', parentId: null, notes: null });
+  await journal.maps.addPin(map, { x: 0.25, y: 0.25 }, { kind: 'place', id: place });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${map}` });
+  await fireEvent((await screen.findByTestId('map')).parent!, 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 400 } },
+  });
+  const pin = () => screen.getByRole('button', { name: /^Mill/ });
+  await screen.findByRole('button', { name: /^Mill/ });
+  await fireEvent(pin(), 'touchStart', at(100, 100));
+  await fireEvent(pin(), 'longPress');
+  await fireEvent(pin(), 'touchMove', at(103, 100));
+  expect(bin()).toHaveLength(0);
+  await fireEvent(pin(), 'touchMove', at(150, 150));
+  await fireEvent(pin(), 'touchMove', at(...overBin));
+  says('Take off')();
+  await fireEvent(pin(), 'touchEnd', at(...overBin));
+  expect(await screen.findByText('Took the pin off the map')).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Mill/ })).toBeNull());
+  await press('Undo');
+  expect(await screen.findByRole('button', { name: /^Mill/ })).toBeTruthy();
+  await act(async () => app.unmount());
+  const after = await open();
+  expect(await after.places.list(gameId)).toHaveLength(1);
+  expect(await after.maps.list(gameId)).toMatchObject([{ pins: [{ x: 0.25, y: 0.25 }] }]);
+  await after.close();
+});

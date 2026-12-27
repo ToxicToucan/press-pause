@@ -37,6 +37,7 @@ import { Button } from './button';
 import { MapLabels } from './map-labels';
 import { MapLayers } from './map-layers';
 import { PinButton, PinDrop, PinMark, underPage, type PinIcon, type ShownPin } from './map-pin';
+import type { Bin } from './trash-bin';
 
 type PictureProps = {
   photo: ShownPhoto;
@@ -165,6 +166,9 @@ type Props = {
   onMoveHere: (to: Spot) => void;
   /** A pin was dragged somewhere else. */
   onMovePin: (pin: ShownPin, to: Spot) => void;
+  /** A pin went in the trash bin, or the marker for null. The page draws the bin. */
+  onTakeOff?: (pin: ShownPin | null) => void;
+  bin?: Bin;
   tool?: FingerTool | null;
   /** For a page that has its own zoom buttons beside the map. The map then has none on it. */
   zoom?: Ref<MapZoom>;
@@ -175,7 +179,7 @@ export type MapZoom = { in: () => void; out: () => void };
 /** A map to drag with one finger, zoom with two, and hold for a new pin. */
 export function MapView(props: Props) {
   const { map, ghost, floor = null, pins, selected, view, onView, focus, aim = null, tool = null, zoom } = props;
-  const { onPin, onHold, onTap, onHere, onMoveHere, onMovePin } = props;
+  const { onPin, onHold, onTap, onHere, onMoveHere, onMovePin, onTakeOff, bin } = props;
   const aiming = aim !== null;
   const styles = useStyles(makeStyles);
   const { photo, size, isSheet } = useGround(map.pictureId, map.canvas);
@@ -413,6 +417,8 @@ export function MapView(props: Props) {
                 {...point}
                 selected={pin.id === selected}
                 onPress={() => onPin(pin, point.y > box.height / 2)}
+                bin={bin}
+                onTakeOff={() => onTakeOff?.(pin)}
                 onMove={(by) => {
                   const to = landing(pin, by);
                   if (to) onMovePin(pin, to);
@@ -440,6 +446,8 @@ export function MapView(props: Props) {
             {...pointOf(layout, map.here)}
             selected
             onPress={onHere}
+            bin={bin}
+            onTakeOff={() => onTakeOff?.(null)}
             onMove={(by) => {
               const to = map.here && landing(map.here, by);
               if (to) onMoveHere(to);

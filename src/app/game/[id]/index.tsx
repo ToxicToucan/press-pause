@@ -46,6 +46,7 @@ import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
 import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
+import { TrashBin, useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
 import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
@@ -171,6 +172,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       ? journal.settings.set('gameSections', fromSections(next))
       : games.setSections(id, fromSections(next));
   const shared = useSections();
+  const bin = useBin();
   const arranger = useArranging({
     scroller,
     place,
@@ -185,6 +187,19 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
         () => offerUndo("That didn't save", save, 'Try again'),
       );
       return true;
+    },
+    bin,
+    toBin: (part) => {
+      const old = game?.sections == null ? shared : toSections(game.sections);
+      if (part === 'journal' || !old?.some(({ id: one, shown }) => one === part && shown)) return null;
+      const hide = () => arrange(setShown(old, part as SectionId, false));
+      const words = `${sections[part as SectionId]} hidden, not deleted. The end of the page can bring it back`;
+      const onDrop = () =>
+        void hide().then(
+          () => offerUndo(words, () => arrange(old)),
+          () => offerUndo("That didn't save", hide, 'Try again'),
+        );
+      return { label: 'Hide', onDrop };
     },
   });
   const at = useRef<Record<string, number>>({});
@@ -292,6 +307,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     order: shownTabs.order,
     game,
     onArranging: setTabsAway,
+    bin,
     open,
     onOpen: (next: string) => {
       if (next === open && !isFilled) {
@@ -661,6 +677,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       <TapAwayView away={away} style={styles.fill}>
         {page}
         {arrangeBar}
+        <TrashBin bin={bin} />
       </TapAwayView>
     );
   }
@@ -679,6 +696,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             : goBack
         }
       />
+      <TrashBin bin={bin} />
     </TapAwayView>
   );
 }
