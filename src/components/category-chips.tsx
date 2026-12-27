@@ -17,10 +17,12 @@ type Props = {
   /** False for a note that can't become a place or a character any more. */
   canBeNamed?: boolean;
   onChange: (category: string) => void;
+  /** Leaves out the line under the row, where every line counts. */
+  short?: boolean;
 };
 
 /** Which tab a note goes to, in the order and with the icons of the tabs. General unless another one is picked. */
-export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props) {
+export function CategoryChips({ value, own, canBeNamed = true, onChange, short }: Props) {
   const pickedFirst = usePickedFirst([value]);
   const mine = own.find(({ id }) => id === value);
   const where = mine
@@ -47,7 +49,7 @@ export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props
           />
         ))}
       </SideChips>
-      <AppText variant="small">{`Goes to ${where}.`}</AppText>
+      {!short && <AppText variant="small">{`Goes to ${where}.`}</AppText>}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { Game } from '@/domain/game';
@@ -34,12 +34,14 @@ type Props = {
   onChange: (part: Partial<Filing>) => void;
   /** Without a game there is nothing to do, so that isn't a choice. */
   mustPick?: boolean;
+  /** A button that shares the row of Note and To-do, where there is little room above the keys. */
+  beside?: ReactNode;
 };
 
 const noGame = 'none';
 
 /** One row for the game, and under it one for what it is. Both scroll sideways. */
-export function FilingRows({ filing, onChange, mustPick }: Props) {
+export function FilingRows({ filing, onChange, mustPick, beside }: Props) {
   const games = useGames() ?? [];
   const running = useRunningGame();
   const playing = nowPlaying(games, running?.gameId, useOpenSessions() ?? [], useNowPicked() ?? null);
@@ -106,11 +108,13 @@ export function FilingRows({ filing, onChange, mustPick }: Props) {
               selected={category === 'todo'}
               onPress={() => onChange({ category: 'todo' })}
             />
+            {beside && <View style={{ marginLeft: 'auto' }}>{beside}</View>}
           </Chips>
           {category !== 'todo' && (
             <CategoryChips
               value={known && category !== 'note' ? category : 'misc'}
               own={own}
+              short={Boolean(beside)}
               onChange={(id) => onChange({ category: id })}
             />
           )}

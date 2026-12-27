@@ -84,8 +84,11 @@ function useKeys() {
   return height;
 }
 
-/** Room for a few lines, the choices under them and Save. */
-const leastHeight = 300;
+/** With less than this above the keys, Save goes beside Note and To-do. */
+const roomyHeight = 420;
+
+/** Two lines to write on, and the row of buttons under them. */
+const leastBox = 110;
 
 /** A note pad for everything. Saying which game it belongs to can wait. */
 export default function NotesScreen() {
@@ -141,6 +144,8 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
   const keys = useKeys();
   const { height, fontScale } = useWindowDimensions();
   const { top } = useScreenInsets();
+  const [windowHeight, setWindowHeight] = useState(0);
+  const [boxHeight, setBoxHeight] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
   // A to-do can be longer than what the keys leave, so its page scrolls like any other form.
   const fits = keys !== null && !isTodo;
@@ -196,6 +201,12 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
 
   const name = isTodo ? nameFor(todo) : null;
   const isEmpty = !draft.text.trim() && !name && !spare;
+  const saveButton = <Button label="Save" disabled={saving || isEmpty} onPress={() => void save()} />;
+  // The box takes what the rest leaves, so Save stays above the keys. Where even that is too little,
+  // nothing is squeezed and the page scrolls.
+  const above = fits ? height - keys - top - space.md - space.sm : null;
+  const others = windowHeight - boxHeight;
+  const isTight = above !== null && above < roomyHeight * fontScale && game !== undefined;
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -208,26 +219,32 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
         }}>
         {!fits && <AppText variant="screenTitle">{mainTabs.inbox}</AppText>}
         <View
-          style={
-            fits
-              ? // Save stays above the keys, and the line being written with it.
-                { height: Math.max(leastHeight * fontScale, height - keys - top - space.md - space.sm) }
-              : { flexGrow: 1 }
-          }>
+          style={!fits && { flexGrow: 1 }}
+          onLayout={({ nativeEvent }) => setWindowHeight(nativeEvent.layout.height)}>
           <Panel main label="Write it down">
-            <Field
-              label="Note"
-              hideLabel
-              autoCorrect
-              autoCapitalize="sentences"
-              lines={isTodo || keys !== null ? 3 : 7}
-              fills
-              gameId={filing.gameId ?? undefined}
-              placeholder={name ? `“${name}” if you leave this empty` : 'Anything. A game can wait.'}
-              value={draft.text}
-              onChangeText={(text) => change({ text })}
+            <View
+              style={!fits && { flexGrow: 1 }}
+              onLayout={({ nativeEvent }) => setBoxHeight(nativeEvent.layout.height)}>
+              <Field
+                label="Note"
+                hideLabel
+                autoCorrect
+                autoCapitalize="sentences"
+                lines={isTodo || keys !== null ? 3 : 7}
+                height={above === null ? undefined : Math.max(leastBox * fontScale, above - others)}
+                fills
+                gameId={filing.gameId ?? undefined}
+                placeholder={name ? `“${name}” if you leave this empty` : 'Anything. A game can wait.'}
+                value={draft.text}
+                onChangeText={(text) => change({ text })}
+              />
+            </View>
+            <FilingRows
+              key={visit}
+              filing={filing}
+              onChange={(part) => change({ ...part, picked: true })}
+              beside={isTight && saveButton}
             />
-            <FilingRows key={visit} filing={filing} onChange={(part) => change({ ...part, picked: true })} />
             {isTodo && (
               <GoalFields draft={todo} change={(part) => change({ goal: { ...draft.goal, ...part } })} />
             )}
@@ -239,7 +256,7 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
               </AppText>
             )}
             <Problem text={problem} />
-            <Button label="Save" disabled={saving || isEmpty} onPress={() => void save()} />
+            {!isTight && saveButton}
           </Panel>
         </View>
         {thoughts.length > 0 && (
