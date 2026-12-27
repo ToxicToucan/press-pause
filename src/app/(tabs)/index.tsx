@@ -554,14 +554,17 @@ export default function HomeScreen() {
       )}
     </>
   );
+  /** Under the games being played, never above them. Without that shelf it ends what is above the others. */
+  const year = isFront && (
+    <View style={[styles.width, sides]}>
+      <YearOnHome />
+    </View>
+  );
+  const isYearOnShelf =
+    onShelves && shelves.some(({ state }) => state === "playing");
   // Everything above the shelves. A search for some of the games starts with those games.
   const top = (
     <View>
-      {isFront && (
-        <View style={[styles.width, sides]}>
-          <YearOnHome />
-        </View>
-      )}
       {hasNow && !isNowHidden && (
         <View style={[styles.width, sides, styles.now]}>
           <View ref={nowPlace} collapsable={false}>
@@ -661,6 +664,7 @@ export default function HomeScreen() {
           />
         </View>
       )}
+      {!isYearOnShelf && year}
     </View>
   );
 
@@ -849,6 +853,9 @@ export default function HomeScreen() {
                 </DropArea>
               </View>
             )}
+            renderSectionFooter={({ section: { state } }) =>
+              isYearOnShelf && state === "playing" ? <>{year}</> : null
+            }
             renderItem={({ item, section: { state } }) =>
               isPicking ? (
                 <View
