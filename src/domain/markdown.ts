@@ -331,6 +331,16 @@ export function linksIn(text: string): string[] {
   return [...names.values()];
 }
 
+const linkParts = /(!?)\[\[([^[\]|\n#^]+)([^[\]|\n]*)(?:\|([^[\]\n]+))?\]\]/g;
+
+/** The text with each link written another way, or left alone where `write` gives null. */
+export const rewriteLinks = (text: string, write: (name: string, label: string) => string | null): string =>
+  text.includes('[[')
+    ? text.replace(linkParts, (all, mark: string, name: string, _part, label?: string) =>
+        mark ? all : (write(name.trim(), (label ?? name).trim()) ?? all),
+      )
+    : text;
+
 /** The text with every link to one name now going to another. What a link says instead of the name stays. */
 export function renameLinks(text: string, before: string, after: string): string {
   const old = sameName(before);

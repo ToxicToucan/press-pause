@@ -70,7 +70,9 @@ export function FormatBar({ editor, text, selection, targets, gameId }: Props) {
               <AppText numberOfLines={1} style={styles.name}>
                 {target.name}
               </AppText>
-              <AppText variant="small">{target.about}</AppText>
+              <AppText variant="small" style={styles.about}>
+                {target.about}
+              </AppText>
             </Pressable>
           ))}
         </View>
@@ -167,6 +169,7 @@ const makeStyles = (theme: Theme) =>
       paddingHorizontal: space.lg,
     },
     name: { flexShrink: 1, flexGrow: 1 },
+    about: { flexShrink: 0 },
     bar: {
       flexDirection: 'row',
       borderTopWidth: borderWidth,

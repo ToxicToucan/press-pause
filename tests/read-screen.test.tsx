@@ -137,7 +137,7 @@ async function peopleOf(gameId: string) {
   return people.map(({ id }) => id);
 }
 
-it('reads the Notepad and a session, and leaves when the session is deleted', async () => {
+it('reads Game notes and a session, and leaves when the session is deleted', async () => {
   const { id, app, at } = await start(async (journal, gameId) => {
     await journal.games.setNotes(gameId, 'Safe code is on the poster');
     await journal.sessions.add({
@@ -145,7 +145,7 @@ it('reads the Notepad and a session, and leaves when the session is deleted', as
       ...{ notes: 'Met Oren', playedAt: '2026-01-02T10:00:00.000Z', minutes: 30, ends: false },
     });
   }, '?tab=notes');
-  await press('Listen to the Notepad');
+  await press('Listen to the game notes');
   await waitFor(() => expect(said()).toEqual(['Safe code is on the poster.']));
   await press('Edit');
   await at(`/game/${id}`);

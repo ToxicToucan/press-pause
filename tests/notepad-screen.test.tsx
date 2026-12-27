@@ -1,0 +1,125 @@
+import { setTimeout as wait } from 'node:timers/promises';
+
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { blankPerson } from '@/domain/person';
+import { openJournal, type Journal } from '@/storage/journal';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+const mockOpen = jest.fn();
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+
+const open = (prefix = 'id') => openJournal(openNodeDriver(path()), fakeTools(prefix));
+const press = async (name: string | RegExp) =>
+  fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
+const box = () => screen.findByPlaceholderText('Write anything.');
+
+async function start(
+  fill: (journal: Journal, gameId: string) => Promise<unknown>,
+  url: (id: string) => string,
+) {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await fill(journal, id);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: url(id) });
+  return { id, app, at: (page: string) => waitFor(() => expect(app.getPathname()).toBe(page)) };
+}
+
+/** What the journal says once everything that was written is saved. */
+async function kept<T>(read: (journal: Journal) => Promise<T>) {
+  await act(() => wait(50));
+  const journal = await open('later');
+  const found = await read(journal);
+  await journal.close();
+  return found;
+}
+
+it('flips a game to its folder and back, and writes a note there', async () => {
+  const { id, at } = await start(
+    async () => undefined,
+    (game) => `/game/${game}`,
+  );
+  await press('Notepad mode');
+  await at('/notepad');
+  // The folder of this game is open, and shut folders say how much is in them.
+  expect(await screen.findByRole('button', { name: /^Tidewatch/, expanded: true })).toBeTruthy();
+  await press(/^Notes/);
+  await press('Add Note, in Notes');
+  await fireEvent.changeText(await box(), '# The bell');
+  await fireEvent.changeText(await box(), '# The bell\nRings **twice**');
+  await fireEvent(await box(), 'blur');
+  // Formatted once the keys are away, without the signs.
+  expect((await screen.findAllByText(/^The bell/)).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/\*\*|#/)).toBeNull();
+  expect((await kept((journal) => journal.entries.list(id))).map(({ text }) => text)).toEqual([
+    '# The bell\nRings **twice**',
+  ]);
+  await press('App mode');
+  await at(`/game/${id}`);
+});
+
+it('follows a link to a character and starts the note a broken link asks for', async () => {
+  let entry = '';
+  await start(
+    async (journal, gameId) => {
+      await journal.people.add(gameId, { ...blankPerson, name: 'Mara', notes: 'Keeps the lamp' });
+      entry = (await journal.entries.add({ gameId, kind: 'note', text: 'Ask [[Mara]] about the [[Gong]]' }))
+        .id;
+      await journal.settings.set('notepadPage', `${gameId} entry/${entry}`);
+    },
+    () => '/notepad',
+  );
+  await fireEvent.press(await screen.findByText('Mara'));
+  expect(await screen.findByText('Keeps the lamp')).toBeTruthy();
+  // The page the link was on is listed, and one step back.
+  expect(await screen.findByText('Linked from')).toBeTruthy();
+  await press('The page before');
+  await fireEvent.press(await screen.findByText('Gong'));
+  expect((await box()).props.value).toBe('Gong');
+});
+
+it('ticks a box where it stands, and an emptied note comes back whole with Undo', async () => {
+  const text = '- [ ] Lamp\n- [ ] Oil';
+  let entry = '';
+  await start(
+    async (journal, gameId) => {
+      entry = (await journal.entries.add({ gameId, kind: 'note', text })).id;
+      await journal.settings.set('notepadPage', `${gameId} entry/${entry}`);
+    },
+    () => '/notepad',
+  );
+  const now = () => kept(async (journal) => (await journal.entries.find(entry))?.text);
+  await fireEvent.press((await screen.findAllByRole('checkbox')).at(-1)!);
+  expect(await now()).toBe('- [ ] Lamp\n- [x] Oil');
+  await press('Write more');
+  await fireEvent.changeText(await box(), '- [');
+  await fireEvent.changeText(await box(), '');
+  await fireEvent(await box(), 'blur');
+  await screen.findByText(/^Deleted/);
+  await press(/^Undo/);
+  expect(await now()).toBe('- [ ] Lamp\n- [x] Oil');
+});
+
+it('keeps hidden words out of the folders and the page until they are shown once', async () => {
+  let entry = '';
+  await start(
+    async (journal, gameId) => {
+      entry = (await journal.entries.add({ gameId, kind: 'note', text: 'Mara did it' })).id;
+      await journal.hidden.set(gameId, 'entry', entry, { parts: ['text'], label: null });
+      await journal.settings.set('notepadPage', `${gameId} entry/${entry}`);
+    },
+    () => '/notepad',
+  );
+  await screen.findByRole('button', { name: 'App mode' });
+  await act(async () => undefined);
+  expect(screen.queryByText(/Mara did it/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Write/ })).toBeNull();
+  await press('Show once');
+  expect(await screen.findByText('Mara did it')).toBeTruthy();
+});

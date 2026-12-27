@@ -60,8 +60,9 @@ export function prose(text: string): string {
     .trim();
 }
 
-/** Text inside a list item, with every line but the first moved in. */
-export const inItem = (text: string) => prose(text).replace(/\n(?=[^\n])/g, '\n  ');
+/** Every line but the first moved in, for inside a list item. */
+export const indented = (text: string) => text.replace(/\n(?=[^\n])/g, '\n  ');
+export const inItem = (text: string) => indented(prose(text));
 
 export type Property = string | number | boolean | null | undefined | string[];
 

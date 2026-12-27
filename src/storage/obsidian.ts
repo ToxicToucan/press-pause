@@ -10,8 +10,10 @@ import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { sayFloor } from '@/domain/floors';
 import { readSheet } from '@/domain/map';
 import { labelsOn, shutDoors } from '@/domain/map-words';
+import { rewriteLinks, titleOf } from '@/domain/markdown';
+import { findTarget, targetsOf } from '@/domain/notepad';
 import { nameStamp } from '@/domain/stamps';
-import { createNamer, inItem, oneLine, properties, prose, wikiLink } from '@/domain/obsidian';
+import { createNamer, indented, inItem, oneLine, properties, prose, wikiLink } from '@/domain/obsidian';
 import { photosAbout, wholeGame } from '@/domain/photo';
 import { photoIdOf } from '@/domain/picture';
 import { placeChain, placeTree } from '@/domain/place';
@@ -90,7 +92,10 @@ async function writeGame(
     .filter(({ id: own }) => !placeChain(own, all.places).some(({ hidden }) => hidden.includes('name')))
     .sort(byAge);
   const maps = all.maps.filter(({ hidden, pictureId }) => !hidden.includes('name') && pictureId).sort(byAge);
-  const discoveries = entries.filter(({ kind }) => kind === 'discovery').sort(byAge);
+  // A note of its own for each, also for a plain one, so links have somewhere to go.
+  const noted = entries.filter(({ kind, parentId }) => kind !== 'todo' && !parentId).sort(byAge);
+  const called = (entry: Entry) =>
+    entry.discoveryType === 'code' ? oneLine(entry.text) : titleOf(entry.text);
 
   const folder = `${nameFor('Games/', game.title)}/`;
   const name = folder.slice('Games/'.length, -1);
@@ -99,22 +104,27 @@ async function writeGame(
   const pathOf = new Map<string, string>([
     ...people.map((person) => [person.id, nameFor(`${folder}Characters/`, person.name)] as const),
     ...places.map((place) => [place.id, nameFor(`${folder}Places/`, place.name)] as const),
-    ...discoveries.map((entry) => [entry.id, nameFor(`${folder}Notes/`, entry.text)] as const),
+    ...noted.map((entry) => [entry.id, nameFor(`${folder}Notes/`, called(entry))] as const),
     ...maps.map((map) => [map.id, nameFor(`${folder}Maps/`, map.name)] as const),
   ]);
   const nameOf = new Map<string, string>([
     ...people.map((person) => [person.id, person.name] as const),
     ...places.map((place) => [place.id, place.name] as const),
-    ...entries.map((entry) => [entry.id, entry.text] as const),
+    ...entries.map((entry) => [entry.id, called(entry)] as const),
   ]);
   /** A link to its note, its words when it has none, or null when it may not show. */
-  const linkTo = (target: string | null): string | null => {
-    const words = target === null ? undefined : nameOf.get(target);
-    if (target === null || words === undefined) return null;
+  const linkTo = (target: string | null, label?: string): string | null => {
+    const name = target === null ? undefined : nameOf.get(target);
+    if (target === null || name === undefined) return null;
     const path = pathOf.get(target);
-    return path ? wikiLink(`${top}/${path}`, words) : prose(oneLine(words));
+    return path ? wikiLink(`${top}/${path}`, label ?? name) : prose(oneLine(label ?? name));
   };
-  const linksTo = (targets: string[]) => targets.map(linkTo).filter(isText);
+  const targets = targetsOf({ entries, people, places });
+  /** The player's own words, with their links going to the notes of this folder. */
+  const words = (text: string) =>
+    prose(rewriteLinks(text, (name, label) => linkTo(findTarget(targets, name)?.id ?? null, label)));
+  const itemWords = (text: string) => indented(words(text));
+  const linksTo = (ids: string[]) => ids.map((target) => linkTo(target)).filter(isText);
 
   const pictures = new Map<string, string>();
   const show = (pictureId: string | null, what: string, width?: number): string | null => {
@@ -142,7 +152,7 @@ async function writeGame(
   const photosOf = (owner: LinkOwner, what: string) =>
     photosAbout(all.photos, owner)
       .filter(({ pictureId }) => pictureId)
-      .map((photo) => [show(photo.pictureId, what, 400), photo.description && prose(photo.description)])
+      .map((photo) => [show(photo.pictureId, what, 400), photo.description && words(photo.description)])
       .map((parts) => parts.filter(isText));
   const extras = (owner: LinkOwner, what: string) => [
     section(
@@ -170,15 +180,15 @@ async function writeGame(
     const box = entry.kind === 'todo' ? `[${entry.doneAt ? 'x' : ' '}] ` : '';
     const owner = about({ entryId: entry.id });
     return [
-      `- ${box}${inItem(entry.text)}`,
-      entry.details && `  ${inItem(entry.details)}`,
+      `- ${box}${itemWords(entry.text)}`,
+      entry.details && `  ${itemWords(entry.details)}`,
       `  ${facts.join(' · ')}`,
-      ...entry.reminders.flatMap(({ at, text }) => (text ? [`  - At ${at}: ${prose(oneLine(text))}`] : [])),
+      ...entry.reminders.flatMap(({ at, text }) => (text ? [`  - At ${at}: ${words(oneLine(text))}`] : [])),
       ...entry.steps
         .filter((step) => !hidesText.has(step.id))
         .map(
           (step) =>
-            `  - [${step.doneAt ? 'x' : ' '}] ${prose(oneLine(step.text))}${step.optional ? ' (optional)' : ''}`,
+            `  - [${step.doneAt ? 'x' : ' '}] ${words(oneLine(step.text))}${step.optional ? ' (optional)' : ''}`,
         ),
       ...linksAbout(owner).map((link) => `  - ${link}`),
       ...photosOf(owner, 'Photo').map((parts) => `  - ${parts.map(oneLine).join(' ')}`),
@@ -192,8 +202,8 @@ async function writeGame(
   const write = (path: string, ...parts: Parameters<typeof page>) =>
     notes.push({ path: `${path}.md`, text: page(...parts) });
   /** Said in full only where the file name had to drop something. */
-  const titleOf = (own: string, text: string) =>
-    pathOf.get(own)!.split('/').at(-1) !== text && `# ${prose(oneLine(text))}`;
+  const headingOf = (own: string, text: string) =>
+    pathOf.get(own)!.split('/').at(-1) !== text && `# ${words(oneLine(text))}`;
 
   for (const person of people) {
     const owner = about({ personId: person.id });
@@ -210,12 +220,12 @@ async function writeGame(
         groups: linksTo(person.groupIds),
         'former groups': linksTo(person.formerGroupIds),
       }),
-      titleOf(person.id, person.name),
+      headingOf(person.id, person.name),
       show(photoIdOf(person.portrait), person.name, 240),
-      person.description && prose(person.description),
-      person.firstMet && `**First met:** ${prose(person.firstMet)}`,
-      person.lastSeen && `**Last seen:** ${prose(person.lastSeen)}`,
-      person.notes && prose(person.notes),
+      person.description && words(person.description),
+      person.firstMet && `**First met:** ${words(person.firstMet)}`,
+      person.lastSeen && `**Last seen:** ${words(person.lastSeen)}`,
+      person.notes && words(person.notes),
       section(
         'Members',
         linksTo(members.map((member) => member.id)).map((link) => `- ${link}`),
@@ -231,8 +241,8 @@ async function writeGame(
             const proof = linksTo(connection.entryIds);
             return [
               [
-                `- ${arrow} ${other}: ${prose(oneLine(describeConnection(connection)))}`,
-                connection.notes && `  ${inItem(connection.notes)}`,
+                `- ${arrow} ${other}: ${words(oneLine(describeConnection(connection)))}`,
+                connection.notes && `  ${itemWords(connection.notes)}`,
                 proof.length > 0 && `  Shown by: ${proof.join(', ')}`,
               ]
                 .filter(isText)
@@ -248,8 +258,8 @@ async function writeGame(
     write(
       pathOf.get(place.id)!,
       properties({ type: 'place', game: gameLink, inside: linkTo(place.parentId) }),
-      titleOf(place.id, place.name),
-      place.notes && prose(place.notes),
+      headingOf(place.id, place.name),
+      place.notes && words(place.notes),
       section(
         'Inside it',
         linksTo(places.filter(({ parentId }) => parentId === place.id).map((room) => room.id)).map(
@@ -260,8 +270,8 @@ async function writeGame(
     );
   }
 
-  for (const entry of discoveries) {
-    const needs = [entry.needs && prose(oneLine(entry.needs)), ...linksTo(entry.discoveryIds)].filter(isText);
+  for (const entry of noted) {
+    const needs = [entry.needs && words(oneLine(entry.needs)), ...linksTo(entry.discoveryIds)].filter(isText);
     write(
       pathOf.get(entry.id)!,
       properties({
@@ -276,11 +286,11 @@ async function writeGame(
         characters: linksTo(entry.personIds),
         found: day(entry.createdAt),
       }),
-      pathOf.get(entry.id)!.split('/').at(-1) !== entry.text && prose(entry.text),
-      entry.details && prose(entry.details),
+      pathOf.get(entry.id)!.split('/').at(-1) !== entry.text && words(entry.text),
+      entry.details && words(entry.details),
       needs.length > 0 && `**Needs:** ${needs.join(', ')}`,
-      entry.clues.map((clue) => `- ${inItem(describeClue(clue))}`).join('\n'),
-      entry.solution && `**It turned out:** ${prose(entry.solution)}`,
+      entry.clues.map((clue) => `- ${itemWords(describeClue(clue))}`).join('\n'),
+      entry.solution && `**It turned out:** ${words(entry.solution)}`,
       ...extras(about({ entryId: entry.id }), 'Photo'),
     );
   }
@@ -309,12 +319,12 @@ async function writeGame(
       ),
       section(
         'Written on it',
-        labelsOn(map).map(({ text }) => `- ${prose(text)}`),
+        labelsOn(map).map(({ text }) => `- ${words(text)}`),
       ),
       section(
         'Come back to',
         shutDoors([map]).map(
-          ({ door }) => `- ${nameStamp(door)}${door.needs ? `. Needs ${prose(door.needs)}` : ''}`,
+          ({ door }) => `- ${nameStamp(door)}${door.needs ? `. Needs ${words(door.needs)}` : ''}`,
         ),
       ),
     );
@@ -330,13 +340,13 @@ async function writeGame(
           const goals = session.goalIds.flatMap((goalId) => entries.filter((entry) => entry.id === goalId));
           return [
             `## ${[day(session.playedAt), session.minutes ? describePlayTime(session.minutes) : null].filter(isText).join(' · ')}`,
-            session.place && `**Where:** ${prose(session.place)}`,
-            session.doing && `**Doing:** ${prose(session.doing)}`,
-            session.accomplished && `**Got done:** ${prose(session.accomplished)}`,
-            session.nextStep && `**Next:** ${prose(session.nextStep)}`,
-            session.notes && prose(session.notes),
+            session.place && `**Where:** ${words(session.place)}`,
+            session.doing && `**Doing:** ${words(session.doing)}`,
+            session.accomplished && `**Got done:** ${words(session.accomplished)}`,
+            session.nextStep && `**Next:** ${words(session.nextStep)}`,
+            session.notes && words(session.notes),
             goals.length > 0 &&
-              `**Goals:** ${goals.map((goal) => `${prose(oneLine(goal.text))}${goal.doneAt ? ' (done)' : ''}`).join(', ')}`,
+              `**Goals:** ${goals.map((goal) => `${words(oneLine(goal.text))}${goal.doneAt ? ' (done)' : ''}`).join(', ')}`,
           ]
             .filter(isText)
             .join('\n\n');
@@ -344,8 +354,8 @@ async function writeGame(
     );
   }
 
-  const sorted = sortEntries(entries.filter(({ kind }) => kind !== 'discovery'));
-  const found = sortEntries(entries.filter(({ kind }) => kind === 'discovery'));
+  const sorted = sortEntries(entries.filter(({ kind }) => kind === 'todo'));
+  const found = sortEntries(noted);
   const bullets = (list: { id: string }[]) => linksTo(list.map((item) => item.id)).map((link) => `- ${link}`);
   const cover = photoIdOf(game.cover);
   const coverImage = show(cover, 'Cover', 240);
@@ -380,26 +390,26 @@ async function writeGame(
     sessions.length > 0 && wikiLink(`${top}/${journalPath}`, 'Journal of every session'),
     game.partStars.length > 0 &&
       game.partStars.map(({ name: part, stars }) => `${prose(part)}: ${stars} of 5 stars`).join(' · '),
-    game.review && section('Review', [prose(game.review)]),
+    game.review && section('Review', [words(game.review)]),
     section(
       'What I thought',
-      thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${inItem(text)}`),
+      thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${itemWords(text)}`),
     ),
-    freeNotes.trim() && section('Notes page', [prose(freeNotes)]),
+    freeNotes.trim() && section('Notes page', [words(freeNotes)]),
     section(
       'Controls',
       linesOf(controls).map((control) => `- ${control}`),
     ),
     section('To do', sorted.todos.map(line)),
-    section('Notes', [...bullets(openNotes(found)), ...sorted.notes.map(line)]),
+    section('Notes', bullets(openNotes(found))),
     section(
       'My own achievements',
       all.achievements
         .filter(({ hidden }) => !hidden.includes('title'))
-        .map(({ title, notes: words, earnedOn }) =>
+        .map(({ title, notes: what, earnedOn }) =>
           [
-            `- [${earnedOn ? 'x' : ' '}] ${prose(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
-            words && `  ${inItem(words)}`,
+            `- [${earnedOn ? 'x' : ' '}] ${words(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
+            what && `  ${itemWords(what)}`,
           ]
             .filter(isText)
             .join('\n'),

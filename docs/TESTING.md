@@ -109,7 +109,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 12. In Library, close Playing with the button at the end of its line. Open it again.
 13. On a game's page, tap Back at the bottom of the strip with the clock. The banner has no Back of its own there. On an iPhone without the strip it is a small arrow in the banner, and moves to the start of the tabs as the page scrolls. It stays there while the page scrolls. From a box that fills the page it goes back to the page first.
 14. Tap I'm done. There are two even buttons. Tap No notes. The recap says you played a bit, and your last "Next" is still there. Listen says both.
-15. Home, Notes and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
+15. Home, Quick add and Options have icons and look like a game's tabs. On an iPhone with the clock on top they run along the bottom. Search, Inbox and Listen also have Back in the strip. On iPhone Duo they sit right under the clock, and Last game is at the bottom where Back is on other pages. It opens the game and tab you left, and isn't there before you have opened a game.
 16. End another with Session notes. It asks what happened and what's next. Add a place, save, and end one more: it asks for the place right away. Keep playing on the first page starts the timer again.
 
 ### Build 74, a picture for a friend
@@ -247,7 +247,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 5. Write a to-do, tap "Add a counter", set 17, add a reminder at 20 with a to-do. Pin it. On Home, count to 20. The to-do appears once. Undo.
 6. Write another to-do, tap "Make it a checklist" and add three steps. Tick two.
 7. On a game's page, under Status, put it in Up next and in a new collection. Find both under Show on Home.
-8. In Notes, write a line and save it without a game, then tap it and move it to a game. On Home, tap Search and find a word from it.
+8. In Quick add, write a line and save it without a game, then tap it and move it to a game. On Home, tap Search and find a word from it.
 9. On a character's page, add a photo, open it and tap "Use as their portrait".
 10. At the bottom of a game's page, tap "Arrange this page". Hide Characters and move Status to the top. Go back, then show the hidden part.
 11. Add a game, type its title and tap "Look it up". Pick one. The cover shows in the list and on the game, and its wiki is under Wiki and guides.
@@ -455,7 +455,7 @@ Save a full backup first.
 1. In Options, tap Report a problem. The version and build match the build you installed, and Phone names your iPhone.
 2. Type a line, leave the page and come back. The line is still there.
 3. Tap Send the report, or Write the email once the app has an address. What opens holds your line and what the page shows, and nothing else.
-4. Tap Copy it and paste it in Notes. It is the same text.
+4. Tap Copy it and paste it in Quick add. It is the same text.
 5. On an iPhone Duo, unfold it with the page open. The screen size on the page changes and your line stays.
 
 ### M3-80 and M3-81, the Island timer and the widget
@@ -525,7 +525,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Drag a game to another shelf. Its status changes, with Undo. States without games show at the end of the page while you drag. Holding near the top or bottom scrolls.
 7. In Up next, tap Reorder. Hold a game until it grows and drag it: the others slide aside. Held still, it opens the game's menu.
 8. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
-9. In Notes the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
+9. In Quick add the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
 
 ### Options in four boxes
 
@@ -544,10 +544,10 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Home, Notes and Options
 
-1. The menu has Home, Notes and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
+1. The menu has Home, Quick add and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
 2. Tap Switch game and pick another. It is in front now, and closing the app keeps your pick. Hold its cover for the same menu as on a shelf.
 3. Tap + Note. The keyboard opens, and Save stays above it with the phone closed. Slide the row under the text sideways and pick To-do or Discovery.
-4. In Notes, write something, pick a game and a category, and save. It says where it went, and Undo takes it back.
+4. In Quick add, write something, pick a game and a category, and save. It says where it went, and Undo takes it back.
 5. Save a second one without a game. It is listed under No game yet. Tap it and move it to a game.
 6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
@@ -560,7 +560,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game.
 4. Tap Edit, change a word and save. You are back at the note, with the new word.
 5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
-6. On a game's Notes tab, tap Listen under the Notepad. On Notes, tap a note without a game.
+6. On a game's Notes tab, tap Listen under Game notes. In Quick add, tap a note without a game.
 7. Hide the text of a note. Its page shows only the harmless name, and Listen says only that. Show once brings it back until you leave.
 8. Hold a note. The menu has Listen and Edit too.
 
@@ -570,7 +570,21 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 2. End a session with Session notes. Both text boxes share the room.
 3. Open every tab of a game, also one with a single note and one with nothing in it. The box goes down to the end of the page, with as much room under it as beside it. On a tab you made, Change this tab is at the end of the box.
 4. Open Options, Timer, and + Character. Those boxes keep their own size.
-5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.
+5. On a game's Notes tab, shut Game notes and open it again. Nothing jumps.
+
+### Notepad mode and Markdown
+
+1. On a game's page, tap the square at the top right. The folders of that game open. Tap Notes, then + Note.
+2. Type `# Plan`, a new line, and `Take the **lamp** to [[`. The heading is large and lamp is bold at once, and the signs only show on the line you are on. Characters, places and notes of the game are offered above the keys. Tap one.
+3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time.
+4. Put the keys away. The page is formatted. Tick a box, tap the link, and go back with the arrow. Tap in the middle of a sentence: typing starts there.
+5. Close the app from the app switcher in the middle of a word and open it again. The words are there.
+6. Tap the square in the same corner. You are back in the same game, and the note is on its Notes tab, with the same formatting when you open it.
+7. Rename something a note links to. The link has the new name and still works.
+8. Delete all the words of a note and put the keys away. Undo brings the whole note back.
+9. Do the same from Home. All games are there as folders, and what has no game is under No game yet.
+10. On an open iPhone Duo the folders stay beside the page. Fold it while writing: no word is lost and the cursor stays.
+11. With VoiceOver, the square says Notepad mode, and App mode on the other side.
 
 ### The trash bin
 
@@ -583,7 +597,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Easy to reach
 
-1. Open a tab you made and tap + Note. That tab is the first button under the text. Tap another: nothing in the row moves. The same goes for a place, from + Note on a place's page, and for the game in Notes.
+1. Open a tab you made and tap + Note. That tab is the first button under the text. Tap another: nothing in the row moves. The same goes for a place, from + Note on a place's page, and for the game in Quick add.
 2. Tap the three dots beside the status at the top of a game's page. Edit, picture, sharing, copies, playthroughs, archive and delete are there, from every tab.
 3. Tap the three dots on a note or to-do. The menu is the one from holding it.
 4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.

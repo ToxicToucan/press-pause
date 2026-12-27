@@ -86,9 +86,17 @@ export const PageTop = ({ path, corner, state, onBack, children }: TopProps) => 
   <View style={styles.top}>
     {onBack && <IconButton icon="back" label="The page before" onPress={onBack} />}
     <View style={styles.path}>
-      <AppText variant="small" numberOfLines={1}>
-        {path}
-      </AppText>
+      {/* The folder says more than the game, so a long title gives way. */}
+      <View style={styles.where}>
+        <AppText variant="small" numberOfLines={1} style={styles.game}>
+          {path.includes(' > ') ? path.slice(0, path.lastIndexOf(' > ')) : path}
+        </AppText>
+        {path.includes(' > ') && (
+          <AppText variant="small" numberOfLines={1} style={styles.folder}>
+            {path.slice(path.lastIndexOf(' > '))}
+          </AppText>
+        )}
+      </View>
       {state && (
         <AppText variant="small" tone={state === 'failed' ? 'danger' : undefined} numberOfLines={1}>
           {state === 'failed' ? 'Not saved' : 'Saved'}
@@ -273,7 +281,15 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
   path: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
-  writing: { width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center' },
+  where: { flexDirection: 'row', flexShrink: 1 },
+  game: { flexShrink: 1 },
+  folder: { flexShrink: 0 },
+  writing: {
+    paddingTop: space.sm,
+    width: '100%',
+    maxWidth: maxReadingWidth,
+    alignSelf: 'center',
+  },
   page: { flexGrow: 1, gap: space.md, width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center' },
   words: { flexDirection: 'row' },
   text: { flex: 1 },

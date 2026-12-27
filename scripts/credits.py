@@ -62,6 +62,7 @@ def file(path):
 letters = [
     item("Departure Mono", "Helena Zhang, SIL Open Font License 1.1", file("assets/fonts/DepartureMono-LICENSE.txt")),
     item("Fusion Pixel", "TakWolf, SIL Open Font License 1.1", file("assets/fonts/fusion-pixel/OFL.txt")),
+    item("Slant Pixel 12", "Made from Fusion Pixel, SIL Open Font License 1.1", file("assets/fonts/slant-pixel/OFL.txt")),
     item("Ark Pixel", "Part of Fusion Pixel", file("assets/fonts/fusion-pixel/ark-pixel.txt")),
     item("Cubic 11", "Part of Fusion Pixel", file("assets/fonts/fusion-pixel/cubic-11.txt")),
     item("Galmuri", "Part of Fusion Pixel", file("assets/fonts/fusion-pixel/galmuri.txt")),
