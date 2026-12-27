@@ -589,3 +589,19 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
 5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
 6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.
+
+### The day a game was beaten
+
+1. Set a game you are playing to Beaten. The message says "Beaten today", and Progress and rating has today under Finished on. Undo takes both back.
+2. Add a game and set it straight to Beaten. Finished on stays empty, because it was most likely beaten long ago. You can write the day yourself.
+3. Set a game to Beaten, then back to Playing on the same day. The day goes again. A day you wrote yourself always stays.
+
+### Ratings in any scale
+
+1. On a game's page, scroll to Progress and rating. Tap the words beside the stars, such as Not rated. The keys come up with a box and Scale beside it.
+2. Type 4: four stars fill. Pick Out of 10 under Scale: now it is two. Type 87: Scale goes to Out of 100 and 4.35 stars fill. Try 4/10 and 75% too.
+3. Save. Only the stars and how many there are show. Tap them again: the number and the scale are the ones you typed.
+4. On Home, the cover's stars fill to the same share.
+5. Open another game's rating. Scale is the one you used last.
+6. Tapping the stars still gives whole and half ones, and clears them.
+7. Ratings you gave before the update are the same as they were.

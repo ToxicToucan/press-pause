@@ -21,6 +21,7 @@ import {
   otherExtraMinutes,
   type RecordTools,
 } from './games';
+import { noteChange } from './state-changes';
 
 export type RunningGame = { gameId: string; title: string };
 
@@ -272,12 +273,19 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         if (other) await end(sql, other.id, at.toISOString());
         const sittingId = await open(sql, gameId, goals);
         if (await isTimed(sql)) await insert(sql, { gameId, sittingId }, at.toISOString(), null);
-        await sql.run(
-          `UPDATE library_entries SET play_state = 'playing', updated_at = ?, version = version + 1
-           WHERE game_id = ? AND play_state = 'notStarted'`,
-          at.toISOString(),
+        const isNew = await sql.first(
+          "SELECT 1 FROM library_entries WHERE game_id = ? AND play_state = 'notStarted'",
           gameId,
         );
+        if (isNew) {
+          await sql.run(
+            `UPDATE library_entries SET play_state = 'playing', updated_at = ?, version = version + 1
+             WHERE game_id = ?`,
+            at.toISOString(),
+            gameId,
+          );
+          await noteChange(sql, tools, { gameId, was: 'notStarted', state: 'playing', source: 'session' });
+        }
         return { started: true, paused: other && { gameId: otherId, title } };
       }),
 

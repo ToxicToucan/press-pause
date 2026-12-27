@@ -53,6 +53,19 @@ export const photosAndLinksToRuns = ['photos', 'links']
   .join('');
 
 /**
+ * The newest change of each game was all that was kept before format 25. For Playing it can be the day
+ * of something else. Also run after restoring a backup from before that.
+ */
+export const changesFromStates = `
+  INSERT INTO state_changes (id, game_id, playthrough_id, state, source, changed_at)
+    SELECT 'before-' || game_id, game_id, (
+      SELECT id FROM playthroughs
+      WHERE playthroughs.game_id = library_entries.game_id AND is_current = 1 AND deleted_at IS NULL
+    ), play_state, 'before', state_changed_at
+    FROM library_entries WHERE state_changed_at IS NOT NULL AND play_state <> 'notStarted';
+`;
+
+/**
  * Position in this list is the schema version, starting at 1.
  * Never edit or reorder a migration that has been on a phone. Add a new one.
  */
@@ -745,6 +758,27 @@ export const migrations: readonly string[] = [
   ALTER TABLE pins ADD COLUMN floor INTEGER;
   -- How the player turned a map on the screen, in degrees to the right. NULL is not at all.
   ALTER TABLE maps ADD COLUMN turned INTEGER;
+  `,
+
+  `
+  -- Every time a game went to another play state, so that the months it was played in can be told later.
+  -- library_entries only has the newest. The app writes these itself, because switching to another
+  -- playthrough also changes the state there and is no change of the game.
+  CREATE TABLE state_changes (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- NULL until the first one begins.
+    playthrough_id TEXT,
+    was TEXT,
+    state TEXT NOT NULL,
+    source TEXT NOT NULL,
+    -- The day such as 2026-12-24 it put in Finished on by itself.
+    filled_day TEXT,
+    changed_at TEXT NOT NULL,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX state_changes_by_game ON state_changes (game_id, changed_at);
+  ${changesFromStates}
   `,
 
   `
