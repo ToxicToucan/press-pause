@@ -227,7 +227,11 @@ export function NotesToUse({ gameId, page, partId }: ListProps & { partId: strin
 export function SavedForScript({ gameId, page }: Omit<ListProps, 'partId'>) {
   const notes = notesOf(page.notes, null);
   return (
-    <Panel label="Saved for the script" note={notes.length > 0 ? String(notes.length) : undefined}>
+    <Panel
+      label="Saved for the script"
+      note={notes.length > 0 ? String(notes.length) : undefined}
+      // The script takes the room that is left on the tab once there is one.
+      fills={page.script ? undefined : true}>
       {notes.length === 0 && (
         <AppText variant="small">
           Pick “Use in script” in the menu of any note while you play, and it waits here.
