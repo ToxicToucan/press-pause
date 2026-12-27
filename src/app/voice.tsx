@@ -34,14 +34,16 @@ const sample = 'You stopped in Lantern Hollow. Next: ask the ferryman about the 
 
 export default function VoiceScreen() {
   const choice = useVoiceChoice();
-  const voices = usePhoneVoices();
+  // iOS can take long to list them, and the page doesn't wait for that.
+  const listed = usePhoneVoices();
   const { settings } = useJournal();
   const [picked, setPicked] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const ready = useReadyPacks();
   useEffect(() => stopTalking, []);
-  if (!choice || !voices) return <Screen />;
+  if (!choice) return <Screen />;
 
+  const voices = listed ?? [];
   const current = voices.find(({ id }) => id === choice.voiceId);
   const downloaded = downloadedVoice(choice.voiceId);
   const isDownloaded = downloaded !== null && ready.includes(downloaded.packId);
@@ -68,7 +70,9 @@ export default function VoiceScreen() {
       </Panel>
       {canDownloadVoices && <VoicePacks voiceId={choice.voiceId} onPick={pickVoice} />}
       <Panel label={canDownloadVoices ? "Your phone's voices" : 'Voice'}>
-        {voices.length === 0 ? (
+        {!listed ? (
+          <AppText accessibilityLiveRegion="polite">Getting your phone&apos;s voices…</AppText>
+        ) : voices.length === 0 ? (
           <AppText>
             This phone has no voices right now, so Listen shows the words instead. You can add one in the
             iPhone&apos;s Settings, under Accessibility, Read &amp; Speak, Voices.
