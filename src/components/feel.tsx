@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, Easing as Ease, Keyboard, PanResponder, View, type StyleProp, type ViewStyle } from 'react-native';
 import Moving, {
   Easing,
@@ -105,6 +105,8 @@ export function Pop({
 /** Opening runs a little past the end and settles. The spring looks done well before it is. */
 const opening = { spring: { duration: 320, dampingRatio: 0.7 }, ends: 620 };
 const shutMs = 190;
+/** Nothing waits longer than this to be drawn. It then shows without moving. */
+const longestDraw = 700;
 /** A tall box would run far past its end, and everything under it with it. */
 const mostPast = 10;
 
@@ -153,6 +155,13 @@ export function Snap({ open, keeps, fills, children }: SnapProps) {
   const amount = useSharedValue(open ? 1 : 0);
   const height = useSharedValue(0);
   const isFirst = useRef(true);
+  /** What is inside has been drawn, so it can be seen moving. */
+  const isDrawn = useRef(false);
+  const onDrawn = useRef<() => void>(undefined);
+  // Always the same one, or every new drawing would count as taken away.
+  const watch = useCallback((view: unknown) => {
+    if (!view) isDrawn.current = false;
+  }, []);
   useEffect(() => {
     if (isFirst.current) {
       isFirst.current = false;
@@ -162,14 +171,33 @@ export function Snap({ open, keeps, fills, children }: SnapProps) {
       amount.set(open ? 1 : 0);
       return;
     }
-    amount.set(
-      open
-        ? withSpring(1, opening.spring)
-        : withTiming(0, { duration: shutMs, easing: Easing.out(Easing.cubic) }),
-    );
-    // Not left to the movement, which iOS may cut short.
-    const timer = setTimeout(() => setIsMoving(false), open ? opening.ends : shutMs);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout>;
+    const end = () => {
+      onDrawn.current = undefined;
+      amount.set(open ? 1 : 0);
+      setIsMoving(false);
+    };
+    const start = () => {
+      onDrawn.current = undefined;
+      clearTimeout(timer);
+      amount.set(
+        open
+          ? withSpring(1, opening.spring)
+          : withTiming(0, { duration: shutMs, easing: Easing.out(Easing.cubic) }),
+      );
+      // Not left to the movement, which iOS may cut short.
+      timer = setTimeout(end, open ? opening.ends : shutMs);
+    };
+    if (!open || isDrawn.current) start();
+    else {
+      // A shelf of covers takes a moment to draw, and the movement would be half over by then.
+      onDrawn.current = start;
+      timer = setTimeout(end, longestDraw);
+    }
+    return () => {
+      onDrawn.current = undefined;
+      clearTimeout(timer);
+    };
   }, [open, amount]);
   const frame = useAnimatedStyle(() => {
     if (!isMoving) return { height: open ? 'auto' : 0 };
@@ -190,7 +218,12 @@ export function Snap({ open, keeps, fills, children }: SnapProps) {
   return (
     <Moving.View style={[(isMoving || !open) && { overflow: 'hidden' }, reaches, frame]}>
       <Moving.View
-        onLayout={({ nativeEvent }) => height.set(nativeEvent.layout.height)}
+        ref={watch}
+        onLayout={({ nativeEvent }) => {
+          height.set(nativeEvent.layout.height);
+          isDrawn.current = true;
+          onDrawn.current?.();
+        }}
         style={[reaches, inside]}>
         {children}
       </Moving.View>

@@ -126,19 +126,53 @@ export function useJournal(): Journal {
   return journal;
 }
 
-type Known = Map<unknown, unknown>;
+type Known = {
+  /** The last answers. A save empties it, so what is in it is never out of date. */
+  answers: Map<unknown, unknown>;
+  /** What is being read right now. */
+  asked: Map<unknown, Promise<unknown>>;
+};
 const knownOf = new WeakMap<Journal, Known>();
 
-/** The last answers of a journal. A save empties it, so what is in it is never out of date. */
-function knownAnswers(journal: Journal): Known {
+function knownOfJournal(journal: Journal): Known {
   let known = knownOf.get(journal);
   if (!known) {
-    const answers: Known = new Map();
-    journal.onChange(() => answers.clear());
-    knownOf.set(journal, answers);
-    known = answers;
+    const fresh: Known = { answers: new Map(), asked: new Map() };
+    journal.onChange(() => {
+      fresh.answers.clear();
+      fresh.asked.clear();
+    });
+    knownOf.set(journal, fresh);
+    known = fresh;
   }
   return known;
+}
+
+/**
+ * Reads something once for everything on the screen that asks at the same time. Every cover asks for the
+ * same few settings, and the storage answers one question after another.
+ */
+function ask<T>(journal: Journal, query: (journal: Journal) => Promise<T>, key: unknown): Promise<T> {
+  if (key === undefined) return query(journal);
+  const { answers, asked } = knownOfJournal(journal);
+  const already = asked.get(key);
+  if (already) return already as Promise<T>;
+  const answer: Promise<T> = query(journal).then(
+    (value) => {
+      // After a save someone else may be asking again already.
+      if (asked.get(key) === answer) {
+        asked.delete(key);
+        answers.set(key, value);
+      }
+      return value;
+    },
+    (error: unknown) => {
+      if (asked.get(key) === answer) asked.delete(key);
+      throw error;
+    },
+  );
+  asked.set(key, answer);
+  return answer;
 }
 
 /**
@@ -150,8 +184,8 @@ function knownAnswers(journal: Journal): Known {
 export function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?: unknown): T | undefined {
   const journal = useJournal();
   const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown } | undefined>(() => {
-    const known = knownAnswers(journal);
-    return key !== undefined && known.has(key) ? { query, value: known.get(key) as T } : undefined;
+    const { answers } = knownOfJournal(journal);
+    return key !== undefined && answers.has(key) ? { query, value: answers.get(key) as T } : undefined;
   });
 
   useEffect(() => {
@@ -160,10 +194,9 @@ export function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?
     const refresh = () => {
       const request = ++latest;
       const isCurrent = () => !stopped && request === latest;
-      query(journal).then(
+      ask(journal, query, key).then(
         (value) => {
           if (!isCurrent()) return;
-          if (key !== undefined) knownAnswers(journal).set(key, value);
           // A save changes little, so most of the page has nothing to draw again.
           setState((before) =>
             before && before.query === query && !before.error && isSame(before.value, value)
@@ -466,12 +499,6 @@ const savedNowPicked = async (journal: Journal) => toNowPicked(await journal.set
 
 /** The game the player put in Now playing, and when. */
 export const useNowPicked = () => useKept(savedNowPicked);
-
-const savedClosedBoxes = async (journal: Journal) =>
-  ((await journal.settings.get('closedBoxes')) ?? '').split(',').filter(Boolean);
-
-/** The boxes that were left closed, such as "game.photos". */
-export const useClosedBoxes = () => useKept(savedClosedBoxes);
 
 const savedListenMode = async (journal: Journal) => toListenMode(await journal.settings.get('listenMode'));
 

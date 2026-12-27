@@ -2,7 +2,7 @@ import { useCallback, useRef, type PropsWithChildren } from 'react';
 import type { ViewInstance } from 'react-native';
 
 import type { BoxMove } from '@/domain/boxes';
-import { useJournal } from '@/state/journal-provider';
+import { useSetClosed } from '@/state/closed-boxes';
 
 import { Slot, type Arranger } from './arrange';
 import { BoxContext, type Slide } from './box-context';
@@ -15,7 +15,7 @@ type Props = PropsWithChildren<{
   id: string;
   /** Its own name on the page, such as "photos". */
   part: string;
-  closed: string[];
+  closed: readonly string[];
   arranger: Arranger;
   /** The moves that change something. VoiceOver has them, because it can't drag. */
   moves: { label: string; to: BoxMove }[];
@@ -50,7 +50,7 @@ export function Box({
   onFull,
   children,
 }: Props) {
-  const { settings } = useJournal();
+  const saveClosed = useSetClosed();
   const offer = useUndo();
   const tourHold = useTourHold();
   const name = startsShut ? `${id}.open` : id;
@@ -65,12 +65,7 @@ export function Box({
     save().then(then, () => offer("That didn't save", save, 'Try again'));
   };
   const setClosed = (next: boolean) =>
-    attempt(() =>
-      settings.set(
-        'closedBoxes',
-        [...closed.filter((other) => other !== name), ...(next !== Boolean(startsShut) ? [name] : [])].join(),
-      ),
-    );
+    attempt(() => saveClosed(name, next !== Boolean(startsShut)));
   const hide = (title: string) => {
     if (!onHide) return;
     // Out of full size first, or a page of nothing else stays behind.
