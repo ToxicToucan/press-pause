@@ -2093,6 +2093,12 @@ def filling_the_page():
 
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
+    # During a session it knows the game and listens at once. iOS then asks for the microphone, which covers every later check.
+    for row in journal("SELECT game_id FROM sittings WHERE ended_at IS NULL"):
+        link(f"game/{row['game_id']}", "End the session of")
+        tap("End the session of")
+        tap("No notes")
+        time.sleep(2)
     link("memo?kind=mystery", "Which game?")
     shot("21-memo")
     link("", "Search your journal")
