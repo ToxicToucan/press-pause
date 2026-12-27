@@ -1,3 +1,4 @@
+import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { getImageAsync } from 'expo-clipboard';
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
@@ -99,8 +100,7 @@ export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPh
   return photo && { ...photo, crop: cropOf(code), fitting: fittingOf(code) };
 }
 
-/** Opens the photo library or the camera. Null when the player backs out. Returns a small JPEG. */
-export async function pickPhoto(from: 'library' | 'camera', longest?: number): Promise<Photo | null> {
+async function pickFile(from: 'library' | 'camera') {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
     throw new ValidationError('The camera is off for this app. You can turn it on in the Settings app.');
   }
@@ -108,14 +108,22 @@ export async function pickPhoto(from: 'library' | 'camera', longest?: number): P
     mediaTypes: 'images',
     exif: false,
   });
-  if (picked.canceled) return null;
+  return picked.canceled ? null : picked.assets[0];
+}
 
-  const [first] = picked.assets;
+/** Opens the photo library or the camera. Null when the player backs out. Returns a small JPEG. */
+export async function pickPhoto(from: 'library' | 'camera', longest?: number): Promise<Photo | null> {
+  const first = await pickFile(from);
+  if (!first) return null;
   const photo = await shrink(first, longest);
   if (from === 'camera') setOrigin(photo, { uri: first.uri });
   else if (first.assetId) setOrigin(photo, { assetId: first.assetId });
   return photo;
 }
+
+/** Where a picture is that only gets read. It keeps its full size, because the words in it are small. */
+export const pickToRead = async (from: 'library' | 'camera'): Promise<string | null> =>
+  (await pickFile(from))?.uri ?? null;
 
 /**
  * Opens an ordinary image search in a browser over the app. The app itself reads
@@ -125,14 +133,32 @@ export async function searchForPicture(words: string): Promise<void> {
   await openBrowserAsync(`https://www.google.com/search?udm=2&q=${encodeURIComponent(words)}`);
 }
 
-/** The picture the player copied. */
-export async function pastePhoto(longest?: number): Promise<Photo> {
+/** Throws away the copy that was only read. The one in Photos stays. */
+export function dropRead(address: string) {
+  // Only the picker's own copy, never a file that is somewhere else.
+  if (!address.startsWith(Paths.cache.uri)) return;
+  try {
+    new File(address).delete();
+  } catch {
+    // iOS clears that folder by itself in time.
+  }
+}
+
+async function copiedPicture() {
   const copied = await getImageAsync({ format: 'jpeg', jpegQuality: 0.95 });
   if (!copied) {
     throw new ValidationError(
       'There is no picture to paste. Hold a picture on a web page and tap Copy first.',
     );
   }
+  return copied;
+}
+
+export const pasteToRead = async (): Promise<string> => (await copiedPicture()).data;
+
+/** The picture the player copied. */
+export async function pastePhoto(longest?: number): Promise<Photo> {
+  const copied = await copiedPicture();
   const photo = await shrink({ uri: copied.data, ...copied.size }, longest);
   setOrigin(photo, { uri: copied.data });
   return photo;

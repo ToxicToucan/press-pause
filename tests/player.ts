@@ -88,7 +88,7 @@ export class Player {
       personIds: some(people).map(({ id }) => id),
       discoveryIds: kind === 'note' ? [] : some(finds).map(({ id }) => id),
       discoveryType:
-        kind === 'discovery' ? maybe(pick(['puzzle', 'keyItem', 'code', 'symbol'] as const)) : null,
+        kind === 'discovery' ? maybe(pick(['puzzle', 'item', 'keyItem', 'code', 'symbol'] as const)) : null,
       tabId: maybe(any(tabs))?.id ?? null,
       pinned: roll() < 0.3,
       needsReturn: kind === 'discovery' && roll() < 0.3,
@@ -105,7 +105,7 @@ export class Player {
               unit: maybe(word()),
               autoFinish: roll() < 0.5,
             }
-          : blankEntry.counter,
+          : { ...blankEntry.counter, count: kind === 'discovery' ? maybe(Math.floor(roll() * 9)) : null },
       reminders:
         kind === 'todo' && roll() < 0.3 ? [{ id: null, at: Math.ceil(roll() * 6), text: maybe(word()) }] : [],
       steps:
@@ -221,6 +221,28 @@ export class Player {
         met: [input.firstMet],
         notes: [input.notes],
       });
+    },
+    fromPicture: async () => {
+      const { maybe, pick, roll } = this.dice_;
+      const { id } = await this.game();
+      const kind = pick(['item', 'power', 'place', 'person'] as const);
+      const names = [1, 2].map(() => ({
+        name: this.word(),
+        amount: Math.floor(roll() * 9),
+        about: maybe(this.word()),
+      }));
+      const known = (await this.journal.entries.list(id)).filter(
+        ({ discoveryType }) => discoveryType === 'item',
+      );
+      const amounts = kind === 'item' ? known.slice(0, 2).map((item) => ({ id: item.id, amount: 7 })) : [];
+      const saved = await this.journal.screenNames.save(id, kind, { names, amounts });
+      saved.added.forEach((added, index) => {
+        const { name, about } = names[index];
+        if (kind === 'place') this.wrote('place', added, { name: [name], notes: [about] });
+        else if (kind === 'person') this.wrote('person', added, { name: [name], description: [about] });
+        else this.wrote('entry', added, { text: [name], details: [about] });
+      });
+      this.undo = () => this.journal.screenNames.undo(saved);
     },
     writeControls: async () => {
       const { id } = await this.game();

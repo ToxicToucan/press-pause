@@ -160,7 +160,10 @@ export function toDraft(entry: Entry): EntryDraft {
 }
 
 function readCounter(draft: EntryDraft): Counter {
-  if (draft.kind !== 'todo') return noCounter;
+  // Only an item asks how many, and one that is filed somewhere else keeps its number.
+  if (draft.kind !== 'todo') {
+    return draft.count.trim() ? { ...noCounter, count: parseCount(draft.count) } : noCounter;
+  }
   // A checklist has no count, only whether its last step finishes it.
   if (!draft.counts) return { ...noCounter, autoFinish: draft.hasSteps && draft.autoFinish };
   return {
@@ -353,6 +356,15 @@ export function EntryForm(props: Props) {
             autoCapitalize="sentences"
             value={draft.details ?? ''}
             onChangeText={(details) => change({ details })}
+          />
+        )}
+        {filedAs === undefined && category === 'item' && (
+          <Field
+            label="How many"
+            placeholder="Leave it empty if it doesn't matter"
+            keyboardType="number-pad"
+            value={draft.count}
+            onChangeText={(count) => change({ count })}
           />
         )}
         {kind === 'todo' && (

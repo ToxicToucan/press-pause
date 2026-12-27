@@ -387,6 +387,21 @@ Save a full backup first.
 9. Tap Draw on the new map and add a door, a key and an item. Erase a wall that is wrong.
 10. Do it with a photo of a map on graph paper, taken straight from above. Then try Only my taps on a map that came out badly.
 
+### M3-94, names from a picture of the screen
+
+Use games you own, and don't share the pictures: they belong to their makers.
+
+1. Open a game, then Items, and tap From a picture next to + Item. Take a photo of an item screen on your TV, from straight ahead and close enough that the screen fills the picture.
+2. Write down how long it reads. The names and amounts of the screen are under New items, and buttons, headings and numbers of the character are under "other words".
+3. Tap the pen on a name that is wrong, correct it and tap Done. Untick one you don't want. Tap Add: they are in Items, in the order of the screen, with the amounts at the side.
+4. Tap Undo in the message. All of them are gone again.
+5. Do it again and keep them. Then photograph the same screen: everything is under You already have, and nothing is added twice. Use one of the items in the game and photograph it once more: it offers to change the amount.
+6. Tap Read only a part and drag a box around half of the list. The page stays still under your finger, and only that half is read. Tap Whole picture to go back.
+7. Do it with a screenshot from Photos, and with one that was copied.
+8. Do it from the side and from across the room, and write down when names start to go wrong.
+9. Read a list of characters from Characters, places from Maps and skills from Powers.
+10. Turn on airplane mode and do it once more. It works the same.
+
 ### M3-78, Face ID lock
 
 1. In Options, under Lock and privacy, "Lock with Face ID" is off. On a phone with a fingerprint reader it says Touch ID.

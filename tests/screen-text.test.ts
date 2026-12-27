@@ -70,6 +70,27 @@ describe('names on a screen', () => {
     expect(others).toContain('INVENTORY');
   });
 
+  test('gear, without the stats and buttons around it', () => {
+    const { likely, names, others } = read('equip');
+    expect(likely).toEqual([
+      'Copper Bow 1',
+      'Glass Buckler 4',
+      'Heavy Mallet 2',
+      'Lamp Oil Lance 1',
+      'Marsh Boots',
+      "Miner's Coat",
+      'Pearl Pin 12',
+      "Rook's Hood 1",
+      'Salt Ring 1',
+      'Straw Helm',
+      'Tin Gauntlets',
+      'Willow Staff 2',
+    ]);
+    expect(others).toEqual(expect.arrayContaining(['Maren', 'Attack', 'Remove All', 'Quick Save', 'Hands']));
+    // The numbers beside the stats aren't amounts of anything.
+    expect(names.filter(({ amount }) => amount && amount > 12)).toEqual([]);
+  });
+
   test('an amount that could not be read stays empty instead of moving to another name', () => {
     const { names } = read('modern-photo');
     const amountOf = (wanted: string) => names.find(({ name }) => name === wanted)?.amount;

@@ -37,8 +37,19 @@ function wordsOf(node: unknown): string[] {
 async function pagesOf(journal: Journal, id: string): Promise<string[]> {
   const ids = async (from: { list: (gameId: string) => Promise<{ id: string }[]> }) =>
     (await from.list(id)).slice(0, 4).map((record) => record.id);
-  const { entries, people, places, photos, maps, connections, achievements, links, ownTabs, sessions, reviews } =
-    journal;
+  const {
+    entries,
+    people,
+    places,
+    photos,
+    maps,
+    connections,
+    achievements,
+    links,
+    ownTabs,
+    sessions,
+    reviews,
+  } = journal;
   const each = async (from: Parameters<typeof ids>[0], toPage: (id: string) => string) =>
     (await ids(from)).map(toPage);
   const tabs = ['notes', 'note', 'misc', 'mystery', 'item', 'power', 'puzzle', 'code', 'place', 'person'];
@@ -60,6 +71,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ],
     ...['picture', 'runs', 'run-form', 'share', 'tabs', 'tab-form', 'copy', 'connections', 'board', 'write'],
     ...['connection', 'link', 'map-form', 'person-form', 'place-form', 'achievement-form'],
+    ...['item', 'power', 'place', 'person'].map((kind) => `from-picture?kind=${kind}`),
     ...(await each(entries, (entry) => `write?entry=${entry}`)),
     ...(await each(entries, (entry) => `read?entry=${entry}`)),
     ...(await each(sessions, (session) => `read?session=${session}`)),

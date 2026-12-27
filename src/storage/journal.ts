@@ -18,6 +18,7 @@ import { createPlaceRepository, type PlaceRepository } from './places';
 import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
 import { createReviewRepository, type ReviewRepository } from './reviews';
+import { createScreenNameRepository, type ScreenNameRepository } from './screen-names';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
@@ -41,6 +42,7 @@ export type Journal = {
   connections: ConnectionRepository;
   achievements: AchievementRepository;
   reviews: ReviewRepository;
+  screenNames: ScreenNameRepository;
   hidden: HiddenRepository;
   trash: TrashRepository;
   spreadsheet: SpreadsheetRepository;
@@ -77,12 +79,14 @@ export async function openJournal(
     throw error;
   }
   const entries = createEntryRepository(db, tools);
+  const places = createPlaceRepository(db, tools);
+  const people = createPersonRepository(db, tools);
   return {
     games: createGameRepository(db, tools),
     playthroughs: createPlaythroughRepository(db, tools),
     entries,
-    places: createPlaceRepository(db, tools),
-    people: createPersonRepository(db, tools),
+    places,
+    people,
     ownTabs: createOwnTabRepository(db, tools),
     sessions: createSessionRepository(db, tools),
     playTime: createPlayTimeRepository(db, tools, entries),
@@ -94,6 +98,7 @@ export async function openJournal(
     connections: createConnectionRepository(db, tools),
     achievements: createAchievementRepository(db, tools),
     reviews: createReviewRepository(db, tools),
+    screenNames: createScreenNameRepository(db, tools, { entries, places, people }),
     hidden: createHiddenRepository(db, tools),
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),

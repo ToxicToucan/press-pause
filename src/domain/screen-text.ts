@@ -3,6 +3,8 @@
  * decides for the player: what doesn't look like a name is kept too, and only starts without a tick.
  */
 
+import type { Part } from './screen-part';
+
 /** One line of words, as the phone read it. */
 export type ScreenLine = {
   /** What it says, the best guess first. */
@@ -12,6 +14,45 @@ export type ScreenLine = {
   /** Left and right on top, then right and left below, each as x and y in the picture. */
   corners: number[];
 };
+
+const areaOf = ({ corners }: ScreenLine) => {
+  const xs = corners.filter((_, index) => index % 2 === 0);
+  const ys = corners.filter((_, index) => index % 2 === 1);
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+};
+
+/** Whether two lines are over each other for more than half of the smaller one. */
+function isOver(one: ScreenLine, two: ScreenLine): boolean {
+  const [a, b] = [areaOf(one), areaOf(two)];
+  const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  const smaller = Math.min((a.right - a.left) * (a.bottom - a.top), (b.right - b.left) * (b.bottom - b.top));
+  return across > 0 && down > 0 && across * down > smaller / 2;
+}
+
+/**
+ * Two looks at the same picture as one. The second adds what the first missed, and takes the
+ * place of a line only when it was surer of it.
+ */
+export function joinLooks([first = [], ...more]: ScreenLine[][]): ScreenLine[] {
+  return more.reduce((lines, look) => {
+    const added = look.filter((line) => !lines.some((other) => isOver(line, other)));
+    const better = lines.map((line) => {
+      const over = look.filter((other) => isOver(line, other));
+      const isOne = over.length === 1 && lines.filter((other) => isOver(over[0], other)).length === 1;
+      return isOne && over[0].sureness > line.sureness ? over[0] : line;
+    });
+    return [...better, ...added];
+  }, first);
+}
+
+/** Only the lines whose middle is in that part. */
+export const linesIn = (lines: ScreenLine[], { x, y, width, height }: Part): ScreenLine[] =>
+  lines.filter((line) => {
+    const { left, right, top, bottom } = areaOf(line);
+    const [across, down] = [(left + right) / 2, (top + bottom) / 2];
+    return across >= x && across <= x + width && down >= y && down <= y + height;
+  });
 
 /** What the names are, which is the tab the player started from. */
 export type ScreenKind = 'item' | 'power' | 'place' | 'person';
@@ -124,6 +165,9 @@ const menuWords = new Set(
     'select|confirm|ok|yes|no|next|previous|menu|pause|all|new|money|gold|gil|time|play time|level|exp|hp|mp|' +
     'items|inventory|bag|backpack|item|formation|order|details|info|description|give|throw|trade|sell|buy|' +
     'どうぐ|道具|もちもの|持ち物|アイテム|そうび|装備|まほう|魔法|じゅもん|つよさ|ステータス|セーブ|ロード|' +
+    'configuration|quick save|optimal|optimize|auto equip|remove|remove all|unequip|empty|none|r hand|l hand|' +
+    'right hand|left hand|main hand|off hand|hand|hands|head|body|torso|waist|arms|legs|feet|accessory|accessories|relic|relics|' +
+    'shop|craft|crafting|upgrade|collection|bestiary|codex|glossary|tutorial|help|title screen|' +
     'オプション|設定|戻る|もどる|決定|キャンセル|ならびかえ|整理|つかう|使う|すてる|捨てる|メニュー|マップ|' +
     '地図|だいじなもの|大事なもの|貴重品|武器|防具|仲間|なかま'
   ).split('|'),
@@ -136,6 +180,11 @@ const plain = (text: string) =>
     .replace(/[^\p{L}\p{N}\p{M}ー]+/gu, ' ')
     .trim();
 
+/** Menus are often read without the space, as in "RemoveAll". */
+const closed = (text: string) => plain(text).replace(/ /g, '');
+const closedMenuWords = new Set([...menuWords].map(closed));
+const isMenuWord = (text: string) => closedMenuWords.has(closed(text));
+
 const isJapanese = (text: string) => /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(text);
 
 /** "Items Magic" in one line, when another heading is beside it. "Magic Armor" alone can be a thing. */
@@ -143,7 +192,7 @@ const isMenuBar = (line: Line, lines: Line[]) =>
   plain(line.text)
     .split(' ')
     .every((word) => menuWords.has(word)) &&
-  lines.some((other) => other !== line && inRow(line, other) && menuWords.has(plain(other.text)));
+  lines.some((other) => other !== line && inRow(line, other) && isMenuWord(other.text));
 
 /** The heading on top, also when one letter of it was read wrong. */
 const isHeading = (line: Line, lines: Line[]) => {
@@ -157,7 +206,23 @@ const isHeading = (line: Line, lines: Line[]) => {
 
 /** Such as "HP 312/340" or "Lv 24". */
 const statWords = 'lv|lvl|level|hp|mp|sp|ap|tp|pp|exp|xp|atk|def|str|int|agi|dex|vit|luk|spd|rank';
+/** What a character is measured by. */
+const statNames = new Set(
+  (
+    'attack|attack power|defense|defence|magic|magic attack|magic defense|magic defence|magic power|magic evasion|' +
+    'accuracy|evasion|strength|agility|stamina|intellect|intelligence|spirit|speed|luck|vitality|dexterity|' +
+    'wisdom|mind|charisma|endurance|faith|arcane|weight|damage|armor|armour|critical|crit rate|resistance|' +
+    'poise|balance|health|mana|攻撃力|防御力|守備力|魔力|素早さ|すばやさ|ちから|みのまもり|命中率|回避率|知性|精神|体力|運'
+  )
+    .split('|')
+    .map(closed),
+);
+/** "Attack 68", "Attack" and "Attack +56 Accuracy +50". "Sword +1" is a thing. */
+const isStatName = (text: string) =>
+  statNames.has(closed(text.replace(/[\d+%/ .-]+$/, ''))) || (text.match(/[+＋-]\s*\d/g) ?? []).length > 1;
+
 const isStat = (text: string) =>
+  isStatName(text) ||
   new RegExp(`^(${statWords})(?![a-z])\\.?\\s*[\\d?%]`, 'i').test(text) ||
   /^[\d?]+\s*[/:%]\s*[\d?]*$/.test(text) ||
   /^\?+$/.test(text);
@@ -203,7 +268,7 @@ function withTimes(text: string): Counted | null {
 
 /** A line that is only an amount, such as "x3" or "12". "3/99" is 3 of the most there can be. */
 function onlyAmount(text: string): number | null {
-  const found = text.trim().match(/^[x×✕*ｘXХх:]?\s*(\d{1,4}|(?<=[x×✕*ｘX]\s*)[lI|])(?:\s*\/\s*\d+)?$/);
+  const found = text.trim().match(/^[x×✕*ｘXХх:：]?\s*(\d{1,4}|(?<=[x×✕*ｘX]\s*)[lI|])(?:\s*\/\s*\d+)?$/);
   return found && toNumber(found[1]);
 }
 
@@ -324,9 +389,28 @@ function placeAmounts(names: Name[], amounts: (Line & { amount: number })[]) {
   }
 }
 
+/** Two columns that nearly touch are read as one line, as in ": 1 Willow Staff". */
+function splitColumns(line: ScreenLine): ScreenLine[] {
+  const found = line.tries[0].match(/^([:：×]\s*\d{1,4})\s+(\p{L}.*)$/u);
+  if (!found) return [line];
+  const [ax, ay, bx, by, cx, cy, dx, dy] = line.corners;
+  // Letters are about as wide as each other, which is close enough to tell the columns apart.
+  const cut = (share: number) => {
+    const [topX, topY] = [ax + (bx - ax) * share, ay + (by - ay) * share];
+    return [topX, topY, dx + (cx - dx) * share, dy + (cy - dy) * share];
+  };
+  const { length } = line.tries[0];
+  const [endX, endY, endLowX, endLowY] = cut(found[1].length / length);
+  const [startX, startY, startLowX, startLowY] = cut((length - found[2].length) / length);
+  return [
+    { ...line, tries: [found[1]], corners: [ax, ay, endX, endY, endLowX, endLowY, dx, dy] },
+    { ...line, tries: [found[2]], corners: [startX, startY, bx, by, cx, cy, startLowX, startLowY] },
+  ];
+}
+
 /** The names on the screen, from top to bottom, with the ones that look like something else after them. */
 export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[] {
-  const lines = straighten(read.filter(({ tries }) => tries[0]?.trim()));
+  const lines = straighten(read.filter(({ tries }) => tries[0]?.trim()).flatMap(splitColumns));
   const counts = kind === 'item';
   const usesTimes = lines.some(({ text }) => withTimes(text) || /^[x×]\s*\d/i.test(text));
   const endsInNumbers =
@@ -351,6 +435,8 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
       if (counts) amounts.push({ ...line, amount });
     } else if (isStat(line.text)) {
       stats.push(line);
+      // Some games have a skill or an item with such a name, so it can still be ticked.
+      if (isStatName(line.text)) leaveOut(line.text);
     } else {
       const text = line.text.replace(statAtEnd, '');
       if (text !== line.text) stats.push(line);
@@ -363,7 +449,7 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
       const isWrong =
         isButton(line.text) ||
         isMixedUp(name) ||
-        menuWords.has(plain(name)) ||
+        isMenuWord(name) ||
         isMenuBar(line, lines) ||
         isHeading(line, lines);
       if (isWrong) leaveOut(isButton(line.text) ? line.text : name);
@@ -372,9 +458,16 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
   }
 
   let found = joinWrapped(names, amounts);
+  // A number belongs to the words left of it, and then it isn't an amount when those are a stat or a button.
+  const isAmount = (number: Line) => {
+    const [before] = lines
+      .filter((line) => /\p{L}/u.test(line.text) && inRow(line, number) && line.right <= number.left)
+      .sort((a, b) => b.right - a.right);
+    return !before || !(isStat(before.text) || isMenuWord(before.text));
+  };
   placeAmounts(
     found.filter(({ name }) => !isSentence(name)),
-    amounts,
+    amounts.filter(isAmount),
   );
 
   // The one that is picked shows again beside the list, with what the game says about it.
@@ -398,12 +491,24 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
   }
 
   const gap = median(found.flatMap((name) => under(name, found)?.gap ?? []));
-  const isAlone = (name: Name) => {
-    if (found.length < 4 || name.amount !== null) return false;
-    const below = under(name, found);
-    const above = found.map((other) => under(other, found)).find((next) => next?.next === name);
-    const isNear = (step?: { gap: number } | null) => Boolean(step && step.gap < gap * 1.7);
-    return !isNear(below) && !isNear(above) && !found.some((other) => other !== name && inRow(other, name));
+  const hasNeighbor = (name: Name) =>
+    found.some((other) =>
+      [under(name, found), under(other, found)].some(
+        (step, index) => step && step.gap < gap * 1.7 && (index === 0 || step.next === name),
+      ),
+    );
+  // Names come in lists. What stands by itself is a heading, or the one the screen is about.
+  const listed = found.filter((name) => name.amount !== null || hasNeighbor(name));
+  const isAlone = (name: Name) =>
+    found.length >= 4 &&
+    listed.length > 0 &&
+    !listed.includes(name) &&
+    !listed.some((other) => inRow(other, name));
+  /** In a column of buttons, such as the menu at the side, the ones with unusual names are buttons too. */
+  const isInMenu = (name: Name) => {
+    const column = lines.filter((line) => Math.abs(line.left - name.left) < name.height * 0.8);
+    const buttons = column.filter(({ text }) => isMenuWord(text)).length;
+    return name.amount === null && buttons >= 2 && buttons > column.length / 2;
   };
   // Beside levels and health, only the first words of a row are somebody's name.
   const isBesideName = (name: Name) =>
@@ -411,11 +516,13 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
     stats.length > 1 &&
     found.some((other) => other !== name && inRow(other, name) && other.right < name.left);
 
+  const seemsRight = (name: Name) => !isAlone(name) && !isInMenu(name) && !isBesideName(name);
+
   const result: ScreenName[] = [];
   for (const item of [...found].sort((a, b) => (inRow(a, b) ? a.left - b.left : a.y - b.y))) {
     const twin = result.find(({ name }) => isSameName(name, item.name));
     if (twin) {
-      twin.isLikely ||= !isAlone(item) && !isBesideName(item);
+      twin.isLikely ||= seemsRight(item);
       twin.amount ??= item.amount;
       twin.about ??= item.about;
       continue;
@@ -427,7 +534,7 @@ export function namesOnScreen(read: ScreenLine[], kind: ScreenKind): ScreenName[
       isGuess,
       isBlurry,
       about,
-      isLikely: !isAlone(item) && !isBesideName(item),
+      isLikely: seemsRight(item),
     });
   }
   return [

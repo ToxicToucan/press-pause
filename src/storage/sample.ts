@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 6;
+export const sampleVersion = 7;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -99,6 +99,13 @@ export async function addSampleBasics({
     details: 'The gate under the mill',
     discoveryType: 'code',
     place: 'Mill > Cellar',
+  });
+  await add({
+    kind: 'discovery',
+    text: 'Lantern oil',
+    details: 'The ferryman trades it for a ride',
+    discoveryType: 'item',
+    counter: { ...blankEntry.counter, count: 3 },
   });
   await add({ kind: 'discovery', text: 'Double jump', discoveryType: 'power' });
   await add({
