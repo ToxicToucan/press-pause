@@ -2054,12 +2054,12 @@ def home_as_a_list():
         tap("Show a list")
     # Finding a row takes a slow Mac longer than its title slides. So this game comes first, and the app starts again.
     simctl("terminate", bundle)
-    mine = journal("SELECT id FROM games WHERE title LIKE 'The Lantern Keepers%'")[0]["id"]
-    first = {"librarySort": "custom", "libraryOrder": mine, "closedBoxes": "home.now.hidden", "yearPutAway": time.strftime("%Y")}
+    ids = [row["id"] for row in journal("SELECT id FROM games ORDER BY title NOT LIKE 'The Lantern Keepers%'")]
+    first = {"librarySort": "custom", "libraryOrder": ",".join(ids), "closedBoxes": "home.now.hidden", "yearPutAway": time.strftime("%Y")}
     before = {row["key"]: row["value"] for row in journal("SELECT key, value FROM settings") if row["key"] in first}
     keep_settings(first)
     simctl("launch", bundle, check=True, timeout=180)
-    for moment in range(14):
+    for moment in range(18):
         shot(f"27-list-{moment:02}")
     x, y = scroll_to("The Lantern Keepers")
     said = [name for name, _ in elements() if name.startswith("The Lantern Keepers")]
