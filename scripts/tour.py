@@ -701,6 +701,9 @@ def reading_a_note():
     expect("Edit")
     shot("22-read-character")
     # A longer page, paused, so a slow simulator can try each button.
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db", timeout=20) as db:
+        words = "The mill comes first, then the docks. Bring two spare candles and stay off the wet boards. " * 6
+        db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
     link("game/id-1/read?about=notepad", "Listen")
     tap("Listen")
     if find("This phone can't read aloud"):
