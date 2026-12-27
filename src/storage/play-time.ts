@@ -21,6 +21,7 @@ import {
   otherExtraMinutes,
   type RecordTools,
 } from './games';
+import { noteChange } from './state-changes';
 
 export type RunningGame = { gameId: string; title: string };
 
@@ -71,6 +72,18 @@ export async function readPlayTime(sql: Sql, gameId: string): Promise<PlayTime> 
   );
   return { sitting: await openSitting(sql, gameId), plays, otherMinutes: other?.minutes ?? 0 };
 }
+
+/** Every day a game was finished, once for each playthrough. */
+export const readFinishes = (sql: Sql): Promise<Finish[]> =>
+  sql.all<Finish>(
+    `SELECT game_id AS gameId, finished_on AS day FROM library_entries
+     JOIN games ON games.id = game_id AND games.deleted_at IS NULL
+     WHERE finished_on IS NOT NULL
+     UNION ALL
+     SELECT game_id, finished_on FROM playthroughs
+     JOIN games ON games.id = game_id AND games.deleted_at IS NULL
+     WHERE finished_on IS NOT NULL AND is_current = 0 AND playthroughs.deleted_at IS NULL`,
+  );
 
 /**
  * Ends the open session. With `kept` its time moves to that stopping point,
@@ -219,18 +232,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
       ),
 
     /** Every day a game was finished, once for each playthrough. */
-    listFinished: (): Promise<Finish[]> =>
-      db.read((sql) =>
-        sql.all<Finish>(
-          `SELECT game_id AS gameId, finished_on AS day FROM library_entries
-           JOIN games ON games.id = game_id AND games.deleted_at IS NULL
-           WHERE finished_on IS NOT NULL
-           UNION ALL
-           SELECT game_id, finished_on FROM playthroughs
-           JOIN games ON games.id = game_id AND games.deleted_at IS NULL
-           WHERE finished_on IS NOT NULL AND is_current = 0 AND playthroughs.deleted_at IS NULL`,
-        ),
-      ),
+    listFinished: (): Promise<Finish[]> => db.read(readFinishes),
 
     /** Games beaten in any playthrough. Starting a replay doesn't undo that. */
     listBeaten: (): Promise<string[]> =>
@@ -272,12 +274,19 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         if (other) await end(sql, other.id, at.toISOString());
         const sittingId = await open(sql, gameId, goals);
         if (await isTimed(sql)) await insert(sql, { gameId, sittingId }, at.toISOString(), null);
-        await sql.run(
-          `UPDATE library_entries SET play_state = 'playing', updated_at = ?, version = version + 1
-           WHERE game_id = ? AND play_state = 'notStarted'`,
-          at.toISOString(),
+        const isNew = await sql.first(
+          "SELECT 1 FROM library_entries WHERE game_id = ? AND play_state = 'notStarted'",
           gameId,
         );
+        if (isNew) {
+          await sql.run(
+            `UPDATE library_entries SET play_state = 'playing', updated_at = ?, version = version + 1
+             WHERE game_id = ?`,
+            at.toISOString(),
+            gameId,
+          );
+          await noteChange(sql, tools, { gameId, was: 'notStarted', state: 'playing', source: 'session' });
+        }
         return { started: true, paused: other && { gameId: otherId, title } };
       }),
 

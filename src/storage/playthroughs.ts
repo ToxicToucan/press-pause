@@ -4,6 +4,7 @@ import { parseRun, runKinds, type Run, type RunDetails, type RunKind } from '@/d
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import { noteChange } from './state-changes';
 
 /**
  * What library_entries says about the current playthrough. The others keep theirs
@@ -194,6 +195,13 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
           name,
           at,
         );
+        await noteChange(sql, tools, {
+          gameId,
+          playthroughId: id,
+          was: 'notStarted',
+          state: 'playing',
+          source: 'playthrough',
+        });
         if (keepLinks) await copyLinks(sql, before.id, id);
         await makeCurrent(sql, await mustRead(sql, id));
         return { id, before: before.id };

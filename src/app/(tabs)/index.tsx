@@ -42,6 +42,7 @@ import { TabGlyph } from '@/components/tab-box';
 import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
 import { useCovered, useUndo } from '@/components/undo';
+import { YearOnHome } from '@/components/year-on-home';
 import { appInfo } from '@/config/app-info';
 import { mainTabs } from '@/config/main-tabs';
 import { placeId, type DropSpot } from '@/domain/boxes';
@@ -413,6 +414,11 @@ export default function HomeScreen() {
   // Everything above the shelves. A search for some of the games starts with those games.
   const top = (
     <View>
+      {isWhole && (
+        <View style={[styles.width, sides]}>
+          <YearOnHome />
+        </View>
+      )}
       {hasNow && !isNowHidden && (
         <View style={[styles.width, sides, styles.now]}>
           <View ref={nowPlace} collapsable={false}>
@@ -525,7 +531,7 @@ export default function HomeScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityHint="Opens Your numbers"
+          accessibilityHint="Opens Your year"
           onPress={() => router.push('/numbers')}
           style={({ pressed }) => [styles.width, styles.stats, sides, pressed && styles.pressed]}>
           <AppText variant="small" numberOfLines={1} style={styles.statsText}>

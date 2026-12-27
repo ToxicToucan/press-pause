@@ -79,7 +79,7 @@ export function layOut(
   const facts = [
     minutes !== null && [describeHours(minutes), 'played'],
     achievements !== null && [String(achievements), describeEarned(achievements)],
-    day && [day.day, `finished ${day.year}`],
+    day && [day.day, ['finished', day.year].filter(Boolean).join(' ')],
   ].filter((fact): fact is string[] => Boolean(fact));
   const widthsAt = (size: number) =>
     facts.map(([value, label]) => Math.max(value.length * size * titleLetter, label.length * letterWidth));

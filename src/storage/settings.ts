@@ -33,6 +33,8 @@ type SettingKey =
   | 'namedWhenLocked'
   | 'yearLeavesOut'
   | 'yearHidesTime'
+  | 'yearView'
+  | 'yearPutAway'
   | 'friendLeavesOut'
   | 'sampleGame'
   | 'sampleVersion';
