@@ -1337,13 +1337,14 @@ def notepad_folders():
     # Into a folder that is shut.
     for go in range(3):
         into = middle(expect("Items, "))
-        hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4)
-        if not find("Move to..."):
+        hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4, picture=f"24-filing-{go}")
+        # Undo shows for six seconds, so nothing slow comes before it.
+        if row(upper)["discovery_type"] == "item":
             break
         tap("Cancel")
-    shot("24-filed")
     assert row(upper)["discovery_type"] == "item", f"it was not filed under Items: {row(upper)}"
     tap("Undo")
+    shot("24-undone")
     assert row(upper)["discovery_type"] != "item", "Undo did not take it back"
     hold(*middle(expect(upper)))
     expect("Move to...")
