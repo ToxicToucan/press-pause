@@ -2579,6 +2579,10 @@ def dragging_a_game():
     states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
+    # Around New Year, a box about the year stands under Playing and pushes the next shelf off the screen.
+    if find("Not now"):
+        tap("Not now")
+        time.sleep(1.5)
     before = states()
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
