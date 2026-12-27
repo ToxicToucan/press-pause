@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { G, Rect } from 'react-native-svg';
 
 import { buzz } from '@/state/feel';
 import { describeStars } from '@/domain/game';
-import { useTheme } from '@/theme';
+import { readableOnBlack } from '@/domain/glance';
+import { borderWidth, useTheme } from '@/theme';
 
 type Props = {
   value: number | null;
@@ -59,7 +60,7 @@ const starRows = [
 export const starSize = { width: 11, height: 10 };
 
 /** One star as squares, to go inside a drawing. `filled` runs from 0 to 1. */
-export function StarSquares({ filled }: { filled: number }) {
+export function StarSquares({ filled, lit, unlit }: { filled: number; lit?: string; unlit?: string }) {
   const { colors } = useTheme();
   const edge = filled * 11;
   // The last two rows are the two feet, so they are drawn twice.
@@ -72,10 +73,20 @@ export function StarSquares({ filled }: { filled: number }) {
         ],
   );
   return parts.map(({ x, y, width }) => {
-    const lit = Math.max(0, Math.min(width, edge - x));
+    const bright = Math.max(0, Math.min(width, edge - x));
     return [
-      <Rect key={`${x}/${y}`} x={x} y={y} width={width} height={1.02} fill={colors.line} opacity={0.25} />,
-      lit > 0 && <Rect key={`${x}/${y}/lit`} x={x} y={y} width={lit} height={1.02} fill={colors.accent} />,
+      <Rect
+        key={`${x}/${y}`}
+        x={x}
+        y={y}
+        width={width}
+        height={1.02}
+        fill={unlit ?? colors.line}
+        opacity={0.25}
+      />,
+      bright > 0 && (
+        <Rect key={`${x}/${y}/lit`} x={x} y={y} width={bright} height={1.02} fill={lit ?? colors.accent} />
+      ),
     ];
   });
 }
@@ -86,7 +97,42 @@ const Star = ({ filled }: { filled: number }) => (
   </Svg>
 );
 
+/** From the start of one small star to the next. */
+const step = starSize.width + 3;
+const rowWidth = step * 5 - 3;
+export const starStripHeight = 20;
+
+/** The player's rating along the bottom of a cover, on black so it reads on any picture. */
+export function StarStrip({ value }: { value: number }) {
+  const { colors } = useTheme();
+  return (
+    <View accessible={false} testID="star-strip" style={styles.strip}>
+      <Svg width="100%" height={starSize.height} viewBox={`0 0 ${rowWidth} ${starSize.height}`}>
+        {[1, 2, 3, 4, 5].map((star) => (
+          <G key={star} transform={`translate(${(star - 1) * step} 0)`}>
+            <StarSquares
+              filled={filledOf(value, star)}
+              lit={readableOnBlack(colors.accent, colors.onAccent, colors.surface)}
+              unlit="#ffffff"
+            />
+          </G>
+        ))}
+      </Svg>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  strip: {
+    position: 'absolute',
+    left: borderWidth,
+    right: borderWidth,
+    bottom: borderWidth,
+    height: starStripHeight,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    backgroundColor: '#000000e0',
+  },
   stars: { flexDirection: 'row' },
   star: {
     width: 44,

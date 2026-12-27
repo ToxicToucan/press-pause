@@ -628,7 +628,6 @@ export default function HomeScreen() {
                           {(hold, moves) => (
                             <GameCard
                               game={game}
-                              compact={grid.compact}
                               titleLines={grid.titleLines}
                               shared={isShared(game)}
                               onMenu={() => menu.open(game)}

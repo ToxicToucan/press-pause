@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, PanResponder, type StyleProp, type ViewStyle } from 'react-native';
 import Moving, {
   Easing,
@@ -319,7 +319,8 @@ type RoomProps = PropsWithChildren<{
 export function MakesRoom({ isOn, by, follows, style, children }: RoomProps) {
   const [moved] = useState(() => new Animated.ValueXY());
   const { x, y } = by ?? { x: 0, y: 0 };
-  useEffect(() => {
+  // Before the screen is drawn, or what was dropped would show in the old gap first.
+  useLayoutEffect(() => {
     if (!isOn || isStill()) return moved.setValue({ x: isOn ? x : 0, y: isOn ? y : 0 });
     Animated.spring(moved, {
       toValue: { x, y },
@@ -330,7 +331,9 @@ export function MakesRoom({ isOn, by, follows, style, children }: RoomProps) {
     }).start();
   }, [isOn, x, y, moved]);
   return (
-    <Animated.View style={[style, isOn && { transform: (follows ?? moved).getTranslateTransform() }]}>
+    // The transform always stays. Once iOS has moved a view, it no longer listens when a style drops it,
+    // and the view would be stuck where it was last.
+    <Animated.View style={[style, { transform: (follows ?? moved).getTranslateTransform() }]}>
       {children}
     </Animated.View>
   );
