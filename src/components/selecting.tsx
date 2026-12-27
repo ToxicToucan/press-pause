@@ -14,11 +14,9 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { CheckBox, CheckRow } from './check-row';
-import { Chip, Chips } from './chip';
 import { Cover } from './cover';
 import { Menu } from './menu';
-import { StatusChoices } from './status-menu';
-import { StatusTag } from './status-tag';
+import { MarkChoices, StatusChoices } from './status-menu';
 import { useRaisedUndo, useUndo } from './undo';
 
 type Picks = { ids: ReadonlySet<string>; toggle: (id: string) => void };
@@ -237,28 +235,18 @@ function ManyMenu({ games, onClose, ...on }: MenuProps) {
           if (!isSame || state !== playState) on.onStatus(state);
         }}
       />
-      <Chips>
-        <Chip
-          role="checkbox"
-          label="Favorite"
-          mark={<StatusTag state="favorite" size={20} />}
-          selected={isFavorite}
-          onPress={() => {
-            onClose();
-            on.onFavorite(!isFavorite);
-          }}
-        />
-        <Chip
-          role="checkbox"
-          label="Up next"
-          mark={<StatusTag state="upNext" size={20} />}
-          selected={isQueued}
-          onPress={() => {
-            onClose();
-            on.onQueue(!isQueued);
-          }}
-        />
-      </Chips>
+      <MarkChoices
+        favorite={isFavorite}
+        queued={isQueued}
+        onFavorite={() => {
+          onClose();
+          on.onFavorite(!isFavorite);
+        }}
+        onQueue={() => {
+          onClose();
+          on.onQueue(!isQueued);
+        }}
+      />
     </Menu>
   );
 }

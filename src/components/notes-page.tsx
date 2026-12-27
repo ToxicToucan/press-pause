@@ -111,7 +111,7 @@ type Props = {
   gameId: string;
   /** The tab is the one that shows. */
   isOpen: boolean;
-  closed: string[];
+  closed: readonly string[];
   scroller: RefObject<ScrollViewInstance | null>;
   place: () => number;
 };

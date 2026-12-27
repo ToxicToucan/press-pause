@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/boxes';
-import { useBoxOrder, useClosedBoxes, useJournal, type BoxOrder } from '@/state/journal-provider';
+import { useClosedBoxes } from '@/state/closed-boxes';
+import { useBoxOrder, useJournal, type BoxOrder } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
 
 import { AboveKeys } from './above-keys';

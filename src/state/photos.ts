@@ -74,21 +74,51 @@ async function load(journal: Journal, id: string, size: PhotoSize): Promise<Load
   return found && toLoaded(found);
 }
 
+const isKept = (id: string, size: PhotoSize) => kept[size].has(id);
+
+function keep(id: string, size: PhotoSize, photo: Loaded) {
+  if (!isKept(id, size) && kept[size].size >= mostKept[size]) kept[size].delete([...kept[size].keys()][0]);
+  kept[size].set(id, photo);
+}
+
+/** The page has come to rest by then, and what is in sight has its own pictures. */
+const readyAfter = 1200;
+
+/** Reads the small pictures of what is about to be opened, so it doesn't open with empty covers. */
+export function useReadyPhotos(codes: (string | null)[]) {
+  const journal = useJournal();
+  const ids = codes.map(photoIdOf).filter(Boolean).join();
+  useEffect(() => {
+    if (!ids) return;
+    let stopped = false;
+    const timer = setTimeout(async () => {
+      // One after another, so a tap meanwhile never waits for more than one of them.
+      for (const id of ids.split(',')) {
+        if (stopped) return;
+        if (isKept(id, 'small')) continue;
+        const photo = await load(journal, id, 'small').catch(() => null);
+        if (photo) keep(id, 'small', photo);
+      }
+    }, readyAfter);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [journal, ids]);
+}
+
 /** The photo in a picture code. `undefined` while loading, null when there is none. */
 export function usePhoto(code: string | null, size: PhotoSize = 'full'): ShownPhoto | null | undefined {
   const journal = useJournal();
   const id = photoIdOf(code);
   const [loaded, setLoaded] = useState<{ id: string; photo: Loaded | null }>();
   useEffect(() => {
-    if (!id || kept[size].has(id)) return;
+    if (!id || isKept(id, size)) return;
     let stopped = false;
     load(journal, id, size)
       .catch(() => null)
       .then((photo) => {
-        if (photo) {
-          if (kept[size].size >= mostKept[size]) kept[size].delete([...kept[size].keys()][0]);
-          kept[size].set(id, photo);
-        }
+        if (photo) keep(id, size, photo);
         if (!stopped) setLoaded({ id, photo });
       });
     return () => {

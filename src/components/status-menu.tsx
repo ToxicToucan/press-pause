@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { playStates, type Game, type PlayState } from '@/domain/game';
 import { countFinished } from '@/domain/player';
 import { useJournal } from '@/state/journal-provider';
+import { space } from '@/theme';
 
+import { AppText } from './app-text';
 import { Chip, Chips } from './chip';
 import { FinishedGame, sayFinished } from './finished-game';
 import { Menu } from './menu';
@@ -31,6 +33,66 @@ export function StatusChoices({ value, onChange }: ChoicesProps) {
   );
 }
 
+type MarkProps = {
+  favorite: boolean;
+  queued: boolean;
+  onFavorite: () => void;
+  onQueue: () => void;
+  /** What else goes in the same row. */
+  children?: ReactNode;
+};
+
+/** Favorite and Up next, which go together with any play state. */
+export function MarkChoices({ favorite, queued, onFavorite, onQueue, children }: MarkProps) {
+  return (
+    <Chips>
+      <Chip
+        role="checkbox"
+        label="Favorite"
+        mark={<StatusTag state="favorite" size={20} />}
+        selected={favorite}
+        onPress={onFavorite}
+      />
+      <Chip
+        role="checkbox"
+        label="Up next"
+        mark={<StatusTag state="upNext" size={20} />}
+        selected={queued}
+        onPress={onQueue}
+      />
+      {children}
+    </Chips>
+  );
+}
+
+/** Turns Favorite or Up next on or off for one game, and offers to take it back. */
+export function useMarkChange() {
+  const { games } = useJournal();
+  const offerUndo = useUndo();
+  return {
+    toggleFavorite: async ({ id, title, favorite }: Game) => {
+      await games.setStatus(id, { favorite: !favorite });
+      offerUndo(favorite ? `Removed ${title} from favorites` : `Added ${title} to favorites`, () =>
+        games.setStatus(id, { favorite }),
+      );
+    },
+    toggleQueued: async ({ id, title, queuePosition }: Game) => {
+      if (queuePosition === null) {
+        await games.setQueued(id, true);
+        offerUndo(`Added ${title} to Up next`, () => games.setQueued(id, false));
+        return;
+      }
+      // Taking a game out and back again keeps its place in line.
+      const line = (await games.list())
+        .filter((game) => game.queuePosition !== null)
+        .sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0))
+        .map((game) => game.id);
+      await games.setQueued(id, false);
+      offerUndo(`Took ${title} out of Up next`, () => games.saveQueue(line));
+    },
+  };
+}
+
 /** Saves a new play state and offers the old one back. */
 export function useStatusChange() {
   const { games, player, settings } = useJournal();
@@ -54,19 +116,20 @@ export function useStatusChange() {
   };
 }
 
-/** A small shape for how far along a game is. Tap it to change that. */
+/** A small shape for how far along a game is. Tap it to change that, or to put the game on a list. */
 export function StatusBadge({ game }: { game: Game }) {
   const change = useStatusChange();
+  const { toggleFavorite, toggleQueued } = useMarkChange();
   const offer = useUndo();
   const [isOpen, setIsOpen] = useState(false);
   const { playState } = game;
 
-  async function pick(next: PlayState) {
+  async function pick(save: () => Promise<void>) {
     setIsOpen(false);
     try {
-      await change(game, next);
+      await save();
     } catch {
-      offer("That didn't save", () => change(game, next), 'Try again');
+      offer("That didn't save", save, 'Try again');
     }
   }
 
@@ -75,14 +138,23 @@ export function StatusBadge({ game }: { game: Game }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Status, ${playStates[playState]}`}
-        accessibilityHint="Changes how far along this game is"
+        accessibilityHint="Changes how far along this game is, Favorite and Up next"
         onPress={() => setIsOpen(true)}
         style={({ pressed }) => [styles.badge, pressed && styles.pressed]}>
         <StatusTag state={playState} size={30} />
       </Pressable>
       {isOpen && (
         <Menu title={game.title} onClose={() => setIsOpen(false)}>
-          <StatusChoices value={playState} onChange={(next) => void pick(next)} />
+          <StatusChoices value={playState} onChange={(next) => void pick(() => change(game, next))} />
+          <View style={styles.lists}>
+            <AppText variant="small">Lists</AppText>
+            <MarkChoices
+              favorite={game.favorite}
+              queued={game.queuePosition !== null}
+              onFavorite={() => void pick(() => toggleFavorite(game))}
+              onQueue={() => void pick(() => toggleQueued(game))}
+            />
+          </View>
         </Menu>
       )}
     </>
@@ -92,5 +164,6 @@ export function StatusBadge({ game }: { game: Game }) {
 const styles = StyleSheet.create({
   // Small to look at, full size to tap.
   badge: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  lists: { gap: space.sm },
   pressed: { opacity: 0.6 },
 });

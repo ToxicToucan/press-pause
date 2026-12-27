@@ -2550,7 +2550,9 @@ def lists():
     tap("Save")
     time.sleep(1)
     shot("26-inbox")
-    assert journal("SELECT * FROM thoughts"), "the thought was not saved"
+    # During a session the page starts with its game, and it remembers To-do, so the words can be in either place.
+    kept = journal("SELECT text FROM thoughts") + journal("SELECT text FROM entries")
+    assert any(row["text"] == "The bell rings twice" for row in kept), "the words were not saved"
 
 
 def keep_settings(values):

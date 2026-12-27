@@ -3,11 +3,10 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import type { Game } from '@/domain/game';
 import { canDictate } from '@/state/dictation';
-import { useGames, useJournal, useOpenSessions } from '@/state/journal-provider';
+import { useJournal, useOpenSessions } from '@/state/journal-provider';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
-import { Chip, Chips } from './chip';
 import { useEndSession } from './end-session';
 import { writeEntry } from './entries';
 import { openGame } from './game-card';
@@ -17,8 +16,7 @@ import { MicIcon } from './mic-icon';
 import { startSession } from './session-button';
 import { openRecap } from './session-list';
 import { sessionWords } from './session-words';
-import { StatusChoices, useStatusChange } from './status-menu';
-import { StatusTag } from './status-tag';
+import { MarkChoices, StatusChoices, useMarkChange, useStatusChange } from './status-menu';
 import { useUndo } from './undo';
 import { openMonths, sendToFriend } from './world-links';
 
@@ -32,13 +30,9 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const changeStatus = useStatusChange();
+  const { toggleFavorite, toggleQueued } = useMarkChange();
   const endSession = useEndSession();
   const open = useOpenSessions();
-  // Taking a game out and back again keeps its place in line.
-  const queueNow = (useGames() ?? [])
-    .filter(({ queuePosition }) => queuePosition !== null)
-    .sort((a, b) => (a.queuePosition ?? 0) - (b.queuePosition ?? 0))
-    .map(({ id }) => id);
   const [game, setGame] = useState<Game | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -88,8 +82,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   }
 
   function choicesFor(shown: Game) {
-    const { id, title, favorite, playState } = shown;
-    const queued = shown.queuePosition !== null;
+    const { id, title, favorite, playState, queuePosition } = shown;
     const close = () => setGame(null);
     return (
       <>
@@ -100,35 +93,17 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
             changeStatus(shown, next).catch(() => setFailed(true));
           }}
         />
-        <Chips>
-          <Chip
-            role="checkbox"
-            label="Favorite"
-            mark={<StatusTag state="favorite" size={20} />}
-            selected={favorite}
-            onPress={() => {
-              close();
-              void change(
-                favorite ? `Removed ${title} from favorites` : `Added ${title} to favorites`,
-                () => games.setStatus(id, { favorite: !favorite }),
-                () => games.setStatus(id, { favorite }),
-              );
-            }}
-          />
-          <Chip
-            role="checkbox"
-            label="Up next"
-            mark={<StatusTag state="upNext" size={20} />}
-            selected={queued}
-            onPress={() => {
-              close();
-              void change(
-                queued ? `Took ${title} out of Up next` : `Added ${title} to Up next`,
-                () => games.setQueued(id, !queued),
-                () => (queued ? games.saveQueue(queueNow) : games.setQueued(id, false)),
-              );
-            }}
-          />
+        <MarkChoices
+          favorite={favorite}
+          queued={queuePosition !== null}
+          onFavorite={() => {
+            close();
+            toggleFavorite(shown).catch(() => setFailed(true));
+          }}
+          onQueue={() => {
+            close();
+            toggleQueued(shown).catch(() => setFailed(true));
+          }}>
           {canDictate && (
             // Fills what is left of the row, or a row of its own when the words are large.
             <Pressable
@@ -145,7 +120,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
               </AppText>
             </Pressable>
           )}
-        </Chips>
+        </MarkChoices>
       </>
     );
   }
