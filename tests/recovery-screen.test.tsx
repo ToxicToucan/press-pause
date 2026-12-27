@@ -43,8 +43,8 @@ it('starts the next stopping point empty when the last one was saved after all',
   const id = await interrupted({});
   const app = await show(`/game/${id}/stop?ended=paused`);
   await fireEvent.press(await screen.findByRole('button', { name: 'Session notes' }));
-  expect(await valueOf('What happened?')).toBe('');
-  await fireEvent.changeText(screen.getByLabelText('What happened?'), 'Went inside');
+  expect(await valueOf('In this session')).toBe('');
+  await fireEvent.changeText(screen.getByLabelText('In this session'), 'Went inside');
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await leave();
@@ -61,7 +61,7 @@ it('starts the next stopping point empty when the last one was saved after all',
 it('keeps words that were never saved, and saves them as a note of their own', async () => {
   const id = await interrupted({ notes: 'The door was a trap' });
   const app = await show(`/game/${id}/stop?ended=paused`);
-  expect(await valueOf('What happened?')).toBe('The door was a trap');
+  expect(await valueOf('In this session')).toBe('The door was a trap');
   await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await leave();

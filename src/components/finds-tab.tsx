@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { findGroups, groupOf, type FindGroup } from '@/domain/finds';
+import { findGroups, general, groupOf, type FindGroup } from '@/domain/finds';
 import { toWords } from '@/domain/markdown';
 import { fold } from '@/domain/person';
 import { useEntries, usePeople } from '@/state/journal-provider';
@@ -15,7 +15,7 @@ import { Panel } from './panel';
 const searchFrom = 8;
 
 const empty: Record<FindGroup | 'misc', string> = {
-  misc: 'Notes without a category show up here.',
+  misc: 'Notes that aren’t in another category show up here.',
   mystery: 'Anything you can’t explain yet. Tap Solved when you find out.',
   item: 'Things you found, and what they might be for.',
   puzzle: 'Puzzles you’re stuck on. Tap Solved when you crack one.',
@@ -23,14 +23,14 @@ const empty: Record<FindGroup | 'misc', string> = {
   power: 'What you can do now, such as a double jump.',
 };
 
-/** Every note in one category, such as Codes. Misc has the ones without one. */
+/** Every note in one category, such as Codes. General has the ones in no other. */
 export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGroup | null }) {
   const entries = useEntries(id);
   const people = usePeople(id);
   const [typed, setTyped] = useState('');
   if (!entries || !people) return null;
 
-  const { label, plural } = group ? findGroups[group] : { label: 'Note', plural: 'Misc' };
+  const { label, plural } = group ? findGroups[group] : { label: 'Note', plural: general };
   const mine = entries.filter(
     (entry) =>
       !entry.tabId &&
@@ -57,7 +57,11 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
         />
       </FromPicture>
       {mine.length >= searchFrom && (
-        <Field label={`Find in ${plural.toLowerCase()}`} value={typed} onChangeText={setTyped} />
+        <Field
+          label={`Find in ${group ? plural.toLowerCase() : general}`}
+          value={typed}
+          onChangeText={setTyped}
+        />
       )}
       {shown.length === 0 && (
         <AppText tone="textMuted">{mine.length > 0 ? 'Nothing matches.' : empty[group ?? 'misc']}</AppText>

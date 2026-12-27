@@ -4,6 +4,7 @@ import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
+import { mustBeTodo } from './goings';
 import { endSitting } from './play-time';
 
 type SessionRow = {
@@ -20,6 +21,7 @@ type SessionRow = {
   updated_at: string;
   /** Ids with commas between them. */
   goals: string | null;
+  next_todo: string | null;
 };
 
 const toSession = (row: SessionRow): Session => ({
@@ -30,6 +32,7 @@ const toSession = (row: SessionRow): Session => ({
   place: row.place,
   doing: row.doing,
   nextStep: row.next_step,
+  nextTodoId: row.next_todo,
   accomplished: row.accomplished,
   notes: row.notes,
   playedAt: row.played_at,
@@ -43,7 +46,10 @@ const selectSessions = `
   SELECT sessions.*, (
     SELECT group_concat(entry_id) FROM sitting_goals
     JOIN sittings ON sittings.id = sitting_goals.sitting_id WHERE sittings.session_id = sessions.id
-  ) AS goals FROM sessions
+  ) AS goals, (
+    SELECT entry_id FROM goings WHERE goings.session_id = sessions.id AND goings.deleted_at IS NULL
+    ORDER BY goings.created_at DESC, goings.id LIMIT 1
+  ) AS next_todo FROM sessions
   JOIN games ON games.id = sessions.game_id AND games.deleted_at IS NULL
   JOIN playthroughs ON playthroughs.id = sessions.playthrough_id AND playthroughs.is_current = 1
   WHERE sessions.deleted_at IS NULL`;
@@ -52,6 +58,7 @@ const isSameText = (saved: SessionRow, words: Omit<SessionDetails, 'playedAt' | 
   saved.place === words.place &&
   saved.doing === words.doing &&
   saved.next_step === words.nextStep &&
+  saved.next_todo === (words.nextTodoId ?? null) &&
   saved.accomplished === words.accomplished &&
   saved.notes === words.notes;
 
@@ -67,6 +74,36 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
   /** Nothing differs from what is in the journal, so saving it again would add nothing. */
   const isSaved = (saved: SessionRow, details: SessionDetails) =>
     isSameText(saved, details) && saved.played_at === details.playedAt && saved.minutes === details.minutes;
+
+  /** The to-do a session leads to is a row in `goings`, so its words are only ever on the to-do. */
+  async function setNextTodo(sql: Sql, id: string, todo: string | null): Promise<void> {
+    const saved = await sql.first<{ id: string; entry_id: string | null }>(
+      'SELECT id, entry_id FROM goings WHERE session_id = ? AND deleted_at IS NULL',
+      id,
+    );
+    if ((saved?.entry_id ?? null) === todo) return;
+    if (!todo) {
+      await sql.run('DELETE FROM goings WHERE id = ?', saved!.id);
+      return;
+    }
+    await mustBeTodo(sql, id, todo);
+    if (saved) {
+      await sql.run(
+        'UPDATE goings SET entry_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+        todo,
+        now().toISOString(),
+        saved.id,
+      );
+      return;
+    }
+    await sql.run(
+      `INSERT INTO goings (id, game_id, playthrough_id, entry_id, session_id, created_at, updated_at)
+       SELECT ?, game_id, playthrough_id, ?, id, created_at, created_at FROM sessions WHERE id = ?`,
+      newId(),
+      todo,
+      id,
+    );
+  }
 
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
@@ -117,14 +154,20 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
       words: Omit<SessionDetails, 'playedAt' | 'minutes'>,
     ): Promise<'unsaved' | 'saved' | 'changed'> =>
       db.read(async (sql) => {
-        const saved = await sql.first<SessionRow>('SELECT * FROM sessions WHERE id = ?', id);
+        const saved = await sql.first<SessionRow>(
+          `SELECT *, (SELECT entry_id FROM goings WHERE session_id = sessions.id AND deleted_at IS NULL)
+             AS next_todo
+           FROM sessions WHERE id = ?`,
+          id,
+        );
         if (!saved) return 'unsaved';
         const tidy = (text: string | null) => text?.trim() || null;
-        const { place, doing, nextStep, accomplished, notes } = words;
+        const { place, doing, nextStep, nextTodoId, accomplished, notes } = words;
         return isSameText(saved, {
           place: tidy(place),
           doing: tidy(doing),
           nextStep: tidy(nextStep),
+          nextTodoId,
           accomplished: tidy(accomplished),
           notes: tidy(notes),
         })
@@ -169,6 +212,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           at,
           at,
         );
+        await setNextTodo(sql, id, details.nextTodoId ?? null);
         if (input.ends) await endSitting(sql, input.gameId, now(), { id, minutes: details.minutes });
         return mustRead(sql, id);
       });
@@ -193,6 +237,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           now().toISOString(),
           id,
         );
+        await setNextTodo(sql, id, details.nextTodoId ?? null);
         return mustRead(sql, id);
       });
     },

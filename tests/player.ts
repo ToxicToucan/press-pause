@@ -1,5 +1,5 @@
 import { growDrawing } from '@/domain/canvas';
-import { withLabel } from '@/domain/map-words';
+import { shutDoors, withLabel } from '@/domain/map-words';
 import { linkFloors, linkStairs, stampAt, withStamp, type Stamp } from '@/domain/stamps';
 import { withFloor } from '@/domain/floors';
 import { emptyDrawing, roomBetween } from '@/domain/drawing';
@@ -12,6 +12,7 @@ import { ValidationError } from '@/domain/errors';
 import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { blankPerson } from '@/domain/person';
 import { wholeGame } from '@/domain/photo';
+import { doorSpot, noteSpot } from '@/domain/try-here';
 import { toYears } from '@/domain/year';
 import type { Journal } from '@/storage/journal';
 
@@ -456,6 +457,28 @@ export class Player {
       const id = await this.journal.achievements.add(gameId, input);
       this.wrote('achievement', id, { title: [input.title], notes: [input.notes] });
     },
+    goTo: async () => {
+      const { maybe, any, roll } = this.dice_;
+      const { journal } = this;
+      const { id: gameId } = await this.game();
+      const todos = (await journal.entries.list(gameId)).filter(({ kind }) => kind === 'todo');
+      const todoId = (roll() < 0.6 && any(todos)?.id) || null;
+      const text = todoId ? null : maybe(this.word());
+      const id = await journal.goings.set(gameId, { text, todoId });
+      this.undo = () => journal.goings.takeBack(id);
+    },
+    waveAway: async () => {
+      const { any } = this.dice_;
+      const { journal } = this;
+      const { id: gameId } = await this.game();
+      const all = await journal.entries.list(gameId);
+      const [item, note] = [any(all), any(all)];
+      const [door] = shutDoors(await journal.maps.list(gameId));
+      if (!item || !note) return;
+      const spot = door && this.dice_.roll() < 0.5 ? doorSpot(door) : noteSpot(note);
+      const id = await journal.goings.setNotHere(gameId, item.id, spot);
+      this.undo = () => journal.goings.putBackHere(id);
+    },
     think: async () => {
       const { id: gameId } = await this.game();
       await this.journal.reviews.add(gameId, { kind: 'first', text: this.word(), day: '2026-01-02' });
@@ -611,6 +634,26 @@ export class Player {
       });
       await this.journal.games.setQueued(id, roll() < 0.5);
     },
+    many: async () => {
+      const { roll, pick } = this.dice_;
+      const { games, many, collections } = this.journal;
+      const some = (await games.list()).filter(() => roll() < 0.4).map(({ id }) => id);
+      this.undo =
+        roll() < 0.3
+          ? await many.collect(some, new Map((await collections.list()).map(({ id }) => [id, roll() < 0.5])))
+          : await many.change(
+              some,
+              pick([
+                { playState: 'beaten' },
+                { playState: 'onHold' },
+                { favorite: true },
+                { queued: true },
+                { queued: false },
+                { archived: roll() < 0.3 },
+                { deleted: true },
+              ] as const),
+            );
+    },
     collect: async () => {
       const { id } = await this.game();
       const { collections } = this.journal;
@@ -741,7 +784,13 @@ export async function see(journal: Journal) {
   const pages = [];
   for (const { id } of games) {
     const page: Record<string, unknown> = {};
-    for (const name of [...Object.values(kindsOfList), 'reviews', 'ownTabs', 'playthroughs'] as const) {
+    for (const name of [
+      ...Object.values(kindsOfList),
+      'reviews',
+      'goings',
+      'ownTabs',
+      'playthroughs',
+    ] as const) {
       page[name] = await journal[name].list(id);
     }
     pages.push({
@@ -749,6 +798,7 @@ export async function see(journal: Journal) {
       board: await journal.connections.board(id),
       time: await journal.playTime.find(id),
       script: await journal.scripts.find(id),
+      notHere: await journal.goings.notHere(id),
     });
   }
   return withoutTimes({

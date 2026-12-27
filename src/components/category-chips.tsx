@@ -1,3 +1,4 @@
+import { general } from '@/domain/finds';
 import { isNamed, memoKinds } from '@/domain/memo';
 import type { OwnTab } from '@/domain/own-tab';
 import { tabs } from '@/domain/tabs';
@@ -18,14 +19,14 @@ type Props = {
   onChange: (category: string) => void;
 };
 
-/** Which tab a note goes to, in the order and with the icons of the tabs. Misc unless one is picked. */
+/** Which tab a note goes to, in the order and with the icons of the tabs. General unless another one is picked. */
 export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props) {
   const pickedFirst = usePickedFirst([value]);
   const mine = own.find(({ id }) => id === value);
   const where = mine
     ? `your ${mine.name} tab`
     : value === 'misc'
-      ? 'Misc, in the Notes tab'
+      ? `${general}, in the Notes tab`
       : tabs[value as Exclude<Category, 'misc'>];
   return (
     <>
@@ -33,7 +34,7 @@ export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props
         {pickedFirst<{ id: string; label: string; icon?: Category }>([
           ...categoryIds
             .filter((id) => canBeNamed || !isNamed(id))
-            .map((id) => ({ id, icon: id, label: id === 'misc' ? 'Misc' : memoKinds[id] })),
+            .map((id) => ({ id, icon: id, label: id === 'misc' ? general : memoKinds[id] })),
           ...own.map(({ id, name }) => ({ id, label: name })),
         ]).map(({ id, icon, label }) => (
           <Chip

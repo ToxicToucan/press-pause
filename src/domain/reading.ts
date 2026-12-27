@@ -1,6 +1,7 @@
 import { clueKinds, whatItNeeds } from './clues';
 import { describeCount } from './counter';
 import type { Entry } from './entry';
+import { didLabel, goingLabel, nextOf } from './going';
 import { readMarkdown, wordsBetween } from './markdown';
 import { asSentence, sentence, type Statement } from './narration';
 import type { Person } from './person';
@@ -97,14 +98,14 @@ export function readEntry(entry: Entry, all: Entry[]): Reading {
   return { passages, statements: [...statements, ...rest] };
 }
 
-/** Where someone stopped, in the order it helps most. */
-export const readSession = ({ place, nextStep, notes, doing, accomplished }: Session): Reading =>
+/** What a session says: what was done in it, and then where to go from there. */
+export const readSession = (session: Session, entries: Entry[]): Reading =>
   readTexts([
-    ['place', 'Where you stopped', place],
-    ['next', 'Next', nextStep],
-    ['notes', 'What happened', notes],
-    ['doing', 'You were doing', doing],
-    ['accomplished', 'You got done', accomplished],
+    ['notes', didLabel, session.notes],
+    ['accomplished', 'You got done', session.accomplished],
+    ['doing', 'You were doing', session.doing],
+    ['place', 'Where you stopped', session.place],
+    ['next', goingLabel, nextOf(session, entries)],
   ]);
 
 export type Facts = [label: string, value: string][];

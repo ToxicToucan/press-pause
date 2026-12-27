@@ -88,7 +88,7 @@ it('goes through a whole evening of playing and is all there after a restart', a
   await press('Session notes');
   await fireEvent.press((await screen.findAllByRole('checkbox', { name: 'Talk to Spider Faces' })).at(-1)!);
   expect(await screen.findByText('1 of 3')).toBeTruthy();
-  await type("What's next?", 'Ask the ferryman');
+  await type('Type it', 'Ask the ferryman');
   await press('Save');
   await waitFor(() => expect(app.getPathname()).not.toMatch(/stop$/));
   await act(async () => app.unmount());
@@ -356,7 +356,9 @@ it('shows where you left off on Home, and has steps and counting behind one butt
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Next: Ask the ferryman')).toBeTruthy();
+  expect(
+    await screen.findByLabelText('What you did: Pier. Where you were going: Ask the ferryman'),
+  ).toBeTruthy();
   await press('Open Tidewatch');
   await press('+ To-do');
   expect(screen.queryByLabelText('Step 1')).toBeNull();
@@ -449,14 +451,14 @@ it('opens a short page for session notes, and asks again for what was used last 
   const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await press(/End the session of Tidewatch/);
   expect(await screen.findByRole('button', { name: 'No notes' })).toBeTruthy();
-  expect(screen.queryByLabelText('What happened?')).toBeNull();
+  expect(screen.queryByLabelText('In this session')).toBeNull();
   await press('Keep playing');
   await back();
 
   await press(/End the session of Tidewatch/);
   await press('Session notes');
   expect(screen.queryByLabelText('Where are you?')).toBeNull();
-  await fireEvent.changeText(await screen.findByLabelText('What happened?'), 'Found a door');
+  await fireEvent.changeText(await screen.findByLabelText('In this session'), 'Found a door');
   await press('Add place');
   await fireEvent.changeText(await screen.findByLabelText('Where are you?'), 'Pier');
   await press('Save');

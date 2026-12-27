@@ -5,6 +5,7 @@ import { progressOf, type Achievement } from '@/domain/achievement';
 import { describeConnection, type Connection } from '@/domain/connection';
 import { formatDate, today } from '@/domain/dates';
 import { readingDocument, staysInApp } from '@/domain/document';
+import { withoutHiddenText } from '@/domain/entry';
 import { toWords } from '@/domain/markdown';
 import { gameNotes } from '@/domain/notepad';
 import { readSession, readTexts } from '@/domain/reading';
@@ -62,12 +63,12 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
       {...props}
       kind="session"
       saved={entries ? saved : undefined}
-      read={readSession}
+      read={(session) => readSession(session, entries ?? [])}
       toFile={(session) =>
         gameDocument(
           game.title,
           `Session ${formatDate(today(new Date(session.playedAt)))}`,
-          readSession(session),
+          readSession(session, withoutHiddenText(entries ?? [])),
         )
       }
       onEdit={() => writeStop(game.id, id)}>

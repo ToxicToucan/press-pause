@@ -430,7 +430,7 @@ export function gameWriter(tools: RecordTools) {
     );
   }
 
-  return { read, mustRead, insertCopy, updateCopy, add, edit, setStatus, undoState };
+  return { read, mustRead, insertCopy, updateCopy, add, edit, finishedAfter, setStatus, undoState };
 }
 
 export const readGames = async (sql: Sql): Promise<Game[]> =>

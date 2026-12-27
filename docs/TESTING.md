@@ -567,6 +567,19 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. On a game's page, tap + Controls under Wiki and guides and write two. A closed Controls box shows at the end of the page. Open it, close the app, and it is still open. Welcome back has it too, last and closed.
 5. Search for a word from the controls. The game comes up.
 
+### What you did, where you're going, and Try it here
+
+1. Open the sample game. The Recap box has a check mark with what you did, and under it an arrow with where you were going.
+2. Tap Update. Type only what you did, and Save. Where you were going is still the same. Tap Undo.
+3. Tap Update again and pick a to-do under Where are you going next?. The recap shows it with its box.
+4. Tick it there. It moves up to Done since then, and the recap asks where to next. Pick one.
+5. Play a session and end it with only what happened. Where you were going stays.
+6. Look at Now playing on Home, Welcome back, the widget and Listen. All of them say the same next step.
+7. Add an item called "Small key". The message says it may help somewhere. Tap Show.
+8. In Try it here, tap a line. The door or note opens. Go back, tap an X, then Undo.
+9. Open Come back to on the Maps tab. What you may have the answer for is first.
+10. Repeat steps 1 to 4 and 8 with VoiceOver, and once with large text.
+
 ### Home, Notes and Options
 
 1. The menu has Home, Quick add and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
@@ -577,7 +590,11 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
 8. In Quick add, pick a game and To-do. Add steps and Count show, and saving with neither works. Add three steps with the keys up: the step you type stays in sight with the phone closed and open, and you can scroll to Save. Then pick No game yet. It says the steps will be saved as text, and they are back when you pick the game again.
-9. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
+9. With no session open, the window on Home says Continue playing. Tap Let's play! and start: it says Now playing, also while paused, until I'm done.
+10. Under Up next on Home, tap What should I play? It is the same page as in Options.
+11. During a session, open Quick add. That game is picked already, and No game yet is right beside it. Pick that, write something, go to Home and come back: your words and your pick are still there.
+12. On a game you played this week, open the Recap box and tap Welcome back. It says when you last played.
+13. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
 
 ### Reading and hearing what you wrote
 
@@ -640,6 +657,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. On a game's page, do the same with a box (Hide), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
 5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
 6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
+
+### M3-96, changing many games at once
+
+1. On Home, tap Select on the line under the title. Every shelf opens into a grid, and Now playing steps aside. Tap a few covers. The title counts them.
+2. Tap All on a shelf, then None. Pick a list under Show, such as Beaten, and tap Select all. What you picked before stays, and a line says how many aren't in this list.
+3. Tap Change. The covers on top are the games you picked. Tap On hold. All of them move, and one Undo puts each back where it was.
+4. Do the same with Favorite, Up next, Collections, Archive and Delete. After Archive and Delete nothing is picked any more.
+5. Mark a few games Beaten that weren't. Finished on stays empty, and Your year doesn't count them.
+6. Scroll far down, hold a game until its menu opens and tap Select. That game is picked and still in sight.
+7. Tap New collection under Collections. The page has your games ticked. Save, and you are back with the same games picked.
+8. Repeat in the list without covers, with large text, with VoiceOver, and fold the phone while picking.
 
 ### Easy to reach
 

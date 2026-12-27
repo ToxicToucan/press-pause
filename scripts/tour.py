@@ -809,7 +809,7 @@ def last_game():
     """Last game is under Options, and the end of the strip is only for Back."""
     link("game/id-1", "Journal")
     back = middle(expect("Back"))
-    link("", "Now playing")
+    link("", "Search your journal")
     assert all(name != "Back" for name, _ in elements()), "Home has a Back button"
     forward = middle(expect("Last game, "))
     options = middle(expect("Options"))
@@ -822,7 +822,7 @@ def last_game():
     assert max(abs(a - b) for a, b in zip(back, again)) <= 2, "Back is not in the same spot on Options"
     assert middle(expect("Last game, ")) == forward, "Last game moved"
     tap("Back")
-    expect("Now playing")
+    expect("Search your journal")
     ui("tap", *forward)
     time.sleep(1.5)
     expect("Let's play!")
@@ -1191,7 +1191,7 @@ def notes_page():
     launch()
     link("game/id-1?tab=notes", "Saved as you type.")
     shot("21-notes")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def notepad():
@@ -1301,7 +1301,7 @@ def closing_the_keyboard():
     shot("21-number-keys-done")
     assert not find("Toolbar"), "Done left the number keys up"
     expect("Total, hours")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def more_about_a_game():
@@ -1918,7 +1918,7 @@ def main_page():
     for _ in range(3):
         ui("swipe", "--duration", 0.3, 150, 300, 150, 640)
         time.sleep(0.6)
-    link("", "Now playing")
+    link("", "Search your journal")
     for name in ("Write a note for", "Write a to-do for", "Switch game"):
         assert find(name), f"{name} is not on the page"
     note, to_do = middle(expect("Write a note for")), middle(expect("Write a to-do for"))
@@ -1950,7 +1950,10 @@ def quick_add():
     link("inbox", "Write it down")
     # Before To-do is picked, the row under the text has the games.
     if not find("Add steps"):
-        tap("Lantern Hollow")
+        # Behind another game that is being played, only its start is in sight.
+        game = expect("Lantern Hollow")
+        ui("tap", int(game["x"]) + 20, middle(game)[1])
+        time.sleep(1.2)
         tap("To-do")
     spot = None
     # The message shows for six seconds, which a slow Mac can miss. Then another to-do has a go.
@@ -1992,6 +1995,35 @@ def quick_add():
     assert box["y"] + box["height"] <= key["y"] - 40, f"the step at {box} was under the keys at {key}"
 
 
+def picking_up_again():
+    """The name of the window on Home, Welcome back on any day, and the game of a session in Quick add."""
+    link("game/id-1", "Choose tabs")
+    if find("I'm done"):
+        print("a session was open already")
+    else:
+        link("", "Continue playing")
+        shot("53-continue-playing")
+        ui("tap", *scroll_to("What should I play?"))
+        expect("Pick for me")
+        shot("53-pick")
+        link("game/id-1", "Choose tabs")
+        if find("Open Recap"):
+            tap("Open Recap")
+        tap("Welcome back")
+        expect("You last played ")
+        shot("53-welcome-back-any-day")
+        tap("Let's play!")
+        expect("I'm done")
+    link("", "Now playing")
+    shot("53-now-playing")
+    link("inbox", "Write it down")
+    chips = {name: frame for name, frame in elements() if name in ("Lantern Hollow (sample)", "No game yet")}
+    shot("53-quick-add-in-a-session")
+    assert len(chips) == 2, f"the games are {list(chips)}"
+    assert chips["Lantern Hollow (sample)"]["x"] < chips["No game yet"]["x"], "the game is not picked"
+    expect("Goes to General, in the Notes tab.")
+
+
 def filling_the_page():
     """A large text box or a game's tab takes the room that is left, and a setting keeps its own size."""
     for path, label in (
@@ -2014,14 +2046,14 @@ def filling_the_page():
     print("the last button is at", last)
     assert last["y"] + last["height"] > 600, "the text box did not take the room"
     tap("Cancel")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def voice_memo():
     # A shortcut opens this address. The simulator has nothing to say, so it stops at the question.
     link("memo?kind=mystery", "Which game?")
     shot("21-memo")
-    link("", "Now playing")
+    link("", "Search your journal")
 
 
 def closed_boxes():
@@ -2057,6 +2089,59 @@ def welcome_back():
     assert button["y"] + button["height"] < 520, "the keys cover the button"
     hide_keyboard()
     tap("Cancel")
+
+
+def type_in(box, text):
+    """Types into a large text box and closes the keyboard with the checkmark. Its name can be the words above it."""
+    x, y = scroll_to(box, 40)
+    for down in (0, 45):
+        if wait_for("Close the keyboard", 10):
+            break
+        ui("tap", x, y + down)
+        time.sleep(1.5)
+    expect("Close the keyboard", 40)
+    write(text, starts_empty=True)
+    tap("Close the keyboard", 40)
+
+
+def did_and_going():
+    """Update without a session, a to-do as the next step, and what a new item may open."""
+    game = journal("SELECT id FROM games WHERE title = 'Night Ferry'")[0]["id"]
+    link(f"game/{game}/going", "Where are you going next?")
+    type_in("In your own words", "Lit the lamp")
+    tap("Follow the buoys", 40)
+    shot("53-update")
+    tap("Save", 40)
+    link(f"game/{game}", "Where you were going: Follow the buoys")
+    tap("Open Recap", 40)
+    expect("What you did", 40)
+    expect("Lit the lamp", 40)
+    scroll_to("Where you were going", 40)
+    shot("53-did-and-going")
+    saved = journal("SELECT * FROM goings WHERE game_id = ?", game)
+    assert any(row["entry_id"] for row in saved), f"the to-do is not the next step: {saved}"
+    assert journal("SELECT id FROM sessions WHERE game_id = ?", game), "what was done was not saved"
+    # The same to-do is in the Journal box too, further down. The one meant here follows its heading.
+    expect("Follow the buoys", 40)
+    on = elements() or elements()
+    heading = max(at for at, (name, _) in enumerate(on) if name == "Where you were going")
+    ui("tap", *middle(next(frame for name, frame in on[heading:] if name.startswith("Follow the buoys"))))
+    expect("Where to next?", 40)
+    expect("Done since then", 40)
+    shot("53-ticked")
+    assert journal("SELECT done_at FROM entries WHERE text = 'Follow the buoys'")[0]["done_at"], "it was not ticked"
+
+    link(f"game/{game}/write?kind=discovery&find=item", "Note text")
+    type_in("Note text", "Small key")
+    tap("Save", 40)
+    print("message:", [name for name, _ in elements() if "may help" in name])
+    shot("53-may-help")
+    key = journal("SELECT id FROM entries WHERE game_id = ? AND discovery_type = 'item'", game)[0]["id"]
+    link(f"game/{game}/read?entry={key}", "Try it here")
+    expect("Chest below deck", 40)
+    shot("53-try-it-here")
+    tap("Not here: Chest below deck", 40)
+    assert journal("SELECT * FROM not_here"), "the spot was not taken off"
 
 
 def reminder():
@@ -2136,15 +2221,29 @@ def home_as_a_list():
     launch()
 
 
+def clear_of_heading(label):
+    """Where the label is, once it is well below the heading that stays on top of Home, with room under it."""
+    scroll_to(label)
+    for _ in range(4):
+        x, y = middle(expect(label))
+        if 200 < y < 400:
+            break
+        # A slow swipe moves the page about as far as the finger goes.
+        far = max(-240, min(240, 300 - y))
+        ui("swipe", "--duration", 0.6, 372, 420 - far // 2, 372, 420 + far // 2)
+        time.sleep(1)
+    return middle(expect(label))
+
+
 def hold_card(title):
     """Opens the menu of a game on Home. On a slow Mac a hold can arrive as a tap, which opens the game."""
     for _ in range(3):
         link("", "Show, ")
         # With the comma it is the one on a shelf, not the one in Now playing.
-        hold(*scroll_to(f"{title}, "))
-        if not find("Banner picture"):
+        hold(*clear_of_heading(f"{title}, "))
+        if wait_for("Months played", 3):
             return
-    raise AssertionError(f"holding {title} opened its page")
+    raise AssertionError(f"holding {title} did not open its menu")
 
 
 def two_on_a_shelf():
@@ -2170,11 +2269,8 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     before = states()
-    scroll_to("Lantern Hollow (sample), ")
     # Far enough up that the next shelf shows too.
-    ui("swipe", "--duration", 0.6, 372, 500, 372, 290)
-    time.sleep(1)
-    x, y = middle(expect("Lantern Hollow (sample), "))
+    x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
     names = ("Playing", "On hold", "Haven't started", "Beaten", "Dropped")
     heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
@@ -2255,6 +2351,39 @@ def long_press():
     assert state == "onHold", f"the status is {state}"
 
 
+def selecting_games():
+    """Picks two games on Home, changes both at once, and takes it back."""
+    states = lambda: {
+        row["title"]: row["play_state"]
+        for row in journal("SELECT title, play_state FROM library_entries JOIN games ON games.id = game_id")
+    }
+    before = states()
+    hold_card("Lantern Hollow (sample)")
+    tap("Select")
+    expect("1 selected")
+    # The held game has to stay on the screen when its shelf turns into rows.
+    x, y = middle(expect("Lantern Hollow (sample), "))
+    assert 40 < y < 645, f"the held game went out of sight, to {y}"
+    shot("26-selecting")
+    tap("Tidewatch, ")
+    expect("2 selected")
+    # The button is at the very bottom, where nothing scrolls.
+    ui("tap", *middle(expect("Change 2 games")))
+    time.sleep(1.2)
+    shot("26-selecting-menu")
+    tap("Dropped")
+    undo = expect("Undo")
+    changed = states()
+    ui("tap", *middle(undo))
+    time.sleep(1.5)
+    shot("26-selecting-undone")
+    print("changed:", {title: state for title, state in changed.items() if state != before[title]})
+    assert changed == before | {"Lantern Hollow (sample)": "dropped", "Tidewatch": "dropped"}, "the wrong games changed"
+    assert states() == before, "Undo did not put both back"
+    tap("Done")
+    assert not find("2 selected"), "Done did not end it"
+
+
 def page_arrangement():
     link("game-page", "Backdrop")
     tap("Backdrop")
@@ -2270,7 +2399,7 @@ def page_arrangement():
 def large_text_and_light():
     simctl("ui", "content_size", "accessibility-large")
     for name, path, label in [
-        ("29-large-home", "", "Now playing"),
+        ("29-large-home", "", "Search your journal"),
         ("30-large-notes", "inbox", "Write it down"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
@@ -2436,6 +2565,8 @@ check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
+check("Picking up again", picking_up_again)
+check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
@@ -2443,6 +2574,7 @@ check("Lists", lists)
 check("Long press", long_press)
 check("Dragging a game", dragging_a_game)
 check("A game in the bin", a_game_in_the_bin)
+check("Selecting games", selecting_games)
 # After the checks that drag games, because it adds one to a shelf.
 check("Home as a list", home_as_a_list)
 check("Page arrangement", page_arrangement)

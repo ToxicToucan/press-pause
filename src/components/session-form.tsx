@@ -18,6 +18,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
+import { GoingField } from './going-field';
 import { HideButton } from './hidden';
 import { FormScreen, Problem, useSave } from './form-screen';
 import { Panel } from './panel';
@@ -58,6 +59,8 @@ type Props = {
   onKeepPlaying?: () => Promise<void>;
   /** The extra ones to ask right away. */
   questions: ExtraQuestion[];
+  /** Where they are going already. A new session that says nothing keeps it. */
+  now?: string;
   /** What the player set out to do, to tick off. */
   goals?: ReactNode;
   onDelete?: () => Promise<void>;
@@ -82,6 +85,7 @@ export function SessionForm({
   isUntimed,
   onKeepPlaying,
   goals,
+  now,
   onDelete,
   ...props
 }: Props) {
@@ -230,15 +234,22 @@ export function SessionForm({
   return (
     <FormScreen title={gameTitle} onCancel={onCancel} save={saveIt}>
       {goals}
-      <Panel main label="Session notes" note={hasTime ? describePlayTime(played) : undefined}>
-        {text('notes', 'What happened?', 'Found a door behind the falls', 3)}
-        {text('nextStep', "What's next?", 'Ask the ferryman about it', 2)}
+      <Panel label="What did you do?" note={hasTime ? describePlayTime(played) : undefined}>
+        {text('notes', 'In this session', 'Found a door behind the falls', 3)}
         {asked.map((question) => (
           <Fragment key={question}>{extras[question].field}</Fragment>
         ))}
-        <Problem text={problem} />
-        <Button label={saving ? 'Saving' : 'Save'} disabled={saveIt.disabled} onPress={saveIt.onPress} />
       </Panel>
+      <Panel main label="Where are you going next?">
+        <GoingField
+          gameId={gameId}
+          going={{ text: draft.nextStep, todoId: draft.nextTodoId ?? null }}
+          now={now}
+          onChange={({ text: nextStep, todoId: nextTodoId }) => change({ nextStep, nextTodoId })}
+        />
+      </Panel>
+      <Problem text={problem} />
+      <Button label={saving ? 'Saving' : 'Save'} disabled={saveIt.disabled} onPress={saveIt.onPress} />
 
       {rest.length > 0 && (
         <View style={styles.group}>
