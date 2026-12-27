@@ -372,15 +372,15 @@ Opens when the *second* bell rings, behind the [[Docks]].
     place: 'Mill > Cellar',
     needsReturn: true,
   });
-  const wheel = await add({
+  const box = await add({
     kind: 'discovery',
-    text: 'The mill wheel is stuck',
+    text: 'Music box that needs winding',
     discoveryType: 'mystery',
-    needs: 'Something from the mill',
-    place: 'Mill',
+    needs: 'A tiny key',
+    place: 'Castle',
     needsReturn: true,
   });
-  await journal.goings.setNotHere(gameId, key.id, noteSpot(wheel));
+  await journal.goings.setNotHere(gameId, key.id, noteSpot(box));
   const ask = await add({ kind: 'todo', text: 'Ask the ferryman about the moon symbol', place: 'Docks' });
   await journal.goings.set(gameId, { text: null, todoId: ask.id });
 
