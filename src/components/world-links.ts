@@ -91,8 +91,8 @@ export type ReadParams = {
   thought?: string;
   achievement?: string;
   connection?: string;
-  /** The review or the Notepad of the game itself. */
-  about?: 'review' | 'notepad';
+  /** The review, the page of notes or the script of the game itself. */
+  about?: 'review' | 'notepad' | 'script';
   /** Reads it aloud at once. */
   play?: 'yes';
   /** Set when it was opened from the board, which has an Undo of its own. */
@@ -112,6 +112,21 @@ export const openRating = (id: string) => router.push({ pathname: '/game/[id]/ra
 /** Edits what the player thought of a game on one day, or writes it down. */
 export const writeThought = (id: string, thought?: string) =>
   router.push({ pathname: '/game/[id]/thoughts', params: { id, thought } });
+
+/** One part of a script, in Notepad mode. */
+export const openPart = (id: string, part: string) =>
+  router.push({ pathname: '/notepad', params: { game: id, tab: 'script', page: `script/${part}` } });
+
+/** Gives `part` another name, or adds one to the script. */
+export const namePart = (id: string, part?: string) =>
+  router.push({ pathname: '/game/[id]/script-part', params: { id, part } });
+
+/** Picks things from the journal for `part`, or to save for later. */
+export const addToScript = (id: string, part?: string) =>
+  router.push({ pathname: '/game/[id]/script-add', params: { id, part } });
+
+export const shareScript = (id: string) =>
+  router.push({ pathname: '/game/[id]/script-share', params: { id } });
 
 /** The months a game was played in. Without a year it opens on the last one it was played in. */
 export const openMonths = (id: string, year?: number) =>

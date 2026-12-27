@@ -25,6 +25,7 @@ import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
 import { followJournal } from './glance';
 import { openExpoDriver } from '@/storage/expo-driver';
+import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/script';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
@@ -598,6 +599,24 @@ export const useThoughts = (gameId: string) =>
     `reviews/${gameId}`,
   );
 
+const savedScripts = async (journal: Journal) => (await journal.settings.get('scripts')) === 'on';
+
+/** Whether games have a Script tab. */
+export const useScripts = () => useKept(savedScripts);
+
+const savedScriptChoices = async ({ settings }: Journal) => ({
+  speed: toTalkSpeed(await settings.get('scriptSpeed')),
+  length: toScriptLength(await settings.get('scriptLength')),
+  leavesOut: toLeftOutOfScript(await settings.get('scriptLeavesOut')),
+});
+
+/** How fast the player talks, how long a script should get, and what stays out of its file. */
+export const useScriptChoices = () => useKept(savedScriptChoices);
+
+/** The script of a game and what is saved for it. Notepad mode writes in it, so it is always read fresh. */
+export const useScript = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.scripts.find(gameId), [gameId]));
+
 const photoRoom = (journal: Journal) => journal.photos.room();
 
 export const usePhotoRoom = () => useJournalQuery(photoRoom);
@@ -609,6 +628,15 @@ export const useStoredPictures = () => useJournalQuery(storedPictures);
 const listThoughts = (journal: Journal) => journal.inbox.list();
 
 export const useInbox = () => useKept(listThoughts);
+
+const countPages = (journal: Journal) => journal.pages.count();
+
+/** How many pages each game has in Notepad mode. */
+export const usePageCounts = () => useKept(countPages);
+
+/** The free page of a game. It is saved with every letter and no screen hears of that, so it is always read fresh. */
+export const useNotes = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.games.findNotes(gameId), [gameId]));
 
 const listCollections = (journal: Journal) => journal.collections.list();
 

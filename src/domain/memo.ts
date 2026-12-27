@@ -19,7 +19,7 @@ export const memoKinds = {
   code: 'Code',
   power: 'Power',
 } as const satisfies Record<
-  'note' | 'todo' | 'misc' | Exclude<TabId, 'journal' | 'notes' | 'achievement'>,
+  'note' | 'todo' | 'misc' | Exclude<TabId, 'journal' | 'notes' | 'script' | 'achievement'>,
   string
 >;
 

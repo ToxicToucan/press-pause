@@ -594,12 +594,44 @@ def time_voice(name):
     assert "each second" in " ".join(result), f"{name} could not be timed"
 
 
+def jump_in_sound(name):
+    """Five seconds forward and back in a downloaded voice. The part of a line that is left is a sound of its own."""
+    ears = Ears()
+    # The longer text, and paused: a slow simulator would get to the end before it taps.
+    tap("Full recap")
+    tap("Play")
+    expect("Pause", 60)
+    time.sleep(8)
+    tap("Pause")
+    tap("Back 5 seconds")
+    tap("Forward 5 seconds")
+    tap("Back 5 seconds")
+    shot("23-five-seconds")
+    before = set(ears.sounds)
+    tap("Go on")
+    end = time.time() + 60
+    while time.time() < end and set(ears.sounds) == before:
+        time.sleep(0.5)
+    time.sleep(2)
+    print(f"  {name}, made after the jump:", sorted(set(ears.sounds) - before))
+    tap("Stop")
+    expect("Play")
+    assert not find("Back 5 seconds"), "Stop left the controls there"
+    tap("Quick")
+    ears.is_done = True
+    # 24,000 numbers of two bytes for each second.
+    print(f"  {name}:", {file: round((len(sound) - 44) / 48_000, 1) for file, sound in ears.sounds.items()})
+    logged = simctl("spawn", "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'subsystem == "com.facebook.react.log"', timeout=120)
+    assert "The downloaded voice" not in logged, logged[-2000:]
+
+
 def better_voices():
     """Gets both voices from where the app gets them, and has each read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
     spoke = {"Kitten Micro, right after the download": hear("Kitten Micro", lambda: tap("Kitten Micro"))}
     spoke["Kitten Micro, again"] = hear("Kitten Micro again", lambda: tap("Play again"))
+    jump_in_sound("Kitten Micro")
     time_voice("Kitten Micro")
     shot("23-voices")
     tap("Download Kokoro")
@@ -655,8 +687,8 @@ def reading_a_note():
         tap("Not now")
     time.sleep(1)
     shot("22-read-aloud")
-    if not find("This phone can't read aloud"):
-        expect("Play again", 60)
+    # The end brings the small speaker back.
+    expect("Listen", 60)
     tap("Edit")
     expect("Note text")
     shot("22-read-edit")
@@ -668,6 +700,22 @@ def reading_a_note():
     expect("Listen")
     expect("Edit")
     shot("22-read-character")
+    # A longer page, paused, so a slow simulator can try each button.
+    link("game/id-1/read?about=notepad", "Listen")
+    tap("Listen")
+    if find("This phone can't read aloud"):
+        print("NOT CHECKED: this simulator has no voice.")
+        return
+    tap("Pause")
+    row = [expect(name) for name in ("Back 5 seconds", "Go on", "Forward 5 seconds", "Stop", "Change the speed")]
+    assert max(middle(one)[1] for one in row) - min(middle(one)[1] for one in row) <= 2, "the controls are on two lines"
+    tap("Forward 5 seconds")
+    tap("Back 5 seconds")
+    tap("Change the speed")
+    expect("Speed, double")
+    shot("22-read-controls")
+    tap("Stop")
+    expect("Listen")
 
 
 def a_whole_session():
@@ -740,14 +788,23 @@ def tabs():
 
 
 def last_game():
-    """The same spot goes back from a game and to it again."""
+    """Last game is under Options, and the end of the strip is only for Back."""
     link("game/id-1", "Journal")
     back = middle(expect("Back"))
     link("", "Now playing")
+    assert all(name != "Back" for name, _ in elements()), "Home has a Back button"
     forward = middle(expect("Last game, "))
+    options = middle(expect("Options"))
     shot("21-last-game")
-    print("Back is at", back, "and Last game at", forward)
-    assert max(abs(a - b) for a, b in zip(back, forward)) <= 2, "the two buttons are not in the same spot"
+    print("Options is at", options, "Last game at", forward, "and Back at", back)
+    assert options[1] + 60 < forward[1] < back[1] - 60, "Last game is not on its own between Options and Back"
+    tap("Options")
+    again = middle(expect("Back"))
+    shot("21-back-on-options")
+    assert max(abs(a - b) for a, b in zip(back, again)) <= 2, "Back is not in the same spot on Options"
+    assert middle(expect("Last game, ")) == forward, "Last game moved"
+    tap("Back")
+    expect("Now playing")
     ui("tap", *forward)
     time.sleep(1.5)
     expect("Let's play!")
@@ -1117,6 +1174,76 @@ def notes_page():
     link("", "Now playing")
 
 
+def notepad():
+    """Notepad mode, with signs that turn into looks while a note is typed. Only iOS has that text box."""
+    link("notepad?game=id-1&tab=notes", "New note")
+    if not find("Add Note, in Notes"):  # A closed iPhone Duo starts with the folders over the page.
+        tap("Show the folders")
+    shot("23-folders")
+    tap("Add Note, in Notes")
+    expect("Close the keyboard")
+    tap("Heading")
+    write("Old mill")
+    talk, done = expect("Talk instead of typing"), expect("Close the keyboard")
+    assert talk["x"] < expect("Heading")["x"] < done["x"], f"the microphone is at {talk}, the checkmark at {done}"
+    shot("23-typing-heading")
+    ui("key", 40)
+    write("Open at night, ")
+    tap("Bold")
+    started = time.time()
+    write("only at night")
+    print(f"five pieces took {time.time() - started:.1f} s to type")
+    shot("23-typing-bold")
+    ui("key", 40)  # Right before the last two stars, which stay with the words.
+    tap("Box to tick")
+    write("Find the key")
+    ui("key", 40)  # The next line of the list starts by itself.
+    write("Ask ")
+    tap("Link to something")
+    write("Spi")
+    shot("23-typing-link")
+    tap("Link to Spider Faces")
+    ui("key", 40)
+    ui("key", 40)  # On an empty line it ends the list.
+    write("Then rest")
+    shot("23-typing-list")
+    tap("Undo")
+    shot("23-undone")
+    # A tap on the box of the first to-do, which is drawn where its sign is.
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("before the keys are down, the newest note is", repr(note))
+    tap("Close the keyboard")
+    expect("Listen to this page")
+    shot("23-page")
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("saved as", repr(note))
+    assert note.startswith("# "), "the heading was not saved"
+    assert "**\n" in note, "Enter tore the bold words apart"
+    assert "Open at night, " in note, "the keyboard changed plain words that were typed"
+    assert "**only at night**" in note, "the keyboard changed words that were typed in bold"
+    assert "- [ ] " in note, "the box was not saved"
+    assert "[[Spider Faces]]" in note, "the link was not saved"
+    # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
+    tap("Write more")
+    expect("Close the keyboard")
+    shot("23-again")
+    box = [frame for name, frame in elements() if name == "Note"]
+    print("the text box is at", box)
+    if box:  # Under a large line and a plain one.
+        tall = max(box, key=lambda frame: frame["height"])
+        ui("tap", int(tall["x"] + 10), int(tall["y"] + 28 + 23 + 12))
+        time.sleep(1.2)
+        shot("23-ticked")
+    tap("Close the keyboard")
+    time.sleep(1)
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("after a tap on the first box", repr(note))
+    assert "- [x] Find the key" in note, "the box was not ticked"
+    tap("App mode")
+    expect("More for Lantern Hollow")
+    shot("23-back")
+
+
 def keys_are_up():
     return any(name in ("q", "Q") for name, _ in elements())
 
@@ -1217,6 +1344,61 @@ def numbers_and_picks():
     link("credits", "Credits")
     shot("28-credits")
     link("", "Search your journal")
+
+
+def sharing_a_note():
+    """Only iOS prints the PDF and opens the share sheet over a menu that just closed."""
+    lines = ["# Old mill", "It turns **only at night**.", "- [x] Find the key", "- [ ] Bring oil"]
+    lines += [f"Line {number} of a note that needs more than one page." for number in range(1, 90)]
+    link("notepad?game=id-1&tab=notes", "New note")
+    entry = journal("SELECT id FROM entries WHERE game_id = 'id-1' AND parent_id IS NULL AND deleted_at IS NULL AND kind <> 'todo' LIMIT 1")[0]["id"]
+    simctl("terminate", bundle)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        db.execute("UPDATE entries SET text = ?, details = NULL, discovery_type = NULL WHERE id = ?", ("\n".join(lines), entry))
+    launch()
+    caches = app_folder() / "Library/Caches"
+    for kind, end in (("PDF", "pdf"), ("Text (TXT)", "txt"), ("Markdown (MD)", "md")):
+        link(f"game/id-1/read?entry={entry}", "Share")
+        tap("Share")
+        shot(f"30-share-menu-{end}")
+        tap(kind)
+        wait_for("dismiss popup", 30)
+        time.sleep(1)
+        shot(f"30-share-{end}")
+        made = caches / f"Old mill.{end}"
+        assert made.exists(), f"no {end} was made: {[file.name for file in caches.iterdir()]}"
+        shutil.copy(made, out / f"30-shared.{end}")
+        # The sheet has to be there too, not only the file. It covers the page.
+        on = [name for name, _ in elements()]
+        print(end, made.stat().st_size, "bytes. On screen:", on[:12])
+        assert "Edit" not in on, "the share sheet never opened"
+        if end == "pdf":
+            draw_pages(out / "30-shared.pdf", "30-pdf")
+        # Closing an app under a share sheet can take a slow Mac over a minute.
+        simctl("terminate", bundle, timeout=180)
+        launch()
+    assert (out / "30-shared.md").read_text().startswith("\n".join(lines) + "\n")
+    assert "[x] Find the key" in (out / "30-shared.txt").read_text()
+
+
+def draw_pages(pdf, name):
+    """Draws the first pages of a PDF, to see them in the log."""
+    code = Path("pages.swift")
+    code.write_text(
+        """
+import AppKit
+import PDFKit
+let pdf = PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1]))!
+print(pdf.pageCount, "pages", pdf.page(at: 0)!.bounds(for: .mediaBox))
+for number in 0..<min(3, pdf.pageCount) {
+  let picture = pdf.page(at: number)!.thumbnail(of: NSSize(width: 765, height: 990), for: .mediaBox)
+  let data = NSBitmapImageRep(data: picture.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+  try! data.write(to: URL(fileURLWithPath: CommandLine.arguments[2] + "-" + String(number + 1) + ".png"))
+}
+"""
+    )
+    print(run("swift", code, pdf, out / name, timeout=240, check=True))
+    assert (out / f"{name}-2.png").exists(), "a long note has to go on to a second page"
 
 
 def corners(picture):
@@ -1900,6 +2082,10 @@ def dragging_a_game():
         x, y = middle(expect("Lantern Hollow (sample), "))
         heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
         print("game at", (x, y), "shelves at", heads)
+        # A heading that stuck to the top must not stay where it stuck.
+        head = middle(expect("On hold, "))[1]
+        cover = next((middle(f)[1] for name, f in elements() if ", On hold" in name and f["height"] > 100), None)
+        assert cover is None or head < cover - 60, "a shelf's heading lies on its games"
         hold_and_drag((x, y), (150, target[1]), 5, f"26-again-{go}")
         print("moved in:", states())
         link("", "Show, ")
@@ -2120,6 +2306,7 @@ check("Picture into rooms", picture_into_rooms)
 check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
+check("Notepad", notepad)
 check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
@@ -2140,6 +2327,7 @@ check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
+check("Sharing a note", sharing_a_note)
 check("Obsidian", obsidian)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)

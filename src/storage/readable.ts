@@ -13,6 +13,7 @@ import {
 import { canSolve } from '@/domain/finds';
 import { playStates, type Game } from '@/domain/game';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
+import { readMarkdown, toWords, wordsBetween } from '@/domain/markdown';
 import { placeChain, placePath, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
 import { thoughtKinds } from '@/domain/review';
@@ -22,6 +23,18 @@ import { describePlayTime } from '@/domain/session';
 import type { Journal } from './journal';
 
 const line = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
+/** The player's own, on one line, where the signs of Markdown would mean nothing. */
+const words = (text: string) => line(toWords(text));
+/** A longer text under its item in a list. It keeps its lines, lists and looks, moved in to belong there. */
+const under = (text: string): string[] =>
+  readMarkdown(text).flatMap((one) => {
+    const typed = text.slice(one.from, one.to);
+    if (!typed.trim()) return [];
+    // A large line or a quote can't start inside an item everywhere, so these become words.
+    if (one.kind !== 'heading' && one.kind !== 'quote') return [`  ${typed}`];
+    const said = wordsBetween(text, [one], one.words, one.to);
+    return [one.kind === 'heading' ? `  **${said}**` : `  ${said}`];
+  });
 const day = (instant: string) => {
   const date = new Date(instant);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -48,6 +61,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     runs,
     thoughts,
     connections,
+    { script },
   ] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
@@ -61,6 +75,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.playthroughs.list(id),
     journal.reviews.list(id),
     journal.connections.list(id),
+    journal.scripts.find(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -99,7 +114,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   if (game.review) parts.push(game.review);
   add(
     'What I thought',
-    thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${line(text)}`),
+    thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${words(text)}`),
   );
   if (page.trim()) parts.push(`## Notes page\n\n${page.trim()}`);
   add(
@@ -120,15 +135,19 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     // An item with a hidden name isn't mentioned at all.
     const needs = whatItNeeds(entry, visible);
     const box = entry.kind !== 'todo' && !canSolve(entry) ? '' : entry.doneAt ? '[x] ' : '[ ] ';
+    // Only its first line fits in the list. A code stays whole, because every sign counts there.
+    const [first, ...rest] =
+      entry.discoveryType === 'code' ? [line(entry.text)] : entry.text.trim().split('\n');
     return [
-      `- ${box}${line(entry.text)} (${about.join(', ')})`,
-      ...(entry.details ? [`  ${line(entry.details)}`] : []),
-      ...(needs ? [`  Needs: ${line(needs)}`] : []),
-      ...entry.clues.map((clue) => `  ${line(describeClue(clue))}`),
-      ...(entry.solution ? [`  It turned out: ${line(entry.solution)}`] : []),
+      `- ${box}${entry.discoveryType === 'code' ? first : words(first)} (${about.join(', ')})`,
+      ...under(rest.join('\n')),
+      ...(entry.details ? under(entry.details) : []),
+      ...(needs ? [`  Needs: ${words(needs)}`] : []),
+      ...entry.clues.map((clue) => `  ${words(describeClue(clue))}`),
+      ...(entry.solution ? [`  It turned out: ${words(entry.solution)}`] : []),
       ...entry.steps
         .filter((step) => !entries.some((other) => other.id === step.id && other.hidden.includes('text')))
-        .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${line(step.text)}`),
+        .map((step) => `  - [${step.doneAt ? 'x' : ' '}] ${words(step.text)}`),
     ].join('\n');
   };
   const open = sortEntries(visible);
@@ -143,7 +162,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       .map(({ title, notes, earnedOn }) =>
         [
           `- [${earnedOn ? 'x' : ' '}] ${line(title)}${earnedOn ? ` (earned ${earnedOn})` : ''}`,
-          ...(notes ? [`  ${line(notes)}`] : []),
+          ...(notes ? [`  ${words(notes)}`] : []),
         ].join('\n'),
       ),
   );
@@ -151,10 +170,10 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
   add(
     'Where I left off',
     sessions.flatMap(({ playedAt, place, doing, nextStep, accomplished, notes }) => {
-      const words = [place, doing, nextStep && `Next: ${nextStep}`, accomplished, notes]
+      const said = [place, doing, nextStep && `Next: ${nextStep}`, accomplished, notes]
         .filter((text): text is string => Boolean(text))
-        .map(line);
-      return words.length > 0 ? [`- ${day(playedAt)}: ${words.join('. ')}`] : [];
+        .map(words);
+      return said.length > 0 ? [`- ${day(playedAt)}: ${said.join('. ')}`] : [];
     }),
   );
   add(
@@ -168,7 +187,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
         person.description,
         person.notes,
       ].filter((text): text is string => Boolean(text));
-      return `- **${line(person.name)}**${about.length > 0 ? `: ${about.map(line).join('. ')}` : ''}`;
+      return `- **${line(person.name)}**${about.length > 0 ? `: ${about.map(words).join('. ')}` : ''}`;
     }),
   );
   const nameOf = (personId: string) => known.find((person) => person.id === personId)?.name;
@@ -177,7 +196,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     connections.flatMap((connection) => {
       const [from, to] = [nameOf(connection.fromId), nameOf(connection.toId)];
       if (!from || !to || connection.hidden.includes('label')) return [];
-      const notes = connection.notes ? `. ${line(connection.notes)}` : '';
+      const notes = connection.notes ? `. ${words(connection.notes)}` : '';
       return [
         `- ${line(from)} ${connection.points ? '→' : '–'} ${line(to)}: ${describeConnection(connection)}${notes}`,
       ];
@@ -187,7 +206,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     'Places',
     placeTree(places)
       .filter(({ place }) => placeOf(place.id))
-      .map(({ place }) => `- ${placeOf(place.id)}${place.notes ? `: ${line(place.notes)}` : ''}`),
+      .map(({ place }) => `- ${placeOf(place.id)}${place.notes ? `: ${words(place.notes)}` : ''}`),
   );
   add(
     'Links',
@@ -195,6 +214,11 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       .filter((link) => link.hidden.length === 0 && isAboutShown(link))
       .map((link) => `- [${nameOfLink(link)}](${addressOf(link)})`),
   );
+  const said = script?.parts.filter(({ text }) => text.trim()) ?? [];
+  if (said.length > 0) {
+    const texts = said.map(({ title, text }) => `### ${line(title)}\n\n${text.trim()}`);
+    parts.push(`## Script\n\n${texts.join('\n\n')}`);
+  }
   return parts.filter(Boolean).join('\n\n');
 }
 

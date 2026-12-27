@@ -6,6 +6,7 @@ import type { SearchRecord } from '@/domain/search';
 import type { Database, Sql } from './database';
 import { inCurrentRun } from './games';
 import { readHider } from './hidden';
+import { shownPart } from './scripts';
 
 type Texts = Record<string, string | null>;
 
@@ -170,6 +171,13 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     'review',
     `SELECT reviews.id, reviews.game_id, reviews.text AS title, reviews.updated_at AS at
      FROM reviews ${inPlay('reviews')}`,
+  );
+  await add(
+    'script',
+    `SELECT script_parts.id, script_parts.game_id, script_parts.title, script_parts.updated_at AS at,
+       script_parts.text
+     FROM script_parts JOIN games ON games.id = script_parts.game_id AND games.deleted_at IS NULL
+     WHERE ${shownPart}`,
   );
   await add(
     'link',

@@ -18,6 +18,20 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
       id,
     );
 
+  const insert = async (sql: Sql, typed: string): Promise<string> => {
+    const text = parseEntryText(typed);
+    const id = newId();
+    const at = now().toISOString();
+    await sql.run(
+      'INSERT INTO thoughts (id, text, created_at, updated_at) VALUES (?, ?, ?, ?)',
+      id,
+      text,
+      at,
+      at,
+    );
+    return id;
+  };
+
   return {
     /** Newest first. */
     list: (): Promise<Thought[]> =>
@@ -27,20 +41,8 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
         ),
       ),
 
-    add: (typed: string): Promise<string> =>
-      db.transaction(async (sql) => {
-        const text = parseEntryText(typed);
-        const id = newId();
-        const at = now().toISOString();
-        await sql.run(
-          'INSERT INTO thoughts (id, text, created_at, updated_at) VALUES (?, ?, ?, ?)',
-          id,
-          text,
-          at,
-          at,
-        );
-        return id;
-      }),
+    addIn: insert,
+    add: (typed: string): Promise<string> => db.transaction((sql) => insert(sql, typed)),
 
     edit: async (id: string, typed: string): Promise<void> => {
       const text = parseEntryText(typed);
@@ -58,7 +60,7 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
           `SELECT text FROM thoughts WHERE id = ? AND ${waiting}`,
           id,
         );
-        if (!thought) throw new Error('This thought is no longer in Notes.');
+        if (!thought) throw new Error('This note is no longer here.');
         const entry = await entries.addIn(sql, { ...filing, gameId, text: thought.text });
         await change(sql, id, 'entry_id', entry.id);
         return entry.id;

@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+/** Where the words of a page go. */
+export type Store = {
+  /** Every letter. No screen hears of it. */
+  write: (text: string) => Promise<unknown>;
+  /** After a while without a letter, and at the end. Only then `before` is what the page said until now. */
+  settle: (text: string, before: string | null) => Promise<unknown>;
+};
+
+/** How long the player pauses before the rest of the app hears of it. */
+const pause = 800;
+
+/**
+ * The words of a page that saves by itself. `saved` is what the journal has. What was typed counts from the
+ * first letter on, until the journal says something newer.
+ */
+export function usePageText(saved: string, store: Store, startsWriting: boolean) {
+  const [written, setWritten] = useState<string | null>(null);
+  const [seen, setSeen] = useState(saved);
+  const [isWriting, setIsWriting] = useState(startsWriting);
+  const [state, setState] = useState<'saved' | 'failed' | null>(null);
+  if (seen !== saved) {
+    setSeen(saved);
+    // Changed in a form over this page, or just settled.
+    if (!isWriting) setWritten(null);
+  }
+  const text = written ?? saved;
+
+  const latest = useRef({ text, store });
+  useEffect(() => {
+    latest.current = { text, store };
+  });
+  /** Set from the first letter until everything about it is saved. */
+  const work = useRef<{ before: string; timer?: ReturnType<typeof setTimeout>; failed: boolean } | null>(
+    null,
+  );
+  /** The newest writing is the one that counts, whichever answer comes last. */
+  const turn = useRef(0);
+
+  const write = useCallback((next: string) => {
+    const { store: to, text: before } = latest.current;
+    if (next === before) return;
+    latest.current.text = next;
+    setWritten(next);
+    const mine = ++turn.current;
+    const now = (work.current ??= { before, failed: false });
+    clearTimeout(now.timer);
+    const tell = (failed: boolean) => {
+      if (mine !== turn.current) return;
+      now.failed = failed;
+      setState(failed ? 'failed' : 'saved');
+    };
+    to.write(next).then(
+      () => tell(false),
+      () => tell(true),
+    );
+    now.timer = setTimeout(() => void to.settle(next, null).catch(() => undefined), pause);
+  }, []);
+
+  /**
+   * Everything that waits for the end of the writing. Nothing when nothing was written, unless `isNew`:
+   * a page that began with a name is kept when the player puts the keys away.
+   */
+  const finish = useCallback(async (isNew = false) => {
+    const { store: to, text: last } = latest.current;
+    const done = work.current ?? (isNew ? { before: '', failed: false } : null);
+    work.current = null;
+    if (!done) return;
+    clearTimeout(done.timer);
+    try {
+      if (done.failed) await to.write(last);
+      await to.settle(last, done.before);
+    } catch {
+      work.current ??= { ...done, failed: true };
+      setState('failed');
+    }
+  }, []);
+
+  useEffect(() => {
+    // The widget and the backup read the journal while the app is away.
+    const away = AppState.addEventListener('change', (next) => {
+      if (next === 'background') void finish();
+    });
+    return () => {
+      away.remove();
+      void finish();
+    };
+  }, [finish]);
+
+  return { text, state, isWriting, setIsWriting, write, finish };
+}

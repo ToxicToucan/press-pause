@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { formatDate } from '@/domain/dates';
 import { knownProgress } from '@/domain/known-progress';
 import type { Game, GameStatus } from '@/domain/game';
+import { toWords } from '@/domain/markdown';
 import { thoughtKinds } from '@/domain/review';
 import { describeStars } from '@/domain/score';
 import { useEntries, useThoughts } from '@/state/journal-provider';
@@ -15,6 +16,7 @@ import { LinkRow } from './link-row';
 import { Panel } from './panel';
 import { ProgressBar } from './progress-bar';
 import { Rate } from './rate';
+import { ListenButton } from './read-aloud';
 import { openRating, openRead, sendToFriend, writeThought } from './world-links';
 
 type Props = {
@@ -73,16 +75,11 @@ export function Rating({ game, onChange, onAchievements }: Props) {
       )}
       {review && (
         <>
-          <AppText>{review}</AppText>
-          <View style={{ alignSelf: 'flex-start' }}>
-            <Button
-              label="Listen"
-              kind="quiet"
-              small
-              accessibilityLabel="Listen to your review"
-              onPress={() => openRead({ id: game.id, about: 'review', play: 'yes' })}
-            />
-          </View>
+          <AppText>{toWords(review)}</AppText>
+          <ListenButton
+            about="your review"
+            onPress={() => openRead({ id: game.id, about: 'review', play: 'yes' })}
+          />
         </>
       )}
       {thoughts && thoughts.length > 0 && (
@@ -91,7 +88,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
             <LinkRow
               key={id}
               label={`${thoughtKinds[kind]}, ${formatDate(day)}`}
-              about={text}
+              about={toWords(text)}
               onPress={() => openRead({ id: game.id, thought: id })}
             />
           ))}

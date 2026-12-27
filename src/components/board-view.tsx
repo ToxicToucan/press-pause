@@ -53,8 +53,8 @@ export const showCards = (cards: BoardCard[], people: Person[]): ShownCard[] =>
 export const inkOf = ({ colors, status }: Theme): Record<StringColor, string> => ({
   text: colors.onBackground,
   green: status.playing.fill,
-  yellow: status.onHold.fill,
-  blue: status.started.fill,
+  yellow: status.favorite.fill,
+  blue: status.upNext.fill,
   purple: status.beaten.fill,
   red: status.dropped.fill,
 });

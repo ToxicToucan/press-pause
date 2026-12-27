@@ -23,6 +23,7 @@ import {
 import { findGroupIds, groupOfType, isFindGroup, saysMore } from '@/domain/finds';
 import { placeId as placeLine } from '@/domain/boxes';
 import { moveBy } from '@/domain/library';
+import { titleOf } from '@/domain/markdown';
 import { placePath, placeTree } from '@/domain/place';
 import type { OwnTab } from '@/domain/own-tab';
 import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
@@ -323,7 +324,7 @@ export function EntryForm(props: Props) {
       onCancel={onCancel}
       save={{ problem, disabled: saving || empty, onPress: () => save(false) }}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
-        {source && <AppText variant="small">{`From the note “${source.text}”`}</AppText>}
+        {source && <AppText variant="small">{`From the note “${titleOf(source.text)}”`}</AppText>}
         <Field
           ref={input}
           label={`${entryKinds[kind]} text`}
@@ -608,7 +609,7 @@ function NotesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId:
           ({ id, kind, doneAt }) =>
             kind !== 'todo' && id !== sourceId && (!doneAt || draft.discoveryIds.includes(id)),
         )
-        .map(({ id, text }) => ({ id, name: text }))}
+        .map(({ id, text }) => ({ id, name: titleOf(text) }))}
       picked={draft.discoveryIds}
       onChange={(discoveryIds) => change({ discoveryIds })}
     />
@@ -645,7 +646,7 @@ function WhatYouKnow({ gameId, entry, draft, change }: LinkProps & { entry?: Ent
       <PickField
         label="Things you found that go with it"
         add="Link something you found"
-        options={items.map(({ id, text }) => ({ id, name: text }))}
+        options={items.map(({ id, text }) => ({ id, name: titleOf(text) }))}
         picked={draft.discoveryIds}
         onChange={(discoveryIds) => change({ discoveryIds })}
       />
@@ -799,7 +800,7 @@ function StepFields({ draft, change }: GoalProps) {
       {gone && (
         <View style={styles.gone}>
           <AppText variant="small" numberOfLines={2} style={styles.number}>
-            {`Deleted “${gone.step.text}”`}
+            {`Deleted “${titleOf(gone.step.text)}”`}
           </AppText>
           <Button
             label="Undo"

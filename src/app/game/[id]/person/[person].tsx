@@ -20,6 +20,7 @@ import { Passages, ReadingPage, useReading } from '@/components/reading';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo, openPeople, openPerson, openPlace, writePerson } from '@/components/world-links';
+import { personDocument } from '@/domain/document';
 import { namesOf, personKinds, type Person } from '@/domain/person';
 import { placePath } from '@/domain/place';
 import { factsOf, nothingToRead, readPerson } from '@/domain/reading';
@@ -118,7 +119,9 @@ export default function PersonScreen() {
       }
       reading={reading}
       onBack={goBack}
-      onEdit={() => writePerson(id, person.id)}>
+      onEdit={() => writePerson(id, person.id)}
+      file={personDocument(saved, `${game.title} · ${personKinds[saved.kind]}`)}
+      leavesOut={saved.hidden.length > 0}>
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <Panes
         first={
@@ -127,6 +130,7 @@ export default function PersonScreen() {
             {hasDetails && (
               <Panel label="About">
                 <Passages
+                  gameId={game.id}
                   {...reading}
                   passages={words.passages.filter(({ id: part }) => part === 'description')}
                 />
@@ -136,7 +140,11 @@ export default function PersonScreen() {
                 {placeId && place && (
                   <LinkRow label={place} about="Where to find them" onPress={() => openPlace(id, placeId)} />
                 )}
-                <Passages {...reading} passages={words.passages.filter(({ id: part }) => part === 'notes')} />
+                <Passages
+                  gameId={game.id}
+                  {...reading}
+                  passages={words.passages.filter(({ id: part }) => part === 'notes')}
+                />
               </Panel>
             )}
             <Panel

@@ -3,6 +3,7 @@ import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
 import { describeDay } from '@/domain/dates';
 import { glanceColors } from '@/domain/glance';
 import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
+import { difference } from '@/theme/cover-colors';
 import { besideFor, layoutFor, type Layout } from '@/theme/layout';
 import { rowGap, shelfFor } from '@/theme/shelf';
 import { toneFor } from '@/theme/tone';
@@ -130,6 +131,20 @@ describe.each(Object.values(themes))('$name is readable', (theme) => {
   it('the game’s name on the widget', () => {
     const { title, surface } = glanceColors(theme, 'light');
     expect(contrast(title, surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the icon tags, and tells them apart', () => {
+    const tags = Object.entries(theme.status);
+    for (const [, { fill, ink }] of tags) expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4);
+    // These two have one color, so there only the shapes differ.
+    if (theme === themes.onebit || theme === themes.phosphor) return;
+    const near = tags.flatMap(([one, { fill }], at) =>
+      tags
+        .slice(at + 1)
+        .filter(([, other]) => difference(fill, other.fill) < 0.07)
+        .map(([other]) => `${one} and ${other}`),
+    );
+    expect(near).toEqual([]);
   });
 
   it('links and errors, in a window and on the desktop', () => {

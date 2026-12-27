@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { discoveryTypes, placeIdsOf, type Entry } from '@/domain/entry';
 import { canSolve, groupOf } from '@/domain/finds';
 import type { Pin, PinTarget } from '@/domain/map';
+import { titleOf } from '@/domain/markdown';
 import type { Person } from '@/domain/person';
 import { isInside, placePath, type Place } from '@/domain/place';
 import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
@@ -84,7 +85,7 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     discovery: { word: 'Note', icon: groupOf(entry) ?? 'notes' },
   } as const;
   return {
-    label: entry.text,
+    label: titleOf(entry.text),
     what: entry.discoveryType ? discoveryTypes[entry.discoveryType] : kinds[entry.kind].word,
     about: joined([entry.needsReturn && !entry.doneAt && 'Go back', entry.place]),
     icon: entry.hidden.includes('text') ? 'hidden' : kinds[entry.kind].icon,

@@ -5,6 +5,7 @@ import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
 import { readHider } from './hidden';
 import { resolvePlace } from './places';
+import { followRename } from './text-links';
 
 type PersonRow = {
   id: string;
@@ -195,8 +196,8 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
         await checkPeople(sql, gameId, [id]);
         const playthrough = await ensurePlaythrough(sql, gameId, tools);
         const owner = { gameId, playthroughId: playthrough.id };
-        const before = await sql.first<{ place_id: string | null }>(
-          'SELECT place_id FROM people WHERE id = ?',
+        const before = await sql.first<{ place_id: string | null; name: string }>(
+          'SELECT place_id, name FROM people WHERE id = ?',
           id,
         );
         const placeId = await resolvePlace(
@@ -215,6 +216,7 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
           now().toISOString(),
           id,
         );
+        await followRename(sql, gameId, before?.name ?? '', details.name, now().toISOString());
         await saveGroups(sql, gameId, id, details.groupIds);
       }),
 

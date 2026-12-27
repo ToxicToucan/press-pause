@@ -6,6 +6,7 @@ import { progressOf, sortAchievements, type Achievement } from '@/domain/achieve
 import { formatDate, today } from '@/domain/dates';
 import type { Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
+import { toWords } from '@/domain/markdown';
 import { toTabChoices } from '@/domain/tabs';
 import { buzz } from '@/state/feel';
 import { useAchievements, useEntries, useJournal } from '@/state/journal-provider';
@@ -169,7 +170,7 @@ function AchievementRow({ achievement, entry, first, onEarn, onHold }: RowProps)
           <AppText numberOfLines={3}>{title}</AppText>
           {notes && (
             <AppText variant="small" numberOfLines={2}>
-              {notes}
+              {toWords(notes)}
             </AppText>
           )}
           {about.map((words) => (

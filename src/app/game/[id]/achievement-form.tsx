@@ -23,6 +23,7 @@ import {
 import { today } from '@/domain/dates';
 import type { Entry } from '@/domain/entry';
 import { parseDay } from '@/domain/game';
+import { titleOf } from '@/domain/markdown';
 import { useDraft } from '@/state/drafts';
 import { useAchievements, useEntries, useGame, useJournal, useRevealed } from '@/state/journal-provider';
 
@@ -162,7 +163,7 @@ function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, on
           <PickField
             label="Goes with this to-do"
             add="+ To-do or counter"
-            options={todos.map(({ id, text }) => ({ id, name: text }))}
+            options={todos.map(({ id, text }) => ({ id, name: titleOf(text) }))}
             picked={draft.entryId ? [draft.entryId] : []}
             onChange={(picked) => change({ entryId: picked.at(-1) ?? null })}
           />

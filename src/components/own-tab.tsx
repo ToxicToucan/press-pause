@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { toWords } from '@/domain/markdown';
 import { fold } from '@/domain/person';
 import type { OwnTab } from '@/domain/own-tab';
 import { useEntries, usePeople } from '@/state/journal-provider';
@@ -28,7 +29,7 @@ export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab })
 
   const mine = entries.filter(({ tabId, parentId }) => tabId === tab.id && !parentId);
   const shown = mine.filter(({ text, details, place }) =>
-    [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
+    [text, details, place].some((words) => words && fold(toWords(words)).includes(fold(typed))),
   );
   return (
     <Panel main fills label={tab.name} note={mine.length > 0 ? String(shown.length) : undefined}>

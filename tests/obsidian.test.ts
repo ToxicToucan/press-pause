@@ -108,7 +108,12 @@ it('turns the sample game into notes that all link up, without its spoiler', asy
   const game = noteAt(files, '/Lantern Hollow (sample).md');
   expect(game).toContain('\nstars: 4\n');
   expect(game).toContain('\nprogress: 27.5\n');
-  expect(game).toContain('The lanterns go out one at a time.');
+  expect(game).toContain('The lanterns go out *one at a time*. Play this one **with headphones**.');
+  expect(game).toContain('- [ ] Light the lanterns: Mill first, then the [[../../Games/');
+  // A note is a file of its own, as it was written, and its links lead to files too.
+  const market = noteAt(files, 'Notes/Night market.md');
+  expect(market).toContain('> "Never pay the first price."');
+  expect(market).toContain('/Characters/The lamplighter|The lamplighter]] buys spiders here');
   const orla = noteAt(files, 'Characters/Captain Orla.md');
   expect(orla).toContain('Characters/Night Watch|Night Watch]]: Leads');
   expect(orla).toContain('Shown by: [[../../../Games/');

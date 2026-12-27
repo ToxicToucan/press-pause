@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Keyboard, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/boxes';
+import { gameNotes } from '@/domain/notepad';
 import { useBoxOrder, useJournal, useRuns } from '@/state/journal-provider';
 import { space } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';
@@ -9,16 +10,15 @@ import { useLayout, useScreenInsets } from '@/theme/layout';
 import { AppText } from './app-text';
 import { useArranging } from './arrange';
 import { Box } from './box';
-import { Button } from './button';
 import { Field } from './field';
 import { FindsTab } from './finds-tab';
 import { Panel } from './panel';
-import { StartMark } from './pause-mark';
+import { ListenButton } from './read-aloud';
 import { useUndo } from './undo';
 import { openRead } from './world-links';
 
 /** The boxes of the Notes tab, in the order they start in. */
-const boxes = { pad: 'Notepad', misc: 'Misc' } as const;
+const boxes = { pad: gameNotes, misc: 'Misc' } as const;
 type NoteBox = keyof typeof boxes;
 const boxIds = Object.keys(boxes) as NoteBox[];
 
@@ -150,12 +150,8 @@ function NotepadBox({ gameId, pad: { text, problem, write }, onScrollBy }: PadPr
           />
         )}
         {text?.trim() && !keys && (
-          <Button
-            label="Listen"
-            kind="quiet"
-            small
-            icon={(color) => <StartMark height={16} color={color} />}
-            accessibilityLabel="Listen to the Notepad"
+          <ListenButton
+            about="the game notes"
             onPress={() => openRead({ id: gameId, about: 'notepad', play: 'yes' })}
           />
         )}

@@ -73,6 +73,9 @@ it('drags a game to another shelf, and opens its menu when the finger stays', as
   dragger.addArea('playing', 'head', view(200, 40));
   dragger.addArea('playing', 'row', view(240, 100));
   dragger.addArea('beaten', 'head', view(340, 40));
+  // On iOS a heading can say where it was before. It has a row, so the row counts.
+  dragger.addArea('onHold', 'head', view(-300, 40));
+  dragger.addArea('onHold', 'row', view(420, 100));
 
   dragger.touch(at(50, 250));
   dragger.lift(game, 'playing');
@@ -91,6 +94,9 @@ it('drags a game to another shelf, and opens its menu when the finger stays', as
   dragger.move(at(50, 360));
   jest.advanceTimersByTime(1000);
   expect(dragger.get().over).toEqual({ shelf: 'beaten', spot: null });
+  dragger.move(at(50, 400));
+  expect(dragger.get().over).toEqual({ shelf: 'onHold', spot: null });
+  dragger.move(at(50, 360));
   dragger.release();
   expect(onStay).toHaveBeenCalledTimes(2);
   expect(drops).toEqual([{ game, from: 'playing', to: 'beaten', spot: null }]);

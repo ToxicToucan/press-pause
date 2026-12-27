@@ -20,6 +20,7 @@ type SettingKey =
   | 'gameList'
   | 'lastGame'
   | 'nowPicked'
+  | 'notepadPage'
   | 'closedBoxes'
   | 'listenMode'
   | 'voice'
@@ -37,6 +38,10 @@ type SettingKey =
   | 'yearView'
   | 'yearPutAway'
   | 'friendLeavesOut'
+  | 'scripts'
+  | 'scriptSpeed'
+  | 'scriptLength'
+  | 'scriptLeavesOut'
   | 'sampleGame'
   | 'sampleVersion';
 

@@ -121,7 +121,7 @@ export class GameDragger {
     if (view) this.cards.set(key, { shelf, id, view });
     else this.cards.delete(key);
   }
-  /** A shelf is its heading and its row. The heading stays on top, so it comes first. */
+  /** A shelf is its heading and its row. */
   addArea(shelf: ShelfId, part: string, view: ViewInstance | null) {
     const key = `${part}/${shelf}`;
     if (view) this.areas.set(key, { shelf, view });
@@ -223,6 +223,21 @@ export class GameDragger {
     });
   }
 
+  /**
+   * The shelf at this height. Everything from the end of the shelf above it is its heading. A heading
+   * is only asked itself when it has no row: iOS can say where one that sticks to the top used to be.
+   */
+  private shelfAt(y: number): ShelfId | null {
+    const areas = [...this.areas]
+      .filter(([key, { shelf }]) => key.startsWith('row/') || !this.areas.has(`row/${shelf}`))
+      .flatMap(([, { shelf, view }]) => {
+        const rect = rectOf(view);
+        return rect ? [{ shelf, end: rect.y + rect.height }] : [];
+      })
+      .sort((a, b) => a.end - b.end);
+    return (areas.find(({ end }) => end >= y) ?? areas.at(-1))?.shelf ?? null;
+  }
+
   /** What is under the finger now. */
   private look() {
     const { held, over } = this.state;
@@ -231,15 +246,7 @@ export class GameDragger {
       if (over) this.set({ ...this.state, over: null, room: {} });
       return;
     }
-    let shelf: ShelfId | null = null;
-    let least = Infinity;
-    const inOrder = [...this.areas].sort(([a], [b]) => a.localeCompare(b));
-    for (const [, area] of inOrder) {
-      const rect = rectOf(area.view);
-      if (!rect) continue;
-      const away = Math.max(rect.y - this.finger.y, this.finger.y - (rect.y + rect.height), 0);
-      if (away < least) [shelf, least] = [area.shelf, away];
-    }
+    const shelf = this.shelfAt(this.finger.y);
     if (!shelf) return;
     const { id } = held.game;
     const there = this.framesOf(shelf);

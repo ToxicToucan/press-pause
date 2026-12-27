@@ -12,6 +12,7 @@ import { createConnectionRepository, type ConnectionRepository } from './connect
 import { createMapRepository, type MapRepository } from './maps';
 import { isBehind, migrate } from './migrations';
 import { createOwnTabRepository, type OwnTabRepository } from './own-tabs';
+import { createPageRepository, type PageRepository } from './pages';
 import { createPersonRepository, type PersonRepository } from './people';
 import { createPhotoRepository, type PhotoRepository } from './photos';
 import { createPlaceRepository, type PlaceRepository } from './places';
@@ -19,6 +20,7 @@ import { createPlayTimeRepository, type PlayTimeRepository } from './play-time';
 import { createPlaythroughRepository, type PlaythroughRepository } from './playthroughs';
 import { createReviewRepository, type ReviewRepository } from './reviews';
 import { createScreenNameRepository, type ScreenNameRepository } from './screen-names';
+import { createScriptRepository, type ScriptRepository } from './scripts';
 import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
@@ -44,11 +46,13 @@ export type Journal = {
   achievements: AchievementRepository;
   reviews: ReviewRepository;
   screenNames: ScreenNameRepository;
+  scripts: ScriptRepository;
   hidden: HiddenRepository;
   years: YearRepository;
   trash: TrashRepository;
   spreadsheet: SpreadsheetRepository;
   search: SearchRepository;
+  pages: PageRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
@@ -81,6 +85,7 @@ export async function openJournal(
     throw error;
   }
   const entries = createEntryRepository(db, tools);
+  const inbox = createInboxRepository(db, tools, entries);
   const places = createPlaceRepository(db, tools);
   const people = createPersonRepository(db, tools);
   return {
@@ -94,18 +99,20 @@ export async function openJournal(
     playTime: createPlayTimeRepository(db, tools, entries),
     links: createLinkRepository(db, tools),
     collections: createCollectionRepository(db, tools),
-    inbox: createInboxRepository(db, tools, entries),
+    inbox,
     photos: createPhotoRepository(db, tools),
     maps: createMapRepository(db, tools),
     connections: createConnectionRepository(db, tools),
     achievements: createAchievementRepository(db, tools),
     reviews: createReviewRepository(db, tools),
     screenNames: createScreenNameRepository(db, tools, { entries, places, people }),
+    scripts: createScriptRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     years: createYearRepository(db, tools),
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),
+    pages: createPageRepository(db, tools, { entries, inbox }),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),

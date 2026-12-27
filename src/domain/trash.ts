@@ -11,6 +11,8 @@ export const trashKinds = {
   connection: 'Connection',
   achievement: 'Achievement',
   review: 'Thoughts',
+  script: 'Script',
+  part: 'Part of a script',
   link: 'Link',
   collection: 'Collection',
   copy: 'Copy of a game',

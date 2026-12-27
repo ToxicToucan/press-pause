@@ -413,7 +413,7 @@ test('the bar of a session stays off Home while Home shows that game', async () 
   await screen.findAllByRole('button', { name: /^Write a note for Iron Meridian/ });
   await waitFor(() => expect(bars()).toBe(0));
 
-  await fireEvent.press((await screen.findAllByRole('tab', { name: 'Notes' })).at(-1)!);
+  await fireEvent.press((await screen.findAllByRole('tab', { name: 'Quick add' })).at(-1)!);
   await waitFor(() => expect(bars()).toBe(1));
   await fireEvent.press((await screen.findAllByRole('tab', { name: 'Home' })).at(-1)!);
   await waitFor(() => expect(bars()).toBe(0));

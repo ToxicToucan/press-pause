@@ -16,7 +16,7 @@ import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
 import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
-import { BackPlate, GameBanner, MorePlate, useBannerClock } from '@/components/game-banner';
+import { BackPlate, GameBanner, MorePlate, PadPlate, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
 import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
 import { coveredBy, FullWindow } from '@/components/full-window';
@@ -26,6 +26,7 @@ import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-t
 import { GameLinks, WikiButton } from '@/components/links';
 import { JournalMaps } from '@/components/maps-box';
 import { Menu } from '@/components/menu';
+import { openNotepad } from '@/components/notepad/opened';
 import { useNotesTab } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { MissingGame } from '@/components/missing-game';
@@ -41,16 +42,20 @@ import { RecapBox } from '@/components/recap-box';
 import { RunRow } from '@/components/run-row';
 import { SampleRow } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
+import { ScriptTab } from '@/components/script-tab';
+import { ShareAs } from '@/components/share-as';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
+import { StatusTag } from '@/components/status-tag';
 import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { TrashBin, useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
 import { openMonths, openRuns, sendToFriend, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
-import { describeCopy, fileName, formats, genres, ownerships, priorities } from '@/domain/game';
+import { textDocument } from '@/domain/document';
+import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useClosedBoxes,
   useRecapOpen,
@@ -68,7 +73,6 @@ import {
   useRuns,
   useSections,
 } from '@/state/journal-provider';
-import { shareFile } from '@/state/backup-files';
 import { isStill } from '@/state/feel';
 import { keepLastTab } from '@/state/last-tab';
 import { wholeGame } from '@/domain/photo';
@@ -236,6 +240,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   });
   const [showHidden, setShowHidden] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
@@ -270,8 +275,6 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
   const { title } = game;
   const openEdit = () => router.push({ pathname: '/game/[id]/edit', params: { id } });
-  const shareAsText = () =>
-    attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)));
   const remove = () =>
     attempt(
       games.remove(id).then(() => {
@@ -296,6 +299,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   // A tab turned off while it was open gives way to the journal.
   const isShown = shownTabs.all.some((tab) => tab.id === picked);
   const open = isShown || ((picked === wanted || picked === tour?.tab) && isTab(picked)) ? picked : 'journal';
+  const flip = () => openNotepad(id, open);
   const own = shownTabs.own.find((tab) => tab.id === open);
   // The boxes that can be moved now, and the one that fills the page.
   const boxes = open === 'notes' ? notes.arranger : arranger;
@@ -362,12 +366,14 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             <Chip
               role="checkbox"
               label="Up next"
+              mark={<StatusTag state="upNext" size={20} />}
               selected={game.queuePosition !== null}
               onPress={() => attempt(games.setQueued(id, game.queuePosition === null))}
             />
             <Chip
               role="checkbox"
               label="Favorite"
+              mark={<StatusTag state="favorite" size={20} />}
               selected={game.favorite}
               onPress={() => set({ favorite: !game.favorite })}
             />
@@ -517,7 +523,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             { label: 'Edit details', onPress: openEdit },
             { label: 'Change picture', onPress: () => changePicture(id) },
             { label: 'Send to a friend', onPress: () => sendToFriend(id) },
-            { label: 'Share as text', onPress: () => void shareAsText() },
+            { label: 'Share notes', onPress: () => setIsSharing(true) },
             { label: 'Months played', onPress: () => openMonths(id) },
             { label: 'Another copy', onPress: () => openCopy() },
             runs && runs.length > 1
@@ -529,6 +535,13 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             },
             { label: 'Delete game', onPress: () => void remove() },
           ]}
+        />
+      )}
+      {isSharing && (
+        <ShareAs
+          document={async () => textDocument(await readableCopy(journal, id), { name: title })}
+          note="Photos and whatever you hid stay out of the file."
+          onClose={() => setIsSharing(false)}
         />
       )}
       <View style={styles.fill} {...coveredBy(open === 'notes' ? notes.full : shownFull)}>
@@ -547,6 +560,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                 game={game}
                 onBack={goBack}
                 onMore={() => setShowMore(true)}
+                onPad={flip}
                 isMoving={isMoving}
                 onMoving={setIsMoving}
               />
@@ -574,6 +588,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                   <View style={styles.plates}>
                     <MorePlate title={title} onPress={() => setShowMore(true)} />
                     <StatusBadge game={game} />
+                    <PadPlate title={game.title} onPress={flip} />
                   </View>
                 </View>
               )}
@@ -603,6 +618,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           {open === 'notes' && <View style={styles.notes}>{notes.order.map((part) => notes.box(part))}</View>}
           {open === 'place' && <PlacesTab gameId={id} />}
           {open === 'person' && <PeopleTab gameId={id} />}
+          {open === 'script' && <ScriptTab gameId={id} />}
           {open === 'achievement' && <AchievementsTab gameId={id} />}
           {own && <OwnTabPage key={own.id} gameId={id} tab={own} />}
           {isFindGroup(open) && <FindsTab key={open} gameId={id} group={open} />}

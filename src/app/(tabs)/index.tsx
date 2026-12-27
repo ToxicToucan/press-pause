@@ -31,12 +31,13 @@ import {
 import { useGameMenu } from '@/components/game-menu';
 import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
 import { IconButton } from '@/components/icon-button';
+import { openNotepad } from '@/components/notepad/opened';
 import { NowPlaying } from '@/components/now-playing';
 import { PauseMark } from '@/components/pause-mark';
 import { Screen } from '@/components/screen';
 import { ShowsSession } from '@/components/shown-session';
 import { useStatusChange } from '@/components/status-menu';
-import { StatusTag } from '@/components/status-tag';
+import { filterMark, StatusTag } from '@/components/status-tag';
 import { TabGlyph } from '@/components/tab-box';
 import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
@@ -433,6 +434,7 @@ export default function HomeScreen() {
           options={usefulFilters(games, filter, collections)}
           value={filter}
           onChange={setFilter}
+          markFor={filterMark}
         />
         <Dropdown
           label="Sort"
@@ -467,7 +469,7 @@ export default function HomeScreen() {
           'upNext',
           isQueueShut,
           <ShelfHeading
-            mark={<TabGlyph name="forward" color={theme.colors.onBackground} />}
+            mark={<StatusTag state="upNext" />}
             name="Up next"
             count={queue.length}
             action={
@@ -511,17 +513,21 @@ export default function HomeScreen() {
             {mainTabs.index}
           </AppText>
           <View style={styles.actions}>
-            <Button
-              label={isList ? 'Covers' : 'List'}
-              accessibilityLabel={isList ? 'Show covers' : 'Show a list without covers'}
-              kind="quiet"
-              small
-              onPress={() => settings.set('libraryView', isList ? 'covers' : 'list')}
+            <IconButton
+              icon={isList ? 'covers' : 'list'}
+              label={isList ? 'Show covers' : 'Show a list without covers'}
+              onPress={() => void settings.set('libraryView', isList ? 'covers' : 'list')}
             />
             <IconButton icon="search" label="Search your journal" onPress={() => router.push('/search')} />
             <TourSpot step="library">
               <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
             </TourSpot>
+            <IconButton
+              icon="pad"
+              label="Notepad mode"
+              hint="Shows your games as folders and pages"
+              onPress={() => openNotepad()}
+            />
           </View>
         </View>
         <Pressable
@@ -558,6 +564,8 @@ export default function HomeScreen() {
             onScroll={onScroll}
             sections={shelves.map((shelf) => ({
               ...shelf,
+              // With other shelves around it a heading starts afresh, or iOS leaves it where it stuck before.
+              key: `${shelf.state} of ${shelves.map(({ state }) => state).join()}`,
               data: [shelf.games],
             }))}
             keyExtractor={(_, index) => String(index)}

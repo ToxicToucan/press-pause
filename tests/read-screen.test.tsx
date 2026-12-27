@@ -61,8 +61,21 @@ it('opens a tapped note to read, reads it aloud, and goes quiet when it is chang
   // A tap on a line goes on from there.
   await fireEvent.press(screen.getByText('The king is ill.'));
   await waitFor(() => expect(said().at(-1)).toBe('The king is ill.'));
+  // Five seconds back is past the short lines before it.
+  await press('Back 5 seconds');
+  await waitFor(() => expect(said().at(-1)).toBe('STORY.'));
+  await fireEvent.press(screen.getByText('The king is ill.'));
+  await waitFor(() => expect(said().at(-1)).toBe('The king is ill.'));
+  // The speeds stay out of the way until they are asked for.
+  expect(screen.queryByRole('radio', { name: 'Speed, double' })).toBeNull();
+  await press('Change the speed, now normal');
+  expect(await screen.findByRole('radio', { name: 'Speed, double' })).toBeTruthy();
   await press('Pause');
   expect(await screen.findByRole('button', { name: 'Go on' })).toBeTruthy();
+  // Stop leaves only the small speaker.
+  await press('Stop');
+  expect(await screen.findByRole('button', { name: 'Listen' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Back 5 seconds' })).toBeNull();
 
   await press('Edit');
   await at(`/game/${id}/write`);
@@ -137,7 +150,7 @@ async function peopleOf(gameId: string) {
   return people.map(({ id }) => id);
 }
 
-it('reads the Notepad and a session, and leaves when the session is deleted', async () => {
+it('reads Game notes and a session, and leaves when the session is deleted', async () => {
   const { id, app, at } = await start(async (journal, gameId) => {
     await journal.games.setNotes(gameId, 'Safe code is on the poster');
     await journal.sessions.add({
@@ -145,7 +158,7 @@ it('reads the Notepad and a session, and leaves when the session is deleted', as
       ...{ notes: 'Met Oren', playedAt: '2026-01-02T10:00:00.000Z', minutes: 30, ends: false },
     });
   }, '?tab=notes');
-  await press('Listen to the Notepad');
+  await press('Listen to the game notes');
   await waitFor(() => expect(said()).toEqual(['Safe code is on the poster.']));
   await press('Edit');
   await at(`/game/${id}`);
