@@ -1160,6 +1160,58 @@ def numbers_and_picks():
     link("", "Search your journal")
 
 
+def sharing_a_note():
+    """Only iOS prints the PDF and opens the share sheet over a menu that just closed."""
+    lines = ["# Old mill", "It turns **only at night**.", "- [x] Find the key", "- [ ] Bring oil"]
+    lines += [f"Line {number} of a note that needs more than one page." for number in range(1, 90)]
+    link("notepad?game=id-1&tab=notes", "New note")
+    entry = journal("SELECT id FROM entries WHERE game_id = 'id-1' AND parent_id IS NULL AND deleted_at IS NULL AND kind <> 'todo' LIMIT 1")[0]["id"]
+    simctl("terminate", bundle)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        db.execute("UPDATE entries SET text = ?, details = NULL, discovery_type = NULL WHERE id = ?", ("\n".join(lines), entry))
+    launch()
+    caches = app_folder() / "Library/Caches"
+    for kind, end in (("PDF", "pdf"), ("Text (TXT)", "txt"), ("Markdown (MD)", "md")):
+        link(f"game/id-1/read?entry={entry}", "Share")
+        tap("Share")
+        shot(f"30-share-menu-{end}")
+        tap(kind)
+        time.sleep(4)
+        shot(f"30-share-{end}")
+        made = caches / f"Old mill.{end}"
+        assert made.exists(), f"no {end} was made: {[file.name for file in caches.iterdir()]}"
+        shutil.copy(made, out / f"30-shared.{end}")
+        # The sheet has to be there too, not only the file. It covers the page.
+        on = [name for name, _ in elements()]
+        print(end, made.stat().st_size, "bytes. On screen:", on[:12])
+        assert "Edit" not in on, "the share sheet never opened"
+        simctl("terminate", bundle)
+        launch()
+    assert (out / "30-shared.md").read_text().startswith("\n".join(lines) + "\n")
+    assert "[x] Find the key" in (out / "30-shared.txt").read_text()
+    draw_pages(out / "30-shared.pdf", "30-pdf")
+
+
+def draw_pages(pdf, name):
+    """Draws the first pages of a PDF, to see them in the log."""
+    code = Path("pages.swift")
+    code.write_text(
+        """
+import AppKit
+import PDFKit
+let pdf = PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1]))!
+print(pdf.pageCount, "pages", pdf.page(at: 0)!.bounds(for: .mediaBox))
+for number in 0..<min(3, pdf.pageCount) {
+  let picture = pdf.page(at: number)!.thumbnail(of: NSSize(width: 765, height: 990), for: .mediaBox)
+  let data = NSBitmapImageRep(data: picture.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+  try! data.write(to: URL(fileURLWithPath: CommandLine.arguments[2] + "-" + String(number + 1) + ".png"))
+}
+"""
+    )
+    print(run("swift", code, pdf, out / name, timeout=240, check=True))
+    assert (out / f"{name}-2.png").exists(), "a long note has to go on to a second page"
+
+
 def corners(picture):
     """The colors in its four corners. A drawing smaller than its picture leaves some of them empty."""
     flat = Path("corners.bmp")
@@ -2065,6 +2117,7 @@ check("Playthroughs", playthroughs)
 check("Numbers and picks", numbers_and_picks)
 check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
+check("Sharing a note", sharing_a_note)
 check("Obsidian", obsidian)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)

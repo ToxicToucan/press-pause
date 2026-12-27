@@ -597,6 +597,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Write, format, link, undo and empty a note with the keys up. Flip back in the same game. Fold an iPhone Duo while writing. Close the app in the middle of a word. Repeat with VoiceOver, large text and a hidden note.
   - **Evidence** — 2026-12-27 · Jest · tests/notepad.test.ts, tests/notepad-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview at a phone's size and on closed and open Duo sizes, dark and light, where typing shows plain Markdown · Left: the iPhone simulator, a real iPhone and VoiceOver
 
+- [?] **M3-91 · Share notes as PDF, TXT or MD**
+  - **Needs** — M3-88, M3-89, M3-90
+  - **Build** — One Share button beside Listen and Edit on everything the player wrote, and in the menus of a note and of a page in Notepad mode. It offers PDF, Text and Markdown, then opens the share sheet. A PDF shows the formatting, in black on white. A whole game and the whole journal offer the same three. Hidden parts stay out, also while Show once is on, and a note whose words are hidden can't be shared. Other pages, such as a script, can use the same files and menu.
+  - **Verify** — Share a formatted note of several pages as each kind and open them in other apps. Hide a part, show it once and share again. Repeat from a list, Notepad mode, a character, a game and the backup page, and with VoiceOver.
+  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · Left: the iPhone simulator, a real iPhone and VoiceOver
+
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
   - **Build** — Add character, personal story and retrospective modes, chapters, section jump, saved resume point and accurate 15-second skip in both directions when supported. Keep timed playback distinct from sentence navigation.

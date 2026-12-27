@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { personDocument, placeDocument, textDocument, type SharedDocument } from '@/domain/document';
 import type { Entry, Step } from '@/domain/entry';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { titleOf } from '@/domain/markdown';
@@ -16,6 +17,7 @@ import {
   type Target,
 } from '@/domain/notepad';
 import type { OwnTab } from '@/domain/own-tab';
+import { personKinds } from '@/domain/person';
 import { readEntry, readTexts } from '@/domain/reading';
 import { useDraft } from '@/state/drafts';
 import {
@@ -40,6 +42,7 @@ import { LinkRow } from '../link-row';
 import { Gone } from '../missing-game';
 import { MoveMenu } from '../move-menu';
 import { Panel } from '../panel';
+import { gameDocument } from '../read/record';
 import { useUndo } from '../undo';
 import { openPerson, openPlace } from '../world-links';
 import { PageFrame, PageTop, type PageProps } from './frame';
@@ -172,6 +175,7 @@ type NamedProps<K extends 'person' | 'place'> = InGame & {
   kind: K;
   saved: HideableRecords[K] & { name: string; notes: string | null };
   folder: string;
+  file: SharedDocument | null;
   /** The page of the app with everything else about them. */
   openMore: () => void;
 };
@@ -181,6 +185,7 @@ function NamedPage<K extends 'person' | 'place'>({
   kind,
   saved,
   folder,
+  file,
   openMore,
   records,
   gameTitle,
@@ -212,6 +217,8 @@ function NamedPage<K extends 'person' | 'place'>({
         return { ...reading, statements: said };
       }}
       canWrite={revealed.isOpen ? Boolean(revealed.record) : !saved.hidden.includes('notes')}
+      file={file}
+      leavesOut={saved.hidden.length > 0}
       menu={[
         { label: 'Details', onPress: openMore },
         {
@@ -237,6 +244,7 @@ const PersonPage = ({ saved, ...props }: OneProps<Records['people'][number]>) =>
       kind="person"
       saved={saved}
       folder={folderLabel('person', props.tabs)}
+      file={personDocument(saved, `${props.gameTitle} · ${personKinds[saved.kind]}`)}
       openMore={() => openPerson(props.gameId, saved.id)}
     />
   ) : (
@@ -251,6 +259,7 @@ const PlacePage = ({ saved, ...props }: OneProps<Records['places'][number]>) =>
       kind="place"
       saved={saved}
       folder={folderLabel('place', props.tabs)}
+      file={placeDocument(saved, props.records.places, props.gameTitle)}
       openMore={() => openPlace(props.gameId, saved.id)}
     />
   ) : (
@@ -274,6 +283,7 @@ function OneNotesPage({ notes, gameTitle, tabs, records: _, ...props }: InGame &
       text={notes}
       store={store}
       read={(text) => readTexts([['text', null, text]])}
+      file={gameDocument(gameTitle, gameNotes, readTexts([['text', null, notes]]))}
       canWrite
     />
   );
@@ -301,6 +311,7 @@ function ThoughtPage({ id, ...props }: PageProps & { id: string }) {
       store={store}
       read={(text) => readTexts([['text', null, text]])}
       targets={null}
+      file={textDocument(thought.text)}
       canWrite
       menu={[
         { label: 'Move to a game', onPress: () => setIsMoving(true) },

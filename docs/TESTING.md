@@ -261,7 +261,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 3. Hide a to-do that counts. The + button still works, and the total is back when you show it.
 4. Hide a photo. The list shows a plain square until you open it.
 5. Delete a note, a photo and a character. In Options, open Deleted, restore one, and delete another forever.
-6. Tap the three dots at the top of a game's page, then "Share as text", and open the file. Nothing hidden is in it.
+6. Tap the three dots at the top of a game's page, then "Share notes" and "PDF", and open the file. Nothing hidden is in it.
 
 ### M1-24
 
@@ -585,6 +585,15 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 9. Do the same from Home. All games are there as folders, and what has no game is under No game yet.
 10. On an open iPhone Duo the folders stay beside the page. Fold it while writing: no word is lost and the cursor stays.
 11. With VoiceOver, the square says Notepad mode, and App mode on the other side.
+
+### Sharing notes as files
+
+1. Write a note with a heading, a list, a ticked box, bold words and a link. Open it and tap Share, then PDF. The share sheet opens, and Quick Look shows the formatting in black on white.
+2. Save it to Files. Then share the same note as Text and as Markdown. The text has no signs of Markdown but keeps its lists, and the Markdown is as you typed it.
+3. Share a note of several pages as a PDF. No line is cut in half between two pages.
+4. Hold a note in a list and tap Share. In Notepad mode, use the three dots. A character, a place, a session and Game notes have it too.
+5. Hide a part of a note, tap Show once, then share it. The hidden part isn't in the file. Hide what the note says: Share only tells you why there is no file.
+6. Share a whole game from the three dots on its page, and the whole journal from Options, Backup.
 
 ### The trash bin
 

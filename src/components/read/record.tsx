@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, type ReactNode } from 'react';
 
+import { readingDocument, type SharedDocument } from '@/domain/document';
 import type { Game } from '@/domain/game';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { nothingToRead, type Reading } from '@/domain/reading';
@@ -48,6 +49,8 @@ type RecordProps<K extends HideableKind> = Omit<ReadProps, 'record'> & {
   /** Without its hidden parts. Undefined while it loads, and null when it isn't there. */
   saved: HideableRecords[K] | null | undefined;
   read: (record: HideableRecords[K]) => Reading;
+  /** The file Share makes of it, from the record without its hidden parts. Null when it is hidden. */
+  toFile: (record: HideableRecords[K]) => SharedDocument | null;
   onEdit: () => void;
   /** `isWhole` is false while something about it is hidden. */
   children: (
@@ -63,6 +66,7 @@ export function ReadRecord<K extends HideableKind>({
   kind,
   saved,
   read,
+  toFile,
   startsItself,
   onEdit,
   children,
@@ -74,7 +78,13 @@ export function ReadRecord<K extends HideableKind>({
   const back = useBack(game.id, saved);
   if (saved === undefined || (saved && !record)) return <Screen />;
   return (
-    <ReadingPage title={game.title} reading={reading} onBack={back} onEdit={saved ? onEdit : undefined}>
+    <ReadingPage
+      title={game.title}
+      reading={reading}
+      onBack={back}
+      onEdit={saved ? onEdit : undefined}
+      file={saved ? toFile(saved) : undefined}
+      leavesOut={Boolean(saved && saved.hidden.length > 0)}>
       {!saved || !record ? (
         <Gone text="This is no longer here." />
       ) : (
@@ -87,22 +97,33 @@ export function ReadRecord<K extends HideableKind>({
   );
 }
 
+/** For a text without a name of its own. The game is its name. */
+export const gameDocument = (title: string, label: string, reading: Reading) =>
+  readingDocument(reading, { title, about: label, name: `${title} ${label}` });
+
 type TextProps = Omit<ReadProps, 'record'> & {
   /** Undefined while it loads, and null when it isn't there. */
   saved: Reading | null | undefined;
   label: string;
+  /** What the shared file calls it, next to the game. */
+  fileLabel: string;
   note?: string;
   onEdit: () => void;
   children?: ReactNode;
 };
 
 /** A page to read one text that has no parts to hide. */
-export function ReadText({ game, saved, label, note, startsItself, onEdit, children }: TextProps) {
+export function ReadText({ game, saved, label, fileLabel, note, startsItself, onEdit, children }: TextProps) {
   const reading = useReading(saved ?? nothingToRead, startsItself);
   const back = useBack(game.id, saved);
   if (saved === undefined) return <Screen />;
   return (
-    <ReadingPage title={game.title} reading={reading} onBack={back} onEdit={saved ? onEdit : undefined}>
+    <ReadingPage
+      title={game.title}
+      reading={reading}
+      onBack={back}
+      onEdit={saved ? onEdit : undefined}
+      file={saved ? gameDocument(game.title, fileLabel, saved) : undefined}>
       {!saved ? (
         <Gone text="This is no longer here." />
       ) : (

@@ -3,11 +3,9 @@ import { getDocumentAsync } from 'expo-document-picker';
 import type { SafetyCopies } from '@/storage/backup';
 
 /** The browser preview downloads the file instead of sharing it. */
-export async function shareFile(name: string, kind: 'json' | 'md', text: string): Promise<void> {
+export async function shareFile(name: string, kind: 'json', text: string): Promise<void> {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(
-    new Blob([text], { type: kind === 'json' ? 'application/json' : 'text/markdown' }),
-  );
+  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   link.download = `${name}.${kind}`;
   link.click();
   URL.revokeObjectURL(link.href);

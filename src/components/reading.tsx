@@ -1,6 +1,7 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import type { SharedDocument } from '@/domain/document';
 import type { Statement } from '@/domain/narration';
 import type { Line, Passage, Reading } from '@/domain/reading';
 import { lockScreenTitles } from '@/state/lock-screen';
@@ -13,6 +14,7 @@ import { useLinks } from './links-in-text';
 import { MarkdownText, type MarkdownTaps } from './markdown';
 import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud, type ReadAloud } from './read-aloud';
 import { Screen } from './screen';
+import { ShareAs, withoutHidden } from './share-as';
 import { VoiceOffer } from './voice-offer';
 
 /** Reads this page aloud, with the line it is on marked. */
@@ -27,15 +29,17 @@ type BarProps = {
   /** Left out where there is nothing to change. */
   onEdit?: () => void;
   editLabel?: string;
+  /** Left out where there is nothing to share. */
+  onShare?: () => void;
   /** It stays on top of the page, over what scrolls under it. */
   pinned: boolean;
 };
 
-/** Listen and Edit, in the same place on every page about something the player wrote. */
-export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', pinned }: BarProps) {
+/** Listen, Edit and Share, in the same place on every page about something the player wrote. */
+export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', onShare, pinned }: BarProps) {
   const { state, isOn, stop } = reader;
   const canListen = statements.length > 0 && state !== 'unavailable';
-  if (!canListen && !onEdit) return null;
+  if (!canListen && !onEdit && !onShare) return null;
   return (
     <View style={[styles.bar, pinned && styles.pinned]}>
       {canListen && (
@@ -58,6 +62,11 @@ export function ReadBar({ reader, statements, onEdit, editLabel = 'Edit', pinned
               onEdit();
             }}
           />
+        </View>
+      )}
+      {onShare && (
+        <View style={styles.button}>
+          <Button label="Share" kind="quiet" onPress={onShare} />
         </View>
       )}
     </View>
@@ -122,10 +131,14 @@ type PageProps = PropsWithChildren<{
   onBack: () => void;
   onEdit?: () => void;
   editLabel?: string;
+  /** What Share makes a file of: always without the hidden parts, also while they show. Null when it is hidden. */
+  file?: SharedDocument | null;
+  /** Something about it is hidden, so the file won't have all of it. */
+  leavesOut?: boolean;
   wide?: boolean;
 }>;
 
-/** A page to read. Listen and Edit stay in sight while a long text scrolls. */
+/** A page to read. Listen, Edit and Share stay in sight while a long text scrolls. */
 export function ReadingPage({
   title,
   heading,
@@ -133,9 +146,13 @@ export function ReadingPage({
   onBack,
   onEdit,
   editLabel,
+  file,
+  leavesOut,
   wide,
   children,
 }: PageProps) {
+  const [isSharing, setIsSharing] = useState(false);
+  const canShare = file === null || (file && file.sections.length > 0);
   return (
     <Screen
       wide={wide}
@@ -149,7 +166,22 @@ export function ReadingPage({
           )}
         </>
       }
-      tabs={(pinned) => <ReadBar {...reading} onEdit={onEdit} editLabel={editLabel} pinned={pinned} />}>
+      tabs={(pinned) => (
+        <ReadBar
+          {...reading}
+          onEdit={onEdit}
+          editLabel={editLabel}
+          onShare={canShare ? () => setIsSharing(true) : undefined}
+          pinned={pinned}
+        />
+      )}>
+      {isSharing && canShare && (
+        <ShareAs
+          document={file}
+          note={leavesOut ? withoutHidden : undefined}
+          onClose={() => setIsSharing(false)}
+        />
+      )}
       <ReadingHelp reader={reading.reader} />
       {children}
     </Screen>

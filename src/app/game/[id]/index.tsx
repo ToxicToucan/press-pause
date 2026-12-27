@@ -42,6 +42,7 @@ import { RecapBox } from '@/components/recap-box';
 import { RunRow } from '@/components/run-row';
 import { SampleRow } from '@/components/sample-row';
 import { Screen } from '@/components/screen';
+import { ShareAs } from '@/components/share-as';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
@@ -51,7 +52,8 @@ import { TrashBin, useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
 import { openRuns, sendToFriend, writeRun } from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
-import { describeCopy, fileName, formats, genres, ownerships, priorities } from '@/domain/game';
+import { textDocument } from '@/domain/document';
+import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
   useClosedBoxes,
   useRecapOpen,
@@ -69,7 +71,6 @@ import {
   useRuns,
   useSections,
 } from '@/state/journal-provider';
-import { shareFile } from '@/state/backup-files';
 import { isStill } from '@/state/feel';
 import { keepLastTab } from '@/state/last-tab';
 import { wholeGame } from '@/domain/photo';
@@ -237,6 +238,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   });
   const [showHidden, setShowHidden] = useState(false);
   const [showMore, setShowMore] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
@@ -271,8 +273,6 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
   const { title } = game;
   const openEdit = () => router.push({ pathname: '/game/[id]/edit', params: { id } });
-  const shareAsText = () =>
-    attempt(readableCopy(journal, id).then((text) => shareFile(fileName(title), 'md', text)));
   const remove = () =>
     attempt(
       games.remove(id).then(() => {
@@ -519,7 +519,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             { label: 'Edit details', onPress: openEdit },
             { label: 'Change picture', onPress: () => changePicture(id) },
             { label: 'Send to a friend', onPress: () => sendToFriend(id) },
-            { label: 'Share as text', onPress: () => void shareAsText() },
+            { label: 'Share notes', onPress: () => setIsSharing(true) },
             { label: 'Another copy', onPress: () => openCopy() },
             runs && runs.length > 1
               ? { label: 'Playthroughs', onPress: () => openRuns(id) }
@@ -530,6 +530,13 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             },
             { label: 'Delete game', onPress: () => void remove() },
           ]}
+        />
+      )}
+      {isSharing && (
+        <ShareAs
+          document={async () => textDocument(await readableCopy(journal, id), { name: title })}
+          note="Photos and whatever you hid stay out of the file."
+          onClose={() => setIsSharing(false)}
         />
       )}
       <View style={styles.fill} {...coveredBy(open === 'notes' ? notes.full : shownFull)}>
