@@ -1948,6 +1948,35 @@ def quick_add():
     assert {step["text"] for step in steps} == {"Red gem", "Blue gem"}, f"the steps are {steps}"
 
 
+def picking_up_again():
+    """The name of the window on Home, Welcome back on any day, and the game of a session in Quick add."""
+    link("game/id-1", "Choose tabs")
+    if find("I'm done"):
+        print("a session was open already")
+    else:
+        link("", "Continue playing")
+        shot("53-continue-playing")
+        ui("tap", *scroll_to("What should I play?"))
+        expect("Pick for me")
+        shot("53-pick")
+        link("game/id-1", "Choose tabs")
+        if find("Open Recap"):
+            tap("Open Recap")
+        tap("Welcome back")
+        expect("You last played ")
+        shot("53-welcome-back-any-day")
+        tap("Let's play!")
+        expect("I'm done")
+    link("", "Now playing")
+    shot("53-now-playing")
+    link("inbox", "Write it down")
+    chips = {name: frame for name, frame in elements() if name in ("Lantern Hollow (sample)", "No game yet")}
+    shot("53-quick-add-in-a-session")
+    assert len(chips) == 2, f"the games are {list(chips)}"
+    assert chips["Lantern Hollow (sample)"]["x"] < chips["No game yet"]["x"], "the game is not picked"
+    expect("Goes to General, in the Notes tab.")
+
+
 def filling_the_page():
     """A large text box or a game's tab takes the room that is left, and a setting keeps its own size."""
     for path, label in (
@@ -2334,6 +2363,7 @@ check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
+check("Picking up again", picking_up_again)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
