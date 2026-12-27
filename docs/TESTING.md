@@ -600,7 +600,11 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
 8. In Quick add, pick a game and To-do. Add steps and Count show, and saving with neither works. Add three steps with the keys up: the step you type stays in sight with the phone closed and open, and you can scroll to Save. Then pick No game yet. It says the steps will be saved as text, and they are back when you pick the game again.
-9. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
+9. With no session open, the window on Home says Continue playing. Tap Let's play! and start: it says Now playing, also while paused, until I'm done.
+10. Under Up next on Home, tap What should I play? It is the same page as in Options.
+11. During a session, open Quick add. That game is picked already, and No game yet is right beside it. Pick that, write something, go to Home and come back: your words and your pick are still there.
+12. On a game you played this week, open the Recap box and tap Welcome back. It says when you last played.
+13. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
 
 ### Reading and hearing what you wrote
 

@@ -142,7 +142,7 @@ it('keeps a memo that is closed without a kind, and can take it back', async () 
   await listening();
   await say('Come back with rope', false);
   await press('Close');
-  expect(await screen.findByText('Saved to Lantern Hollow, Misc')).toBeTruthy();
+  expect(await screen.findByText('Saved to Lantern Hollow, General')).toBeTruthy();
   expect(await written(id)).toEqual([['note', 'Come back with rope']]);
   await press('Undo');
   await eventually(async () => expect(await written(id)).toEqual([]));
@@ -331,7 +331,7 @@ it('writes a note for a game, or for none yet, and finds a game for it later', a
   await fireEvent.changeText(await box('Note'), 'The mill lantern is warm');
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'Lantern Hollow' })).at(-1)!);
   await press('Save');
-  expect(await screen.findByText('Saved to Lantern Hollow, Misc')).toBeTruthy();
+  expect(await screen.findByText('Saved to Lantern Hollow, General')).toBeTruthy();
   expect(await written(id)).toEqual([['note', 'The mill lantern is warm']]);
 });
 

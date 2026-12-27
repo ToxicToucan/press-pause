@@ -51,7 +51,7 @@ it('holds any kind of entry, and gives them back when the tab goes', async () =>
   const soup = await entries.add({ gameId, kind: 'note', text: 'Fish soup', tabId });
   const herb = await entries.add({ gameId, kind: 'discovery', text: 'Odd herb', tabId });
   await expect(entries.add({ gameId: otherId, kind: 'note', text: 'Stew', tabId })).rejects.toThrow('tab');
-  // It is in that tab instead of Misc.
+  // It is in that tab instead of General.
   expect(countTabs(await entries.list(gameId), 0, 0, 0)).toMatchObject({ journal: 2, misc: 0 });
   await entries.edit(herb.id, { ...herb, text: 'Bitter herb' });
 
@@ -192,19 +192,19 @@ it('moves a note to another tab from its menu and keeps everything about it', as
   const [moved] = await journal.entries.list(id);
   expect(moved).toEqual({ ...note, tabId: own[0].id, updatedAt: moved.updatedAt });
   const labels = (entry: typeof moved) => filingsFor(entry, own).map(({ label }) => label);
-  expect(labels(moved)).toEqual(['Misc', 'Codes', 'Items', 'Mysteries', 'Powers', 'Puzzles']);
+  expect(labels(moved)).toEqual(['General', 'Codes', 'Items', 'Mysteries', 'Powers', 'Puzzles']);
   expect(labels({ ...moved, kind: 'todo', tabId: null })).toEqual(['Recipes']);
   const find = { ...moved, kind: 'discovery' as const, tabId: null };
   expect(labels(find)[0]).toBe('Codes');
-  // Back in Misc it is a plain note, unless that would lose something.
+  // Back in General it is a plain note, unless that would lose something.
   const misc = (entry: typeof moved) => filingsFor(entry, own)[0];
-  expect(misc({ ...find, discoveryType: 'item' })).toMatchObject({ label: 'Misc', filing: { kind: 'note' } });
+  expect(misc({ ...find, discoveryType: 'item' })).toMatchObject({ label: 'General', filing: { kind: 'note' } });
   expect(misc({ ...find, discoveryType: 'item', solution: 'The cook did it' })).toMatchObject({
-    label: 'Misc',
+    label: 'General',
     filing: { kind: 'discovery' },
   });
   expect(labels({ ...find, discoveryType: 'keyItem' })).toEqual([
-    'Misc',
+    'General',
     'Codes',
     'Mysteries',
     'Powers',

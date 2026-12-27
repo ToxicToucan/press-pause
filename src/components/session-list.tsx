@@ -21,6 +21,10 @@ export const writeStop = (id: string, session?: string) =>
 
 export const openRecap = (id: string) => router.push({ pathname: '/game/[id]/recap', params: { id } });
 
+/** The same page that opens by itself after weeks away. */
+export const openWelcomeBack = (id: string) =>
+  router.push({ pathname: '/game/[id]/start', params: { id, back: 'yes' } });
+
 /** Opens Listen and starts reading, in the way picked last time. */
 export const openListen = (id: string) =>
   router.push({ pathname: '/game/[id]/listen', params: { id, play: 'yes' } });

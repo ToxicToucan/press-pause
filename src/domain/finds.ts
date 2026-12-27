@@ -19,6 +19,9 @@ export const findGroupIds = Object.keys(findGroups) as FindGroup[];
 
 export const isFindGroup = (id: string | undefined): id is FindGroup => Boolean(id && id in findGroups);
 
+/** The category of a note without another one. It was called Misc, and is still `misc` where it is saved. */
+export const general = 'General';
+
 type Typed = Pick<Entry, 'kind' | 'discoveryType' | 'tabId'>;
 
 export const groupOfType = (type: DiscoveryType | null): FindGroup | null =>
@@ -66,7 +69,7 @@ export type Filing = Pick<Entry, 'kind' | 'discoveryType' | 'tabId'>;
 
 /**
  * Where an entry can go from here, by name. A note takes the kind its category is saved as, and one
- * that goes back to Misc keeps everything written in it.
+ * that goes back to General keeps everything written in it.
  */
 export function filingsFor(
   entry: Entry,
@@ -83,9 +86,9 @@ export function filingsFor(
   }
   const group = groupOf(entry);
   const isPlain = !saysMore(entry) && !entry.doneAt && entry.hidden.length === 0;
-  const misc = { kind: isPlain ? ('note' as const) : kind, discoveryType: null, tabId: null };
+  const plain = { kind: isPlain ? ('note' as const) : kind, discoveryType: null, tabId: null };
   return [
-    ...(group || tabId ? [{ label: 'Misc', filing: misc }] : []),
+    ...(group || tabId ? [{ label: general, filing: plain }] : []),
     ...findGroupIds
       .filter((id) => id !== group)
       .map((id) => ({

@@ -40,7 +40,7 @@ it('puts the category a note starts in first, and leaves the row alone when anot
   await renderRouter('./src/app', { initialUrl: `/game/${id}/write?kind=note&tab=${tab}` });
   await screen.findByRole('radio', { name: 'Story', checked: true });
   const before = choices();
-  expect(before.slice(0, 2)).toEqual(['Story', 'Misc']);
+  expect(before.slice(0, 2)).toEqual(['Story', 'General']);
   await choose('Item');
   await screen.findByRole('radio', { name: 'Item', checked: true });
   expect(choices()).toEqual(before);

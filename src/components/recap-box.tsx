@@ -12,7 +12,15 @@ import { useHold } from './box-context';
 import { Button } from './button';
 import { Panel } from './panel';
 import { RecapLines } from './recap';
-import { describeGoals, describeWhen, openListen, openRecap, SessionRows, writeStop } from './session-list';
+import {
+  describeGoals,
+  describeWhen,
+  openListen,
+  openRecap,
+  openWelcomeBack,
+  SessionRows,
+  writeStop,
+} from './session-list';
 import { TabGlyph } from './tab-box';
 import { openRead, updateGoing } from './world-links';
 
@@ -61,6 +69,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
       menu={[
         { label: 'Listen', onPress: () => openListen(gameId) },
         { label: 'Full recap', onPress: () => openRecap(gameId) },
+        ...(sessions.length > 0 ? [{ label: 'Welcome back', onPress: () => openWelcomeBack(gameId) }] : []),
       ]}>
       {!isOpen && <Summary text={next ?? did} isGoing={next !== null} muted={!session} onPress={onToggle} />}
       {isOpen && (
@@ -84,15 +93,30 @@ export function RecapBox({ gameId }: { gameId: string }) {
               <Button label="Write where I left off" kind="quiet" small onPress={() => writeStop(gameId)} />
             </>
           )}
-          {session && (
-            <Button
-              label={sections.length > 0 ? 'Full recap' : 'Show it'}
-              kind="quiet"
-              small
-              onPress={() =>
-                sections.length > 0 ? openRecap(gameId) : openRead({ id: gameId, session: session.id })
-              }
-            />
+          {sessions.length > 0 && (
+            <View style={styles.actions}>
+              {session && (
+                <View style={styles.action}>
+                  <Button
+                    label={sections.length > 0 ? 'Full recap' : 'Show it'}
+                    kind="quiet"
+                    small
+                    onPress={() =>
+                      sections.length > 0 ? openRecap(gameId) : openRead({ id: gameId, session: session.id })
+                    }
+                  />
+                </View>
+              )}
+              <View style={styles.action}>
+                <Button
+                  label="Welcome back"
+                  accessibilityHint="Everything you need to pick this game up again"
+                  kind="quiet"
+                  small
+                  onPress={() => openWelcomeBack(gameId)}
+                />
+              </View>
+            </View>
           )}
           {others.length > 0 && (
             <View>
@@ -134,6 +158,8 @@ function Summary({ text, isGoing, muted, onPress }: SummaryProps) {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   words: { flex: 1 },
 });

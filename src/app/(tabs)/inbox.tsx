@@ -20,10 +20,12 @@ import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useSessionGame } from '@/components/which-game';
 import { openRead, openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/dates';
 import { blankEntry } from '@/domain/entry';
+import type { Game } from '@/domain/game';
 import { toWords } from '@/domain/markdown';
 import { fileAs, filedIn } from '@/domain/memo';
 import { useDraft } from '@/state/drafts';
@@ -36,13 +38,35 @@ type NoteDraft = Filing & {
   text: string;
   /** The steps or the count of a to-do, as typed. They wait here while something else is picked. */
   goal?: Partial<EntryDraft>;
+  /** The player chose where it goes. Older drafts don't say. */
+  picked?: boolean;
 };
 
-const blank: NoteDraft = { text: '', gameId: null, category: 'note' };
+const blank: NoteDraft = { text: '', gameId: null, category: 'note', picked: false };
 
 /** Older drafts are only the words. */
 const toNoteDraft = (saved: NoteDraft | string | null): NoteDraft =>
-  typeof saved === 'string' ? { ...blank, text: saved } : (saved ?? blank);
+  typeof saved === 'string'
+    ? { ...blank, text: saved }
+    : saved
+      ? { ...saved, picked: saved.picked ?? saved.gameId !== null }
+      : blank;
+
+type Page = {
+  note: NoteDraft;
+  /** Something was typed or picked, so nothing about it changes by itself. */
+  isTouched: boolean;
+  /** The game of the session when the last note was saved. The next one stays where that went. */
+  savedDuring?: string | null;
+};
+
+/** A page to start or come back to. Words that were taken out again don't count. */
+const openPage = (note: NoteDraft): Page =>
+  note.picked || note.text.trim() ? { note, isTouched: true } : { note: blank, isTouched: false };
+
+/** An untouched page follows the session that is on. */
+const noteOn = ({ note, isTouched, savedDuring }: Page, inSession: string | null): NoteDraft =>
+  !isTouched && inSession && inSession !== savedDuring ? { ...blank, gameId: inSession } : note;
 
 /** How much of the screen the keys take, or null while they are down. */
 function useKeys() {
@@ -67,11 +91,16 @@ const leastHeight = 300;
 export default function NotesScreen() {
   const thoughts = useInbox();
   const draft = useDraft<NoteDraft | string>('inbox');
-  if (!thoughts || draft.saved === undefined) return <Screen />;
+  const inSession = useSessionGame();
+  // With the games there from the start, the picked one is first in its row.
+  const games = useGames();
+  if (!thoughts || !games || draft.saved === undefined || inSession === undefined) return <Screen />;
   return (
     <NotePad
       thoughts={thoughts}
+      games={games}
       start={toNoteDraft(draft.saved)}
+      inSession={inSession}
       onDraft={draft.keep}
       onSaved={draft.clear}
     />
@@ -80,20 +109,28 @@ export default function NotesScreen() {
 
 type Props = {
   thoughts: Thought[];
+  games: Game[];
   start: NoteDraft;
+  /** The game of the session that is on. */
+  inSession: string | null;
   onDraft: (draft: NoteDraft) => void;
   onSaved: () => Promise<void>;
 };
 
-function NotePad({ thoughts, start, onDraft, onSaved }: Props) {
+function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props) {
   const { inbox, entries, ownTabs } = useJournal();
-  const games = useGames() ?? [];
   const offerUndo = useUndo();
-  const [draft, setDraft] = useState(start);
+  const [page, setPage] = useState(() => openPage(start));
+  const draft = noteOn(page, inSession);
   const { saving, problem, run, clearProblem } = useSave();
   // This page is never closed, so each visit puts the picked game and category in front again.
   const [visit, setVisit] = useState(0);
-  useFocusEffect(useCallback(() => setVisit((count) => count + 1), []));
+  useFocusEffect(
+    useCallback(() => {
+      setVisit((count) => count + 1);
+      setPage((last) => (last.isTouched ? openPage(last.note) : last));
+    }, []),
+  );
   const filing = toFiling(draft, games);
   const game = games.find(({ id }) => id === filing.gameId);
   const isTodo = Boolean(game) && filing.category === 'todo';
@@ -122,7 +159,7 @@ function NotePad({ thoughts, start, onDraft, onSaved }: Props) {
 
   function change(part: Partial<NoteDraft>) {
     const next = { ...draft, ...part };
-    setDraft(next);
+    setPage({ note: next, isTouched: true });
     clearProblem();
     onDraft(next);
   }
@@ -152,7 +189,7 @@ function NotePad({ thoughts, start, onDraft, onSaved }: Props) {
         where = mainTabs.inbox;
       }
       // The next note is often about the same game.
-      setDraft(game ? { ...blank, ...filing } : blank);
+      setPage({ note: game ? { ...blank, ...filing } : blank, isTouched: false, savedDuring: inSession });
       await onSaved();
       offerUndo(`Saved to ${where}`, undo, { open });
     });
@@ -190,7 +227,7 @@ function NotePad({ thoughts, start, onDraft, onSaved }: Props) {
               value={draft.text}
               onChangeText={(text) => change({ text })}
             />
-            <FilingRows key={visit} filing={filing} onChange={change} />
+            <FilingRows key={visit} filing={filing} onChange={(part) => change({ ...part, picked: true })} />
             {isTodo && (
               <GoalFields draft={todo} change={(part) => change({ goal: { ...draft.goal, ...part } })} />
             )}
