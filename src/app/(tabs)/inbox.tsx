@@ -4,6 +4,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  TextInput,
   useWindowDimensions,
   View,
   type ScrollViewInstance,
@@ -146,6 +147,15 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
   useEffect(() => {
     if (fits) scroller.current?.scrollTo({ y: 0, animated: false });
   }, [fits]);
+  // iOS only brings a box above the keys when the page had room to scroll before they came.
+  const scrolled = useRef(0);
+  useEffect(() => {
+    if (keys === null || !isTodo) return;
+    TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _width, tall) => {
+      const hidden = y + tall + space.md - (height - keys);
+      if (hidden > 0) scroller.current?.scrollTo({ y: scrolled.current + hidden });
+    });
+  }, [keys, isTodo, height]);
 
   function change(part: Partial<NoteDraft>) {
     const next = { ...draft, ...part };
@@ -191,7 +201,11 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       enabled={isTodo}>
-      <Screen scroller={scroller}>
+      <Screen
+        scroller={scroller}
+        onScroll={({ nativeEvent }) => {
+          scrolled.current = nativeEvent.contentOffset.y;
+        }}>
         {!fits && <AppText variant="screenTitle">{mainTabs.inbox}</AppText>}
         <View
           style={

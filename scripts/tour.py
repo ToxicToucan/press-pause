@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 app, seed = Path(sys.argv[1]), Path(sys.argv[2])
@@ -365,13 +366,11 @@ def pasting():
 
 def names_from_a_picture():
     """The browser and the tests have no reader. GitHub's newest macOS may not read text, so that alone is no failure."""
-    # Words of the app itself, because pictures of games belong to their makers.
-    simctl("addmedia", str(Path("docs/images/app.png").resolve()), timeout=120)
+    # One of the simulator's own photos. Adding one with simctl addmedia froze the simulator, twice out of two.
     link("game/id-1/from-picture?kind=item", "Take a photo")
     tap("Choose")
     time.sleep(4)
     photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
-    # The newest picture comes first.
     ui("tap", *(photos[0] if photos else (80, 330)))
     answers = ("Another picture", "That picture can’t be read")
     end = time.time() + 60
@@ -487,7 +486,9 @@ def timer():
     expect("New goal")
     tap("Let's play!")
     expect("Pause the session of")
-    started = time.time()
+    # A slow Mac can take minutes to see that the timer runs, so the start comes from the app's own file.
+    begun = journal("SELECT started_at FROM plays WHERE ended_at IS NULL")[0]["started_at"]
+    started = datetime.fromisoformat(begun.replace("Z", "+00:00")).timestamp()
     ui("button", "LOCK")
     time.sleep(3)
     shot("19-locked")
@@ -673,6 +674,21 @@ def listening():
     expect("Play again", 120)
 
 
+def start_reading():
+    """Taps the small speaker, and answers the question about a better voice if it comes up."""
+    tap("Listen")
+    # The question can take a while on a slow Mac. A short note can also be over before anyone looks.
+    end = time.time() + 20
+    while time.time() < end:
+        on = elements()
+        if find("Not now", on):
+            tap("Not now")
+            return
+        if find("Back 5 seconds", on) or find("This phone can't read aloud", on):
+            return
+        time.sleep(0.5)
+
+
 def reading_a_note():
     """A tapped note opens to read, with Listen and Edit beside each other at the top."""
     note = "The ferryman only talks after"
@@ -682,13 +698,11 @@ def reading_a_note():
     shot("22-read")
     assert abs(middle(listen)[1] - middle(edit)[1]) <= 2, "Listen and Edit are on two lines"
     assert edit["y"] + edit["height"] < 300, "Listen and Edit are not at the top"
-    tap("Listen")
-    if find("Not now"):
-        tap("Not now")
+    start_reading()
     time.sleep(1)
     shot("22-read-aloud")
     # The end brings the small speaker back.
-    expect("Listen", 60)
+    expect("Listen", 150)
     tap("Edit")
     expect("Note text")
     shot("22-read-edit")
@@ -705,10 +719,11 @@ def reading_a_note():
         words = "The mill comes first, then the docks. Bring two spare candles and stay off the wet boards. " * 6
         db.execute("UPDATE library_entries SET notes = ? WHERE game_id = 'id-1'", (words,))
     link("game/id-1/read?about=notepad", "Listen")
-    tap("Listen")
+    start_reading()
     if find("This phone can't read aloud"):
         print("NOT CHECKED: this simulator has no voice.")
         return
+    expect("Back 5 seconds", 30)  # "Press Pause", the app itself, would do for Pause.
     tap("Pause")
     row = [expect(name) for name in ("Back 5 seconds", "Go on", "Forward 5 seconds", "Stop", "Change the speed")]
     assert max(middle(one)[1] for one in row) - min(middle(one)[1] for one in row) <= 2, "the controls are on two lines"
@@ -1082,9 +1097,9 @@ def maps():
     # Held and dragged, a pin goes along and lands where its tip was let go.
     frame, before = expect("Loose stone. "), spot
     grab = [round(at) for at in (frame["x"] + frame["width"] / 2, frame["y"] + 14)]
-    hold_and_drag(grab, [grab[0] - 60, grab[1] + 50])
+    hold_and_drag(grab, [grab[0] + 60, grab[1] + 50])
     spot = saved_pin("Loose stone")
-    wanted = before[0] - 60 / (size[0] * 1.5), before[1] + 50 / (size[1] * 1.5)
+    wanted = before[0] + 60 / (size[0] * 1.5), before[1] + 50 / (size[1] * 1.5)
     print("dragged to", wanted, "saved at", spot)
     assert all(abs(spot[i] - wanted[i]) < 0.03 for i in (0, 1)), "the pin did not go where it was dragged"
     shot("33-dragged")
@@ -1133,9 +1148,11 @@ def turning_a_map():
     x, y = grip()
     to_bin = min(x + 170, page["x"] + page["width"] - 54) if x < page["x"] + page["width"] / 2 else max(x - 170, 54)
     hold_and_drag((x, y), (round(to_bin), 610))
-    shot("34-in-the-bin")
-    assert not find("Turned stone. "), "the bin did not take the pin"
-    tap("Undo")
+    # Undo shows for six seconds, so one look has to do for both.
+    on = elements()
+    undo = find("Undo", on)
+    assert undo and not find("Turned stone. ", on), "the bin did not take the pin"
+    ui("tap", *middle(undo))
     expect("Turned stone. ")
     tap("Turn the map left")
 
@@ -1626,8 +1643,11 @@ def a_picture_from_another_app():
         tap("Lantern Hollow")
     shot("36-photo-details")
     tap("Save")
-    time.sleep(3)
-    assert journal("SELECT count(*) AS n FROM photos")[0]["n"] == before + 1, "the picture was not saved"
+    pressed = time.time()
+    while (now := journal("SELECT count(*) AS n FROM photos")[0]["n"]) == before and time.time() - pressed < 60:
+        time.sleep(1)
+    print(f"saved after {time.time() - pressed:.0f} s")
+    assert now == before + 1, "the picture was not saved"
     size = journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at DESC LIMIT 1")[0]
     print("picture:", size)
     assert 0 < max(size["width"], size["height"]) <= 1200, "the picture was not made smaller"
@@ -1758,7 +1778,7 @@ def outside_the_app():
         shot(f"41-island-paused-{number}")
         time.sleep(1)
     add_the_widget()
-    link("more", "Game's name on the Lock Screen")
+    link("timer", "Game's name on the Lock Screen")
     tap("Game's name on the Lock Screen")
     time.sleep(2)
     ui("button", "LOCK")
@@ -1805,8 +1825,14 @@ def add_the_widget():
     shot("42-widget")
 
 
+def needs_a_photo():
+    """The photo check gives this game a photo, but it may not have run."""
+    if not (game()["cover"] or "").startswith("photo:"):
+        picking_a_photo()
+
+
 def moving_the_banner():
-    # The photo check gave this game a photo.
+    needs_a_photo()
     link("game/id-1", "Banner picture")
     hold(150, 110)
     expect("Move picture")
@@ -1827,6 +1853,7 @@ def moving_the_banner():
 
 def page_colors():
     # Only iOS shows that a small copy of a real photo can be read.
+    needs_a_photo()
     link("game/id-1/picture", "Match cover")
     tap("Match cover")
     expect("Colors, on this game")
@@ -1925,27 +1952,44 @@ def quick_add():
     if not find("Add steps"):
         tap("Lantern Hollow")
         tap("To-do")
-    tap("Add steps")
-    ui("tap", *scroll_to("Step 1"))
-    time.sleep(1.5)
-    write("Red gem", starts_empty=True)
-    shot("52-quick-add-step-with-keys")
-    # + Step is under the keys, and Return does the same.
-    ui("key", 40)
-    time.sleep(1.5)
-    write("Blue gem", starts_empty=True)
-    shot("52-quick-add-steps-with-keys")
-    hide_keyboard()
-    shot("52-quick-add-steps")
-    tap("Save")
-    expect("Open: Saved to")
-    shot("52-quick-add-saved")
-    ui("tap", *middle(find("Open: Saved to")))
-    time.sleep(1.5)
+    spot = None
+    # The message shows for six seconds, which a slow Mac can miss. Then another to-do has a go.
+    for turn in range(3):
+        tap("Add steps")
+        ui("tap", *scroll_to("Step 1"))
+        time.sleep(1.5)
+        write("Red gem", starts_empty=True)
+        if turn == 0:
+            shot("52-quick-add-step-with-keys")
+            on = elements()
+            box, key = find("Step 1", on), find("q", on) or find("Q", on)
+        # + Step is under the keys, and Return does the same.
+        ui("key", 40)
+        time.sleep(1.5)
+        write("Blue gem", starts_empty=True)
+        if turn == 0:
+            shot("52-quick-add-steps-with-keys")
+        hide_keyboard()
+        if turn == 0:
+            shot("52-quick-add-steps")
+        ui("tap", *scroll_to("Save"))
+        time.sleep(0.8)
+        if turn == 0:
+            shot("52-quick-add-saved")
+        # Once it was seen, its place is known, and nothing slow comes before the tap.
+        if not spot and (message := wait_for("Open: Saved to", 4)):
+            spot = middle(message)
+        if spot:
+            ui("tap", *spot)
+            if wait_for("Listen"):
+                break
+        print("missed the message, so once more")
     shot("52-quick-add-opened")
     expect("Listen")
     steps = journal("SELECT text FROM entries WHERE parent_id IS NOT NULL ORDER BY created_at DESC LIMIT 2")
     assert {step["text"] for step in steps} == {"Red gem", "Blue gem"}, f"the steps are {steps}"
+    # Last, so one look at the simulator tells about everything. A row of suggestions is above the letters.
+    assert box["y"] + box["height"] <= key["y"] - 40, f"the step at {box} was under the keys at {key}"
 
 
 def picking_up_again():
@@ -2089,13 +2133,20 @@ def hold_card(title):
 
 
 def two_on_a_shelf():
-    """Where the games are on the first shelf in reach that has more than one."""
-    spots = {}
-    for name, frame in elements():
-        if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
-            spots.setdefault(round(frame["y"]), []).append(middle(frame))
-    print("covers:", spots)
-    return next((spots[top] for top in spots if len(spots[top]) > 1 and spots[top][0][1] < 640), None)
+    """Where the games are on the first shelf that has more than one, once they are clear of the page's own heading."""
+    for _ in range(4):
+        spots = {}
+        for name, frame in elements():
+            if ", " in name and 100 < frame["height"] < 260 and frame["width"] < 140:
+                spots.setdefault(round(frame["y"]), []).append(middle(frame))
+        print("covers:", spots)
+        row = next((spots[top] for top in spots if len(spots[top]) > 1), None)
+        if not row or 240 < row[0][1] < 560:
+            return row
+        start, end = (300, 500) if row[0][1] <= 240 else (500, 300)
+        ui("swipe", "--duration", 0.6, 372, start, 372, end)
+        time.sleep(1)
+    return None
 
 
 def dragging_a_game():
@@ -2140,8 +2191,11 @@ def dragging_a_game():
         link("", "Show, ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
-    hold_and_drag(row[0], (row[1][0] + 25, row[1][1]))
-    print("sort:", saved("librarySort"), saved("libraryOrder"))
+    for go in range(3):  # A slow Mac can miss a drag here too.
+        hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3, f"26-reorder-{go}")
+        print("sort:", saved("librarySort"), saved("libraryOrder"))
+        if saved("librarySort") == "custom":
+            break
     assert saved("librarySort") == "custom", "the order was not saved"
     tap("Undo")
     shot("26-back-in-shelf")
@@ -2247,6 +2301,10 @@ def lock():
 
     # iOS gives up on its question when a slow Mac takes long to show it, so nothing is read before the answer.
     for go in range(3):
+        if go:  # The question can come up later than the answer, and then it is still there.
+            show_a_face()
+            if becomes(True):
+                break
         tap("Lock with")
         time.sleep(1)
         show_a_face()
@@ -2390,7 +2448,6 @@ check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
-# After every check that picks a photo, because this one puts another picture first.
 check("Names from a picture", names_from_a_picture)
 # Last, because an app that stays locked would stop every check after this one.
 check("Lock", lock)
