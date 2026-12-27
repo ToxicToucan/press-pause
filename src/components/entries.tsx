@@ -393,6 +393,8 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
     done && entry.solution && `It turned out: ${entry.solution}`,
     !done && [entry.stage && stages[entry.stage], needs && `Needs: ${needs}`].filter(Boolean).join('. '),
   ].filter((words) => typeof words === 'string' && words !== '');
+  // Its page has the buttons that change it, so a long list of items stays short.
+  const amount = entry.kind === 'todo' ? null : entry.counter.count;
   const isCode = entry.discoveryType === 'code';
   const open = () => openRead({ id: entry.gameId, entry: entry.id });
   const held = useHeld(onHold);
@@ -409,7 +411,9 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
       <View style={styles.entry}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[entry.text, ...known, about].join('. ')}
+          accessibilityLabel={[entry.text, amount !== null && `${amount} of them`, ...known, about]
+            .filter(Boolean)
+            .join('. ')}
           accessibilityHint="Opens it to read, hear or change"
           accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
           onAccessibilityAction={onHold}
@@ -437,8 +441,9 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           ))}
           {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
-        <EntryTools entry={entry} {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
+        <EntryTools entry={entry} inRow {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
       </View>
+      {amount !== null && <AppText style={styles.amount}>×{amount}</AppText>}
       {/* Holding the row does the same, but nothing on it says so. */}
       <Pressable
         accessibilityRole="button"
@@ -453,10 +458,13 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   );
 }
 
-type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder' | 'onRemoveStep'>;
+type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder' | 'onRemoveStep'> & {
+  /** The row says how many there are by itself. */
+  inRow?: boolean;
+};
 
 /** What can be done with an entry under its words: solve it, copy it, count, and tick its steps. */
-export function EntryTools({ entry, onToggle, onCount, onStep, onOrder, onRemoveStep }: ToolsProps) {
+export function EntryTools({ entry, inRow, onToggle, onCount, onStep, onOrder, onRemoveStep }: ToolsProps) {
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
   const isCode = entry.discoveryType === 'code';
@@ -476,7 +484,9 @@ export function EntryTools({ entry, onToggle, onCount, onStep, onOrder, onRemove
         </View>
       )}
       {isCode && !entry.hidden.includes('text') && <CopyButton text={entry.text} />}
-      {entry.counter.count !== null && <CountRow entry={entry} onOpen={edit} onCount={onCount} />}
+      {entry.counter.count !== null && !(inRow && entry.kind !== 'todo') && (
+        <CountRow entry={entry} onOpen={edit} onCount={onCount} />
+      )}
       {entry.steps.length > 0 && (
         <View style={styles.steps}>
           {checklist && (
@@ -620,6 +630,7 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.panelLine,
       backgroundColor: colors.surface,
     },
+    amount: { alignSelf: 'flex-start', paddingTop: 10 },
     more: {
       alignSelf: 'flex-start',
       width: 44,
