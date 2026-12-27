@@ -1,6 +1,7 @@
 import { lastTheory, whatItNeeds } from './clues';
 import { nextReminder } from './counter';
 import { checklistOf, sortEntries, type Entry } from './entry';
+import { doneMark, toWords } from './markdown';
 import type { Place } from './place';
 import { buildRecap, type Recap, type RecapLine } from './recap';
 import type { Session } from './session';
@@ -23,11 +24,19 @@ export type Statement = { id: string; text: string; source: RecapLine['source'] 
 /** Long lists are tiring to hear, so the rest stays on the page. */
 const mostRead = 8;
 
+const ticked = new RegExp(`${doneMark}(.*?)[.,;:]?$`, 'gm');
+
 /** Ends like a sentence, so the voice pauses. Keeps the player's own ending. */
-export const sentence = (text: string) => {
-  // An address is no use to the ear.
+export const sentence = (text: string) => asSentence(toWords(text));
+
+/** The same for words that have no signs left in them. */
+export const asSentence = (text: string) => {
   const flat = text
+    // The ear needs a word for a ticked box, and has no use for an address.
+    .replace(ticked, '$1, done')
     .replace(/https?:\/\/\S+/gi, 'a link')
+    // A line of a list ends like a sentence too.
+    .replace(/([^\s.!?…,;:。！？])[^\S\n]*\n\s*(?=\S)/g, '$1. ')
     .replace(/\s+/g, ' ')
     .trim();
   return /[.!?…。！？]["'”’)]?$/.test(flat) ? flat : `${flat}.`;

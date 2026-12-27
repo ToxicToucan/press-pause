@@ -15,12 +15,14 @@ import {
   openNotes,
   openRelatives,
   sortEntries,
+  wordsOf,
   type Entry,
   type EntryKind,
   type Step,
 } from '@/domain/entry';
 import { canSolve, filingsFor, groupOf, type Filing, type FindGroup } from '@/domain/finds';
 import type { Game } from '@/domain/game';
+import { titleOf, toWords } from '@/domain/markdown';
 import type { Person } from '@/domain/person';
 import { buzz } from '@/state/feel';
 import { useJournal, useOwnTabs } from '@/state/journal-provider';
@@ -60,7 +62,7 @@ export const writeEntry = (params: WriteParams) => router.push({ pathname: '/gam
 const shownAtFirst = 6;
 
 const shorten = (text: string, most = 40) => {
-  const letters = Array.from(text.replace(/\s+/g, ' '));
+  const letters = Array.from(toWords(text).replace(/\s+/g, ' ').trim());
   return letters.length > most ? `${letters.slice(0, most).join('').trim()}…` : letters.join('');
 };
 
@@ -369,6 +371,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const done = Boolean(entry.doneAt);
+  const words = wordsOf(entry);
   const written = describeDay(entry.createdAt);
   const about = [
     gameTitle,
@@ -390,16 +393,16 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
     .join(' · ');
   const needs = whatItNeeds(entry, all);
   const known = [
-    done && entry.solution && `It turned out: ${entry.solution}`,
+    done && entry.solution && `It turned out: ${toWords(entry.solution)}`,
     !done && [entry.stage && stages[entry.stage], needs && `Needs: ${needs}`].filter(Boolean).join('. '),
-  ].filter((words) => typeof words === 'string' && words !== '');
+  ].filter((fact) => typeof fact === 'string' && fact !== '');
   const isCode = entry.discoveryType === 'code';
   const open = () => openRead({ id: entry.gameId, entry: entry.id });
   const held = useHeld(onHold);
   return (
     <Animated.View style={[styles.row, first && styles.first, held.style]}>
       {entry.kind === 'todo' ? (
-        <Check done={done} label={`${doneWord(entry)}: ${entry.text}`} onPress={onToggle} />
+        <Check done={done} label={`${doneWord(entry)}: ${words}`} onPress={onToggle} />
       ) : (
         // Only a to-do has a box to tick. The rest show which tab they are in.
         <View style={styles.checkArea}>
@@ -409,7 +412,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
       <View style={styles.entry}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={[entry.text, ...known, about].join('. ')}
+          accessibilityLabel={[words, ...known, about].join('. ')}
           accessibilityHint="Opens it to read, hear or change"
           accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
           onAccessibilityAction={onHold}
@@ -423,16 +426,16 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
             numberOfLines={4}
             tone={done ? 'textMuted' : 'text'}
             style={done && styles.done}>
-            {entry.text}
+            {words}
           </AppText>
           {entry.details && (
             <AppText variant="small" numberOfLines={2}>
-              {entry.details}
+              {toWords(entry.details)}
             </AppText>
           )}
-          {known.map((words, index) => (
+          {known.map((fact, index) => (
             <AppText key={index} variant="small" tone="text" numberOfLines={2}>
-              {words}
+              {fact}
             </AppText>
           ))}
           {about !== '' && <AppText variant="small">{about}</AppText>}
@@ -442,7 +445,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
       {/* Holding the row does the same, but nothing on it says so. */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`More actions for ${entry.text}`}
+        accessibilityLabel={`More actions for ${words}`}
         onPress={onHold}
         style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
         <AppText variant="control" tone="textMuted">
@@ -468,7 +471,7 @@ export function EntryTools({ entry, onToggle, onCount, onStep, onOrder, onRemove
         <View style={{ alignSelf: 'flex-start', paddingBottom: space.sm }}>
           <Button
             label={done ? 'Open again' : 'Solved'}
-            accessibilityLabel={`${done ? 'Open again' : 'Solved'}: ${entry.text}`}
+            accessibilityLabel={`${done ? 'Open again' : 'Solved'}: ${titleOf(entry.text)}`}
             kind="quiet"
             small
             onPress={onToggle}
@@ -579,7 +582,7 @@ function CountRow({
           label="-"
           kind="quiet"
           disabled={counter.count === 0}
-          accessibilityLabel={`Take ${step} from ${entry.text}`}
+          accessibilityLabel={`Take ${step} from ${titleOf(entry.text)}`}
           onPress={() => onCount(-step)}
         />
         <Pressable
@@ -598,7 +601,7 @@ function CountRow({
         <Button
           label={step === 1 ? '+' : `+${step}`}
           kind="quiet"
-          accessibilityLabel={`Add ${step} to ${entry.text}`}
+          accessibilityLabel={`Add ${step} to ${titleOf(entry.text)}`}
           onPress={() => onCount(step)}
         />
       </View>

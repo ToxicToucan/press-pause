@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { progressOf } from '@/domain/achievement';
 import { describeConnection } from '@/domain/connection';
 import { formatDate, today } from '@/domain/dates';
+import { toWords } from '@/domain/markdown';
 import { readSession, readTexts } from '@/domain/reading';
 import { thoughtKinds } from '@/domain/review';
 import { nothingNew } from '@/domain/session';
@@ -65,7 +66,7 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
         return (
           <>
             <Panel main label="Session" note={describeWhen(session)}>
-              <Passages {...reading} />
+              <Passages gameId={game.id} {...reading} />
               {reading.passages.length === 0 && (
                 <AppText tone="textMuted">
                   {session.hidden.length > 0 ? 'What you wrote is hidden.' : nothingNew}
@@ -77,7 +78,7 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
                 {goals.map((goal) => (
                   <LinkRow
                     key={goal.id}
-                    label={goal.text}
+                    label={toWords(goal.text)}
                     about={goal.doneAt ? 'Done' : 'Still to do'}
                     onPress={() => openRead({ id: game.id, entry: goal.id })}
                   />
@@ -185,7 +186,7 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
               <View style={{ flexDirection: 'row', gap: space.md }}>
                 <PixelEmoji emoji={icon} color={earnedOn ? colors.accent : colors.textMuted} size={32} />
                 <View style={{ flex: 1, gap: 10 }}>
-                  <Passages {...reading} />
+                  <Passages gameId={game.id} {...reading} />
                 </View>
               </View>
               {earnedOn && <AppText variant="small">{`Earned ${formatDate(earnedOn)}`}</AppText>}
@@ -248,7 +249,7 @@ export function ReadConnection({ record: id, fromBoard, ...props }: ReadProps & 
         return (
           <>
             <Panel main label="Connection">
-              <Passages {...reading} />
+              <Passages gameId={game.id} {...reading} />
             </Panel>
             {ends.length + proof.length > 0 && (
               <Panel label="About it">
@@ -263,7 +264,7 @@ export function ReadConnection({ record: id, fromBoard, ...props }: ReadProps & 
                 {proof.map((entry) => (
                   <LinkRow
                     key={entry.id}
-                    label={entry.text}
+                    label={toWords(entry.text)}
                     about="What shows it"
                     onPress={() => openRead({ id: game.id, entry: entry.id })}
                   />

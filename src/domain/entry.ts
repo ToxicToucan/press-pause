@@ -2,6 +2,7 @@ import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from './errors';
 import { canSolve, isFact } from './finds';
+import { toWords } from './markdown';
 
 /** Saved values. Labels can change, these can't. */
 export const entryKinds = {
@@ -97,7 +98,12 @@ export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
     updatedAt: string;
   };
 
-const maxTextLength = 10_000;
+/** What it says without its signs. In a code every sign counts, such as the stars of 4*7*2. */
+export const wordsOf = ({ text, discoveryType }: Pick<Entry, 'text' | 'discoveryType'>) =>
+  discoveryType === 'code' ? text : toWords(text);
+
+/** Room for a whole guide in one note. */
+const maxTextLength = 50_000;
 const maxDetailsLength = 20_000;
 const maxPlaceLength = 500;
 const maxClueLength = 2_000;

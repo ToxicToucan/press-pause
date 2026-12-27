@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { formatDate } from '@/domain/dates';
 import { knownProgress } from '@/domain/known-progress';
 import { describeStars, type Game, type GameStatus } from '@/domain/game';
+import { toWords } from '@/domain/markdown';
 import { thoughtKinds } from '@/domain/review';
 import { useEntries, useThoughts } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -73,7 +74,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
       {finishedOn && <AppText variant="small">{`Finished on ${formatDate(finishedOn)}`}</AppText>}
       {review && (
         <>
-          <AppText>{review}</AppText>
+          <AppText>{toWords(review)}</AppText>
           <View style={{ alignSelf: 'flex-start' }}>
             <Button
               label="Listen"
@@ -91,7 +92,7 @@ export function Rating({ game, onChange, onAchievements }: Props) {
             <LinkRow
               key={id}
               label={`${thoughtKinds[kind]}, ${formatDate(day)}`}
-              about={text}
+              about={toWords(text)}
               onPress={() => openRead({ id: game.id, thought: id })}
             />
           ))}

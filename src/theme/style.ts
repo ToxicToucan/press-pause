@@ -6,6 +6,9 @@ export const fonts = {
   pixel: 'FusionPixel12_Regular',
   easy: 'IBMPlexMono_400Regular',
   easyBold: 'IBMPlexMono_600SemiBold',
+  /** Made from the pixel font by scripts/slanted-font.py. */
+  pixelItalic: 'SlantPixel12_Regular',
+  easyItalic: 'IBMPlexMono_400Regular_Italic',
 } as const;
 
 /** Departure Mono is a pixel font, sharpest at multiples of 11 and half steps. */
@@ -22,6 +25,7 @@ export type TextStyles = {
   type: Record<keyof typeof titles | 'body' | 'small', TextStyle>;
   /** Null when the font has no bold. Then the full text color sets it apart. */
   boldFont: string | null;
+  italicFont: string;
   /** What is typed in a large field, such as a game's title. */
   largeInput: number;
   /** Titles under covers. */
@@ -41,6 +45,7 @@ export const pixelText: TextStyles = {
     small: { fontFamily: fonts.pixel, fontSize: 16, lineHeight: 20 },
   },
   boldFont: null,
+  italicFont: fonts.pixelItalic,
   largeInput: 20,
   caption: { fontFamily: fonts.pixel, fontSize: 16, lineHeight: 20 },
   letterWidth: 8,
@@ -53,6 +58,7 @@ export const easyText: TextStyles = {
     small: { fontFamily: fonts.easy, fontSize: 13, lineHeight: 19 },
   },
   boldFont: fonts.easyBold,
+  italicFont: fonts.easyItalic,
   largeInput: 19,
   caption: { fontFamily: fonts.easyBold, fontSize: 14, lineHeight: 18 },
   letterWidth: 8.5,

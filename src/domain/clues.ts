@@ -1,4 +1,5 @@
 import type { Entry } from './entry';
+import { titleOf, toWords } from './markdown';
 
 /** How far along a discovery is. Without one it is just open. */
 export const stages = {
@@ -38,8 +39,8 @@ type Needy = Pick<Entry, 'kind' | 'needs' | 'discoveryIds'>;
 /** What a discovery needs, in the player's words and by the items linked to it. */
 export function whatItNeeds({ kind, needs, discoveryIds }: Needy, all: Entry[]): string | null {
   if (kind !== 'discovery') return null;
-  const items = all.filter(({ id }) => discoveryIds.includes(id)).map(({ text }) => text);
-  return [needs, ...items].filter(Boolean).join(', ') || null;
+  const items = all.filter(({ id }) => discoveryIds.includes(id)).map(({ text }) => titleOf(text));
+  return [needs && toWords(needs), ...items].filter(Boolean).join(', ') || null;
 }
 
 /** The discoveries an item was linked to. */

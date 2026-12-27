@@ -108,7 +108,7 @@ export function ReadText({ game, saved, label, note, startsItself, onEdit, child
       ) : (
         <>
           <Panel main label={label} note={note}>
-            <Passages {...reading} passages={saved.passages} />
+            <Passages gameId={game.id} {...reading} passages={saved.passages} />
           </Panel>
           {children}
         </>

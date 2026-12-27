@@ -1,6 +1,7 @@
 import { describeCount, fraction } from './counter';
 import { checklistOf, describeChecklist, type Entry } from './entry';
 import { ValidationError } from './errors';
+import { titleOf } from './markdown';
 
 /** What the player can write about an achievement of their own. Only the title is needed. */
 export type AchievementDetails = {
@@ -55,7 +56,7 @@ export function progressOf(entry: Pick<Entry, 'text' | 'counter' | 'steps' | 'do
   const count =
     entry.counter.count !== null ? describeCount(entry.counter) : checklist && describeChecklist(checklist);
   return {
-    label: [entry.text, count].filter(Boolean).join(': '),
+    label: [titleOf(entry.text), count].filter(Boolean).join(': '),
     fraction: part,
     isDone: Boolean(entry.doneAt) || part === 1,
   };

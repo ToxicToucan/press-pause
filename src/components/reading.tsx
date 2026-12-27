@@ -1,14 +1,16 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Statement } from '@/domain/narration';
 import type { Line, Passage, Reading } from '@/domain/reading';
 import { lockScreenTitles } from '@/state/lock-screen';
-import { space, useStyles, type Theme } from '@/theme';
+import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { BackLink } from './back-link';
 import { Button } from './button';
+import { useLinks } from './links-in-text';
+import { MarkdownText } from './markdown';
 import { PlayButton, ReadingSpeed, ReadingTrouble, useReadAloud, type ReadAloud } from './read-aloud';
 import { Screen } from './screen';
 import { VoiceOffer } from './voice-offer';
@@ -78,36 +80,34 @@ type PassagesProps = {
   passages: Passage[];
   reader: ReadAloud;
   statements: Statement[];
-  /** For a code, which is easier to copy by eye in wide letters. */
-  isCode?: boolean;
+  /** The game it is about, whose notes, characters and places its links go to. */
+  gameId?: string;
 };
 
 /** Every word the player wrote, never cut short. */
-export function Passages({ passages, reader, statements, isCode }: PassagesProps) {
-  const makeOwn = useStyles(makeStyles);
+export function Passages({ passages, reader, statements, gameId = '' }: PassagesProps) {
+  const links = useLinks(gameId);
   const now = reader.isOn ? statements[reader.index]?.id : undefined;
   const readFrom = ({ id }: Line) => {
     const at = statements.findIndex((statement) => statement.id === id);
     if (at >= 0) reader.playFrom(at);
   };
-  return passages.map(({ id, label, lines }) => (
+  return passages.map(({ id, label, text, lines, isCode }) => (
     <View key={id}>
       {label && (
         <AppText variant="small" accessibilityRole="header">
           {label}
         </AppText>
       )}
-      <AppText variant={isCode && id === 'text' ? 'cardTitle' : 'body'} accessibilityRole="text" selectable>
-        {lines.map((line) => (
-          <Text
-            key={line.id}
-            testID={line.id === now ? 'line-now' : undefined}
-            onPress={reader.isOn && line.text ? () => readFrom(line) : undefined}
-            style={line.id === now && makeOwn.now}>
-            {line.shown}
-          </Text>
-        ))}
-      </AppText>
+      <MarkdownText
+        {...links}
+        text={text}
+        lines={lines}
+        now={now}
+        onSentence={reader.isOn ? readFrom : undefined}
+        isCode={isCode}
+        isLarge={isCode}
+      />
     </View>
   ));
 }
@@ -159,8 +159,3 @@ const styles = StyleSheet.create({
   pinned: { paddingVertical: space.sm },
   button: { flexGrow: 1, flexBasis: '30%' },
 });
-
-const makeStyles = ({ colors }: Theme) =>
-  StyleSheet.create({
-    now: { color: colors.onSelected, backgroundColor: colors.selected },
-  });

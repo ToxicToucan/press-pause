@@ -1,3 +1,4 @@
+import { toWords } from './markdown';
 import { fold } from './person';
 
 export type RecordKind =
@@ -30,20 +31,24 @@ export type SearchHit = SearchRecord & {
   because: string | null;
 };
 
+/** Their title is the text itself, which can have Markdown in it. */
+const isWritten = new Set<RecordKind>(['entry', 'review', 'session', 'thought']);
+
 /** Best first: a title that starts with the words, then any title, then everything else. */
 export function search(records: SearchRecord[], typed: string): SearchHit[] {
   const words = fold(typed).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const hits: { hit: SearchHit; rank: number }[] = [];
   for (const record of records) {
-    const title = fold(record.title);
-    const texts = record.texts.filter((text): text is string => Boolean(text));
+    const shown = isWritten.has(record.kind) ? toWords(record.title) : record.title;
+    const title = fold(shown);
+    const texts = record.texts.flatMap((text) => (text ? [toWords(text)] : []));
     const all = [title, ...texts.map(fold)].join('\n');
     if (!words.every((word) => all.includes(word))) continue;
     const inTitle = words.every((word) => title.includes(word));
     const found = inTitle ? undefined : texts.find((text) => words.some((word) => fold(text).includes(word)));
     hits.push({
-      hit: { ...record, because: found ? around(found, words) : null },
+      hit: { ...record, title: shown, because: found ? around(found, words) : null },
       rank: title.startsWith(words[0]) && inTitle ? 0 : inTitle ? 1 : 2,
     });
   }

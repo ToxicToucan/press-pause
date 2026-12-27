@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Entry } from '@/domain/entry';
+import { toWords } from '@/domain/markdown';
 import { usePlayTime } from '@/state/journal-provider';
 
 import { AppText } from './app-text';
@@ -26,7 +27,7 @@ function GoalRows({ goals, all }: { goals: Entry[]; all: Entry[] }) {
         {goals.map((goal) => (
           <CheckRow
             key={goal.id}
-            label={goal.text}
+            label={toWords(goal.text)}
             checked={Boolean(goal.doneAt)}
             isLast={goals.every(({ id, doneAt }) => doneAt || id === goal.id)}
             onPress={() => void toggle(goal)}
