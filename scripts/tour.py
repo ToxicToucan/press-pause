@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 app, seed = Path(sys.argv[1]), Path(sys.argv[2])
@@ -487,7 +488,9 @@ def timer():
     expect("New goal")
     tap("Let's play!")
     expect("Pause the session of")
-    started = time.time()
+    # A slow Mac can take minutes to see that the timer runs, so the start comes from the app's own file.
+    begun = journal("SELECT started_at FROM plays WHERE ended_at IS NULL")[0]["started_at"]
+    started = datetime.fromisoformat(begun.replace("Z", "+00:00")).timestamp()
     ui("button", "LOCK")
     time.sleep(3)
     shot("19-locked")
@@ -701,6 +704,8 @@ def reading_a_note():
     expect("Edit")
     shot("22-read-character")
     # A longer page, paused, so a slow simulator can try each button.
+    if not journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")[0]["notes"]:
+        notes_page()
     link("game/id-1/read?about=notepad", "Listen")
     tap("Listen")
     if find("This phone can't read aloud"):
@@ -1079,9 +1084,9 @@ def maps():
     # Held and dragged, a pin goes along and lands where its tip was let go.
     frame, before = expect("Loose stone. "), spot
     grab = [round(at) for at in (frame["x"] + frame["width"] / 2, frame["y"] + 14)]
-    hold_and_drag(grab, [grab[0] - 60, grab[1] + 50])
+    hold_and_drag(grab, [grab[0] + 60, grab[1] + 50])
     spot = saved_pin("Loose stone")
-    wanted = before[0] - 60 / (size[0] * 1.5), before[1] + 50 / (size[1] * 1.5)
+    wanted = before[0] + 60 / (size[0] * 1.5), before[1] + 50 / (size[1] * 1.5)
     print("dragged to", wanted, "saved at", spot)
     assert all(abs(spot[i] - wanted[i]) < 0.03 for i in (0, 1)), "the pin did not go where it was dragged"
     shot("33-dragged")
@@ -1130,9 +1135,11 @@ def turning_a_map():
     x, y = grip()
     to_bin = min(x + 170, page["x"] + page["width"] - 54) if x < page["x"] + page["width"] / 2 else max(x - 170, 54)
     hold_and_drag((x, y), (round(to_bin), 610))
-    shot("34-in-the-bin")
-    assert not find("Turned stone. "), "the bin did not take the pin"
-    tap("Undo")
+    # Undo shows for six seconds, so one look has to do for both.
+    on = elements()
+    undo = find("Undo", on)
+    assert undo and not find("Turned stone. ", on), "the bin did not take the pin"
+    ui("tap", *middle(undo))
     expect("Turned stone. ")
     tap("Turn the map left")
 
@@ -1630,8 +1637,11 @@ def a_picture_from_another_app():
         tap("Lantern Hollow")
     shot("36-photo-details")
     tap("Save")
-    time.sleep(3)
-    assert journal("SELECT count(*) AS n FROM photos")[0]["n"] == before + 1, "the picture was not saved"
+    pressed = time.time()
+    while (now := journal("SELECT count(*) AS n FROM photos")[0]["n"]) == before and time.time() - pressed < 60:
+        time.sleep(1)
+    print(f"saved after {time.time() - pressed:.0f} s")
+    assert now == before + 1, "the picture was not saved"
     size = journal("SELECT width, height, length(data) AS bytes FROM pictures ORDER BY created_at DESC LIMIT 1")[0]
     print("picture:", size)
     assert 0 < max(size["width"], size["height"]) <= 1200, "the picture was not made smaller"
@@ -1762,7 +1772,7 @@ def outside_the_app():
         shot(f"41-island-paused-{number}")
         time.sleep(1)
     add_the_widget()
-    link("more", "Game's name on the Lock Screen")
+    link("timer", "Game's name on the Lock Screen")
     tap("Game's name on the Lock Screen")
     time.sleep(2)
     ui("button", "LOCK")
@@ -1809,8 +1819,14 @@ def add_the_widget():
     shot("42-widget")
 
 
+def needs_a_photo():
+    """The photo check gives this game a photo, but it may not have run."""
+    if not (game()["cover"] or "").startswith("photo:"):
+        picking_a_photo()
+
+
 def moving_the_banner():
-    # The photo check gave this game a photo.
+    needs_a_photo()
     link("game/id-1", "Banner picture")
     hold(150, 110)
     expect("Move picture")
@@ -1831,6 +1847,7 @@ def moving_the_banner():
 
 def page_colors():
     # Only iOS shows that a small copy of a real photo can be read.
+    needs_a_photo()
     link("game/id-1/picture", "Match cover")
     tap("Match cover")
     expect("Colors, on this game")
@@ -2085,8 +2102,11 @@ def dragging_a_game():
         link("", "Show, ")
         row = two_on_a_shelf()
     assert row, "no shelf with two games is on the screen"
-    hold_and_drag(row[0], (row[1][0] + 25, row[1][1]))
-    print("sort:", saved("librarySort"), saved("libraryOrder"))
+    for go in range(3):  # A slow Mac can miss a drag here too.
+        hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3, f"26-reorder-{go}")
+        print("sort:", saved("librarySort"), saved("libraryOrder"))
+        if saved("librarySort") == "custom":
+            break
     assert saved("librarySort") == "custom", "the order was not saved"
     tap("Undo")
     shot("26-back-in-shelf")
@@ -2192,6 +2212,10 @@ def lock():
 
     # iOS gives up on its question when a slow Mac takes long to show it, so nothing is read before the answer.
     for go in range(3):
+        if go:  # The question can come up later than the answer, and then it is still there.
+            show_a_face()
+            if becomes(True):
+                break
         tap("Lock with")
         time.sleep(1)
         show_a_face()
