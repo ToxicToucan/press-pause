@@ -1987,6 +1987,35 @@ def main_page():
     hide_keyboard()
 
 
+def quick_add_above_the_keys():
+    """Mitch saw the game over the text box: a note with a game needs more room than a closed iPhone Duo has."""
+    link("inbox", "Write it down")
+    if not find("To-do"):
+        tap("Lantern Hollow")
+    tap("Note")
+    for size, name in (("large", "note"), ("accessibility-large", "large-note")):
+        simctl("ui", "content_size", size)
+        time.sleep(2)
+        link("inbox", "Write it down")
+        field = expect("Write it down")
+        ui("tap", 120, int(field["y"] + field["height"]) + 40)
+        time.sleep(2)
+        shot(f"54-quick-add-{name}-with-keys")
+        on = elements()
+        spots = [find(label, on) for label in ("Close the keyboard", "Lantern Hollow", "To-do", "General")]
+        print(size, "the rows are at", [spot and (spot["y"], spot["y"] + spot["height"]) for spot in spots])
+        for upper, lower in zip(spots, spots[1:]):
+            # VoiceOver leaves out what is under the keys.
+            if upper and lower:
+                assert upper["y"] + upper["height"] <= lower["y"], f"{upper} lies over {lower}"
+        if size == "large":
+            save, key = find("Save", on), find("q", on) or find("Q", on)
+            assert all(spots) and save["y"] + save["height"] <= key["y"] - 40, f"Save at {save} is under {key}"
+        hide_keyboard()
+    simctl("ui", "content_size", "large")
+    time.sleep(2)
+
+
 def quick_add():
     """A to-do in Quick add can have steps, and the message after saving opens it."""
     link("inbox", "Write it down")
@@ -2609,6 +2638,7 @@ check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
+check("Quick add above the keys", quick_add_above_the_keys)
 check("Picking up again", picking_up_again)
 check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
