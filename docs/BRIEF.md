@@ -601,7 +601,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-88, M3-89, M3-90
   - **Build** — One Share button beside Listen and Edit on everything the player wrote, and in the menus of a note and of a page in Notepad mode. It offers PDF, Text and Markdown, then opens the share sheet. A PDF shows the formatting, in black on white. A whole game and the whole journal offer the same three. Hidden parts stay out, also while Show once is on, and a note whose words are hidden can't be shared. Other pages, such as a script, can use the same files and menu.
   - **Verify** — Share a formatted note of several pages as each kind and open them in other apps. Hide a part, show it once and share again. Repeat from a list, Notepad mode, a character, a game and the backup page, and with VoiceOver.
-  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · iPhone Duo simulator, closed, run 52066162439: the PDF and the text file are made and the share sheet opens with them · Left: the pages of the iPhone's own PDF, a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · iPhone Duo simulator, closed, run 52074888690: a note of three pages as PDF, text and Markdown, each with its share sheet, and the pages of the iPhone's own PDF · Left: a real iPhone, opening the files in other apps, and VoiceOver
 
 - [?] **M3-92 · Script for a review or video essay**
   - **Needs** — M3-88, M3-90, M3-91

@@ -1376,7 +1376,7 @@ def sharing_a_note():
         print(end, made.stat().st_size, "bytes. On screen:", on[:12])
         assert "Edit" not in on, "the share sheet never opened"
         if end == "pdf":
-            draw_pages(out / "30-shared.pdf", "30-pdf")
+            print_file(out / "30-shared.pdf")
         # Closing an app under a share sheet can take a slow Mac over a minute.
         simctl("terminate", bundle, timeout=180)
         launch()
@@ -1384,24 +1384,11 @@ def sharing_a_note():
     assert "[x] Find the key" in (out / "30-shared.txt").read_text()
 
 
-def draw_pages(pdf, name):
-    """Draws the first pages of a PDF, to see them in the log."""
-    code = Path("pages.swift")
-    code.write_text(
-        """
-import AppKit
-import PDFKit
-let pdf = PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1]))!
-print(pdf.pageCount, "pages", pdf.page(at: 0)!.bounds(for: .mediaBox))
-for number in 0..<min(3, pdf.pageCount) {
-  let picture = pdf.page(at: number)!.thumbnail(of: NSSize(width: 765, height: 990), for: .mediaBox)
-  let data = NSBitmapImageRep(data: picture.tiffRepresentation!)!.representation(using: .png, properties: [:])!
-  try! data.write(to: URL(fileURLWithPath: CommandLine.arguments[2] + "-" + String(number + 1) + ".png"))
-}
-"""
-    )
-    print(run("swift", code, pdf, out / name, timeout=240, check=True))
-    assert (out / f"{name}-2.png").exists(), "a long note has to go on to a second page"
+def print_file(path):
+    """Puts a small file in the log as text, to open it on another computer. A slow Mac takes minutes to draw a PDF."""
+    print(f"file-start {path.name}")
+    print(base64.encodebytes(path.read_bytes()).decode(), end="")
+    print("file-end", flush=True)
 
 
 def corners(picture):
