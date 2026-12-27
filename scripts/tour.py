@@ -1983,6 +1983,46 @@ def welcome_back():
     tap("Cancel")
 
 
+def did_and_going():
+    """Update without a session, a to-do as the next step, and what a new item may open."""
+    game = journal("SELECT id FROM games WHERE title = 'Night Ferry'")[0]["id"]
+    link(f"game/{game}/going", "Where are you going next?")
+    tap("In your own words")
+    write("Lit the lamp", starts_empty=True)
+    hide_keyboard()
+    tap("Follow the buoys")
+    shot("53-update")
+    tap("Save")
+    link(f"game/{game}", "Where you were going")
+    scroll_to("Where you were going")
+    shot("53-did-and-going")
+    saved = journal("SELECT * FROM goings WHERE game_id = ?", game)
+    assert any(row["entry_id"] for row in saved), f"the to-do is not the next step: {saved}"
+    assert journal("SELECT id FROM sessions WHERE game_id = ?", game), "what was done was not saved"
+    # The same to-do is in the Journal box too, further down. The one meant here follows its heading.
+    on = elements()
+    heading = max(at for at, (name, _) in enumerate(on) if name.startswith("Where you were going"))
+    ui("tap", *middle(next(frame for name, frame in on[heading:] if name.startswith("Follow the buoys"))))
+    expect("Where to next?")
+    expect("Done since then")
+    shot("53-ticked")
+    assert journal("SELECT done_at FROM entries WHERE text = 'Follow the buoys'")[0]["done_at"], "it was not ticked"
+
+    link(f"game/{game}/write?kind=discovery&find=item", "Note text")
+    tap("Note text")
+    write("Small key", starts_empty=True)
+    hide_keyboard()
+    tap("Save")
+    print("message:", [name for name, _ in elements() if "may help" in name])
+    shot("53-may-help")
+    key = journal("SELECT id FROM entries WHERE game_id = ? AND discovery_type = 'item'", game)[0]["id"]
+    link(f"game/{game}/read?entry={key}", "Try it here")
+    expect("Chest below deck")
+    shot("53-try-it-here")
+    tap("Not here: Chest below deck")
+    assert journal("SELECT * FROM not_here"), "the spot was not taken off"
+
+
 def reminder():
     link("game/id-1", "Add 1 to Bring gold spiders")
     for _ in range(3):
@@ -2301,6 +2341,7 @@ check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
+check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
