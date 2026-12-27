@@ -114,3 +114,25 @@ it('writes controls from Wiki and guides, then keeps them in a box that starts s
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   expect(await screen.findByText('Hold L2 to parry')).toBeOnTheScreen();
 });
+
+it('opens from Recap at any time, and says when the last session was', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.sessions.add({
+    ...blank,
+    id: 's1',
+    gameId: id,
+    nextStep: 'Ring the bell',
+    playedAt: daysAgo(1),
+  });
+  await journal.people.add(id, { ...blankPerson, name: 'Ada' });
+  await journal.settings.set('recapOpen', 'yes');
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('Welcome back');
+  expect(await screen.findByText(/^You last played yesterday\./)).toBeOnTheScreen();
+  expect(screen.getByText("Who's who")).toBeOnTheScreen();
+  await press("Let's play!");
+  expect(await screen.findByRole('button', { name: /I'm done/ })).toBeOnTheScreen();
+  expect(app.getPathname()).toBe(`/game/${id}`);
+});

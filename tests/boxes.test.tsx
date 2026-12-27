@@ -170,7 +170,7 @@ it('opens and shuts Pinned and Up next, and unpins from there', async () => {
   await after.close();
 });
 
-it('switches the game in Now playing without starting its timer', async () => {
+it('switches the game in Continue playing without starting its timer', async () => {
   const journal = await open();
   const { id: first } = await journal.games.add({ title: 'Tidewatch' });
   const { id: second } = await journal.games.add({ title: 'Glass Orchard' });
@@ -197,7 +197,7 @@ it('switches the game in Now playing without starting its timer', async () => {
   await after.close();
 });
 
-it('opens the menu of the game in Now playing by holding its cover', async () => {
+it('opens the menu of the game in Continue playing by holding its cover', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.games.setStatus(id, { playState: 'playing' });
