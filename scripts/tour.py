@@ -2031,6 +2031,16 @@ def lists():
     assert journal("SELECT * FROM thoughts"), "the thought was not saved"
 
 
+def keep_settings(values):
+    """Writes settings while the app is closed. None takes one away."""
+    now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        for name, value in values.items():
+            db.execute("DELETE FROM settings WHERE key = ?", (name,))
+            if value is not None:
+                db.execute("INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)", (name, value, now))
+
+
 def home_as_a_list():
     """Little covers, a color for each state, and a long title that slides by once. The shots show the way."""
     title = "The Lantern Keepers of Old Marrow Bay Deluxe"
@@ -2042,10 +2052,16 @@ def home_as_a_list():
     link("", "Show, ")
     if find("Show a list"):
         tap("Show a list")
+    # Finding a row takes a slow Mac longer than its title slides. So this game comes first, and the app starts again.
+    simctl("terminate", bundle)
+    mine = journal("SELECT id FROM games WHERE title LIKE 'The Lantern Keepers%'")[0]["id"]
+    first = {"librarySort": "custom", "libraryOrder": mine, "closedBoxes": "home.now.hidden", "yearPutAway": time.strftime("%Y")}
+    before = {row["key"]: row["value"] for row in journal("SELECT key, value FROM settings") if row["key"] in first}
+    keep_settings(first)
+    simctl("launch", bundle, check=True, timeout=180)
+    for moment in range(14):
+        shot(f"27-list-{moment:02}")
     x, y = scroll_to("The Lantern Keepers")
-    for moment in range(8):
-        shot(f"27-list-{moment}")
-        time.sleep(0.5)
     said = [name for name, _ in elements() if name.startswith("The Lantern Keepers")]
     print("said:", said)
     assert len(said) == 1, "VoiceOver meets the title more than once"
@@ -2054,6 +2070,9 @@ def home_as_a_list():
     expect("Let's play!")
     link("", "Show, ")
     tap("Show covers")
+    simctl("terminate", bundle)
+    keep_settings({name: before.get(name) for name in first})
+    launch()
 
 
 def hold_card(title):
