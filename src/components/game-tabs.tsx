@@ -47,6 +47,7 @@ import { PixelEmoji } from './pixel-emoji';
 import { StripBack, StripEnd } from './strip-back';
 import { ActionBox, TabBox, tabGap, useTabLine } from './tab-box';
 import { TourSpot } from './tour-spot';
+import type { Bin } from './trash-bin';
 import { useUndo } from './undo';
 
 /** One tab as it is drawn. `emoji` is set on the player's own. */
@@ -106,11 +107,13 @@ type Props = {
   onOpen: (tab: string) => void;
   /** Set while the tabs can be moved, when the page under them has to keep still. */
   onArranging: (away: TapAway | null) => void;
+  /** The trash bin of the page. */
+  bin: Bin;
 };
 
 /** Moving tabs by dragging, and taking one away. Every step can be undone. */
 function useTabMoves(
-  { game, shown, order, open, onOpen, onArranging }: Props,
+  { game, shown, order, open, onOpen, onArranging, bin }: Props,
   scroll: { scroller: RefObject<ScrollViewInstance | null>; areaRef: RefObject<ViewInstance | null> },
   across: boolean,
 ) {
@@ -143,6 +146,12 @@ function useTabMoves(
     what: 'tabs',
     order: visible.join(),
     onDrop: (id, spot) => reorder(id, placeBox(order, id, spot)),
+    bin,
+    toBin: (id) => {
+      const tab = shown.find((one) => one.id === id);
+      if (!tab || id === 'journal') return null;
+      return { label: isTab(id) ? 'Turn off' : 'Delete', onDrop: () => takeAway(tab) };
+    },
   });
   const { away } = arranger;
   useEffect(() => {

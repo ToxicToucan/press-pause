@@ -342,7 +342,7 @@ Save a full backup first.
 1. Open a game, tap Maps, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
 2. Pinch and drag. It follows your fingers without stutter or blur. Tap + and - too.
 3. Hold a spot and tap Drop a pin here. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held.
-4. Hold another spot and pick something from the list. It has everything you wrote down, sorted by kind. Then hold a pin until it grows, and drag it somewhere else.
+4. Hold another spot and pick something from the list. It has everything you wrote down, sorted by kind. Then hold a pin until it grows, and drag it somewhere else. A trash bin shows meanwhile: drop a pin in it, then Undo. Do the same with your own marker.
 5. Tap + Pin. Move the map under the pin and tap Put it here.
 6. Tap a pin. Edit opens the form with its name and kind. Try Open, Resolved, Move and Remove, then Undo.
 7. Open the place or discovery you pinned. On the map shows its spot. Tap it: the map opens there.
@@ -569,6 +569,15 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. Open every tab of a game, also one with a single note and one with nothing in it. The box goes down to the end of the page, with as much room under it as beside it. On a tab you made, Change this tab is at the end of the box.
 4. Open Options, Timer, and + Character. Those boxes keep their own size.
 5. On a game's Notes tab, shut Notepad and open it again. Nothing jumps.
+
+### The trash bin
+
+1. Hold a game on Home and move it. A bin comes up at the bottom, to the side of your finger. Drag straight down until the page scrolls: the bin is never under your finger.
+2. Move over the bin. It turns red, its lid opens and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
+3. Drop a game in the bin. It is gone, Undo brings it back, and without Undo it is in Deleted. From the Up next shelf, the bin only takes it out of the line.
+4. On a game's page, do the same with a box (Hide), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
+5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
+6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
 
 ### Easy to reach
 

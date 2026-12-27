@@ -713,7 +713,25 @@ function StepFields({ draft, change }: GoalProps) {
     change({ steps: next.map(stepOf) });
     return true;
   };
-  const arranger = useLines(keys.join(), (key, spot) => arrange(placeLine(keys, key, spot)));
+  /** The last one taken out, until something else happens to it. The messages with Undo are under this page. */
+  const [gone, setGone] = useState<{ key: string; index: number; step: (typeof steps)[number] } | null>(null);
+  const takeOut = (key: string) => {
+    const index = keys.indexOf(key);
+    // An empty line is nothing to miss.
+    setGone(steps[index].text.trim() ? { key, index, step: steps[index] } : null);
+    setKeys(keys.filter((other) => other !== key));
+    change({ steps: replaceAt(steps, index, null) });
+  };
+  const bringBack = ({ key, index, step }: NonNullable<typeof gone>) => {
+    setGone(null);
+    setKeys([...keys.slice(0, index), key, ...keys.slice(index)]);
+    change({ steps: [...steps.slice(0, index), step, ...steps.slice(index)] });
+  };
+  const arranger = useLines(
+    keys.join(),
+    (key, spot) => arrange(placeLine(keys, key, spot)),
+    (key) => ({ label: 'Delete', onDrop: () => takeOut(key) }),
+  );
   const add = () => {
     setKeys([...keys, `${added.current++}`]);
     change({ steps: [...steps, blankStep] });
@@ -766,6 +784,20 @@ function StepFields({ draft, change }: GoalProps) {
           );
         })}
       </View>
+      {gone && (
+        <View style={styles.gone}>
+          <AppText variant="small" numberOfLines={2} style={styles.number}>
+            {`Deleted “${gone.step.text}”`}
+          </AppText>
+          <Button
+            label="Undo"
+            kind="quiet"
+            small
+            accessibilityLabel="Undo deleting the step"
+            onPress={() => bringBack(gone)}
+          />
+        </View>
+      )}
       <Button label="+ Step" kind="quiet" small onPress={add} />
       {steps.length > 1 && <AppText variant="small">Hold a step and drag it to move it.</AppText>}
       {showMore ? (
@@ -796,11 +828,8 @@ function StepFields({ draft, change }: GoalProps) {
               ? [{ label: 'Move down', onPress: () => arrange(moveBy(keys, menuFor, 1)) }]
               : []),
             {
-              label: 'Remove',
-              onPress: () => {
-                setKeys(keys.filter((key) => key !== menuFor));
-                change({ steps: replaceAt(steps, keys.indexOf(menuFor), null) });
-              },
+              label: 'Delete step',
+              onPress: () => takeOut(menuFor),
             },
           ]}
         />
@@ -942,5 +971,6 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-end' },
   at: { width: 104 },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs },
+  gone: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   add: { flexGrow: 1 },
 });

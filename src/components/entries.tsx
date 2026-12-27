@@ -141,7 +141,7 @@ export function useEntryActions(all: Entry[]) {
       );
     });
 
-  const remove = ({ id, text }: Entry) =>
+  const remove = ({ id, text }: { id: string; text: string }) =>
     attempt(async () => {
       await journal.remove(id);
       offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
@@ -240,7 +240,7 @@ type EntriesProps = {
 export function Entries({ entries, all, people, finished: doneName }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
-  const { failed, toggle, toggleStep, orderSteps, count, hold, menu } = useEntryActions(all);
+  const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(all);
   // What was just ticked stays in its place long enough to be seen.
   const lingering = useLingering(all);
   const sorted = sortEntries(
@@ -260,6 +260,7 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
         onCount={count}
         onStep={toggleStep}
         onOrder={orderSteps}
+        onRemoveStep={remove}
         onHold={hold}
       />
     );
@@ -295,10 +296,22 @@ type SectionProps = Omit<EntriesProps, 'finished'> & {
   onStep: (step: Step) => void;
   /** The steps in another order, because of this one. */
   onOrder: (entry: Entry, order: string[], moved: Step) => void;
+  onRemoveStep: (step: Step) => void;
   onHold: (entry: Entry) => void;
 };
 
-function Section({ label, entries, all, people, onToggle, onCount, onStep, onOrder, onHold }: SectionProps) {
+function Section({
+  label,
+  entries,
+  all,
+  people,
+  onToggle,
+  onCount,
+  onStep,
+  onOrder,
+  onRemoveStep,
+  onHold,
+}: SectionProps) {
   const styles = useStyles(makeStyles);
   const { shown, moreLabel, showMore } = useMore(shownAtFirst)(entries);
   return (
@@ -320,6 +333,7 @@ function Section({ label, entries, all, people, onToggle, onCount, onStep, onOrd
           onCount={(amount) => onCount(entry, amount)}
           onStep={onStep}
           onOrder={(order, moved) => onOrder(entry, order, moved)}
+          onRemoveStep={onRemoveStep}
           onHold={() => onHold(entry)}
         />
       ))}
@@ -346,11 +360,12 @@ type RowProps = {
   onCount: (amount: number) => void;
   onStep: (step: Step) => void;
   onOrder: (order: string[], moved: Step) => void;
+  onRemoveStep: (step: Step) => void;
   onHold: () => void;
 };
 
 function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, ...on }: RowProps) {
-  const { onToggle, onCount, onStep, onOrder } = on;
+  const { onToggle, onCount, onStep, onOrder, onRemoveStep } = on;
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const done = Boolean(entry.doneAt);
@@ -422,7 +437,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
           ))}
           {about !== '' && <AppText variant="small">{about}</AppText>}
         </Pressable>
-        <EntryTools entry={entry} {...{ onToggle, onCount, onStep, onOrder }} />
+        <EntryTools entry={entry} {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
       </View>
       {/* Holding the row does the same, but nothing on it says so. */}
       <Pressable
@@ -438,10 +453,10 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
   );
 }
 
-type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder'>;
+type ToolsProps = Pick<RowProps, 'entry' | 'onToggle' | 'onCount' | 'onStep' | 'onOrder' | 'onRemoveStep'>;
 
 /** What can be done with an entry under its words: solve it, copy it, count, and tick its steps. */
-export function EntryTools({ entry, onToggle, onCount, onStep, onOrder }: ToolsProps) {
+export function EntryTools({ entry, onToggle, onCount, onStep, onOrder, onRemoveStep }: ToolsProps) {
   const styles = useStyles(makeStyles);
   const done = Boolean(entry.doneAt);
   const isCode = entry.discoveryType === 'code';
@@ -470,7 +485,13 @@ export function EntryTools({ entry, onToggle, onCount, onStep, onOrder }: ToolsP
               <ProgressBar fraction={checklist.fraction} />
             </>
           )}
-          <StepList steps={entry.steps} onStep={onStep} onOrder={onOrder} onOpen={edit} />
+          <StepList
+            steps={entry.steps}
+            onStep={onStep}
+            onOrder={onOrder}
+            onRemove={onRemoveStep}
+            onOpen={edit}
+          />
         </View>
       )}
     </>
@@ -502,7 +523,7 @@ const pinnedAtFirst = 4;
 /** Pinned entries of every game, for the main page, where they open under a heading of their own. */
 export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
   const styles = useStyles(makeStyles);
-  const { failed, toggle, toggleStep, orderSteps, count, hold, menu } = useEntryActions(entries);
+  const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(entries);
   const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
   return (
     <InsideWindow value={true}>
@@ -522,6 +543,7 @@ export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Gam
               onCount={(amount) => count(entry, amount)}
               onStep={toggleStep}
               onOrder={(order, moved) => void orderSteps(entry, order, moved)}
+              onRemoveStep={(step) => void remove(step)}
               onHold={() => hold(entry)}
             />
           ))}
