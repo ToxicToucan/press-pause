@@ -66,8 +66,16 @@ it('opens a tapped note to read, reads it aloud, and goes quiet when it is chang
   await waitFor(() => expect(said().at(-1)).toBe('STORY.'));
   await fireEvent.press(screen.getByText('The king is ill.'));
   await waitFor(() => expect(said().at(-1)).toBe('The king is ill.'));
+  // The speeds stay out of the way until they are asked for.
+  expect(screen.queryByRole('radio', { name: 'Speed, double' })).toBeNull();
+  await press('Change the speed, now normal');
+  expect(await screen.findByRole('radio', { name: 'Speed, double' })).toBeTruthy();
   await press('Pause');
   expect(await screen.findByRole('button', { name: 'Go on' })).toBeTruthy();
+  // Stop leaves only the small speaker.
+  await press('Stop');
+  expect(await screen.findByRole('button', { name: 'Listen' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Back 5 seconds' })).toBeNull();
 
   await press('Edit');
   await at(`/game/${id}/write`);

@@ -28,7 +28,6 @@ export function Bars({ foldersAreOn, onFolders, listen, onNote }: Props) {
   );
   const shared = { edge, fixed: inClockStrip, isButton: true } as const;
   const isOn = Boolean(listen?.isOn);
-  const reads = isOn ? 'Stop' : 'Listen';
   const buttons = (
     <>
       {place(
@@ -44,13 +43,13 @@ export function Bars({ foldersAreOn, onFolders, listen, onNote }: Props) {
       )}
       <View style={between} />
       {place(
-        false,
+        isOn,
         <TabBox
           {...shared}
-          icon={isOn ? 'stop' : 'play'}
-          label={reads}
+          icon="speaker"
+          label="Listen"
           accessibilityLabel={isOn ? 'Stop reading' : 'Listen to this page'}
-          selected={false}
+          selected={isOn}
           disabled={!listen}
           onPress={listen?.press}
         />,

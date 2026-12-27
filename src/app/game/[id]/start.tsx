@@ -14,6 +14,7 @@ import { openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Thumbnail } from '@/components/photo-list';
+import { ListenButton } from '@/components/read-aloud';
 import { RecapLines } from '@/components/recap';
 import { SessionGoals } from '@/components/session-goals';
 import { Screen } from '@/components/screen';
@@ -220,7 +221,7 @@ function WelcomeBack({
             children.length > 0 ? (
               <Panel main label={backBoxes.left}>
                 <RecapLines gameId={game.id} sections={children} />
-                <Button label="Listen" kind="quiet" small onPress={() => openListen(game.id)} />
+                <ListenButton onPress={() => openListen(game.id)} />
               </Panel>
             ) : null,
           goals,

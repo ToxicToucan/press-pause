@@ -654,7 +654,8 @@ def reading_a_note():
     if not find("This phone can't read aloud"):
         expect("Forward 5 seconds")
         tap("Back 5 seconds")
-        expect("Play again", 60)
+        # The end brings the small speaker back.
+        expect("Listen", 60)
     tap("Edit")
     expect("Note text")
     shot("22-read-edit")

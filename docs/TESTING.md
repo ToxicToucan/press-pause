@@ -181,7 +181,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 13. While it reads, lock the phone. It stops. Unlock it and tap Go on.
 14. Hide a to-do's total, then listen to To-dos. The total isn't said.
 15. With music on, tap Listen. Note whether the music gets quieter, stops or keeps going.
-16. At the end of Listen, tap Voice, speed and names. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
+16. On the Listen page, tap Voice, speed and names under the speeds. Tap a few voices to hear them. Type a name it gets wrong and how to say it. The name in your notes stays the same.
 17. Open a discovery, such as a locked door. Under What you know, pick where it stands, write what it needs, link an item and add a theory. The item now says what it's for. Tick the door as resolved, then open it and write how it turned out. The theory is still there.
 18. Unfold the phone sideways and open a game. Your library is on the left. Tap another game, then fold and unfold. The same game, tab and place on the page are still there. Hide puts the list away and Show list brings it back.
 
@@ -556,11 +556,11 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Reading and hearing what you wrote
 
 1. Tap a long note on a game. All of it shows, with Listen and Edit at the top. Scroll down: both stay in sight.
-2. Tap Listen. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Kitten Micro, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where Stop is in the bar and a tap on a line goes there while it reads.
+2. Tap the small speaker beside Edit. It turns into one row: back, pause, forward, Stop and the speed. The line being read is marked. Tap another line and it goes on from there. Change the speed, pause and go on. The arrows beside Pause go five seconds back and forward, also into another line. Tap one three times quickly: it goes 15 seconds. Pause, tap an arrow and go on. Try Kitten Micro, Kokoro and the phone's voice, at 1x and 2x. Do the same on the Listen page and in Notepad mode, where the row is at the bottom above the bar and a tap on a line goes there while it reads.
 3. Lock the phone while it reads. It keeps going, and the lock screen says Journal and never the name of the game. It has arrows with a 5, and they work. Try headphones too.
 4. Tap Edit, change a word and save. You are back at the note, with the new word.
 5. Do the same with a to-do, a mystery, a character, a place, a session, a thought and an achievement. Listen and Edit are in the same place on each.
-6. On a game's Notes tab, tap Listen under Game notes. In Quick add, tap a note without a game.
+6. On a game's Notes tab, tap the speaker under Game notes. In Quick add, tap a note without a game.
 7. Hide the text of a note. Its page shows only the harmless name, and Listen says only that. Show once brings it back until you leave.
 8. Hold a note. The menu has Listen and Edit too.
 

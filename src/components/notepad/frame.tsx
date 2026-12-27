@@ -19,7 +19,7 @@ import { NoteEditor, type Editor } from '../note-editor';
 import { Passages, ReadingHelp, useReading } from '../reading';
 import { ShareAs, withoutHidden } from '../share-as';
 import { usePageBottom } from '../undo';
-import { PlayButtons } from '../read-aloud';
+import { SmallControls } from '../read-aloud';
 import type { Opened } from './opened';
 import { usePageText, type Store } from './page-text';
 
@@ -224,11 +224,6 @@ export function PageFrame({
           onClose={() => setIsSharing(false)}
         />
       )}
-      {canListen && isOn && (
-        <View style={styles.reading}>
-          <PlayButtons reader={reader} label="Listen" />
-        </View>
-      )}
       {isWriting ? (
         <>
           <View style={[styles.fill, styles.writing]}>
@@ -310,6 +305,11 @@ export function PageFrame({
           {children}
         </ScrollView>
       )}
+      {canListen && isOn && (
+        <View style={styles.reading}>
+          <SmallControls reader={reader} />
+        </View>
+      )}
     </View>
   );
 }
@@ -317,8 +317,8 @@ export function PageFrame({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
-  // It stays while the page under it scrolls.
-  reading: { width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center', paddingBottom: space.sm },
+  // Beside the button that started it, and it stays while the page scrolls.
+  reading: { width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center', paddingVertical: space.sm },
   path: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
   where: { flexDirection: 'row', flexShrink: 1 },
   game: { flexShrink: 1 },
