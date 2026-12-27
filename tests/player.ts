@@ -12,6 +12,7 @@ import { ValidationError } from '@/domain/errors';
 import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { blankPerson } from '@/domain/person';
 import { wholeGame } from '@/domain/photo';
+import { toYears } from '@/domain/year';
 import type { Journal } from '@/storage/journal';
 
 /** The same numbers every time for the same seed. */
@@ -243,6 +244,19 @@ export class Player {
         else this.wrote('entry', added, { text: [name], details: [about] });
       });
       this.undo = () => this.journal.screenNames.undo(saved);
+    },
+    correctMonths: async () => {
+      const { id } = await this.game();
+      const { maybe, some, pick } = this.dice_;
+      const year = pick([2025, 2026]);
+      const month = pick(['01', '02', '11']);
+      const before = await this.journal.years.save({
+        gameId: id,
+        year,
+        months: some(['01', '02', '11']).map((each) => ({ month: `${year}-${each}`, isIn: each === month })),
+        ...(this.dice_.roll() < 0.4 && { finishedOn: maybe(`${year}-${month}`) }),
+      });
+      this.undo = () => this.journal.years.undo(before);
     },
     writeControls: async () => {
       const { id } = await this.game();
@@ -688,6 +702,7 @@ export async function see(journal: Journal) {
     pinned: await journal.entries.listPinned(),
     inbox: await journal.inbox.list(),
     collections: await journal.collections.list(),
+    years: [...toYears(games, await journal.years.read())],
     found: await journal.search.records(),
   });
 }

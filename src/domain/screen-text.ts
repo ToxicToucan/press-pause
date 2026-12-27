@@ -217,7 +217,7 @@ const statNames = new Set(
     .split('|')
     .map(closed),
 );
-/** "Attack 68", "Attack" and "Attack +56 Accuracy +50". "Sword +1" is a thing. */
+/** "Attack 68", "Attack" and "Attack +12 Accuracy +7". "Sword +1" is a thing. */
 const isStatName = (text: string) =>
   statNames.has(closed(text.replace(/[\d+%/ .-]+$/, ''))) || (text.match(/[+＋-]\s*\d/g) ?? []).length > 1;
 

@@ -69,7 +69,20 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
       'thoughts',
       'controls',
     ],
-    ...['picture', 'runs', 'run-form', 'share', 'tabs', 'tab-form', 'copy', 'connections', 'board', 'write'],
+    ...[
+      'months',
+      'months?year=2024',
+      'picture',
+      'runs',
+      'run-form',
+      'share',
+      'tabs',
+      'tab-form',
+      'copy',
+      'connections',
+      'board',
+      'write',
+    ],
     ...['connection', 'link', 'map-form', 'person-form', 'place-form', 'achievement-form'],
     ...['item', 'power', 'place', 'person'].map((kind) => `from-picture?kind=${kind}`),
     ...(await each(entries, (entry) => `write?entry=${entry}`)),
@@ -98,7 +111,19 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
 }
 
 const mainPages = [
-  ...['/', '/inbox', '/more', '/search', '/deleted', '/numbers', '/pick', '/year', '/up-next', '/photos'],
+  ...[
+    '/',
+    '/inbox',
+    '/more',
+    '/search',
+    '/deleted',
+    '/numbers',
+    '/pick',
+    '/year',
+    '/year-add',
+    '/up-next',
+    '/photos',
+  ],
   ...[
     '/collections',
     '/collection',

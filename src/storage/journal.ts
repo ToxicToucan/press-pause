@@ -23,6 +23,7 @@ import { createSearchRepository, type SearchRepository } from './search';
 import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 import { createSpreadsheetRepository, type SpreadsheetRepository } from './spreadsheet';
+import { createYearRepository, type YearRepository } from './years';
 import { createTrashRepository, type TrashRepository } from './trash';
 
 export type Journal = {
@@ -44,6 +45,7 @@ export type Journal = {
   reviews: ReviewRepository;
   screenNames: ScreenNameRepository;
   hidden: HiddenRepository;
+  years: YearRepository;
   trash: TrashRepository;
   spreadsheet: SpreadsheetRepository;
   search: SearchRepository;
@@ -100,6 +102,7 @@ export async function openJournal(
     reviews: createReviewRepository(db, tools),
     screenNames: createScreenNameRepository(db, tools, { entries, places, people }),
     hidden: createHiddenRepository(db, tools),
+    years: createYearRepository(db, tools),
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),

@@ -23,7 +23,10 @@ export type Sheet = { name: string; columns: SheetColumn[]; rows: SheetValue[][]
 
 /** A cell as read. A number keeps its value, so a date or percentage can be told from its column. */
 export type ReadCell = { text: string; number: number | null; isPercent: boolean };
-export type ReadRow = { /** As Excel counts them, from 1. */ number: number; cells: (ReadCell | undefined)[] };
+export type ReadRow = {
+  /** As Excel counts them, from 1. */ number: number;
+  cells: (ReadCell | undefined)[];
+};
 export type ReadSheet = { name: string; hidden: boolean; rows: ReadRow[] };
 
 /** The most Excel lets one cell hold. */
@@ -99,7 +102,9 @@ function sheetXml({ columns, rows }: Sheet, isFirst: boolean, textId: (text: str
       // Keeps the format, so 50% typed here later still means 50%.
       return kind === 'percent' || kind === 'date' ? `<c ${at}/>` : '';
     }
-    if (kind === 'date') return `<c ${at}><v>${toSerial(String(value))}</v></c>`;
+    // A month or a year alone is no day, so it goes in as words.
+    if (kind === 'date' && String(value).length === 10)
+      return `<c ${at}><v>${toSerial(String(value))}</v></c>`;
     if (typeof value === 'number') {
       return `<c ${at}><v>${kind === 'percent' ? Number((value / 100).toFixed(6)) : value}</v></c>`;
     }
@@ -154,7 +159,11 @@ export function writeWorkbook(sheets: Sheet[]): Uint8Array {
   sheets.forEach((sheet, index) => {
     files[`xl/worksheets/sheet${index + 1}.xml`] = sheetXml(sheet, index === 0, textId);
   });
-  const numbered = sheets.map(({ name, hidden }, index) => ({ name: escapeXml(name), hidden, id: index + 1 }));
+  const numbered = sheets.map(({ name, hidden }, index) => ({
+    name: escapeXml(name),
+    hidden,
+    id: index + 1,
+  }));
   files['[Content_Types].xml'] = xml(
     `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${types}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${types}.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${types}.sharedStrings+xml"/>${numbered.map(({ id }) => `<Override PartName="/xl/worksheets/sheet${id}.xml" ContentType="${types}.worksheet+xml"/>`).join('')}</Types>`,
   );

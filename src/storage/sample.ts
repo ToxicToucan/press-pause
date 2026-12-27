@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 7;
+export const sampleVersion = 9;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -281,6 +281,13 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
       { x: 0.42, y: 0.18, floor: 2 },
     ].reduce((fog, at) => rubFog(fog, at, 'open'), fullFog(sheetSize)),
   );
+
+  // Played a month before anything was written down, so nothing else in the journal could know.
+  const earlier = new Date();
+  earlier.setDate(1);
+  earlier.setMonth(earlier.getMonth() - 1);
+  const month = today(earlier).slice(0, 7);
+  await journal.years.save({ gameId, year: Number(month.slice(0, 4)), months: [{ month, isIn: true }] });
 
   await games.setNotes(
     gameId,
