@@ -26,7 +26,7 @@ Last changed on December 27, 2026.
 ## What it asks for
 
 - Microphone and speech recognition: only while you talk instead of typing. Your words are typed up on the iPhone, and no recording is kept.
-- Camera: only to take a picture for a game, a character or a map.
+- Camera: only to take a picture for a game, a character or a map, or of a game’s screen so the app can read the names on it. The iPhone reads those by itself, and that picture isn’t kept.
 - Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy. Only if you turn on the Photos album, the iPhone asks for full access to your photos, because no app can make an album without it. The app then adds your pictures to that album. When you share a picture with it from another app, it looks for one with the same name and size in your photos, so you don’t get it twice. It looks at nothing else there.
 - Face ID or Touch ID: only if you turn on the lock in Options. The iPhone does the check and tells the app yes or no, so the app never sees your face or finger. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.
 

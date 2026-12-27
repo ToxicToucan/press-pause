@@ -165,6 +165,12 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
       );
     });
 
+  async function insert(sql: Sql, gameId: string, input: PlaceDetails): Promise<string> {
+    const playthrough = await ensurePlaythrough(sql, gameId, tools);
+    const details = await check(sql, gameId, input, null);
+    return insertPlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
+  }
+
   return {
     list: (gameId: string): Promise<Place[]> =>
       db.read(async (sql) => {
@@ -176,12 +182,10 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
     reveal: (gameId: string, id: string): Promise<Place | null> =>
       db.read(async (sql) => (await readPlaces(sql, gameId)).find((place) => place.id === id) ?? null),
 
+    /** For adding one as part of a larger save. */
+    addIn: insert,
     add: (gameId: string, input: PlaceDetails): Promise<string> =>
-      db.transaction(async (sql) => {
-        const playthrough = await ensurePlaythrough(sql, gameId, tools);
-        const details = await check(sql, gameId, input, null);
-        return insertPlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
-      }),
+      db.transaction((sql) => insert(sql, gameId, input)),
 
     /** Everything linked to it follows, because links use the id. */
     edit: (gameId: string, id: string, input: PlaceDetails): Promise<void> =>
