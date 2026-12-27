@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { toWords } from '@/domain/markdown';
 import { buildRecap, summarize } from '@/domain/recap';
 import { useEntries, useJournal, useRecapOpen, useSessions } from '@/state/journal-provider';
 
@@ -35,7 +36,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
   const { session, latest, sections } = buildRecap(sessions, []);
   const others = sessions.filter(({ id }) => id !== session?.id && id !== latest?.id);
   const goals = session ? describeGoals(session, entries) : [];
-  const summary = session ? summarize(session) : (latest?.notes ?? 'No note yet');
+  const summary = session ? summarize(session) : toWords(latest?.notes ?? 'No note yet');
   return (
     <Panel
       lined

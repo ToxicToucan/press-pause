@@ -1,16 +1,17 @@
 import { clueKinds, whatItNeeds } from './clues';
 import { describeCount } from './counter';
 import type { Entry } from './entry';
-import { sentence, type Statement } from './narration';
+import { readMarkdown, wordsBetween } from './markdown';
+import { asSentence, sentence, type Statement } from './narration';
 import type { Person } from './person';
 import type { Place } from './place';
 import type { Session } from './session';
 
 /** A piece of what the player wrote: as it is on the page, and as it is said. */
-export type Line = Statement & { shown: string };
+export type Line = Statement & { shown: string; from: number; to: number };
 
 /** One text the player wrote. Its lines together are that text, letter for letter. */
-export type Passage = { id: string; label: string | null; lines: Line[] };
+export type Passage = { id: string; label: string | null; text: string; lines: Line[]; isCode: boolean };
 
 /** A page to read: its texts, and everything Listen says, in that order. */
 export type Reading = { passages: Passage[]; statements: Statement[] };
@@ -19,7 +20,7 @@ export type Reading = { passages: Passage[]; statements: Statement[] };
 export const nothingToRead: Reading = { passages: [], statements: [] };
 
 /** Up to the end of a sentence or of a line, with the spaces after it. */
-const piece = /[\s\S]*?(?:[.!?…]+["'”’)\]]*(?:\s+|$)|[。！？]+["'”’」』)]*\s*|\n\s*|$)/g;
+const piece = /[\s\S]*?(?:[.!?…]+["'”’)\]*_~=]*(?:\s+|$)|[。！？]+["'”’」』)]*\s*|\n\s*|$)/g;
 
 /** Dots that end nothing, such as in "Dr. Vale", "J. Marsh" and "1. Find the key". */
 const goesOn = /(?:^|[\s("'“‘])(?:Mr|Mrs|Ms|Dr|St|Lt|Sgt|vs|\p{Lu}|\d{1,3})\.[^\S\n]+$/u;
@@ -27,7 +28,7 @@ const goesOn = /(?:^|[\s("'“‘])(?:Mr|Mrs|Ms|Dr|St|Lt|Sgt|vs|\p{Lu}|\d{1,3})\
 const isSaid = (text: string) => /[\p{L}\p{N}]/u.test(text);
 
 /** Cuts a text into sentences, and leaves nothing out. */
-export function toLines(id: string, text: string): Line[] {
+export function toLines(id: string, text: string, isCode = false): Line[] {
   const parts: string[] = [];
   for (const next of text.match(piece) ?? []) {
     if (!next) continue;
@@ -39,18 +40,24 @@ export function toLines(id: string, text: string): Line[] {
       parts.push(next);
     }
   }
-  return parts.map((shown, at) => ({
-    id: `${id}/${at}`,
-    shown,
-    text: isSaid(shown) ? sentence(shown) : '',
-    source: null,
-  }));
+  // The signs of all of it are read at once, because bold words can go on past the end of a sentence.
+  const read = isCode ? [] : readMarkdown(text);
+  let from = 0;
+  return parts.map((shown, at) => {
+    const to = from + shown.length;
+    const words = wordsBetween(text, read, from, to);
+    const line = { id: `${id}/${at}`, shown, from, to, text: isSaid(words) ? asSentence(words) : '' };
+    from = to;
+    return { ...line, source: null };
+  });
 }
 
-type Text = [id: string, label: string | null, text: string | null | undefined];
+type Text = [id: string, label: string | null, text: string | null | undefined, isCode?: boolean];
 
 const toPassages = (texts: Text[]): Passage[] =>
-  texts.flatMap(([id, label, text]) => (text?.trim() ? [{ id, label, lines: toLines(id, text) }] : []));
+  texts.flatMap(([id, label, text, isCode = false]) =>
+    text?.trim() ? [{ id, label, text, isCode, lines: toLines(id, text, isCode) }] : [],
+  );
 
 const heading = (id: string, text: string): Statement => ({
   id,
@@ -74,7 +81,8 @@ export function readTexts(texts: Text[]): Reading {
 export function readEntry(entry: Entry, all: Entry[]): Reading {
   const { text, details, discoveryType, clues, solution, counter, steps } = entry;
   const { passages, statements } = readTexts([
-    ['text', null, text],
+    // In a code every sign counts.
+    ['text', null, text, discoveryType === 'code'],
     ['details', discoveryType === 'code' ? 'What it’s for' : 'More about it', details],
     ['needs', 'What it needs', whatItNeeds(entry, all)],
     // A guess is always called one, on the page and out loud.

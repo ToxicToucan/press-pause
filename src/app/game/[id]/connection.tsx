@@ -28,6 +28,7 @@ import {
   type StringColor,
 } from '@/domain/connection';
 import type { Entry } from '@/domain/entry';
+import { titleOf } from '@/domain/markdown';
 import { searchPeople, type Person } from '@/domain/person';
 import { recordStep } from '@/state/board-history';
 import { useDraft } from '@/state/drafts';
@@ -277,7 +278,7 @@ function ConnectionForm(props: Props) {
           <PickField
             label="What shows it"
             add="+ Note that shows it"
-            options={proof.map(({ id, text }) => ({ id, name: text }))}
+            options={proof.map(({ id, text }) => ({ id, name: titleOf(text) }))}
             picked={draft.entryIds}
             onChange={(entryIds) => change({ entryIds })}
           />

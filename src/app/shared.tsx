@@ -134,7 +134,7 @@ function save(journal: Journal, shared: SharedIn, game: Game | null, draft: Draf
       : savePictures(journal, game!, shared, draft.words);
   }
   if (shared.kind === 'text') return saveNote(journal, game, draft.words);
-  // Without a game there is no list of links, so it waits in Notes with its address.
+  // Without a game there is no list of links, so it waits in Quick add with its address.
   return game
     ? saveLink(journal, game, shared.url, draft)
     : saveNote(journal, null, [draft.words.trim(), shared.url].filter(Boolean).join('\n'));

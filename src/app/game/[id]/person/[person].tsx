@@ -127,6 +127,7 @@ export default function PersonScreen() {
             {hasDetails && (
               <Panel label="About">
                 <Passages
+                  gameId={game.id}
                   {...reading}
                   passages={words.passages.filter(({ id: part }) => part === 'description')}
                 />
@@ -136,7 +137,11 @@ export default function PersonScreen() {
                 {placeId && place && (
                   <LinkRow label={place} about="Where to find them" onPress={() => openPlace(id, placeId)} />
                 )}
-                <Passages {...reading} passages={words.passages.filter(({ id: part }) => part === 'notes')} />
+                <Passages
+                  gameId={game.id}
+                  {...reading}
+                  passages={words.passages.filter(({ id: part }) => part === 'notes')}
+                />
               </Panel>
             )}
             <Panel

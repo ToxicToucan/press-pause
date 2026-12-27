@@ -17,6 +17,7 @@ import { backTo, openMap } from '@/components/world-links';
 import { blankEntry } from '@/domain/entry';
 import { findGroups, groupOf, type FindGroup } from '@/domain/finds';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/map';
+import { toWords } from '@/domain/markdown';
 import { fileAs } from '@/domain/memo';
 import { fold, namesOf } from '@/domain/person';
 import { useDraft } from '@/state/drafts';
@@ -168,7 +169,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
       .map((entry) => ({
         target: { kind: 'entry', id: entry.id } as const,
         shelf: entry.kind === 'todo' ? ('todo' as const) : (groupOf(entry) ?? ('note' as const)),
-        words: [entry.text],
+        words: [toWords(entry.text)],
       })),
   ];
   const isPinned = ({ kind: what, id }: PinTarget) =>

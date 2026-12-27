@@ -610,6 +610,15 @@ const listThoughts = (journal: Journal) => journal.inbox.list();
 
 export const useInbox = () => useKept(listThoughts);
 
+const countPages = (journal: Journal) => journal.pages.count();
+
+/** How many pages each game has in Notepad mode. */
+export const usePageCounts = () => useKept(countPages);
+
+/** The free page of a game. It is saved with every letter and no screen hears of that, so it is always read fresh. */
+export const useNotes = (gameId: string) =>
+  useJournalQuery(useCallback((journal: Journal) => journal.games.findNotes(gameId), [gameId]));
+
 const listCollections = (journal: Journal) => journal.collections.list();
 
 export const useCollections = () => useKept(listCollections);

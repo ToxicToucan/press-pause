@@ -16,7 +16,7 @@ import { EntryList } from '@/components/entry-list';
 import { Fact } from '@/components/fact';
 import { FindsTab } from '@/components/finds-tab';
 import { GameBackdrop } from '@/components/game-backdrop';
-import { BackPlate, GameBanner, MorePlate, useBannerClock } from '@/components/game-banner';
+import { BackPlate, GameBanner, MorePlate, PadPlate, useBannerClock } from '@/components/game-banner';
 import { LibraryColumn } from '@/components/library-column';
 import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
 import { coveredBy, FullWindow } from '@/components/full-window';
@@ -26,6 +26,7 @@ import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-t
 import { GameLinks, WikiButton } from '@/components/links';
 import { JournalMaps } from '@/components/maps-box';
 import { Menu } from '@/components/menu';
+import { openNotepad } from '@/components/notepad/opened';
 import { useNotesTab } from '@/components/notes-page';
 import { OwnTabPage } from '@/components/own-tab';
 import { MissingGame } from '@/components/missing-game';
@@ -296,6 +297,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   // A tab turned off while it was open gives way to the journal.
   const isShown = shownTabs.all.some((tab) => tab.id === picked);
   const open = isShown || ((picked === wanted || picked === tour?.tab) && isTab(picked)) ? picked : 'journal';
+  const flip = () => openNotepad(id, open);
   const own = shownTabs.own.find((tab) => tab.id === open);
   // The boxes that can be moved now, and the one that fills the page.
   const boxes = open === 'notes' ? notes.arranger : arranger;
@@ -547,6 +549,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                 game={game}
                 onBack={goBack}
                 onMore={() => setShowMore(true)}
+                onPad={flip}
                 isMoving={isMoving}
                 onMoving={setIsMoving}
               />
@@ -574,6 +577,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                   <View style={styles.plates}>
                     <MorePlate title={title} onPress={() => setShowMore(true)} />
                     <StatusBadge game={game} />
+                    <PadPlate title={game.title} onPress={flip} />
                   </View>
                 </View>
               )}

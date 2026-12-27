@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 9;
+export const sampleVersion = 10;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -291,7 +291,12 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
 
   await games.setNotes(
     gameId,
-    'The lanterns go out one at a time. Mill first, then the docks.\n\nPlay this one with headphones.',
+    `# Plan
+- [x] Open the gate under the [[Mill]]
+- [ ] Light the lanterns: Mill first, then the [[Docks]]
+- [ ] Find out what [[The ferryman]] is hiding
+
+The lanterns go out *one at a time*. Play this one **with headphones**.`,
   );
   await games.setControls(
     gameId,
@@ -303,6 +308,18 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
     title: 'Best spider catcher in town',
     icon: '🕷',
     entryId: entryNamed('Bring gold spiders'),
+  });
+
+  await add({
+    kind: 'note',
+    text: `# Night market
+Opens when the *second* bell rings, behind the [[Docks]].
+
+- Lamp oil, 4 coins
+- A map of the east side, **sold out**
+- [[The lamplighter]] buys spiders here
+
+> "Never pay the first price."`,
   });
 
   const recipes = await journal.ownTabs.save(gameId, null, { name: 'Recipes', emoji: '🥣' });

@@ -87,7 +87,7 @@ export default function PlaceScreen() {
             <HiddenNotice kind="place" record={saved} revealed={revealed} />
             {words.passages.length > 0 && (
               <Panel label="About">
-                <Passages {...reading} passages={words.passages} />
+                <Passages gameId={game.id} {...reading} passages={words.passages} />
               </Panel>
             )}
             <Panel

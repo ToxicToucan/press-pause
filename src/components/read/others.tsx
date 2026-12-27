@@ -1,9 +1,11 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { progressOf } from '@/domain/achievement';
 import { describeConnection } from '@/domain/connection';
 import { formatDate, today } from '@/domain/dates';
+import { toWords } from '@/domain/markdown';
+import { gameNotes } from '@/domain/notepad';
 import { readSession, readTexts } from '@/domain/reading';
 import { thoughtKinds } from '@/domain/review';
 import { nothingNew } from '@/domain/session';
@@ -13,12 +15,11 @@ import {
   useEntries,
   useGame,
   useJournal,
-  useJournalQuery,
+  useNotes,
   usePeople,
   useSessions,
   useThoughts,
 } from '@/state/journal-provider';
-import type { Journal } from '@/storage/journal';
 import { space, useTheme } from '@/theme';
 
 import { writeAchievement } from '../achievements';
@@ -65,7 +66,7 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
         return (
           <>
             <Panel main label="Session" note={describeWhen(session)}>
-              <Passages {...reading} />
+              <Passages gameId={game.id} {...reading} />
               {reading.passages.length === 0 && (
                 <AppText tone="textMuted">
                   {session.hidden.length > 0 ? 'What you wrote is hidden.' : nothingNew}
@@ -77,7 +78,7 @@ export function ReadSession({ record: id, ...props }: ReadProps) {
                 {goals.map((goal) => (
                   <LinkRow
                     key={goal.id}
-                    label={goal.text}
+                    label={toWords(goal.text)}
                     about={goal.doneAt ? 'Done' : 'Still to do'}
                     onPress={() => openRead({ id: game.id, entry: goal.id })}
                   />
@@ -131,10 +132,10 @@ export function ReadReview(props: Omit<ReadProps, 'record'>) {
   );
 }
 
-/** The Notepad as it is now. It is saved with every letter, so it is always read fresh. */
+/** The free page as it is now. It is saved with every letter, so it is always read fresh. */
 export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
   const { id } = props.game;
-  const notes = useJournalQuery(useCallback((journal: Journal) => journal.games.findNotes(id), [id]));
+  const notes = useNotes(id);
   const saved = useMemo(
     () => (notes === undefined ? undefined : readTexts([['text', null, notes]])),
     [notes],
@@ -142,7 +143,7 @@ export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
   return (
     <ReadText
       {...props}
-      label="Notepad"
+      label={gameNotes}
       saved={saved}
       // It is written on the page it was opened from.
       onEdit={() => backTo(() => openTab(id, 'notes'))}
@@ -185,7 +186,7 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
               <View style={{ flexDirection: 'row', gap: space.md }}>
                 <PixelEmoji emoji={icon} color={earnedOn ? colors.accent : colors.textMuted} size={32} />
                 <View style={{ flex: 1, gap: 10 }}>
-                  <Passages {...reading} />
+                  <Passages gameId={game.id} {...reading} />
                 </View>
               </View>
               {earnedOn && <AppText variant="small">{`Earned ${formatDate(earnedOn)}`}</AppText>}
@@ -248,7 +249,7 @@ export function ReadConnection({ record: id, fromBoard, ...props }: ReadProps & 
         return (
           <>
             <Panel main label="Connection">
-              <Passages {...reading} />
+              <Passages gameId={game.id} {...reading} />
             </Panel>
             {ends.length + proof.length > 0 && (
               <Panel label="About it">
@@ -263,7 +264,7 @@ export function ReadConnection({ record: id, fromBoard, ...props }: ReadProps & 
                 {proof.map((entry) => (
                   <LinkRow
                     key={entry.id}
-                    label={entry.text}
+                    label={toWords(entry.text)}
                     about="What shows it"
                     onPress={() => openRead({ id: game.id, entry: entry.id })}
                   />

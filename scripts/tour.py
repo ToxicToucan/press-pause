@@ -1117,6 +1117,76 @@ def notes_page():
     link("", "Now playing")
 
 
+def notepad():
+    """Notepad mode, with signs that turn into looks while a note is typed. Only iOS has that text box."""
+    link("notepad?game=id-1&tab=notes", "New note")
+    if not find("Add Note, in Notes"):  # A closed iPhone Duo starts with the folders over the page.
+        tap("Show the folders")
+    shot("23-folders")
+    tap("Add Note, in Notes")
+    expect("Close the keyboard")
+    tap("Heading")
+    write("Old mill")
+    talk, done = expect("Talk instead of typing"), expect("Close the keyboard")
+    assert talk["x"] < expect("Heading")["x"] < done["x"], f"the microphone is at {talk}, the checkmark at {done}"
+    shot("23-typing-heading")
+    ui("key", 40)
+    write("Open at night, ")
+    tap("Bold")
+    started = time.time()
+    write("only at night")
+    print(f"five pieces took {time.time() - started:.1f} s to type")
+    shot("23-typing-bold")
+    ui("key", 40)  # Right before the last two stars, which stay with the words.
+    tap("Box to tick")
+    write("Find the key")
+    ui("key", 40)  # The next line of the list starts by itself.
+    write("Ask ")
+    tap("Link to something")
+    write("Spi")
+    shot("23-typing-link")
+    tap("Link to Spider Faces")
+    ui("key", 40)
+    ui("key", 40)  # On an empty line it ends the list.
+    write("Then rest")
+    shot("23-typing-list")
+    tap("Undo")
+    shot("23-undone")
+    # A tap on the box of the first to-do, which is drawn where its sign is.
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("before the keys are down, the newest note is", repr(note))
+    tap("Close the keyboard")
+    expect("Listen to this page")
+    shot("23-page")
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("saved as", repr(note))
+    assert note.startswith("# "), "the heading was not saved"
+    assert "**\n" in note, "Enter tore the bold words apart"
+    assert "Open at night, " in note, "the keyboard changed plain words that were typed"
+    assert "**only at night**" in note, "the keyboard changed words that were typed in bold"
+    assert "- [ ] " in note, "the box was not saved"
+    assert "[[Spider Faces]]" in note, "the link was not saved"
+    # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
+    tap("Write more")
+    expect("Close the keyboard")
+    shot("23-again")
+    box = [frame for name, frame in elements() if name == "Note"]
+    print("the text box is at", box)
+    if box:  # Under a large line and a plain one.
+        tall = max(box, key=lambda frame: frame["height"])
+        ui("tap", int(tall["x"] + 10), int(tall["y"] + 28 + 23 + 12))
+        time.sleep(1.2)
+        shot("23-ticked")
+    tap("Close the keyboard")
+    time.sleep(1)
+    note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
+    print("after a tap on the first box", repr(note))
+    assert "- [x] Find the key" in note, "the box was not ticked"
+    tap("App mode")
+    expect("More for Lantern Hollow")
+    shot("23-back")
+
+
 def keys_are_up():
     return any(name in ("q", "Q") for name, _ in elements())
 
@@ -2114,6 +2184,9 @@ check("Picture into rooms", picture_into_rooms)
 check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
+check("Notepad", notepad)
+
+
 check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)

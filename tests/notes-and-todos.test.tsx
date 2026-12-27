@@ -163,7 +163,7 @@ it('moves steps, in the form and in the Journal, with Undo', async () => {
   await after.close();
 });
 
-it('has a Notepad and Misc on the Notes tab, which shut and fill the page like every box', async () => {
+it('has Game notes and Misc on the Notes tab, which shut and fill the page like every box', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.entries.add({ gameId: id, kind: 'note', text: 'The bell rings twice' });
@@ -173,8 +173,8 @@ it('has a Notepad and Misc on the Notes tab, which shut and fill the page like e
   expect(await screen.findByRole('tab', { name: /^Notes/, selected: true })).toBeTruthy();
   expect(await screen.findByPlaceholderText('Write anything.')).toBeTruthy();
   expect(await screen.findByText('The bell rings twice')).toBeTruthy();
-  await press('Minimize Notepad');
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Notepad' })).toBeTruthy());
+  await press('Minimize Game notes');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Game notes' })).toBeTruthy());
   await act(async () => app.unmount());
   const after = await open('later');
   expect((await after.settings.get('closedBoxes')) ?? '').toContain('notes.pad');

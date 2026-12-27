@@ -31,13 +31,14 @@ type BannerProps = {
   game: Game;
   onBack: () => void;
   onMore: () => void;
+  onPad: () => void;
   /** The picture is being moved, so nothing else on the page should. */
   isMoving: boolean;
   onMoving: (isMoving: boolean) => void;
 };
 
 /** The game's picture across the top, with the way back and the status in front. Hold it to change it. */
-export function GameBanner({ game, onBack, onMore, isMoving, onMoving }: BannerProps) {
+export function GameBanner({ game, onBack, onMore, onPad, isMoving, onMoving }: BannerProps) {
   const { games } = useJournal();
   const offerUndo = useUndo();
   const [menuIsOpen, setMenuIsOpen] = useState(false);
@@ -116,6 +117,7 @@ export function GameBanner({ game, onBack, onMore, isMoving, onMoving }: BannerP
             <View style={styles.right}>
               <MorePlate title={game.title} onPress={onMore} />
               <StatusBadge game={game} />
+              <PadPlate title={game.title} onPress={onPad} />
             </View>
           </View>
         )}
@@ -175,6 +177,24 @@ export function MorePlate({ title, onPress }: { title: string; onPress: () => vo
         <View style={dot} />
         <View style={dot} />
         <View style={dot} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** Flips to Notepad mode, in the folder of this game. As big as what is beside it. */
+export function PadPlate({ title, onPress }: { title: string; onPress: () => void }) {
+  const { colors, bevel } = useTheme();
+  const styles = useStyles(makeStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Notepad mode"
+      accessibilityHint={`Shows ${title} as folders and pages`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <View style={[styles.plate, styles.arrow]}>
+        <TabGlyph name="pad" color={bevel ? colors.onSurfaceRaised : colors.link} />
       </View>
     </Pressable>
   );

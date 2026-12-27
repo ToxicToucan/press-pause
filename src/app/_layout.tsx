@@ -1,4 +1,5 @@
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
+import { IBMPlexMono_400Regular_Italic } from '@expo-google-fonts/ibm-plex-mono/400Regular_Italic';
 import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
 import { useFonts } from 'expo-font';
 import {
@@ -14,6 +15,7 @@ import { useColorScheme } from 'react-native';
 
 import DepartureMono_400Regular from '@/assets/fonts/DepartureMono-Regular.otf';
 import FusionPixel12_Regular from '@/assets/fonts/fusion-pixel/fusion-pixel-12px-proportional-ja.ttf';
+import SlantPixel12_Regular from '@/assets/fonts/slant-pixel/slant-pixel-12px.ttf';
 
 import { ClockStripProvider } from '@/components/clock-strip';
 import { ErrorScreen } from '@/components/error-screen';
@@ -178,6 +180,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/runs" />
               <Stack.Screen name="game/[id]/share" />
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
+              {/* The same journal from another side, so it turns up in place. */}
+              <Stack.Screen name="notepad" options={{ animation: 'fade' }} />
               <Stack.Screen name="unfiled" />
               <Stack.Screen name="unfiled-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="search" />
@@ -222,7 +226,9 @@ export default function RootLayout() {
     DepartureMono_400Regular,
     FusionPixel12_Regular,
     IBMPlexMono_400Regular,
+    IBMPlexMono_400Regular_Italic,
     IBMPlexMono_600SemiBold,
+    SlantPixel12_Regular,
   });
   // The splash screen covers this. If a font fails, the system font takes over.
   if (!fontsLoaded && !fontError) return null;

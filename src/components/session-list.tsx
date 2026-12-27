@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
 import type { Entry } from '@/domain/entry';
+import { titleOf, toWords } from '@/domain/markdown';
 import { describePlayTime, type Session } from '@/domain/session';
 import { useEntries } from '@/state/journal-provider';
 import { space, useStyles, type Theme } from '@/theme';
@@ -54,7 +55,7 @@ export function SessionRows({ gameId, sessions }: ListProps) {
 export const describeGoals = (session: Session, entries: Entry[]) =>
   entries
     .filter(({ id }) => session.goalIds.includes(id))
-    .map(({ text, doneAt }) => `Goal${doneAt ? ', done' : ''}: ${text}`);
+    .map(({ text, doneAt }) => `Goal${doneAt ? ', done' : ''}: ${titleOf(text)}`);
 
 /** Such as "Today · 45 min". */
 export const describeWhen = ({ playedAt, minutes }: Session) =>
@@ -72,7 +73,7 @@ function SessionRow({ session, goalLines, first }: RowProps) {
     session.nextStep && `Next: ${session.nextStep}`,
     session.accomplished,
     session.notes,
-  ].filter((text): text is string => Boolean(text));
+  ].flatMap((text) => (text ? [toWords(text)] : []));
   const title = main ?? (session.hidden.length > 0 ? 'Hidden stopping point' : 'Played, no note');
   return (
     <Pressable
