@@ -378,12 +378,14 @@ Save a full backup first.
 
 1. Add a flat map as a picture, such as a fan map of a dungeon. Open it, tap Options, then Turn picture into rooms.
 2. Write down how long "Reading the map" shows. Do it once more and tap Cancel while it shows: you are back at once.
-3. Tap an area that should be empty, such as the sea. It goes away. Tap it again and it is back. Undo tap takes back the last one.
-4. Tap Picture and tap a room there. Go back to Rooms: that room changed.
-5. Tap Smaller squares, then Larger squares. The rooms are read again each time.
-6. Tap Save as a new map. It opens beside the first one, which still has its picture and pins.
-7. Tap Draw on the new map and add a door, a key and an item. Erase a wall that is wrong.
-8. Do it with a photo of a map on graph paper, taken straight from above. Then try Only what I tap on a map that came out badly.
+3. The sea, black and the title are already left out, and thin paths have no gaps. Tap a room: it goes away. Tap it again and it is back. Undo tap takes back the last one.
+4. Look at the row of colors. There are only a few, and each says what it is. Tap the color of the doors, then Doors: doors appear where the marks were.
+5. Tap the color of the upper floor, then Floor 2. Tap the shade where both floors lie over each other, then Floors 1 and 2.
+6. Tap Picture and tap a room there. Go back to Rooms: that room changed.
+7. Next to Squares, tap Smaller, then Larger. The rooms are read again each time.
+8. Tap Save as a new map. It opens beside the first one, which still has its picture and pins. Its floors can be shown one at a time.
+9. Tap Draw on the new map and add a door, a key and an item. Erase a wall that is wrong.
+10. Do it with a photo of a map on graph paper, taken straight from above. Then try Only my taps on a map that came out badly.
 
 ### M3-78, Face ID lock
 
