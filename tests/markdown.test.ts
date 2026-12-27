@@ -240,4 +240,23 @@ describe('typing Markdown', () => {
     expect(has(3)).toEqual([looks.list, looks.faded, looks.hidden, looks.bold, looks.hidden]);
     expect(has(9)).toEqual([looks.list, looks.box, looks.faded, looks.bold, looks.faded]);
   });
+
+  it('keeps words bold when a space is typed behind them', () => {
+    const bold = (text: string, at: number) => {
+      const all = looksOf(text, { start: at, end: at });
+      const found = all.findIndex((look, index) => index % 4 === 2 && look === looks.bold);
+      return found < 0 ? null : text.slice(all[found - 2], all[found - 1]);
+    };
+    // As typed, with the cursor right before the closing signs.
+    for (const words of ['only', 'only ', 'only a', 'only at ', 'only at night']) {
+      expect(bold(`Go **${words}**`, 5 + words.length)).toBe(words);
+      expect(bold(`- [ ] **${words}**`, 8 + words.length)).toBe(words);
+    }
+    // Anywhere else it looks the way the note will.
+    expect(bold('Go **only **', 12)).toBeNull();
+    expect(bold('Go **only **', 5)).toBeNull();
+    const task = '- [ ] **';
+    expect(looksOf(task, { start: 6, end: 6 })).toEqual(looksOf(task, { start: 7, end: 7 }));
+    expect(looksOf('* **', { start: 2, end: 2 })).toEqual(looksOf('* **', { start: 3, end: 3 }));
+  });
 });

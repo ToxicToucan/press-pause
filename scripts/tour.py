@@ -1102,7 +1102,7 @@ def notepad():
     write("Old mill")
     shot("23-typing-heading")
     ui("key", 40)
-    write("The wheel turns ")
+    write("Open at night, ")
     tap("Bold")
     started = time.time()
     write("only at night")
@@ -1133,7 +1133,8 @@ def notepad():
     print("saved as", repr(note))
     assert note.startswith("# "), "the heading was not saved"
     assert "**\n" in note, "Enter tore the bold words apart"
-    assert "night**" in note, "the keyboard took away a word that was typed"
+    assert "Open at night, " in note, "the keyboard changed plain words that were typed"
+    assert "**only at night**" in note, "the keyboard changed words that were typed in bold"
     assert "- [ ] " in note, "the box was not saved"
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
