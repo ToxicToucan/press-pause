@@ -1,41 +1,23 @@
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AppText } from "@/components/app-text";
-import { IconButton } from "@/components/icon-button";
-import { Bars } from "@/components/notepad/bars";
-import {
-  PageTop,
-  type PageControls,
-  type PageProps,
-} from "@/components/notepad/frame";
-import {
-  inGame,
-  noGame,
-  type Opened,
-  type Unfolded,
-} from "@/components/notepad/opened";
-import { OpenPage } from "@/components/notepad/pages";
-import { Tree } from "@/components/notepad/tree";
-import type { Game } from "@/domain/game";
-import { isNoteFolder, pageKey, toPageRef } from "@/domain/notepad";
-import {
-  useGames,
-  useJournal,
-  useJournalQuery,
-} from "@/state/journal-provider";
-import { lastTab } from "@/state/last-tab";
-import type { Journal } from "@/storage/journal";
-import { borderWidth, space, useStyles, type Theme } from "@/theme";
-import { useLayout, useScreenInsets } from "@/theme/layout";
+import { AppText } from '@/components/app-text';
+import { IconButton } from '@/components/icon-button';
+import { Bars } from '@/components/notepad/bars';
+import { Drawer, useFolderSwipe } from '@/components/notepad/drawer';
+import { PageTop, type PageControls, type PageProps } from '@/components/notepad/frame';
+import { noGame, type Opened, type Unfolded } from '@/components/notepad/opened';
+import { OpenPage } from '@/components/notepad/pages';
+import { Tree } from '@/components/notepad/tree';
+import { TreeDragArea, TreeDragger } from '@/components/notepad/tree-drag';
+import type { Game } from '@/domain/game';
+import { inGame, isNoteFolder, pageKey, toPageRef } from '@/domain/notepad';
+import { useGames, useJournal, useJournalQuery } from '@/state/journal-provider';
+import { lastTab } from '@/state/last-tab';
+import type { Journal } from '@/storage/journal';
+import { borderWidth, space, useStyles, type Theme } from '@/theme';
+import { useLayout, useScreenInsets } from '@/theme/layout';
 
 type Params = {
   /** The game it was opened from, and the tab that was open there. */
@@ -57,10 +39,8 @@ const left = new Map<string, Opened>();
 
 /** Saved as the game and the page. */
 const readLast = async ({ settings }: Journal): Promise<Opened | null> => {
-  const [gameId, ...rest] = ((await settings.get("notepadPage")) ?? "").split(
-    " ",
-  );
-  const page = toPageRef(rest.join(" "));
+  const [gameId, ...rest] = ((await settings.get('notepadPage')) ?? '').split(' ');
+  const page = toPageRef(rest.join(' '));
   return page && { gameId: gameId || null, page };
 };
 
@@ -75,7 +55,7 @@ export default function NotepadScreen() {
 }
 
 const folderFor = (tab: string | undefined) =>
-  !tab || tab === "journal" || tab === "achievement" ? undefined : tab;
+  !tab || tab === 'journal' || tab === 'achievement' ? undefined : tab;
 
 /** Where Notepad mode starts, and whether that is a page from last time. */
 function startAt(
@@ -83,8 +63,7 @@ function startAt(
   last: Opened | null,
 ): { opened: Opened | null; isOld: boolean } {
   const wanted = toPageRef(page);
-  if (wanted)
-    return { opened: { gameId: game ?? null, page: wanted }, isOld: false };
+  if (wanted) return { opened: { gameId: game ?? null, page: wanted }, isOld: false };
   if (!game) return { opened: last, isOld: true };
   const before = left.get(game);
   return before
@@ -92,7 +71,7 @@ function startAt(
     : {
         opened: {
           gameId: game,
-          page: { kind: "notes", id: game },
+          page: { kind: 'notes', id: game },
           folder: folderFor(tab),
         },
         isOld: false,
@@ -104,15 +83,7 @@ const unfoldFor = ({ game, tab }: Params): string[] => {
   return game ? [game, ...(folder ? [inGame(game, folder)] : [])] : [];
 };
 
-function Notepad({
-  params,
-  games,
-  last,
-}: {
-  params: Params;
-  games: Game[];
-  last: Opened | null;
-}) {
+function Notepad({ params, games, last }: { params: Params; games: Game[]; last: Opened | null }) {
   const { settings } = useJournal();
   const navigation = useNavigation();
   const styles = useStyles(makeStyles);
@@ -128,13 +99,12 @@ function Notepad({
   const [trail, setTrail] = useState<Opened[]>([]);
   const [isOld, setIsOld] = useState(start.isOld);
   const [wasMoved, setWasMoved] = useState(false);
-  const [unfolded, setUnfolded] = useState<Unfolded>(
-    () => new Set([...kept, ...unfoldFor(params)]),
-  );
+  const [unfolded, setUnfolded] = useState<Unfolded>(() => new Set([...kept, ...unfoldFor(params)]));
   const [columnIsOn, setColumnIsOn] = useState(true);
   const [drawerIsOn, setDrawerIsOn] = useState(!params.page);
   const [controls, setControls] = useState<PageControls | null>(null);
   const nextKey = useRef(0);
+  const [dragger] = useState(() => new TreeDragger());
 
   const show = useCallback((next: Opened | null) => {
     setOpened(next);
@@ -168,9 +138,7 @@ function Notepad({
       const now = latest.current;
       if (!now?.page) return;
       // It only decides where this starts next time.
-      settings
-        .set("notepadPage", `${now.gameId ?? ""} ${pageKey(now.page)}`)
-        .catch(() => undefined);
+      settings.set('notepadPage', `${now.gameId ?? ''} ${pageKey(now.page)}`).catch(() => undefined);
     },
     [settings],
   );
@@ -184,11 +152,7 @@ function Notepad({
     show(next);
     setTrail([]);
   };
-  const newNote = (
-    gameId: string | null,
-    folder: string,
-    words = "",
-  ): Opened => ({
+  const newNote = (gameId: string | null, folder: string, words = ''): Opened => ({
     gameId,
     page: null,
     folder,
@@ -203,16 +167,14 @@ function Notepad({
     const { routes, index } = navigation.getState() ?? { routes: [], index: 0 };
     const under = routes[index - 1];
     const cameFrom =
-      under?.name === "game/[id]/index"
-        ? ((under.params as { id?: string } | undefined)?.id ?? null)
-        : null;
+      under?.name === 'game/[id]/index' ? ((under.params as { id?: string } | undefined)?.id ?? null) : null;
     if (under && (!wasMoved || gameId === cameFrom)) router.back();
     else if (gameId) {
       router.replace({
-        pathname: "/game/[id]",
+        pathname: '/game/[id]',
         params: { id: gameId, tab: lastTab(gameId) },
       });
-    } else router.dismissTo("/");
+    } else router.dismissTo('/');
   };
 
   const pageBefore = trail.at(-1);
@@ -229,11 +191,7 @@ function Notepad({
       <IconButton
         icon="app"
         label="App mode"
-        hint={
-          game && wasMoved
-            ? `Shows ${game.title} in the app`
-            : "Goes back to the app"
-        }
+        hint={game && wasMoved ? `Shows ${game.title} in the app` : 'Goes back to the app'}
         onPress={flip}
       />
     ),
@@ -244,8 +202,7 @@ function Notepad({
     },
     onBecome: (next) => {
       // What was opened meanwhile stays.
-      if (latest.current === opened)
-        setOpened({ ...next, folder: opened?.folder } as Opened);
+      if (latest.current === opened) setOpened({ ...next, folder: opened?.folder } as Opened);
     },
     // Beside the clock on iPhone Duo, Back in the strip does this.
     onBack: inClockStrip ? null : backToPage,
@@ -265,9 +222,7 @@ function Notepad({
         <IconButton
           icon="search"
           label="Search your journal"
-          onPress={() =>
-            router.push({ pathname: "/search", params: { pad: "yes" } })
-          }
+          onPress={() => router.push({ pathname: '/search', params: { pad: 'yes' } })}
         />
         {game && (
           <IconButton
@@ -275,8 +230,8 @@ function Notepad({
             label={`New folder in ${game.title}`}
             onPress={() =>
               router.push({
-                pathname: "/game/[id]/tab-form",
-                params: { id: game.id, pad: "yes" },
+                pathname: '/game/[id]/tab-form',
+                params: { id: game.id, pad: 'yes' },
               })
             }
           />
@@ -289,90 +244,89 @@ function Notepad({
         onFold={fold}
         onOpen={pick}
         onNew={(inside, folder) => pick(newNote(inside, folder))}
+        onFiled={(gameId, entryId, thoughtId) => {
+          // It stays open when it was, in its game.
+          const now = latest.current;
+          if (now?.page?.kind === 'thought' && now.page.id === thoughtId)
+            setOpened({ gameId, page: { kind: 'entry', id: entryId } });
+        }}
       />
     </>
   );
 
-  const isOnRight = rail === "left" && inClockStrip;
+  const isOnRight = rail === 'left' && inClockStrip;
   const isWriting = controls?.isWriting ?? false;
+  const foldersAreOn = isWide ? columnIsOn : drawerIsOn;
+  const turnFolders = isWide ? setColumnIsOn : setDrawerIsOn;
+  const drawerWidth = width - cornerWidth;
+  const swipe = useFolderSwipe({
+    isOn: foldersAreOn,
+    onTurn: turnFolders,
+    isOver: !isWide,
+    width: isWide ? treeWidth : drawerWidth,
+    from: insets.left,
+    to: window.width - insets.right,
+    isOnRight: isWide && isOnRight,
+    isWriting,
+    dragger,
+  });
   // Where the switch is on Home too.
   const rowTop = insets.top + space.md;
   return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <View
-        style={[
-          styles.fill,
-          styles.beside,
-          isOnRight && styles.reversed,
-          { paddingLeft: insets.left, paddingRight: insets.right },
-        ]}
-      >
-        {isWide && columnIsOn && (
-          <View
-            style={[
-              styles.column,
-              isOnRight ? styles.onRight : styles.onLeft,
-              { paddingTop: rowTop },
-            ]}
-          >
-            {folders}
-          </View>
-        )}
-        <View style={styles.fill}>
-          <View style={[styles.fill, styles.sides, { paddingTop: rowTop }]}>
-            {opened ? (
-              <OpenPage key={keyOf(opened)} opened={opened} {...pageProps} />
-            ) : (
-              <>
-                <PageTop path="" corner={pageProps.corner} />
-                {(isWide || !drawerIsOn) && (
-                  <AppText tone="onBackgroundMuted">
-                    Pick a page in the folders, or start one with Note.
-                  </AppText>
-                )}
-              </>
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <TreeDragArea dragger={dragger} style={styles.fill}>
+        <View
+          {...swipe.handlers}
+          style={[
+            styles.fill,
+            styles.beside,
+            isOnRight && styles.reversed,
+            { paddingLeft: insets.left, paddingRight: insets.right },
+          ]}>
+          {isWide && columnIsOn && (
+            <View style={[styles.column, isOnRight ? styles.onRight : styles.onLeft, { paddingTop: rowTop }]}>
+              {folders}
+            </View>
+          )}
+          <View style={[styles.fill, styles.cut]}>
+            <View style={[styles.fill, styles.sides, { paddingTop: rowTop }]}>
+              {opened ? (
+                <OpenPage key={keyOf(opened)} opened={opened} {...pageProps} />
+              ) : (
+                <>
+                  <PageTop path="" corner={pageProps.corner} />
+                  {(isWide || !drawerIsOn) && (
+                    <AppText tone="onBackgroundMuted">
+                      Pick a page in the folders, or start one with Note.
+                    </AppText>
+                  )}
+                </>
+              )}
+            </View>
+            {swipe.isThere && (
+              <Drawer
+                isOn={drawerIsOn}
+                shown={swipe.shown}
+                width={drawerWidth}
+                top={rowTop}
+                shadeTop={rowTop + 46 + space.sm}
+                onClose={() => setDrawerIsOn(false)}>
+                {folders}
+              </Drawer>
             )}
           </View>
-          {!isWide && drawerIsOn && (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close the folders"
-                onPress={() => setDrawerIsOn(false)}
-                style={[styles.shade, { top: rowTop + 46 + space.sm }]}
-              />
-              <View
-                style={[
-                  styles.drawer,
-                  { width: width - cornerWidth, paddingTop: rowTop },
-                ]}
-              >
-                {folders}
-              </View>
-            </>
-          )}
         </View>
-      </View>
+      </TreeDragArea>
       {/* The keys need the room, and have a row of buttons of their own. */}
       {(inClockStrip || !isWriting) && (
         <Bars
-          foldersAreOn={isWide ? columnIsOn : drawerIsOn}
-          onFolders={() =>
-            isWide ? setColumnIsOn(!columnIsOn) : setDrawerIsOn(!drawerIsOn)
-          }
+          foldersAreOn={foldersAreOn}
+          onFolders={() => turnFolders(!foldersAreOn)}
           listen={controls?.listen ?? null}
           onBack={backToPage ?? leave}
           onNote={() => {
             const folder = opened?.folder;
-            pick(
-              newNote(
-                gameId,
-                gameId && folder && isNoteFolder(folder) ? folder : "notes",
-              ),
-            );
+            pick(newNote(gameId, gameId && folder && isNoteFolder(folder) ? folder : 'notes'));
           }}
         />
       )}
@@ -381,16 +335,16 @@ function Notepad({
 }
 
 const keyOf = (opened: Opened) =>
-  opened.page
-    ? `${opened.gameId ?? noGame} ${pageKey(opened.page)}`
-    : `new ${opened.key}`;
+  opened.page ? `${opened.gameId ?? noGame} ${pageKey(opened.page)}` : `new ${opened.key}`;
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.background },
     fill: { flex: 1 },
-    beside: { flexDirection: "row" },
-    reversed: { flexDirection: "row-reverse" },
+    // The folders slide away under the side.
+    cut: { overflow: 'hidden' },
+    beside: { flexDirection: 'row' },
+    reversed: { flexDirection: 'row-reverse' },
     sides: { paddingHorizontal: space.lg },
     column: {
       width: treeWidth,
@@ -400,27 +354,11 @@ const makeStyles = ({ colors }: Theme) =>
     onLeft: { borderRightWidth: borderWidth },
     onRight: { borderLeftWidth: borderWidth },
     header: {
-      flexDirection: "row",
-      alignItems: "center",
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: space.sm,
       paddingHorizontal: space.md,
       paddingBottom: space.sm,
     },
     title: { flex: 1 },
-    shade: {
-      position: "absolute",
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: "rgba(0, 0, 0, 0.45)",
-    },
-    drawer: {
-      position: "absolute",
-      left: 0,
-      top: 0,
-      bottom: 0,
-      borderRightWidth: borderWidth,
-      borderColor: colors.panelLine,
-      backgroundColor: colors.background,
-    },
   });

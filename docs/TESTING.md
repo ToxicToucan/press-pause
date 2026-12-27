@@ -638,6 +638,10 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 9. Do the same from Home. All games are there as folders, and what has no game is under No game yet.
 10. On an open iPhone Duo the folders stay beside the page. Fold it while writing: no word is lost and the cursor stays.
 11. With VoiceOver, the square says Notepad mode, and App mode on the other side.
+12. Open a note and swipe from left to right anywhere on it. The folders slide in with your finger, and you stay in Notepad mode. Swipe back to close them. While you write, start the swipe at the left edge, because a finger in the words moves the cursor.
+13. Hold a note in the folders and drag it. A gap opens where it goes, a folder it can go in gets a frame, and the note says which one. A shut folder opens when you wait over it. The order stays, also on that tab of the game, and new notes go on top.
+14. Hold a note without moving: its menu opens. Drag one into the trash bin and tap Undo.
+15. Drag a note from No game yet onto a game. Drag a place onto another place: it goes inside.
 
 ### Scripts for videos
 

@@ -44,7 +44,7 @@ export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab })
             : 'Nothing here yet. Anything you write here is in Journal too.'}
         </AppText>
       )}
-      <Entries entries={shown} all={entries} people={people} />
+      <Entries entries={shown} all={entries} people={people} byHand />
       {/* About the tab and not what is in it, so it stays at the end of the page. */}
       <View style={styles.end}>
         <Button label="Change this tab" kind="quiet" small onPress={() => writeTab(id, tab.id)} />

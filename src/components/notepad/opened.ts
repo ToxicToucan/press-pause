@@ -17,8 +17,6 @@ export type Opened = {
 /** The folders that are unfolded: a game's by its id, and those in it by `inGame`. */
 export type Unfolded = ReadonlySet<string>;
 
-export const inGame = (gameId: string, folder: string) => `${gameId}/${folder}`;
-
 /** The two that hold no game's folders. Ids of games are never like these. */
 export const noGame = 'no-game';
 export const archived = 'archived';
@@ -26,3 +24,15 @@ export const archived = 'archived';
 /** Notepad mode with the folder of a game open, or with all of them. */
 export const openNotepad = (game?: string, tab?: string) =>
   router.push({ pathname: '/notepad', params: { game, tab } });
+
+/** What every folder is given. */
+export type TreeControls = {
+  opened: Opened | null;
+  unfolded: Unfolded;
+  onFold: (key: string) => void;
+  onOpen: (next: Opened) => void;
+  /** Starts a note in that folder. */
+  onNew: (gameId: string | null, folder: string) => void;
+  /** A note without a game has one now, and is this entry from here on. */
+  onFiled: (gameId: string, entryId: string, thoughtId: string) => void;
+};

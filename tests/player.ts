@@ -12,6 +12,7 @@ import { ValidationError } from '@/domain/errors';
 import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { blankPerson } from '@/domain/person';
 import { wholeGame } from '@/domain/photo';
+import { isInside } from '@/domain/place';
 import { doorSpot, noteSpot } from '@/domain/try-here';
 import { toYears } from '@/domain/year';
 import type { Journal } from '@/storage/journal';
@@ -290,9 +291,34 @@ export class Player {
       const entry = this.dice_.any(await this.journal.entries.list(gameId));
       const tab = this.dice_.any(await this.journal.ownTabs.list(gameId));
       if (!entry || entry.parentId) return;
-      const { kind, discoveryType, tabId } = entry;
+      const { kind, discoveryType, tabId, position } = entry;
       await this.journal.entries.file(entry.id, { kind, discoveryType, tabId: tab?.id ?? null });
-      this.undo = () => this.journal.entries.file(entry.id, { kind, discoveryType, tabId });
+      this.undo = () => this.journal.entries.file(entry.id, { kind, discoveryType, tabId }, position);
+    },
+    /** Drags a note to another place, sometimes in another folder. */
+    arrange: async () => {
+      const { id: gameId } = await this.game();
+      const entries = (await this.journal.entries.list(gameId)).filter(({ parentId }) => !parentId);
+      const entry = this.dice_.any(entries);
+      const next = this.dice_.any(entries);
+      if (!entry || !next) return;
+      const order = [next.id, ...entries.map(({ id }) => id).filter((id) => id !== next.id)];
+      const tab = this.dice_.any(await this.journal.ownTabs.list(gameId));
+      const filing = tab && { kind: entry.kind, discoveryType: entry.discoveryType, tabId: tab.id };
+      this.undo = await this.journal.entries.arrange(entry.id, order, filing);
+    },
+    movePlace: async () => {
+      const { id: gameId } = await this.game();
+      const places = await this.journal.places.list(gameId);
+      const place = this.dice_.any(places);
+      const into = this.dice_.any(places);
+      if (!place || (into && isInside(into.id, place.id, places))) return;
+      // Something with its name can be there already.
+      const isMoved = await this.journal.places.move(place.id, into?.id ?? null).then(
+        () => true,
+        () => false,
+      );
+      if (isMoved) this.undo = () => this.journal.places.move(place.id, place.parentId);
     },
     addAbout: async () => {
       const { maybe, any, pick } = this.dice_;

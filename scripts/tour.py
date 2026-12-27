@@ -1304,6 +1304,44 @@ def notepad():
     shot("23-back")
 
 
+def notepad_folders():
+    """A swipe shows the folders instead of leaving, and a page in them is held for its menu or dragged."""
+    link("notepad?game=id-1&tab=notes", "New note")
+    if find("Close the folders"):  # A closed iPhone Duo starts with them over the page.
+        ui("swipe", "--duration", 0.3, 280, 330, 60, 335)
+        time.sleep(1.2)
+        assert not find("Close the folders"), "a swipe to the left did not close the folders"
+        shot("24-swiped-away")
+        ui("swipe", "--duration", 0.3, 60, 330, 280, 335)
+        time.sleep(1.2)
+        shot("24-swiped-back")
+        assert find("Close the folders"), "a swipe to the right did not open the folders"
+    expect("App mode")
+    titles = ("The ferryman only talks after the second bell", "Same moon symbol as the one in the mill")
+    row = lambda title: journal("SELECT id, position, discovery_type FROM entries WHERE text = ? AND deleted_at IS NULL", title)[0]
+    first, second = sorted((middle(expect(title)) for title in titles), key=lambda spot: spot[1])
+    upper = min(titles, key=lambda title: middle(expect(title))[1])
+    before = row(upper)
+    # Below the other one, in the same folder.
+    hold_and_drag(first, (first[0] + 10, second[1] + 12), rest=1, picture="24-dragging")
+    shot("24-dragged")
+    print("from", before, "to", row(upper))
+    assert middle(expect(upper))[1] > middle(expect(next(title for title in titles if title != upper)))[1], "it did not move down"
+    # Into a folder that is shut.
+    into = middle(expect("Items, "))
+    hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4)
+    shot("24-filed")
+    assert row(upper)["discovery_type"] == "item", f"it was not filed under Items: {row(upper)}"
+    tap("Undo")
+    assert row(upper)["discovery_type"] != "item", "Undo did not take it back"
+    hold(*middle(expect(upper)))
+    expect("Move to...")
+    shot("24-menu")
+    tap("Cancel")
+    tap("App mode")
+    expect("More for Lantern Hollow")
+
+
 def keys_are_up():
     return any(name in ("q", "Q") for name, _ in elements())
 
@@ -2602,6 +2640,7 @@ check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Notepad", notepad)
+check("Notepad's folders", notepad_folders)
 check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
