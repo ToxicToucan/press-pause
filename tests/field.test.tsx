@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Keyboard } from 'react-native';
+import { Animated, Keyboard, type EmitterSubscription } from 'react-native';
 
 import { Field } from '@/components/field';
 
@@ -45,4 +45,27 @@ it('leaves one line to the Done key', async () => {
   await fireEvent(screen.getByLabelText('Note'), 'focus');
   expect(checkmark()).toBeNull();
   expect(screen.getByLabelText('Note').props.returnKeyType).toBe('done');
+});
+
+it('brings the checkmark up only once the keyboard is there', async () => {
+  jest.useFakeTimers();
+  let arrived = () => {};
+  const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((name, tell) => {
+    if (name === 'keyboardDidShow') arrived = tell as unknown as () => void;
+    return { remove: () => {} } as EmitterSubscription;
+  });
+  const slide = jest.spyOn(Animated, 'timing');
+  await render(<Typed lines={6} />);
+  await fireEvent(screen.getByLabelText('Note'), 'focus');
+  await act(() => jest.advanceTimersByTime(300));
+  // The page still changes size, and the checkmark would be carried along.
+  expect(slide).not.toHaveBeenCalled();
+  await act(() => arrived());
+  await act(() => jest.advanceTimersByTime(200));
+  expect(slide).not.toHaveBeenCalled();
+  await act(() => jest.advanceTimersByTime(100));
+  expect(slide).toHaveBeenCalledTimes(1);
+  slide.mockRestore();
+  listen.mockRestore();
+  jest.useRealTimers();
 });
