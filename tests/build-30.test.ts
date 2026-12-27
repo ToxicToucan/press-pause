@@ -78,7 +78,12 @@ it('changes no value that build 30 saved', async () => {
   for (const [table, before] of Object.entries(tables)) {
     const after = await driver.all<Record<string, SqlValue>>(`SELECT * FROM ${table} ORDER BY rowid`, []);
     expect(after).toHaveLength(before.length);
-    after.forEach((row, index) => expect(row).toMatchObject(before[index]));
+    after.forEach((row, index) => {
+      // Half stars became a percentage in tenths.
+      const { stars, ...kept } = before[index];
+      expect(row).toMatchObject(kept);
+      if (stars !== undefined) expect(row.score).toBe(stars && Number(stars) * 100);
+    });
   }
   await driver.close();
 });

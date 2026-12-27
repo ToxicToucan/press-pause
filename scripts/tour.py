@@ -897,8 +897,11 @@ def new_pin(text):
     tap("What is it?")
     write(text, starts_empty=True)
     shot("33-new-pin")
-    ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
-    time.sleep(1)
+    for _ in range(3):
+        ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
+        time.sleep(1)
+        if wait_for("Drop the pin", 6):
+            break
     tap("Drop the pin")
 
 
@@ -1155,6 +1158,40 @@ def notepad():
     tap("App mode")
     expect("More for Lantern Hollow")
     shot("23-back")
+
+
+def keys_are_up():
+    return any(name in ("q", "Q") for name, _ in elements())
+
+
+def closing_the_keyboard():
+    """The checkmark in a large text box, and Done over the number keys, which have no Return."""
+    link("game/id-1?tab=notes", "Saved as you type.")
+    assert not find("Close the keyboard"), "the checkmark shows before anyone types"
+    before = journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'")
+    ui("tap", 190, 440)
+    expect("Close the keyboard")
+    time.sleep(2)
+    assert keys_are_up(), "the keyboard did not open"
+    done = expect("Close the keyboard")
+    talk = expect("Talk instead of typing: Notes")
+    shot("21-checkmark")
+    assert talk["x"] < done["x"] and abs(talk["y"] - done["y"]) < 3, f"the microphone is at {talk}, the checkmark at {done}"
+    ui("tap", *middle(done))
+    time.sleep(2)
+    shot("21-checkmark-tapped")
+    assert not keys_are_up(), "the checkmark left the keyboard up"
+    assert not find("Close the keyboard"), "the checkmark is still there"
+    assert journal("SELECT notes FROM library_entries WHERE game_id = 'id-1'") == before, "the words changed"
+
+    link("game/id-1/time", ", hours")
+    tap(", hours")
+    done = expect("Done")
+    shot("21-number-keys")
+    ui("tap", *middle(done))
+    time.sleep(2)
+    assert not find("Done"), "Done left the number keys up"
+    link("", "Now playing")
 
 
 def more_about_a_game():
@@ -1940,10 +1977,7 @@ def dragging_a_game():
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
     hold_and_drag((x, y), (150, target[1]))
-    # Undo shows for six seconds, so nothing slow comes before it.
-    after = states()
-    print("states:", before, "to", after)
-    assert before != after, "the game stayed on its shelf"
+    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it.
     tap("Undo")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
@@ -2179,6 +2213,7 @@ check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Notepad", notepad)
+check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)

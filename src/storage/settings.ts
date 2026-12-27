@@ -13,6 +13,8 @@ type SettingKey =
   | 'backBoxes'
   | 'noteBoxes'
   | 'coverGlow'
+  | 'coverPercent'
+  | 'ratingScale'
   | 'recapOpen'
   | 'sessionQuestions'
   | 'gameList'

@@ -189,7 +189,7 @@ it('rates in half stars and keeps story and overall percent apart', async () => 
   await act(async () => app.unmount());
 
   const after = await open();
-  expect(await after.games.find(id)).toMatchObject({ story: 100, overall: 47.3, stars: null });
+  expect(await after.games.find(id)).toMatchObject({ story: 100, overall: 47.3, rating: null });
   await after.close();
 });
 

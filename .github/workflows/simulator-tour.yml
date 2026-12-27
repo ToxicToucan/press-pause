@@ -19,8 +19,9 @@ permissions:
   contents: read
 
 concurrency:
-  # The label is in the name, so adding another one never stops a tour.
-  group: simulator-tour-${{ github.ref }}-${{ github.event.label.name }}
+  # The label is in the name, so adding another one never stops a tour. Neither do other checks, so
+  # a long tour can be run in parts at the same time.
+  group: simulator-tour-${{ github.ref }}-${{ github.event.label.name }}-${{ inputs.only }}
   cancel-in-progress: true
 
 env:
