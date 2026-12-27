@@ -7,7 +7,7 @@ import { AppText } from './app-text';
 import { tabIcons } from './tab-icons';
 
 /** On the same 11 by 10 grid as the icons of the tabs. */
-const icons = {
+export const icons = {
   search: tabIcons.search,
   pen: 'M8 0h2v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-4v-4h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1z',
   photo: 'M0 1h11v8h-11zM1 2v5h2v-2h2v2h1v-3h2v2h2v-4z',

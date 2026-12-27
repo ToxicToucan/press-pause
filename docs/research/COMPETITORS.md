@@ -49,6 +49,8 @@ A living document. Add to it before building any feature that another app alread
 | NextSave | Routes toward 100% that other people can copy and change | M5-57 |
 | Pause Menu | Social features, which are a low priority for us | None planned |
 
+A quick web search on 2026-12-27 found no journal that reads a game's item screen from a photo, as M3-95 does. It wasn't a full search.
+
 ## How others find covers and wikis
 
 Checked on 22 December 2026 from websites, documentation and a few test searches. Nobody installed or used these apps. No code was copied. Bears on M1-22, M2-28, M4-44 and M4-45.

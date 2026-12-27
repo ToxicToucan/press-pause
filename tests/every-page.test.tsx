@@ -84,6 +84,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
       'write',
     ],
     ...['connection', 'link', 'map-form', 'person-form', 'place-form', 'achievement-form'],
+    ...['item', 'power', 'place', 'person'].map((kind) => `from-picture?kind=${kind}`),
     ...(await each(entries, (entry) => `write?entry=${entry}`)),
     ...(await each(entries, (entry) => `read?entry=${entry}`)),
     ...(await each(sessions, (session) => `read?session=${session}`)),

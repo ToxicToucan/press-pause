@@ -363,6 +363,30 @@ def pasting():
     assert game()["banner"] not in (None, before), "the banner was not saved"
 
 
+def names_from_a_picture():
+    """The browser and the tests have no reader. GitHub's newest macOS may not read text, so that alone is no failure."""
+    # Words of the app itself, because pictures of games belong to their makers.
+    simctl("addmedia", str(Path("docs/images/app.png").resolve()), timeout=120)
+    link("game/id-1/from-picture?kind=item", "Take a photo")
+    tap("Choose")
+    time.sleep(4)
+    photos = [middle(frame) for name, frame in elements() if name.startswith("Photo,")]
+    # The newest picture comes first.
+    ui("tap", *(photos[0] if photos else (80, 330)))
+    answers = ("Another picture", "That picture can’t be read")
+    end = time.time() + 60
+    while time.time() < end and not any(find(answer) for answer in answers):
+        time.sleep(2)
+    shot("37-names-from-a-picture")
+    said = [name for name, _ in elements()]
+    print("names:", said[:40])
+    assert any(answer in name for name in said for answer in answers), "the reader never answered"
+    if not find("Another picture"):
+        print("NOT CHECKED: this Mac can't read text, but the reader answered.")
+    # The next check opens another page, and this one would still cover it.
+    tap("Cancel")
+
+
 def in_photos():
     """How many pictures Photos has, and how many of them are in the app's album."""
     file = Path.home() / f"Library/Developer/CoreSimulator/Devices/{udid}/data/Media/PhotoData/Photos.sqlite"
@@ -897,8 +921,11 @@ def new_pin(text):
     tap("What is it?")
     write(text, starts_empty=True)
     shot("33-new-pin")
-    ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
-    time.sleep(1)
+    for _ in range(3):
+        ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
+        time.sleep(1)
+        if wait_for("Drop the pin", 6):
+            break
     tap("Drop the pin")
 
 
@@ -1922,10 +1949,7 @@ def dragging_a_game():
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
     hold_and_drag((x, y), (150, target[1]))
-    # Undo shows for six seconds, so nothing slow comes before it.
-    after = states()
-    print("states:", before, "to", after)
-    assert before != after, "the game stayed on its shelf"
+    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it.
     tap("Undo")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
@@ -2194,6 +2218,8 @@ check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
 check("Outside the app", outside_the_app)
 check("Live activity", live_activity)
+# After every check that picks a photo, because this one puts another picture first.
+check("Names from a picture", names_from_a_picture)
 # Last, because an app that stays locked would stop every check after this one.
 check("Lock", lock)
 
