@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Keyboard, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 
 import type { Selection } from '@/domain/markdown-edit';
 import type { PageRef } from '@/domain/notepad';
@@ -301,8 +301,10 @@ function PageField({
       },
     };
     loan.current = lend(box);
-    // It is over everything, so it has to go before the next page comes.
-    setSheet(null);
+    // It leaves as soon as this page is no longer the one in front, and not before that. So the box of Notepad
+    // mode takes the keyboard over, and it doesn't go down and come up again. The browser's keeps the cursor to
+    // itself while it is there.
+    if (Platform.OS !== 'ios') setSheet(null);
     openNotepad(game ?? undefined, undefined, loan.current);
   };
 

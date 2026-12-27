@@ -53,8 +53,10 @@ export default function NotepadScreen() {
   const games = useGames();
   const last = useJournalQuery(readLast);
   const styles = useStyles(makeStyles);
-  if (!games || last === undefined) return <View style={styles.page} />;
-  return <Notepad params={params} games={games} last={last} />;
+  // Only the way in from Home needs the last page. A text box shouldn't wait for it with its keyboard.
+  const isKnown = Boolean(params.box || params.page || params.game);
+  if (!games || (last === undefined && !isKnown)) return <View style={styles.page} />;
+  return <Notepad params={params} games={games} last={last ?? null} />;
 }
 
 const folderFor = (tab: string | undefined) =>
