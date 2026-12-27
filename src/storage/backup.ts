@@ -111,18 +111,44 @@ export function parseBackup(text: string): Backup {
   };
 }
 
+const scoresSince = 26;
+
+/** Before that a rating was a number of half stars. The hashes are of the rows as they were. */
+function withRatings(backup: Backup): Backup {
+  if (backup.schema >= scoresSince) return backup;
+  const convert = (rows: Row[]) =>
+    rows.map(({ stars, ...row }) =>
+      stars === undefined
+        ? row
+        : {
+            ...row,
+            score: typeof stars === 'number' ? stars * 100 : stars,
+            score_as: stars === null ? null : 'stars',
+          },
+    );
+  const { library_entries: entries, playthroughs } = backup.tables;
+  return {
+    ...backup,
+    tables: {
+      ...backup.tables,
+      library_entries: convert(entries),
+      playthroughs: convert(playthroughs),
+    },
+  };
+}
+
 /** Finds a change anywhere in the file, down to one letter or one dot of a photo. */
 async function openBackup(text: string, digest: RecordTools['digest']): Promise<Backup> {
   const backup = parseBackup(text);
   const { hashes, drafts } = backup;
-  if (backup.formatVersion < 2) return backup;
+  if (backup.formatVersion < 2) return withRatings(backup);
   for (const table of tables) {
     // A table that came later has no hash, and no rows.
     if (hashes?.[table] === undefined) continue;
     if (hashes[table] !== (await digest(JSON.stringify(backup.tables[table])))) throw damaged();
   }
   if (drafts && hashes?.[draftsName] !== (await digest(JSON.stringify(drafts)))) throw damaged();
-  return backup;
+  return withRatings(backup);
 }
 
 /** Small copies and colors of a picture are worked out again when they are needed. */
@@ -184,7 +210,7 @@ type Compared = keyof typeof compared;
 
 /** Kept with the game, so these have no row of their own to count. */
 const notesPage = ['game’s Notes page', 'games’ Notes pages'] as const;
-const gameDetails = ['game’s stars, progress or controls', 'games’ stars, progress or controls'] as const;
+const gameDetails = ['game’s rating, progress or controls', 'games’ ratings, progress or controls'] as const;
 
 /** Too small to name one by one, such as the order of a list. The page still says that something is different. */
 const small: Partial<Record<Table, string[]>> = {

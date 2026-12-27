@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
 
 import { describeDay } from '@/domain/dates';
-import { describeStars, playStates, type Game } from '@/domain/game';
+import { playStates, type Game } from '@/domain/game';
 import { shortPlatform } from '@/domain/platform';
+import { describeStars, starsOf } from '@/domain/score';
 import { useCoverGlow } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
@@ -32,7 +33,7 @@ export const menuActions = [{ name: 'menu', label: 'More actions' }];
 function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; pressed: boolean }) {
   const { dark, status, colors } = useTheme();
   const glows = useCoverGlow();
-  const { playState, stars } = game;
+  const { playState, rating } = game;
   const fill = glows && playState !== 'notStarted' ? status[playState].fill : null;
   return (
     <View
@@ -46,9 +47,9 @@ function GlowingCover({ game, tag, pressed }: { game: Game; tag: boolean; presse
             : `0 0 12px 1px ${fill}8c`,
       }}>
       <Cover game={game} outline={fill ?? undefined} />
-      {stars !== null && <StarStrip value={stars} />}
+      {rating && <StarStrip value={starsOf(rating)} />}
       {tag && (
-        <View style={{ position: 'absolute', left: 0, bottom: stars === null ? 0 : starStripHeight }}>
+        <View style={{ position: 'absolute', left: 0, bottom: rating ? starStripHeight : 0 }}>
           <StatusTag state={playState} />
         </View>
       )}
@@ -89,7 +90,7 @@ export function GameCard({ game, compact, titleLines, shared, onShelf, ...holdin
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[game.title, describeGame(game), game.stars !== null && describeStars(game.stars)]
+      accessibilityLabel={[game.title, describeGame(game), game.rating && describeStars(game.rating)]
         .filter(Boolean)
         .join(', ')}
       accessibilityHint="Opens this game"
@@ -124,7 +125,7 @@ export function GameRow({ game, ...holding }: { game: Game } & Holding) {
     game.favorite && 'Favorite',
     describeGame(game),
     game.overall !== null && !game.hidesProgress && `${game.overall}%`,
-    game.stars !== null && describeStars(game.stars),
+    game.rating && describeStars(game.rating),
   ]
     .filter(Boolean)
     .join(' · ');

@@ -28,13 +28,13 @@ it('brings a journal from format 7 along, photos and counters included', async (
   await old.close();
 
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  expect(latestSchemaVersion).toBe(24);
+  expect(latestSchemaVersion).toBe(25);
   const [game] = await journal.games.list();
   expect(game).toMatchObject({
     platform: 'Switch',
     playState: 'playing',
     overall: 47.3,
-    stars: 4.5,
+    rating: { score: 90, as: 'stars' },
     collectionIds: [],
     queuePosition: null,
     hidesProgress: false,

@@ -22,6 +22,7 @@ import {
 } from '@/domain/game';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 import { fromParts, toParts } from '@/domain/review';
+import { readRating } from '@/domain/score';
 
 import type { Database, Sql } from './database';
 import { photosAndLinksToRuns } from './migrations';
@@ -57,7 +58,8 @@ type GameRow = CopyRow & {
   favorite: number;
   story: number | null;
   overall: number | null;
-  stars: number | null;
+  score: number | null;
+  score_as: string | null;
   part_stars: string | null;
   review: string | null;
   priority: string | null;
@@ -106,8 +108,8 @@ const toGame = (row: GameRow): Game => ({
   favorite: row.favorite === 1,
   story: divide(row.story, 10),
   overall: divide(row.overall, 10),
-  stars: divide(row.stars, 2),
-  partStars: toParts(row.part_stars),
+  rating: readRating(divide(row.score, 10), row.score_as),
+  partRatings: toParts(row.part_stars),
   review: row.review,
   priority: row.priority && row.priority in priorities ? (row.priority as Priority) : null,
   wantsReplay: row.wants_replay === 1,
@@ -158,7 +160,7 @@ const selectGames = `
     editions.platform, editions.region, editions.release_year, editions.ownership,
     editions.format, editions.store,
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
-    entries.story, entries.overall, entries.stars, entries.part_stars, entries.review,
+    entries.story, entries.overall, entries.score, entries.score_as, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
     entries.sections, entries.tabs, entries.tab_order, entries.state_changed_at, entries.page_colors,
     (
@@ -353,7 +355,7 @@ export function gameWriter({ now, newId }: RecordTools) {
     const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;
     await sql.run(
       `UPDATE library_entries SET play_state = ?, wants_to_play = ?, wants_to_buy = ?, favorite = ?,
-         story = ?, overall = ?, stars = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
+         story = ?, overall = ?, score = ?, score_as = ?, part_stars = ?, review = ?, priority = ?, wants_replay = ?, hides_progress = ?,
          finished_on = ?, archived_at = ?, updated_at = ?, version = version + 1
        WHERE game_id = ?`,
       next.playState,
@@ -362,8 +364,9 @@ export function gameWriter({ now, newId }: RecordTools) {
       Number(next.favorite),
       multiply(next.story, 10),
       multiply(next.overall, 10),
-      multiply(next.stars, 2),
-      fromParts(next.partStars),
+      multiply(next.rating?.score ?? null, 10),
+      next.rating?.as ?? null,
+      fromParts(next.partRatings),
       next.review,
       next.priority,
       Number(next.wantsReplay),

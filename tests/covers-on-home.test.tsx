@@ -24,7 +24,7 @@ it('shows the year or a short system under a cover, and stars on it once it has 
     platform: 'Super Nintendo Entertainment System',
     releaseYear: 1994,
   });
-  await journal.games.setStatus(rated.id, { stars: 3.5 });
+  await journal.games.setStatus(rated.id, { rating: { score: 75, as: 'ten' } });
   await journal.games.add({ title: 'Paper Comet', platform: 'PlayStation 2' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
@@ -32,7 +32,7 @@ it('shows the year or a short system under a cover, and stars on it once it has 
   // Out loud it is still the whole system.
   expect(
     await screen.findByRole('button', {
-      name: 'Glass Orchard, Super Nintendo Entertainment System · 1994, 3.5 stars',
+      name: 'Glass Orchard, Super Nintendo Entertainment System · 1994, 3.75 stars',
     }),
   ).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Paper Comet, PlayStation 2' })).toBeTruthy();

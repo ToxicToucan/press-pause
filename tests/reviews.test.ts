@@ -18,8 +18,12 @@ const thought = { kind: 'first', text: 'The bell scares me', day: '2026-01-02' }
 it('keeps every thought and the review apart, in each playthrough', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
-  const music = [{ name: 'Music', stars: 4.5 }];
-  await journal.games.setStatus(id, { stars: 5, review: 'Loved it', partStars: music });
+  const music = [{ name: 'Music', score: 90, as: 'stars' as const }];
+  await journal.games.setStatus(id, {
+    rating: { score: 100, as: 'stars' },
+    review: 'Loved it',
+    partRatings: music,
+  });
   const later = await journal.reviews.add(id, {
     ...thought,
     kind: 'later',
@@ -33,11 +37,15 @@ it('keeps every thought and the review apart, in each playthrough', async () => 
   const { before: first, id: second } = await journal.playthroughs.start(id, replay);
   expect(await journal.reviews.list(id)).toEqual([]);
   // Stars start as they were, for the parts too.
-  expect(await journal.games.find(id)).toMatchObject({ stars: 5, review: null, partStars: music });
+  expect(await journal.games.find(id)).toMatchObject({
+    rating: { score: 100, as: 'stars' },
+    review: null,
+    partRatings: music,
+  });
   await journal.games.setStatus(id, {
-    stars: 2,
+    rating: { score: 40, as: 'stars' },
     review: 'Too long',
-    partStars: [{ name: 'Music', stars: 1 }],
+    partRatings: [{ name: 'Music', score: 20, as: 'stars' }],
   });
   await journal.reviews.add(id, { ...thought, text: 'Shorter than I remember' });
   expect(search(await journal.search.records(), 'bell')).toEqual([]);
@@ -45,7 +53,11 @@ it('keeps every thought and the review apart, in each playthrough', async () => 
 
   await journal.playthroughs.switchTo(first);
   expect(await journal.reviews.list(id)).toEqual(before);
-  expect(await journal.games.find(id)).toMatchObject({ stars: 5, review: 'Loved it', partStars: music });
+  expect(await journal.games.find(id)).toMatchObject({
+    rating: { score: 100, as: 'stars' },
+    review: 'Loved it',
+    partRatings: music,
+  });
   const text = await readableCopy(journal, id);
   expect(text).toContain('Music: 4.5 of 5 stars');
   expect(text).toContain('- First impressions (2026-01-02): The bell scares me');
@@ -64,7 +76,7 @@ it('keeps every thought and the review apart, in each playthrough', async () => 
 it('deletes, brings back, backs up and erases thoughts', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
-  await journal.games.setStatus(id, { partStars: [{ name: 'Bosses', stars: 3 }] });
+  await journal.games.setStatus(id, { partRatings: [{ name: 'Bosses', score: 60, as: 'stars' }] });
   const one = await journal.reviews.add(id, thought);
   await journal.reviews.remove(one);
   expect(await journal.trash.list()).toMatchObject([{ kind: 'review', title: thought.text }]);
@@ -75,7 +87,7 @@ it('deletes, brings back, backs up and erases thoughts', async () => {
   const copy = await open(otherPath());
   await copy.backup.restore(await journal.backup.create());
   expect(await copy.reviews.list(id)).toEqual(list);
-  expect((await copy.games.find(id))?.partStars).toEqual([{ name: 'Bosses', stars: 3 }]);
+  expect((await copy.games.find(id))?.partRatings).toEqual([{ name: 'Bosses', score: 60, as: 'stars' }]);
   await copy.close();
 
   await journal.reviews.remove(one);
@@ -90,19 +102,22 @@ it('deletes, brings back, backs up and erases thoughts', async () => {
 
 it('reads only real ratings and offers the names used before', () => {
   expect(toParts('[{"name":"Music","stars":4.5},{"name":"","stars":3},{"name":"A","stars":9},null]')).toEqual(
-    [{ name: 'Music', stars: 4.5 }],
+    [{ name: 'Music', score: 90, as: 'stars' }],
   );
   expect(toParts('oops')).toEqual([]);
   expect(toParts(null)).toEqual([]);
   expect(
     parseParts([
-      { name: ' Boss  fights ', stars: 4 },
-      { name: 'boss fights', stars: 1 },
-      { name: 'Music', stars: null },
+      { name: ' Boss  fights ', rating: { score: 80, as: 'stars' } },
+      { name: 'boss fights', rating: { score: 20, as: 'stars' } },
+      { name: 'Music', rating: null },
     ]),
-  ).toEqual([{ name: 'Boss fights', stars: 4 }]);
+  ).toEqual([{ name: 'Boss fights', score: 80, as: 'stars' }]);
   expect(
-    partsToOffer([[{ name: 'Bosses', stars: 3 }], [{ name: 'music', stars: 3 }]], [{ name: 'Story' }]),
+    partsToOffer(
+      [[{ name: 'Bosses', score: 60, as: 'stars' }], [{ name: 'music', score: 60, as: 'stars' }]],
+      [{ name: 'Story' }],
+    ),
   ).toEqual(['Bosses', 'music', 'Gameplay', 'Looks']);
 });
 

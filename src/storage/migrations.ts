@@ -746,6 +746,19 @@ export const migrations: readonly string[] = [
   -- How the player turned a map on the screen, in degrees to the right. NULL is not at all.
   ALTER TABLE maps ADD COLUMN turned INTEGER;
   `,
+
+  `
+  -- A rating as a percentage in tenths, so 8.7 out of 10 is 870, and what it was given in. This takes
+  -- the place of half stars. A backup from before is changed in the same way, in backup.ts.
+  ALTER TABLE library_entries ADD COLUMN score INTEGER CHECK (score BETWEEN 1 AND 1000);
+  ALTER TABLE library_entries ADD COLUMN score_as TEXT CHECK (score_as IN ('stars', 'ten', 'hundred'));
+  UPDATE library_entries SET score = stars * 100, score_as = 'stars' WHERE stars IS NOT NULL;
+  ALTER TABLE library_entries DROP COLUMN stars;
+  ALTER TABLE playthroughs ADD COLUMN score INTEGER CHECK (score BETWEEN 1 AND 1000);
+  ALTER TABLE playthroughs ADD COLUMN score_as TEXT CHECK (score_as IN ('stars', 'ten', 'hundred'));
+  UPDATE playthroughs SET score = stars * 100, score_as = 'stars' WHERE stars IS NOT NULL;
+  ALTER TABLE playthroughs DROP COLUMN stars;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

@@ -18,6 +18,7 @@ import {
   type GameStatus,
 } from './game';
 import { foldName, sameName } from './place';
+import { describeStars, parseRating, rate, starsOf, type Rating } from './score';
 import {
   dayOfSerial,
   type ColumnKind,
@@ -47,7 +48,7 @@ export type GameValues = Pick<
     | 'playState'
     | 'story'
     | 'overall'
-    | 'stars'
+    | 'rating'
     | 'finishedOn'
     | 'priority'
     | 'wantsToPlay'
@@ -138,7 +139,7 @@ const columns: Record<GameField, Column> = {
       'progress',
     ],
   },
-  stars: { title: 'Stars', kind: 'number', width: 8, aliases: ['my rating', 'rating', 'my score', 'score'] },
+  rating: { title: 'Stars', kind: 'number', width: 8, aliases: ['my rating', 'rating', 'my score', 'score'] },
   hours: {
     title: 'Hours played',
     kind: 'number',
@@ -261,6 +262,7 @@ function toCell(field: GameField, value: Value): SheetValue {
   if (value === null || value === false) return null;
   if (value === true) return 'Yes';
   if (Array.isArray(value)) return value.join('; ') || null;
+  if (typeof value === 'object') return starsOf(value);
   return columns[field].choices?.[value] ?? value;
 }
 
@@ -350,24 +352,24 @@ type Row = { number: number; id: string | null; values: Partial<GameValues> };
 type Reading = { rows: Row[]; problems: string[]; notes: string[] };
 
 type Habits = {
-  /** What a full score is in this list. */
-  bestScore: 5 | 10 | 100;
+  /** What a full score is in this list. Null for a file of the app, where each cell speaks for itself. */
+  bestScore: 5 | 10 | 100 | null;
   dayFirst: boolean;
 };
 
 /** Lists disagree on what a full score is and on what 3/4/2026 means, so the whole column decides. */
-function habitsOf({ places, rows }: Table, dayFirst: boolean): Habits {
+function habitsOf({ places, idPlace, rows }: Table, dayFirst: boolean): Habits {
   const cells = (field: GameField) => {
     const place = places.get(field);
     return place === undefined ? [] : rows.flatMap(({ cells: all }) => all[place] ?? []);
   };
-  const best = Math.max(0, ...cells('stars').map(({ text }) => Number(text.replace(',', '.')) || 0));
+  const best = Math.max(0, ...cells('rating').map(({ text }) => Number(text.replace(',', '.')) || 0));
   const days = cells('finishedOn').flatMap(({ text }) => {
     const [, first, second] = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}\b/.exec(text) ?? [];
     return first ? [[Number(first), Number(second)]] : [];
   });
   return {
-    bestScore: best <= 5 ? 5 : best <= 10 ? 10 : 100,
+    bestScore: idPlace >= 0 ? null : best <= 5 ? 5 : best <= 10 ? 10 : 100,
     dayFirst: days.some(([first]) => first > 12) || (dayFirst && !days.some(([, second]) => second > 12)),
   };
 }
@@ -392,15 +394,21 @@ function readDay({ text, number }: ReadCell, { dayFirst }: Habits): string | nul
   return parseDay(`${year.length === 2 ? `20${year}` : year}-${month}-${day}`);
 }
 
-function readStars({ text }: ReadCell, { bestScore }: Habits): number | null {
+/** What a number is in, by how high the scores of its list go. */
+const scales = { 5: 'stars', 10: 'ten', 100: 'hundred' } as const;
+
+function readStars({ text }: ReadCell, { bestScore }: Habits): Rating | null {
   const drawn = /^\s*(★*)\s*(½?)\s*☆*\s*$/.exec(text);
-  const [, score, outOf] = /^\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+)|stars?|%)?\s*$/i.exec(text) ?? [];
-  if (!drawn && !score) throw unreadable();
-  const best = outOf ? Number(outOf) : /%/.test(text) ? 100 : bestScore;
-  const stars = drawn ? drawn[1].length + (drawn[2] ? 0.5 : 0) : (Number(score.replace(',', '.')) / best) * 5;
-  if (!(stars >= 0 && stars <= 5)) throw unreadable();
-  // A score of nothing usually means there isn't one, and half a star is the least there is.
-  return stars === 0 ? null : Math.max(0.5, Math.round(stars * 2) / 2);
+  if (drawn) return rate(drawn[1].length + (drawn[2] ? 0.5 : 0), 'stars');
+  const [, score, outOf] = /^\s*(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+))?\s*$/.exec(text) ?? [];
+  // The app's own column has stars in it, and a player can type 8.7 or 87% there as in the app.
+  if (!score || !bestScore || outOf === '5' || outOf === '10' || outOf === '100') {
+    return parseRating(text, 'stars');
+  }
+  const best = outOf ? Number(outOf) : bestScore;
+  const share = Number(score.replace(',', '.')) / best;
+  if (!(share <= 1)) throw unreadable();
+  return outOf ? rate(share * 100, 'hundred') : rate(share * best, scales[bestScore]);
 }
 
 function readHours({ text, number }: ReadCell): number | null {
@@ -441,7 +449,7 @@ function readValue(field: GameField, cell: ReadCell, habits: Habits): Value {
       return parsePercent(
         text.replace(/\d+[.,]\d{2,}/, (long) => String(Math.round(Number(long.replace(',', '.')) * 10) / 10)),
       );
-    case 'stars':
+    case 'rating':
       return readStars(cell, habits);
     case 'hours':
       return readHours(cell);
@@ -483,8 +491,10 @@ const emptyOf = (field: GameField): Value =>
 function readRows(table: Table, dayFirst: boolean): Reading {
   const habits = habitsOf(table, dayFirst);
   const reading: Reading = { rows: [], problems: [], notes: [] };
-  if (habits.bestScore !== 5 && table.places.has('stars')) {
-    reading.notes.push(`Scores go up to ${habits.bestScore} in this list, so they become stars out of 5.`);
+  if (habits.bestScore && habits.bestScore !== 5 && table.places.has('rating')) {
+    reading.notes.push(
+      `Scores go up to ${habits.bestScore} in this list, so ${habits.bestScore} is five stars.`,
+    );
   }
   for (const { number, cells } of table.rows) {
     const values: Partial<GameValues> = {};
@@ -532,10 +542,15 @@ export type ImportPlan = {
   unused: string[];
 };
 
+const isRating = (value: Value | undefined): value is Rating =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const equal = (a: Value | undefined, b: Value | undefined) =>
   Array.isArray(a) && Array.isArray(b)
     ? a.length === b.length && a.every((name) => b.some((other) => sameName(name, other)))
-    : (a ?? null) === (b ?? null);
+    : isRating(a) && isRating(b)
+      ? a.score === b.score
+      : (a ?? null) === (b ?? null);
 
 const isEmpty = (field: GameField, value: Value | undefined) =>
   value === undefined || equal(value, emptyOf(field)) || value === null;
@@ -544,6 +559,7 @@ function inWords(field: GameField, value: Value | undefined): string {
   if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) return 'empty';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (Array.isArray(value)) return value.join('; ');
+  if (isRating(value)) return describeStars(value);
   if (columns[field].kind === 'percent') return `${value}%`;
   const text = columns[field].choices?.[value] ?? String(value);
   return text.length > 60 ? `${text.slice(0, 60)}…` : text;

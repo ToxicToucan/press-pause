@@ -238,7 +238,7 @@ const statusFields = [
   'playState',
   'story',
   'overall',
-  'stars',
+  'rating',
   'finishedOn',
   'priority',
   'wantsToPlay',

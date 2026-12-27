@@ -17,6 +17,7 @@ import { isSame } from '@/domain/same';
 import { toLibraryOrder, toLibrarySort, toNowPicked } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
+import { isScale, type Scale } from '@/domain/score';
 import { toSections } from '@/domain/sections';
 import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
@@ -385,6 +386,14 @@ const savedGameStart = async (journal: Journal): Promise<GameStart> =>
 export const useGameStart = () => useKept(savedGameStart);
 
 export const useGamePicture = () => useKept(savedGamePicture);
+
+const savedScale = async (journal: Journal): Promise<Scale> => {
+  const saved = await journal.settings.get('ratingScale');
+  return isScale(saved) ? saved : 'stars';
+};
+
+/** What the player last typed a rating in. */
+export const useRatingScale = () => useKept(savedScale);
 
 const savedPageColors = async (journal: Journal): Promise<PageColors> =>
   (await journal.settings.get('pageColors')) === 'cover' ? 'cover' : 'theme';

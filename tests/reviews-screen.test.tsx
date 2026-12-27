@@ -62,9 +62,9 @@ it('rates parts of a game with names of the player’s own', async () => {
   app.unmount();
   const after = await open('later');
   // Story was never given any stars.
-  expect((await after.games.find(id))?.partStars).toEqual([
-    { name: 'Music', stars: 3.5 },
-    { name: 'Bosses', stars: 2 },
+  expect((await after.games.find(id))?.partRatings).toEqual([
+    { name: 'Music', score: 70, as: 'stars' },
+    { name: 'Bosses', score: 40, as: 'stars' },
   ]);
   await after.close();
 });

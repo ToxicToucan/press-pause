@@ -2,11 +2,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Rect } from 'react-native-svg';
 
 import { buzz } from '@/state/feel';
-import { describeStars } from '@/domain/game';
+import { describeStars } from '@/domain/score';
 import { readableOnBlack } from '@/domain/glance';
 import { borderWidth, useTheme } from '@/theme';
 
 type Props = {
+  /** Any share of them, such as 4.35. */
   value: number | null;
   onChange: (stars: number | null) => void;
   /** What the stars are for, when there is more than one row of them. */
@@ -25,7 +26,7 @@ export function Stars({ value, onChange, about }: Props) {
         <Pressable
           key={star}
           accessibilityRole="button"
-          accessibilityLabel={about ? `${about}, ${describeStars(star)}` : describeStars(star)}
+          accessibilityLabel={[about, describeStars({ score: star * 20 })].filter(Boolean).join(', ')}
           accessibilityHint="Tap the same star again for half, and once more to clear"
           accessibilityState={{
             selected: value !== null && Math.ceil(value) === star,
@@ -133,9 +134,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     backgroundColor: '#000000e0',
   },
-  stars: { flexDirection: 'row' },
+  // Closer together when the words beside them need the room.
+  stars: { flexDirection: 'row', flexShrink: 1 },
   star: {
     width: 44,
+    minWidth: 34,
+    flexShrink: 1,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
