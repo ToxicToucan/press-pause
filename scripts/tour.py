@@ -817,7 +817,7 @@ def tabs():
 
 def pixel_player():
     """Dresses the player, finishes a game, takes that back, and ends a session to see the wave."""
-    link("", "Switch game")
+    link("", "What should I play?")
     tap("Player")
     expect("Change look")
     shot("21-player")
@@ -1708,6 +1708,16 @@ def a_picture_from_another_app():
     print("left behind:", shared_folder(), sorted((app_folder() / "Documents/shared-in").glob("*/*.json")))
 
 
+def a_picture_while_busy():
+    """The same with every core at work, because iOS puts off work that a page is waiting for when it is marked as unimportant."""
+    busy = [subprocess.Popen(["yes"], stdout=subprocess.DEVNULL) for _ in range(2 * (os.cpu_count() or 4))]
+    try:
+        a_picture_from_another_app()
+    finally:
+        for one in busy:
+            one.kill()
+
+
 def moving_a_tab():
     """Holds a tab, drags it down the strip, puts it back and turns one off."""
     link("game/id-1", "Journal")
@@ -2030,6 +2040,88 @@ def quick_add_above_the_keys():
     time.sleep(2)
 
 
+def text_boxes():
+    """Every box to type in on the screen, by name, with its frame."""
+    said = ui("describe-all")
+    try:
+        found = json.loads(said[said.index("[") :])
+    except ValueError:
+        return []
+    return [(e.get("AXLabel") or "", e["frame"]) for e in found if (e.get("role") or "") in ("AXTextField", "AXTextArea")]
+
+
+def top_of_keys(on):
+    """Where the keys begin, with the bar of words over them. None while they are down."""
+    keys = [frame["y"] for name, frame in on if name in ("q", "Q", "1") and frame["y"] > 300]
+    return min(keys) - 50 if keys else None
+
+
+def lying_on(boxes, on):
+    """What lies over a box to type in. The microphone and the checkmark belong on it."""
+    said = set()
+    for name, box in boxes:
+        for other, frame in on:
+            across = min(box["x"] + box["width"], frame["x"] + frame["width"]) - max(box["x"], frame["x"])
+            down = min(box["y"] + box["height"], frame["y"] + frame["height"]) - max(box["y"], frame["y"])
+            own = other in ("", name, "Close the keyboard") or other.startswith("Talk instead of typing") or name in other
+            whole = frame["width"] * frame["height"] >= box["width"] * box["height"] * 4
+            if not own and not whole and across > 4 and down > 6:
+                said.add((name, other))
+    return said
+
+
+def typing_on_every_page():
+    """Mitch wants no page to squeeze its rows over the keys. Goes into the boxes of each page and looks at them."""
+    entry = journal("SELECT id FROM entries WHERE discovery_type = 'mystery' AND needs IS NOT NULL LIMIT 1")
+    place = journal("SELECT id FROM places LIMIT 1")
+    note = f"write?entry={entry[0]['id']}" if entry else "write"
+    pages = ["game/id-1/" + page for page in (
+        *("write", note, "going", "start", "stop", "rating", "thoughts", "controls", "run-form", "edit", "tab-form"),
+        *("person-form", f"place-form?place={place[0]['id']}" if place else "place-form", "achievement-form", "connection"),
+        *("link", "map-form", "copy", "share", "script-part"),
+    )] + ["game/id-1?tab=notes", "add-game", "collection", "report", "search", "inbox", "year-add"]
+    wrong = []
+    for size in ("large", "accessibility-large"):
+        simctl("ui", "content_size", size)
+        time.sleep(2)
+        for page in pages:
+            simctl("openurl", f"gamejournal://{page}")
+            time.sleep(3)
+            if asked := find("Open", [e for e in elements() if e[0] == "Open"]):
+                ui("tap", *middle(asked))
+                time.sleep(3)
+            names = [name for name, _ in text_boxes()]
+            pictured = False
+            print(size, page, len(names), "boxes")
+            # The first and the last are the ones with the most and the least room.
+            for name in dict.fromkeys(names[:1] + names[-1:]):
+                try:
+                    hide_keyboard() if keys_are_up() else None
+                    before = lying_on(text_boxes(), elements())
+                    x, y = scroll_to(name)
+                    ui("tap", x, y)
+                    time.sleep(2)
+                    on, boxes = elements(), text_boxes()
+                    keys = top_of_keys(on)
+                    box = next((frame for other, frame in boxes if other == name), None)
+                    if keys is None or box is None:
+                        print("  no keys, or no box:", name, keys, box)
+                        continue
+                    room = min(box["y"] + box["height"], keys) - max(box["y"], 0)
+                    over = lying_on([(name, box)], on) - before
+                    if room < 24 or over:
+                        wrong.append((size, page, name, round(room), sorted(over)))
+                        print("  LOOK:", wrong[-1])
+                        shot(f"56-typing-{len(wrong)}")
+                    elif not pictured:
+                        shot(f"57-{size[:3]}-{re.sub('[^a-z]+', '-', page.split('/')[-1])[:16]}")
+                        pictured = True
+                except AssertionError as trouble:
+                    print("  could not:", name, str(trouble)[:160])
+    simctl("ui", "content_size", "large")
+    assert not wrong, f"boxes were covered or out of sight: {wrong}"
+
+
 def quick_add():
     """A to-do in Quick add can have steps, and the message after saving opens it."""
     link("inbox", "Write it down")
@@ -2099,7 +2191,7 @@ def picking_up_again():
         shot("53-welcome-back-any-day")
         tap("Let's play!")
         expect("I'm done")
-    link("", "Switch game")
+    link("", "What should I play?")
     shot("53-now-playing")
     link("inbox", "Write it down")
     chips = {name: frame for name, frame in elements() if name in ("Lantern Hollow (sample)", "No game yet")}
@@ -2664,6 +2756,7 @@ check("Main page", main_page)
 check("Welcome back", welcome_back)
 check("Quick add", quick_add)
 check("Quick add above the keys", quick_add_above_the_keys)
+check("Typing on every page", typing_on_every_page)
 check("Picking up again", picking_up_again)
 check("Did and going", did_and_going)
 check("Filling the page", filling_the_page)
@@ -2690,6 +2783,7 @@ check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)
 check("A page from Safari", a_page_from_safari)
 check("A picture from another app", a_picture_from_another_app)
+check("A picture while busy", a_picture_while_busy)
 check("Photos album", photos_album)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)
