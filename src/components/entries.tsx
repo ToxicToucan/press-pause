@@ -159,11 +159,13 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
   const ownTabs = useOwnTabs(held?.gameId ?? '');
   const scriptUse = useScriptUse(held && { gameId: held.gameId, source: 'entry', sourceId: held.id });
   const filings = held ? filingsFor(held, ownTabs ?? []) : [];
-  const file = ({ id, text, kind, discoveryType, tabId }: Entry, label: string, filing: Filing) =>
+  const file = ({ id, gameId, text, kind, discoveryType, tabId }: Entry, label: string, filing: Filing) =>
     attempt(async () => {
       await journal.file(id, filing);
-      offerUndo(`Moved “${shorten(text, 24)}” to ${label}`, () =>
-        journal.file(id, { kind, discoveryType, tabId }),
+      offerUndo(
+        `Moved “${shorten(text, 24)}” to ${label}`,
+        () => journal.file(id, { kind, discoveryType, tabId }),
+        isInNotepad ? undefined : { open: () => openRead({ id: gameId, entry: id }) },
       );
     });
   const menu = held && (
