@@ -34,7 +34,7 @@ import { Button } from './button';
 import { Check, checkArea } from './check-row';
 import { useHeld, useLingering } from './feel';
 import { chooseHidden } from './hidden';
-import { Menu } from './menu';
+import { Menu, type MenuItem } from './menu';
 import { ProgressBar } from './progress-bar';
 import { useScriptUse } from './script-notes';
 import { ShareAs, withoutHidden } from './share-as';
@@ -85,8 +85,15 @@ export function doneWord({ kind }: Entry): string {
   return kind === 'discovery' ? 'Solved' : 'Finished';
 }
 
-/** Everything that can be done to an entry without opening it. In Notepad mode it is open already. */
-export function useEntryActions(all: Entry[], isInNotepad = false) {
+/**
+ * Everything that can be done to an entry without opening it. In Notepad mode it is open already, or a tap
+ * away. `movesOf` adds what moves it among the others there.
+ */
+export function useEntryActions(
+  all: Entry[],
+  isInNotepad = false,
+  movesOf: (entry: Entry) => MenuItem[] = () => [],
+) {
   const { entries: journal } = useJournal();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
@@ -159,12 +166,16 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
   const ownTabs = useOwnTabs(held?.gameId ?? '');
   const scriptUse = useScriptUse(held && { gameId: held.gameId, source: 'entry', sourceId: held.id });
   const filings = held ? filingsFor(held, ownTabs ?? []) : [];
-  const file = ({ id, gameId, text, kind, discoveryType, tabId }: Entry, label: string, filing: Filing) =>
+  const file = (
+    { id, gameId, text, kind, discoveryType, tabId, position }: Entry,
+    label: string,
+    filing: Filing,
+  ) =>
     attempt(async () => {
       await journal.file(id, filing);
       offerUndo(
         `Moved “${shorten(text, 24)}” to ${label}`,
-        () => journal.file(id, { kind, discoveryType, tabId }),
+        () => journal.file(id, { kind, discoveryType, tabId }, position),
         isInNotepad ? undefined : { open: () => openRead({ id: gameId, entry: id }) },
       );
     });
@@ -193,6 +204,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
                     );
                   }),
               },
+              ...movesOf(held),
               ...(filings.length > 0
                 ? [
                     {
@@ -276,10 +288,12 @@ type EntriesProps = {
   people: Person[];
   /** For a list of one kind, which needs no headings: what finished ones are called there. */
   finished?: 'solved';
+  /** It is one folder of Notepad mode, so the order the player gave it there counts here too. */
+  byHand?: boolean;
 };
 
 /** Entries by kind, with everything that can be done to them in place. */
-export function Entries({ entries, all, people, finished: doneName }: EntriesProps) {
+export function Entries({ entries, all, people, finished: doneName, byHand }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
   const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(all);
@@ -287,6 +301,7 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
   const lingering = useLingering(all);
   const sorted = sortEntries(
     entries.map((entry) => (lingering.includes(entry.id) ? { ...entry, doneAt: null } : entry)),
+    byHand,
   );
   const { todos, finished } = sorted;
 
@@ -312,7 +327,7 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
       {menu}
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       {section('To do', todos)}
-      {section('Notes', openNotes(sorted))}
+      {section('Notes', openNotes(sorted, byHand))}
       {finished.length > 0 && (
         <Pressable
           accessibilityRole="button"
@@ -331,7 +346,7 @@ export function Entries({ entries, all, people, finished: doneName }: EntriesPro
   );
 }
 
-type SectionProps = Omit<EntriesProps, 'finished'> & {
+type SectionProps = Omit<EntriesProps, 'finished' | 'byHand'> & {
   label?: string;
   onToggle: (entry: Entry) => void;
   onCount: (entry: Entry, amount: number) => void;

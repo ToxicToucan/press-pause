@@ -205,6 +205,23 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
         await followRename(sql, gameId, before?.name ?? '', details.name, now().toISOString());
       }),
 
+    /** Puts it in another place, or in none. Only that, so a hidden name stays as it is. */
+    move: (id: string, parentId: string | null): Promise<void> =>
+      db.transaction(async (sql) => {
+        const row = await sql.first<{ game_id: string; name: string }>(
+          'SELECT game_id, name FROM places WHERE id = ? AND deleted_at IS NULL',
+          id,
+        );
+        if (!row) throw new ValidationError('That place is no longer here.');
+        await check(sql, row.game_id, { name: row.name, parentId, notes: null }, id);
+        await sql.run(
+          'UPDATE places SET parent_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          parentId,
+          now().toISOString(),
+          id,
+        );
+      }),
+
     /** What was written there stays, without a place, until it is restored. */
     remove: (id: string) => setDeleted(id, true),
     restore: (id: string) => setDeleted(id, false),

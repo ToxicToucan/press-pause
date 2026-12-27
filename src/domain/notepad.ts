@@ -1,11 +1,13 @@
+import { placeId, type DropSpot } from './boxes';
 import type { Entry } from './entry';
-import { findGroupIds, findGroups, groupOf } from './finds';
+import { filingsFor, findGroupIds, findGroups, groupOf, type Filing } from './finds';
 import type { Game, PlayState } from './game';
+import { moveBy } from './library';
 import type { GameMap } from './map';
 import { linksIn, sameName, titleOf } from './markdown';
 import type { OwnTab } from './own-tab';
 import type { Person } from './person';
-import { pathSeparator, placePath, placeTree, type Place } from './place';
+import { isInside, pathSeparator, placePath, placeTree, type Place } from './place';
 import type { ScriptPart } from './script';
 import { isTab, tabs, type TabId } from './tabs';
 
@@ -32,6 +34,8 @@ export type TreePage = PageRef & {
   /** How far in it is, for a room in a castle. */
   depth: number;
   isDone: boolean;
+  /** Pages can only trade places with others of the same rank: pinned ones, the rest, and finished ones. */
+  rank: number;
 };
 
 /** `id` is a tab's, or `todo`. */
@@ -66,10 +70,13 @@ export function folderLabel(id: string, own: OwnTab[]): string {
   return isTab(id) ? tabs[id] : (own.find((tab) => tab.id === id)?.name ?? tabs.notes);
 }
 
-/** As in the app: pinned first, then the newest, and what is finished at the end. */
+/** What is pinned stays at the top, and what is finished at the end, wherever it is dropped. */
+const rankOf = ({ doneAt, pinned }: Entry) => (doneAt ? 2 : 0) + (pinned ? 0 : 1);
+
+/** As in the app: new ones first, and then the order the player gave them. */
 const inOrder = (a: Entry, b: Entry) =>
-  Number(Boolean(a.doneAt)) - Number(Boolean(b.doneAt)) ||
-  Number(b.pinned) - Number(a.pinned) ||
+  rankOf(a) - rankOf(b) ||
+  a.position - b.position ||
   b.createdAt.localeCompare(a.createdAt) ||
   a.id.localeCompare(b.id);
 
@@ -91,17 +98,21 @@ export function foldersOf(
     title,
     depth: 0,
     isDone: false,
+    rank: 0,
     ...more,
   });
   const top = entries.filter(({ parentId }) => !parentId).sort(inOrder);
-  const inFolder = (id: string) =>
+  const entriesOf = (id: string) =>
     top
       .filter((entry) => folderOf(entry, own) === id)
       .map((entry) =>
-        page({ kind: 'entry', id: entry.id }, titleOf(entry.text), { isDone: Boolean(entry.doneAt) }),
+        page({ kind: 'entry', id: entry.id }, titleOf(entry.text), {
+          isDone: Boolean(entry.doneAt),
+          rank: rankOf(entry),
+        }),
       );
   const pagesOf = (id: string): TreePage[] => {
-    if (id === 'notes') return [page({ kind: 'notes', id: gameId }, gameNotes), ...inFolder(id)];
+    if (id === 'notes') return [page({ kind: 'notes', id: gameId }, gameNotes), ...entriesOf(id)];
     if (id === 'person') return people.map(({ id: one, name }) => page({ kind: 'person', id: one }, name));
     if (id === 'script') return parts.map(({ id: one, title }) => page({ kind: 'script', id: one }, title));
     if (id === 'place') {
@@ -112,7 +123,7 @@ export function foldersOf(
         ),
       ];
     }
-    return inFolder(id);
+    return entriesOf(id);
   };
   const skipped: readonly string[] = ['journal', 'achievement'] satisfies TabId[];
   const folders = order
@@ -254,3 +265,120 @@ export function linkedFrom(
 /** The folders a new note can be made in from here. Characters and places have a form of their own. */
 export const isNoteFolder = (id: string) =>
   id === 'notes' || id === 'todo' || !isTab(id) || (findGroupIds as string[]).includes(id);
+
+/** A line in the folders. */
+export type TreeLine = {
+  /** Tells it from every other line. */
+  key: string;
+  /** Null for what has no game yet. */
+  gameId: string | null;
+  /** The folder it is, or the one it is in. Null for a game. */
+  folder: string | null;
+  /** Null for a folder, a game, and the line that adds something. */
+  page: TreePage | null;
+  /** It comes after the pages of its folder, such as "+ Note". */
+  isLast?: boolean;
+};
+
+/** The line of a folder in a game. */
+export const inGame = (gameId: string, folder: string) => `${gameId}/${folder}`;
+/** The line of a page in that folder. */
+export const inFolder = (folder: string, page: PageRef) => `${folder}/${pageKey(page)}`;
+
+/** What letting go would do. */
+export type Landing = {
+  /** The line that lights up, because it would go in there. */
+  into: string | null;
+  /** Where a gap opens for it. */
+  gap: DropSpot | null;
+} & (
+  | { does: 'arrange'; order: string[]; filing?: Filing }
+  | { does: 'orderParts'; order: string[] }
+  /** Gives a note without a game its game. */
+  | { does: 'giveGame'; gameId: string; folder: string }
+  | { does: 'putInside'; placeId: string | null }
+);
+
+/** The game that lines belong to, for finding out what can go where. */
+export type Around = Pick<Records, 'entries' | 'places'> & { folders: Folder[]; own: OwnTab[] };
+
+/** How an entry is filed in that folder, or null when it can't be there. */
+const filingInto = (entry: Entry, folder: string, own: OwnTab[]): Filing | null =>
+  filingsFor(entry, own).find(({ filing }) => folderOf(filing, own) === folder)?.filing ?? null;
+
+/**
+ * What happens when something from the folders is let go at another line of them, and null when nothing
+ * would. `around` is the game that line belongs to, as long as it is unfolded.
+ */
+export function landingAt(
+  held: TreeLine,
+  over: TreeLine,
+  side: DropSpot['side'],
+  around: Around | null,
+): Landing | null {
+  const { page, gameId } = held;
+  if (!page || held.key === over.key) return null;
+  if (page.kind === 'thought') {
+    if (over.gameId === null) return null;
+    const folder = over.folder ?? 'notes';
+    if (!isNoteFolder(folder)) return null;
+    const into = over.folder === null ? over.key : inGame(over.gameId, folder);
+    return { does: 'giveGame', gameId: over.gameId, folder, into, gap: null };
+  }
+  if (!around || gameId === null || over.gameId !== gameId || over.folder === null) return null;
+  const { folder } = over;
+  const into = inGame(gameId, folder);
+  const pages = around.folders.find(({ id }) => id === folder)?.pages ?? [];
+  /** The ids in there with this one where the finger is. */
+  const placed = (kind: PageKind) => {
+    const ids = pages.filter((one) => one.kind === kind).map(({ id }) => id);
+    const rest = ids.filter((id) => id !== page.id);
+    if (over.isLast) return [...rest, page.id];
+    if (over.page?.kind !== kind) return [page.id, ...rest];
+    return placeId(ids, page.id, { id: over.page.id, side });
+  };
+  /** After the page before it, or else after what comes first in the folder. */
+  const gapIn = (order: string[], kind: PageKind): DropSpot => {
+    const before = order[order.indexOf(page.id) - 1];
+    const fixed = pages.findLast((one) => one.kind !== kind);
+    const last = before === undefined ? fixed : { kind, id: before };
+    return { id: last ? inFolder(into, last) : into, side: 'after' };
+  };
+
+  if (page.kind === 'script') {
+    if (folder !== 'script') return null;
+    const order = placed('script');
+    return { does: 'orderParts', order, into: null, gap: gapIn(order, 'script') };
+  }
+  if (page.kind === 'place') {
+    if (folder !== 'place' || (over.page && over.page.kind !== 'place')) return null;
+    const { places } = around;
+    const target = over.page?.id ?? null;
+    const place = places.find(({ id }) => id === page.id);
+    if (!place || place.parentId === target || isInside(target, page.id, places)) return null;
+    const hasTwin = places.some(
+      (one) => one.parentId === target && sameName(one.name) === sameName(place.name),
+    );
+    if (hasTwin) return null;
+    return { does: 'putInside', placeId: target, into: over.page ? over.key : into, gap: null };
+  }
+  const entry = around.entries.find(({ id }) => id === page.id);
+  if (page.kind !== 'entry' || !entry) return null;
+  const isHome = folder === held.folder;
+  const filing = isHome ? undefined : filingInto(entry, folder, around.own);
+  if (filing === null) return null;
+  const ranks = new Map([...pages, page].map(({ id, rank }) => [id, rank]));
+  const order = placed('entry').sort((a, b) => ranks.get(a)! - ranks.get(b)!);
+  return { does: 'arrange', order, filing, into: isHome ? null : into, gap: gapIn(order, 'entry') };
+}
+
+/** Up and down one place, for those who don't drag. Only what changes something. */
+export function movesOf(pages: TreePage[], page: PageRef): { label: string; order: string[] }[] {
+  const at = pages.findIndex((one) => samePage(one, page));
+  const order = pages.filter(({ kind }) => kind === page.kind).map(({ id }) => id);
+  return ([-1, 1] as const).flatMap((by) => {
+    const next = pages[at + by];
+    if (!next || next.kind !== page.kind || next.rank !== pages[at].rank) return [];
+    return [{ label: by < 0 ? 'Move up' : 'Move down', order: moveBy(order, page.id, by) }];
+  });
+}

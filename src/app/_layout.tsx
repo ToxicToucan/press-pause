@@ -185,8 +185,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/script-add" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/script-share" />
               <Stack.Screen name="game/[id]/run-form" options={{ presentation: 'modal' }} />
-              {/* The same journal from another side, so it turns up in place. */}
-              <Stack.Screen name="notepad" options={{ animation: 'fade' }} />
+              {/* The same journal from another side, so it turns up in place. A swipe shows its folders there. */}
+              <Stack.Screen name="notepad" options={{ animation: 'fade', gestureEnabled: false }} />
               <Stack.Screen name="unfiled" />
               <Stack.Screen name="unfiled-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="search" />

@@ -163,6 +163,7 @@ def hold(x, y):
 
 # idb can press or swipe, but not do one after the other without letting go. This swipe does.
 held_swipe = """
+import math
 import idb.grpc.client as client
 from idb.cli.main import main
 from idb.common.types import HIDDelay, HIDDirection, HIDPress, HIDTouch, Point
@@ -172,8 +173,10 @@ def held(start, end, duration, delta):
     yield HIDPress(action=at(0), direction=HIDDirection.DOWN)
     # It is picked up after 0.4 seconds, and holding still as long again opens its menu instead.
     yield HIDDelay(duration=0.5)
-    for step in range(1, 31):
-        yield HIDPress(action=at(step / 30), direction=HIDDirection.DOWN)
+    # So the first step is a clear one. On a slow Mac many small ones can come too late.
+    first = min(1, 14 / max(1, math.dist(start, end)))
+    for step in range(30):
+        yield HIDPress(action=at(first + (1 - first) * step / 29), direction=HIDDirection.DOWN)
         yield HIDDelay(duration=0.03)
     yield HIDDelay(duration=duration)
     yield HIDPress(action=at(1), direction=HIDDirection.UP)
@@ -1330,6 +1333,56 @@ def notepad():
     tap("App mode")
     expect("More for Lantern Hollow")
     shot("23-back")
+
+
+def notepad_folders():
+    """A swipe shows the folders instead of leaving, and a page in them is held for its menu or dragged."""
+    link("notepad?game=id-1&tab=notes", "New note")
+    if find("Close the folders"):  # A closed iPhone Duo starts with them over the page.
+        ui("swipe", "--duration", 0.3, 280, 330, 60, 335)
+        time.sleep(1.2)
+        assert not find("Close the folders"), "a swipe to the left did not close the folders"
+        shot("24-swiped-away")
+        ui("swipe", "--duration", 0.3, 60, 330, 280, 335)
+        time.sleep(1.2)
+        shot("24-swiped-back")
+        assert find("Close the folders"), "a swipe to the right did not open the folders"
+    expect("App mode")
+    titles = ("The ferryman only talks after the second bell", "Same moon symbol as the one in the mill")
+    row = lambda title: journal("SELECT id, position, discovery_type FROM entries WHERE text = ? AND deleted_at IS NULL", title)[0]
+    first, second = sorted((middle(expect(title)) for title in titles), key=lambda spot: spot[1])
+    upper = min(titles, key=lambda title: middle(expect(title))[1])
+    before = row(upper)
+    # Below the other one, in the same folder.
+    for go in range(3):  # A slow Mac can miss a drag, and holding still opens the menu.
+        hold_and_drag(first, (first[0] + 10, second[1] + 12), rest=1, picture=f"24-dragging-{go}")
+        shot(f"24-dragged-{go}")
+        print("from", before, "to", row(upper))
+        if not find("Move to..."):
+            break
+        tap("Cancel")
+    assert middle(expect(upper))[1] > middle(expect(next(title for title in titles if title != upper)))[1], "it did not move down"
+    # Into a folder that is shut. On a slow Mac one on the way can open first and take it, which is as good.
+    filed = lambda: row(upper)["discovery_type"]
+    for go in range(3):
+        into = middle(expect("Items, "))
+        hold_and_drag(middle(expect(upper)), (first[0] + 10, into[1]), rest=0.4, picture=f"24-filing-{go}")
+        # Undo shows for six seconds, so nothing slow comes before it.
+        if filed():
+            break
+        if find("Move to..."):
+            tap("Cancel")
+    print("filed under", filed())
+    assert filed(), f"it was not filed in another folder: {row(upper)}"
+    tap("Undo")
+    shot("24-undone")
+    assert not filed(), "Undo did not take it back"
+    hold(*middle(expect(upper)))
+    expect("Move to...")
+    shot("24-menu")
+    tap("Cancel")
+    tap("App mode")
+    expect("More for Lantern Hollow")
 
 
 def keys_are_up():
@@ -2766,6 +2819,7 @@ check("Board", board)
 check("Own tab", own_tab)
 check("Notes page", notes_page)
 check("Notepad", notepad)
+check("Notepad's folders", notepad_folders)
 check("Closing the keyboard", closing_the_keyboard)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)

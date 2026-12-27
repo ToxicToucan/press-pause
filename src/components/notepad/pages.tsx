@@ -48,7 +48,7 @@ import { space } from '@/theme';
 import { AppText } from '../app-text';
 import { Check } from '../check-row';
 import { doneWord, EntryTools, useEntryActions } from '../entries';
-import { chooseHidden, HiddenNotice } from '../hidden';
+import { HiddenNotice } from '../hidden';
 import { LinkRow } from '../link-row';
 import { Gone } from '../missing-game';
 import { MoveMenu } from '../move-menu';
@@ -57,9 +57,10 @@ import { gameDocument } from '../read/record';
 import { NotesToUse } from '../script-notes';
 import { usePartMoves } from '../script-tab';
 import { useUndo } from '../undo';
-import { namePart, openPerson, openPlace } from '../world-links';
+import { namePart } from '../world-links';
 import { PageFrame, PageTop, type PageProps } from './frame';
 import type { Opened } from './opened';
+import { useNamedActions } from './page-menus';
 import type { Store } from './page-text';
 
 /** Whatever is open. Each kind of page keeps its words somewhere else. */
@@ -190,8 +191,6 @@ type NamedProps<K extends 'person' | 'place'> = InGame & {
   saved: HideableRecords[K] & { name: string; notes: string | null };
   folder: string;
   file: SharedDocument | null;
-  /** The page of the app with everything else about them. */
-  openMore: () => void;
 };
 
 /** A character or a place: the name stays, and the notes about them are the page. */
@@ -200,23 +199,16 @@ function NamedPage<K extends 'person' | 'place'>({
   saved,
   folder,
   file,
-  openMore,
   records,
   gameTitle,
   tabs: _,
   ...props
 }: NamedProps<K>) {
-  const journal = useJournal();
-  const offerUndo = useUndo();
+  const actions = useNamedActions(props.gameId, kind);
   const revealed = useRevealed(kind as HideableKind, saved);
   const record = (revealed.record ?? saved) as typeof saved;
-  const { id, name } = saved;
+  const { id } = saved;
   const store = useRowStore({ kind, id });
-  const list = kind === 'person' ? journal.people : journal.places;
-  const remove = async () => {
-    await list.remove(id);
-    offerUndo(`Deleted ${name}`, () => list.restore(id));
-  };
   return (
     <PageFrame
       {...props}
@@ -233,17 +225,7 @@ function NamedPage<K extends 'person' | 'place'>({
       canWrite={revealed.isOpen ? Boolean(revealed.record) : !saved.hidden.includes('notes')}
       file={file}
       leavesOut={saved.hidden.length > 0}
-      menu={[
-        { label: 'Details', onPress: openMore },
-        {
-          label: saved.hidden.length > 0 ? 'Change what’s hidden' : 'Hide spoilers',
-          onPress: () => chooseHidden(props.gameId, kind, id),
-        },
-        {
-          label: 'Delete',
-          onPress: () => void remove().catch(() => offerUndo("That didn't save", remove, 'Try again')),
-        },
-      ]}
+      menu={actions.itemsFor(saved)}
       notice={<HiddenNotice kind={kind as HideableKind} record={saved} revealed={revealed} />}>
       <LinkedFrom {...props} page={{ kind, id }} records={records} />
     </PageFrame>
@@ -259,7 +241,6 @@ const PersonPage = ({ saved, ...props }: OneProps<Records['people'][number]>) =>
       saved={saved}
       folder={folderLabel('person', props.tabs)}
       file={personDocument(saved, `${props.gameTitle} · ${personKinds[saved.kind]}`)}
-      openMore={() => openPerson(props.gameId, saved.id)}
     />
   ) : (
     <GonePage {...props} />
@@ -274,7 +255,6 @@ const PlacePage = ({ saved, ...props }: OneProps<Records['places'][number]>) =>
       saved={saved}
       folder={folderLabel('place', props.tabs)}
       file={placeDocument(saved, props.records.places, props.gameTitle)}
-      openMore={() => openPlace(props.gameId, saved.id)}
     />
   ) : (
     <GonePage {...props} />

@@ -26,7 +26,16 @@ export default function TabFormScreen() {
   const ideas = useTabIdeas(id);
   if (!game || !own || !ideas) return <Screen />;
   const tab = own.find((other) => other.id === tabId);
-  return <TabForm key={tab?.id} gameId={id} gameTitle={game.title} tab={tab} ideas={ideas} isFolder={pad === 'yes'} />;
+  return (
+    <TabForm
+      key={tab?.id}
+      gameId={id}
+      gameTitle={game.title}
+      tab={tab}
+      ideas={ideas}
+      isFolder={pad === 'yes'}
+    />
+  );
 }
 
 type Props = { gameId: string; gameTitle: string; tab?: OwnTab; ideas: OwnTabDetails[]; isFolder: boolean };
@@ -56,7 +65,7 @@ function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
   const remove = (old: OwnTab) =>
     run(async () => {
       await ownTabs.remove(old.id);
-      offerUndo(`Deleted the ${old.name} tab`, () => ownTabs.restore(old.id));
+      offerUndo(`Deleted the ${old.name} ${isFolder ? 'folder' : 'tab'}`, () => ownTabs.restore(old.id));
       close();
     });
 
@@ -65,7 +74,7 @@ function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
       title={gameTitle}
       onCancel={close}
       save={{ problem, disabled: saving || !name.trim(), onPress: () => save({ name, emoji }) }}>
-      <Panel main label={isFolder ? 'New folder' : tab ? 'Change tab' : 'New tab'}>
+      <Panel main label={`${tab ? 'Change' : 'New'} ${isFolder ? 'folder' : 'tab'}`}>
         <Field
           label={isFolder ? 'Folder name' : 'Tab name'}
           autoCapitalize="sentences"
@@ -104,7 +113,12 @@ function TabForm({ gameId, gameTitle, tab, ideas, isFolder }: Props) {
       )}
       {tab && (
         <>
-          <Button label="Delete this tab" kind="quiet" disabled={saving} onPress={() => remove(tab)} />
+          <Button
+            label={`Delete this ${isFolder ? 'folder' : 'tab'}`}
+            kind="quiet"
+            disabled={saving}
+            onPress={() => remove(tab)}
+          />
           <AppText variant="small">What you filed in it stays in Journal.</AppText>
         </>
       )}

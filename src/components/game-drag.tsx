@@ -21,13 +21,13 @@ import {
 
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
 import type { Game, PlayState } from '@/domain/game';
-import { buzz, isStill } from '@/state/feel';
-import { borderWidth, heavyBorder, space, useStyles, useTheme, type Theme } from '@/theme';
+import { buzz } from '@/state/feel';
+import { heavyBorder, useStyles, useTheme, type Theme } from '@/theme';
 
-import { AppText } from './app-text';
 import { Cover } from './cover';
 import { coverHeight, coverWidth } from './cover-scenes';
-import { MakesRoom, stayMs, useMovement } from './feel';
+import { MakesRoom, stayMs } from './feel';
+import { Ghost, GhostLine, useLeaving } from './ghost';
 import { rectOf, type Rect } from './rect';
 import { Bin, TrashBin, type Binning } from './trash-bin';
 
@@ -411,95 +411,44 @@ export function useShelfScroll(shelf: ShelfId, scrollBy: (distance: number) => v
   );
 }
 
-const leaveMs = 140;
-
 /** What follows the finger. */
 function Ghosts({ dragger, page }: { dragger: GameDragger; page: ViewInstance | null }) {
   const held = useSyncExternalStore(dragger.subscribe, () => {
     const now = dragger.get();
     return now.isLanding ? null : now.held;
   });
-  const [shown, setShown] = useState(held);
-  if (held && held !== shown) setShown(held);
-  useEffect(() => {
-    if (held || !shown) return;
-    const timer = setTimeout(() => setShown(null), isStill() ? 0 : leaveMs);
-    return () => clearTimeout(timer);
-  }, [held, shown]);
+  const shown = useLeaving(held);
   if (!shown?.rect) return null;
+  const { game, from, rect } = shown;
   return (
     <Ghost
-      key={`${shown.from}/${shown.game.id}`}
-      game={shown.game}
-      rect={shown.rect}
-      corner={rectOf(page)}
+      key={`${from}/${game.id}`}
+      testID="held-game"
+      rect={rect}
+      page={page}
       offset={dragger.offset}
       isLeaving={held === null}
-    />
+      // A line of the list is wide and low, a cover is upright.
+      grows={isLine(rect) ? 1.03 : 1.12}>
+      <HeldGame game={game} rect={rect} />
+    </Ghost>
   );
 }
 
-type GhostProps = {
-  game: Game;
-  rect: Rect;
-  corner: Rect | null;
-  offset: Animated.ValueXY;
-  isLeaving: boolean;
-};
+const isLine = ({ width, height }: Rect) => width > height * 1.5;
 
-function Ghost({ game, rect, corner, offset, isLeaving }: GhostProps) {
+function HeldGame({ game, rect }: { game: Game; rect: Rect }) {
   const styles = useStyles(makeStyles);
   const { status } = useTheme();
-  const size = useMovement(1);
-  const there = useMovement(1);
-  // A line of the list is wide and low, a cover is upright.
-  const isRow = rect.width > rect.height * 1.5;
-  useEffect(() => {
-    if (isStill()) return size.setValue(1.08);
-    Animated.spring(size, {
-      toValue: isRow ? 1.03 : 1.12,
-      stiffness: 320,
-      damping: 16,
-      mass: 1,
-      useNativeDriver: true,
-    }).start();
-  }, [size, isRow]);
-  useEffect(() => {
-    if (!isLeaving) return there.setValue(1);
-    Animated.timing(there, { toValue: 0, duration: leaveMs, useNativeDriver: true }).start();
-  }, [isLeaving, there]);
-  return (
-    <Animated.View
-      testID="held-game"
-      pointerEvents="none"
-      accessibilityElementsHidden
-      aria-hidden
-      style={[
-        styles.ghost,
-        {
-          left: rect.x - (corner?.x ?? 0),
-          top: rect.y - (corner?.y ?? 0),
-          width: rect.width,
-          transform: offset.getTranslateTransform(),
-        },
-      ]}>
-      <Animated.View style={{ opacity: there, transform: [{ scale: size }] }}>
-        {isRow ? (
-          <View style={[styles.row, { height: rect.height }]}>
-            <AppText bold numberOfLines={1}>
-              {game.title}
-            </AppText>
-          </View>
-        ) : (
-          <View style={[styles.cover, { height: (rect.width * coverHeight) / coverWidth }]}>
-            <Cover
-              game={game}
-              outline={game.playState === 'notStarted' ? undefined : status[game.playState].fill}
-            />
-          </View>
-        )}
-      </Animated.View>
-    </Animated.View>
+  return isLine(rect) ? (
+    <GhostLine label={game.title} height={rect.height} bold />
+  ) : (
+    <View style={[styles.cover, { height: (rect.width * coverHeight) / coverWidth }]}>
+      <Cover
+        game={game}
+        outline={game.playState === 'notStarted' ? undefined : status[game.playState].fill}
+      />
+    </View>
   );
 }
 
@@ -511,14 +460,5 @@ const makeStyles = ({ colors }: Theme) =>
     // Together they are one frame around the shelf.
     overHead: { left: 4, right: 4, borderBottomWidth: 0 },
     overRow: { left: 4, right: 4, borderTopWidth: 0 },
-    row: {
-      borderWidth,
-      borderColor: colors.panelLine,
-      backgroundColor: colors.surface,
-      justifyContent: 'center',
-      paddingHorizontal: space.md,
-      boxShadow: '0 8px 16px rgba(0, 0, 0, 0.45)',
-    },
-    ghost: { position: 'absolute' },
     cover: { boxShadow: '0 10px 18px rgba(0, 0, 0, 0.5)' },
   });

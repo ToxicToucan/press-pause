@@ -87,6 +87,8 @@ export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
     /** The checklist this is a step of. */
     parentId: string | null;
     optional: boolean;
+    /** Its place in its folder, or in its checklist for a step. 0 until the player moves it, and those come first. */
+    position: number;
     id: string;
     gameId: string;
     kind: EntryKind;
@@ -190,14 +192,18 @@ export function checklistOf(steps: Pick<Step, 'optional' | 'doneAt'>[]) {
 export const describeChecklist = ({ done, total, fraction }: NonNullable<ReturnType<typeof checklistOf>>) =>
   `${done} of ${total}, ${Math.round(fraction * 100)}%`;
 
-/** Pinned first, then newest, and what was set aside last. Finished ones are listed apart, last finished first. */
-export function sortEntries(every: Entry[]) {
+/**
+ * Pinned first, then newest, and what was set aside last. Finished ones are listed apart, last finished
+ * first. `byHand` is for a list with one folder in it, where the player's own order counts.
+ */
+export function sortEntries(every: Entry[], byHand = false) {
   const entries = topLevel(every);
   const open = entries
     .filter(({ doneAt }) => !doneAt)
     .sort(
       (a, b) =>
         Number(b.pinned) - Number(a.pinned) ||
+        (byHand ? a.position - b.position : 0) ||
         Number(a.stage === 'aside') - Number(b.stage === 'aside') ||
         b.createdAt.localeCompare(a.createdAt),
     );
@@ -215,11 +221,17 @@ export function sortEntries(every: Entry[]) {
 }
 
 /** Every open note in one list: pinned first, then what is still to be solved, then the newest. */
-export function openNotes({ discoveries, facts, notes }: ReturnType<typeof sortEntries>): Entry[] {
+export function openNotes(
+  { discoveries, facts, notes }: ReturnType<typeof sortEntries>,
+  byHand = false,
+): Entry[] {
   const rank = (entry: Entry) => (entry.stage === 'aside' ? -1 : Number(canSolve(entry)));
   return [...discoveries, ...facts, ...notes].sort(
     (a, b) =>
-      Number(b.pinned) - Number(a.pinned) || rank(b) - rank(a) || b.createdAt.localeCompare(a.createdAt),
+      Number(b.pinned) - Number(a.pinned) ||
+      (byHand ? a.position - b.position : 0) ||
+      rank(b) - rank(a) ||
+      b.createdAt.localeCompare(a.createdAt),
   );
 }
 

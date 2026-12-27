@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import type { Game } from '@/domain/game';
+import { folderLabel } from '@/domain/notepad';
 import { fileAs, filedIn } from '@/domain/memo';
 import { useGames, useJournal } from '@/state/journal-provider';
 import type { Thought } from '@/storage/inbox';
@@ -15,14 +17,30 @@ type Props = {
   note: Thought;
   onClose: () => void;
   /** It is an entry of that game from now on. */
-  onMoved?: (gameId: string, entryId: string) => void;
+  onMoved?: (gameId: string, entryId: string, noteId: string) => void;
 };
+
+/** Files a note without a game in one, and offers Undo. Notepad mode shows it already, so it gives `onMoved`. */
+export function useGiveGame(onMoved?: Props['onMoved']) {
+  const { inbox, ownTabs } = useJournal();
+  const offerUndo = useUndo();
+  return async (noteId: string, game: Pick<Game, 'id' | 'title'>, category: string) => {
+    const own = await ownTabs.list(game.id);
+    const entryId = await inbox.move(noteId, game.id, fileAs(category, own));
+    offerUndo(
+      // In the folders, General is what the Notes folder holds.
+      `Moved to ${game.title}, ${(onMoved ? folderLabel : filedIn)(category, own)}`,
+      () => inbox.undoMove(noteId, entryId),
+      onMoved ? undefined : { open: () => openRead({ id: game.id, entry: entryId }) },
+    );
+    onMoved?.(game.id, entryId, noteId);
+  };
+}
 
 /** Gives a note its game. */
 export function MoveMenu({ note, onClose, onMoved }: Props) {
-  const { inbox, ownTabs } = useJournal();
   const games = useGames() ?? [];
-  const offerUndo = useUndo();
+  const giveGame = useGiveGame(onMoved);
   const [filing, setFiling] = useState<Filing>({ gameId: null, category: 'note' });
   const { saving, problem, run } = useSave();
   const game = games.find(({ id }) => id === filing.gameId);
@@ -36,16 +54,8 @@ export function MoveMenu({ note, onClose, onMoved }: Props) {
         onPress={() =>
           void run(async () => {
             if (!game) return;
-            const own = await ownTabs.list(game.id);
-            const entryId = await inbox.move(note.id, game.id, fileAs(filing.category, own));
-            offerUndo(
-              `Moved to ${game.title}, ${filedIn(filing.category, own)}`,
-              () => inbox.undoMove(note.id, entryId),
-              // Notepad mode shows it already.
-              onMoved ? undefined : { open: () => openRead({ id: game.id, entry: entryId }) },
-            );
+            await giveGame(note.id, game, filing.category);
             onClose();
-            onMoved?.(game.id, entryId);
           })
         }
       />

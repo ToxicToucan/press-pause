@@ -18,6 +18,7 @@ import { placePath } from '@/domain/place';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
+import type { TakeBack } from './many';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
@@ -44,6 +45,7 @@ type EntryRow = {
   source_id: string | null;
   parent_id: string | null;
   optional: number;
+  position: number;
   count: number | null;
   target: number | null;
   step: number;
@@ -105,6 +107,7 @@ const toEntry = (row: EntryRow): Entry => ({
   hidden: [],
   parentId: row.parent_id,
   optional: row.optional === 1,
+  position: row.position,
   sourceId: row.source_id,
   doneAt: row.done_at,
   createdAt: row.created_at,
@@ -503,6 +506,29 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     };
   }
 
+  async function fileIn(sql: Sql, id: string, { kind, discoveryType, tabId }: Filing, position: number) {
+    const { gameId } = await mustRead(sql, id);
+    await checkOwnTab(sql, gameId, tabId);
+    await sql.run(
+      `UPDATE entries SET kind = ?, discovery_type = ?, tab_id = ?, position = ?, updated_at = ?, version = version + 1
+       WHERE id = ?`,
+      kind,
+      discoveryType,
+      tabId,
+      position,
+      now().toISOString(),
+      id,
+    );
+  }
+
+  /** Nothing in it changed, so it isn't a newer note than before. */
+  const setPosition = (sql: Sql, id: string, position: number) =>
+    sql.run(
+      'UPDATE entries SET position = ?1, version = version + 1 WHERE id = ?2 AND position <> ?1',
+      position,
+      id,
+    );
+
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
       const at = now().toISOString();
@@ -644,6 +670,9 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           now().toISOString(),
           id,
         );
+        const isMoved =
+          kind !== entry.kind || next.discoveryType !== entry.discoveryType || next.tabId !== entry.tabId;
+        if (isMoved) await setPosition(sql, id, 0);
         await followRename(sql, gameId, titleOf(entry.text), titleOf(next.text), now().toISOString());
         await savePeople(sql, gameId, id, next.personIds);
         await saveLinks(sql, { id, gameId, kind }, next);
@@ -768,20 +797,36 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         }
       }),
 
-    /** Moves one to another tab. Everything written in it, and what is linked to it, stays as it is. */
-    file: (id: string, { kind, discoveryType, tabId }: Filing): Promise<void> =>
+    /**
+     * Moves one to another tab. Everything written in it, and what is linked to it, stays as it is. It goes
+     * before the ones the player put in order there, unless Undo says where it was.
+     */
+    file: (id: string, filing: Filing, position = 0): Promise<void> =>
+      db.transaction((sql) => fileIn(sql, id, filing, position)),
+
+    /**
+     * Puts one in its place among the others of a folder, which `order` lists. One from another folder is
+     * filed there first.
+     */
+    arrange: (id: string, order: string[], filing?: Filing): Promise<TakeBack> =>
       db.transaction(async (sql) => {
-        const { gameId } = await mustRead(sql, id);
-        await checkOwnTab(sql, gameId, tabId);
-        await sql.run(
-          `UPDATE entries SET kind = ?, discovery_type = ?, tab_id = ?, updated_at = ?, version = version + 1
-           WHERE id = ?`,
-          kind,
-          discoveryType,
-          tabId,
-          now().toISOString(),
-          id,
+        const { gameId, kind, discoveryType, tabId, position } = await mustRead(sql, id);
+        const before = await sql.all<{ id: string; position: number }>(
+          `SELECT id, position FROM entries
+           WHERE game_id = ? AND parent_id IS NULL AND id IN (SELECT value FROM json_each(?))`,
+          gameId,
+          JSON.stringify(order),
         );
+        if (filing) await fileIn(sql, id, filing, 0);
+        const known = new Set(before.map((one) => one.id));
+        for (const [index, one] of order.filter((each) => known.has(each)).entries()) {
+          await setPosition(sql, one, index + 1);
+        }
+        return () =>
+          db.transaction(async (undoing) => {
+            if (filing) await fileIn(undoing, id, { kind, discoveryType, tabId }, position);
+            for (const one of before) await setPosition(undoing, one.id, one.position);
+          });
       }),
 
     remove: (id: string) => setDeleted(id, true),
