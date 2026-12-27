@@ -1933,8 +1933,10 @@ def quick_add():
     ui("tap", *scroll_to("Step 1"))
     time.sleep(1.5)
     write("Red gem", starts_empty=True)
-    tap("+ Step")
-    time.sleep(1)
+    shot("52-quick-add-step-with-keys")
+    # + Step is under the keys, and Return does the same.
+    ui("key", 40)
+    time.sleep(1.5)
     write("Blue gem", starts_empty=True)
     shot("52-quick-add-steps-with-keys")
     hide_keyboard()
