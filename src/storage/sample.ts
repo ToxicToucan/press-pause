@@ -12,7 +12,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 5;
+export const sampleVersion = 6;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -238,6 +238,14 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
       { kind: 'label', text: 'Smells of flour', x: 17.5, y: 7.6 },
       { kind: 'stamp', icon: 'key', x: 5.5, y: 8.5 },
       { kind: 'stamp', icon: 'save', x: 19.5, y: 4.5 },
+      // Up in the same mill, a floor of its own.
+      { kind: 'stamp', icon: 'stairs', x: 15.5, y: 7.5, to: mill, toFloor: 2 },
+      { kind: 'stamp', icon: 'stairs', x: 15.5, y: 7.5, to: mill, toFloor: 1, floor: 2 },
+      { kind: 'room', x: 12, y: 2, width: 9, height: 8, floor: 2 },
+      { kind: 'path', cells: [7, 8, 9, 10, 11].map((x): Cell => [x, 5]), floor: 2 },
+      { kind: 'room', x: 3, y: 3, width: 4, height: 5, floor: 2 },
+      { kind: 'stamp', icon: 'chest', x: 5, y: 5.5, floor: 2 },
+      { kind: 'label', text: 'Loft', x: 18, y: 5.5, floor: 2 },
     ],
   });
   await maps.draw(map, {
@@ -258,6 +266,12 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
       { x: 0.78, y: 0.14 },
       { x: 0.8, y: 0.24 },
       { x: 0.72, y: 0.32 },
+      { x: 0.2, y: 0.17, floor: 2 },
+      { x: 0.64, y: 0.24, floor: 2 },
+      { x: 0.55, y: 0.14, floor: 2 },
+      { x: 0.7, y: 0.14, floor: 2 },
+      { x: 0.8, y: 0.24, floor: 2 },
+      { x: 0.42, y: 0.18, floor: 2 },
     ].reduce((fog, at) => rubFog(fog, at, 'open'), fullFog(sheetSize)),
   );
 

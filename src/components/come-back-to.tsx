@@ -1,4 +1,5 @@
 import type { Entry } from '@/domain/entry';
+import { floorOf, floorsOn, sayFloor } from '@/domain/floors';
 import { shutDoors } from '@/domain/map-words';
 import type { GameMap } from '@/domain/map';
 import type { Person } from '@/domain/person';
@@ -25,10 +26,12 @@ export function ComeBackTo({ gameId, maps, goBack, all, people }: Props) {
         const name = state === 'locked' ? 'Locked door' : `Door: ${doors[state].toLowerCase()}`;
         return (
           <LinkRow
-            key={`${map.id}/${door.x},${door.y}`}
+            key={`${map.id}/${door.x},${door.y},${floorOf(door)}`}
             picture={<DoorIcon state={state} />}
             label={door.needs ? `Needs ${door.needs}` : name}
-            about={door.needs ? `${name} · ${map.name}` : map.name}
+            about={[door.needs && name, map.name, floorsOn(map).length > 1 && sayFloor(floorOf(door))]
+              .filter(Boolean)
+              .join(' · ')}
             onPress={() => openMapNear(gameId, map.id, spot)}
           />
         );

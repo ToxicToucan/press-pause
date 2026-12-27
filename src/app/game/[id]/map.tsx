@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -9,8 +9,9 @@ import { Button } from '@/components/button';
 import { CanvasBar } from '@/components/canvas-bar';
 import { Chip } from '@/components/chip';
 import { DoorCard } from '@/components/door-card';
-import { Compass } from '@/components/compass';
-import { doneWord, useEntryActions } from '@/components/entries';
+import { Compass, NorthMenu, TurnButtons } from '@/components/compass';
+import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
+import { FloorRow } from '@/components/floor-row';
 import { Problem, useSave } from '@/components/form-screen';
 import { HiddenNotice } from '@/components/hidden';
 import { LayerChips } from '@/components/layer-chips';
@@ -24,12 +25,36 @@ import { Screen } from '@/components/screen';
 import { stampPaths } from '@/components/stamp-icons';
 import { StillSheet } from '@/components/still-sheet';
 import { useUndo } from '@/components/undo';
-import { backTo, openPerson, openPlace, openPlaces, openRead, writeOnMap } from '@/components/world-links';
+import {
+  backTo,
+  openPerson,
+  openPlace,
+  openPlaces,
+  openRead,
+  writeOnMap,
+  writePerson,
+  writePlace,
+} from '@/components/world-links';
 import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/drawing';
 import { gridOn, writeCanvas } from '@/domain/canvas';
 import { doorAt } from '@/domain/map-words';
 import { canSolve } from '@/domain/finds';
-import { covered, isExplored, rubFog, type Fog } from '@/domain/fog';
+import {
+  changedFloors,
+  floorAt,
+  floorOf,
+  floorsOn,
+  inReach,
+  mapOn,
+  nameFloor,
+  nextTo,
+  onFloor,
+  putFloor,
+  sayFloor,
+  withFloor,
+  workFloor,
+} from '@/domain/floors';
+import { covered, rubFog, type Fog } from '@/domain/fog';
 import {
   doors,
   doorStates,
@@ -38,6 +63,7 @@ import {
   stateOf,
   type DoorState,
   isSame,
+  linkFloors,
   linkStairs,
   stairsOn,
   stampIcons,
@@ -46,11 +72,12 @@ import {
   type StampIcon,
 } from '@/domain/stamps';
 import {
+  quarter,
   readSpot,
   readSheet,
+  roundTurn,
   sheet,
   sheetSize,
-  turnNorth,
   writeSpot,
   type GameMap,
   type MapView as Where,
@@ -58,7 +85,7 @@ import {
 } from '@/domain/map';
 import { buzz } from '@/state/feel';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
-import { keepLastMap } from '@/state/last-map';
+import { keepLastFloor, keepLastMap, lastFloor } from '@/state/last-map';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';
 
@@ -149,12 +176,29 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const names = useRef<ScrollViewInstance>(null);
   // Marking a spot later must not move the map.
   const [focus] = useState(() => map.pins.find((item) => item.id === startPin) ?? near ?? map.here);
+  /** The floor in view. Null is all of them, which is also a map with only one. */
+  const [floor, setFloor] = useState<number | null>(() => {
+    if (floorsOn(map).length < 2) return null;
+    return focus ? floorOf(focus) : (lastFloor(id) ?? null);
+  });
+  useEffect(() => keepLastFloor(id, floor), [id, floor]);
+  /** Kept here as well, so a second tap doesn't wait for the first to be saved. */
+  const [turn, setTurn] = useState(map.turn);
+  const [asksNorth, setAsksNorth] = useState(false);
+  const turnTo = (degrees: number) => {
+    buzz('pick');
+    setTurn(roundTurn(degrees));
+    void run(() => journal.setTurn(id, roundTurn(degrees)));
+  };
+  /** Where north is on the screen, with the map as it is turned now. */
+  const northNow = roundTurn(map.north + turn);
   const [mode, setMode] = useState<'look' | 'draw' | 'fog'>(startsDrawing ? 'draw' : 'look');
   /** The options of the map, and of what is at a spot when that was held. */
   const [menu, setMenu] = useState<{ at: Spot | null; wide?: number } | null>(null);
   /** Stairs that are about to lead somewhere. */
   const [linking, setLinking] = useState<Stamp | null>(null);
   const [showsLayers, setShowsLayers] = useState(false);
+  const [addsFloor, setAddsFloor] = useState(false);
   useEffect(() => keepLastMap(gameId, id), [gameId, id]);
   const { size } = useGround(map.pictureId, map.canvas);
   const grid = gridOn(size ?? sheetSize, map.canvas);
@@ -162,12 +206,12 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const pins = find?.(map.pins) ?? null;
   const pin = pins?.find((item) => item.id === picked?.id);
 
-  const dropAt = ({ x, y }: Spot) => {
+  const dropAt = ({ x, y, floor: at = 1 }: Spot) => {
     setPicked(null);
     setAim(null);
     router.push({
       pathname: '/game/[id]/pin',
-      params: { id: gameId, map: id, x: String(x), y: String(y) },
+      params: { id: gameId, map: id, x: String(x), y: String(y), floor: String(at) },
     });
   };
   const markHere = (spot: Spot | null) =>
@@ -179,15 +223,18 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       });
       if (asksHere) back();
     });
+  /** What is put on a map while all floors show goes on the top one that has a room there. */
+  const placed = ({ x, y }: Spot): Spot =>
+    withFloor<Spot>({ x, y }, floor ?? floorAt(inReach(map, { x, y }, null), { x, y }));
   const put = () => {
-    const spot = view ?? { x: 0.5, y: 0.5 };
+    const spot = placed(view ?? { x: 0.5, y: 0.5 });
     if (aim?.isHere) return void markHere(spot);
     if (!aim?.pin) return dropAt(spot);
-    const { id: pinId, x, y } = aim.pin;
+    const { id: pinId, x, y, floor: from } = aim.pin;
     void run(async () => {
-      await journal.movePin(pinId, spot);
+      await journal.movePin(pinId, floor === null ? { ...spot, floor: from } : spot);
       setAim(null);
-      offerUndo('Moved the pin', () => journal.movePin(pinId, { x, y }));
+      offerUndo('Moved the pin', () => journal.movePin(pinId, { x, y, floor: from }));
     });
   };
   const takeOff = ({ id: pinId }: ShownPin) =>
@@ -197,10 +244,10 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       offerUndo('Took the pin off the map', () => journal.restorePin(pinId));
     });
 
-  const movePin = ({ id: pinId, x, y }: ShownPin, to: Spot) =>
+  const movePin = ({ id: pinId, x, y, floor: from }: ShownPin, to: Spot) =>
     run(async () => {
-      await journal.movePin(pinId, to);
-      offerUndo('Moved the pin', () => journal.movePin(pinId, { x, y }));
+      await journal.movePin(pinId, { ...to, floor: from });
+      offerUndo('Moved the pin', () => journal.movePin(pinId, { x, y, floor: from }));
     });
   const [growFailed, setGrowFailed] = useState(false);
   const [grew, setGrew] = useState(false);
@@ -216,6 +263,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   });
   const fogSave = useToolSave((fog: Fog) => journal.cover(id, fog));
   const seen = layers.filter((layer) => !map.offLayers.includes(layer));
+  /** Where drawing and rubbing go. */
+  const onto = floor ?? workFloor(floorsOn(map));
   const pen = useDrawTool(
     map.drawing ?? { ...grid, shapes: [] },
     drawSave.save,
@@ -234,6 +283,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
         return false;
       }
     },
+    onto,
     (spot) => writeOnMap(gameId, id, spot),
   );
   const canvas = map.canvas && writeCanvas(map.canvas);
@@ -244,7 +294,12 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   useLayoutEffect(() => refreshed(), [map.drawing]);
   const inUse = mode === 'draw' && pen.kind !== 'erase' ? layerFor[pen.kind] : null;
   const offLayers = map.offLayers.filter((layer) => layer !== inUse);
-  const cloth = useFogTool(map.fog ?? covered(grid), fogSave.save);
+  const cloth = useFogTool(map.fog ?? covered(grid), onto, fogSave.save);
+  const drawing = mode === 'draw' ? pen.drawing : map.drawing;
+  // A new floor is there from the moment it is picked, also with nothing on it.
+  const floors = [...new Set([...floorsOn({ ...map, drawing }), ...(floor === null ? [] : [floor])])].sort(
+    (a, b) => a - b,
+  );
   const inHand = mode === 'draw' ? pen : mode === 'fog' ? cloth : null;
   const startMode = (next: 'draw' | 'fog', fog = map.fog) => {
     if (!size) return;
@@ -252,8 +307,32 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     setAim(null);
     if (next === 'draw') pen.begin(map.drawing ?? { ...grid, shapes: [] });
     else cloth.begin(fog ?? covered(grid));
+    // One floor at a time, or nobody could tell where it goes.
+    if (floors.length > 1) setFloor(onto);
     setMode(next);
   };
+  const addFloor = (next: number) => {
+    startMode('draw');
+    setFloor(next);
+  };
+  const newFloors = [
+    { label: 'New floor above', floor: Math.max(...floors) + 1 },
+    { label: 'New floor below', floor: Math.min(...floors) - 1 },
+  ];
+  /** Takes back a step, on the floor it was on. */
+  const undoDrawing =
+    pen.undo &&
+    (() => {
+      const before = pen.undo?.();
+      const [changed] = before ? changedFloors(before.from, before.to) : [];
+      if (
+        floor !== null &&
+        changed !== undefined &&
+        !changedFloors(before!.from, before!.to).includes(floor)
+      ) {
+        setFloor(changed);
+      }
+    });
   // The last line has to be in the journal before the map is read from there again.
   const done = () => void inHand?.settled().then(() => setMode('look'));
   const turnFogOn = () =>
@@ -272,9 +351,11 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     });
 
   const stairs = stairsOn(map, others);
-  const goTo = ({ to }: (typeof stairs)[number]) => {
+  const goTo = ({ to, toFloor }: (typeof stairs)[number]) => {
     if (!to) return;
     buzz('hold');
+    // The floors lie on top of each other, so the way back is where the finger is.
+    if (toFloor !== null) return setFloor(toFloor);
     const back = stairsOn(to, others).find((other) => other.to?.id === id);
     router.setParams({
       map: to.id,
@@ -301,18 +382,28 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const tap = (spot: Spot, isLow: boolean, wide: number) => {
     setDoorSpot(null);
     const { drawing } = map;
-    const mark = drawing && isExplored(map.fog, spot) && shapeAt(drawing, spot, seen, wide);
-    if (mark && mark.kind === 'stamp' && mark.icon === 'door') {
+    const near = inReach(map, spot, floor);
+    const mark = near && shapeAt(near, spot, seen, wide);
+    if (drawing && mark && mark.kind === 'stamp' && mark.icon === 'door') {
       buzz('pick');
       return setDoorSpot({ at: spotOf(mark, drawing), isLow });
     }
     const { across, down } = map.drawing ?? { across: 1, down: 1 };
     const found = stairs.find(
-      (at) => Math.hypot((at.spot.x - spot.x) * across, (at.spot.y - spot.y) * down) <= stampReach * wide,
+      (at) =>
+        (floor === null || floorOf(at.stamp) === floor) &&
+        Math.hypot((at.spot.x - spot.x) * across, (at.spot.y - spot.y) * down) <= stampReach * wide,
     );
     if (found?.to) goTo(found);
     else if (found) setLinking(found.stamp);
   };
+  const leadToFloor = (stamp: Stamp, to: number, isNew = false) =>
+    run(async () => {
+      const before = map.drawing;
+      await journal.draw(id, linkFloors(map, stamp, to));
+      if (isNew) return addFloor(to);
+      offerUndo(`These stairs lead to floor ${nameFloor(to)}`, () => journal.draw(id, before));
+    });
   const leadStairs = (stamp: Stamp, to: GameMap | null) =>
     run(async () => {
       if (to) {
@@ -336,14 +427,26 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     router.dismissTo({ pathname: '/game/[id]', params: { id: gameId, tab: 'place' } }),
   );
   const held = menu?.at ?? null;
-  const drawn =
-    held && map.drawing && isExplored(map.fog, held) ? shapeAt(map.drawing, held, seen, menu?.wide) : null;
+  const drawn = shapeAt(
+    (held && inReach(map, held, floor)) || { ...grid, shapes: [] },
+    held ?? { x: 0, y: 0 },
+    seen,
+    menu?.wide,
+  );
   const erase = (shape: Shape) =>
     run(async () => {
       const before = map.drawing;
       if (!before) return;
       await journal.draw(id, { ...before, shapes: before.shapes.filter((other) => other !== shape) });
       offerUndo(`Erased the ${nameOf(shape)}`, () => journal.draw(id, before));
+    });
+  const moveTo = (shape: Shape, to: number) =>
+    run(async () => {
+      const before = map.drawing;
+      if (!before) return;
+      const shapes = before.shapes.map((other) => (other === shape ? withFloor(shape, to) : other));
+      await journal.draw(id, { ...before, shapes });
+      offerUndo(`Moved the ${nameOf(shape)} to floor ${nameFloor(to)}`, () => journal.draw(id, before));
     });
   const heldStairs = stairs.find(({ stamp }) => drawn && isSame(drawn, stamp));
   /** What can be done at the spot that was held. Everything about the whole map is one tap further. */
@@ -353,7 +456,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     ...(heldStairs
       ? [
           {
-            label: heldStairs.to ? 'Change where they lead' : 'Link to a floor',
+            label: heldStairs.to ? 'Change where they lead' : 'Choose where they lead',
             onPress: () => setLinking(heldStairs.stamp),
           },
         ]
@@ -369,13 +472,30 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
     ...(drawn?.kind === 'label'
       ? [{ label: 'Change the text', onPress: () => writeOnMap(gameId, id, spotOf(drawn, map.drawing!)) }]
       : [{ label: 'Write here', onPress: () => writeOnMap(gameId, id, at) }]),
+    ...(drawn && floors.length > 1
+      ? floors
+          .filter((other) => other !== floorOf(drawn))
+          .map((other) => ({
+            label: `Move this ${nameOf(drawn)} to floor ${nameFloor(other)}`,
+            onPress: () => void moveTo(drawn, other),
+          }))
+      : []),
     ...(drawn ? [{ label: `Erase this ${nameOf(drawn)}`, onPress: () => void erase(drawn) }] : []),
     { label: 'Draw', onPress: () => startMode('draw') },
     { label: 'Map options', onPress: () => setMenu({ at: null }) },
   ];
   const mapItems: MenuItem[] = [
     // VoiceOver can't tap the stairs in the drawing.
-    ...stairs.flatMap((at) => (at.to ? [{ label: `Stairs to ${at.to.name}`, onPress: () => goTo(at) }] : [])),
+    ...stairs.flatMap((at) =>
+      at.to
+        ? [
+            {
+              label: `Stairs to ${at.toFloor === null ? at.to.name : sayFloor(at.toFloor).toLowerCase()}`,
+              onPress: () => goTo(at),
+            },
+          ]
+        : [],
+    ),
     {
       label: 'Mark where I am',
       onPress: () => {
@@ -385,8 +505,10 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       },
     },
     ...(map.here ? [{ label: 'Take my marker off', onPress: () => void markHere(null) }] : []),
+    { label: 'Set north', onPress: () => setAsksNorth(true) },
     // Draw has a button of its own here.
     ...actions.filter(({ label }) => label !== 'Draw'),
+    { label: 'Add a floor', onPress: () => setAddsFloor(true) },
     ...(map.fog
       ? [
           { label: 'Rub away fog', onPress: () => startMode('fog') },
@@ -394,6 +516,21 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
         ]
       : [{ label: 'Turn on fog', onPress: () => void turnFogOn() }]),
   ];
+
+  const { fog: rubbed } = cloth;
+  const hides = offLayers.join();
+  // Only looked at again when something changed, because the map is drawn again at each move.
+  const shown = useMemo(
+    () =>
+      mapOn(
+        { ...map, turn, drawing, offLayers, fog: mode === 'fog' ? rubbed : map.fog },
+        inHand ? onto : floor,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [map, drawing, hides, rubbed, mode, onto, floor],
+  );
+  const under = mode === 'draw' ? nextTo(floors, onto) : null;
+  const ghost = under !== null && drawing ? onFloor(drawing, under) : null;
 
   const title =
     others.length > 1 && !inHand ? (
@@ -434,7 +571,13 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
       <CanvasBar title={title} onBack={inHand ? done : back}>
         {inHand ? (
           <>
-            <Button label="Undo" kind="quiet" small disabled={!inHand.undo} onPress={() => inHand.undo?.()} />
+            <Button
+              label="Undo"
+              kind="quiet"
+              small
+              disabled={!inHand.undo}
+              onPress={() => (mode === 'draw' ? undoDrawing?.() : inHand.undo?.())}
+            />
             {mode === 'draw' && (
               <Button label="Layers" kind="quiet" small onPress={() => setShowsLayers(true)} />
             )}
@@ -456,14 +599,21 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           </>
         )}
       </CanvasBar>
+      <FloorRow
+        floors={floors}
+        picked={inHand ? onto : floor}
+        onlyOne={inHand !== null}
+        onPick={(next) => {
+          setPicked(null);
+          setDoorSpot(null);
+          setFloor(next);
+        }}
+      />
       <View style={styles.map}>
         <MapView
-          map={{
-            ...map,
-            offLayers,
-            ...(mode === 'draw' && { drawing: pen.drawing }),
-            ...(mode === 'fog' && { fog: cloth.fog }),
-          }}
+          map={shown}
+          floor={floors.length > 1 ? (inHand ? onto : floor) : null}
+          ghost={ghost}
           tool={inHand?.tool}
           pins={pins && pins.filter((item) => item.id !== aim?.pin?.id)}
           selected={pin?.id ?? null}
@@ -475,22 +625,24 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
             setDoorSpot(null);
             setPicked(next && { id: next.id, isLow });
           }}
-          onHold={(at, wide) => setMenu({ at, wide })}
+          onHold={(at, wide) => setMenu({ at: placed(at), wide })}
           onTap={tap}
           onHere={() => setMenu({ at: null })}
           onMoveHere={(to) => void markHere(to)}
           onMovePin={(moved, to) => void movePin(moved, to)}
         />
-        {!inHand && !map.offLayers.includes('compass') && (
-          <Compass
-            degrees={map.north}
-            onTurn={() =>
-              void run(async () => {
-                buzz('pick');
-                await journal.setNorth(id, turnNorth(map.north));
-              })
-            }
-          />
+        {!inHand && (
+          <View pointerEvents="box-none" style={styles.turns}>
+            {!map.offLayers.includes('compass') && (
+              <Compass
+                degrees={northNow}
+                // With north up already, the only thing left to want is another north.
+                onPress={() => (northNow === 0 ? setAsksNorth(true) : turnTo(-map.north))}
+                onHold={() => setAsksNorth(true)}
+              />
+            )}
+            <TurnButtons onLeft={() => turnTo(turn - quarter)} onRight={() => turnTo(turn + quarter)} />
+          </View>
         )}
         {!inHand && (aim || pin || door || problem || (map.pins.length === 0 && !map.fog && !map.here)) && (
           <View
@@ -572,9 +724,9 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           extra={pen.kind === 'stamps' && <StampPicker picked={pen.stamp} onPick={pen.setStamp} />}
           action={
             pen.kind === 'erase' && {
-              label: 'Erase all',
-              isOff: pen.drawing.shapes.length === 0,
-              onPress: () => pen.change({ ...pen.drawing, shapes: [] }),
+              label: floors.length > 1 ? 'Erase floor' : 'Erase all',
+              isOff: onFloor(pen.drawing, onto).shapes.length === 0,
+              onPress: () => pen.change(putFloor(pen.drawing, onto, { ...pen.drawing, shapes: [] })),
             }
           }
         />
@@ -589,8 +741,38 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
         />
       )}
       {showsLayers && (
-        <Menu title="Layers" closeLabel="Done" onClose={() => setShowsLayers(false)}>
+        <Menu
+          title="Layers"
+          closeLabel="Done"
+          onClose={() => setShowsLayers(false)}
+          items={[{ label: 'Add a floor', onPress: () => setAddsFloor(true) }]}>
           <LayerChips map={{ ...map, offLayers, drawing: pen.drawing }} />
+        </Menu>
+      )}
+      {asksNorth && (
+        <NorthMenu
+          now={northNow}
+          onClose={() => setAsksNorth(false)}
+          onPick={(degrees) => {
+            const before = map.north;
+            void run(async () => {
+              await journal.setNorth(id, roundTurn(degrees - turn));
+              offerUndo('Set north', () => journal.setNorth(id, before));
+            });
+          }}
+        />
+      )}
+      {addsFloor && (
+        <Menu
+          title="Add a floor"
+          onClose={() => setAddsFloor(false)}
+          items={newFloors.map((next) => ({
+            label: next.label,
+            onPress: () => (mode === 'draw' ? setFloor(next.floor) : addFloor(next.floor)),
+          }))}>
+          <AppText variant="small">
+            It has the same squares, and the floor beside it shows through while you draw.
+          </AppText>
         </Menu>
       )}
       {linking && (
@@ -598,12 +780,19 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           title="Where do they lead?"
           onClose={() => setLinking(null)}
           items={[
+            ...floors
+              .filter((other) => other !== floorOf(linking))
+              .map((other) => ({ label: sayFloor(other), onPress: () => void leadToFloor(linking, other) })),
+            ...newFloors.map((next) => ({
+              label: next.label,
+              onPress: () => void leadToFloor(linking, next.floor, true),
+            })),
             ...others.flatMap((other) =>
               other.id === id || other.pictureId === ''
                 ? []
                 : [{ label: other.name, onPress: () => void leadStairs(linking, other) }],
             ),
-            { label: 'New floor', onPress: () => void leadStairs(linking, null) },
+            { label: 'New map', onPress: () => void leadStairs(linking, null) },
           ]}>
           <AppText variant="small">Then a tap on the stairs takes you there.</AppText>
         </Menu>
@@ -752,7 +941,7 @@ const drawAbout: Record<DrawTool, string> = {
 };
 const stampAbout: Partial<Record<StampIcon, string>> = {
   door: 'Tap to put one. Tap it again for open, locked or can’t get in.',
-  stairs: 'Tap to put them. Once you’re done, tap them to link a floor.',
+  stairs: 'Tap to put them. Once you’re done, tap them to choose where they lead.',
 };
 const shapeNames: Record<Exclude<Shape['kind'], 'stamp'>, string> = {
   label: 'text',
@@ -792,6 +981,12 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
     else if (record.kind === 'person') openPerson(gameId, record.person.id);
     else openRead({ id: gameId, entry: record.entry.id });
   };
+  /** Its name and kind are in the journal, so that is what changes. */
+  const edit = () => {
+    if (record.kind === 'place') writePlace(gameId, { place: record.place.id });
+    else if (record.kind === 'person') writePerson(gameId, record.person.id);
+    else writeEntry({ id: gameId, entry: record.entry.id });
+  };
   const entry =
     record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;
   return (
@@ -803,7 +998,10 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
       <Problem text={failed ? "That didn't save. Try again." : problem} />
       <View style={styles.row}>
         <View style={styles.fill}>
-          <Button label="Open" small accessibilityLabel={`Open ${label}`} onPress={open} />
+          <Button label="Edit" small accessibilityLabel={`Edit ${label}`} onPress={edit} />
+        </View>
+        <View style={styles.fill}>
+          <Button label="Open" kind="quiet" small accessibilityLabel={`Open ${label}`} onPress={open} />
         </View>
         {entry && (
           <View style={styles.fill}>
@@ -854,6 +1052,14 @@ const makeStyles = ({ colors }: Theme) =>
       gap: space.sm,
       borderTopWidth: borderWidth,
       borderColor: colors.mainLine,
+    },
+    turns: {
+      position: 'absolute',
+      left: space.sm,
+      top: space.sm,
+      zIndex: 2,
+      alignItems: 'center',
+      gap: space.sm,
     },
     // Narrow enough to leave the middle free on a wide page, where the thing it is about can be.
     card: { position: 'absolute', left: space.md, right: space.md, maxWidth: 380, zIndex: 3 },

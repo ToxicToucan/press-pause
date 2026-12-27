@@ -1,6 +1,7 @@
 import { growDrawing } from '@/domain/canvas';
 import { withLabel } from '@/domain/map-words';
-import { linkStairs, stampAt, withStamp } from '@/domain/stamps';
+import { linkFloors, linkStairs, stampAt, withStamp, type Stamp } from '@/domain/stamps';
+import { withFloor } from '@/domain/floors';
 import { emptyDrawing, roomBetween } from '@/domain/drawing';
 import { fullFog, rubFog } from '@/domain/fog';
 import { readSheet, sheet, sheetFor, sheetSize } from '@/domain/map';
@@ -293,7 +294,11 @@ export class Player {
       const lists = { person: this.journal.people, place: this.journal.places, entry: this.journal.entries };
       const target = this.dice_.any<{ id: string }>(await lists[kind].list(gameId));
       if (!map || !target) return;
-      const pin = await this.journal.maps.addPin(map.id, { x: 0.3, y: 0.4 }, { kind, id: target.id });
+      const pin = await this.journal.maps.addPin(
+        map.id,
+        { x: 0.3, y: 0.4, floor: this.dice_.pick([0, 1, 2]) },
+        { kind, id: target.id },
+      );
       this.undo = () => this.journal.maps.removePin(pin);
     },
     drawOnMap: async () => {
@@ -305,11 +310,16 @@ export class Player {
       if (!map || !map.pictureId) return;
       const before = map.drawing;
       const drawing = before ?? emptyDrawing(sheetSize);
-      const room = roomBetween([2, 2], [3 + Math.floor(roll() * 9), 6]);
-      const stairs = stampAt('stairs', drawing, { x: roll(), y: roll() });
+      const floor = 1 + Math.floor(roll() * 3);
+      const room = withFloor(roomBetween([2, 2], [3 + Math.floor(roll() * 9), 6]), floor);
+      const stairs = withFloor<Stamp>(stampAt('stairs', drawing, { x: roll(), y: roll() }), floor);
       const next = withStamp({ ...drawing, shapes: [...drawing.shapes, room] }, stairs);
       await this.journal.maps.draw(map.id, next);
       this.undo = () => this.journal.maps.draw(map.id, before);
+      if (roll() < 0.3) {
+        const linked = linkFloors({ ...map, drawing: next }, stairs, floor - 1);
+        return this.journal.maps.draw(map.id, linked);
+      }
       const other = any(maps.filter((item) => item.id !== map.id && item.pictureId));
       if (!other || roll() < 0.5) return;
       await this.journal.maps.drawEach(linkStairs({ ...map, drawing: next }, stairs, other));
@@ -335,7 +345,10 @@ export class Player {
       const { roll, any } = this.dice_;
       const map = any(await this.journal.maps.list((await this.game()).id));
       if (!map || !map.pictureId || map.fog) return;
-      const old = await this.journal.maps.setHere(map.id, roll() < 0.2 ? null : { x: roll(), y: roll() });
+      const old = await this.journal.maps.setHere(
+        map.id,
+        roll() < 0.2 ? null : { x: roll(), y: roll(), floor: any([1, 2]) },
+      );
       this.undo = () => this.journal.maps.setHere(old?.id ?? map.id, old?.at ?? null).then(() => undefined);
     },
     dropPicture: async () => {
@@ -356,6 +369,12 @@ export class Player {
       if (!map || !map.pictureId) return;
       await this.journal.maps.setOffLayers(map.id, this.dice_.roll() < 0.5 ? ['pins', 'floors'] : []);
       this.undo = () => this.journal.maps.setOffLayers(map.id, map.offLayers);
+    },
+    turnMap: async () => {
+      const map = this.dice_.any(await this.journal.maps.list((await this.game()).id));
+      if (!map || !map.pictureId) return;
+      await this.journal.maps.setTurn(map.id, this.dice_.pick([0, 45, 90, 270]));
+      this.undo = () => this.journal.maps.setTurn(map.id, map.turn);
     },
     coverMap: async () => {
       const { roll, any } = this.dice_;

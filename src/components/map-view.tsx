@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   PixelRatio,
@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 
 import { firstPart, followGrowth, sizeOn, writeCanvas, type Canvas } from '@/domain/canvas';
-import { stampReach, type Grid } from '@/domain/drawing';
+import { stampReach, type Drawing, type Grid } from '@/domain/drawing';
+import { floorOf, mapOn } from '@/domain/floors';
 import {
   fit,
   moveView,
@@ -18,7 +19,9 @@ import {
   pointOf,
   readSheet,
   spotAt,
+  spotUnder,
   startView,
+  turnView,
   type GameMap,
   type MapLayout,
   type MapView as Where,
@@ -50,11 +53,9 @@ type PictureProps = {
 function MapPicture({ photo, canvas, isFaint, ...props }: PictureProps) {
   // On a map that grew it is only a part of it.
   const part = canvas ? firstPart(canvas) : { x: 0, y: 0, width: 1, height: 1 };
-  const layout = {
-    left: props.layout.left + part.x * props.layout.width,
-    top: props.layout.top + part.y * props.layout.height,
-    width: part.width * props.layout.width,
-  };
+  const { turn = 0 } = props.layout;
+  const corner = pointOf(props.layout, part);
+  const shown = part.width * props.layout.width;
   const width = photo.width / PixelRatio.get();
   const height = photo.height / PixelRatio.get();
   return (
@@ -69,7 +70,12 @@ function MapPicture({ photo, canvas, isFaint, ...props }: PictureProps) {
         height,
         opacity: isFaint ? 0.3 : 1,
         transformOrigin: [0, 0, 0],
-        transform: [{ translateX: layout.left }, { translateY: layout.top }, { scale: layout.width / width }],
+        transform: [
+          { translateX: corner.x },
+          { translateY: corner.y },
+          { rotate: `${turn}deg` },
+          { scale: shown / width },
+        ],
       }}
     />
   );
@@ -133,8 +139,13 @@ function read({ nativeEvent: { touches } }: GestureResponderEvent) {
 type Fingers = ReturnType<typeof read>;
 
 type Props = {
-  map: Pick<GameMap, 'pictureId' | 'name' | 'drawing' | 'fog' | 'here' | 'offLayers' | 'canvas'>;
-  /** Null until they are loaded. */
+  map: Pick<GameMap, 'pictureId' | 'name' | 'drawing' | 'fog' | 'here' | 'offLayers' | 'canvas'> & {
+    turn: number;
+  };
+  /** Another floor to draw after, which shows through. */
+  ghost?: Drawing | null;
+  /** Null until they are loaded. Those on another floor than this one stay away. */
+  floor?: number | null;
   pins: ShownPin[] | null;
   selected: string | null;
   /** Undefined until the map is on the screen for the first time. */
@@ -159,7 +170,7 @@ type Props = {
 
 /** A map to drag with one finger, zoom with two, and hold for a new pin. */
 export function MapView(props: Props) {
-  const { map, pins, selected, view, onView, focus, aim = null, tool = null } = props;
+  const { map, ghost, floor = null, pins, selected, view, onView, focus, aim = null, tool = null } = props;
   const { onPin, onHold, onTap, onHere, onMoveHere, onMovePin } = props;
   const aiming = aim !== null;
   const styles = useStyles(makeStyles);
@@ -173,9 +184,10 @@ export function MapView(props: Props) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // A sheet shows whole, because its edges are where the drawing ends.
-  const start = isSheet && !focus ? wholeMap : size && box && startView(size, box, focus);
-  const now = size && box && start && (view ?? start);
-  const layout = now && placeMap(size, box, now, aiming);
+  const [turn, setTurn] = useState(map.turn);
+  const start = isSheet && !focus ? wholeMap : size && box && startView(size, box, focus, turn);
+  const now: Where | null = size && box && start ? { ...(view ?? start), turn } : null;
+  const layout = size && box && now && placeMap(size, box, now, aiming);
 
   const across = map.drawing?.across ?? tool?.grid?.across ?? 1;
   const wide = layout ? Math.max(1, fingerReach / (stampReach * (layout.width / across))) : 1;
@@ -199,8 +211,8 @@ export function MapView(props: Props) {
     if (!map.canvas || !size || !box || !old.size || !old.view) return;
     if (old.canvas && writeCanvas(old.canvas) === writeCanvas(map.canvas)) return;
     const { still, next } = followGrowth(old.view, old.canvas, map.canvas, {
-      before: fit(old.size, box),
-      after: fit(size, box),
+      before: fit(old.size, box, turn),
+      after: fit(size, box, turn),
     });
     onView(still);
     const steps = isStill() ? 1 : slideSteps;
@@ -215,6 +227,25 @@ export function MapView(props: Props) {
     };
     slide(1);
   });
+
+  // It turns on the screen, the short way round, so nobody loses track of where they were.
+  const turning = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (turn === map.turn) return;
+    const by = ((((map.turn - turn + 180) % 360) + 360) % 360) - 180;
+    const from = view && { ...view, turn };
+    const steps = isStill() ? 1 : slideSteps;
+    const step = (done: number) => {
+      const next = done < steps ? turn + by * (1 - (1 - done / steps) ** 2) : map.turn;
+      setTurn(next);
+      if (from && size && box) onView(turnView(size, box, from, next));
+      if (done < steps) turning.current = setTimeout(() => step(done + 1), 16);
+    };
+    turning.current = setTimeout(() => step(1), 0);
+    return () => clearTimeout(turning.current);
+    // Only when it is turned, and not at each step on the way.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map.turn]);
 
   function onLayout({ nativeEvent }: LayoutChangeEvent) {
     const { width, height } = nativeEvent.layout;
@@ -231,10 +262,10 @@ export function MapView(props: Props) {
 
   const nearest = (point: { x: number; y: number }): Spot | null => {
     if (!layout) return null;
-    const { x, y } = inBox(point);
+    const { x, y } = spotUnder(layout, inBox(point));
     // A map can grow, so the finger can go a little past its edge.
     const keep = (value: number) => Math.min(1 + past, Math.max(-past, value));
-    return { x: keep((x - layout.left) / layout.width), y: keep((y - layout.top) / layout.height) };
+    return { x: keep(x), y: keep(y) };
   };
 
   function begin(event: GestureResponderEvent) {
@@ -300,8 +331,8 @@ export function MapView(props: Props) {
   /** Where something dragged this far lands, or null past the edge. */
   const landing = (from: Spot, by: { x: number; y: number }): Spot | null => {
     if (!layout) return null;
-    const to = { x: from.x + by.x / layout.width, y: from.y + by.y / layout.height };
-    return to.x >= 0 && to.x <= 1 && to.y >= 0 && to.y <= 1 ? to : null;
+    const { x, y } = pointOf(layout, from);
+    return spotAt(layout, { x: x + by.x, y: y + by.y });
   };
 
   const nudge = (by: { x: number; y: number; scale: number }) => {
@@ -352,6 +383,7 @@ export function MapView(props: Props) {
               layout={layout}
               isSheet={isSheet || map.offLayers.includes('picture')}
               drawing={map.drawing}
+              ghost={ghost}
               off={map.offLayers}
               fog={map.fog}
               grid={tool?.grid}
@@ -365,6 +397,7 @@ export function MapView(props: Props) {
         box &&
         !map.offLayers.includes('pins') &&
         pins?.map((pin) => {
+          if (floor !== null && floorOf(pin) !== floor) return null;
           const point = pointOf(layout, pin);
           const inside =
             aiming || tool ? (
@@ -436,25 +469,32 @@ export function MapView(props: Props) {
 const leastSquare = 7;
 
 type PeekProps = {
-  map: Pick<GameMap, 'pictureId' | 'drawing' | 'fog' | 'here' | 'offLayers' | 'canvas'>;
+  map: Pick<GameMap, 'pictureId' | 'drawing' | 'fog' | 'here' | 'offLayers' | 'canvas' | 'turn'>;
   /** A new picture that isn't saved yet, shown in place of the map's own. */
   picture?: ShownPhoto | null;
   pins?: ShownPin[];
   /** Shows the map around this spot, with a pin on it. Without one the whole map shows. */
   at?: Spot;
   icon?: ShownPin['facts']['icon'];
+  /** The one to show of a map with more than one. All of them for null, and that of `at` without it. */
+  floor?: number | null;
   height: number;
 };
 
 /** A map to look at, without anything to touch. */
-export function MapPeek({ map, picture, pins = [], at, icon = 'manage', height }: PeekProps) {
+export function MapPeek({ picture, at, icon = 'manage', height, ...props }: PeekProps) {
+  const { floor = at ? floorOf(at) : null } = props;
+  const map = useMemo(() => mapOn(props.map, floor), [props.map, floor]);
+  const pins = (props.pins ?? []).filter((pin) => floor === null || floorOf(pin) === floor);
   const styles = useStyles(makeStyles);
   const ground = useGround(picture ? null : map.pictureId, map.canvas);
   const photo = picture ?? ground.photo;
   const size = picture ? sizeOn(picture, map.canvas) : ground.size;
   const offPicture = !picture && map.offLayers.includes('picture');
   const [box, setBox] = useState<Size | null>(null);
-  const layout = size && box && placeMap(size, box, at ? startView(size, box, at) : wholeMap);
+  const turn = picture ? 0 : map.turn;
+  const layout =
+    size && box && placeMap(size, box, at ? startView(size, box, at, turn) : { ...wholeMap, turn });
   const point = layout && at && pointOf(layout, at);
   return (
     <View

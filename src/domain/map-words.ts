@@ -1,4 +1,5 @@
 import type { Drawing, Shape } from './drawing';
+import { floorOf } from './floors';
 import { isExplored } from './fog';
 import type { GameMap, Spot } from './map';
 import { spotOf, stateOf, type Stamp } from './stamps';
@@ -13,12 +14,15 @@ const beside = 0.75;
 
 function nearest<S extends Label | Stamp>(
   drawing: Drawing | null,
-  { x, y }: Spot,
+  { x, y, floor = 1 }: Spot,
   isKind: (shape: Shape) => shape is S,
 ): S | null {
   if (!drawing) return null;
   const far = (shape: S) => Math.hypot(shape.x - x * drawing.across, shape.y - y * drawing.down);
-  const [found] = drawing.shapes.filter(isKind).sort((a, b) => far(a) - far(b));
+  const [found] = drawing.shapes
+    .filter(isKind)
+    .filter((shape) => floorOf(shape) === floor)
+    .sort((a, b) => far(a) - far(b));
   return found && far(found) <= beside ? found : null;
 }
 
@@ -32,7 +36,9 @@ export const doorAt = (drawing: Drawing | null, spot: Spot) =>
 export function withLabel(drawing: Drawing, spot: Spot, text: string): Drawing {
   const old = labelAt(drawing, spot);
   const words = text.trim();
+  const { floor } = spot;
   const label: Label = {
+    ...(floor !== undefined && { floor }),
     kind: 'label',
     text: words,
     x: old?.x ?? Number((spot.x * drawing.across).toFixed(2)),

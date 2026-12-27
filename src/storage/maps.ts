@@ -32,6 +32,7 @@ type MapRow = {
   here: string | null;
   off_layers: string | null;
   north: number | null;
+  turned: number | null;
   canvas: string | null;
   created_at: string;
   updated_at: string;
@@ -42,6 +43,7 @@ type PinRow = Record<`${PinTarget['kind']}_id`, string | null> & {
   map_id: string;
   x: number;
   y: number;
+  floor: number | null;
 };
 
 const selectMaps = `
@@ -52,6 +54,8 @@ const selectMaps = `
 
 const kinds = ['place', 'entry', 'person'] as const;
 const tableOf = { place: 'places', entry: 'entries', person: 'people' } as const;
+
+const spotIn = ({ x, y, floor }: PinRow): Spot => (floor === null ? { x, y } : { x, y, floor });
 
 const targetOf = (row: PinRow): PinTarget => {
   const kind = kinds.find((name) => row[`${name}_id`])!;
@@ -67,7 +71,7 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
   for (const map of maps) {
     // A pin whose place, entry or character is deleted waits for it to come back.
     const rows = await sql.all<PinRow>(
-      `SELECT pins.id, pins.map_id, pins.x, pins.y, pins.place_id, pins.entry_id, pins.person_id FROM pins
+      `SELECT pins.id, pins.map_id, pins.x, pins.y, pins.floor, pins.place_id, pins.entry_id, pins.person_id FROM pins
        WHERE pins.map_id = ? AND pins.deleted_at IS NULL AND (
          EXISTS (SELECT 1 FROM places WHERE id = pins.place_id AND deleted_at IS NULL)
          OR EXISTS (SELECT 1 FROM people WHERE id = pins.person_id AND deleted_at IS NULL)
@@ -77,8 +81,8 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
     );
     const fog = readFog(map.fog);
     const pins = rows
-      .map((row): Pin => ({ id: row.id, x: row.x, y: row.y, target: targetOf(row) }))
-      .filter(({ target, x, y }) => !givesAway(hides, target) && isExplored(fog, { x, y }));
+      .map((row): Pin => ({ id: row.id, ...spotIn(row), target: targetOf(row) }))
+      .filter((pin) => !givesAway(hides, pin.target) && isExplored(fog, pin));
     all.push({
       id: map.id,
       gameId: map.game_id,
@@ -90,6 +94,7 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
       pins,
       here: readSpot(map.here),
       north: map.north ?? 0,
+      turn: map.turned ?? 0,
       canvas: readCanvas(map.canvas),
       offLayers: readLayers(map.off_layers),
       createdAt: map.created_at,
@@ -129,7 +134,7 @@ export function createMapRepository(db: Database, tools: RecordTools) {
   const change = (
     sql: Sql,
     id: string,
-    column: 'drawing' | 'fog' | 'here' | 'off_layers' | 'north' | 'canvas',
+    column: 'drawing' | 'fog' | 'here' | 'off_layers' | 'north' | 'turned' | 'canvas',
     value: string | number | null,
   ) =>
     sql.run(
@@ -261,13 +266,17 @@ export function createMapRepository(db: Database, tools: RecordTools) {
         if (here) await change(sql, id, 'here', writeSpot(growSpot(here, grid, by)));
         // Also the ones that were taken off, because Undo can bring them back.
         for (const pin of await sql.all<PinRow>('SELECT id, x, y FROM pins WHERE map_id = ?', id)) {
-          const { x, y } = growSpot(pin, grid, by);
+          const { x, y } = growSpot({ x: pin.x, y: pin.y }, grid, by);
           await sql.run('UPDATE pins SET x = ?, y = ? WHERE id = ?', x, y, pin.id);
         }
       }),
 
     setNorth: (id: string, north: number): Promise<void> =>
       db.transaction(async (sql) => void (await change(sql, id, 'north', north || null))),
+
+    /** How the player turned it, in degrees. */
+    setTurn: (id: string, turn: number): Promise<void> =>
+      db.transaction(async (sql) => void (await change(sql, id, 'turned', turn || null))),
 
     /** Which layers don't show for now. */
     setOffLayers: (id: string, off: OffLayer[]): Promise<void> =>
@@ -303,7 +312,7 @@ export function createMapRepository(db: Database, tools: RecordTools) {
     addPin: (mapId: string, at: Spot, { kind, id: targetId }: PinTarget): Promise<string> =>
       db.transaction(async (sql) => {
         const map = await mustRead(sql, mapId);
-        const { x, y } = parseSpot(at);
+        const spot = parseSpot(at);
         const target = await sql.first(
           `SELECT 1 FROM ${tableOf[kind]} WHERE id = ? AND playthrough_id = ? AND deleted_at IS NULL`,
           targetId,
@@ -313,33 +322,35 @@ export function createMapRepository(db: Database, tools: RecordTools) {
         const id = newId();
         const time = now().toISOString();
         await sql.run(
-          `INSERT INTO pins (id, map_id, game_id, x, y, ${kind}_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO pins (id, map_id, game_id, x, y, floor, ${kind}_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           id,
           mapId,
           map.game_id,
-          x,
-          y,
+          spot.x,
+          spot.y,
+          spot.floor ?? null,
           targetId,
           time,
           time,
         );
-        await explore(sql, map, { x, y });
+        await explore(sql, map, spot);
         return id;
       }),
 
     movePin: (id: string, to: Spot): Promise<void> =>
       db.transaction(async (sql) => {
-        const { x, y } = parseSpot(to);
+        const spot = parseSpot(to);
         await sql.run(
-          'UPDATE pins SET x = ?, y = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-          x,
-          y,
+          'UPDATE pins SET x = ?, y = ?, floor = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          spot.x,
+          spot.y,
+          spot.floor ?? null,
           now().toISOString(),
           id,
         );
         const pin = await sql.first<{ map_id: string }>('SELECT map_id FROM pins WHERE id = ?', id);
-        if (pin) await explore(sql, await mustRead(sql, pin.map_id), { x, y });
+        if (pin) await explore(sql, await mustRead(sql, pin.map_id), spot);
       }),
 
     /** Only takes the pin off the map. What it stands for stays in the journal. */
