@@ -107,8 +107,13 @@ export default function WriteScreen() {
 
   async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {
     const file = filedAs === 'character' ? fileCharacter : filePlace;
-    const { message, undo } = await file(journal, id, { name: text, about: details, place: where, placeId });
-    offerUndo(message, undo);
+    const { message, undo, open } = await file(journal, id, {
+      name: text,
+      about: details,
+      place: where,
+      placeId,
+    });
+    offerUndo(message, undo, { open });
   }
 
   // A note takes the kind of its category, which a draft remembers.

@@ -11,6 +11,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { noGameYet, useGameChoices, WhichGame } from '@/components/which-game';
+import { openMap, openRead, openTab, openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/entry';
 import { ValidationError } from '@/domain/errors';
@@ -72,6 +73,10 @@ async function savePictures(
   return {
     message: await alsoInAlbum(journal, photos, `Saved to ${game.title}, Photos`),
     undo: () => journal.photos.removeAll(ids),
+    open: () =>
+      ids.length === 1
+        ? router.push({ pathname: '/game/[id]/photo', params: { id: game.id, photo: ids[0] } })
+        : openTab(game.id, 'journal'),
   };
 }
 
@@ -86,6 +91,7 @@ async function saveMap(
   return {
     message: await alsoInAlbum(journal, [photo], `Saved to ${game.title}, Maps`),
     undo: () => journal.maps.remove(id),
+    open: () => openMap(game.id, id),
   };
 }
 
@@ -104,6 +110,7 @@ async function saveLink(journal: Journal, game: Game, url: string, { words, kind
   return {
     message: `Saved to ${game.title}, Links`,
     undo: () => journal.links.remove(id),
+    open: () => openTab(game.id, 'journal'),
   };
 }
 
@@ -113,6 +120,7 @@ async function saveNote(journal: Journal, game: Game | null, text: string): Prom
     return {
       message: `Saved to ${mainTabs.inbox}`,
       undo: () => journal.inbox.remove(id),
+      open: () => openUnfiled(id),
     };
   }
   const { id } = await journal.entries.add({
@@ -124,6 +132,7 @@ async function saveNote(journal: Journal, game: Game | null, text: string): Prom
   return {
     message: `Saved to ${game.title}, Notes`,
     undo: () => journal.entries.remove(id),
+    open: () => openRead({ id: game.id, entry: id }),
   };
 }
 
@@ -358,9 +367,9 @@ function Details({ shared, game, start, onDraft, onChangeGame, onSaved }: Detail
           disabled={saving || (kind === 'text' && !draft.words.trim())}
           onPress={() =>
             run(async () => {
-              const { message, undo } = await save(journal, shared, game, draft);
+              const { message, undo, open } = await save(journal, shared, game, draft);
               buzz('done');
-              offerUndo(message, undo);
+              offerUndo(message, undo, { open });
               await onSaved();
             })
           }

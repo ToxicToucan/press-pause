@@ -21,9 +21,11 @@ import { usePickedFirst } from './picked-first';
 /** Where something written goes: a game, and there a kind of entry or one of the player's own tabs. */
 export type Filing = { gameId: string | null; category: string };
 
-/** What was picked before, without a game that was deleted since. */
+/** What was picked before, without a game that was deleted since. A to-do stays one for the next game. */
 export const toFiling = ({ gameId, category }: Filing, games: Game[]): Filing =>
-  games.some(({ id }) => id === gameId) ? { gameId, category } : { gameId: null, category: 'note' };
+  games.some(({ id }) => id === gameId)
+    ? { gameId, category }
+    : { gameId: null, category: category === 'todo' ? category : 'note' };
 
 const usual = ['note', 'todo', ...categoryIds] as const;
 
