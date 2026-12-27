@@ -28,6 +28,7 @@ export default function UnfiledFormScreen() {
     <FormScreen title={mainTabs.inbox} onCancel={close}>
       {note ? (
         <WordsForm
+          id={note.id}
           start={draft.saved ?? note.text}
           onDraft={draft.keep}
           onSave={async (text) => {
@@ -42,9 +43,14 @@ export default function UnfiledFormScreen() {
   );
 }
 
-type Props = { start: string; onDraft: (text: string) => void; onSave: (text: string) => Promise<void> };
+type Props = {
+  id: string;
+  start: string;
+  onDraft: (text: string) => void;
+  onSave: (text: string) => Promise<void>;
+};
 
-function WordsForm({ start, onDraft, onSave }: Props) {
+function WordsForm({ id, start, onDraft, onSave }: Props) {
   const [text, setText] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
   return (
@@ -56,6 +62,7 @@ function WordsForm({ start, onDraft, onSave }: Props) {
         autoCapitalize="sentences"
         lines={6}
         fills
+        page={{ kind: 'thought', id }}
         value={text}
         onChangeText={(next) => {
           setText(next);

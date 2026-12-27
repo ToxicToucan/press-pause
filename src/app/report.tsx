@@ -74,6 +74,7 @@ export default function ReportScreen() {
         <Field
           label="What you did, and what happened (optional)"
           lines={5}
+          writes="plain"
           fills
           autoCapitalize="sentences"
           autoCorrect

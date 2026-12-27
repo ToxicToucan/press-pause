@@ -13,6 +13,7 @@ import {
   PixelRatio,
   StyleSheet,
   TextInput,
+  View as Box,
   type NativeSyntheticEvent,
   type TextInputInstance,
   type ViewProps,
@@ -28,6 +29,7 @@ import {
 } from '@/domain/markdown-edit';
 import { useTheme, type Theme } from '@/theme';
 
+import { AppText } from './app-text';
 import { boldShift } from './markdown';
 
 /** What the buttons over the keys need from the box. */
@@ -46,8 +48,16 @@ type Props = {
   /** Where the cursor starts. */
   startAt: number;
   label: string;
-  /** Shows every sign as it is typed, for a code. */
+  /** Shows every sign as it is typed, where it isn't Markdown. */
   isPlain?: boolean;
+  /** Starts sentences with a capital. A code keeps its letters. */
+  capitalizes?: boolean;
+  /** Lets the iPhone correct words, as the box on the page does. */
+  corrects?: boolean;
+  /** Shown while there is nothing in it. */
+  hint?: string;
+  /** The keys came up, also when they were away for a while. */
+  onStart?: () => void;
   /** Every letter, and every move of the cursor. */
   onChange: (text: string, selection: Selection) => void;
   /** A tap on the box of the line that starts there. */
@@ -69,11 +79,14 @@ type NativeProps = ViewProps & {
   startText: string;
   startAt: number;
   label: string;
+  capitalizes: boolean;
+  corrects: boolean;
   look: object;
   marks: Marks;
   onWrite: (event: NativeSyntheticEvent<Selection & { text: string; version: number }>) => void;
   onSelect: (event: NativeSyntheticEvent<Selection & { version: number }>) => void;
   onTick: (event: NativeSyntheticEvent<{ from: number }>) => void;
+  onStart: () => void;
   onEnd: () => void;
 };
 
@@ -123,6 +136,9 @@ function LiveEditor({
   startAt,
   label,
   isPlain,
+  capitalizes = true,
+  corrects = false,
+  hint,
   ...on
 }: Props & { View: ComponentType<NativeProps> }) {
   const theme = useTheme();
@@ -131,6 +147,7 @@ function LiveEditor({
   // Read once, or typing would send the whole text back for every letter.
   const [start] = useState({ text: startText, at: startAt });
   const text = useRef(startText);
+  const [isEmpty, setIsEmpty] = useState(!startText);
   const [marks, setMarks] = useState<Marks>(() => ({
     version: 0,
     runs: isPlain ? [] : looksOf(startText, { start: startAt, end: startAt }),
@@ -143,16 +160,19 @@ function LiveEditor({
   }));
   const update = (version: number, { start: from, end: to }: Selection) => {
     const selection = { start: from, end: to };
+    setIsEmpty(!text.current);
     setMarks({ version, runs: isPlain ? [] : looksOf(text.current, selection) });
     on.onChange(text.current, selection);
   };
-  return (
+  const editor = (
     <View
       ref={view}
       style={styles.fill}
       startText={start.text}
       startAt={start.at}
       label={label}
+      capitalizes={capitalizes}
+      corrects={corrects}
       look={look}
       marks={marks}
       onWrite={({ nativeEvent }) => {
@@ -161,8 +181,23 @@ function LiveEditor({
       }}
       onSelect={({ nativeEvent }) => update(nativeEvent.version, nativeEvent)}
       onTick={({ nativeEvent }) => on.onTick(nativeEvent.from)}
+      onStart={() => on.onStart?.()}
       onEnd={on.onEnd}
     />
+  );
+  return (
+    <Box style={styles.fill}>
+      {hint && isEmpty && (
+        <AppText
+          tone="textMuted"
+          style={styles.hint}
+          accessibilityElementsHidden
+          importantForAccessibility="no">
+          {hint}
+        </AppText>
+      )}
+      {editor}
+    </Box>
   );
 }
 
@@ -170,7 +205,18 @@ function LiveEditor({
 const mostSteps = 200;
 
 /** The same without the looks while typing, for Expo Go and the browser. */
-function PlainEditor({ ref, startText, startAt, label, onChange, onEnd }: Props) {
+function PlainEditor({
+  ref,
+  startText,
+  startAt,
+  label,
+  capitalizes = true,
+  corrects = false,
+  hint,
+  onChange,
+  onStart,
+  onEnd,
+}: Props) {
   const { colors, dark, type } = useTheme();
   const box = useRef<TextInputInstance>(null);
   const [text, setText] = useState(startText);
@@ -217,8 +263,9 @@ function PlainEditor({ ref, startText, startAt, label, onChange, onEnd }: Props)
       autoFocus
       multiline
       accessibilityLabel={label}
-      autoCapitalize="sentences"
-      placeholder="Write anything."
+      autoCapitalize={capitalizes ? 'sentences' : 'none'}
+      autoCorrect={corrects}
+      placeholder={hint}
       placeholderTextColor={colors.textMuted}
       selectionColor={colors.accent}
       keyboardAppearance={dark ? 'dark' : 'light'}
@@ -235,6 +282,7 @@ function PlainEditor({ ref, startText, startAt, label, onChange, onEnd }: Props)
         setSelection(nativeEvent.selection);
         onChange(latest.current, nativeEvent.selection);
       }}
+      onFocus={onStart}
       onBlur={onEnd}
       style={[styles.fill, styles.plain, type.body, { lineHeight: undefined, color: colors.text }]}
     />
@@ -243,6 +291,7 @@ function PlainEditor({ ref, startText, startAt, label, onChange, onEnd }: Props)
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  hint: { position: 'absolute', top: 0, left: 0, right: 0 },
   // The browser gives a box a line of its own around it.
   plain: { minWidth: 0, padding: 0, textAlignVertical: 'top', outlineWidth: 0 },
 });

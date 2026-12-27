@@ -1,22 +1,29 @@
-import { use, useState, type ComponentProps, type ReactNode } from 'react';
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Keyboard, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 
+import type { Selection } from '@/domain/markdown-edit';
+import type { PageRef } from '@/domain/notepad';
 import { canDictate } from '@/state/dictation';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { RiseWithKeys } from './feel';
-import { DoneIcon, MicIcon } from './mic-icon';
+import type { Writes } from './format-bar';
+import { DownIcon, MicIcon } from './mic-icon';
+import { lend, takeBack, type LentBox } from './notepad/lent';
+import { openNotepad } from './notepad/opened';
 import { ContentContext, useContent } from './page-end';
+import { rectOf } from './rect';
+import { TabGlyph } from './tab-box';
 import { useDictation } from './use-dictation';
+import { WritingSheet } from './writing-sheet';
 
 type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   label: string;
   hideLabel?: boolean;
   large?: boolean;
   lines?: number;
-  /** Exactly this tall. Longer text then scrolls inside the box. */
-  height?: number;
   /** Takes what room is left in a window that reaches the end of its page. `lines` is the least. */
   fills?: boolean;
   /** False for a box where talking makes no sense. Numbers and links never have a microphone. */
@@ -25,53 +32,74 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   talk?: boolean;
   /** The game it is about, on pages that aren't a game's own. */
   gameId?: string;
-};
+} & Pick<PageProps, 'writes' | 'page' | 'savesItself' | 'row'>;
+
+/** Large boxes slide up and cover the page while they are written in. Small ones are typed in where they are. */
+const isPage = ({ lines, fills }: Pick<Props, 'lines' | 'fills'>) =>
+  lines !== undefined && (fills === true || lines >= 5);
 
 /** A box to type or talk in. */
-export function Field({ mic = true, ...props }: Props) {
+export function Field({ mic = true, fills, writes, page, savesItself, row, ...props }: Props) {
   const { keyboardType = 'default' } = props;
+  if (isPage({ lines: props.lines, fills })) {
+    return <PageField {...props} {...{ mic, fills, writes, page, savesItself, row }} />;
+  }
   return canDictate && mic && keyboardType === 'default' ? <TalkField {...props} /> : <Box {...props} />;
 }
 
 /** The buttons of a text box are this wide, and at least this tall. */
 const buttonSize = 46;
 
-function TalkField({ talk, gameId, ...props }: Omit<Props, 'mic'>) {
-  const { label, lines, value = '', onChangeText, onSelectionChange } = props;
+type TalkProps = Pick<Props, 'label' | 'lines' | 'value' | 'onChangeText' | 'talk' | 'gameId'>;
+
+/** The microphone of a box, and what it says under it. */
+function useTalk({ label, lines, value = '', onChangeText, talk, gameId }: TalkProps) {
   const { colors } = useTheme();
   const styles = useStyles(makeStyles);
-  const dictation = useDictation({ value, onChange: onChangeText, oneLine: !lines, atOnce: talk, gameId });
+  const dictation = useDictation({
+    value,
+    onChange: onChangeText,
+    oneLine: !lines,
+    atOnce: talk,
+    gameId,
+  });
   const on = dictation.state !== 'off';
+  return {
+    dictation,
+    mic: (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={on ? 'Stop listening' : `Talk instead of typing: ${label}`}
+        onPress={dictation.toggle}
+        style={({ pressed }) => [styles.button, on && styles.micOn, pressed && styles.pressed]}>
+        <MicIcon on={on} color={on ? colors.onAccent : colors.onSurfaceRaised} />
+      </Pressable>
+    ),
+    below: (on || dictation.problem) && (
+      <AppText variant="small" accessibilityLiveRegion="polite">
+        {dictation.problem ??
+          (dictation.state === 'listening' ? 'Listening. Tap the square when you’re done.' : 'One moment')}
+      </AppText>
+    ),
+  };
+}
+
+function TalkField(props: BoxProps & TalkProps) {
+  const { talk: _, gameId: __, ...box } = props;
+  const { dictation, mic, below } = useTalk(props);
   return (
     <Box
-      {...props}
+      {...box}
       onChangeText={(text) => {
         dictation.onTyped();
-        onChangeText?.(text);
+        props.onChangeText?.(text);
       }}
       onSelectionChange={(event) => {
         dictation.onCursor(event.nativeEvent.selection);
-        onSelectionChange?.(event);
+        props.onSelectionChange?.(event);
       }}
-      mic={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={on ? 'Stop listening' : `Talk instead of typing: ${label}`}
-          onPress={dictation.toggle}
-          style={({ pressed }) => [styles.button, on && styles.micOn, pressed && styles.pressed]}>
-          <MicIcon on={on} color={on ? colors.onAccent : colors.onSurfaceRaised} />
-        </Pressable>
-      }
-      below={
-        (on || dictation.problem) && (
-          <AppText variant="small" accessibilityLiveRegion="polite">
-            {dictation.problem ??
-              (dictation.state === 'listening'
-                ? 'Listening. Tap the square when you’re done.'
-                : 'One moment')}
-          </AppText>
-        )
-      }
+      mic={mic}
+      below={below}
     />
   );
 }
@@ -87,77 +115,262 @@ function DoneButton() {
       accessibilityHint="What you typed stays"
       onPress={() => Keyboard.dismiss()}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-      <DoneIcon color={colors.onSurfaceRaised} />
+      <DownIcon color={colors.onSurfaceRaised} />
     </Pressable>
   );
 }
 
-type BoxProps = Omit<Props, 'mic' | 'talk' | 'gameId'> & { mic?: ReactNode; below?: ReactNode };
+type BoxProps = Omit<
+  Props,
+  'mic' | 'talk' | 'gameId' | 'fills' | 'writes' | 'page' | 'savesItself' | 'row'
+> & {
+  mic?: ReactNode;
+  below?: ReactNode;
+};
 
-function Box({ label, hideLabel, large, lines, height, fills: canFill, mic, below, ...rest }: BoxProps) {
-  const { colors, dark, type } = useTheme();
+/** What every text box of the app has in common. */
+function useInput({ label, lines }: Pick<Props, 'label' | 'lines'>) {
+  const { colors, dark } = useTheme();
+  return {
+    accessibilityLabel: label,
+    autoCorrect: false,
+    placeholderTextColor: colors.textMuted,
+    selectionColor: colors.accent,
+    keyboardAppearance: dark ? 'dark' : 'light',
+    multiline: Boolean(lines),
+    // Number keys get a bar with Done from this.
+    returnKeyType: lines ? undefined : 'done',
+  } as const;
+}
+
+const useHeightOf = () => {
+  const { type } = useTheme();
+  return (count: number) => count * type.body.lineHeight + space.md;
+};
+
+function Box({ label, hideLabel, large, lines, mic, below, ...rest }: BoxProps) {
   const styles = useStyles(makeStyles);
+  const input = useInput({ label, lines });
+  const heightOf = useHeightOf();
   const [isTyping, setIsTyping] = useState(false);
-  // One line stays one line, and a height of its own is above the keys.
-  const isLarge = canFill && lines !== undefined;
-  useContent(isLarge ? 'text' : null, use(ContentContext));
-  const fills = isLarge && height === undefined;
-  // A page to write on keeps its full width, with the buttons in a row under the words.
-  const isPage = lines !== undefined && (isLarge || lines >= 5);
-  const done = lines !== undefined && isTyping && <DoneButton />;
-  const heightOf = (count: number) => count * type.body.lineHeight + space.md;
-  const input = (
-    <TextInput
-      accessibilityLabel={label}
-      autoCorrect={false}
-      placeholderTextColor={colors.textMuted}
-      selectionColor={colors.accent}
-      keyboardAppearance={dark ? 'dark' : 'light'}
-      multiline={Boolean(lines)}
-      // Number keys get a bar with Done from this.
-      returnKeyType={lines ? undefined : 'done'}
-      {...rest}
-      onFocus={(event) => {
-        setIsTyping(true);
-        rest.onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setIsTyping(false);
-        rest.onBlur?.(event);
-      }}
-      style={[
-        styles.input,
-        !isPage && [styles.frame, styles.inRow],
-        large && styles.large,
-        lines ? { minHeight: heightOf(lines), textAlignVertical: 'top' } : null,
-        isPage && { minHeight: Math.max(heightOf(2), heightOf(lines) - buttonSize) },
-        height !== undefined && {
-          minHeight: 0,
-          height: isPage ? height - buttonSize - borderWidth : height,
-        },
-        isPage && fills && styles.fills,
-      ]}
-    />
+  return (
+    <View style={styles.field}>
+      {!hideLabel && <AppText variant="small">{label}</AppText>}
+      <View style={styles.row}>
+        {mic && <View style={styles.onLeft}>{mic}</View>}
+        <TextInput
+          {...input}
+          {...rest}
+          onFocus={(event) => {
+            setIsTyping(true);
+            rest.onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsTyping(false);
+            rest.onBlur?.(event);
+          }}
+          style={[
+            styles.input,
+            styles.frame,
+            styles.inRow,
+            large && styles.large,
+            lines ? { minHeight: heightOf(lines), textAlignVertical: 'top' } : null,
+          ]}
+        />
+        {lines !== undefined && isTyping && (
+          <RiseWithKeys style={[styles.frame, styles.onRight]}>
+            <DoneButton />
+          </RiseWithKeys>
+        )}
+      </View>
+      {below}
+    </View>
   );
+}
+
+type PageProps = {
+  /** `code` keeps every sign as typed. `plain` is for words that leave the app, so it has no Notepad either. */
+  writes?: Writes;
+  /** The page these words have in Notepad mode, when they are in the journal already. */
+  page?: PageRef;
+  /** There is no Save button, because every letter is saved. */
+  savesItself?: boolean;
+  /** A row over the words while the box covers the page. `shrink` puts it back, such as before saving. */
+  row?: (shrink: () => void) => ReactNode;
+};
+
+/** iOS says where a tap put the cursor a moment after the box has it. */
+const cursorMs = 40;
+
+/**
+ * A large text box. On the page it has the microphone in one corner and Notepad mode in the other. A tap in the
+ * words slides it up over the page, in `WritingSheet`, and the page underneath keeps the words all along.
+ */
+function PageField({
+  label,
+  hideLabel,
+  large: _,
+  lines = 5,
+  fills = false,
+  writes = 'page',
+  page,
+  savesItself = false,
+  row,
+  mic: canTalk,
+  talk,
+  gameId,
+  value = '',
+  onChangeText,
+  ref,
+  ...rest
+}: Props) {
+  const { colors } = useTheme();
+  const styles = useStyles(makeStyles);
+  const input = useInput({ label, lines });
+  const heightOf = useHeightOf();
+  useContent(fills ? 'text' : null, use(ContentContext));
+  const params = useLocalSearchParams<{ id?: string }>();
+  const game = gameId ?? params.id ?? null;
+  const { dictation, mic, below } = useTalk({
+    label,
+    lines,
+    value,
+    onChangeText,
+    talk,
+    gameId,
+  });
+
+  const frame = useRef<ViewInstance>(null);
+  /** Null until the player has been in the box, so the cursor goes to the end. */
+  const cursor = useRef<Selection | null>(null);
+  const [sheet, setSheet] = useState<{
+    from: number;
+    at: number;
+    isLeaving: boolean;
+  } | null>(null);
+  const opening = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const latest = useRef({ value, onChangeText });
+  useEffect(() => {
+    latest.current = { value, onChangeText };
+  });
+  const place = () => rectOf(frame.current)?.y ?? 0;
+  const open = () => {
+    dictation.onTyped();
+    const end = latest.current.value.length;
+    setSheet({
+      from: place(),
+      at: Math.min(cursor.current?.start ?? end, end),
+      isLeaving: false,
+    });
+  };
+  const shrink = () => setSheet((now) => now && { ...now, from: place(), isLeaving: true });
+
+  const loan = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      clearTimeout(opening.current);
+      if (loan.current) takeBack(loan.current);
+    },
+    [],
+  );
+  const toNotepad = () => {
+    dictation.onTyped();
+    const wasOpen = sheet !== null;
+    const { length } = latest.current.value;
+    const box: LentBox = {
+      gameId: game,
+      label,
+      page: page ?? null,
+      isCode: writes === 'code',
+      savesItself,
+      text: latest.current.value,
+      selection: cursor.current ?? { start: length, end: length },
+      write: (text) => {
+        box.text = text;
+        latest.current.onChangeText?.(text);
+      },
+      onBack: () => {
+        if (loan.current) takeBack(loan.current);
+        loan.current = null;
+        cursor.current = box.selection;
+        if (wasOpen) open();
+      },
+    };
+    loan.current = lend(box);
+    // It is over everything, so it has to go before the next page comes.
+    setSheet(null);
+    openNotepad(game ?? undefined, undefined, loan.current);
+  };
+
   return (
     <View style={[styles.field, fills && styles.fills]}>
       {!hideLabel && <AppText variant="small">{label}</AppText>}
-      {isPage ? (
-        <View style={[styles.frame, fills && styles.fills]}>
-          {input}
-          <View style={styles.under}>
-            <View>{mic}</View>
-            {done && <RiseWithKeys>{done}</RiseWithKeys>}
-          </View>
+      <View ref={frame} collapsable={false} style={[styles.frame, fills && styles.fills]}>
+        <TextInput
+          {...input}
+          {...rest}
+          ref={ref}
+          value={value}
+          onChangeText={(text) => {
+            dictation.onTyped();
+            onChangeText?.(text);
+          }}
+          onSelectionChange={({ nativeEvent }) => {
+            cursor.current = nativeEvent.selection;
+            dictation.onCursor(nativeEvent.selection);
+          }}
+          onFocus={(event) => {
+            rest.onFocus?.(event);
+            clearTimeout(opening.current);
+            opening.current = setTimeout(open, cursorMs);
+          }}
+          style={[
+            styles.input,
+            {
+              textAlignVertical: 'top',
+              minHeight: Math.max(heightOf(2), heightOf(lines) - buttonSize),
+            },
+            fills && styles.fills,
+          ]}
+        />
+        <View style={styles.under}>
+          <View>{canDictate && canTalk && mic}</View>
+          {writes !== 'plain' && (
+            <View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open in Notepad: ${label}`}
+                accessibilityHint="The same words, in Notepad mode"
+                onPress={toNotepad}
+                style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+                <TabGlyph name="pad" color={colors.onSurfaceRaised} />
+              </Pressable>
+            </View>
+          )}
         </View>
-      ) : (
-        <View style={styles.row}>
-          {mic && <View style={styles.onLeft}>{mic}</View>}
-          {input}
-          {done && <RiseWithKeys style={[styles.frame, styles.onRight]}>{done}</RiseWithKeys>}
-        </View>
-      )}
+      </View>
       {below}
+      {sheet && (
+        <WritingSheet
+          {...sheet}
+          startAt={sheet.at}
+          onGone={() => setSheet(null)}
+          onShrink={shrink}
+          label={label}
+          hint={rest.placeholder}
+          value={value}
+          writes={writes}
+          capitalizes={rest.autoCapitalize !== 'none'}
+          corrects={rest.autoCorrect === true}
+          gameId={game}
+          onChange={(text, selection) => {
+            cursor.current = selection;
+            if (text !== latest.current.value) onChangeText?.(text);
+          }}
+          onNotepad={writes === 'plain' ? null : toNotepad}
+          row={row?.(shrink)}
+        />
+      )}
     </View>
   );
 }
@@ -189,7 +402,13 @@ const makeStyles = (theme: Theme) =>
     onLeft: { marginRight: -borderWidth },
     onRight: { marginLeft: -borderWidth },
     // They lie on the line around the page.
-    under: { flexDirection: 'row', justifyContent: 'space-between', height: buttonSize, margin: -borderWidth, marginTop: 0 },
+    under: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      height: buttonSize,
+      margin: -borderWidth,
+      marginTop: 0,
+    },
     button: {
       width: buttonSize,
       minHeight: buttonSize,
@@ -201,5 +420,8 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceRaised,
     },
     micOn: { backgroundColor: theme.colors.accent },
-    pressed: { opacity: 0.8, transform: [{ translateX: 1 }, { translateY: 1 }] },
+    pressed: {
+      opacity: 0.8,
+      transform: [{ translateX: 1 }, { translateY: 1 }],
+    },
   });

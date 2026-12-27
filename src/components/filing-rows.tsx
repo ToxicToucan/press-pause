@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { Game } from '@/domain/game';
@@ -12,11 +12,12 @@ import {
 } from '@/state/journal-provider';
 
 import { AppText } from './app-text';
-import { CategoryChips, categoryIds } from './category-chips';
+import { CategoryChips, categoriesFor, categoryIds } from './category-chips';
 import { Chip, Chips, SideChips } from './chip';
 import { LinkRow } from './link-row';
 import { Menu } from './menu';
 import { usePickedFirst } from './picked-first';
+import { WritingRow } from './writing-row';
 
 /** Where something written goes: a game, and there a kind of entry or one of the player's own tabs. */
 export type Filing = { gameId: string | null; category: string };
@@ -34,36 +35,91 @@ type Props = {
   onChange: (part: Partial<Filing>) => void;
   /** Without a game there is nothing to do, so that isn't a choice. */
   mustPick?: boolean;
-  /** A button that shares the row of Note and To-do, where there is little room above the keys. */
-  beside?: ReactNode;
 };
 
 const noGame = 'none';
 
-/** One row for the game, and under it one for what it is. Both scroll sideways. */
-export function FilingRows({ filing, onChange, mustPick, beside }: Props) {
+/** What there is to pick, and what a pick changes. */
+function useFiling({ filing, onChange }: Pick<Props, 'filing' | 'onChange'>) {
   const games = useGames() ?? [];
   const running = useRunningGame();
   const playing = nowPlaying(games, running?.gameId, useOpenSessions() ?? [], useNowPicked() ?? null);
   const own = useOwnTabs(filing.gameId ?? '') ?? [];
+  const { gameId, category } = filing;
+  const known = usual.some((one) => one === category) || own.some(({ id }) => id === category);
+  return {
+    games,
+    playing,
+    own,
+    picked: games.find(({ id }) => id === gameId),
+    /** The kind of a note. */
+    noteKind: known && category !== 'note' && category !== 'todo' ? category : 'misc',
+    // Another game doesn't have the same tabs.
+    pick: (id: string | null) =>
+      id !== gameId &&
+      onChange({
+        gameId: id,
+        category: usual.some((one) => one === category) ? category : 'note',
+      }),
+  };
+}
+
+const byLastPlayed = (games: Game[]) => sortGames(filterGames(games, 'all'), 'lastPlayed');
+
+/** The same choices in one row, for a text box that covers the page. */
+export function FilingPicks({
+  filing,
+  onChange,
+  save,
+}: Props & { save: { disabled: boolean; onPress: () => void } }) {
+  const { games, playing, own, picked, noteKind, pick } = useFiling({
+    filing,
+    onChange,
+  });
+  const inOrder = [...new Set([...playing, ...byLastPlayed(games)])];
+  return (
+    <WritingRow
+      picks={[
+        {
+          label: 'Game',
+          value: picked?.id ?? noGame,
+          options: [
+            { id: noGame, label: 'No game yet' },
+            ...inOrder.map(({ id, title }) => ({ id, label: title })),
+          ],
+          onPick: (id) => pick(id === noGame ? null : id),
+        },
+        ...(picked
+          ? [
+              {
+                label: 'Kind',
+                value: filing.category === 'todo' ? 'todo' : noteKind,
+                options: [{ id: 'todo', label: 'To-do' }, ...categoriesFor(own)],
+                onPick: (category: string) => onChange({ category }),
+              },
+            ]
+          : []),
+      ]}
+      save={save}
+    />
+  );
+}
+
+/** One row for the game, and under it one for what it is. Both scroll sideways. */
+export function FilingRows({ filing, onChange, mustPick }: Props) {
+  const { games, playing, own, picked, noteKind, pick } = useFiling({
+    filing,
+    onChange,
+  });
   const [isPicking, setIsPicking] = useState(false);
   const { gameId, category } = filing;
-  const picked = games.find(({ id }) => id === gameId);
   // The one it started with stays in the row, whatever is picked after it.
   const [startId] = useState(gameId);
   const pickedFirst = usePickedFirst([gameId ?? noGame]);
   const start = games.find(({ id }) => id === startId);
   const away = [picked, start].flatMap((game) => (game && !playing.includes(game) ? [game] : []));
   const near = [...new Set([...away, ...playing])];
-  const others = sortGames(filterGames(games, 'all'), 'lastPlayed').filter((game) => !near.includes(game));
-  // Another game doesn't have the same tabs.
-  const pick = (id: string | null) =>
-    id !== gameId &&
-    onChange({
-      gameId: id,
-      category: usual.some((one) => one === category) ? category : 'note',
-    });
-  const known = usual.some((one) => one === category) || own.some(({ id }) => id === category);
+  const others = byLastPlayed(games).filter((game) => !near.includes(game));
   if (games.length === 0 && mustPick) {
     return <AppText variant="small">Add a game first.</AppText>;
   }
@@ -108,15 +164,9 @@ export function FilingRows({ filing, onChange, mustPick, beside }: Props) {
               selected={category === 'todo'}
               onPress={() => onChange({ category: 'todo' })}
             />
-            {beside && <View style={{ marginLeft: 'auto' }}>{beside}</View>}
           </Chips>
           {category !== 'todo' && (
-            <CategoryChips
-              value={known && category !== 'note' ? category : 'misc'}
-              own={own}
-              short={Boolean(beside)}
-              onChange={(id) => onChange({ category: id })}
-            />
+            <CategoryChips value={noteKind} own={own} onChange={(id) => onChange({ category: id })} />
           )}
         </>
       )}

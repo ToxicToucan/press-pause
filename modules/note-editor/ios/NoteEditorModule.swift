@@ -39,11 +39,17 @@ public final class NoteEditorModule: Module {
     Name("NoteEditor")
 
     View(NoteEditorView.self) {
-      Events("onWrite", "onSelect", "onTick", "onEnd")
+      Events("onWrite", "onSelect", "onTick", "onStart", "onEnd")
 
       Prop("startText") { (view: NoteEditorView, text: String) in view.startText = text }
       Prop("startAt") { (view: NoteEditorView, at: Int) in view.startAt = at }
       Prop("label") { (view: NoteEditorView, label: String) in view.textView.accessibilityLabel = label }
+      Prop("capitalizes") { (view: NoteEditorView, isOn: Bool) in
+        view.textView.autocapitalizationType = isOn ? .sentences : .none
+      }
+      Prop("corrects") { (view: NoteEditorView, isOn: Bool) in
+        view.textView.autocorrectionType = isOn ? .yes : .no
+      }
       Prop("look") { (view: NoteEditorView, look: NoteLook) in view.look = look }
       Prop("marks") { (view: NoteEditorView, marks: NoteMarks) in view.marks = marks }
 

@@ -7,6 +7,9 @@ import { Panel } from '@/components/panel';
 
 // These boxes stand by themselves, without a page of the app around them.
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }));
+jest.mock('@/components/use-dictation', () => ({
+  useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
+}));
 
 const ends = () =>
   screen.queryAllByTestId('page-end').map((view) => within(view).getByRole('header').props.children);
@@ -66,12 +69,12 @@ it('gives it to a tab of a game with any number of things in it', async () => {
   expect(ends()).toEqual(['Story']);
 });
 
-it('gives nothing to a list while the keys are up under the text box', async () => {
+it('gives nothing to a text box in a box that says no', async () => {
   await render(
     page(
       <>
         <Panel fills={false} label="Notepad">
-          <Field fills lines={5} height={200} label="Notes" />
+          <Field fills lines={5} label="Notes" />
         </Panel>
       </>,
     ),
