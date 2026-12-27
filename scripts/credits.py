@@ -48,6 +48,7 @@ mit = text_of(third[third.index("Permission is hereby granted") : third.index("#
 apache = text_of((root / "assets/voices/APACHE-2.0.txt").read_text())
 bsd = text_of((root / "scripts/licenses/BSD-3-Clause.txt").read_text())
 boost = text_of((root / "scripts/licenses/BSL-1.0.txt").read_text())
+by = text_of((root / "scripts/licenses/CC-BY-4.0.txt").read_text())
 by_name = {"MIT": mit, "Apache-2.0": apache, "BSD-3-Clause": bsd}
 
 
@@ -74,11 +75,12 @@ voices = [
     item("g2p_en", "Kyubyong Park and Jongseok Park, Apache License 2.0", apache),
     item("Kokoro-82M", "hexgrad, Apache License 2.0", apache),
     item("Phonon 31M", "Gradium, Apache License 2.0", apache),
-    item("Pocket TTS", "Kyutai, converted to Core ML by FluidInference, CC BY 4.0, creativecommons.org/licenses/by/4.0"),
+    item("Pocket TTS", "Kyutai, converted to Core ML by FluidInference, CC BY 4.0", by),
     item(
         "Pocket's voices",
         "Vera, Charles, Paul and Eve from the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. "
-        "Caro, Peter and Bill from volunteers of LibriVox, public domain",
+        "Caro, Peter and Bill from volunteers of LibriVox, CC0",
+        by,
     ),
     item("Qwen3-TTS 0.6B", "Alibaba Cloud, converted to Core ML by Argmax, Apache License 2.0", apache),
     item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
