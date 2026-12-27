@@ -595,13 +595,13 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-34, M3-89
   - **Build** — The same journal as folders and pages, behind one switch at the top right of Home and of each game, which leads back from the same corner. A game is a folder, its tabs are the folders in it, and a note is a page that saves by itself. Formatting shows while typing, and the signs only on the line being written. Folders sit beside the page where there is room and slide over it on a phone. A to-do, a character and a place keep everything they have in the app. Nothing is stored twice, so a page can later be one file in a vault.
   - **Verify** — Write, format, link, undo and empty a note with the keys up. Flip back in the same game. Fold an iPhone Duo while writing. Close the app in the middle of a word. Repeat with VoiceOver, large text and a hidden note.
-  - **Evidence** — 2026-12-27 · Jest · tests/notepad.test.ts, tests/notepad-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview at a phone's size and on closed and open Duo sizes, dark and light, where typing shows plain Markdown · Left: the iPhone simulator, a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-27 · Jest · tests/notepad.test.ts, tests/notepad-screen.test.tsx, tests/every-page.test.tsx · Seen in the browser preview at a phone's size and on closed and open Duo sizes, dark and light, where typing shows plain Markdown · iPhone Duo simulator, closed, run 52067671953: heading, bold, boxes, a link picked from the list, Enter, Undo, a box ticked while typing, and back to the game · Left: a real iPhone, an open Duo with the keys up, and VoiceOver
 
 - [?] **M3-91 · Share notes as PDF, TXT or MD**
   - **Needs** — M3-88, M3-89, M3-90
   - **Build** — One Share button beside Listen and Edit on everything the player wrote, and in the menus of a note and of a page in Notepad mode. It offers PDF, Text and Markdown, then opens the share sheet. A PDF shows the formatting, in black on white. A whole game and the whole journal offer the same three. Hidden parts stay out, also while Show once is on, and a note whose words are hidden can't be shared. Other pages, such as a script, can use the same files and menu.
   - **Verify** — Share a formatted note of several pages as each kind and open them in other apps. Hide a part, show it once and share again. Repeat from a list, Notepad mode, a character, a game and the backup page, and with VoiceOver.
-  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · Left: the iPhone simulator, a real iPhone and VoiceOver
+  - **Evidence** — 2026-12-27 · Jest · tests/document.test.ts, tests/share-screen.test.tsx · The pages of a PDF seen in a computer's browser, which cuts pages its own way · iPhone Duo simulator, closed, run 52066162439: the PDF and the text file are made and the share sheet opens with them · Left: the pages of the iPhone's own PDF, a real iPhone and VoiceOver
 
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
@@ -612,7 +612,7 @@ The owner moved these three tasks out of the first public release on 22 December
 - [?] **M3-94 · Checkmark that closes the keyboard**
   - **Needs** — M2-26
   - **Build** — While typing in a box of more than one line, a checkmark puts the keyboard away and keeps the words. On a page to write on, the microphone is in the bottom left corner and the checkmark in the bottom right, in a row the words never run under. In smaller boxes the microphone is at the left side too, and the checkmark at the right of a box of a few lines. The microphone never moves. One line and numbers have Done on the keyboard.
-  - **Verify** — Type in the Notepad, a new note and a box of two lines, tap the checkmark, and check the words. Write more than fits. Do it while the microphone listens, on number keys, with VoiceOver and with large text.
+  - **Verify** — Type in Game notes, Notepad mode, a new note and a box of two lines, tap the checkmark, and check the words. Write more than fits. Do it while the microphone listens, on number keys, with VoiceOver and with large text.
   - **Evidence** — 2026-12-27 · Jest · The checkmark shows only while typing, closes the keyboard and keeps the words. tests/field.test.tsx · Seen in the browser preview with a pretend microphone · Left: a real iPhone and VoiceOver
 
 - [?] **M3-95 · Names from a picture of the screen**

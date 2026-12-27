@@ -8,6 +8,8 @@ import { openJournal, type Journal } from '@/storage/journal';
 import { fakeTools, useTemporaryJournalPath } from './helpers';
 import { openNodeDriver } from './node-driver';
 
+jest.mock('@/state/dictation', () => ({ canDictate: true, dictate: jest.fn() }));
+
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
@@ -51,6 +53,18 @@ it('flips a game to its folder and back, and writes a note there', async () => {
   expect(await screen.findByRole('button', { name: /^Tidewatch/, expanded: true })).toBeTruthy();
   await press(/^Notes/);
   await press('Add Note, in Notes');
+  // The microphone and the checkmark are at the two ends of the bar, as in every other text box.
+  const bar = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
+  expect(bar.slice(bar.indexOf('Talk instead of typing'), bar.indexOf('Close the keyboard') + 1)).toEqual([
+    'Talk instead of typing',
+    'Heading',
+    'Bold',
+    'Box to tick',
+    'List',
+    'Link to something in this game',
+    'Undo',
+    'Close the keyboard',
+  ]);
   await fireEvent.changeText(await box(), '# The bell');
   await fireEvent.changeText(await box(), '# The bell\nRings **twice**');
   await fireEvent(await box(), 'blur');

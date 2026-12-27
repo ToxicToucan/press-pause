@@ -52,6 +52,9 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     // Two dashes have to stay two dashes, or lists and lines stop working.
     textView.smartDashesType = .no
     textView.smartInsertDeleteType = .no
+    // As in every other text box of the app, or iOS would change the names of places and characters.
+    textView.autocorrectionType = .no
+    textView.spellCheckingType = .no
     // iOS would put the words it guesses in the text, where they would be read as written.
     if #available(iOS 17.0, *) { textView.inlinePredictionType = .no }
     addSubview(textView)
@@ -128,18 +131,18 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
   }
 
   /// The next letter looks like the one before it, so a word in bold is bold from its first moment and
-  /// nothing has to change under the keyboard. Only what belongs to a sign is not passed on.
+  /// nothing has to change under the keyboard. What only a sign has is not passed on.
   private func prepareTyping() {
     guard textView.markedTextRange == nil else { return }
     let at = textView.selectedRange.location
     var next = styles.base
     if at > 0, at <= storage.length, (storage.string as NSString).character(at: at - 1) != 10 {
       let before = storage.attributes(at: at - 1, effectiveRange: nil)
-      if before[.noteHidden] == nil {
+      if before[.noteHidden] == nil, before[.noteFaded] == nil {
         next = before
-        if let sign = before[.noteSign] as? NoteSign, sign.kind != .bar { next[.noteSign] = nil }
       } else {
-        next[.paragraphStyle] = before[.paragraphStyle]
+        // After a sign, only what the whole line has in common.
+        for key: NSAttributedString.Key in [.font, .baselineOffset, .paragraphStyle] { next[key] = before[key] }
       }
     }
     // Setting it, even to the same, can make the keyboard lose the word it is on.

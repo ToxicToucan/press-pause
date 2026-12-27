@@ -1124,12 +1124,14 @@ def notepad():
         tap("Show the folders")
     shot("23-folders")
     tap("Add Note, in Notes")
-    expect("Done writing")
+    expect("Close the keyboard")
     tap("Heading")
     write("Old mill")
+    talk, done = expect("Talk instead of typing"), expect("Close the keyboard")
+    assert talk["x"] < expect("Heading")["x"] < done["x"], f"the microphone is at {talk}, the checkmark at {done}"
     shot("23-typing-heading")
     ui("key", 40)
-    write("The wheel turns ")
+    write("Open at night, ")
     tap("Bold")
     started = time.time()
     write("only at night")
@@ -1153,19 +1155,20 @@ def notepad():
     # A tap on the box of the first to-do, which is drawn where its sign is.
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("before the keys are down, the newest note is", repr(note))
-    tap("Done writing")
+    tap("Close the keyboard")
     expect("Listen to this page")
     shot("23-page")
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("saved as", repr(note))
     assert note.startswith("# "), "the heading was not saved"
     assert "**\n" in note, "Enter tore the bold words apart"
-    assert "night**" in note, "the keyboard took away a word that was typed"
+    assert "Open at night, " in note, "the keyboard changed plain words that were typed"
+    assert "**only at night**" in note, "the keyboard changed words that were typed in bold"
     assert "- [ ] " in note, "the box was not saved"
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
     tap("Write more")
-    expect("Done writing")
+    expect("Close the keyboard")
     shot("23-again")
     box = [frame for name, frame in elements() if name == "Note"]
     print("the text box is at", box)
@@ -1174,7 +1177,7 @@ def notepad():
         ui("tap", int(tall["x"] + 10), int(tall["y"] + 28 + 23 + 12))
         time.sleep(1.2)
         shot("23-ticked")
-    tap("Done writing")
+    tap("Close the keyboard")
     time.sleep(1)
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("after a tap on the first box", repr(note))
