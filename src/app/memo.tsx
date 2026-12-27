@@ -15,6 +15,7 @@ import { buttonRow } from '@/components/session-button';
 import { tabIcons } from '@/components/tab-icons';
 import { useUndo } from '@/components/undo';
 import { noGameYet, useGameChoices, WhichGame } from '@/components/which-game';
+import { openRead, openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
@@ -68,6 +69,7 @@ async function fileMemo(
   return {
     message: `Saved to ${game.title}, ${filedIn(kind, own)}`,
     undo: () => journal.entries.remove(entry.id),
+    open: () => openRead({ id: game.id, entry: entry.id }),
   };
 }
 
@@ -76,6 +78,7 @@ async function fileInInbox(journal: Journal, words: Words): Promise<Filed> {
   return {
     message: `Saved to ${mainTabs.inbox}`,
     undo: () => journal.inbox.remove(id),
+    open: () => openUnfiled(id),
   };
 }
 
@@ -129,11 +132,11 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
       if (!allWords(left)) return;
       latest.current = noWords;
       const keep = async () => {
-        const { message, undo } = await (game
+        const { message, undo, open } = await (game
           ? fileMemo(journal, game, known && !isNamed(known) ? known : 'note', own, left)
           : fileInInbox(journal, left));
         await draft.clear();
-        offerUndo(message, undo);
+        offerUndo(message, undo, { open });
       };
       const attempt = (): Promise<void> =>
         keep().catch(() => offerUndo("That didn't save", attempt, 'Try again'));
@@ -307,10 +310,10 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
   const save = (put: FileMemo, another = false) =>
     void run(async () => {
       await finishTalking();
-      const { message, undo } = await put(journal, latest());
+      const { message, undo, open } = await put(journal, latest());
       await on.onSaved();
       buzz('done');
-      offerUndo(message, undo);
+      offerUndo(message, undo, { open });
       if (!another) return on.onClose();
       on.onWords(noWords);
       // A new box starts listening again.

@@ -46,10 +46,14 @@ function CollectionForm({ collection, games, start }: Props) {
   const save = () =>
     run(async () => {
       const id = await collections.save(collection?.id ?? null, { name, gameIds: picked });
-      offerUndo(`Saved ${name.trim()}`, async () => {
-        if (collection) await collections.save(id, collection);
-        else await collections.remove(id);
-      });
+      offerUndo(
+        `Saved ${name.trim()}`,
+        async () => {
+          if (collection) await collections.save(id, collection);
+          else await collections.remove(id);
+        },
+        { open: () => router.push({ pathname: '/collection', params: { id } }) },
+      );
       close();
     });
 
