@@ -27,6 +27,9 @@ export type RowPick = {
   onPick: (id: string) => void;
 };
 
+/** With more, the name of the game would have no room left. The lists and the page show all of it larger. */
+const largest = 1.3;
+
 type Props = {
   /** The game, where it can't change. */
   title?: string;
@@ -45,7 +48,7 @@ export function WritingRow({ title, picks, save }: Props) {
   return (
     <View style={styles.row}>
       {title && (
-        <SlidingText variant="small" style={styles.title}>
+        <SlidingText variant="small" maxFontSizeMultiplier={largest} style={styles.title}>
           {title}
         </SlidingText>
       )}
@@ -60,7 +63,7 @@ export function WritingRow({ title, picks, save }: Props) {
         />
       ))}
       <View style={styles.save}>
-        <Button label="Save" small disabled={save.disabled} onPress={save.onPress} />
+        <Button label="Save" small largest={largest} disabled={save.disabled} onPress={save.onPress} />
       </View>
       {open && (
         <View style={styles.list}>
@@ -126,6 +129,7 @@ function PickButton({
       ]}>
       <SlidingText
         variant="small"
+        maxFontSizeMultiplier={largest}
         tone={isOpen ? 'onSelected' : 'onSurfaceRaised'}
         style={[styles.value, grows && styles.grownValue]}>
         {now}

@@ -1,6 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { act } from '@testing-library/react-native';
+import { act, userEvent } from '@testing-library/react-native';
 
 import { openJournal, type Journal } from '@/storage/journal';
 
@@ -147,4 +147,11 @@ it('reads what is written, or only the picked words, until something is typed', 
   await act(async () => fireEvent.changeText(front('Notes'), 'Ring the bell.'));
   expect(await button('Listen to what you wrote')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+});
+
+it('keeps a long touch from the box behind it, which would open its menu', async () => {
+  await start((game) => `/game/${game}?tab=notes`);
+  await tapIn('Notes');
+  await userEvent.longPress(front('Notes').parent!, { duration: 900 });
+  expect(screen.queryByRole('button', { name: 'Move boxes' })).toBeNull();
 });

@@ -8,7 +8,15 @@ import {
   type PropsWithChildren,
   type ReactNode,
 } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
@@ -20,6 +28,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, minTop } from '@/theme/layout';
 
 import { InsideWindow } from './app-text';
+import { HoldContext } from './box-context';
 import { FormatBar, type Writes } from './format-bar';
 import { ShrinkIcon } from './mic-icon';
 import { NoteEditor, type Editor } from './note-editor';
@@ -31,6 +40,19 @@ const slideMs = 280;
 const pageInSight = 40;
 /** The arrow is small, and the room around it takes the taps too. */
 const arrowHeight = 26;
+
+const stop = (event: GestureResponderEvent) => event.stopPropagation();
+/**
+ * To React this is still inside the box of the page. Without these, a finger that rests on the words, such as
+ * to select one, would also hold that box, and its menu would open behind this.
+ */
+const ownTouches = {
+  onStartShouldSetResponder: () => true,
+  onTouchStart: stop,
+  onTouchMove: stop,
+  onTouchEnd: stop,
+  onTouchCancel: stop,
+};
 
 /** Over everything, also over a page that slid up itself. The browser has no such window. */
 function OverPages({ children }: PropsWithChildren) {
@@ -144,6 +166,7 @@ export function WritingSheet({
   return (
     <OverPages>
       <View
+        {...ownTouches}
         style={StyleSheet.absoluteFill}
         pointerEvents={isLeaving ? 'none' : 'auto'}
         onAccessibilityEscape={onShrink}>
@@ -170,7 +193,11 @@ export function WritingSheet({
               style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}>
               <ShrinkIcon color={colors.textMuted} />
             </Pressable>
-            {row && <View style={[styles.row, styles.column]}>{row}</View>}
+            {row && (
+              <HoldContext value={undefined}>
+                <View style={[styles.row, styles.column]}>{row}</View>
+              </HoldContext>
+            )}
             <View style={[styles.words, styles.column]}>
               <NoteEditor
                 ref={editor}
