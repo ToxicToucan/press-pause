@@ -249,6 +249,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         const rows = await sql.all<{ id: string }>(`SELECT id FROM ${table} WHERE playthrough_id = ?`, id);
         for (const row of rows) await eraseRow(sql, part, row.id);
       }
+      await run('DELETE FROM state_changes WHERE playthrough_id = ?');
       await run('DELETE FROM boards WHERE playthrough_id = ?');
       await run('DELETE FROM plays WHERE playthrough_id = ?');
       await run('DELETE FROM sittings WHERE playthrough_id = ?');
@@ -286,6 +287,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'own_tabs',
         'people',
         'places',
+        'state_changes',
         'playthroughs',
         'library_entries',
         'collection_games',

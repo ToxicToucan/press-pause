@@ -589,3 +589,9 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
 5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
 6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.
+
+### The day a game was beaten
+
+1. Set a game you are playing to Beaten. The message says "Beaten today", and Progress and rating has today under Finished on. Undo takes both back.
+2. Add a game and set it straight to Beaten. Finished on stays empty, because it was most likely beaten long ago. You can write the day yourself.
+3. Set a game to Beaten, then back to Playing on the same day. The day goes again. A day you wrote yourself always stays.
