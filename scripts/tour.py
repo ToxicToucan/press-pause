@@ -897,8 +897,11 @@ def new_pin(text):
     tap("What is it?")
     write(text, starts_empty=True)
     shot("33-new-pin")
-    ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
-    time.sleep(1)
+    for _ in range(3):
+        ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
+        time.sleep(1)
+        if wait_for("Drop the pin", 6):
+            break
     tap("Drop the pin")
 
 
@@ -1950,10 +1953,7 @@ def dragging_a_game():
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
     hold_and_drag((x, y), (150, target[1]))
-    # Undo shows for six seconds, so nothing slow comes before it.
-    after = states()
-    print("states:", before, "to", after)
-    assert before != after, "the game stayed on its shelf"
+    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it.
     tap("Undo")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
