@@ -1,6 +1,7 @@
 import { lastTheory, stages, whatItNeeds } from './clues';
 import { describeCount, nextReminder } from './counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from './entry';
+import { toWords } from './markdown';
 import { pathSeparator, placePath, sameName, type Place } from './place';
 import { isBlankSession, isUneventful, type Session } from './session';
 
@@ -59,8 +60,8 @@ export const latestSession = (sessions: Session[]): Session | null =>
 
 /** The one line that helps most: what comes next, or else what happened. */
 export function summarize({ nextStep, place, doing, accomplished, notes }: Session): string {
-  if (nextStep) return `Next: ${nextStep}`;
-  return notes || [place, doing].filter(Boolean).join(': ') || accomplished || 'Hidden stopping point';
+  if (nextStep) return `Next: ${toWords(nextStep)}`;
+  return toWords(notes || [place, doing].filter(Boolean).join(': ') || accomplished || 'Hidden stopping point');
 }
 
 function howFar(entry: Entry, all: Entry[]): string | undefined {
@@ -68,7 +69,7 @@ function howFar(entry: Entry, all: Entry[]): string | undefined {
   if (kind === 'discovery') {
     const needs = whatItNeeds(entry, all);
     const theory = lastTheory(entry);
-    const parts = [stage && stages[stage], needs && `Needs: ${needs}`, theory && `Theory: ${theory}`];
+    const parts = [stage && stages[stage], needs && `Needs: ${needs}`, theory && `Theory: ${toWords(theory)}`];
     return parts.filter(Boolean).join(' · ') || undefined;
   }
   if (counter.count !== null) {
@@ -104,7 +105,7 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
         ? [
             {
               id: `${from.id}/${id}`,
-              text,
+              text: toWords(text),
               source: { kind: 'session', id: from.id },
               at: from.playedAt,
             },
@@ -115,7 +116,7 @@ export function buildRecap(sessions: Session[], entries: Entry[], places: Place[
     list.map(
       (entry): RecapLine => ({
         id: entry.id,
-        text: entry.text,
+        text: toWords(entry.text),
         ...(howFar(entry, entries) && { count: howFar(entry, entries) }),
         source: { kind: 'entry', id: entry.id },
         at: entry.createdAt,

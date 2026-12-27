@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { placeId } from '@/domain/boxes';
 import type { Step } from '@/domain/entry';
 import { moveBy } from '@/domain/library';
+import { toWords } from '@/domain/markdown';
 import { buzz } from '@/state/feel';
 import { useTheme } from '@/theme';
 
@@ -62,7 +63,7 @@ export function StepList({ steps, onStep, onOrder, onRemove, onOpen }: Props) {
               style={[styles.step, arranger.heldId === step.id && { backgroundColor: colors.surface }]}>
               <Check
                 done={Boolean(step.doneAt)}
-                label={`Finished: ${step.text}`}
+                label={`Finished: ${toWords(step.text)}`}
                 actions={[...movesOf(step), { label: 'Delete', onPress: () => onRemove(step) }]}
                 onPress={() => onStep(step)}
                 onHold={lift}
@@ -70,7 +71,7 @@ export function StepList({ steps, onStep, onOrder, onRemove, onOpen }: Props) {
               <AppText
                 tone={step.doneAt ? 'textMuted' : 'text'}
                 style={[styles.text, Boolean(step.doneAt) && styles.done]}>
-                {`${step.text}${step.optional ? ' (optional)' : ''}`}
+                {`${toWords(step.text)}${step.optional ? ' (optional)' : ''}`}
               </AppText>
             </Pressable>
           </Slot>

@@ -15,6 +15,7 @@ import { openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/dates';
 import { blankEntry } from '@/domain/entry';
+import { toWords } from '@/domain/markdown';
 import { fileAs, filedIn } from '@/domain/memo';
 import { useDraft } from '@/state/drafts';
 import { useGames, useInbox, useJournal } from '@/state/journal-provider';
@@ -83,7 +84,7 @@ export default function NotesScreen() {
             {thoughts.map((thought) => (
               <LinkRow
                 key={thought.id}
-                label={thought.text}
+                label={toWords(thought.text)}
                 about={describeDay(thought.createdAt)}
                 onPress={() => openUnfiled(thought.id)}
               />

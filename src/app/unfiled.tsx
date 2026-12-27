@@ -2,22 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { Button } from '@/components/button';
-import { FilingRows, type Filing } from '@/components/filing-rows';
-import { Problem, useSave } from '@/components/form-screen';
-import { Menu } from '@/components/menu';
 import { Gone } from '@/components/missing-game';
+import { MoveMenu } from '@/components/move-menu';
 import { Panel } from '@/components/panel';
 import { DeleteButton, useLeaveWhenGone } from '@/components/read/record';
 import { Passages, ReadingPage, useReading } from '@/components/reading';
 import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/dates';
-import { fileAs, filedIn } from '@/domain/memo';
 import { nothingToRead, readTexts } from '@/domain/reading';
-import { useGames, useInbox, useJournal } from '@/state/journal-provider';
-import type { Thought } from '@/storage/inbox';
+import { useInbox, useJournal } from '@/state/journal-provider';
 
 /** A note that has no game yet: read it, hear it, change it, or give it a game. */
 export default function UnfiledScreen() {
@@ -54,35 +49,5 @@ export default function UnfiledScreen() {
         </>
       )}
     </ReadingPage>
-  );
-}
-
-function MoveMenu({ note, onClose }: { note: Thought; onClose: () => void }) {
-  const { inbox, ownTabs } = useJournal();
-  const games = useGames() ?? [];
-  const offerUndo = useUndo();
-  const [filing, setFiling] = useState<Filing>({ gameId: null, category: 'note' });
-  const { saving, problem, run } = useSave();
-  const game = games.find(({ id }) => id === filing.gameId);
-  return (
-    <Menu title="Move to a game" onClose={onClose}>
-      <FilingRows filing={filing} onChange={(part) => setFiling({ ...filing, ...part })} mustPick />
-      <Problem text={problem} />
-      <Button
-        label="Move"
-        disabled={saving || !game}
-        onPress={() =>
-          void run(async () => {
-            if (!game) return;
-            const own = await ownTabs.list(game.id);
-            const entryId = await inbox.move(note.id, game.id, fileAs(filing.category, own));
-            offerUndo(`Moved to ${game.title}, ${filedIn(filing.category, own)}`, () =>
-              inbox.undoMove(note.id, entryId),
-            );
-            onClose();
-          })
-        }
-      />
-    </Menu>
   );
 }

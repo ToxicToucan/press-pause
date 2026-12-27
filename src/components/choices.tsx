@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
-import { View } from "react-native";
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
-import { space } from "@/theme";
+import { space } from '@/theme';
 
-import { AppText } from "./app-text";
-import { Chip, Chips } from "./chip";
-import { usePickedFirst } from "./picked-first";
+import { AppText } from './app-text';
+import { Chip, Chips } from './chip';
+import { usePickedFirst } from './picked-first';
 
 /** A few keep their own order, such as low to high. In a long list the picked one comes first. */
 const few = 6;
@@ -28,12 +28,7 @@ export function Choices<Id extends string>(props: {
       <AppText variant="small">{label}</AppText>
       <Chips>
         {none && (
-          <Chip
-            role="checkbox"
-            label={none}
-            selected={value === null}
-            onPress={() => onChange(null)}
-          />
+          <Chip role="checkbox" label={none} selected={value === null} onPress={() => onChange(null)} />
         )}
         {(all.length > few ? pickedFirst(all) : all).map(({ id }) => (
           <Chip

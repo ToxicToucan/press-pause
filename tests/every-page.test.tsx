@@ -107,7 +107,19 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...(await each(connections, (connection) => `connection?connection=${connection}`)),
     ...(await each(achievements, (achievement) => `achievement-form?achievement=${achievement}`)),
     ...(await each(links, (link) => `link?link=${link}`)),
-  ].map((page) => `/game/${id}${page.startsWith('?') || !page ? page : `/${page}`}`);
+  ]
+    .map((page) => `/game/${id}${page.startsWith('?') || !page ? page : `/${page}`}`)
+    .concat(
+      [
+        '',
+        '&tab=place',
+        `&page=notes/${id}`,
+        '&page=entry/nobody',
+        ...(await each(entries, (entry) => `&page=entry/${entry}`)),
+        ...(await each(people, (person) => `&page=person/${person}`)),
+        ...(await each(places, (place) => `&page=place/${place}`)),
+      ].map((page) => `/notepad?game=${id}${page}`),
+    );
 }
 
 const mainPages = [
@@ -116,6 +128,7 @@ const mainPages = [
     '/inbox',
     '/more',
     '/search',
+    '/notepad',
     '/deleted',
     '/numbers',
     '/pick',
@@ -140,7 +153,7 @@ const mainPages = [
 ];
 
 /** Pages to write on and the tabs of a game, where a box takes the room that is left. */
-const filled = /^\/(inbox|report)$|\/(write|stop|controls|thoughts|place-form)$|tab=/;
+const filled = /^\/(inbox|report)$|\/(write|stop|controls|thoughts|place-form)$|^\/game.*tab=/;
 
 const seeds = Number(process.env.SEEDS ?? 1);
 const first = Number(process.env.FIRST_SEED ?? 1);
@@ -163,7 +176,12 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
     const secrets = await player.secrets();
     const games = await journal.games.list();
     const [loose] = await journal.inbox.list();
-    const pages = [...mainPages, `/unfiled?note=${loose?.id}`, `/unfiled-form?note=${loose?.id}`];
+    const pages = [
+      ...mainPages,
+      `/unfiled?note=${loose?.id}`,
+      `/notepad?page=thought/${loose?.id}`,
+      `/unfiled-form?note=${loose?.id}`,
+    ];
     for (const { id } of games.slice(0, seeds > 1 ? 2 : 1)) pages.push(...(await pagesOf(journal, id)));
     await journal.close();
     mockOpen.mockImplementation(async () => openNodeDriver(path()));

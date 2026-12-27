@@ -55,11 +55,13 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { rail } = useLayout();
+  const { rail, inClockStrip } = useLayout();
   const running = useRunningGame();
   const path = usePathname();
   const onTabs = useSessionOnTabs();
   const isTab = mainPages.includes(path);
+  // Notepad mode has its own buttons where the tabs are, also on wide screens.
+  const hasTabs = path === '/notepad' ? !inClockStrip : isTab && !rail;
   // The page of the game being played has no bar, and neither has Home while it shows that game.
   const hasBar = running && path !== `/game/${running.gameId}` && !(isTab && running.gameId === onTabs);
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -109,7 +111,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
             bottom:
               insets.bottom +
               space.sm +
-              (rail || !isTab ? 0 : tabBarHeight) +
+              (hasTabs ? tabBarHeight : 0) +
               (hasBar ? sessionBarHeight : 0),
             paddingLeft: insets.left + space.md,
             paddingRight: insets.right + space.md,

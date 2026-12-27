@@ -4,6 +4,7 @@ import { stages, usedFor } from '@/domain/clues';
 import { describeDay } from '@/domain/dates';
 import { discoveryTypes, entryKinds, isFrom, type Entry, type Step } from '@/domain/entry';
 import { findGroups, groupOf } from '@/domain/finds';
+import { titleOf, toWords } from '@/domain/markdown';
 import type { OwnTab } from '@/domain/own-tab';
 import type { Person } from '@/domain/person';
 import { placePath, type Place } from '@/domain/place';
@@ -61,7 +62,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
               {entry.kind === 'todo' && (
                 <Check
                   done={Boolean(entry.doneAt)}
-                  label={`${doneWord(entry)}: ${entry.text}`}
+                  label={`${doneWord(entry)}: ${titleOf(entry.text)}`}
                   onPress={() => void actions.toggle(saved!)}
                 />
               )}
@@ -71,7 +72,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
                   gap: 10,
                   paddingTop: entry.kind === 'todo' ? 12 : 0,
                 }}>
-                <Passages {...reading} isCode={entry.discoveryType === 'code'} />
+                <Passages {...reading} gameId={game.id} />
               </View>
             </View>
             <EntryTools
@@ -161,7 +162,7 @@ function About({ entry, all, people, places }: AboutProps) {
       {linked.map(({ about, other }) => (
         <LinkRow
           key={`${about}/${other.id}`}
-          label={other.text}
+          label={toWords(other.text)}
           about={about}
           onPress={() => openRead({ id: gameId, entry: other.id })}
         />

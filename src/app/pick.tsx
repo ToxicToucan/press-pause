@@ -1,18 +1,18 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { filterMark } from "@/components/status-tag";
-import { AppText } from "@/components/app-text";
-import { BackLink } from "@/components/back-link";
-import { Button } from "@/components/button";
-import { Choices } from "@/components/choices";
-import { Cover } from "@/components/cover";
-import { Dropdown } from "@/components/dropdown";
-import { describeGame, openGame } from "@/components/game-card";
-import { Panel } from "@/components/panel";
-import { Screen } from "@/components/screen";
-import { genres, type Game, type Genre } from "@/domain/game";
+import { AppText } from '@/components/app-text';
+import { BackLink } from '@/components/back-link';
+import { Button } from '@/components/button';
+import { Choices } from '@/components/choices';
+import { Cover } from '@/components/cover';
+import { Dropdown } from '@/components/dropdown';
+import { describeGame, openGame } from '@/components/game-card';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { filterMark } from '@/components/status-tag';
+import { genres, type Game, type Genre } from '@/domain/game';
 import {
   anyGame,
   candidates,
@@ -21,10 +21,10 @@ import {
   reasonsFor,
   type PickRules,
   type PickSource,
-} from "@/domain/pick";
-import { buzz } from "@/state/feel";
-import { useGames, useJournal } from "@/state/journal-provider";
-import { space } from "@/theme";
+} from '@/domain/pick';
+import { buzz } from '@/state/feel';
+import { useGames, useJournal } from '@/state/journal-provider';
+import { space } from '@/theme';
 
 /** Picks a game by chance, from the ones the player still wants to get to. */
 export default function PickScreen() {
@@ -43,20 +43,14 @@ export default function PickScreen() {
   // Read from the list, so a change to the game shows here too.
   const picked = possible.find(({ id }) => id === pickedId) ?? null;
   const inPlay = candidates(games, { ...anyGame, source: rules.source });
-  const ownGenres = (Object.keys(genres) as Genre[]).filter((id) =>
-    inPlay.some(({ genre }) => genre === id),
-  );
+  const ownGenres = (Object.keys(genres) as Genre[]).filter((id) => inPlay.some(({ genre }) => genre === id));
   const platforms = [
-    ...new Set(
-      inPlay.map(({ platform }) => platform).filter((name) => name !== null),
-    ),
+    ...new Set(inPlay.map(({ platform }) => platform).filter((name) => name !== null)),
   ].sort();
   const change = (next: Partial<PickRules>) => setRules({ ...rules, ...next });
   const pick = () => {
-    buzz("tick");
-    setPickedId(
-      pickOne(possible, Math.random(), pickedId ?? undefined)?.id ?? null,
-    );
+    buzz('tick');
+    setPickedId(pickOne(possible, Math.random(), pickedId ?? undefined)?.id ?? null);
   };
   const line = ({ id }: Game) => {
     setFailed(false);
@@ -65,11 +59,7 @@ export default function PickScreen() {
 
   return (
     <Screen>
-      <BackLink
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace("/")
-        }
-      />
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <AppText variant="screenTitle">What should I play?</AppText>
 
       {picked && (
@@ -86,41 +76,32 @@ export default function PickScreen() {
               ))}
             </View>
           </View>
-          {failed && (
-            <AppText tone="danger">That didn&apos;t save. Try again.</AppText>
-          )}
+          {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
           <Button label="Open it" onPress={() => openGame(picked.id)} />
           {picked.queuePosition === null && (
-            <Button
-              label="Add to Up next"
-              kind="quiet"
-              onPress={() => line(picked)}
-            />
+            <Button label="Add to Up next" kind="quiet" onPress={() => line(picked)} />
           )}
         </Panel>
       )}
 
       {possible.length > 0 ? (
         <Button
-          label={picked ? "Pick another" : "Pick for me"}
-          kind={picked ? "quiet" : "primary"}
+          label={picked ? 'Pick another' : 'Pick for me'}
+          kind={picked ? 'quiet' : 'primary'}
           disabled={picked !== null && possible.length === 1}
           onPress={pick}
         />
       ) : (
         <AppText tone="textMuted">
           {inPlay.length > 0
-            ? "No game fits all of that. Try another genre or platform."
+            ? 'No game fits all of that. Try another genre or platform.'
             : rules.source
               ? `Nothing under ${pickSources[rules.source]}. Try Any of these.`
-              : "Nothing to pick from yet. Add a game you want to get to, or put one on hold."}
+              : 'Nothing to pick from yet. Add a game you want to get to, or put one on hold.'}
         </AppText>
       )}
 
-      <Panel
-        label="Pick from"
-        note={possible.length === 1 ? "1 game" : `${possible.length} games`}
-      >
+      <Panel label="Pick from" note={possible.length === 1 ? '1 game' : `${possible.length} games`}>
         <Choices
           label="Games"
           none="Any of these"
@@ -135,34 +116,25 @@ export default function PickScreen() {
               <Dropdown
                 label="Genre"
                 options={[
-                  { id: "", label: "Any" },
-                  ...ownGenres.map((id) => ({
-                    id: id as string,
-                    label: genres[id],
-                  })),
+                  { id: '', label: 'Any' },
+                  ...ownGenres.map((id) => ({ id: id as string, label: genres[id] })),
                 ]}
-                value={rules.genre ?? ""}
-                onChange={(genre) =>
-                  change({ genre: (genre as Genre) || null })
-                }
+                value={rules.genre ?? ''}
+                onChange={(genre) => change({ genre: (genre as Genre) || null })}
               />
             )}
             {platforms.length > 1 && (
               <Dropdown
                 label="On"
-                options={[
-                  { id: "", label: "Any" },
-                  ...platforms.map((id) => ({ id, label: id })),
-                ]}
-                value={rules.platform ?? ""}
+                options={[{ id: '', label: 'Any' }, ...platforms.map((id) => ({ id, label: id }))]}
+                value={rules.platform ?? ''}
                 onChange={(platform) => change({ platform: platform || null })}
               />
             )}
           </View>
         )}
         <AppText variant="small">
-          High priority games come up more often. Games you want to buy are left
-          out.
+          High priority games come up more often. Games you want to buy are left out.
         </AppText>
       </Panel>
     </Screen>
@@ -170,8 +142,8 @@ export default function PickScreen() {
 }
 
 const styles = StyleSheet.create({
-  picked: { flexDirection: "row", flexWrap: "wrap", gap: space.md },
+  picked: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   cover: { width: 110 },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: space.xs },
-  lists: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  lists: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

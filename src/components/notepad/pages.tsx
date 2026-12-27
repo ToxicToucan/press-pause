@@ -1,0 +1,410 @@
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import type { Entry, Step } from '@/domain/entry';
+import type { HideableKind, HideableRecords } from '@/domain/hidden';
+import { titleOf } from '@/domain/markdown';
+import { fileAs } from '@/domain/memo';
+import {
+  folderLabel,
+  folderOf,
+  gameNotes,
+  linkedFrom,
+  targetsOf,
+  type PageRef,
+  type Records,
+  type Target,
+} from '@/domain/notepad';
+import type { OwnTab } from '@/domain/own-tab';
+import { readEntry, readTexts } from '@/domain/reading';
+import { useDraft } from '@/state/drafts';
+import {
+  useEntries,
+  useGame,
+  useInbox,
+  useJournal,
+  useNotes,
+  useOwnTabs,
+  usePeople,
+  usePlaces,
+  useRevealed,
+} from '@/state/journal-provider';
+import type { WrittenPage } from '@/storage/pages';
+import { space } from '@/theme';
+
+import { AppText } from '../app-text';
+import { Check } from '../check-row';
+import { doneWord, EntryTools, useEntryActions } from '../entries';
+import { chooseHidden, HiddenNotice } from '../hidden';
+import { LinkRow } from '../link-row';
+import { Gone } from '../missing-game';
+import { MoveMenu } from '../move-menu';
+import { Panel } from '../panel';
+import { useUndo } from '../undo';
+import { openPerson, openPlace } from '../world-links';
+import { PageFrame, PageTop, type PageProps } from './frame';
+import type { Opened } from './opened';
+import type { Store } from './page-text';
+
+/** Whatever is open. Each kind of page keeps its words somewhere else. */
+export function OpenPage({ opened, ...props }: PageProps & { opened: Opened }) {
+  const { gameId, page } = opened;
+  if (!page) return <NewPage {...props} gameId={gameId} folder={opened.folder} start={opened.start} />;
+  if (page.kind === 'thought') return <ThoughtPage {...props} id={page.id} />;
+  return gameId === null ? null : <GamePage {...props} gameId={gameId} page={page} />;
+}
+
+type InGame = PageProps & {
+  gameId: string;
+  gameTitle: string;
+  records: Omit<Records, 'maps'>;
+  targets: Target[];
+  tabs: OwnTab[];
+};
+
+function GamePage({ gameId, page, ...props }: PageProps & { gameId: string; page: PageRef }) {
+  const game = useGame(gameId);
+  const entries = useEntries(gameId);
+  const people = usePeople(gameId);
+  const places = usePlaces(gameId);
+  const tabs = useOwnTabs(gameId);
+  const records = useMemo(
+    () => (entries && people && places ? { entries, people, places } : null),
+    [entries, people, places],
+  );
+  const targets = useMemo(() => (records ? targetsOf(records) : null), [records]);
+  if (game === undefined || !records || !targets || !tabs) return <PageTop path="" corner={props.corner} />;
+  if (!game) return <GonePage {...props} />;
+  const shared = { ...props, gameId, gameTitle: game.title, records, targets, tabs };
+  const find = <T extends { id: string }>(list: T[]) => list.find(({ id }) => id === page.id);
+  if (page.kind === 'notes') return <NotesPage {...shared} />;
+  if (page.kind === 'person') return <PersonPage {...shared} saved={find(records.people)} />;
+  if (page.kind === 'place') return <PlacePage {...shared} saved={find(records.places)} />;
+  return <EntryPage {...shared} saved={find(records.entries)} />;
+}
+
+function GonePage({ corner, onGone }: Pick<PageProps, 'corner' | 'onGone'>) {
+  useEffect(() => onGone?.(), [onGone]);
+  return (
+    <>
+      <PageTop path="" corner={corner} />
+      <Gone text="This is no longer here." />
+    </>
+  );
+}
+
+/** Saves in the row the page is made from. */
+function useRowStore({ kind, id }: WrittenPage, onEmptied?: (before: string) => Promise<unknown>): Store {
+  const { pages } = useJournal();
+  return {
+    write: (text) => pages.write({ kind, id }, text),
+    settle: async (text, before) => {
+      if (before !== null && onEmptied && !text.trim()) {
+        // Undo should bring back all of it, not the last letter that was left.
+        await pages.write({ kind, id }, before);
+        await onEmptied(before);
+      } else {
+        await pages.settle({ kind, id }, before === null ? null : titleOf(before));
+      }
+    },
+  };
+}
+
+type OneProps<T> = InGame & { saved: T | undefined };
+
+function EntryPage(props: OneProps<Entry>) {
+  const { saved } = props;
+  return saved ? <OneEntry key={saved.id} {...props} saved={saved} /> : <GonePage {...props} />;
+}
+
+function OneEntry({ saved, records, tabs, gameTitle, ...props }: OneProps<Entry> & { saved: Entry }) {
+  const { entries: all } = records;
+  const actions = useEntryActions(all, true);
+  const revealed = useRevealed('entry', saved);
+  const store = useRowStore({ kind: 'entry', id: saved.id }, () => actions.remove(saved));
+  const entry = revealed.record ?? saved;
+  const isShown = revealed.isOpen ? Boolean(revealed.record) : !saved.hidden.includes('text');
+  const folder = folderLabel(folderOf(entry, tabs), tabs);
+  // Messages name what was changed, and they stay after this page.
+  const unnamed = (step: Step): Step => (saved.hidden.includes('steps') ? { ...step, text: 'Step' } : step);
+  return (
+    <PageFrame
+      {...props}
+      path={`${gameTitle} > ${folder}`}
+      text={entry.text}
+      store={store}
+      read={(text) => readEntry({ ...entry, text }, all)}
+      isCode={entry.discoveryType === 'code'}
+      canWrite={isShown}
+      onMore={() => actions.hold(saved)}
+      notice={
+        <>
+          {actions.menu}
+          {actions.failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+          <HiddenNotice kind="entry" record={saved} revealed={revealed} />
+        </>
+      }
+      mark={
+        entry.kind === 'todo' && (
+          <View style={{ marginTop: -space.sm }}>
+            <Check
+              done={Boolean(entry.doneAt)}
+              label={`${doneWord(entry)}: ${titleOf(entry.text)}`}
+              onPress={() => void actions.toggle(saved)}
+            />
+          </View>
+        )
+      }>
+      <EntryTools
+        entry={entry}
+        onToggle={() => void actions.toggle(saved)}
+        onCount={(amount) => void actions.count(saved, amount)}
+        onStep={(step) => void actions.toggleStep(unnamed(step))}
+        onOrder={(order, moved) => void actions.orderSteps(entry, order, unnamed(moved))}
+        onRemoveStep={(step) => void actions.remove(unnamed(step))}
+      />
+      <LinkedFrom {...props} page={{ kind: 'entry', id: saved.id }} records={records} />
+    </PageFrame>
+  );
+}
+
+type NamedProps<K extends 'person' | 'place'> = InGame & {
+  kind: K;
+  saved: HideableRecords[K] & { name: string; notes: string | null };
+  folder: string;
+  /** The page of the app with everything else about them. */
+  openMore: () => void;
+};
+
+/** A character or a place: the name stays, and the notes about them are the page. */
+function NamedPage<K extends 'person' | 'place'>({
+  kind,
+  saved,
+  folder,
+  openMore,
+  records,
+  gameTitle,
+  tabs: _,
+  ...props
+}: NamedProps<K>) {
+  const journal = useJournal();
+  const offerUndo = useUndo();
+  const revealed = useRevealed(kind as HideableKind, saved);
+  const record = (revealed.record ?? saved) as typeof saved;
+  const { id, name } = saved;
+  const store = useRowStore({ kind, id });
+  const list = kind === 'person' ? journal.people : journal.places;
+  const remove = async () => {
+    await list.remove(id);
+    offerUndo(`Deleted ${name}`, () => list.restore(id));
+  };
+  return (
+    <PageFrame
+      {...props}
+      path={`${gameTitle} > ${folder}`}
+      title={record.name}
+      text={record.notes ?? ''}
+      store={store}
+      read={(text) => {
+        const reading = readTexts([['notes', null, text]]);
+        const called = { id: 'name', text: `${record.name}.`, source: null };
+        const said = reading.statements.length > 0 ? [called, ...reading.statements] : [];
+        return { ...reading, statements: said };
+      }}
+      canWrite={revealed.isOpen ? Boolean(revealed.record) : !saved.hidden.includes('notes')}
+      menu={[
+        { label: 'Details', onPress: openMore },
+        {
+          label: saved.hidden.length > 0 ? 'Change what’s hidden' : 'Hide spoilers',
+          onPress: () => chooseHidden(props.gameId, kind, id),
+        },
+        {
+          label: 'Delete',
+          onPress: () => void remove().catch(() => offerUndo("That didn't save", remove, 'Try again')),
+        },
+      ]}
+      notice={<HiddenNotice kind={kind as HideableKind} record={saved} revealed={revealed} />}>
+      <LinkedFrom {...props} page={{ kind, id }} records={records} />
+    </PageFrame>
+  );
+}
+
+const PersonPage = ({ saved, ...props }: OneProps<Records['people'][number]>) =>
+  saved ? (
+    <NamedPage
+      {...props}
+      key={saved.id}
+      kind="person"
+      saved={saved}
+      folder={folderLabel('person', props.tabs)}
+      openMore={() => openPerson(props.gameId, saved.id)}
+    />
+  ) : (
+    <GonePage {...props} />
+  );
+
+const PlacePage = ({ saved, ...props }: OneProps<Records['places'][number]>) =>
+  saved ? (
+    <NamedPage
+      {...props}
+      key={saved.id}
+      kind="place"
+      saved={saved}
+      folder={folderLabel('place', props.tabs)}
+      openMore={() => openPlace(props.gameId, saved.id)}
+    />
+  ) : (
+    <GonePage {...props} />
+  );
+
+/** The free page of a game. */
+function NotesPage({ gameTitle, tabs, ...props }: InGame) {
+  const notes = useNotes(props.gameId);
+  if (notes === undefined) return <PageTop path={gameTitle} corner={props.corner} />;
+  return <OneNotesPage {...props} gameTitle={gameTitle} tabs={tabs} notes={notes} />;
+}
+
+function OneNotesPage({ notes, gameTitle, tabs, records: _, ...props }: InGame & { notes: string }) {
+  const store = useRowStore({ kind: 'notes', id: props.gameId });
+  return (
+    <PageFrame
+      {...props}
+      path={`${gameTitle} > ${folderLabel('notes', tabs)}`}
+      title={gameNotes}
+      text={notes}
+      store={store}
+      read={(text) => readTexts([['text', null, text]])}
+      canWrite
+    />
+  );
+}
+
+function ThoughtPage({ id, ...props }: PageProps & { id: string }) {
+  const { inbox } = useJournal();
+  const offerUndo = useUndo();
+  const [isMoving, setIsMoving] = useState(false);
+  const thoughts = useInbox();
+  const thought = thoughts?.find((one) => one.id === id);
+  const remove = async () => {
+    await inbox.remove(id);
+    offerUndo('Deleted', () => inbox.restore(id));
+  };
+  const store = useRowStore({ kind: 'thought', id }, remove);
+  if (!thoughts) return <PageTop path="" corner={props.corner} />;
+  if (!thought) return <GonePage {...props} />;
+  return (
+    <PageFrame
+      {...props}
+      gameId={null}
+      path="No game yet"
+      text={thought.text}
+      store={store}
+      read={(text) => readTexts([['text', null, text]])}
+      targets={null}
+      canWrite
+      menu={[
+        { label: 'Move to a game', onPress: () => setIsMoving(true) },
+        {
+          label: 'Delete',
+          onPress: () => void remove().catch(() => offerUndo("That didn't save", remove, 'Try again')),
+        },
+      ]}
+      notice={
+        isMoving && (
+          <MoveMenu
+            note={thought}
+            onClose={() => setIsMoving(false)}
+            onMoved={(gameId, entry) => props.onBecome({ gameId, page: { kind: 'entry', id: entry } })}
+          />
+        )
+      }
+    />
+  );
+}
+
+type NewProps = PageProps & { gameId: string | null; folder: string; start: string };
+
+/** A note that isn't in the journal until it says something. Until then it is a draft. */
+function NewPage(props: NewProps) {
+  const { gameId, folder, start, corner } = props;
+  const game = useGame(gameId ?? '');
+  const tabs = useOwnTabs(gameId ?? '');
+  const entries = useEntries(gameId ?? '');
+  const people = usePeople(gameId ?? '');
+  const places = usePlaces(gameId ?? '');
+  const targets = useMemo(
+    () => (entries && people && places ? targetsOf({ entries, people, places }) : null),
+    [entries, people, places],
+  );
+  const draft = useDraft<string>(`notepad/new/${gameId ?? ''}/${folder}`);
+  // What a link asked for is a page of its own, whatever was left here before.
+  const [first, setFirst] = useState<string>();
+  if (first === undefined && draft.saved !== undefined) setFirst(start || draft.saved || '');
+  const path = gameId === null ? 'No game yet' : `${game?.title ?? ''} > ${folderLabel(folder, tabs ?? [])}`;
+  if (first === undefined || !tabs || (gameId !== null && !game))
+    return <PageTop path={path} corner={corner} />;
+  return <OneNewPage {...props} path={path} tabs={tabs} targets={targets} draft={draft} first={first} />;
+}
+
+type OneNewProps = NewProps & {
+  path: string;
+  tabs: OwnTab[];
+  targets: Target[] | null;
+  draft: ReturnType<typeof useDraft<string>>;
+  first: string;
+};
+
+function OneNewPage({ folder, start: _, tabs, draft, first, ...props }: OneNewProps) {
+  const { pages } = useJournal();
+  const { gameId, onBecome } = props;
+  const store: Store = {
+    write: async (text) => draft.keep(text),
+    settle: async (text, before) => {
+      if (before === null) return;
+      if (!text.trim()) return draft.clear();
+      const page = await draft.save((key) =>
+        pages.create({ ...fileAs(folder, tabs), gameId, text, draft: key }),
+      );
+      onBecome({ gameId, page });
+    },
+  };
+  return (
+    <PageFrame
+      {...props}
+      text={first}
+      store={store}
+      read={(text) => readTexts([['text', null, text]])}
+      canWrite
+      startsWriting
+    />
+  );
+}
+
+/** The pages with a link to this one. */
+function LinkedFrom({
+  gameId,
+  page: { kind: ofKind, id: ofId },
+  records,
+  onOpen,
+}: Pick<InGame, 'gameId' | 'records' | 'onOpen'> & { page: PageRef }) {
+  const notes = useNotes(gameId);
+  const from = useMemo(
+    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? ''),
+    [ofKind, ofId, records, notes],
+  );
+  if (from.length === 0) return null;
+  return (
+    <Panel label="Linked from" note={String(from.length)}>
+      <View>
+        {from.map(({ kind, id, name, about }) => (
+          <LinkRow
+            key={`${kind}/${id}`}
+            label={name}
+            about={about}
+            onPress={() => onOpen({ gameId, page: { kind, id: id || gameId } })}
+          />
+        ))}
+      </View>
+    </Panel>
+  );
+}

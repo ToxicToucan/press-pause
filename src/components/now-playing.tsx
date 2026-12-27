@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/game';
+import { toWords } from '@/domain/markdown';
 import { latestSession } from '@/domain/recap';
 import { buzz } from '@/state/feel';
 import { useJournal, useSessions } from '@/state/journal-provider';
@@ -26,8 +27,8 @@ import { useUndo } from './undo';
 /** Where a game was left, in a line or two. */
 function useLeftOff(gameId: string) {
   const session = latestSession(useSessions(gameId) ?? []);
-  const where = session && (session.place || session.doing || session.notes);
-  const next = session?.nextStep && `Next: ${session.nextStep}`;
+  const where = session && toWords(session.place || session.doing || session.notes || '');
+  const next = session?.nextStep && `Next: ${toWords(session.nextStep)}`;
   return { where, next, isEmpty: !where && !next };
 }
 

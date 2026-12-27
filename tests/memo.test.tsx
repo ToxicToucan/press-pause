@@ -299,7 +299,7 @@ it('writes a note for a game, or for none yet, and finds a game for it later', a
   await go('/inbox');
   await fireEvent.changeText(await box('Note'), 'Password on the poster');
   await press('Save');
-  expect(await screen.findByText('Saved to Notes')).toBeTruthy();
+  expect(await screen.findByText('Saved to Quick add')).toBeTruthy();
   expect(await written(id)).toEqual([]);
 
   // Moving it says what it becomes.

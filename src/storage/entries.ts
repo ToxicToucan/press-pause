@@ -13,6 +13,7 @@ import {
 import type { Filing } from '@/domain/finds';
 import { toClues, toStage } from '@/domain/clues';
 import { ValidationError } from '@/domain/errors';
+import { titleOf } from '@/domain/markdown';
 import { placePath } from '@/domain/place';
 
 import type { Database, Sql } from './database';
@@ -21,6 +22,7 @@ import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
 import { readPlaces, readPlacesOf, resolvePlace } from './places';
+import { followRename } from './text-links';
 
 type EntryRow = {
   id: string;
@@ -642,6 +644,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
           now().toISOString(),
           id,
         );
+        await followRename(sql, gameId, titleOf(entry.text), titleOf(next.text), now().toISOString());
         await savePeople(sql, gameId, id, next.personIds);
         await saveLinks(sql, { id, gameId, kind }, next);
         if (entry.kind === 'todo') {

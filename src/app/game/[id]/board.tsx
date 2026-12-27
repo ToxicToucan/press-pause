@@ -39,6 +39,7 @@ import {
   type BoardView as Where,
 } from '@/domain/board';
 import { describeConnection, type Connection } from '@/domain/connection';
+import { toWords } from '@/domain/markdown';
 import { personKinds, type Person } from '@/domain/person';
 import type { Size } from '@/domain/picture';
 import { recordStep, useBoardHistory } from '@/state/board-history';
@@ -466,7 +467,7 @@ function StringWindow({ connection, people, onDelete, onClose }: StringProps) {
         <AppText numberOfLines={2}>{endsOf(connection, people)}</AppText>
         {connection.notes && (
           <AppText variant="small" numberOfLines={3}>
-            {connection.notes}
+            {toWords(connection.notes)}
           </AppText>
         )}
         {proof.slice(0, 2).map(({ id, text }) => (

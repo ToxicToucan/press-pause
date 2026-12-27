@@ -50,7 +50,7 @@ A PAGE FOR EVERY GAME
 • Places, characters, codes, items, mysteries, powers and puzzles, each in a tab of its own. Make your own tabs too.
 • Link a clue to a door, a door to a key, and a key to the person who has it.
 • Pin your notes on a map you add yourself.
-• Or skip all that and use the one blank Notes page.
+• Or switch to Notepad mode and just write, with folders, headings, lists and links.
 
 A LIBRARY THAT SAYS WHERE THINGS STAND
 • Shelves for what you're playing, what's on hold, what's next and what's finished.

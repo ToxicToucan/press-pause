@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { findGroups, groupOf, type FindGroup } from '@/domain/finds';
+import { toWords } from '@/domain/markdown';
 import { fold } from '@/domain/person';
 import { useEntries, usePeople } from '@/state/journal-provider';
 
@@ -38,7 +39,7 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
       (entry.kind === 'discovery' || (!group && entry.kind === 'note')),
   );
   const shown = mine.filter(({ text, details, place }) =>
-    [text, details, place].some((words) => words && fold(words).includes(fold(typed))),
+    [text, details, place].some((words) => words && fold(toWords(words)).includes(fold(typed))),
   );
   return (
     <Panel main={!!group} fills label={plural} note={mine.length > 0 ? String(shown.length) : undefined}>
