@@ -430,7 +430,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                 label="New collection"
                 kind="quiet"
                 small
-                onPress={() => router.push({ pathname: '/collection', params: { game: id } })}
+                onPress={() => router.push({ pathname: '/collection', params: { games: id } })}
               />
             </View>
           </>

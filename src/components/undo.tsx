@@ -53,6 +53,17 @@ export function usePageBottom() {
  */
 export const useUndo = () => use(UndoContext);
 
+const RaiseContext = createContext<(height: number) => void>(() => undefined);
+
+/** Keeps the message above a bar at the bottom of the page itself, which is this high. */
+export function useRaisedUndo(height: number) {
+  const raise = use(RaiseContext);
+  useEffect(() => {
+    raise(height);
+    return () => raise(0);
+  }, [raise, height]);
+}
+
 const shownFor = 6_000;
 /** VoiceOver has to read it first, and then find the button. */
 const shownForVoiceOver = 20_000;
@@ -76,6 +87,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const hasBar = running && path !== `/game/${running.gameId}` && !(isTab && running.gameId === onTabs);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [height, setHeight] = useState(0);
+  const [raised, setRaised] = useState(0);
 
   const show = useCallback((message: string, undo: Undo, more: string | More = {}) => {
     const { label = 'Undo', open, body } = typeof more === 'string' ? { label: more } : more;
@@ -115,13 +127,20 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 
   return (
     <UndoContext value={show}>
-      <CoveredContext value={offer ? height + space.sm : 0}>{children}</CoveredContext>
+      <CoveredContext value={offer ? height + space.sm : 0}>
+        <RaiseContext value={setRaised}>{children}</RaiseContext>
+      </CoveredContext>
       <View
         pointerEvents="box-none"
         style={[
           styles.place,
           {
-            bottom: insets.bottom + space.sm + (hasTabs ? tabBarHeight : 0) + (hasBar ? sessionBarHeight : 0),
+            bottom:
+              insets.bottom +
+              space.sm +
+              raised +
+              (hasTabs ? tabBarHeight : 0) +
+              (hasBar ? sessionBarHeight : 0),
             paddingLeft: insets.left + space.md,
             paddingRight: insets.right + space.md,
           },

@@ -97,6 +97,15 @@ describe('a finished game', () => {
     expect(await journal.player.finished()).toEqual({ played: 0, before: 1 });
   });
 
+  it('is a head start too when many games are changed at once, and Undo takes them out', async () => {
+    const ids = [await add('Tidewatch'), await add('Emberfall')];
+    for (const id of ids) await set(id, 'playing');
+    const takeBack = await journal.many.change(ids, { playState: 'beaten' });
+    expect(await journal.player.finished()).toEqual({ played: 0, before: 2 });
+    await takeBack();
+    expect(await journal.player.finished()).toEqual({ played: 0, before: 0 });
+  });
+
   it('still counts after the game is deleted for good', async () => {
     const id = await finish('Tidewatch');
     await journal.games.remove(id);

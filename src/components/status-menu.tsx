@@ -11,7 +11,8 @@ import { Menu } from './menu';
 import { StatusTag } from './status-tag';
 import { useUndo } from './undo';
 
-type ChoicesProps = { value: PlayState; onChange: (state: PlayState) => void };
+/** `value` is null for games that differ. */
+type ChoicesProps = { value: PlayState | null; onChange: (state: PlayState) => void };
 
 export function StatusChoices({ value, onChange }: ChoicesProps) {
   return (
