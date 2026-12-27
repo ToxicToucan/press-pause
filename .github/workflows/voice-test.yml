@@ -38,12 +38,12 @@ jobs:
           xcodebuild -project VoiceTest.xcodeproj -scheme VoiceTest -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build -skipMacroValidation \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            LD_GENERATE_MAP_FILE=YES LD_MAP_FILE_PATH="$PWD/link-map.txt" build | xcbeautify --renderer github-actions
+            LD_GENERATE_MAP_FILE=YES LD_MAP_FILE_PATH="$PWD/\$(TARGET_NAME).map" build | xcbeautify --renderer github-actions
           mkdir Payload && cp -R build/Build/Products/Release-iphoneos/VoiceTest.app Payload/
           zip -qry "VoiceTest-${{ github.run_number }}-unsigned.ipa" Payload
           du -h ./*.ipa
       - name: See how much each engine adds
-        run: python3 code-size.py link-map.txt Payload/VoiceTest.app
+        run: python3 code-size.py VoiceTest.map Payload/VoiceTest.app
       - uses: actions/upload-artifact@v6
         with:
           name: voice-test-ipa
