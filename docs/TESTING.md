@@ -572,11 +572,12 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. The menu has Home, Quick add and Options. Home has Now playing on top, then Pinned and Up next as closed shelves when there is something in them, then your shelves.
 2. Tap Switch game and pick another. It is in front now, and closing the app keeps your pick. Hold its cover for the same menu as on a shelf.
 3. Tap + Note. The keyboard opens, and Save stays above it with the phone closed. Slide the row under the text sideways and pick To-do or Discovery.
-4. In Quick add, write something, pick a game and a category, and save. It says where it went, and Undo takes it back.
+4. In Quick add, write something, pick a game and a category, and save. It says where it went, and Undo takes it back. Tap the words of that message instead, and what you saved opens.
 5. Save a second one without a game. It is listed under No game yet. Tap it and move it to a game.
 6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
-8. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
+8. In Quick add, pick a game and To-do. Add steps and Count show, and saving with neither works. Add three steps with the keys up: the step you type stays in sight with the phone closed and open, and you can scroll to Save. Then pick No game yet. It says the steps will be saved as text, and they are back when you pick the game again.
+9. In Options, under Timer and widget, turn off Time my sessions and start a game. It has only I'm done, with no clock, and nothing shows in the Island. The time you had before is still there.
 
 ### Reading and hearing what you wrote
 

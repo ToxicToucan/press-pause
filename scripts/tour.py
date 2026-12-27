@@ -1945,6 +1945,53 @@ def main_page():
     hide_keyboard()
 
 
+def quick_add():
+    """A to-do in Quick add can have steps, and the message after saving opens it."""
+    link("inbox", "Write it down")
+    # Before To-do is picked, the row under the text has the games.
+    if not find("Add steps"):
+        tap("Lantern Hollow")
+        tap("To-do")
+    spot = None
+    # The message shows for six seconds, which a slow Mac can miss. Then another to-do has a go.
+    for turn in range(3):
+        tap("Add steps")
+        ui("tap", *scroll_to("Step 1"))
+        time.sleep(1.5)
+        write("Red gem", starts_empty=True)
+        if turn == 0:
+            shot("52-quick-add-step-with-keys")
+            on = elements()
+            box, key = find("Step 1", on), find("q", on) or find("Q", on)
+        # + Step is under the keys, and Return does the same.
+        ui("key", 40)
+        time.sleep(1.5)
+        write("Blue gem", starts_empty=True)
+        if turn == 0:
+            shot("52-quick-add-steps-with-keys")
+        hide_keyboard()
+        if turn == 0:
+            shot("52-quick-add-steps")
+        ui("tap", *scroll_to("Save"))
+        time.sleep(0.8)
+        if turn == 0:
+            shot("52-quick-add-saved")
+        # Once it was seen, its place is known, and nothing slow comes before the tap.
+        if not spot and (message := wait_for("Open: Saved to", 4)):
+            spot = middle(message)
+        if spot:
+            ui("tap", *spot)
+            if wait_for("Listen"):
+                break
+        print("missed the message, so once more")
+    shot("52-quick-add-opened")
+    expect("Listen")
+    steps = journal("SELECT text FROM entries WHERE parent_id IS NOT NULL ORDER BY created_at DESC LIMIT 2")
+    assert {step["text"] for step in steps} == {"Red gem", "Blue gem"}, f"the steps are {steps}"
+    # Last, so one look at the simulator tells about everything. A row of suggestions is above the letters.
+    assert box["y"] + box["height"] <= key["y"] - 40, f"the step at {box} was under the keys at {key}"
+
+
 def filling_the_page():
     """A large text box or a game's tab takes the room that is left, and a setting keeps its own size."""
     for path, label in (
@@ -2344,6 +2391,7 @@ check("Page colors", page_colors)
 check("Holding a box", holding_a_box)
 check("Main page", main_page)
 check("Welcome back", welcome_back)
+check("Quick add", quick_add)
 check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)

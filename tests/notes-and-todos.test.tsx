@@ -214,3 +214,102 @@ it('keeps an older discovery without a category open while something about it is
   expect(screen.getByText('Needs: A rope')).toBeTruthy();
   await act(async () => app.unmount());
 });
+
+/** The box of Quick add. The button that says Note comes after it. */
+const note = async (text: string) => fireEvent.changeText((await screen.findAllByLabelText('Note'))[0], text);
+
+/** Two games that are being played, so that both can be picked in Quick add. */
+async function quickAdd() {
+  const journal = await open();
+  const ids: string[] = [];
+  for (const title of ['Tidewatch', 'Lantern Hollow']) {
+    const { id } = await journal.games.add({ title });
+    await journal.games.setStatus(id, { playState: 'playing' });
+    ids.push(id);
+  }
+  await journal.close();
+  return {
+    ids,
+    app: await renderRouter('./src/app', { initialUrl: '/inbox' }),
+  };
+}
+
+it('offers steps and a count for a to-do in Quick add, and saves without them too', async () => {
+  const { ids, app } = await quickAdd();
+  await choose('Tidewatch');
+  expect(screen.queryByRole('checkbox', { name: 'Add steps' })).toBeNull();
+  await choose('To-do');
+  await note('Ask the ferryman');
+  await press('Save');
+  expect(await screen.findByText('Saved to Tidewatch, To-do')).toBeTruthy();
+
+  // The next one starts without anything picked.
+  expect(await last('checkbox', 'Add steps')).not.toBeChecked();
+  expect(await last('button', 'Save')).toBeDisabled();
+  await note('Open the tower');
+  await tick('Add steps');
+  await type('Step 1', 'Red gem');
+  await press('+ Step');
+  await type('Step 2', 'Blue gem');
+  await press('Save');
+  await waitFor(() => expect(screen.getAllByLabelText('Note')[0].props.value).toBe(''));
+  await tick('Count');
+  await type('Count what?', 'Seashells');
+  await type('So far', '12');
+  await type('Out of', '50');
+  await press('Save');
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Count' })).not.toBeChecked());
+  await act(async () => app.unmount());
+  const saved = (await written(ids[0])).filter(({ parentId }) => !parentId);
+  expect(saved.map(({ kind }) => kind)).toEqual(['todo', 'todo', 'todo']);
+  const find = (text: string) => saved.find((entry) => entry.text === text);
+  expect(find('Ask the ferryman')).toMatchObject({
+    steps: [],
+    counter: { count: null },
+  });
+  expect(find('Open the tower')?.steps.map(({ text }) => text)).toEqual(['Red gem', 'Blue gem']);
+  expect(find('Seashells')).toMatchObject({
+    counter: { count: 12, target: 50 },
+  });
+});
+
+it('never loses steps in Quick add, whatever is picked after them', async () => {
+  const { ids, app } = await quickAdd();
+  await choose('Tidewatch');
+  await choose('To-do');
+  await note('Open the tower');
+  await tick('Add steps');
+  await type('Step 1', 'Red gem');
+  // As when the phone closes the app.
+  await act(async () => app.unmount());
+  const again = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  expect((await screen.findByLabelText('Step 1')).props.value).toBe('Red gem');
+  await choose('No game yet');
+  expect(await screen.findByText(/^Your steps will be saved as text/)).toBeTruthy();
+  await choose('Lantern Hollow');
+  expect((await screen.findByLabelText('Step 1')).props.value).toBe('Red gem');
+  await choose('Note');
+  expect(await screen.findByText(/^Your steps will be saved as text. Pick To-do/)).toBeTruthy();
+  await choose('No game yet');
+  await press('Save');
+  expect(await screen.findByText('Saved to Quick add')).toBeTruthy();
+  await act(async () => again.unmount());
+  const journal = await open('later');
+  expect(await journal.inbox.list()).toMatchObject([{ text: 'Open the tower\n- Red gem' }]);
+  await journal.close();
+  expect(await written(ids[0])).toEqual([]);
+});
+
+it('opens what was saved from the message about it, and leaves a deleted one alone', async () => {
+  const { ids, app } = await quickAdd();
+  await choose('Tidewatch');
+  await note('Bell by the pier');
+  await press('Save');
+  await press('Open: Saved to Tidewatch, Misc');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${ids[0]}/read`));
+  expect(await screen.findByText('Bell by the pier')).toBeTruthy();
+  expect(screen.queryByText('Saved to Tidewatch, Misc')).toBeNull();
+  await press('Delete');
+  expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Open: / })).toBeNull();
+});

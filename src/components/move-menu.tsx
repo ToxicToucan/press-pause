@@ -9,6 +9,7 @@ import { FilingRows, type Filing } from './filing-rows';
 import { Problem, useSave } from './form-screen';
 import { Menu } from './menu';
 import { useUndo } from './undo';
+import { openRead } from './world-links';
 
 type Props = {
   note: Thought;
@@ -37,8 +38,11 @@ export function MoveMenu({ note, onClose, onMoved }: Props) {
             if (!game) return;
             const own = await ownTabs.list(game.id);
             const entryId = await inbox.move(note.id, game.id, fileAs(filing.category, own));
-            offerUndo(`Moved to ${game.title}, ${filedIn(filing.category, own)}`, () =>
-              inbox.undoMove(note.id, entryId),
+            offerUndo(
+              `Moved to ${game.title}, ${filedIn(filing.category, own)}`,
+              () => inbox.undoMove(note.id, entryId),
+              // Notepad mode shows it already.
+              onMoved ? undefined : { open: () => openRead({ id: game.id, entry: entryId }) },
             );
             onClose();
             onMoved?.(game.id, entryId);
