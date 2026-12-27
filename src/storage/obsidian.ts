@@ -19,6 +19,7 @@ import { photoIdOf } from '@/domain/picture';
 import { placeChain, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
 import { thoughtKinds } from '@/domain/review';
+import { notesOf } from '@/domain/script';
 import { describePlayTime } from '@/domain/session';
 
 import type { Journal } from './journal';
@@ -71,7 +72,7 @@ async function writeGame(
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
   };
-  const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies] = await Promise.all([
+  const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies, { script, notes: forScript }] = await Promise.all([
     journal.sessions.list(id),
     journal.ownTabs.list(id),
     journal.games.findNotes(id),
@@ -79,6 +80,7 @@ async function writeGame(
     journal.playthroughs.list(id),
     journal.reviews.list(id),
     journal.games.listCopies(id),
+    journal.scripts.find(id),
   ]);
 
   const hidesText = new Set(all.entries.filter(({ hidden }) => hidden.includes('text')).map((e) => e.id));
@@ -101,6 +103,7 @@ async function writeGame(
   const name = folder.slice('Games/'.length, -1);
   const gamePath = `${folder}${name}`;
   const journalPath = `${folder}${name} - Journal`;
+  const scriptPath = `${folder}${name} - Script`;
   const pathOf = new Map<string, string>([
     ...people.map((person) => [person.id, nameFor(`${folder}Characters/`, person.name)] as const),
     ...places.map((place) => [place.id, nameFor(`${folder}Places/`, place.name)] as const),
@@ -354,6 +357,31 @@ async function writeGame(
     );
   }
 
+  if (script) {
+    const listed = (partId: string | null) =>
+      notesOf(forScript, partId)
+        .filter(({ isHidden }) => !isHidden)
+        .map(
+          ({ sourceId, title, about: what, isUsed }) =>
+            `- [${isUsed ? 'x' : ' '}] ${linkTo(sourceId) ?? prose(oneLine(title))} (${what})`,
+        );
+    write(
+      scriptPath,
+      properties({ type: 'script', game: gameLink }),
+      ...script.parts.map((part) => {
+        const toUse = listed(part.id);
+        return [
+          `## ${prose(part.title)}`,
+          part.text.trim() && words(part.text),
+          toUse.length > 0 && `**Notes to use**\n\n${toUse.join('\n')}`,
+        ]
+          .filter(isText)
+          .join('\n\n');
+      }),
+      section('Saved for the script', listed(null)),
+    );
+  }
+
   const sorted = sortEntries(entries.filter(({ kind }) => kind === 'todo'));
   const found = sortEntries(noted);
   const bullets = (list: { id: string }[]) => linksTo(list.map((item) => item.id)).map((link) => `- ${link}`);
@@ -388,6 +416,7 @@ async function writeGame(
       runs.length > 1 &&
       `This is the playthrough called ${prose(runTitle(current, runs))}. The others aren't in this folder.`,
     sessions.length > 0 && wikiLink(`${top}/${journalPath}`, 'Journal of every session'),
+    script && wikiLink(`${top}/${scriptPath}`, 'Script'),
     game.partStars.length > 0 &&
       game.partStars.map(({ name: part, stars }) => `${prose(part)}: ${stars} of 5 stars`).join(' · '),
     game.review && section('Review', [words(game.review)]),

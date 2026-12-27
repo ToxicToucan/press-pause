@@ -36,6 +36,8 @@ import {
   usePeople,
   useMaps,
   usePlaces,
+  useScript,
+  useScripts,
 } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
@@ -79,10 +81,19 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
   const people = usePeople(id);
   const own = useOwnTabs(id);
   const achievements = useAchievements(id);
+  const writesScripts = useScripts();
+  const page = useScript(writesScripts ? id : '');
   if (!game || !entries || !places || !maps || !people || !own || !achievements) return null;
-  const counts = countTabs(entries, places.length + maps.length, people.length, achievements.length);
+  if (writesScripts === undefined || !page) return null;
+  const counts = countTabs(
+    entries,
+    places.length + maps.length,
+    people.length,
+    achievements.length,
+    page.script?.parts.length,
+  );
   const choices = toTabChoices(game.tabs);
-  const ids = tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts));
+  const ids = tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts, writesScripts));
   const mine = own.map(({ id: tab, name, emoji }) => ({
     id: tab,
     label: name,
@@ -92,7 +103,7 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
   const order = toTabOrder(
     game.tabOrder,
     own.map((tab) => tab.id),
-  );
+  ).filter((part) => part.id !== 'script' || writesScripts);
   const shown = [...ids.map((tab) => describeTab(tab, counts)), ...mine];
   const all = order.flatMap((part) => shown.find((tab) => tab.id === part.id) ?? []);
   return { ids, counts, own, all, order };

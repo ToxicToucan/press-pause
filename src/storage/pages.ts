@@ -8,6 +8,7 @@ import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
 import type { RecordTools } from './games';
 import type { InboxRepository } from './inbox';
+import { shownPart } from './scripts';
 import { followRename } from './text-links';
 
 /** The one column that each kind of page writes in. */
@@ -17,6 +18,7 @@ const columns = {
   place: { table: 'places', column: 'notes', id: 'id' },
   notes: { table: 'library_entries', column: 'notes', id: 'game_id' },
   thought: { table: 'thoughts', column: 'text', id: 'id' },
+  script: { table: 'script_parts', column: 'text', id: 'id' },
 } as const satisfies Record<Exclude<PageKind, 'map'>, { table: string; column: string; id: string }>;
 
 export type WrittenPage = PageRef & { kind: keyof typeof columns };
@@ -54,6 +56,7 @@ export function createPageRepository(
              ${from('entries', ' AND entries.parent_id IS NULL')}
              UNION ALL ${from('people')} UNION ALL ${from('places')} UNION ALL ${from('maps')}
              UNION ALL SELECT game_id FROM library_entries WHERE notes IS NOT NULL
+             UNION ALL SELECT game_id FROM script_parts WHERE ${shownPart}
            ) GROUP BY game_id`,
         );
         return Object.fromEntries(rows.map(({ game_id: id, pages }) => [id, pages]));

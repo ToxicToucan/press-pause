@@ -61,6 +61,21 @@ export async function followRename(
       );
     }
   }
+  // A script belongs to the game, whichever playthrough is on.
+  const parts = await sql.all<{ id: string; text: string }>(
+    `SELECT id, text FROM script_parts WHERE game_id = ? AND deleted_at IS NULL AND instr(text, '[[') > 0`,
+    gameId,
+  );
+  for (const { id, text } of parts) {
+    const next = renameLinks(text, before, after);
+    if (next === text) continue;
+    await sql.run(
+      'UPDATE script_parts SET text = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      next,
+      at,
+      id,
+    );
+  }
   const page = await sql.first<{ notes: string | null }>(
     'SELECT notes FROM library_entries WHERE game_id = ?',
     gameId,

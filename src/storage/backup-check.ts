@@ -32,6 +32,9 @@ export const tables = [
   'pins',
   'achievements',
   'reviews',
+  'scripts',
+  'script_parts',
+  'script_notes',
   'sessions',
   'sittings',
   'sitting_goals',
@@ -81,6 +84,8 @@ const pointers: readonly (readonly [Table, string, Table])[] = [
   ['pins', 'entry_id', 'entries'],
   ['pins', 'person_id', 'people'],
   ['achievements', 'entry_id', 'entries'],
+  ['script_parts', 'script_id', 'scripts'],
+  ['script_notes', 'part_id', 'script_parts'],
   ['sittings', 'session_id', 'sessions'],
   ['plays', 'session_id', 'sessions'],
   ['plays', 'sitting_id', 'sittings'],
@@ -117,6 +122,16 @@ export const tableOfHidden: Record<string, Table> = {
   connection: 'connections',
   achievement: 'achievements',
   link: 'links',
+};
+
+/** Which table holds each kind of thing that can be used in a script. */
+const tableOfSource: Record<string, Table> = {
+  entry: 'entries',
+  person: 'people',
+  place: 'places',
+  session: 'sessions',
+  review: 'reviews',
+  photo: 'photos',
 };
 
 /**
@@ -182,6 +197,13 @@ export function flawsIn(rows: Rows): { missing: string[]; mixed: string[] } {
     const table = tableOfHidden[String(record)];
     const other = table && find(table, id);
     if (other && other.game_id !== game) mixed.push(`hidden_parts/${record}/${id}`);
+  }
+  for (const { id, source, source_id: from, game_id: game } of rows.script_notes) {
+    const table = tableOfSource[String(source)];
+    const other = table && find(table, from);
+    if (other ? other.game_id !== game : source === 'game' && from !== game) {
+      mixed.push(`script_notes/${id}/source_id`);
+    }
   }
   return { missing, mixed };
 }

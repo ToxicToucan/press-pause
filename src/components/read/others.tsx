@@ -9,6 +9,7 @@ import { toWords } from '@/domain/markdown';
 import { gameNotes } from '@/domain/notepad';
 import { readSession, readTexts } from '@/domain/reading';
 import { thoughtKinds } from '@/domain/review';
+import { readScript, scriptKinds } from '@/domain/script';
 import { nothingNew } from '@/domain/session';
 import {
   useAchievements,
@@ -18,6 +19,7 @@ import {
   useJournal,
   useNotes,
   usePeople,
+  useScript,
   useSessions,
   useThoughts,
 } from '@/state/journal-provider';
@@ -158,6 +160,23 @@ export function ReadNotepad(props: Omit<ReadProps, 'record'>) {
       saved={saved}
       // It is written on the page it was opened from.
       onEdit={() => backTo(() => openTab(id, 'notes'))}
+    />
+  );
+}
+
+/** A script from start to end, to hear how it sounds. */
+export function ReadScript(props: Omit<ReadProps, 'record'>) {
+  const { id } = props.game;
+  const script = useScript(id)?.script;
+  const saved = useMemo(() => script && readScript(script), [script]);
+  return (
+    <ReadText
+      {...props}
+      label={script ? scriptKinds[script.kind].label : ''}
+      fileLabel="script"
+      saved={saved}
+      // Each part is written on a page of its own, which the tab leads to.
+      onEdit={() => backTo(() => openTab(id, 'script'))}
     />
   );
 }

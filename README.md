@@ -50,6 +50,7 @@ Closed, you get one column, with the menu in the strip beside the camera and a b
 - **Listen.** Hear the recap while the game loads, with the phone's voice or a better one you can download.
 - **Quick notes.** Type "weird door" and save. It can wait in Quick add until you pick a game. Every text box has a microphone if you'd rather talk.
 - **Notepad mode.** Flip your journal into a plain notes app, with a folder for each game. Markdown shows as you type, and `[[links]]` lead to characters, places and other notes.
+- **Scripts.** Making a review or a video essay? Turn on a Script tab, write it part by part from your own notes, and see how long it takes to say.
 
 **Keep track**
 
@@ -128,6 +129,7 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Longer recaps
 - [ ] Export to Obsidian as linked notes (built)
 - [ ] Notepad mode with folders and Markdown (built)
+- [ ] Scripts for video reviews and essays (built)
 - [ ] Excel export and import (built)
 - [ ] A lock with Face ID (built)
 

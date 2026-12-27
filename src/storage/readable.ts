@@ -60,6 +60,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     runs,
     thoughts,
     connections,
+    { script },
   ] = await Promise.all([
     journal.entries.list(id),
     journal.sessions.list(id),
@@ -73,6 +74,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     journal.playthroughs.list(id),
     journal.reviews.list(id),
     journal.connections.list(id),
+    journal.scripts.find(id),
   ]);
   const placeOf = (placeId: string | null) =>
     placeChain(placeId, places).some(({ hidden }) => hidden.includes('name'))
@@ -209,6 +211,11 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
       .filter((link) => link.hidden.length === 0 && isAboutShown(link))
       .map((link) => `- [${nameOfLink(link)}](${addressOf(link)})`),
   );
+  const said = script?.parts.filter(({ text }) => text.trim()) ?? [];
+  if (said.length > 0) {
+    const texts = said.map(({ title, text }) => `### ${line(title)}\n\n${text.trim()}`);
+    parts.push(`## Script\n\n${texts.join('\n\n')}`);
+  }
   return parts.filter(Boolean).join('\n\n');
 }
 

@@ -34,6 +34,10 @@ type SettingKey =
   | 'yearLeavesOut'
   | 'yearHidesTime'
   | 'friendLeavesOut'
+  | 'scripts'
+  | 'scriptSpeed'
+  | 'scriptLength'
+  | 'scriptLeavesOut'
   | 'sampleGame'
   | 'sampleVersion';
 

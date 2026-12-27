@@ -28,6 +28,7 @@ import {
   usePhotoRoom,
   useSampleGame,
   useSavedTheme,
+  useScripts,
   useTimed,
   useTrash,
 } from '@/state/journal-provider';
@@ -48,6 +49,7 @@ export default function MoreScreen() {
   const room = usePhotoRoom();
   const choice = useSavedTheme();
   const timed = useTimed();
+  const writesScripts = useScripts();
   const album = usePhotoAlbum();
   const lockName = useLockName();
   const isLocked = useLockIsOn();
@@ -120,6 +122,12 @@ export default function MoreScreen() {
                 label="Listen's voice"
                 about="Voice, speed, saying names"
                 onPress={() => router.push('/voice')}
+              />
+              <LinkRow
+                label="Scripts"
+                about="For a review or a video essay"
+                value={writesScripts === undefined ? undefined : writesScripts ? 'On' : 'Off'}
+                onPress={() => router.push('/scripts')}
               />
               {canDictate && (
                 <LinkRow

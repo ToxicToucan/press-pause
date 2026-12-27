@@ -746,6 +746,54 @@ export const migrations: readonly string[] = [
   -- How the player turned a map on the screen, in degrees to the right. NULL is not at all.
   ALTER TABLE maps ADD COLUMN turned INTEGER;
   `,
+
+  `
+  -- A script for a video about a game. It belongs to the game and not to one playthrough.
+  CREATE TABLE scripts (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- What it started as, such as 'review'.
+    kind TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    UNIQUE (id, game_id)
+  ) STRICT;
+  CREATE UNIQUE INDEX one_script_per_game ON scripts (game_id) WHERE deleted_at IS NULL;
+  CREATE TABLE script_parts (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    script_id TEXT NOT NULL,
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    -- NULL until something is written.
+    text TEXT,
+    position INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    UNIQUE (id, game_id),
+    FOREIGN KEY (script_id, game_id) REFERENCES scripts (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX script_parts_by_script ON script_parts (script_id, position);
+  -- Something in the journal to use in the script. Only a link, such as 'entry' and its id.
+  CREATE TABLE script_notes (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- NULL while it waits for a part. One whose part was deleted waits too.
+    part_id TEXT,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    is_used INTEGER NOT NULL DEFAULT 0 CHECK (is_used IN (0, 1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (part_id, game_id) REFERENCES script_parts (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX script_notes_by_game ON script_notes (game_id);
+  CREATE INDEX script_notes_by_source ON script_notes (source_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

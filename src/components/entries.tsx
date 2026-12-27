@@ -36,6 +36,7 @@ import { useHeld, useLingering } from './feel';
 import { chooseHidden } from './hidden';
 import { Menu } from './menu';
 import { ProgressBar } from './progress-bar';
+import { useScriptUse } from './script-notes';
 import { ShareAs, withoutHidden } from './share-as';
 import { StepList } from './step-list';
 import { useUndo } from './undo';
@@ -156,6 +157,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
   /** The menu shows where it can go instead of what can be done. */
   const [isMoving, setIsMoving] = useState(false);
   const ownTabs = useOwnTabs(held?.gameId ?? '');
+  const scriptUse = useScriptUse(held && { gameId: held.gameId, source: 'entry', sourceId: held.id });
   const filings = held ? filingsFor(held, ownTabs ?? []) : [];
   const file = ({ id, text, kind, discoveryType, tabId }: Entry, label: string, filing: Filing) =>
     attempt(async () => {
@@ -201,6 +203,7 @@ export function useEntryActions(all: Entry[], isInNotepad = false) {
                     },
                   ]
                 : []),
+              ...scriptUse,
               ...(isInNotepad
                 ? [
                     {
