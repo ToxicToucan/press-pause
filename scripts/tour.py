@@ -117,7 +117,7 @@ def scroll_to(label, seconds=6):
         if 40 < y < 645:
             return x, y
         lower, upper = (500, 260) if y >= 645 else (260, 500)
-        ui("swipe", "--duration", 0.4, 372, lower, 372, upper)
+        ui("swipe", "--duration", 0.4, 355, lower, 355, upper)  # Between the boxes and the strip.
         time.sleep(0.6)
     raise AssertionError(f"“{label}” would not scroll onto the screen")
 
@@ -138,13 +138,21 @@ def hide_keyboard():
         time.sleep(1)
 
 
-def write(text):
-    """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says what arrived."""
-    for piece in re.findall(r".{1,3}", text):
-        ui("text", piece)
-        time.sleep(0.3)
-    if not any(text in name for name, _ in elements()):
+def write(text, starts_empty=False):
+    """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says when it did."""
+    # What is in a text box is its value. Its label is the name of the box.
+    arrived = lambda: text in ui("describe-all")
+    for _ in range(3):
+        for piece in re.findall(r".{1,3}", text):
+            ui("text", piece)
+            time.sleep(0.3)
+        if arrived():
+            return
         print(f"typed “{text}”, which is not what is on the screen")
+        if not starts_empty:
+            return
+        ui("key-sequence", *[42] * (len(text) + 3))  # Backspace, then once more from the start.
+        time.sleep(1)
 
 
 def hold(x, y):
@@ -174,10 +182,17 @@ main()
 """
 
 
-def hold_and_drag(start, end, rest=0.6):
-    """Holds until it is picked up, drags it, and rests a moment before letting go."""
+def hold_and_drag(start, end, rest=0.6, picture=None):
+    """Holds until it is picked up, drags it, and rests a moment before letting go. A picture is taken during that rest."""
     python = Path(shutil.which("idb")).parent / "python3"
-    run(python, "-c", held_swipe, "ui", "swipe", "--duration", str(rest), *map(str, (*start, *end)), "--udid", udid)
+    drag = (python, "-c", held_swipe, "ui", "swipe", "--duration", str(rest), *map(str, (*start, *end)), "--udid", udid)
+    if picture:
+        going = subprocess.Popen(list(map(str, drag)))
+        time.sleep(rest)
+        shot(picture)
+        going.wait(60)
+    else:
+        run(*drag)
     time.sleep(1.5)
 
 
@@ -880,9 +895,10 @@ def new_pin(text):
     shot("33-pin-list")
     tap("+ Something new")
     tap("What is it?")
-    write(text)
+    write(text, starts_empty=True)
     shot("33-new-pin")
-    hide_keyboard()
+    ui("key", 40)  # Return puts the keys away. Pulling them down can start in the text box here.
+    time.sleep(1)
     tap("Drop the pin")
 
 
@@ -985,6 +1001,8 @@ def maps():
     print("dragged to", wanted, "saved at", spot)
     assert all(abs(spot[i] - wanted[i]) < 0.03 for i in (0, 1)), "the pin did not go where it was dragged"
     shot("33-dragged")
+    # The window of the other pin can cover this one.
+    tap("Close")
     tap("Moon on the gate. ")
     expect("Open Moon on the gate")
     shot("33-pin-window")
@@ -993,6 +1011,46 @@ def maps():
     gone = journal("SELECT deleted_at FROM pins ORDER BY created_at")[0]["deleted_at"]
     assert gone, "the pin is still there"
     assert journal("SELECT * FROM entries WHERE text = 'Moon on the gate' AND deleted_at IS NULL"), "its text went too"
+
+
+def turning_a_map():
+    """A pin on a turned map follows the finger, and comes off in the bin."""
+    link("game/id-1/map?map=tour-map", "Map: Cellar")
+    for _ in range(3):
+        tap("Zoom out")
+    page = expect("Map: Cellar")
+    hold(round(page["x"] + page["width"] * 0.35), round(page["y"] + page["height"] * 0.55))
+    tap("Drop a pin here")
+    new_pin("Turned stone")
+    expect("Map: Cellar")
+    before = saved_pin("Turned stone")
+    tap("Turn the map right")
+    time.sleep(1)
+    shot("34-turned")
+
+    def grip():
+        frame = expect("Turned stone. ")
+        return [round(at) for at in (frame["x"] + frame["width"] / 2, frame["y"] + 14)]
+
+    x, y = grip()
+    hold_and_drag((x, y), (x - 40, y))
+    after = saved_pin("Turned stone")
+    print("turned right and dragged to the left:", before, "to", after)
+    # The top of the map is on the right now, so left on the screen is down on the map.
+    assert after[1] - before[1] > 0.02 and abs(after[0] - before[0]) < 0.02, "the pin went the wrong way"
+    shot("34-dragged")
+    for _ in range(15):  # A message lifts the bin.
+        if not find("Undo"):
+            break
+        time.sleep(1)
+    x, y = grip()
+    to_bin = min(x + 170, page["x"] + page["width"] - 54) if x < page["x"] + page["width"] / 2 else max(x - 170, 54)
+    hold_and_drag((x, y), (round(to_bin), 610))
+    shot("34-in-the-bin")
+    assert not find("Turned stone. "), "the bin did not take the pin"
+    tap("Undo")
+    expect("Turned stone. ")
+    tap("Turn the map left")
 
 
 def own_tab():
@@ -1074,7 +1132,8 @@ def notepad():
     note = journal("SELECT text FROM entries ORDER BY created_at DESC, rowid DESC LIMIT 1")[0]["text"]
     print("saved as", repr(note))
     assert note.startswith("# "), "the heading was not saved"
-    assert "night**\n" in note, "Enter tore the bold words apart"
+    assert "**\n" in note, "Enter tore the bold words apart"
+    assert "night**" in note, "the keyboard took away a word that was typed"
     assert "- [ ] " in note, "the box was not saved"
     assert "[[Spider Faces]]" in note, "the link was not saved"
     # A tap in the words brings the keys back, and a tap on a box ticks it while they are up.
@@ -1466,15 +1525,28 @@ def moving_a_tab():
     print("tabs:", row)
     order = (row["tab_order"] or "").split(",")
     assert order.index("mystery") > order.index("item"), "the tab did not move"
-    # The Journal page has a box with that name too.
-    count = lambda: sum(name.split(",")[0] == "Maps" for name, _ in elements())
-    before = count()
+
+    def strip():
+        """The tabs from top to bottom. The page beside them has boxes with the same names."""
+        on = [(frame["y"], name.split(",")[0]) for name, frame in elements() if frame["x"] > 360 and frame["height"] > 40]
+        return sorted(on)
+
+    def is_whole(on):
+        steps = [round(low - high) for (high, _), (low, _) in zip(on, on[1:])]
+        print("the strip:", on)
+        return max(steps) - min(steps) <= 6  # They wobble a little.
+
+    names = ("Journal", "Notes", "Items", "Mysteries", "Maps", "Characters", "Codes", "Powers")
+    seen = [tab for tab in strip() if tab[1] in names]
+    assert [name for _, name in seen] == list(names) and is_whole(seen), "a tab is not where it was put"
     tap("Turn off Maps")
     # A tap on anything else ends the moving, and the button under it does nothing.
     tap("Let's play!")
     expect("Choose tabs")
     assert find("Let's play!") and not find("Your goals"), "the button under the tap was pressed"
-    assert count() < before, "the tab is still there"
+    seen = [tab for tab in strip() if tab[1] in names]
+    assert [name for _, name in seen] == [name for name in names if name != "Maps"], "the tab is still there"
+    assert is_whole(seen), "there is a gap between the tabs"
     assert "-place" in journal("SELECT tabs FROM library_entries WHERE game_id = 'id-1'")[0]["tabs"]
     shot("22-moved-tabs")
 
@@ -1873,12 +1945,16 @@ def dragging_a_game():
     assert states() == before, "Undo did not put it back"
     link("", "Show, ")
     row = two_on_a_shelf()
-    for _ in range(3):
+    for go in range(3):
         if row:
             break
         # Run without the checks that add games, every shelf has one. So the game moves in with another.
         # A slow Mac can miss a drag, so it gets a few goes.
-        hold_and_drag((x, y), (150, target[1]))
+        # The page may have moved, so it asks again where the game is.
+        x, y = middle(expect("Lantern Hollow (sample), "))
+        heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
+        print("game at", (x, y), "shelves at", heads)
+        hold_and_drag((x, y), (150, target[1]), 5, f"26-again-{go}")
         print("moved in:", states())
         link("", "Show, ")
         row = two_on_a_shelf()
@@ -2092,6 +2168,7 @@ check("Filing a find", filing_a_find)
 check("Tabs", tabs)
 check("Last game", last_game)
 check("Maps", maps)
+check("Turning a map", turning_a_map)
 check("Draw a map", draw)
 check("Picture into rooms", picture_into_rooms)
 check("Board", board)

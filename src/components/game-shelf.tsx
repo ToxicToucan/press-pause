@@ -126,7 +126,6 @@ export function GameShelf({ id: shelf, games, coverWidth, sides, isShared, onMen
           {(hold, moves) => (
             <GameCard
               game={game}
-              compact
               titleLines={2}
               shared={isShared(game)}
               onShelf
