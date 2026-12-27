@@ -18,7 +18,8 @@ jobs:
   build:
     name: Voice test
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'voice-test'
-    runs-on: xcode-27
+    # Macs with Xcode 27 are often all taken, and this app needs nothing from it.
+    runs-on: macos-26
     timeout-minutes: 90
     defaults:
       run:
