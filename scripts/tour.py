@@ -138,13 +138,20 @@ def hide_keyboard():
         time.sleep(1)
 
 
-def write(text):
-    """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says what arrived."""
-    for piece in re.findall(r".{1,3}", text):
-        ui("text", piece)
-        time.sleep(0.3)
-    if not any(text in name for name, _ in elements()):
+def write(text, starts_empty=False):
+    """Types into the open field in small pieces, because a slow Mac loses or swaps letters. Says when it did."""
+    arrived = lambda: any(text in name for name, _ in elements())
+    for _ in range(3):
+        for piece in re.findall(r".{1,3}", text):
+            ui("text", piece)
+            time.sleep(0.3)
+        if arrived():
+            return
         print(f"typed “{text}”, which is not what is on the screen")
+        if not starts_empty:
+            return
+        ui("key-sequence", *[42] * (len(text) + 3))  # Backspace, then once more from the start.
+        time.sleep(1)
 
 
 def hold(x, y):
@@ -880,7 +887,7 @@ def new_pin(text):
     shot("33-pin-list")
     tap("+ Something new")
     tap("What is it?")
-    write(text)
+    write(text, starts_empty=True)
     shot("33-new-pin")
     hide_keyboard()
     tap("Drop the pin")
