@@ -65,3 +65,27 @@ jobs:
             tools/voice-test/recordings
             tools/voice-test/*.png
           retention-days: 1
+
+  # As for Press Pause itself: a draft release, which only people who can write to the repo see.
+  publish:
+    name: Voice test in a draft release
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: voice-test-*
+      - run: |
+          (cd voice-test-recordings && zip -qr ../recordings.zip .) || true
+          files=(voice-test-ipa/*.ipa)
+          [ ! -f recordings.zip ] || files+=(recordings.zip)
+          gh release create "voice-test-${{ github.run_number }}-${{ github.run_attempt }}" "${files[@]}" \
+            --draft --prerelease --title "Voice test ${{ github.run_number }}" \
+            --notes "Times voices on an iPhone. It isn't Press Pause and never touches the journal."

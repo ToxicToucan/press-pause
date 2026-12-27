@@ -9,7 +9,7 @@ xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl install "$udid" "$app"
 results="$(xcrun simctl get_app_container "$udid" "$id" data)/Documents/results.txt"
 failed=0
-for voice in phonon phononNeural pocket pocketNeural kokoro kokoroCoreML qwen; do
+for voice in pocket pocketNeural phonon phononNeural kokoro kokoroCoreML qwen; do
   xcrun simctl terminate "$udid" "$id" 2>/dev/null || true
   rm -f "$results"
   xcrun simctl launch "$udid" "$id" -voices "$voice" -minutes 0.3 >/dev/null
