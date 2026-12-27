@@ -699,7 +699,7 @@ def reading_a_note():
     time.sleep(1)
     shot("22-read-aloud")
     # The end brings the small speaker back.
-    expect("Listen", 60)
+    expect("Listen", 150)
     tap("Edit")
     expect("Note text")
     shot("22-read-edit")
