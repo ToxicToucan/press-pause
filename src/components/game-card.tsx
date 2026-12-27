@@ -180,9 +180,12 @@ export function GameRow({ game, ...holding }: { game: Game } & Holding) {
           <AppText bold numberOfLines={2}>
             {game.title}
           </AppText>
-          <AppText variant="small" numberOfLines={1}>
-            {about}
-          </AppText>
+          <View style={styles.about}>
+            {game.favorite && <StatusTag state="favorite" size={20} />}
+            <AppText variant="small" numberOfLines={1} style={styles.words}>
+              {about}
+            </AppText>
+          </View>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -212,6 +215,8 @@ const makeStyles = ({ colors }: Theme) =>
       paddingVertical: space.sm,
       paddingLeft: space.md,
     },
+    about: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    words: { flexShrink: 1 },
     more: { width: 52, alignItems: 'center', justifyContent: 'center' },
     pressed: { opacity: 0.6 },
   });

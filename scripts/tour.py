@@ -788,14 +788,23 @@ def tabs():
 
 
 def last_game():
-    """The same spot goes back from a game and to it again."""
+    """Last game is under Options, and the end of the strip is only for Back."""
     link("game/id-1", "Journal")
     back = middle(expect("Back"))
     link("", "Now playing")
+    assert all(name != "Back" for name, _ in elements()), "Home has a Back button"
     forward = middle(expect("Last game, "))
+    options = middle(expect("Options"))
     shot("21-last-game")
-    print("Back is at", back, "and Last game at", forward)
-    assert max(abs(a - b) for a, b in zip(back, forward)) <= 2, "the two buttons are not in the same spot"
+    print("Options is at", options, "Last game at", forward, "and Back at", back)
+    assert options[1] + 60 < forward[1] < back[1] - 60, "Last game is not on its own between Options and Back"
+    tap("Options")
+    again = middle(expect("Back"))
+    shot("21-back-on-options")
+    assert max(abs(a - b) for a, b in zip(back, again)) <= 2, "Back is not in the same spot on Options"
+    assert middle(expect("Last game, ")) == forward, "Last game moved"
+    tap("Back")
+    expect("Now playing")
     ui("tap", *forward)
     time.sleep(1.5)
     expect("Let's play!")

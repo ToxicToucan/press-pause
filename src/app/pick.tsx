@@ -11,6 +11,7 @@ import { Dropdown } from '@/components/dropdown';
 import { describeGame, openGame } from '@/components/game-card';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { filterMark } from '@/components/status-tag';
 import { genres, type Game, type Genre } from '@/domain/game';
 import {
   anyGame,
@@ -105,6 +106,7 @@ export default function PickScreen() {
           label="Games"
           none="Any of these"
           options={pickSources}
+          markFor={filterMark}
           value={rules.source}
           onChange={(source) => setRules({ ...anyGame, source })}
         />

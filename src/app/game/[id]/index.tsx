@@ -47,6 +47,7 @@ import { ShareAs } from '@/components/share-as';
 import { buttonRow, SessionButtons } from '@/components/session-button';
 import { openRecap } from '@/components/session-list';
 import { StatusBadge, StatusChoices } from '@/components/status-menu';
+import { StatusTag } from '@/components/status-tag';
 import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { TrashBin, useBin } from '@/components/trash-bin';
@@ -365,12 +366,14 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             <Chip
               role="checkbox"
               label="Up next"
+              mark={<StatusTag state="upNext" size={20} />}
               selected={game.queuePosition !== null}
               onPress={() => attempt(games.setQueued(id, game.queuePosition === null))}
             />
             <Chip
               role="checkbox"
               label="Favorite"
+              mark={<StatusTag state="favorite" size={20} />}
               selected={game.favorite}
               onPress={() => set({ favorite: !game.favorite })}
             />

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { space } from '@/theme';
@@ -16,8 +17,10 @@ export function Choices<Id extends string>(props: {
   options: Record<Id, string>;
   value: Id | null;
   onChange: (value: Id | null) => void;
+  /** A small mark before a name. */
+  markFor?: (id: Id) => ReactNode;
 }) {
-  const { label, none, options, value, onChange } = props;
+  const { label, none, options, value, onChange, markFor } = props;
   const pickedFirst = usePickedFirst(value ? [value] : []);
   const all = (Object.keys(options) as Id[]).map((id) => ({ id }));
   return (
@@ -32,6 +35,7 @@ export function Choices<Id extends string>(props: {
             key={id}
             role="checkbox"
             label={options[id]}
+            mark={markFor?.(id)}
             selected={value === id}
             onPress={() => onChange(value === id ? null : id)}
           />

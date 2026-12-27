@@ -93,7 +93,7 @@ const fromHex = (hex: string) => {
 };
 
 /** How different two colors look. Around 0.1 is easy to tell apart. */
-function difference(one: string, other: string) {
+export function difference(one: string, other: string) {
   const [a, b] = [fromHex(one), fromHex(other)].map(({ light, chroma, hue }) => {
     const angle = (hue * Math.PI) / 180;
     return [light, chroma * Math.cos(angle), chroma * Math.sin(angle)];
@@ -198,7 +198,7 @@ export function coverPalette(theme: Palette, { base, accent }: CoverColors): Pal
   const line = readable({ light: dark ? 0.52 : 0.27, chroma: 0.06 * strength, hue }, all, 3.1, dark);
   const panelLine = dark ? tint(0.43, 0.06) : tint(0.55, 0.05);
 
-  const signals = [theme.status.playing.fill, theme.status.onHold.fill];
+  const signals = [theme.status.playing.fill, theme.status.favorite.fill];
   const own = accent ?? fromHex(theme.colors.accent);
   // Dark enough for a light page, orange and yellow turn brown. Burnt orange doesn't.
   const start = !dark && own.hue > 45 && own.hue < 110 ? 45 : own.hue;
