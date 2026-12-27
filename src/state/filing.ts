@@ -1,10 +1,11 @@
+import { openPerson, openPlace } from '@/components/world-links';
 import { ValidationError } from '@/domain/errors';
 import { blankPerson, findPerson } from '@/domain/person';
 import type { Journal } from '@/storage/journal';
 
 export type Named = { name: string; about: string | null; place?: string | null; placeId?: string | null };
-/** What happened, and how to take it back. */
-export type Filed = { message: string; undo: () => Promise<unknown> };
+/** What happened, how to take it back, and how to look at it. */
+export type Filed = { message: string; undo: () => Promise<unknown>; open: () => void };
 
 /** Files something that was written down as a character. Two with one name would be a mix-up. */
 export async function fileCharacter(
@@ -22,7 +23,12 @@ export async function fileCharacter(
     place: place ?? undefined,
     placeId,
   });
-  return { id: added, message: `Added ${name} to Characters`, undo: () => journal.people.remove(added) };
+  return {
+    id: added,
+    message: `Added ${name} to Characters`,
+    undo: () => journal.people.remove(added),
+    open: () => openPerson(gameId, added),
+  };
 }
 
 export async function filePlace(
@@ -32,5 +38,10 @@ export async function filePlace(
 ): Promise<Filed & { id: string }> {
   const { name, about, placeId = null } = input;
   const added = await journal.places.add(gameId, { name, notes: about, parentId: placeId });
-  return { id: added, message: `Added ${name} to Places`, undo: () => journal.places.remove(added) };
+  return {
+    id: added,
+    message: `Added ${name} to Places`,
+    undo: () => journal.places.remove(added),
+    open: () => openPlace(gameId, added),
+  };
 }

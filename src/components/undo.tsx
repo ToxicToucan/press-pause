@@ -22,9 +22,14 @@ import { useSessionOnTabs } from './shown-session';
 import { CloseMark } from './window-buttons';
 
 type Undo = () => Promise<unknown>;
-type Offer = { message: string; undo: Undo; label: string; body?: ReactNode };
+type Offer = { message: string; undo: Undo; label: string; open?: () => void; body?: ReactNode };
+/**
+ * `label` offers something other than Undo. `open` shows what the message is about, when it is tapped.
+ * `body` is drawn in place of the message, which VoiceOver still reads.
+ */
+type More = { label?: string; open?: () => void; body?: ReactNode };
 
-const UndoContext = createContext<(message: string, undo: Undo, label?: string, body?: ReactNode) => void>(
+const UndoContext = createContext<(message: string, undo: Undo, more?: string | More) => void>(
   () => undefined,
 );
 
@@ -43,8 +48,8 @@ export function usePageBottom() {
 }
 
 /**
- * Call it after a change is saved. The offer outlives the screen that made it. `label` offers something other than Undo.
- * `body` is drawn in place of the message, which VoiceOver still reads.
+ * Call it after a change is saved. The offer outlives the screen that made it. Text at the end is a label
+ * that offers something other than Undo. Give `open` to every message that says where something went.
  */
 export const useUndo = () => use(UndoContext);
 
@@ -72,9 +77,12 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const [offer, setOffer] = useState<Offer | null>(null);
   const [height, setHeight] = useState(0);
 
-  const show = useCallback((message: string, undo: Undo, label = 'Undo', body?: ReactNode) => {
-    setOffer({ message, undo, label, body });
-    AccessibilityInfo.announceForAccessibility(`${message}. ${label} is available.`);
+  const show = useCallback((message: string, undo: Undo, more: string | More = {}) => {
+    const { label = 'Undo', open, body } = typeof more === 'string' ? { label: more } : more;
+    setOffer({ message, undo, label, open, body });
+    AccessibilityInfo.announceForAccessibility(
+      `${message}. ${open ? `Open and ${label} are` : `${label} is`} available.`,
+    );
   }, []);
 
   useEffect(() => {
@@ -127,6 +135,23 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
                     <View accessible accessibilityLabel={offer.message} style={styles.body}>
                       {offer.body}
                     </View>
+                  ) : offer.open ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open: ${offer.message}`}
+                      onPress={() => {
+                        setOffer(null);
+                        offer.open?.();
+                      }}
+                      style={({ pressed }) => [styles.message, styles.opens, pressed && styles.pressed]}>
+                      <AppText tone="onSelected" numberOfLines={3} style={styles.words}>
+                        {offer.message}
+                      </AppText>
+                      {/* The same sign as on every line that opens a page. */}
+                      <AppText variant="control" tone="onSelected">
+                        {'>'}
+                      </AppText>
+                    </Pressable>
                   ) : (
                     <AppText tone="onSelected" numberOfLines={3} style={styles.message}>
                       {offer.message}
@@ -178,6 +203,8 @@ const makeStyles = ({ colors }: Theme) =>
     // What is drawn takes the whole width, with the buttons under it.
     under: { justifyContent: 'flex-end' },
     body: { flexGrow: 1, flexBasis: '100%', paddingTop: space.md, paddingRight: space.md },
+    opens: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md },
+    words: { flexShrink: 1 },
     button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.md },
     close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     underline: { textDecorationLine: 'underline' },

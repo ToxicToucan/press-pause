@@ -47,12 +47,9 @@ export function useStatusChange() {
     // One from before it was added is a quiet head start, and one that was finished already adds nothing.
     if (!now || now.finished.played === finished.played) return offerUndo(message, undo);
     const count = countFinished(now.finished);
-    offerUndo(
-      `${message}. ${sayFinished(count)}`,
-      undo,
-      undefined,
-      <FinishedGame message={message} count={count} look={now.look} />,
-    );
+    offerUndo(`${message}. ${sayFinished(count)}`, undo, {
+      body: <FinishedGame message={message} count={count} look={now.look} />,
+    });
   };
 }
 
