@@ -1,16 +1,16 @@
 /**
  * Each kind has a few files that differ a little, so the same one is never heard twice in a row. The
- * owner has heard and liked all of them. One with none would stay silent.
+ * owner has heard and picked all of them. One with none would stay silent.
  */
 export const soundCounts = {
   /** Something is picked up. */
   lift: 3,
   /** The others move aside for it. */
-  slide: 4,
+  slide: 3,
   /** It is put down. */
-  drop: 3,
+  drop: 5,
   /** A game shows another side. */
-  turn: 2,
+  turn: 3,
   /** Something goes in the trash bin. */
   toss: 2,
   /** A box or shelf opens, or fills the page. */

@@ -15,7 +15,7 @@
 
 ## Sounds
 
-- **RPG Audio, Casino Audio and Impact Sounds**, by [Kenney](https://kenney.nl). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. The files in `assets/sounds` named `lift`, `slide`, `drop`, `turn`, `open`, `shut` and `file` are cut from its recordings of books, cards, cloth and taps, made softer and brought to one loudness. They came through the npm package `game-sound-effects` 0.2.6. The other two, `tick` and `toss`, were made for Press Pause.
+- **RPG Audio, Casino Audio and Impact Sounds**, by [Kenney](https://kenney.nl). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. The files in `assets/sounds` named `lift`, `slide`, `drop`, `turn`, `open`, `shut` and `file` are cut from its recordings of cloth, cards, wood, leather and a book, made softer and brought to one loudness. They came through the npm package `game-sound-effects` 0.2.6. The other two, `tick` and `toss`, were made for Press Pause.
 
 ## Code inside the app
 

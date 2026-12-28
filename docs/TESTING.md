@@ -696,7 +696,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Small sounds
 
-1. Turn silent mode off and the ringer to the middle. Hold a game and drag it: cloth, tiny taps as the others make room, and a book on a shelf when it lands. Shut and open a box, save a note, tick a to-do, and drop a game in the trash bin. Each has a short, soft sound.
+1. Turn silent mode off and the ringer to the middle. Hold a game and drag it: cloth, a card as the others make room, and a tap on wood when it lands. Shut and open a box, save a note, tick a to-do, and drop a game in the trash bin. Each has a short, soft sound.
 2. Play music in another app and do step 1 again. The music goes on, just as loud.
 3. Tap Listen and tick something while it reads: no sound.
 4. Turn silent mode on, then off again and turn off Small sounds in Options, Look and feel. Both are quiet, and the buzz stays.

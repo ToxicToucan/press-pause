@@ -75,13 +75,13 @@ export default function LookScreen() {
         />
         <SwitchRow
           label="Small sounds"
-          hint="Books, cards and cloth when you move, open and save things, and a pencil for a tick."
+          hint="Cloth, cards, wood and leather when you move, open and save things, and a pencil for a tick."
           on={sounds}
           onChange={(on) => turn('sounds', on)}
         />
         <AppText variant="small">
-          Books, cards and cloth when you move, open and save things, and a pencil for a tick. In silent mode
-          the iPhone plays none.
+          Cloth, cards, wood and leather when you move, open and save things, and a pencil for a tick. In
+          silent mode the iPhone plays none.
         </AppText>
       </Panel>
       <Panel label="Your player">
