@@ -48,6 +48,7 @@ import { GameSpot, useShelfPlanner, useShelfScroll, type HeldLooks, type ShelfId
 import { rectOf } from './rect';
 import { CornerCheck, useSelecting } from './selecting';
 import { SlidingText } from './sliding-text';
+import { useSteadyScroll } from './steady-scroll';
 import { CoverRating, useSayRating } from './stars';
 
 const headroom = 12;
@@ -259,10 +260,10 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
   const wood = useWood();
   const list = useRef<FlatList<Slot>>(null);
   const row = useRef<ViewInstance>(null);
-  const scrolled = useRef(0);
+  const scrolled = useSteadyScroll('x');
   const goTo = useRef(along.get(alongKey) ?? 0);
   const isHolding = useShelfScroll(shelf, (distance) =>
-    list.current?.scrollToOffset({ offset: Math.max(0, scrolled.current + distance), animated: false }),
+    list.current?.scrollToOffset({ offset: scrolled.by(distance), animated: false }),
   );
   const shelved = useMemo(
     () => games.map((game) => ({ id: game.id, pose: poseOf(game.id), part: partOf(game), apart: isApart(game.id) })),
@@ -353,7 +354,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
           scrollEnabled={!isHolding}
           scrollEventThrottle={16}
           onScroll={({ nativeEvent }) => {
-            scrolled.current = nativeEvent.contentOffset.x;
+            scrolled.seen(nativeEvent);
             along.set(alongKey, scrolled.current);
           }}
           onContentSizeChange={() => {

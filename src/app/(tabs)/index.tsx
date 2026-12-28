@@ -7,6 +7,7 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type NativeScrollEvent,
   type ScrollViewInstance,
   type ViewInstance,
 } from 'react-native';
@@ -48,6 +49,7 @@ import { Selecting, usePicking } from '@/components/selecting';
 import { ShowsSession } from '@/components/shown-session';
 import { useStatusChange } from '@/components/status-menu';
 import { StatusTag } from '@/components/status-tag';
+import { useSteadyScroll } from '@/components/steady-scroll';
 import { TabGlyph } from '@/components/tab-box';
 import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
@@ -189,7 +191,7 @@ export default function HomeScreen() {
   // Tapping the tab again goes back to the top.
   const scroller = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroller);
-  const scrolled = useRef(0);
+  const scrolled = useSteadyScroll('y');
   const listStart = useRef<ViewInstance>(null);
   const listEnd = useRef<ViewInstance>(null);
   const heldRow = useRef<ViewInstance>(null);
@@ -265,7 +267,7 @@ export default function HomeScreen() {
   const visit = (next: LibraryFilter) => {
     left.set(filter, scrolled.current);
     goTo.current = left.get(next) ?? 0;
-    scrolled.current = 0;
+    scrolled.restart();
     setFilter(next);
   };
   const bookcases = [
@@ -489,8 +491,8 @@ export default function HomeScreen() {
   const queue = upNext(games);
   /** Where a game is when they aren't on shelves. */
   const flat: ShelfId = filter === 'upNext' ? 'upNext' : 'all';
-  const onScroll = ({ nativeEvent }: { nativeEvent: { contentOffset: { y: number } } }) => {
-    scrolled.current = nativeEvent.contentOffset.y;
+  const onScroll = ({ nativeEvent }: { nativeEvent: NativeScrollEvent }) => {
+    scrolled.seen(nativeEvent);
     look();
   };
   const reorder = (id: string, spot: DropSpot) => {
@@ -657,10 +659,7 @@ export default function HomeScreen() {
     canPlace: (from: ShelfId, to: ShelfId) =>
       to === 'upNext' || to === from || (to !== 'all' && sort === 'custom'),
     scrollBy: (distance: number) =>
-      scroller.current?.scrollTo({
-        y: Math.max(0, scrolled.current + distance),
-        animated: false,
-      }),
+      scroller.current?.scrollTo({ y: scrolled.by(distance), animated: false }),
     isThere: ({ id }: Game, shelf: ShelfId) =>
       shelf === 'upNext'
         ? queue.some((game) => game.id === id)

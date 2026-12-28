@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
+import { SteadyScroll } from '@/components/steady-scroll';
 import { GameDragger, type GameDrop } from '@/components/game-drag';
 import { cardSpot, placeId } from '@/domain/boxes';
 import { sortGames, toLibraryOrder } from '@/domain/library';
@@ -295,5 +296,115 @@ it('takes every selected box along as soon as the finger moves, and lands them o
   dragger.lift(games[1], 'playing', box, { onBrief });
   dragger.release();
   expect(onBrief).toHaveBeenCalledTimes(1);
+  jest.useRealTimers();
+});
+
+it('slides a shelf back and forth without having to pick the box up again', () => {
+  jest.useFakeTimers();
+  const at = (pageX: number) =>
+    ({ nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] } }) as unknown as GestureResponderEvent;
+  const view = (x: number, width: number) =>
+    ({ getBoundingClientRect: () => ({ x, y: 240, width, height: 120 }) }) as unknown as ViewInstance;
+  const dragger = new GameDragger();
+  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy: jest.fn(), toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  const game = { id: 'a' } as GameDrop['game'];
+  // It stands against the left side already.
+  dragger.addCard('playing', 'a', view(-5, 90));
+  dragger.addArea('playing', 'row', view(0, 400));
+  const steps: number[] = [];
+  dragger.addShelf('playing', (by) => steps.push(by));
+  const plan = jest.fn((_: unknown, __: unknown, { x }: { x: number }) => ({
+    seats: [{ x: x > 240 ? 300 : 100, level: 0 }], apart: false, spot: { id: 'b', side: x > 240 ? 'after' : 'before' }, shifts: {},
+  }));
+  dragger.addPlanner('playing', { plan, leave: () => ({}), poseOf: () => 'cover', onLift: jest.fn(), still: jest.fn(), spotOf: () => null, onLand: jest.fn() } as unknown as Parameters<GameDragger['addPlanner']>[1]);
+  const slid = () => {
+    jest.advanceTimersByTime(300);
+    return steps.splice(0);
+  };
+  dragger.touch(at(40));
+  dragger.lift(game, 'playing', { size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never);
+  dragger.move(at(30));
+  expect(slid()).toEqual([]);
+  dragger.move(at(380));
+  const right = slid();
+  expect(right.every((by) => by > 0)).toBe(true);
+  // It gets up to speed, and doesn't jump.
+  expect(right[0]).toBeLessThan(right.at(-1)! / 2);
+  // Back at the side where it began, and right of where it was picked up.
+  dragger.move(at(41));
+  const left = slid();
+  expect(left.length).toBeGreaterThan(5);
+  expect(left.every((by) => by < 0)).toBe(true);
+  dragger.move(at(200));
+  expect(slid()).toEqual([]);
+
+  // On the line between two places it stays with the one it has. The middle is where the finger is.
+  const side = () => dragger.get().over?.spot?.side;
+  dragger.move(at(230));
+  expect(side()).toBe('before');
+  dragger.move(at(250));
+  expect(side()).toBe('after');
+  dragger.move(at(236));
+  expect(side()).toBe('after');
+  dragger.move(at(220));
+  expect(side()).toBe('before');
+  dragger.stop();
+  jest.useRealTimers();
+});
+
+it('waits for a finger to be still before it picks up, so a slow swipe takes nothing along', () => {
+  jest.useFakeTimers();
+  const at = (pageX: number) =>
+    ({ nativeEvent: { pageX, pageY: 300, touches: [{ pageX, pageY: 300 }] } }) as unknown as GestureResponderEvent;
+  const dragger = new GameDragger();
+  const [pickUp, onBrief] = [jest.fn(), jest.fn()];
+  dragger.touch(at(100));
+  dragger.move(at(102));
+  dragger.whenStill(pickUp, onBrief);
+  expect(pickUp).toHaveBeenCalledTimes(1);
+
+  dragger.touch(at(100));
+  dragger.move(at(107));
+  dragger.whenStill(pickUp, onBrief);
+  dragger.move(at(114));
+  jest.advanceTimersByTime(100);
+  // The shelf takes the touch.
+  dragger.stop();
+  jest.advanceTimersByTime(500);
+  expect(pickUp).toHaveBeenCalledTimes(1);
+
+  dragger.touch(at(100));
+  dragger.move(at(107));
+  dragger.whenStill(pickUp, onBrief);
+  jest.advanceTimersByTime(100);
+  expect(pickUp).toHaveBeenCalledTimes(2);
+
+  // Let go before that, it was a slow tap.
+  dragger.touch(at(100));
+  dragger.move(at(107));
+  dragger.whenStill(pickUp, onBrief);
+  dragger.release();
+  expect(onBrief).toHaveBeenCalledTimes(1);
+  jest.useRealTimers();
+});
+
+it('adds up its steps, because iOS says where a list is only later, and stops at both ends', () => {
+  jest.useFakeTimers();
+  const scroll = new SteadyScroll('x');
+  const report = (x: number) =>
+    scroll.seen({ contentOffset: { x, y: 0 }, contentSize: { width: 1000, height: 100 }, layoutMeasurement: { width: 400, height: 100 } });
+  jest.advanceTimersByTime(1000);
+  report(500);
+  expect(scroll.by(40)).toBe(540);
+  report(500);
+  expect(scroll.by(40)).toBe(580);
+  expect(scroll.by(400)).toBe(600);
+  // Turning back works at once.
+  expect(scroll.by(-10)).toBe(590);
+  report(588);
+  expect(scroll.current).toBe(590);
+  jest.advanceTimersByTime(200);
+  expect(scroll.current).toBe(588);
+  expect(scroll.by(-900)).toBe(0);
   jest.useRealTimers();
 });

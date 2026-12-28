@@ -132,7 +132,20 @@ type Host = {
 };
 
 const nothing: State = { held: null, isMoving: false, over: null, room: {}, isLanding: false, flight: null, falls: null };
-const tickMs = 33;
+/** Once for each picture on the screen, or what scrolls would stutter. */
+const tickMs = 16;
+/** The speeds here are in points for each of these. */
+const stepMs = 33;
+/** Something that starts to scroll takes about this long to get up to speed. */
+const speedsUpMs = 90;
+/** A shelf that slides faster than this opens a gap only now and then, or they would all flicker past. */
+const fast = 4;
+const gapMs = 120;
+/** A gap or another shelf has to be meant by this much, so a finger on the line between two never makes them jump. */
+const sticky = 7;
+/** A finger that has moved this far, and still moves, is about to swipe. */
+const swipes = 4;
+const swipeMs = 90;
 /** A finger that holds still moves this much anyway. */
 const steady = 8;
 const scrollStep = 14;
@@ -181,6 +194,13 @@ export class GameDragger {
   private kept: { shelf: ShelfId; y: number } | null = null;
   private finger: Point = { x: 0, y: 0 };
   private start: Point = { x: 0, y: 0 };
+  /** Whether the held box has been away from the edges since it was picked up. */
+  private left = { x: false, y: false };
+  private speed = { x: 0, y: 0 };
+  private ticked = 0;
+  private gapAt = 0;
+  /** A hold that waits until the finger is still. */
+  private waiting: { timer: ReturnType<typeof setTimeout>; onBrief?: () => void } | null = null;
   private stay: ReturnType<typeof setTimeout> | undefined;
   private landing: ReturnType<typeof setTimeout> | undefined;
   private ticking: ReturnType<typeof setInterval> | undefined;
@@ -260,6 +280,8 @@ export class GameDragger {
     buzz('hold');
     play('lift');
     this.stop();
+    this.left = { x: false, y: false };
+    this.speed = { x: 0, y: 0 };
     this.start = pops ? this.finger : this.down;
     this.offset.setValue({ x: this.finger.x - this.start.x, y: this.finger.y - this.start.y });
     const rect = this.placeOf(from, game.id);
@@ -289,7 +311,19 @@ export class GameDragger {
     this.down = this.finger;
     this.touched = Date.now();
     this.wasDrag = false;
+    this.forget();
   };
+  private forget() {
+    clearTimeout(this.waiting?.timer);
+    this.waiting = null;
+  }
+  /** Picks up once the finger is still. One that is slowly beginning to swipe would take the game along instead. */
+  whenStill(pickUp: () => void, onBrief?: () => void, from = this.down) {
+    this.forget();
+    const at = this.finger;
+    if (Math.hypot(at.x - from.x, at.y - from.y) < swipes) return pickUp();
+    this.waiting = { timer: setTimeout(() => this.whenStill(pickUp, onBrief, at), swipeMs), onBrief };
+  }
   /** Before a finger on a selected game moves, or iOS would take the touch to scroll with it. */
   still(shelf: ShelfId, on: boolean) {
     this.host?.still?.(on);
@@ -310,6 +344,7 @@ export class GameDragger {
       clearTimeout(this.stay);
       this.wasDrag = true;
       this.set({ ...this.state, isMoving: true });
+      this.ticked = Date.now();
       this.ticking = setInterval(() => this.tick(), tickMs);
     }
     this.offset.setValue(by);
@@ -345,6 +380,11 @@ export class GameDragger {
     if (kept && now !== null && Math.abs(now - kept.y) > 1) this.host?.scrollBy(now - kept.y);
   }
   release = () => {
+    const { waiting } = this;
+    this.forget();
+    if (waiting && Date.now() - this.touched < slowTapMs) return waiting.onBrief?.();
+    // While a shelf slides the gap can be a little behind the box.
+    if (this.state.held?.box && this.state.isMoving && !this.state.isLanding) this.look(true);
     const { held, isMoving, over } = this.state;
     if (!held || this.state.isLanding) return;
     if (!isMoving) {
@@ -433,6 +473,7 @@ export class GameDragger {
     this.landing = setTimeout(this.stop, longestSave);
   }
   stop = () => {
+    this.forget();
     this.bin.close();
     clearTimeout(this.stay);
     clearInterval(this.ticking);
@@ -469,13 +510,24 @@ export class GameDragger {
       const half = held.box.size.height / 2;
       const page = { top: this.host?.top?.() ?? near.top, bottom: window.height - near.bottom / 2 };
       const pull = edgePull({ start: y - half, end: y + half }, { start: page.top, end: page.bottom });
-      // One that was picked up there first has to go further out.
-      const went = this.finger.y - this.start.y;
-      return pull < 0 === went < 0 && Math.abs(went) > meant ? pull : 0;
+      return this.meantBy('y', pull);
     }
     const isUp = this.finger.y < Math.min(near.top, this.start.y - meant);
     const isDown = this.finger.y > Math.max(window.height - near.bottom, this.start.y + meant);
     return isUp ? -scrollStep : isDown ? scrollStep : 0;
+  }
+
+  /** One that was picked up at an edge first has to go further out, or away from it once. After that every touch counts. */
+  private meantBy(axis: 'x' | 'y', pull: number): number {
+    const went = this.finger[axis] - this.start[axis];
+    if (pull === 0 || (pull < 0 === went < 0 && Math.abs(went) > meant)) this.left[axis] = true;
+    return this.left[axis] ? pull : 0;
+  }
+  /** Gets up to speed, and stops at once. How far to go now. */
+  private paced(axis: 'x' | 'y', pull: number, ms: number): number {
+    const was = this.speed[axis] * pull > 0 ? this.speed[axis] : 0;
+    this.speed[axis] = pull === 0 ? 0 : was + (pull - was) * Math.min(1, ms / speedsUpMs);
+    return (this.speed[axis] * ms) / stepMs;
   }
 
   /** The same to the sides, for the shelf under it. */
@@ -485,8 +537,7 @@ export class GameDragger {
       const { x } = this.middle(held.rect);
       const half = held.rect.width / 2;
       const pull = edgePull({ start: x - half, end: x + half }, { start: row.x, end: row.x + row.width });
-      const went = this.finger.x - this.start.x;
-      return pull < 0 === went < 0 && Math.abs(went) > meant ? pull : 0;
+      return this.meantBy('x', pull);
     }
     const { x } = this.finger;
     return x < row.x + near.side ? -scrollStep : x > row.x + row.width - near.side ? scrollStep : 0;
@@ -498,16 +549,21 @@ export class GameDragger {
   }
 
   private tick() {
-    if (this.bin.get().isOver) return;
-    const { y } = this.finger;
-    const down = this.pull();
-    if (down) this.host?.scrollBy(down);
-    const { over } = this.state;
-    const row = over && rectOf(this.areas.get(`row/${over.shelf}`)?.view);
-    if (row && y >= row.y && y <= row.y + row.height) {
-      const across = this.pullAcross(row);
-      if (across) this.shelves.get(over.shelf)?.(across);
+    const now = Date.now();
+    const ms = Math.min(50, now - this.ticked);
+    this.ticked = now;
+    if (this.bin.get().isOver) {
+      this.speed = { x: 0, y: 0 };
+      return;
     }
+    const down = this.paced('y', this.pull(), ms);
+    if (down) this.host?.scrollBy(down);
+    const { over, held } = this.state;
+    const y = held?.box && held.rect ? this.middle(held.rect).y : this.finger.y;
+    const row = over && rectOf(this.areas.get(`row/${over.shelf}`)?.view);
+    const isOnRow = row && y >= row.y - sticky && y <= row.y + row.height + sticky;
+    const across = this.paced('x', isOnRow ? this.pullAcross(row) : 0, ms);
+    if (over && across) this.shelves.get(over.shelf)?.(across);
     this.look();
   }
 
@@ -534,14 +590,14 @@ export class GameDragger {
   }
 
   /** What is under the finger now. */
-  private look() {
+  private look(isLast = false) {
     const { held, over } = this.state;
     if (!held) return;
     if (this.bin.get().isOver) {
       if (over) this.set({ ...this.state, over: null, room: {} });
       return;
     }
-    if (held.box && held.rect) return this.lookInBookcase(held, held.rect);
+    if (held.box && held.rect) return this.lookInBookcase(held, held.rect, isLast);
     const shelf = this.shelfAt(this.finger.y);
     if (!shelf) return;
     const { id } = held.game;
@@ -560,21 +616,30 @@ export class GameDragger {
   }
 
   /** Goes by the middle of the box and not by the finger, because that is what one looks at. */
-  private lookInBookcase({ all, box }: Held, rect: Rect) {
+  private lookInBookcase({ all, box }: Held, rect: Rect, isLast: boolean) {
     const at = this.middle(rect);
-    const shelf = this.shelfAt(at.y);
-    if (!shelf) return;
-    const poses = all.map(({ game, from }) => this.planners.get(from)?.poseOf(game.id) ?? box?.pose ?? 'cover');
-    const plan = this.planners.get(shelf)?.plan(all.map(({ game }) => game), poses, at);
     const { over } = this.state;
-    const [now, next] = [over?.plan?.seats[0], plan?.seats[0]];
-    const isSame =
-      over?.shelf === shelf &&
-      now?.x === next?.x &&
-      now?.level === next?.level &&
-      over.spot?.id === plan?.spot?.id &&
-      over.plan?.apart === plan?.apart;
-    if (isSame) return;
+    const isStillOn = over && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === over.shelf);
+    const shelf = isStillOn ? over.shelf : this.shelfAt(at.y);
+    if (!shelf) return;
+    const now = Date.now();
+    if (!isLast && over?.shelf === shelf && Math.abs(this.speed.x) > fast && now - this.gapAt < gapMs) return;
+    const poses = all.map(({ game, from }) => this.planners.get(from)?.poseOf(game.id) ?? box?.pose ?? 'cover');
+    const planAt = (x: number) =>
+      this.planners.get(shelf)?.plan(all.map(({ game }) => game), poses, { ...at, x });
+    const isSame = (plan: Plan | undefined) => {
+      const [was, next] = [over?.plan?.seats[0], plan?.seats[0]];
+      return (
+        over?.shelf === shelf &&
+        was?.x === next?.x &&
+        was?.level === next?.level &&
+        over.spot?.id === plan?.spot?.id &&
+        over.plan?.apart === plan?.apart
+      );
+    };
+    const plan = planAt(at.x);
+    if (isSame(plan) || (over?.plan && [-sticky, sticky].some((by) => isSame(planAt(at.x + by))))) return;
+    this.gapAt = now;
     const room: State['room'] = {};
     const add = (name: ShelfId, shifts: Record<string, Shift>) => {
       for (const [id, shift] of Object.entries(shifts)) room[`${name}/${id}`] = shift;
@@ -719,7 +784,11 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, ch
       style={[style, isHeld && !box && styles.held, (isGone || isAway) && styles.gone]}>
       <MakesRoom isOn={isMoving} by={by}>
         {children(
-          () => dragger.lift(game, shelf, box, { among: selected, onBrief }),
+          () => {
+            const pickUp = () => dragger.lift(game, shelf, box, { among: selected, onBrief });
+            if (box) dragger.whenStill(pickUp, onBrief);
+            else pickUp();
+          },
           [
             ...beside('Move earlier', among[at - 1], 'before'),
             ...beside('Move later', among[at + 1], 'after'),

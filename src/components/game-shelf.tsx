@@ -7,6 +7,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { GameCard } from './game-card';
 import { GameSpot, useShelfScroll, type ShelfId } from './game-drag';
+import { useSteadyScroll } from './steady-scroll';
 import { MinimizeButton } from './window-buttons';
 
 /** Scroll views cut off shadows, so each shelf has room around it for the glow. */
@@ -101,9 +102,9 @@ type Props = {
 /** Covers side by side. The next one peeks in when there are more. */
 export function GameShelf({ id: shelf, games, coverWidth, sides, isShared, onMenu }: Props) {
   const list = useRef<FlatList<Game>>(null);
-  const scrolled = useRef(0);
+  const scrolled = useSteadyScroll('x');
   const isHolding = useShelfScroll(shelf, (distance) =>
-    list.current?.scrollToOffset({ offset: Math.max(0, scrolled.current + distance), animated: false }),
+    list.current?.scrollToOffset({ offset: scrolled.by(distance), animated: false }),
   );
   return (
     <FlatList
@@ -112,7 +113,7 @@ export function GameShelf({ id: shelf, games, coverWidth, sides, isShared, onMen
       scrollEnabled={!isHolding}
       scrollEventThrottle={32}
       onScroll={({ nativeEvent }) => {
-        scrolled.current = nativeEvent.contentOffset.x;
+        scrolled.seen(nativeEvent);
       }}
       // Tapping the clock scrolls the page, not this.
       scrollsToTop={false}
