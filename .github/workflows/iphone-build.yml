@@ -21,6 +21,9 @@ on:
         description: Keep "Look it up" in the App Store build. Needs IGDB's partnership.
         type: boolean
         default: false
+      commit:
+        description: For app-store, the commit on main that was tested. Empty is the newest.
+        default: ''
   pull_request:
     types: [labeled]
 
@@ -167,6 +170,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
+      # What goes to Apple has to have passed the checks that main asks for.
+      - if: inputs.commit != ''
+        run: git merge-base --is-ancestor HEAD origin/main || { echo "::error::That commit isn't on main."; exit 1; }
       - uses: actions/setup-node@v6
         with:
           node-version: 24
