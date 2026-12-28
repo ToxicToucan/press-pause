@@ -83,6 +83,10 @@ export const openRuns = (id: string) => router.push({ pathname: '/game/[id]/runs
 export const writeRun = (id: string, run?: string) =>
   router.push({ pathname: '/game/[id]/run-form', params: { id, run } });
 
+/** Everything that happened in a game, day by day. */
+export const openTimeline = (id: string) =>
+  router.push({ pathname: '/game/[id]/timeline', params: { id } });
+
 /** A picture of how far a game is, to send to a friend. */
 export const sendToFriend = (id: string) => router.push({ pathname: '/game/[id]/share', params: { id } });
 
