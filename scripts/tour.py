@@ -3080,9 +3080,10 @@ check("Lists", lists)
 check("Long press", long_press)
 check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
-check("A game in the bin", a_game_in_the_bin)
 check("Bookcase", bookcase)
 check("Bookcases", bookcases)
+# On a slow Mac a game can stay in the bin, so what needs all of them comes first.
+check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)
 # After the checks that drag games, because it adds one to a shelf.
 check("Home as a list", home_as_a_list)
