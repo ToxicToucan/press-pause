@@ -129,7 +129,7 @@ If IGDB hasn't answered by launch, the app goes out without "Look it up", and pl
 
 ## Signing and uploading
 
-The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". `commit` picks the commit Mitch tried, so what goes to TestFlight isn't whatever main holds that day. It hasn't uploaded a build yet, so expect the first run to need a fix. It starts with `scripts/check-store-key.py`, which asks Apple whether the key works and the App IDs are complete, and says in plain words what is off.
+The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". `commit` picks the commit Mitch tried, so what goes to TestFlight isn't whatever main holds that day. Macs with Xcode 27 can be taken for hours. When only the upload is left, start the task again with `archive` set to the ID of the run that built the app, and another kind of Mac signs and uploads that one. A finished app is kept for a day. It hasn't uploaded a build yet, so expect the first run to need a fix. It starts with `scripts/check-store-key.py`, which asks Apple whether the key works and the App IDs are complete, and says in plain words what is off.
 
 Mitch sets this up once:
 
@@ -139,6 +139,64 @@ Mitch sets this up once:
 4. On GitHub, Settings, Environments: one called `app-store`, with only the branch `main` allowed, and in it the secrets `APP_STORE_KEY` (the whole text of the `.p8` file), `APP_STORE_KEY_ID`, `APP_STORE_ISSUER_ID` and `APPLE_TEAM_ID`.
 
 The key can do nearly everything in the Apple account. It goes only into that GitHub secret, never in the repo, a chat or an email. If it ever gets out, revoke it on the page of step 3.
+
+## Inviting testers
+
+Mitch wants to invite people to TestFlight. Apple's rules, read on 28 December 2026:
+
+| | Internal testers | External testers |
+|---|---|---|
+| Who | People with a role in Mitch's App Store Connect account | Anyone, by email or a public link |
+| How many | 100 | 10,000 |
+| Apple's review | None | The first build of each version is reviewed. Later ones may not need it |
+
+- Friends are external testers. Never add one to the App Store Connect account to skip the review, because a role there shows them the account.
+- An internal group has to exist before the first external one.
+- A build stops opening 90 days after its upload. Sending a newer one before that keeps everyone going, with their journal.
+- For someone invited by email, Mitch sees the name and address. Someone who used the public link is anonymous. For both, Mitch sees the iPhone model, iOS version, and number of sessions and crashes. That comes from TestFlight, not from the app.
+- Sources: [external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/), [test information](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/), [what Mitch sees](https://developer.apple.com/help/app-store-connect/reference/testflight/testflight-tester-information/).
+
+**Which build.** Not build 149, which was made with the lookup for Mitch's own iPhone. Use the next big build, once Mitch has tried it, with `commit` set to it and `lookup` off until IGDB approves the partnership. Keep the build with the lookup out of the external group.
+
+**What Mitch does**, in App Store Connect, the app, TestFlight:
+
+1. Test Information: paste the texts below, and fill in a name, phone number and email for Apple's reviewer. Only Apple sees those.
+2. The + beside External Testing: make a group. Add Builds, pick the build, paste What to Test, and Submit Review.
+3. After Apple approves it: Invite testers by email, or Create Public Link with a limit.
+
+Feedback email:
+
+```
+presspausejournal@gmail.com
+```
+
+Privacy policy:
+
+```
+https://github.com/ToxicToucan/press-pause/blob/main/docs/PRIVACY.md
+```
+
+Beta app description:
+
+```
+Press Pause is a video game journal. Write down where you were, what you found and what you want to try next, and it's waiting for you when you come back.
+
+This is an early test version. Your journal stays on your iPhone, with no account. If you delete the app, the journal goes with it, so save a backup now and then: Options, Backup. A test version also stops opening after 90 days, unless you've installed a newer one.
+```
+
+What to Test:
+
+```
+Add a game you're playing now, tap Let's play! before you start and I'm done when you stop. Then see if the recap helps you next time.
+
+Good to know:
+• Type a game's title and add your own cover. Looking games up isn't in this version yet.
+• Options, "Add a sample game" shows what a full page looks like.
+
+Tell me what was confusing, what broke, and what you never used. Take a screenshot and share it as beta feedback, or use Report a problem in Options.
+```
+
+For the reviewer, use the notes under Notes for Apple's reviewer, without step 7. No sign-in is needed, so leave Sign-in required off.
 
 ## Moving Mitch's journal to the store's app
 
