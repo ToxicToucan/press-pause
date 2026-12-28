@@ -11,7 +11,8 @@ import {
   type Entry,
 } from '@/domain/entry';
 import { canSolve } from '@/domain/finds';
-import { playStates, type Game } from '@/domain/game';
+import type { Game } from '@/domain/game';
+import { stateOf } from '@/domain/kinds';
 import { goingOf, nextOf, wordsOfGoing } from '@/domain/going';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { readMarkdown, toWords, wordsBetween } from '@/domain/markdown';
@@ -98,7 +99,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     if (lines.length > 0) parts.push(`## ${heading}\n\n${lines.join('\n')}`);
   };
   const facts = [
-    playStates[game.playState],
+    stateOf(game),
     game.platform,
     !game.hidesProgress && game.overall !== null && `${game.overall}% done`,
     game.rating && writeStars(game.rating),

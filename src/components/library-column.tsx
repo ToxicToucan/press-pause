@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { playStates, type Game } from '@/domain/game';
+import type { Game } from '@/domain/game';
+import { stateOf } from '@/domain/kinds';
 import { filterGames, sortGames } from '@/domain/library';
 import { useJournal, useLibraryOrder, useLibrarySort } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
@@ -82,7 +83,7 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
                   {(hold) => (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${game.title}, ${playStates[game.playState]}`}
+                      accessibilityLabel={`${game.title}, ${stateOf(game)}`}
                       accessibilityState={{ selected }}
                       aria-selected={selected}
                       accessibilityActions={[{ name: 'menu', label: 'More actions' }]}
