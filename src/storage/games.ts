@@ -488,9 +488,18 @@ export function createGameRepository(db: Database, tools: RecordTools) {
 
     find: (id: string): Promise<Game | null> => db.read((sql) => read(sql, id)),
 
-    /** Adds the game with one edition. A playthrough waits for the first journal entry. */
-    add: (input: Partial<GameDetails> & { title: string }): Promise<Game> =>
-      db.transaction((sql) => add(sql, input)),
+    /**
+     * Adds the game with one edition. A playthrough waits for the first journal entry. One that is added
+     * as Beaten was finished before, so Finished on stays empty.
+     */
+    add: (
+      input: Partial<GameDetails> & { title: string },
+      status?: Partial<Pick<GameStatus, 'playState' | 'rating'>>,
+    ): Promise<Game> =>
+      db.transaction(async (sql) => {
+        const game = await add(sql, input);
+        return status ? setStatus(sql, game.id, status) : game;
+      }),
 
     edit: (id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> =>
       db.transaction((sql) => edit(sql, id, input)),
