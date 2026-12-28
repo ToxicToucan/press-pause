@@ -15,6 +15,7 @@ type SettingKey =
   | 'backBoxes'
   | 'noteBoxes'
   | 'coverGlow'
+  | 'shelfGlow'
   | 'shelfLook'
   | 'shelfSections'
   | 'shelfNames'

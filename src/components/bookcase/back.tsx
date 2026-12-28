@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router } from 'expo-router';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/dates';
@@ -11,26 +12,31 @@ import { wholeGame } from '@/domain/photo';
 import { photoCode } from '@/domain/picture';
 import { shortPlatform } from '@/domain/platform';
 import { buildRecap, didIn } from '@/domain/recap';
-import { starsOf } from '@/domain/score';
+import { rate, starsOf } from '@/domain/score';
 import { describeShortTime } from '@/domain/session';
 import { useEntries, useGoings, useJournal, usePhotos, usePinned, useSessions } from '@/state/journal-provider';
 import { alsoInAlbum } from '@/state/photo-album';
 import { pickPhoto, usePhoto } from '@/state/photos';
-import { borderWidth, space } from '@/theme';
+import { borderWidth, space, useTheme } from '@/theme';
 import { inkOn } from '@/theme/ink';
 
+import { useKeyRoom } from '../above-keys';
 import { AppText } from '../app-text';
+import { changePicture } from '../banner-menu';
 import { Button } from '../button';
 import { Cover } from '../cover';
 import { CroppedPhoto } from '../cropped-photo';
 import { Problem, useSave } from '../form-screen';
 import { IconButton } from '../icon-button';
-import { SmallStars, useSayRating } from '../stars';
+import { PageScroll } from '../page-scroll';
+import { rectOf, type Rect } from '../rect';
+import { SmallStars, Stars, useSayRating } from '../stars';
 import { StatusBadge, useMarkChange } from '../status-menu';
 import { StatusTag, TagIcon } from '../status-tag';
 import { TabGlyph } from '../tab-box';
 import { useUndo } from '../undo';
 import type { BoxLooks } from './box';
+import { QuickNote } from './quick-note';
 
 /** From here on the pictures stand beside the words. */
 const twoColumns = 640;
@@ -99,12 +105,15 @@ type Props = {
   width: number;
   onClose: () => void;
   onMore: () => void;
-  onOpen: () => void;
+  /** With where the button is in the window. */
+  onOpen: (spot: Rect | null) => void;
 };
 
 /**
  * The back of a game's box, held up close: pictures, where the player left off, how far along it is and
  * the small print. Everything on it is the player's own. The button at the bottom goes into the game.
+ * It is drawn in the colors of the cover (`boxTheme`). A wide one has room for a note, the stars and two
+ * buttons, and a narrow one has a small button that opens the note over it.
  */
 export function BoxBack({ game, colors: [paper, bright, light, dark], width, onClose, onMore, onOpen }: Props) {
   const { id, title } = game;
@@ -119,6 +128,13 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
   const say = useSayRating();
   const { problem, run } = useSave();
   const [height, setHeight] = useState(0);
+  const [isNoting, setIsNoting] = useState(false);
+  const { colors } = useTheme();
+  const { room, makeRoom } = useKeyRoom();
+  const openButton = useRef<ViewInstance>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const scroll = useMemo(() => ({ scroller, place: () => offset.current, lock: () => undefined, makeRoom }), [makeRoom]);
   const isWide = width >= twoColumns;
   // Always in sight, except with large text, which needs the room for the story.
   const isPinned = useWindowDimensions().fontScale <= 1.3;
@@ -146,7 +162,8 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
     ['Played', game.playMinutes > 0 ? describeShortTime(game.playMinutes) : 'Not yet'],
     ...(game.lastPlayedAt ? [['Last', describeDay(game.lastPlayedAt)] as [string, string]] : []),
     ...(game.overall !== null && !game.hidesProgress ? [['Done', `${game.overall}%`] as [string, string]] : []),
-    ...(game.rating
+    // A wide back has them to tap.
+    ...(game.rating && !isWide
       ? [['Rating', <SmallStars key="stars" value={starsOf(game.rating)} />, say(game.rating)] as [string, ReactNode, string]]
       : []),
   ];
@@ -179,7 +196,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
     </View>
   );
   const story = (
-    <View style={[styles.story, isWide && styles.half]}>
+    <View style={styles.story}>
       <AppText variant="label" accessibilityRole="header" style={{ color: accent }}>
         {heading}
       </AppText>
@@ -226,14 +243,42 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
         color={ink}
         onPress={() => save(() => toggleQueued(game))}
       />
+      {!isWide && <IconButton icon="notes" label="Quick note" onPress={() => setIsNoting(true)} />}
       <IconButton icon="dots" label={`More for ${title}`} onPress={onMore} />
+    </View>
+  );
+  /** What is used most and isn't on the back already. The rest is under More. */
+  const settings = (
+    <View style={styles.settings}>
+      <View style={[styles.rate, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+        <Stars
+          small
+          value={game.rating && starsOf(game.rating)}
+          onChange={(stars) =>
+            save(async () => {
+              await whole.games.setStatus(id, { rating: stars === null ? null : rate(stars, 'stars') });
+            })
+          }
+        />
+      </View>
+      <View style={styles.button}>
+        <Button label="Change cover" kind="quiet" small onPress={() => changePicture(id)} />
+      </View>
+      <View style={styles.button}>
+        <Button
+          label="Edit details"
+          kind="quiet"
+          small
+          onPress={() => router.push({ pathname: '/game/[id]/edit', params: { id } })}
+        />
+      </View>
     </View>
   );
   const smallPrint = (
     <View style={[styles.print, { backgroundColor: dark }]}>
       <View style={styles.facts}>
         {facts.map(([name, value, about]) => (
-          <View key={name} accessible accessibilityLabel={`${name}: ${about ?? String(value)}`} style={styles.fact}>
+          <View key={name} accessible accessibilityLabel={`${name}: ${about ?? String(value)}`} style={[styles.fact, isWide && styles.sixth]}>
             <AppText variant="small" style={{ color: print, opacity: 0.8 }}>
               {name}
             </AppText>
@@ -267,19 +312,30 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
           <IconButton icon="close" label="Put it back" onPress={onClose} />
         </View>
         {marks}
-        <ScrollView contentContainerStyle={styles.read}>
+        <ScrollView
+          ref={scroller}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={32}
+          onScroll={({ nativeEvent }) => {
+            offset.current = nativeEvent.contentOffset.y;
+          }}
+          contentContainerStyle={[styles.read, room > 0 && { paddingBottom: room }]}>
           {quote && (
             <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
               {`“${toWords(quote.text)}”`}
             </AppText>
           )}
           {isWide ? (
-            <>
-              <View style={[styles.pair, styles.high]}>
-                {pictures}
+            <View style={[styles.pair, styles.high]}>
+              {pictures}
+              <View style={[styles.half, styles.column]}>
                 {story}
+                <PageScroll value={scroll}>
+                  <QuickNote gameId={id} besides={quote?.id} />
+                </PageScroll>
+                {settings}
               </View>
-            </>
+            </View>
           ) : (
             <>
               {pictures}
@@ -291,8 +347,23 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
         </ScrollView>
         {isPinned && smallPrint}
         <View style={styles.foot}>
-          <Button label="Open" tall accessibilityLabel={`Open ${title}`} onPress={onOpen} />
+          <View ref={openButton} collapsable={false}>
+            <Button label="Open" tall accessibilityLabel={`Open ${title}`} onPress={() => onOpen(rectOf(openButton.current))} />
+          </View>
         </View>
+        {isNoting && !isWide && (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close the note"
+              onPress={() => setIsNoting(false)}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={styles.over}>
+              <QuickNote gameId={id} besides={quote?.id} isOver onDone={() => setIsNoting(false)} />
+            </View>
+          </>
+        )}
       </View>
       {/* The spine goes on along the side, as it does on a real box. */}
       <View accessible={false} pointerEvents="none" style={[styles.rib, { backgroundColor: bright }]}>
@@ -331,7 +402,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
   },
   words: { flex: 1 },
-  // As high as its buttons, so nothing moves when they come. The badge of the timer sticks out.
   read: { flexGrow: 1, gap: space.md, padding: 10, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },
@@ -342,11 +412,17 @@ const styles = StyleSheet.create({
   tall: { height: 'auto', minHeight: 128, maxHeight: 230, flexGrow: 1 },
   shot: { flex: 1, borderWidth: 3, borderColor: '#f4efe2', boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)', overflow: 'hidden' },
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.7)', paddingHorizontal: 5 },
-  large: { height: 200 },
-  largeCover: { width: 150 },
+  large: { height: 250 },
+  largeCover: { width: 185 },
   coverShot: { width: 94, boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.4)' },
   add: { justifyContent: 'center' },
   story: { gap: 5 },
+  column: { gap: 12, alignSelf: 'stretch', justifyContent: 'space-between' },
+  settings: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  rate: { borderWidth, justifyContent: 'center' },
+  button: { flexGrow: 1, flexBasis: 82 },
+  // Under the title, clear of the keys.
+  over: { position: 'absolute', left: space.sm, right: space.sm, top: 62 },
   line: { flexDirection: 'row', gap: space.sm },
   marks: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 10, paddingRight: 6, paddingTop: 8 },
   mark: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -355,6 +431,7 @@ const styles = StyleSheet.create({
   print: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9 },
   facts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
   fact: { minWidth: '33%', paddingRight: space.sm },
+  sixth: { minWidth: '16%' },
   bars: { backgroundColor: '#ffffff', padding: 5, borderWidth, borderColor: '#141210' },
   foot: { padding: 10, paddingTop: 8 },
 });

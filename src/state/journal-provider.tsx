@@ -565,6 +565,11 @@ const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('
 /** Whether covers in the Library glow in the color of their play state. */
 export const useCoverGlow = () => useKept(savedCoverGlow);
 
+const savedShelfGlow = async (journal: Journal) => (await journal.settings.get('shelfGlow')) === 'on';
+
+/** The same in the bookcase, where only a selected game glows until the player turns this on. */
+export const useShelfGlow = () => useKept(savedShelfGlow);
+
 const savedShelves = async ({ settings }: Journal) => {
   const [look, sections, names] = await Promise.all([
     settings.get('shelfLook'),

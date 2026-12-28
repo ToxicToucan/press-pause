@@ -164,6 +164,24 @@ export function readCover(pixels: ArrayLike<number>): CoverColors {
   return { base, accent: { hue: (base.hue + 180) % 360, chroma: base.chroma } };
 }
 
+/**
+ * Four colors for a box with this cover, like those of the built-in drawings: paper, bright, light and
+ * dark. They keep the same lightness for every cover, so a pale or a black one is as easy to read.
+ */
+export function coverShades({ base, accent }: CoverColors, dark: boolean): [string, string, string, string] {
+  const hue = base?.hue ?? accent?.hue ?? 0;
+  // A gray cover makes a gray box, with its splash of color as the bright one.
+  const strength = base ? Math.min(1, Math.max(0.45, base.chroma / 0.11)) : 0;
+  const tint = (light: number, chroma: number) => toHex({ light, chroma: chroma * strength, hue });
+  const own = accent ?? { hue, chroma: 0 };
+  return [
+    dark ? tint(0.32, 0.075) : tint(0.42, 0.09),
+    toHex({ light: 0.76, chroma: accent ? Math.min(0.15, Math.max(0.08, own.chroma)) : 0, hue: own.hue }),
+    tint(0.95, 0.03),
+    tint(0.19, 0.03),
+  ];
+}
+
 /** Moves a color lighter or darker until it is readable on every color behind it. */
 function readable(color: Lch, behind: string[], least: number, lighter: boolean) {
   let hex = toHex(color);

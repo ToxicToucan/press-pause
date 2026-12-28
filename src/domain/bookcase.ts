@@ -21,7 +21,7 @@ export type Matrix = number[];
 
 const rad = Math.PI / 180;
 
-function times(a: Matrix, b: Matrix): Matrix {
+export function times(a: Matrix, b: Matrix): Matrix {
   'worklet';
   const made: number[] = [];
   for (let column = 0; column < 16; column += 4)
@@ -34,22 +34,22 @@ function times(a: Matrix, b: Matrix): Matrix {
       );
   return made;
 }
-function turnX(degrees: number): Matrix {
+export function turnX(degrees: number): Matrix {
   'worklet';
   const [c, s] = [Math.cos(degrees * rad), Math.sin(degrees * rad)];
   return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1];
 }
-function turnY(degrees: number): Matrix {
+export function turnY(degrees: number): Matrix {
   'worklet';
   const [c, s] = [Math.cos(degrees * rad), Math.sin(degrees * rad)];
   return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1];
 }
-function turnZ(degrees: number): Matrix {
+export function turnZ(degrees: number): Matrix {
   'worklet';
   const [c, s] = [Math.cos(degrees * rad), Math.sin(degrees * rad)];
   return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 }
-function move(x: number, y: number, z: number): Matrix {
+export function move(x: number, y: number, z: number): Matrix {
   'worklet';
   return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
 }

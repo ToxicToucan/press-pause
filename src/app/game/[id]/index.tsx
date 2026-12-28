@@ -8,6 +8,7 @@ import { AppText } from '@/components/app-text';
 import { changePicture } from '@/components/banner-menu';
 import { Box } from '@/components/box';
 import { Button } from '@/components/button';
+import { WithCaseBack } from '@/components/case-back';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
 import { CollectionMark } from '@/components/collection-mark';
@@ -96,11 +97,11 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
-type Params = { id: string; tab?: string };
+type Params = { id: string; tab?: string; from?: string };
 
 /** A game, with the library beside it where both fit, such as on an open iPhone Duo. */
 export default function GameScreen() {
-  const { id, tab } = useLocalSearchParams<Params>();
+  const { id, tab, from } = useLocalSearchParams<Params>();
   const { settings } = useJournal();
   const games = useGames();
   const isOn = useGameList();
@@ -108,7 +109,7 @@ export default function GameScreen() {
   const fits = room !== null && games !== undefined && games.length > 1;
   const beside = fits && isOn ? room : null;
   // The game stays in the same place either way, so folding the phone keeps what is open in it.
-  return (
+  const page = (
     <View style={[styles.beside, beside?.side === 'right' && styles.besideRight]}>
       {beside && games && (
         <LibraryColumn
@@ -132,6 +133,7 @@ export default function GameScreen() {
       </View>
     </View>
   );
+  return from === 'box' ? <WithCaseBack gameId={id} onPress={goBack}>{page}</WithCaseBack> : page;
 }
 
 function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () => void }) {

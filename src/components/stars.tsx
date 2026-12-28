@@ -15,6 +15,8 @@ type Props = {
   onChange: (stars: number | null) => void;
   /** What the stars are for, when there is more than one row of them. */
   about?: string;
+  /** For a row they share with buttons. */
+  small?: boolean;
 };
 
 /** How much of this star is lit, from 0 to 1. */
@@ -22,9 +24,9 @@ export const filledOf = (value: number | null, star: number) =>
   Math.max(0, Math.min(1, (value ?? 0) - star + 1));
 
 /** Five stars to tap. The same one again gives half, and once more clears it. */
-export function Stars({ value, onChange, about }: Props) {
+export function Stars({ value, onChange, about, small }: Props) {
   return (
-    <View style={styles.stars}>
+    <View style={small ? styles.few : styles.stars}>
       {[1, 2, 3, 4, 5].map((star) => (
         <Pressable
           key={star}
@@ -38,8 +40,8 @@ export function Stars({ value, onChange, about }: Props) {
             buzz('pick');
             onChange(value === star ? star - 0.5 : value === star - 0.5 ? null : star);
           }}
-          style={styles.star}>
-          <Star filled={filledOf(value, star)} />
+          style={[styles.star, small && styles.narrow]}>
+          <Star filled={filledOf(value, star)} width={small ? 25 : 33} />
         </Pressable>
       ))}
     </View>
@@ -95,8 +97,8 @@ export function StarSquares({ filled, lit, unlit }: { filled: number; lit?: stri
   });
 }
 
-const Star = ({ filled }: { filled: number }) => (
-  <Svg width={33} height={30} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
+const Star = ({ filled, width }: { filled: number; width: number }) => (
+  <Svg width={width} height={(width * 10) / 11} viewBox={`0 0 ${starSize.width} ${starSize.height}`}>
     <StarSquares filled={filled} />
   </Svg>
 );
@@ -176,6 +178,8 @@ const styles = StyleSheet.create({
   number: { color: '#ffffff' },
   // Closer together when the words beside them need the room.
   stars: { flexDirection: 'row', flexGrow: 1, flexBasis: 5 * leastStar },
+  few: { flexDirection: 'row' },
+  narrow: { flexGrow: 0, width: 30, flexBasis: 30 },
   star: {
     flexGrow: 1,
     flexBasis: leastStar,
