@@ -50,6 +50,7 @@ function ControlsForm({ start, onDraft, onSave }: Props) {
         autoCorrect
         autoCapitalize="sentences"
         lines={6}
+        writes="plain"
         fills
         value={text}
         onChangeText={(next) => {

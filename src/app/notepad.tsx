@@ -4,9 +4,11 @@ import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View }
 
 import { AppText } from '@/components/app-text';
 import { IconButton } from '@/components/icon-button';
+import { useRaiseKeys } from '@/components/note-editor';
 import { Bars } from '@/components/notepad/bars';
 import { Drawer, useFolderSwipe } from '@/components/notepad/drawer';
 import { PageTop, type PageControls, type PageProps } from '@/components/notepad/frame';
+import { boxFolder, lentBox, type LentBox } from '@/components/notepad/lent';
 import { noGame, type Opened, type Unfolded } from '@/components/notepad/opened';
 import { OpenPage } from '@/components/notepad/pages';
 import { Tree } from '@/components/notepad/tree';
@@ -25,6 +27,8 @@ type Params = {
   tab?: string;
   /** Opens this page, as `pageKey` writes it. */
   page?: string;
+  /** The text box of the app that goes on here. */
+  box?: string;
 };
 
 const treeWidth = 264;
@@ -50,8 +54,10 @@ export default function NotepadScreen() {
   const games = useGames();
   const last = useJournalQuery(readLast);
   const styles = useStyles(makeStyles);
-  if (!games || last === undefined) return <View style={styles.page} />;
-  return <Notepad params={params} games={games} last={last} />;
+  // Only the way in from Home needs the last page. A text box shouldn't wait for it with its keyboard.
+  const isKnown = Boolean(params.box || params.page || params.game);
+  if (!games || (last === undefined && !isKnown)) return <View style={styles.page} />;
+  return <Notepad params={params} games={games} last={last ?? null} />;
 }
 
 const folderFor = (tab: string | undefined) =>
@@ -61,7 +67,17 @@ const folderFor = (tab: string | undefined) =>
 function startAt(
   { game, tab, page }: Params,
   last: Opened | null,
+  box: LentBox | null = null,
 ): { opened: Opened | null; isOld: boolean } {
+  if (box) {
+    const { gameId } = box;
+    return {
+      opened: box.page
+        ? { gameId, page: box.page }
+        : { gameId, page: null, folder: boxFolder, start: '', key: 0 },
+      isOld: false,
+    };
+  }
   const wanted = toPageRef(page);
   if (wanted) return { opened: { gameId: game ?? null, page: wanted }, isOld: false };
   if (!game) return { opened: last, isOld: true };
@@ -85,6 +101,7 @@ const unfoldFor = ({ game, tab }: Params): string[] => {
 
 function Notepad({ params, games, last }: { params: Params; games: Game[]; last: Opened | null }) {
   const { settings } = useJournal();
+  const raiseKeys = useRaiseKeys();
   const navigation = useNavigation();
   const styles = useStyles(makeStyles);
   const { inClockStrip, rail } = useLayout();
@@ -93,7 +110,9 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const width = window.width - insets.left - insets.right;
   const isWide = width >= roomForBoth;
 
-  const [start] = useState(() => startAt(params, last));
+  const [box] = useState(() => lentBox(params.box));
+  useEffect(() => () => box?.onBack(), [box]);
+  const [start] = useState(() => startAt(params, last, box));
   const [opened, setOpened] = useState(start.opened);
   /** Pages that links were followed from. */
   const [trail, setTrail] = useState<Opened[]>([]);
@@ -101,7 +120,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const [wasMoved, setWasMoved] = useState(false);
   const [unfolded, setUnfolded] = useState<Unfolded>(() => new Set([...kept, ...unfoldFor(params)]));
   const [columnIsOn, setColumnIsOn] = useState(true);
-  const [drawerIsOn, setDrawerIsOn] = useState(!params.page);
+  const [drawerIsOn, setDrawerIsOn] = useState(!params.page && !box);
   const [controls, setControls] = useState<PageControls | null>(null);
   const nextKey = useRef(0);
   const [dragger] = useState(() => new TreeDragger());
@@ -152,17 +171,19 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
     show(next);
     setTrail([]);
   };
-  const newNote = (gameId: string | null, folder: string, words = ''): Opened => ({
-    gameId,
-    page: null,
-    folder,
-    start: words,
-    key: ++nextKey.current,
-  });
+  const newNote = (gameId: string | null, folder: string, words = ''): Opened => {
+    raiseKeys(folder === 'code' ? null : words);
+    return { gameId, page: null, folder, start: words, key: ++nextKey.current };
+  };
   const gameId = opened ? opened.gameId : (params.game ?? null);
   const game = games.find(({ id }) => id === gameId);
 
   const flip = () => {
+    // The page with the box is under this one, and has what was written.
+    if (box) {
+      if (box.wasOpen) raiseKeys(box.isCode ? null : box.text.slice(0, box.selection.start));
+      return router.back();
+    }
     // A page may have been opened from a link or from Search, so what is under this one decides.
     const { routes, index } = navigation.getState() ?? { routes: [], index: 0 };
     const under = routes[index - 1];
@@ -184,17 +205,18 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
         setTrail(trail.slice(0, -1));
       }
     : null;
-  const leave = () => (router.canGoBack() ? router.back() : flip());
+  const leave = () => (router.canGoBack() && !box ? router.back() : flip());
 
   const pageProps: PageProps = {
     corner: (
       <IconButton
         icon="app"
         label="App mode"
-        hint={game && wasMoved ? `Shows ${game.title} in the app` : 'Goes back to the app'}
+        hint={game && wasMoved && !box ? `Shows ${game.title} in the app` : 'Goes back to the app'}
         onPress={flip}
       />
     ),
+    onApp: flip,
     onControls: setControls,
     onOpen: (next) => {
       if (opened) setTrail([...trail, opened]);
@@ -291,7 +313,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
           <View style={[styles.fill, styles.cut]}>
             <View style={[styles.fill, styles.sides, { paddingTop: rowTop }]}>
               {opened ? (
-                <OpenPage key={keyOf(opened)} opened={opened} {...pageProps} />
+                <OpenPage key={keyOf(opened)} opened={opened} box={box} {...pageProps} />
               ) : (
                 <>
                   <PageTop path="" corner={pageProps.corner} />

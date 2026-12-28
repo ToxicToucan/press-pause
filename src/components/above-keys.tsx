@@ -47,17 +47,13 @@ const barHeight = 60;
 
 /**
  * Scrolls the page so the text box someone types in is above the keys. iOS only does that when the page
- * could scroll before the keys came. `isOff` is for a box that takes the room above them by itself.
+ * could scroll before the keys came. A large box covers its page instead, in `WritingSheet`.
  */
-export function useAboveKeys(isOff: boolean) {
+export function useAboveKeys() {
   const box = useRef<ViewInstance>(null);
   const page = use(PageScroll);
   const top = use(SafeAreaInsetsContext)?.top ?? 0;
   const [isTyping, setIsTyping] = useState(false);
-  const off = useRef(isOff);
-  useEffect(() => {
-    off.current = isOff;
-  });
 
   useEffect(() => {
     if (!isTyping || !page) return;
@@ -65,7 +61,7 @@ export function useAboveKeys(isOff: boolean) {
     const wait = (then: () => void, ms = settleMs) => waits.push(setTimeout(then, ms));
     const see = (keysTop: number) => {
       const [field, view] = [rectOf(box.current), rectOf(page.scroller.current as ViewInstance | null)];
-      if (off.current || !field || !view) return;
+      if (!field || !view) return;
       const distance = scrollToSee(field, {
         top: view.y + top + barHeight,
         bottom: Math.min(view.y + view.height, keysTop) - space.md,
@@ -75,7 +71,7 @@ export function useAboveKeys(isOff: boolean) {
     const come = (keysTop: number) =>
       wait(() => {
         const view = rectOf(page.scroller.current as ViewInstance | null);
-        if (off.current || !view) return;
+        if (!view) return;
         // A page that doesn't end at the keys needs room under it to scroll that far.
         const under = view.y + view.height - keysTop;
         if (under > 0) page.makeRoom?.(under);

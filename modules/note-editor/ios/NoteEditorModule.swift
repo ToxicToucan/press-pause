@@ -38,12 +38,23 @@ public final class NoteEditorModule: Module {
   public func definition() -> ModuleDefinition {
     Name("NoteEditor")
 
+    // Not an async one: those of all modules wait for each other.
+    Function("raiseKeys") { (isDark: Bool, capitalizes: Bool) in
+      DispatchQueue.main.async { KeyHolder.shared.take(isDark: isDark, capitalizes: capitalizes) }
+    }
+
     View(NoteEditorView.self) {
-      Events("onWrite", "onSelect", "onTick", "onEnd")
+      Events("onWrite", "onSelect", "onTick", "onStart", "onEnd")
 
       Prop("startText") { (view: NoteEditorView, text: String) in view.startText = text }
       Prop("startAt") { (view: NoteEditorView, at: Int) in view.startAt = at }
       Prop("label") { (view: NoteEditorView, label: String) in view.textView.accessibilityLabel = label }
+      Prop("capitalizes") { (view: NoteEditorView, isOn: Bool) in
+        view.textView.autocapitalizationType = isOn ? .sentences : .none
+      }
+      Prop("corrects") { (view: NoteEditorView, isOn: Bool) in
+        view.textView.autocorrectionType = isOn ? .yes : .no
+      }
       Prop("look") { (view: NoteEditorView, look: NoteLook) in view.look = look }
       Prop("marks") { (view: NoteEditorView, marks: NoteMarks) in view.marks = marks }
 

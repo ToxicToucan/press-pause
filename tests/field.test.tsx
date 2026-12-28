@@ -9,22 +9,21 @@ jest.mock('@/components/use-dictation', () => ({
   useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
 }));
 
-function Typed({ start = '', lines, fills }: { start?: string; lines?: number; fills?: boolean }) {
+function Typed({ start = '', lines }: { start?: string; lines?: number }) {
   const [value, setValue] = useState(start);
-  return <Field label="Note" value={value} onChangeText={setValue} lines={lines} fills={fills} />;
+  return <Field label="Note" value={value} onChangeText={setValue} lines={lines} />;
 }
 
-const checkmark = () => screen.queryByRole('button', { name: 'Close the keyboard' });
+const arrow = () => screen.queryByRole('button', { name: 'Close the keyboard' });
 
 it.each([
-  ['a page', { lines: 6 }],
-  ['a page that fills its window', { lines: 3, fills: true }],
-  ['a few lines', { lines: 2 }],
-])('has a checkmark while typing in %s, which keeps the words', async (_name, props) => {
+  ['two lines', { lines: 2 }],
+  ['a few lines', { lines: 4 }],
+])('has an arrow for the keys while typing in %s, which keeps the words', async (_name, props) => {
   const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
   await render(<Typed {...props} />);
   const box = () => screen.getByLabelText('Note');
-  expect(checkmark()).toBeNull();
+  expect(arrow()).toBeNull();
   await fireEvent(box(), 'focus');
   await fireEvent.changeText(box(), 'The gate opens at dusk');
   // The microphone stays on the left.
@@ -32,10 +31,10 @@ it.each([
     'Talk instead of typing: Note',
     'Close the keyboard',
   ]);
-  await fireEvent.press(checkmark()!);
+  await fireEvent.press(arrow()!);
   expect(dismiss).toHaveBeenCalledTimes(1);
   await fireEvent(box(), 'blur');
-  expect(checkmark()).toBeNull();
+  expect(arrow()).toBeNull();
   expect(box().props.value).toBe('The gate opens at dusk');
   dismiss.mockRestore();
 });
@@ -43,11 +42,11 @@ it.each([
 it('leaves one line to the Done key', async () => {
   await render(<Typed />);
   await fireEvent(screen.getByLabelText('Note'), 'focus');
-  expect(checkmark()).toBeNull();
+  expect(arrow()).toBeNull();
   expect(screen.getByLabelText('Note').props.returnKeyType).toBe('done');
 });
 
-it('brings the checkmark up only once the keyboard is there', async () => {
+it('brings the arrow up only once the keyboard is there', async () => {
   jest.useFakeTimers();
   let arrived = () => {};
   const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((name, tell) => {
@@ -55,10 +54,10 @@ it('brings the checkmark up only once the keyboard is there', async () => {
     return { remove: () => {} } as EmitterSubscription;
   });
   const slide = jest.spyOn(Animated, 'timing');
-  await render(<Typed lines={6} />);
+  await render(<Typed lines={2} />);
   await fireEvent(screen.getByLabelText('Note'), 'focus');
   await act(() => jest.advanceTimersByTime(300));
-  // The page still changes size, and the checkmark would be carried along.
+  // The page still changes size, and the arrow would be carried along.
   expect(slide).not.toHaveBeenCalled();
   await act(() => arrived());
   await act(() => jest.advanceTimersByTime(200));

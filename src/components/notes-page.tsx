@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Keyboard, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState, type RefObject } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/boxes';
 import { general } from '@/domain/finds';
 import { gameNotes } from '@/domain/notepad';
 import { useBoxOrder, useJournal, useRuns } from '@/state/journal-provider';
-import { space } from '@/theme';
-import { useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
 import { useArranging } from './arrange';
@@ -23,63 +22,6 @@ const boxes = { pad: gameNotes, misc: general } as const;
 type NoteBox = keyof typeof boxes;
 const boxIds = Object.keys(boxes) as NoteBox[];
 
-/** Tabs in a row stay on top of the page as it moves up. */
-const tabRowHeight = 60;
-
-/**
- * While the keys are up, the box takes exactly the room above them, so the line being written always
- * shows. `onScrollBy` moves the page up by that much. Without it the box stays where it is.
- */
-function useRoomAboveKeys(onScrollBy?: (distance: number) => void) {
-  const box = useRef<TextInputInstance>(null);
-  const isWriting = useRef(false);
-  const [keys, setKeys] = useState<{ room: number; height: number } | null>(null);
-  const { inClockStrip } = useLayout();
-  const top = useScreenInsets().top + space.sm + (inClockStrip ? 0 : tabRowHeight);
-  const scrolls = onScrollBy !== undefined;
-  const scrollBy = useRef(onScrollBy);
-  useEffect(() => {
-    scrollBy.current = onScrollBy;
-  });
-
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
-      if (!isWriting.current) return;
-      const makeRoom = (from: number) => {
-        const room = Math.max(120, endCoordinates.screenY - from - space.sm);
-        setKeys({ room, height: endCoordinates.height });
-      };
-      if (scrolls) makeRoom(top);
-      else box.current?.measureInWindow((_x, y) => makeRoom(y));
-    });
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeys(null));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, [top, scrolls]);
-
-  // The page can only move this far once the room below the box is there.
-  const isUp = keys !== null;
-  useEffect(() => {
-    if (!isUp) return;
-    const next = requestAnimationFrame(() =>
-      box.current?.measureInWindow((_x, y) => scrollBy.current?.(y - top)),
-    );
-    return () => cancelAnimationFrame(next);
-  }, [isUp, top]);
-
-  const [focus] = useState(() => ({
-    onFocus: () => {
-      isWriting.current = true;
-    },
-    onBlur: () => {
-      isWriting.current = false;
-    },
-  }));
-  return { box, focus, keys };
-}
-
 type Notepad = {
   text: string | undefined;
   problem: 'read' | 'save' | null;
@@ -94,18 +36,21 @@ function useNotepad(gameId: string, isOpen: boolean): Notepad {
   /** The newest writing is the one that counts, whichever answer comes last. */
   const latest = useRef(0);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    let stopped = false;
-    // Reads wait for the writes before them, so this always finds the last letter.
-    games.findNotes(gameId).then(
-      (saved) => !stopped && setText(saved),
-      () => !stopped && setProblem('read'),
-    );
-    return () => {
-      stopped = true;
-    };
-  }, [games, gameId, isOpen]);
+  // Notepad mode can have changed them meanwhile.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isOpen) return;
+      let stopped = false;
+      // Reads wait for the writes before them, so this always finds the last letter.
+      games.findNotes(gameId).then(
+        (saved) => !stopped && setText(saved),
+        () => !stopped && setProblem('read'),
+      );
+      return () => {
+        stopped = true;
+      };
+    }, [games, gameId, isOpen]),
+  );
 
   function write(next: string) {
     setText(next);
@@ -118,52 +63,47 @@ function useNotepad(gameId: string, isOpen: boolean): Notepad {
   return { text, problem, write };
 }
 
-type PadProps = { gameId: string; pad: Notepad; onScrollBy?: (distance: number) => void };
+type PadProps = { gameId: string; pad: Notepad };
 
 /** A page to write on, with nothing to fill in. */
-function NotepadBox({ gameId, pad: { text, problem, write }, onScrollBy }: PadProps) {
-  const { box, focus, keys } = useRoomAboveKeys(onScrollBy);
+function NotepadBox({ gameId, pad: { text, problem, write } }: PadProps) {
   const runs = useRuns(gameId);
   return (
-    <>
-      <Panel main label={boxes.pad} fills={keys ? false : undefined}>
-        {problem === 'read' && <AppText tone="danger">These notes can&apos;t be read right now.</AppText>}
-        {problem === 'save' && (
-          <AppText tone="danger" accessibilityLiveRegion="polite">
-            That didn&apos;t save. It tries again when you type.
-          </AppText>
-        )}
-        {text !== undefined && (
-          <Field
-            ref={box}
-            {...focus}
-            label="Notes"
-            hideLabel
-            lines={6}
-            height={keys?.room}
-            fills
-            autoCorrect
-            autoCapitalize="sentences"
-            placeholder="Write anything."
-            value={text}
-            onChangeText={write}
-            gameId={gameId}
-          />
-        )}
-        {text?.trim() && !keys && (
-          <ListenButton
-            about="the game notes"
-            onPress={() => openRead({ id: gameId, about: 'notepad', play: 'yes' })}
-          />
-        )}
-        <AppText variant="small">
-          {runs && runs.length > 1
-            ? 'Saved as you type. This page is the same in every playthrough.'
-            : 'Saved as you type.'}
+    <Panel main label={boxes.pad}>
+      {problem === 'read' && <AppText tone="danger">These notes can&apos;t be read right now.</AppText>}
+      {problem === 'save' && (
+        <AppText tone="danger" accessibilityLiveRegion="polite">
+          That didn&apos;t save. It tries again when you type.
         </AppText>
-      </Panel>
-      {keys && onScrollBy && <View style={{ height: keys.height }} />}
-    </>
+      )}
+      {text !== undefined && (
+        <Field
+          label="Notes"
+          hideLabel
+          lines={6}
+          fills
+          autoCorrect
+          autoCapitalize="sentences"
+          placeholder="Write anything."
+          value={text}
+          onChangeText={write}
+          gameId={gameId}
+          page={{ kind: 'notes', id: gameId }}
+          savesItself
+        />
+      )}
+      {text?.trim() && (
+        <ListenButton
+          about="the game notes"
+          onPress={() => openRead({ id: gameId, about: 'notepad', play: 'yes' })}
+        />
+      )}
+      <AppText variant="small">
+        {runs && runs.length > 1
+          ? 'Saved as you type. This page is the same in every playthrough.'
+          : 'Saved as you type.'}
+      </AppText>
+    </Panel>
   );
 }
 
@@ -213,19 +153,7 @@ export function useNotesTab({ gameId, isOpen, closed, scroller, place }: Props) 
       isHidden={false}
       isFull={isFull}
       onFull={(next) => setFull(next ? part : null)}>
-      {part === 'pad' ? (
-        <NotepadBox
-          gameId={gameId}
-          pad={pad}
-          onScrollBy={
-            isFull
-              ? undefined
-              : (distance) => scroller.current?.scrollTo({ y: place() + distance, animated: true })
-          }
-        />
-      ) : (
-        <FindsTab gameId={gameId} group={null} />
-      )}
+      {part === 'pad' ? <NotepadBox gameId={gameId} pad={pad} /> : <FindsTab gameId={gameId} group={null} />}
     </Box>
   );
   return { arranger, full, setFull, box, order };

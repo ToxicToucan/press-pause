@@ -11,6 +11,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
   let onWrite = EventDispatcher()
   let onSelect = EventDispatcher()
   let onTick = EventDispatcher()
+  let onStart = EventDispatcher()
   let onEnd = EventDispatcher()
 
   var startText = ""
@@ -48,11 +49,13 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     textView.backgroundColor = .clear
     textView.textContainerInset = UIEdgeInsets(top: 0, left: 0, bottom: 16, right: 0)
     textView.alwaysBounceVertical = true
+    // Only a finger that is dragged down into the keys takes them along, so scrolling keeps them up.
+    textView.keyboardDismissMode = .interactive
     textView.autocapitalizationType = .sentences
     // Two dashes have to stay two dashes, or lists and lines stop working.
     textView.smartDashesType = .no
     textView.smartInsertDeleteType = .no
-    // As in every other text box of the app, or iOS would change the names of places and characters.
+    // iOS would change the names of places and characters. A box that wants its help says so with `corrects`.
     textView.autocorrectionType = .no
     textView.spellCheckingType = .no
     // iOS would put the words it guesses in the text, where they would be read as written.
@@ -103,6 +106,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     DispatchQueue.main.async { [weak self] in
       guard let self, self.window != nil else { return }
       self.textView.selectedRange = NSRange(location: min(self.startAt, self.storage.length), length: 0)
+      KeyHolder.shared.letGo()
       self.textView.becomeFirstResponder()
       self.showCursor()
     }
@@ -125,9 +129,11 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
     onSelect(["start": range.location, "end": range.location + range.length, "version": version])
   }
 
+  func textViewDidBeginEditing(_ textView: UITextView) { onStart([:]) }
+
   func textViewDidEndEditing(_ textView: UITextView) {
     tell()
-    onEnd([:])
+    if !KeyHolder.shared.isTaking { onEnd([:]) }
   }
 
   /// The next letter looks like the one before it, so a word in bold is bold from its first moment and

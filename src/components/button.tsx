@@ -27,9 +27,11 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   icon?: (color: string) => ReactNode;
   /** Sits over the top left corner and moves with the button. */
   badge?: ReactNode;
+  /** How far large text may make the label grow, for a row that has to stay one row. */
+  largest?: number;
 };
 
-export function Button({ label, kind = 'primary', small, icon, badge, disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, icon, badge, largest, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -49,7 +51,12 @@ export function Button({ label, kind = 'primary', small, icon, badge, disabled, 
         pressed && styles.pressed,
       ]}>
       {icon?.(colors[tone])}
-      <AppText variant="control" tone={tone} style={[styles.label, small && styles.smallLabel]}>
+      <AppText
+        variant="control"
+        tone={tone}
+        // Left out, AppText has its own limit.
+        {...(largest && { maxFontSizeMultiplier: largest })}
+        style={[styles.label, small && styles.smallLabel]}>
         {label}
       </AppText>
       {badge && (

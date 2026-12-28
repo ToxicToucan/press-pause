@@ -17,12 +17,21 @@ type Props = {
   /** False for a note that can't become a place or a character any more. */
   canBeNamed?: boolean;
   onChange: (category: string) => void;
-  /** Leaves out the line under the row, where every line counts. */
-  short?: boolean;
 };
 
+/** What a note can be, in the order of the tabs. */
+export const categoriesFor = (
+  own: OwnTab[],
+  canBeNamed = true,
+): { id: string; label: string; icon?: Category }[] => [
+  ...categoryIds
+    .filter((id) => canBeNamed || !isNamed(id))
+    .map((id) => ({ id, icon: id, label: id === 'misc' ? general : memoKinds[id] })),
+  ...own.map(({ id, name }) => ({ id, label: name })),
+];
+
 /** Which tab a note goes to, in the order and with the icons of the tabs. General unless another one is picked. */
-export function CategoryChips({ value, own, canBeNamed = true, onChange, short }: Props) {
+export function CategoryChips({ value, own, canBeNamed = true, onChange }: Props) {
   const pickedFirst = usePickedFirst([value]);
   const mine = own.find(({ id }) => id === value);
   const where = mine
@@ -33,23 +42,20 @@ export function CategoryChips({ value, own, canBeNamed = true, onChange, short }
   return (
     <>
       <SideChips accessibilityRole="radiogroup">
-        {pickedFirst<{ id: string; label: string; icon?: Category }>([
-          ...categoryIds
-            .filter((id) => canBeNamed || !isNamed(id))
-            .map((id) => ({ id, icon: id, label: id === 'misc' ? general : memoKinds[id] })),
-          ...own.map(({ id, name }) => ({ id, label: name })),
-        ]).map(({ id, icon, label }) => (
-          <Chip
-            key={id}
-            role="radio"
-            icon={icon}
-            label={label}
-            selected={value === id}
-            onPress={() => onChange(id)}
-          />
-        ))}
+        {pickedFirst<{ id: string; label: string; icon?: Category }>([...categoriesFor(own, canBeNamed)]).map(
+          ({ id, icon, label }) => (
+            <Chip
+              key={id}
+              role="radio"
+              icon={icon}
+              label={label}
+              selected={value === id}
+              onPress={() => onChange(id)}
+            />
+          ),
+        )}
       </SideChips>
-      {!short && <AppText variant="small">{`Goes to ${where}.`}</AppText>}
+      <AppText variant="small">{`Goes to ${where}.`}</AppText>
     </>
   );
 }
