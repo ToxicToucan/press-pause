@@ -11,6 +11,7 @@ import { useTurn } from '@/components/use-turn';
 import {
   gamePictures,
   useBuzz,
+  useSoundsOn,
   useCoverGlow,
   useCoverPercent,
   useEasyText,
@@ -28,6 +29,7 @@ export default function LookScreen() {
   const percent = useCoverPercent();
   const easy = useEasyText();
   const buzz = useBuzz();
+  const sounds = useSoundsOn();
   const player = usePlayerOn();
   const turn = useTurn();
   return (
@@ -71,6 +73,15 @@ export default function LookScreen() {
           on={buzz}
           onChange={(on) => turn('buzz', on)}
         />
+        <SwitchRow
+          label="Sounds when you move things"
+          hint="Soft rustles, slides and taps. None play in silent mode."
+          on={sounds}
+          onChange={(on) => turn('sounds', on)}
+        />
+        <AppText variant="small">
+          Soft rustles, slides and taps. In silent mode the iPhone plays none.
+        </AppText>
       </Panel>
       <Panel label="Your player">
         <SwitchRow

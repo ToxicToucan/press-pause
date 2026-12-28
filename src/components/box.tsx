@@ -3,6 +3,7 @@ import type { ViewInstance } from 'react-native';
 
 import type { BoxMove } from '@/domain/boxes';
 import { useSetClosed } from '@/state/closed-boxes';
+import { play } from '@/state/sounds';
 
 import { Slot, type Arranger } from './arrange';
 import { BoxContext, type Slide } from './box-context';
@@ -64,8 +65,10 @@ export function Box({
   const attempt = (save: () => Promise<unknown>, then?: () => void) => {
     save().then(then, () => offer("That didn't save", save, 'Try again'));
   };
-  const setClosed = (next: boolean) =>
+  const setClosed = (next: boolean) => {
+    play(next ? 'shut' : 'open');
     attempt(() => saveClosed(name, next !== Boolean(startsShut)));
+  };
   const hide = (title: string) => {
     if (!onHide) return;
     // Out of full size first, or a page of nothing else stays behind.

@@ -23,6 +23,7 @@ import {
   putVoiceAway,
   stopDownloadedVoice,
 } from './voice-player';
+import { hushSounds } from './sounds';
 import { within } from './within';
 
 export type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
@@ -340,6 +341,9 @@ export function useNarrator(
     return () => listener?.remove();
   }, []);
 
+  useEffect(() => {
+    if (state === 'playing') return hushSounds();
+  }, [state]);
   // Without the lock screen, iOS cuts the voice off when the app goes to the background, so the page says paused.
   useEffect(() => {
     if (listenControls) return;

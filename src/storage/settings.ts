@@ -28,6 +28,7 @@ type SettingKey =
   | 'voiceOffer'
   | 'sayAs'
   | 'buzz'
+  | 'sounds'
   | 'photoAlbum'
   | 'easyText'
   | 'timer'

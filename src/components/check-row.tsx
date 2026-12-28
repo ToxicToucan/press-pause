@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { buzz } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
@@ -45,7 +46,10 @@ export function Check({
         actions?.find((action) => action.label === nativeEvent.actionName)?.onPress()
       }
       onPress={() => {
-        if (!done) buzz('tick');
+        if (!done) {
+          buzz('tick');
+          play('tick');
+        }
         tick();
         onPress();
       }}
@@ -83,7 +87,10 @@ export function CheckRow({
       accessibilityState={{ checked }}
       aria-checked={checked}
       onPress={() => {
-        if (!checked) buzz(isLast ? 'done' : 'tick');
+        if (!checked) {
+          buzz(isLast ? 'done' : 'tick');
+          play('tick');
+        }
         tick();
         onPress();
       }}

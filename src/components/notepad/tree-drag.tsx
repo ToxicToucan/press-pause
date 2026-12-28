@@ -20,6 +20,7 @@ import {
 import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/boxes';
 import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/notepad';
 import { buzz } from '@/state/feel';
+import { play } from '@/state/sounds';
 
 import { MakesRoom, stayMs } from '../feel';
 import { Ghost, GhostLine, useLeaving } from '../ghost';
@@ -129,6 +130,7 @@ export class TreeDragger {
 
   lift(line: TreeLine, label: string) {
     buzz('hold');
+    play('lift');
     this.stop();
     this.start = this.finger;
     this.offset.setValue({ x: 0, y: 0 });
@@ -170,6 +172,7 @@ export class TreeDragger {
     const saves = landing !== null && this.sources.get(held.line.gameId)?.onDrop(held.line, landing);
     if (!saves) return this.stop();
     buzz('tick');
+    play('drop');
     this.land();
   };
   private land() {

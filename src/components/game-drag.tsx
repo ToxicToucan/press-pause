@@ -22,6 +22,7 @@ import {
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
 import type { Game, PlayState } from '@/domain/game';
 import { buzz } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { heavyBorder, useStyles, useTheme, type Theme } from '@/theme';
 
 import { Cover } from './cover';
@@ -134,6 +135,7 @@ export class GameDragger {
 
   lift(game: Game, from: ShelfId) {
     buzz('hold');
+    play('lift');
     this.stop();
     this.start = this.finger;
     this.offset.setValue({ x: 0, y: 0 });
@@ -180,6 +182,7 @@ export class GameDragger {
     else this.stop();
     if (!over) return;
     buzz('tick');
+    play('drop');
     this.drop({ game: held.game, from: held.from, to: over.shelf, spot: over.spot });
   };
   private land() {
@@ -259,6 +262,7 @@ export class GameDragger {
     };
     if (spot) add(shelf, makeCardRoom(there, id, spot));
     if (shelf !== held.from) add(held.from, makeCardRoom(this.framesOf(held.from), id, null));
+    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) play('slide');
     this.set({ ...this.state, over: { shelf, spot }, room });
   }
 }

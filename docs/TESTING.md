@@ -694,6 +694,16 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
 6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
 
+### Sounds when you move things
+
+1. Turn silent mode off and the ringer to the middle. Hold a game on Home and drag it along its shelf. It rustles when it comes up, the others slide aside, and it lands with a soft tap.
+2. Drop a game in the trash bin: crumpled paper. Do the same with a box, a tab, a pin and a card on the board.
+3. Open and shut a few shelves and boxes, open a large text box, tick a to-do, and save a note in Quick add. Each has a small sound of its own, and buttons have none.
+4. Drag back and forth for a while. The sounds change a little each time and never pile up.
+5. Play music in another app and do step 1 again. The music goes on, just as loud.
+6. Tap Listen and shut a box while it reads: no sound. Talk into a text box: no sound is typed or heard.
+7. Turn silent mode on, then off again and turn off Sounds when you move things in Options, Look and feel. Both are quiet, and the buzz stays.
+
 ### M3-96, changing many games at once
 
 1. On Home, tap Select on the line under the title. Every shelf opens into a grid, and Now playing steps aside. Tap a few covers. The title counts them.

@@ -22,6 +22,7 @@ import { toWords } from '@/domain/markdown';
 import { fileAs, filedIn } from '@/domain/memo';
 import { useDraft } from '@/state/drafts';
 import { useGames, useInbox, useJournal } from '@/state/journal-provider';
+import { play } from '@/state/sounds';
 import type { Thought } from '@/storage/inbox';
 
 type NoteDraft = Filing & {
@@ -145,6 +146,7 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
       // The next note is often about the same game.
       setPage({ note: game ? { ...blank, ...filing } : blank, isTouched: false, savedDuring: inSession });
       await onSaved();
+      play('file');
       offerUndo(`Saved to ${where}`, undo, { open });
     });
 
