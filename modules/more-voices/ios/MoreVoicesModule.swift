@@ -57,7 +57,7 @@ public final class MoreVoicesModule: Module {
       reasons.append("\(one.localizedDescription) (\(one.domain) \(one.code))")
       next = one.userInfo[NSUnderlyingErrorKey] as? NSError
     }
-    return reasons.joined(separator: " ")
+    return reasons.joined(separator: " ").replacingOccurrences(of: NSHomeDirectory(), with: "")
   }
 
   private func start(_ promise: Promise, _ work: @escaping () async throws -> Data?) {

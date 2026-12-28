@@ -90,9 +90,10 @@ async function fetchFile(
     throw new Error('The voice did not arrive whole.');
 }
 
-function putInPlace(part: File, place: File) {
+async function putInPlace(part: File, place: File) {
   if (place.exists) place.delete();
-  part.move(place);
+  // Not there until this is over, and a voice that opens sooner finds a file missing.
+  await part.move(place);
 }
 
 /** True once the voice is there. False when it was stopped or something went wrong. */
@@ -128,7 +129,7 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
           await fetchFile({ url, bytes, sha256 }, part, stop.signal, (now) => show(before + now));
           const own = fileIn(id, file);
           own.parentDirectory.create({ intermediates: true, idempotent: true });
-          putInPlace(part, own);
+          await putInPlace(part, own);
         }
         done += file.bytes;
         show(done);
@@ -144,7 +145,7 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
     } else {
       const part = newPart();
       await fetchFile(pack, part, stop.signal, show);
-      if (place instanceof File) putInPlace(part, place);
+      if (place instanceof File) await putInPlace(part, place);
       else {
         setState(id, { kind: 'preparing' });
         await phonon!.install(

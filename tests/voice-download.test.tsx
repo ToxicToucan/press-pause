@@ -46,7 +46,9 @@ jest.mock('expo-file-system', () => {
     delete() {
       mockDisk.delete(this.uri);
     }
-    move(to: File) {
+    async move(to: File) {
+      // As on the phone, where the file is in its place a moment later.
+      await new Promise((resolve) => setTimeout(resolve, 5));
       mockDisk.set(to.uri, mockDisk.get(this.uri)!);
       mockDisk.delete(this.uri);
       this.uri = to.uri;
@@ -516,6 +518,8 @@ describe('a voice of many files', () => {
     expect(await screen.findByText(/didn't finish/)).toBeTruthy();
     expect(onPhone()).toHaveLength(3);
     expect(mockPrepare).not.toHaveBeenCalled();
+    let there: unknown[] = [];
+    mockPrepare.mockImplementationOnce(async () => void (there = onPhone()));
 
     mockDownload.mockClear();
     arrive();
@@ -524,6 +528,7 @@ describe('a voice of many files', () => {
     expect(urls()).toEqual(files.slice(3).map(({ path }) => start + path));
     expect(onPhone()).toHaveLength(files.length);
     expect(mockPrepare).toHaveBeenCalledWith('pocket', expect.stringMatching(/voices\/pocket-/));
+    expect(there).toHaveLength(files.length);
     await waitFor(async () => expect(await saved('voice')).toBe('pocket:caro'));
 
     await press('Remove Pocket, frees 270 MB');
