@@ -1,0 +1,73 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { openJournal } from '@/storage/journal';
+
+import { fakeTools, useTemporaryJournalPath } from './helpers';
+import { openNodeDriver } from './node-driver';
+
+const path = useTemporaryJournalPath();
+const mockOpen = jest.fn();
+jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
+beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+
+const open = () => openJournal(openNodeDriver(path()), fakeTools());
+const poses = async () => {
+  const journal = await open();
+  const games = new Map((await journal.games.list()).map(({ id, title }) => [id, title]));
+  const found = (await journal.shelves.list()).map(({ id, pose }) => `${games.get(id)} ${pose}`).sort();
+  await journal.close();
+  return found;
+};
+const box = (title: string) => screen.findByRole('button', { name: new RegExp(`^${title}`) });
+/** Until everything that was tapped is saved and has turned. */
+const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+
+it('opens a game with one tap and turns it with two, and it still stands that way later', async () => {
+  const journal = await open();
+  for (const title of ['Tidewatch', 'Glass Orchard']) await journal.games.add({ title });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const tidewatch = await box('Tidewatch');
+  await fireEvent.press(tidewatch);
+  await fireEvent.press(tidewatch);
+  await settle();
+  expect(app.getPathname()).toBe('/');
+  await fireEvent.press(await box('Glass Orchard'));
+  await waitFor(() => expect(app.getPathname()).toMatch(/^\/game\//));
+  await act(async () => app.unmount());
+  // The other one stayed as it was.
+  expect((await poses()).filter((one) => one !== 'Glass Orchard cover')).toEqual(['Tidewatch spine']);
+});
+
+it('turns a whole shelf with its button, and VoiceOver turns one game', async () => {
+  const journal = await open();
+  for (const title of ['Tidewatch', 'Glass Orchard']) await journal.games.add({ title });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.press(await screen.findByRole('button', { name: "Spines on Haven't started" }));
+  await settle();
+  // The button says what comes next.
+  expect(screen.getByRole('button', { name: "Stacks on Haven't started" })).toBeTruthy();
+  const one = await box('Tidewatch');
+  expect(one.props.accessibilityActions).toContainEqual(expect.objectContaining({ label: 'Turn' }));
+  const { name } = one.props.accessibilityActions.find(({ label }: { label: string }) => label === 'Turn');
+  await fireEvent(one, 'accessibilityAction', { nativeEvent: { actionName: name } });
+  await settle();
+  await act(async () => app.unmount());
+  expect(await poses()).toEqual(['Glass Orchard spine', 'Tidewatch lying']);
+});
+
+it('goes back to plain covers with Simple', async () => {
+  const journal = await open();
+  await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/shelves' });
+  await fireEvent.press(await screen.findByRole('radio', { name: /^Simple/ }));
+  await settle();
+  await act(async () => app.unmount());
+  const home = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await box('Tidewatch')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: "Spines on Haven't started" })).toBeNull();
+  await act(async () => home.unmount());
+});

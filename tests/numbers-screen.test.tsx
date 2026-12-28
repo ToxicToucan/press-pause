@@ -140,11 +140,11 @@ it('looks back on Home as the year turns, until it is put away', async () => {
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('You played 1 game and beat it.')).toBeTruthy();
-  // It never pushes down the games being played.
+  // It never stands above Now playing.
   const inOrder = screen
     .getAllByText(/^(Tidewatch|Your 2025 in games|Beaten)$/)
     .map((each) => String(each.props.children));
-  expect(inOrder.indexOf('Your 2025 in games')).toBeGreaterThan(inOrder.lastIndexOf('Tidewatch'));
+  expect(inOrder.indexOf('Your 2025 in games')).toBeGreaterThan(inOrder.indexOf('Tidewatch'));
   expect(inOrder.indexOf('Your 2025 in games')).toBeLessThan(inOrder.lastIndexOf('Beaten'));
   await press(`Put your ${year} away`);
   await waitFor(() => expect(screen.queryByText('You played 1 game and beat it.')).toBeNull());

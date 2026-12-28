@@ -32,8 +32,8 @@ export function SignHeading({ mark, name, count, sides, isClosed, onToggle, pose
   return (
     <View style={[styles.row, { backgroundColor: wood.wall, paddingLeft: sides.paddingLeft - 6, paddingRight: sides.paddingRight }]}>
       <View pointerEvents="none" style={[styles.shade, { backgroundColor: wood.edge }]} />
+      <View pointerEvents="none" style={[styles.edge, { backgroundColor: wood.edge }]} />
       <Sign mark={mark} name={name} count={count} label={`${name}, ${count} ${count === 1 ? 'game' : 'games'}`} />
-      <View style={styles.rest} />
       {!isClosed && action && <Small label={action.label} about={action.about} onPress={action.onPress} />}
       {!isClosed && onTurn && count > 0 && (
         <Small
@@ -85,8 +85,8 @@ function Small({ label, about, hint, onPress }: { label: string; about: string; 
 const styles = StyleSheet.create({
   small: { marginTop: 7, minHeight: 32, justifyContent: 'center', borderWidth, paddingHorizontal: 9 },
   word: { fontSize: 15 },
-  shade: { position: 'absolute', left: 0, right: 0, top: 0, height: 5, opacity: 0.4 },
+  shade: { position: 'absolute', left: 0, right: 0, top: 0, height: 7, opacity: 0.4 },
+  edge: { position: 'absolute', left: 0, right: 0, top: 0, height: 2 },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingBottom: 6 },
-  rest: { flex: 1 },
   button: { marginHorizontal: -11, marginTop: 1 },
 });

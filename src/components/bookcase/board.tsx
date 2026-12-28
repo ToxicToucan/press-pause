@@ -27,7 +27,7 @@ const grain = [
   { left: '91%', width: 16, top: 12 },
 ] as const;
 
-/** The front edge of a board. */
+/** The front edge of a board. Its lower line belongs to the heading under it, so that every sign can cover it. */
 export function BoardFront({ height = boardFront }: { height?: number }) {
   const wood = useWood();
   return (
@@ -94,15 +94,16 @@ export function Divider({ name, height }: { name: string; height: number }) {
 
 const styles = StyleSheet.create({
   board: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  front: { borderTopWidth: 2, borderBottomWidth: 2, overflow: 'hidden' },
+  front: { borderTopWidth: 2, overflow: 'hidden' },
   sign: {
     flexShrink: 1,
+    marginRight: 'auto',
     minHeight: 34,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
+    gap: 6,
     paddingLeft: 5,
-    paddingRight: 11,
+    paddingRight: 9,
     paddingVertical: 3,
     boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.35)',
   },

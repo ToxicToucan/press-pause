@@ -151,7 +151,11 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
                 />
               )}
               <Leans {...leaning} width={wide} height={tall}>
-                <View style={[styles.middle, { left: wide / 2, top: tall / 2 - (pressed ? 4 : 0) }]}>
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  aria-hidden
+                  style={[styles.middle, { left: wide / 2, top: tall / 2 - (pressed ? 4 : 0) }]}>
                   {rest === pose || isStill() ? (
                     <RestingBox looks={looks} size={size} pose={pose} covered={covered} />
                   ) : (
