@@ -23,6 +23,7 @@ import Moving from 'react-native-reanimated';
 
 import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
 import { isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
@@ -163,6 +164,10 @@ export function useArranging({
   }
   const [slid, setSlid] = useState<Arranger['slid']>(null);
   const [offset] = useState(() => new Animated.ValueXY());
+  const isDragged = heldId !== null && landing === null;
+  useEffect(() => {
+    if (isDragged && room !== noRoom) play('slide');
+  }, [room, isDragged]);
   const views = useRef(new Map<string, ViewInstance>());
   const frames = useRef(new Map<string, Frame>());
   const finger = useRef<Point>({ x: 0, y: 0 });
@@ -281,11 +286,13 @@ export function useArranging({
     if (isStill()) offset.setValue(held);
     else Animated.timing(offset, { toValue: held, duration: landMs, useNativeDriver: true }).start();
     drag.current = null;
+    play('drop');
     setLanding(order);
     landed.current = setTimeout(mode === 'once' ? end : letGo, longestSave);
   };
 
   const grab = (id: string) => {
+    play('lift');
     letGo();
     drag.current = { id, finger: finger.current, grip: null };
     follow();
@@ -334,6 +341,7 @@ export function useArranging({
     viewOf: (id) => views.current.get(id),
     lift: (id, onStay) => {
       if (isOn) return start(id, true);
+      play('lift');
       letGo();
       setSlid(null);
       frames.current.clear();

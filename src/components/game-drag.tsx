@@ -24,6 +24,7 @@ import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@
 import type { Game, PlayState } from '@/domain/game';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { heavyBorder, useStyles, useTheme, type Theme } from '@/theme';
 
 import type { BoxLooks } from './bookcase/box';
@@ -166,6 +167,7 @@ export class GameDragger {
 
   lift(game: Game, from: ShelfId, box: HeldLooks | null = null) {
     buzz('hold');
+    play('lift');
     this.stop();
     this.start = this.finger;
     this.offset.setValue({ x: 0, y: 0 });
@@ -214,6 +216,7 @@ export class GameDragger {
     else this.stop();
     if (!over) return;
     buzz('tick');
+    play('drop');
     this.drop({ game: held.game, from: held.from, to: over.shelf, spot: over.spot });
   };
   private letGo(held: Held, over: State['over']) {
@@ -231,7 +234,11 @@ export class GameDragger {
     const own = rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     const to = seat ? (this.planners.get(shelf)?.spotOf(seat, pose) ?? null) : waits ? null : own;
     // On a shut shelf there is no place to land on, so it fades there.
-    if (!to || isStill()) return waits ? this.land() : this.stop();
+    if (!to || isStill()) {
+      if (!waits) return this.stop();
+      play('drop');
+      return this.land();
+    }
     clearTimeout(this.stay);
     clearInterval(this.ticking);
     this.bin.close();
@@ -243,6 +250,7 @@ export class GameDragger {
     const { flight } = this.state;
     if (!flight || flight.isHome) return;
     buzz('tick');
+    play('drop');
     this.planners.get(flight.shelf)?.onLand(flight.to.x);
     if (!flight.waits) return this.stop();
     this.set({ ...this.state, flight: { ...flight, isHome: true } });
@@ -353,6 +361,7 @@ export class GameDragger {
     };
     if (spot) add(shelf, makeCardRoom(there, id, spot));
     if (shelf !== held.from) add(held.from, makeCardRoom(this.framesOf(held.from), id, null));
+    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) play('slide');
     this.set({ ...this.state, over: { shelf, spot }, room });
   }
 
@@ -372,6 +381,7 @@ export class GameDragger {
     };
     if (plan) add(shelf, plan.shifts);
     if (shelf !== from) add(from, this.planners.get(from)?.leave(game.id) ?? {});
+    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) play('slide');
     this.set({ ...this.state, over: { shelf, spot: plan?.spot ?? null, seat: plan?.seat }, room });
   }
 }

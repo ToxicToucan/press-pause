@@ -11,6 +11,7 @@ import { backTo } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { useDraft } from '@/state/drafts';
 import { useInbox, useJournal } from '@/state/journal-provider';
+import { play } from '@/state/sounds';
 
 /** Changes the words of a note that has no game yet. */
 export default function UnfiledFormScreen() {
@@ -33,6 +34,7 @@ export default function UnfiledFormScreen() {
           onDraft={draft.keep}
           onSave={async (text) => {
             await inbox.edit(note.id, text);
+            play('file');
             close();
           }}
         />

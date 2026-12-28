@@ -24,6 +24,7 @@ import { FullWindowOverlay } from 'react-native-screens';
 import { toggleTask } from '@/domain/markdown';
 import { editBetween, type Selection } from '@/domain/markdown-edit';
 import { isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, minTop } from '@/theme/layout';
 
@@ -140,6 +141,7 @@ export function WritingSheet({
     down.set(withTiming(0, { duration: slideMs, easing: Easing.out(Easing.cubic) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- it comes up once
   }, []);
+  useEffect(() => play(isLeaving ? 'away' : 'page'), [isLeaving]);
   const gone = useRef(onGone);
   useEffect(() => {
     gone.current = onGone;

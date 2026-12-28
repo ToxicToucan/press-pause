@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 
 import { buzz, isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
 import { useMovement } from '../feel';
@@ -52,6 +53,13 @@ export function useFolderSwipe(options: Options) {
     });
     return () => glide.stop();
   }, [isOn, isSwiped, shown]);
+
+  const before = useRef(isOn);
+  useEffect(() => {
+    if (before.current === isOn) return;
+    before.current = isOn;
+    play(isOn ? 'page' : 'away');
+  }, [isOn]);
 
   const handlers = useMemo(() => {
     /** How far it went the way that changes something. */

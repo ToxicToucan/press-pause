@@ -32,7 +32,8 @@ import { UndoProvider } from '@/components/undo';
 import { NewerJournalError } from '@/domain/errors';
 import { useLockColors } from '@/state/app-lock';
 import { useFeel } from '@/state/feel';
-import { JournalProvider, useBuzz, useEasyText, useSavedTheme } from '@/state/journal-provider';
+import { JournalProvider, useBuzz, useEasyText, useSavedTheme, useSoundsOn } from '@/state/journal-provider';
+import { useSounds } from '@/state/sounds';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -76,6 +77,7 @@ function Navigation() {
   const phoneIsDark = useColorScheme() === 'dark';
   const easy = useEasyText();
   useFeel(useBuzz());
+  useSounds(useSoundsOn());
   const theme = useMemo(
     () => choice && { ...resolveTheme(choice, phoneIsDark), ...(easy ? easyText : pixelText) },
     [choice, phoneIsDark, easy],

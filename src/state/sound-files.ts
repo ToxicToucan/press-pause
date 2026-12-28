@@ -1,0 +1,49 @@
+import type { SoundKind } from '@/domain/sounds';
+
+const opens = [
+  require('@/assets/sounds/open-1.wav'),
+  require('@/assets/sounds/open-2.wav'),
+  require('@/assets/sounds/open-3.wav'),
+];
+const shuts = [
+  require('@/assets/sounds/shut-1.wav'),
+  require('@/assets/sounds/shut-2.wav'),
+  require('@/assets/sounds/shut-3.wav'),
+];
+
+/** As many as `soundCounts` says. scripts/sounds.py made toss and tick, and the rest are in THIRD-PARTY.md. */
+export const soundFiles: Record<SoundKind, number[]> = {
+  lift: [
+    require('@/assets/sounds/lift-1.wav'),
+    require('@/assets/sounds/lift-2.wav'),
+    require('@/assets/sounds/lift-3.wav'),
+  ],
+  slide: [
+    require('@/assets/sounds/slide-1.wav'),
+    require('@/assets/sounds/slide-2.wav'),
+    require('@/assets/sounds/slide-3.wav'),
+  ],
+  drop: [
+    require('@/assets/sounds/drop-1.wav'),
+    require('@/assets/sounds/drop-2.wav'),
+    require('@/assets/sounds/drop-3.wav'),
+    require('@/assets/sounds/drop-4.wav'),
+    require('@/assets/sounds/drop-5.wav'),
+  ],
+  turn: [
+    require('@/assets/sounds/turn-1.wav'),
+    require('@/assets/sounds/turn-2.wav'),
+    require('@/assets/sounds/turn-3.wav'),
+  ],
+  toss: [require('@/assets/sounds/toss-1.wav'), require('@/assets/sounds/toss-2.wav')],
+  open: opens,
+  shut: shuts,
+  page: opens,
+  away: shuts,
+  file: [require('@/assets/sounds/file-1.wav'), require('@/assets/sounds/file-2.wav')],
+  tick: [
+    require('@/assets/sounds/tick-1.wav'),
+    require('@/assets/sounds/tick-2.wav'),
+    require('@/assets/sounds/tick-3.wav'),
+  ],
+};

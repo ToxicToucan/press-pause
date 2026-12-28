@@ -9,6 +9,7 @@ type Setting =
   | 'coverPercent'
   | 'easyText'
   | 'buzz'
+  | 'sounds'
   | 'islandTimer'
   | 'namedWhenLocked'
   | 'photoAlbum'

@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { binLeft } from '@/domain/bin';
 import { buzz, isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { borderWidth, heavyBorder, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
@@ -77,6 +78,7 @@ export class Bin {
     const { shown, isOver } = this.state;
     this.close();
     if (!shown || !isOver) return false;
+    play('toss');
     shown.onDrop();
     return true;
   }

@@ -94,6 +94,7 @@ import {
 import { look } from "@/state/one-at-a-time";
 import { useReadyPhotos } from "@/state/photos";
 import { useShelfPoses } from "@/state/shelf-poses";
+import { play } from "@/state/sounds";
 import { space, useStyles, useTheme, type Theme } from "@/theme";
 import { maxContentWidth, useLayout, useScreenInsets } from "@/theme/layout";
 import { gapFor, rowGap, shelfFor } from "@/theme/shelf";
@@ -395,6 +396,7 @@ export default function HomeScreen() {
     void save().then(then, () => offer("That didn't save", save, "Try again"));
   const toggleShelf = (id: string) => {
     const isIn = !closed.includes(id);
+    play(isIn ? "shut" : "open");
     attempt(() => putAway(id, isIn));
   };
   // Only the shelves stay while games are being picked, so every game is there once.
@@ -408,6 +410,10 @@ export default function HomeScreen() {
   const isNowHidden = closed.includes(nowHidden);
   const isNowShut = closed.includes(nowShut);
   const full = isFull && hasNow && !isNowHidden ? "now" : null;
+  const shutNow = (isIn: boolean) => {
+    play(isIn ? "shut" : "open");
+    attempt(() => putAway(nowShut, isIn));
+  };
   const now = (fills: boolean) => (
     <NowPlaying
       key={playing[0].id}
@@ -416,8 +422,8 @@ export default function HomeScreen() {
       onMenu={menu.open}
       box={{
         isClosed: isNowShut && !fills,
-        onOpen: () => attempt(() => putAway(nowShut, false)),
-        onClose: () => attempt(() => putAway(nowShut, true)),
+        onOpen: () => shutNow(false),
+        onClose: () => shutNow(true),
         isFull: fills,
         onFull: setIsFull,
         onHide: (title) => {

@@ -118,7 +118,7 @@ def scroll_to(label, seconds=6):
         if 40 < y < 645:
             return x, y
         lower, upper = (500, 260) if y >= 645 else (260, 500)
-        ui("swipe", "--duration", 0.4, 355, lower, 355, upper)  # Between the boxes and the strip.
+        ui("swipe", "--duration", 0.4, 372, lower, 372, upper)  # Between the boxes and the strip.
         time.sleep(0.6)
     raise AssertionError(f"“{label}” would not scroll onto the screen")
 
@@ -2646,6 +2646,16 @@ def two_on_a_shelf():
     return None
 
 
+def put_year_away():
+    """Around New Year, a box about the year pushes the shelves off the screen. It shows a moment after them."""
+    for _ in range(5):
+        if find("Put your 20"):
+            tap("Put your 20")
+            time.sleep(1.5)
+            break
+        time.sleep(0.6)
+
+
 def bookcase():
     """Turns a shelf, moves a game to another one and down on its own, and opens it. The page stays where it is."""
     title = "Lantern Hollow (sample), "
@@ -2659,9 +2669,7 @@ def bookcase():
         if name.startswith(f"{word}, ") and name.endswith((" game", " games"))
     }
     link("", "Show, ")
-    if find("Not now"):
-        tap("Not now")
-        time.sleep(1.5)
+    put_year_away()
     was = state()
     own = states[was]
     clear_of_heading(title)
@@ -2708,9 +2716,7 @@ def bookcases():
     """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
     favorite = lambda: journal("SELECT favorite FROM library_entries WHERE game_id = 'id-1'")[0]["favorite"]
     link("", "Show, ")
-    if find("Not now"):
-        tap("Not now")
-        time.sleep(1.5)
+    put_year_away()
     ui("swipe", "--duration", 0.6, 372, 560, 372, 260)
     time.sleep(1.5)
     heads = lambda: [(name, middle(frame)) for name, frame in elements() if name.endswith((" game", " games")) and ", " in name]
@@ -2736,15 +2742,27 @@ def bookcases():
         assert abs(dict(was)[name][1] - dict(now)[name][1]) <= 6, f"{name} moved"
 
 
+def sounds():
+    """Whether iOS takes every sound file. Nobody can hear them here."""
+    simctl("terminate", bundle)
+    launch()
+    expect("Open Lantern Hollow (sample)", 40)
+    time.sleep(2)
+    logged = simctl("spawn", "log", "show", "--last", "2m", "--style", "compact", "--predicate", 'subsystem == "SoftSounds"', timeout=120)
+    print(logged[-600:])
+    ready = re.findall(r"(\d+) of (\d+) ready", logged)
+    assert ready, "the sounds were never loaded"
+    assert ready[-1][0] == ready[-1][1] != "0", f"iOS took {ready[-1][0]} of {ready[-1][1]} sounds"
+    link("look", "Small sounds")
+    shot("26-sounds")
+
+
 def dragging_a_game():
     """Drags a game to another shelf, then to another place on its own."""
     states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
-    # Around New Year, a box about the year stands under Playing and pushes the next shelf off the screen.
-    if find("Not now"):
-        tap("Not now")
-        time.sleep(1.5)
+    put_year_away()
     before = states()
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
@@ -3060,6 +3078,7 @@ check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Long press", long_press)
+check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
 check("A game in the bin", a_game_in_the_bin)
 check("Bookcase", bookcase)
