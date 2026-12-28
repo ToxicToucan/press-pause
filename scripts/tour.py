@@ -2588,7 +2588,7 @@ def sounds():
     ready = re.findall(r"(\d+) of (\d+) ready", logged)
     assert ready, "the sounds were never loaded"
     assert ready[-1][0] == ready[-1][1] != "0", f"iOS took {ready[-1][0]} of {ready[-1][1]} sounds"
-    link("look", "Sounds when you move things")
+    link("look", "Small sounds")
     shot("26-sounds")
 
 

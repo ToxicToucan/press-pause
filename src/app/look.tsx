@@ -74,13 +74,14 @@ export default function LookScreen() {
           onChange={(on) => turn('buzz', on)}
         />
         <SwitchRow
-          label="Sounds when you move things"
-          hint="Soft rustles, slides and taps. None play in silent mode."
+          label="Small sounds"
+          hint="A pencil when you tick something, and a soft thump in the trash bin."
           on={sounds}
           onChange={(on) => turn('sounds', on)}
         />
         <AppText variant="small">
-          Soft rustles, slides and taps. In silent mode the iPhone plays none.
+          A pencil when you tick something, and a soft thump in the trash bin. In silent mode the iPhone plays
+          none.
         </AppText>
       </Panel>
       <Panel label="Your player">

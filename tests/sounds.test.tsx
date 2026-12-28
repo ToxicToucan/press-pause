@@ -48,14 +48,14 @@ const heard = () => {
 /** The switch is read from the journal, which takes a moment. */
 const untilOn = async () => {
   await waitFor(() => {
-    play('turn');
-    expect(heard()).toEqual(['turn']);
+    play('toss');
+    expect(heard()).toEqual(['toss']);
   });
 };
 
 it('has every sound it names, each a small file', () => {
   for (const kind of kinds) {
-    expect(soundFiles[kind]).toHaveLength(soundCounts[kind]);
+    expect(soundFiles[kind] ?? []).toHaveLength(soundCounts[kind]);
     for (let one = 1; one <= soundCounts[kind]; one++) {
       const file = `assets/sounds/${kind}-${one}.wav`;
       expect(existsSync(file)).toBe(true);
@@ -64,9 +64,9 @@ it('has every sound it names, each a small file', () => {
   }
 });
 
-it('never plays the same recording twice in a row, and rests between slides', () => {
+it('never plays the same recording twice in a row, and rests in between', () => {
   const pick = soundPicker();
-  for (const kind of kinds) {
+  for (const kind of kinds.filter((one) => soundCounts[one] > 0)) {
     let before: number | null = null;
     for (let turn = 0; turn < 40; turn++) {
       const next = pick(kind, turn * 1000);
@@ -76,34 +76,36 @@ it('never plays the same recording twice in a row, and rests between slides', ()
       before = next;
     }
   }
-  expect(pick('slide', 100_000)).not.toBeNull();
-  expect(pick('slide', 100_060)).toBeNull();
-  expect(pick('lift', 100_060)).not.toBeNull();
-  expect(pick('slide', 100_120)).not.toBeNull();
+  expect(pick('tick', 100_000)).not.toBeNull();
+  expect(pick('tick', 100_020)).toBeNull();
+  expect(pick('toss', 100_020)).not.toBeNull();
+  expect(pick('tick', 100_060)).not.toBeNull();
+  // Nothing was found for this one yet.
+  expect(pick('lift', 200_000)).toBeNull();
 });
 
 it('plays until the switch in Look and feel is off, and never over Listen', async () => {
   const app = await renderRouter('./src/app', { initialUrl: '/look' });
-  const theSwitch = () => screen.getAllByRole('switch', { name: 'Sounds when you move things' }).at(-1)!;
+  const theSwitch = () => screen.getAllByRole('switch', { name: 'Small sounds' }).at(-1)!;
   await waitFor(() => expect(theSwitch().props.accessibilityState.checked).toBe(true));
   expect(loadSounds).toHaveBeenCalledTimes(1);
 
   const goOn = hushSounds();
-  play('lift');
+  play('tick');
   expect(played).not.toHaveBeenCalled();
   goOn();
-  play('lift');
+  play('tick');
   expect(played).toHaveBeenCalledTimes(1);
 
   await fireEvent.press(theSwitch());
   await waitFor(() => expect(theSwitch().props.accessibilityState.checked).toBe(false));
   played.mockClear();
-  play('drop');
+  play('toss');
   expect(played).not.toHaveBeenCalled();
   await act(async () => app.unmount());
 });
 
-it('rustles when a game is picked up and says where it went', async () => {
+it('thumps when a game lands in the trash bin, and not before', async () => {
   const journal = await open();
   await journal.games.add({ title: 'Tidewatch' });
   await journal.settings.set('libraryView', 'list');
@@ -118,17 +120,16 @@ it('rustles when a game is picked up and says where it went', async () => {
   heard();
   await fireEvent(game, 'touchStart', at(60, 300));
   await fireEvent(game, 'longPress');
-  expect(heard()).toEqual(['lift']);
   await fireEvent(game, 'touchMove', at(60, 340));
   await fireEvent(game, 'touchMove', at(240, 730));
-  heard();
+  expect(heard()).toEqual([]);
   await fireEvent(game, 'touchEnd', at(240, 730));
   expect(heard()).toEqual(['toss']);
   await screen.findByText('Deleted Tidewatch');
   await act(async () => app.unmount());
 });
 
-it('sounds for a tick, a box that shuts and opens, and a saved note', async () => {
+it('sounds for a tick, and stays silent where there is no sound yet', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.entries.add({ ...blankEntry, gameId: id, kind: 'todo', text: 'Light the lamp' });
@@ -141,16 +142,6 @@ it('sounds for a tick, a box that shuts and opens, and a saved note', async () =
   const press = async (name: string) =>
     fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
   await press('Minimize Details');
-  expect(heard()).toEqual(['shut']);
-  await press('Open Details');
-  expect(heard()).toEqual(['open']);
+  expect(heard()).toEqual([]);
   await act(async () => app.unmount());
-
-  const notes = await renderRouter('./src/app', { initialUrl: '/inbox' });
-  await fireEvent.changeText((await screen.findAllByLabelText('Note')).at(-1)!, 'A bell under the pier');
-  heard();
-  await press('Save');
-  await screen.findByText(/^Saved to/);
-  expect(heard()).toContain('file');
-  await act(async () => notes.unmount());
 });

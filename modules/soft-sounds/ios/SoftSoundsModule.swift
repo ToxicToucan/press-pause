@@ -2,7 +2,7 @@ import AudioToolbox
 import ExpoModulesCore
 import os
 
-/// Plays the rustles and taps of the app the way iOS plays its own keyboard clicks.
+/// Plays the small sounds of the app the way iOS plays its own keyboard clicks.
 ///
 /// Such sounds are quiet in silent mode, start at once, and leave the app's audio session alone. A player
 /// from AVFoundation would share that session with Listen and the microphone, and could stop music.

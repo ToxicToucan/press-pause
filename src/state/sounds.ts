@@ -5,24 +5,26 @@ import { soundPicker, type SoundKind } from '@/domain/sounds';
 import { soundFiles } from './sound-files';
 import { loadSounds, playSound } from './sound-player';
 
-const kinds = Object.keys(soundFiles) as SoundKind[];
-const all = kinds.flatMap((kind) => soundFiles[kind]);
-const firstOf = Object.fromEntries(
-  kinds.map((kind, at) => [kind, kinds.slice(0, at).reduce((sum, one) => sum + soundFiles[one].length, 0)]),
-) as Record<SoundKind, number>;
+const all: number[] = [];
+const firstOf = new Map<SoundKind, number>();
+for (const [kind, files] of Object.entries(soundFiles)) {
+  firstOf.set(kind as SoundKind, all.length);
+  all.push(...files);
+}
 
 const now = { isOn: false, hushed: 0 };
 let loading: Promise<void> | null = null;
 const pick = soundPicker();
 
 /**
- * A soft sound, such as a rustle. iOS plays none in silent mode or while the microphone listens, and
+ * A soft sound, such as a pencil when something is ticked. iOS plays none in silent mode or while the microphone listens, and
  * music from other apps goes on. Call it as often as something happens, never for each move of a finger.
  */
 export function play(kind: SoundKind) {
   if (!now.isOn || now.hushed > 0) return;
+  const first = firstOf.get(kind);
   const index = pick(kind, Date.now());
-  if (index !== null) playSound(firstOf[kind] + index);
+  if (first !== undefined && index !== null) playSound(first + index);
 }
 
 /** No sounds until the answer is called, so they never talk over Listen. */

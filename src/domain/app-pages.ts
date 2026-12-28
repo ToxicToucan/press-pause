@@ -6,7 +6,7 @@ const appPages = [
     path: '/look',
     label: 'Look and feel',
     words:
-      'settings font text size letters glow ratings stars percentage covers buzz vibration haptics sounds rustle',
+      'settings font text size letters glow ratings stars percentage covers buzz vibration haptics small sounds',
   },
   { path: '/colors', label: 'Colors', words: 'settings theme dark light mode midnight beige' },
   { path: '/game-page', label: 'Game page', words: 'settings banner backdrop picture cover colors tab' },
