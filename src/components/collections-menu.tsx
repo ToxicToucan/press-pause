@@ -8,6 +8,7 @@ import { countGames } from '@/domain/year';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { CheckRow } from './check-row';
+import { CollectionMark } from './collection-mark';
 import { Menu } from './menu';
 
 type CollectionsProps = {
@@ -25,7 +26,7 @@ export function CollectionsMenu({ games, collections, onSave, onNew, onClose }: 
     <Menu title="Collections" onClose={onClose}>
       <AppText variant="small">For {games.length === 1 ? games[0].title : countGames(games.length)}</AppText>
       <View>
-        {collections.map(({ id, name, gameIds }) => {
+        {collections.map(({ id, name, emoji, gameIds }) => {
           const has = games.filter((game) => gameIds.includes(game.id)).length;
           const isMixed = has > 0 && has < games.length && !changes.has(id);
           const checked = changes.get(id) ?? has === games.length;
@@ -35,6 +36,7 @@ export function CollectionsMenu({ games, collections, onSave, onNew, onClose }: 
               label={name}
               about={isMixed ? `${has} of ${games.length} ${has === 1 ? 'is' : 'are'} in it` : undefined}
               checked={checked}
+              picture={<CollectionMark emoji={emoji} />}
               onPress={() => setChanges(new Map(changes).set(id, !checked))}
             />
           );

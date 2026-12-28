@@ -1,36 +1,146 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Slot, useArranging } from '@/components/arrange';
 import { BackLink } from '@/components/back-link';
+import { HoldContext } from '@/components/box-context';
 import { Button } from '@/components/button';
+import { CollectionMark } from '@/components/collection-mark';
+import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
+import { Menu } from '@/components/menu';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
-import { useCollections } from '@/state/journal-provider';
+import { useBin } from '@/components/trash-bin';
+import { useUndo } from '@/components/undo';
+import { placeId } from '@/domain/boxes';
+import type { Collection } from '@/domain/collection';
+import { moveBy } from '@/domain/library';
+import { buzz } from '@/state/feel';
+import { useCollections, useJournal } from '@/state/journal-provider';
+import { space, useTheme } from '@/theme';
 
+const open = (id: string) => router.push({ pathname: '/collection', params: { id } });
+
+/** The player's own lists of games, in the order they are shown everywhere. */
 export default function CollectionsScreen() {
+  const { collections: journal } = useJournal();
   const collections = useCollections();
+  const offerUndo = useUndo();
+  const { colors } = useTheme();
+  const [failed, setFailed] = useState(false);
+  const [held, setHeld] = useState<Collection | null>(null);
+  const { scroller, place, remember } = useKeptPlace();
+  const order = (collections ?? []).map(({ id }) => id);
+  const attempt = (action: Promise<unknown>) => {
+    setFailed(false);
+    return action.catch(() => setFailed(true));
+  };
+  const remove = ({ id, name }: Collection) =>
+    attempt(
+      journal
+        .remove(id)
+        .then(() =>
+          offerUndo(`Deleted ${name}. Its games are still in your library`, () => journal.restore(id)),
+        ),
+    );
+  const bin = useBin();
+  const arranger = useArranging({
+    scroller,
+    place,
+    what: 'lines',
+    order: order.join(),
+    onDrop: (id, spot) => {
+      const next = placeId(order, id, spot);
+      if (next.join() === order.join()) return false;
+      const name = collections?.find((one) => one.id === id)?.name ?? '';
+      void attempt(
+        journal.arrange(next).then(() => offerUndo(`Moved ${name}`, () => journal.arrange(order))),
+      );
+      return true;
+    },
+    bin,
+    toBin: (id) => {
+      const collection = collections?.find((one) => one.id === id);
+      return collection ? { label: 'Delete', onDrop: () => void remove(collection) } : null;
+    },
+  });
+  const lift = (collection: Collection) => {
+    buzz('hold');
+    arranger.lift(collection.id, () => setHeld(collection));
+  };
+
   return (
-    <Screen>
+    <Screen
+      scroller={scroller}
+      locked={arranger.isLocked}
+      bin={bin}
+      onScroll={({ nativeEvent }) => remember(nativeEvent.contentOffset.y)}>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Collections</AppText>
       <Panel main list={collections?.length} label="Your collections">
         <AppText variant="small">
           Name them anything. A game can be in as many as you like, and they show up under Show on Home.
         </AppText>
-        <View>
-          {collections?.map(({ id, name, gameIds }) => (
-            <LinkRow
-              key={id}
-              label={name}
-              value={String(gameIds.length)}
-              onPress={() => router.push({ pathname: '/collection', params: { id } })}
-            />
-          ))}
-        </View>
+        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
+        {collections?.map((collection, index) => {
+          const { id, name, emoji, gameIds } = collection;
+          return (
+            <Slot key={id} id={id} arranger={arranger}>
+              <HoldContext value={() => lift(collection)}>
+                <View style={[styles.row, arranger.heldId === id && { backgroundColor: colors.surface }]}>
+                  <View style={styles.name}>
+                    <LinkRow
+                      label={name}
+                      value={String(gameIds.length)}
+                      picture={<CollectionMark emoji={emoji} />}
+                      onPress={() => open(id)}
+                    />
+                  </View>
+                  {collections.length > 1 && (
+                    <>
+                      <Button
+                        label="▲"
+                        kind="quiet"
+                        small
+                        disabled={index === 0}
+                        accessibilityLabel={`Move ${name} up`}
+                        onPress={() => attempt(journal.arrange(moveBy(order, id, -1)))}
+                      />
+                      <Button
+                        label="▼"
+                        kind="quiet"
+                        small
+                        disabled={index === collections.length - 1}
+                        accessibilityLabel={`Move ${name} down`}
+                        onPress={() => attempt(journal.arrange(moveBy(order, id, 1)))}
+                      />
+                    </>
+                  )}
+                </View>
+              </HoldContext>
+            </Slot>
+          );
+        })}
         <Button label="New collection" kind="quiet" onPress={() => router.push('/collection')} />
       </Panel>
+      {held && (
+        <Menu
+          title={held.name}
+          onClose={() => setHeld(null)}
+          items={[
+            { label: 'Edit', onPress: () => open(held.id) },
+            { label: 'Delete', onPress: () => void remove(held) },
+          ]}
+        />
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  name: { flex: 1 },
+});
