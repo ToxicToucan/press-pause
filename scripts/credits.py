@@ -48,6 +48,7 @@ mit = text_of(third[third.index("Permission is hereby granted") : third.index("#
 apache = text_of((root / "assets/voices/APACHE-2.0.txt").read_text())
 bsd = text_of((root / "scripts/licenses/BSD-3-Clause.txt").read_text())
 boost = text_of((root / "scripts/licenses/BSL-1.0.txt").read_text())
+by = text_of((root / "scripts/licenses/CC-BY-4.0.txt").read_text())
 by_name = {"MIT": mit, "Apache-2.0": apache, "BSD-3-Clause": bsd}
 
 
@@ -72,9 +73,15 @@ letters = [
 voices = [
     item("CMU Pronouncing Dictionary", "Carnegie Mellon University", file("assets/voices/CMUDICT-LICENSE.txt")),
     item("g2p_en", "Kyubyong Park and Jongseok Park, Apache License 2.0", apache),
-    item("Kokoro-82M", "hexgrad, Apache License 2.0", apache),
-    item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
-    item("sherpa-onnx", "converted both voices, Apache License 2.0", apache),
+    item("Kokoro-82M", "hexgrad, converted to Core ML by Matt Mireles, Apache License 2.0", apache),
+    item("Phonon 31M", "Gradium, Apache License 2.0", apache),
+    item("Pocket TTS", "Kyutai, converted to Core ML by FluidInference, CC BY 4.0", by),
+    item(
+        "Pocket's voices",
+        "Vera, Charles, Paul and Eve from the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. "
+        "Caro, Peter and Bill from volunteers of LibriVox, CC0",
+        by,
+    ),
 ]
 themes = third[third.index("## Theme colors") : third.index("### MIT License")]
 colors = [
@@ -93,7 +100,8 @@ packages = [
     item("Hermes", "Copyright Meta Platforms, Inc. and affiliates, MIT", mit),
     item("SocketRocket", "Copyright 2016-present Facebook, Inc.", bsd),
     item("SQLite", "Public domain"),
-    item("ONNX Runtime", "Copyright Microsoft Corporation, MIT", mit),
+    item("kokoro-coreml", "Matt Mireles, its part that runs Kokoro, Apache License 2.0", apache),
+    item("FluidAudio", "FluidInference, its part for Pocket TTS, Apache License 2.0", apache),
 ]
 for name in sorted(names):
     folder = modules / name
@@ -115,10 +123,16 @@ for name in sorted(names):
         elif name.startswith("@react-native/"):
             license += ", copyright Meta Platforms, Inc. and affiliates"
     packages.append(item(name, license or "Its own license", text))
+# The library that runs Phonon is one finished file, made from all of these.
+phonon = [
+    item(part["name"], ", ".join(filter(None, [part["authors"], part["license"]])), text_of(part["text"]) if part["text"] else mit)
+    for part in json.loads((root / "scripts/licenses/phonon-core.json").read_text())
+]
 packages.sort(key=lambda p: p["name"].lstrip("@{").lower())
 groups = [
     {"title": "Letters and emoji", "items": letters},
     {"title": "Voices", "items": voices},
+    {"title": "Inside Phonon", "items": phonon},
     {"title": "Theme colors", "items": colors},
     {"title": "Code", "items": packages},
 ]

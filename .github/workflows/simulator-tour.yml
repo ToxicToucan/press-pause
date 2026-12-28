@@ -58,9 +58,12 @@ jobs:
           workspace=$(ls -d *.xcworkspace)
           xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 build | xcbeautify --renderer github-actions
+            -derivedDataPath build ARCHS=arm64 LD_GENERATE_MAP_FILE=YES LD_MAP_FILE_PATH='$(BUILD_DIR)/$(TARGET_NAME).map' \
+            build | xcbeautify --renderer github-actions
           mkdir -p ../simulator-app
           cp -R build/Build/Products/Release-iphonesimulator/*.app ../simulator-app/
+          # What the code of each voice adds to the app.
+          python3 ../tools/voice-test/code-size.py "build/Build/Products/${workspace%.xcworkspace}.map" ../simulator-app/*.app || true
       # Kept now, because the usual way keeps nothing when a check fails.
       - if: steps.built.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5

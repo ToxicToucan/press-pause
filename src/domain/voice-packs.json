@@ -1,26 +1,339 @@
 {
-  "kokoro": {
-    "label": "Kokoro",
-    "about": "Sounds the best. Slower, so it may need a moment before it talks.",
-    "style": "kokoro",
-    "url": "https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2/model.int8.onnx",
-    "bytes": 114202993,
-    "sha256": "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
+  "phonon": {
+    "label": "Phonon",
+    "about": "Lively and natural. Gets itself ready once, after the download.",
+    "style": null,
+    "url": "https://github.com/gradium-ai/xn-ptts/releases/download/v0.10.2/phonon-31m-en-coreml.zip",
+    "bytes": 95743095,
+    "sha256": "4019f3cda8e9922872243e5fdbcf33b359ff47f09b66050d7715f993450a4d14",
     "voices": [
-      { "id": "heart", "name": "Heart", "pace": 1 },
-      { "id": "michael", "name": "Michael", "pace": 1 }
+      {
+        "id": "zoey",
+        "name": "Zoey",
+        "about": "American woman"
+      },
+      {
+        "id": "easton",
+        "name": "Easton",
+        "about": "American man"
+      },
+      {
+        "id": "bryony",
+        "name": "Bryony",
+        "about": "British woman"
+      },
+      {
+        "id": "imogen",
+        "name": "Imogen",
+        "about": "British woman"
+      },
+      {
+        "id": "maeve",
+        "name": "Maeve",
+        "about": "British woman"
+      },
+      {
+        "id": "hugh",
+        "name": "Hugh",
+        "about": "British man"
+      },
+      {
+        "id": "spencer",
+        "name": "Spencer",
+        "about": "British man"
+      },
+      {
+        "id": "edwin",
+        "name": "Edwin",
+        "about": "British man"
+      }
     ]
   },
-  "kitten": {
-    "label": "Kitten Micro",
-    "about": "Smaller and quicker.",
-    "style": "kitten",
-    "url": "https://huggingface.co/csukuangfj2/kitten-micro-en-v0_8/resolve/7131b31e5fbe7da21e32f84899d1d273a1477e15/model.onnx",
-    "bytes": 41385869,
-    "sha256": "7cf07fcc77f3823c55fc9fb49594cfa421861a6eee9d63640cce708a174103f8",
+  "kokoro": {
+    "label": "Kokoro",
+    "about": "Calm and clear. Gets itself ready once, after the download.",
+    "style": "kokoro",
+    "url": "https://huggingface.co/mattmireles/kokoro-coreml/resolve/034f7741bf938fd6b4b9c75c22bc72cd795f908a/coreml/",
+    "bytes": 168372115,
+    "sha256": "7c782a90d039cd779d85dbb33b94509f54d6e056d2b87529894196d882724439",
+    "compiles": true,
     "voices": [
-      { "id": "bella", "name": "Bella", "pace": 1.2 },
-      { "id": "hugo", "name": "Hugo", "pace": 1 }
+      {
+        "id": "heart",
+        "name": "Heart",
+        "about": "American woman"
+      },
+      {
+        "id": "michael",
+        "name": "Michael",
+        "about": "American man"
+      },
+      {
+        "id": "emma",
+        "name": "Emma",
+        "about": "British woman",
+        "style": "british"
+      },
+      {
+        "id": "isabella",
+        "name": "Isabella",
+        "about": "British woman",
+        "style": "british"
+      },
+      {
+        "id": "george",
+        "name": "George",
+        "about": "British man",
+        "style": "british"
+      },
+      {
+        "id": "fable",
+        "name": "Fable",
+        "about": "British man",
+        "style": "british"
+      }
+    ],
+    "files": [
+      {
+        "path": "kokoro_decoder_pre_15s.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 97206,
+        "sha256": "0804b194becf5603b808b361914758fc733a2c002400376c9e6b7d1c996026fc"
+      },
+      {
+        "path": "kokoro_decoder_pre_15s.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 67196224,
+        "sha256": "e99083362de70b2e9186fd954126f1cc5158a1b49ead202af84489abf181e6ff"
+      },
+      {
+        "path": "kokoro_decoder_pre_15s.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "f05977607c2183070e6b9537cfe39fdfa8f3331ad1be60c6a864f3f76983ea06"
+      },
+      {
+        "path": "kokoro_duration_ane_front_t128.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 338221,
+        "sha256": "ac32c1c6dff98c783a2eee0aedb1e2482558fb027f1917207e5b2b9d4c5bd88a"
+      },
+      {
+        "path": "kokoro_duration_ane_front_t128.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 20161600,
+        "sha256": "65eb22bb1ab26021f820496ec1af0c38539932e8401125f21fb85e1b65f725bc"
+      },
+      {
+        "path": "kokoro_duration_ane_front_t128.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "877cce0d5b014b3ca0e0dbbe86911f6453f58444d568768ccb565c980dfd39a6"
+      },
+      {
+        "path": "kokoro_duration_back_t128.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 60994,
+        "sha256": "1c2cb706455a540fffb5ddacf33273d763b81428ad447da290111403db20bf6f"
+      },
+      {
+        "path": "kokoro_duration_back_t128.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 18693824,
+        "sha256": "44adfe24c59f4d5ab0ba21e31a65ca68a9af5fc56c82289f41e15f7ecc1896a7"
+      },
+      {
+        "path": "kokoro_duration_back_t128.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "62b84fe30171d79d88f060cb09eea8a5c721c705dab713337ca953a6b16da057"
+      },
+      {
+        "path": "kokoro_f0ntrain_ane_back_t600.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 103768,
+        "sha256": "8f9d0c935317c03502dd914d7211619876ede4bd310e32aefce7066c0e70d73b"
+      },
+      {
+        "path": "kokoro_f0ntrain_ane_back_t600.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 13151936,
+        "sha256": "640ed6a4a11ba47d97850e35ba1c41453478c67053d80d5278e469ef2e9f0ea1"
+      },
+      {
+        "path": "kokoro_f0ntrain_ane_back_t600.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "5adabb487996af3a2f90918dc15f06c5635117cca5aecd97f08879818ab2843d"
+      },
+      {
+        "path": "kokoro_f0ntrain_front_t600.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 11489,
+        "sha256": "986e3571285db4e6790b137850cdd5ad322ea47d7ea4213a604c210c21c1765d"
+      },
+      {
+        "path": "kokoro_f0ntrain_front_t600.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 3677632,
+        "sha256": "321678b57ec85361f22b85b8d2f6a92102238085991ced40d9bca44999ece4a0"
+      },
+      {
+        "path": "kokoro_f0ntrain_front_t600.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "92715683a208b585ad381a90a006e73453defed8a7581ffa7c00dfef27ce7059"
+      },
+      {
+        "path": "kokoro_generator_fold_poly_15s.mlpackage/Data/com.apple.CoreML/model.mlmodel",
+        "bytes": 541779,
+        "sha256": "5afe5608dd74570da5d0ac0c9d76bfd898fa53eb62cd5e3594ec788b5e65c65e"
+      },
+      {
+        "path": "kokoro_generator_fold_poly_15s.mlpackage/Data/com.apple.CoreML/weights/weight.bin",
+        "bytes": 44333740,
+        "sha256": "0f4126e01236cb54e8116be75fc68a0628d2355ae30a7e483a20045c810190dc"
+      },
+      {
+        "path": "kokoro_generator_fold_poly_15s.mlpackage/Manifest.json",
+        "bytes": 617,
+        "sha256": "ac23057ed9ad2b25bf8b57f8e76f81de5cadaf95891a01fd6b5e93eb8465b0ec"
+      }
+    ]
+  },
+  "pocket": {
+    "label": "Pocket",
+    "about": "Warm and relaxed.",
+    "style": null,
+    "url": "https://huggingface.co/FluidInference/pocket-tts-coreml/resolve/c2e998e269e4d4b51f74061faddb8450cd8f9a9a/v2.1/english_2026-10/",
+    "bytes": 270199117,
+    "sha256": "2c1411a24eb8ef12d30844beda5ad6e0135e1b89f2738e0580a32dea2025fd3a",
+    "voices": [
+      {
+        "id": "caro",
+        "name": "Caro",
+        "about": "British woman",
+        "called": "caro_davy"
+      },
+      {
+        "id": "vera",
+        "name": "Vera",
+        "about": "British woman"
+      },
+      {
+        "id": "peter",
+        "name": "Peter",
+        "about": "British man",
+        "called": "peter_yearsley"
+      },
+      {
+        "id": "charles",
+        "name": "Charles",
+        "about": "British man"
+      },
+      {
+        "id": "paul",
+        "name": "Paul",
+        "about": "British man"
+      },
+      {
+        "id": "eve",
+        "name": "Eve",
+        "about": "American woman"
+      },
+      {
+        "id": "bill",
+        "name": "Bill",
+        "about": "American man",
+        "called": "bill_boerst"
+      }
+    ],
+    "files": [
+      {
+        "path": "constants_bin/bill_boerst.safetensors",
+        "bytes": 6539064,
+        "sha256": "a4510681c5ca6ac978b9fee83fc8a0d6569f7627b380caab0c5d23c53e4c0607"
+      },
+      {
+        "path": "constants_bin/bos_before_voice.bin",
+        "bytes": 4096,
+        "sha256": "2d05b90a2dd5dfb42f0bbb9a9b2b591f0b5a8b64d7458b93811b3c464d7c266f"
+      },
+      {
+        "path": "constants_bin/bos_emb.bin",
+        "bytes": 128,
+        "sha256": "993398e25df91902674eff02af42bf0a99eddfe5d6bc064d083484360974ce19"
+      },
+      {
+        "path": "constants_bin/caro_davy.safetensors",
+        "bytes": 5064504,
+        "sha256": "90309a130521328aa79f33b5ccc6008ba26163f621967455c0ed5c7b9e2854fd"
+      },
+      {
+        "path": "constants_bin/charles.safetensors",
+        "bytes": 6195000,
+        "sha256": "007c66f069aa3a564139974e5d4e1e1902ae95d91e76963bee64f4309a75cf8f"
+      },
+      {
+        "path": "constants_bin/eve.safetensors",
+        "bytes": 6145848,
+        "sha256": "4444e6c2671a068ce385bba95fa6dd079e6432e51979ad1bfccd48d618363412"
+      },
+      {
+        "path": "constants_bin/paul.safetensors",
+        "bytes": 6833976,
+        "sha256": "940ebd4c051aec0a9f7802f5ba36f3265be68029f5ae01c4b1322d50cfb4e03d"
+      },
+      {
+        "path": "constants_bin/peter_yearsley.safetensors",
+        "bytes": 3639088,
+        "sha256": "f0eb3f23bb8e2ce5203a27ee4369ebeba07eda564cecebd84ccbdb4d9507cbca"
+      },
+      {
+        "path": "constants_bin/text_embed_table.bin",
+        "bytes": 16388096,
+        "sha256": "337f52cc1fe1ce97a2dd17c33b1f5bbb11f0950625cceb6642a45f3e3d2574e5"
+      },
+      {
+        "path": "constants_bin/tokenizer.model",
+        "bytes": 59339,
+        "sha256": "d461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6"
+      },
+      {
+        "path": "constants_bin/vera.safetensors",
+        "bytes": 6686520,
+        "sha256": "fe136ebb9c88b65803e73ab8fc04fcc7faaa5aa790559bdab3d2382826eea44a"
+      },
+      {
+        "path": "mimi_decoder.mlmodelc/analytics/coremldata.bin",
+        "bytes": 243,
+        "sha256": "be4199b44838e2fb199bb44b7649531d28fe847a1a6633fd9f8ca89576c5a7f8"
+      },
+      {
+        "path": "mimi_decoder.mlmodelc/coremldata.bin",
+        "bytes": 1777,
+        "sha256": "9d8644e2caad1513153ac28f1ba8090fcd2facdbd5d2621bf8016186fa932bf8"
+      },
+      {
+        "path": "mimi_decoder.mlmodelc/metadata.json",
+        "bytes": 16844,
+        "sha256": "aaca1b55b078095e72ee4826a94297fc070526d9f4cd3507464e7f2afaa73376"
+      },
+      {
+        "path": "mimi_decoder.mlmodelc/model.mil",
+        "bytes": 107403,
+        "sha256": "f7176b3b3d800de308ac01cb83d1f3e9b555e70b44d299efd4a21c9c27eecc16"
+      },
+      {
+        "path": "mimi_decoder.mlmodelc/weights/weight.bin",
+        "bytes": 41768256,
+        "sha256": "c93d182f9ad8c1042ec8302093aabb4e310d76616932dd12720e03b5d07f7c64"
+      },
+      {
+        "path": "pocket_state.mlmodelc/analytics/coremldata.bin",
+        "bytes": 243,
+        "sha256": "8fc8ca56b2c3b2e3e7dd4ac369553a90a347f5354bdad11cd7ed304d63789eff"
+      },
+      {
+        "path": "pocket_state.mlmodelc/coremldata.bin",
+        "bytes": 1803,
+        "sha256": "1456d4527ccaf2580fc7000b4af83429e9fb370f9ee3d092a3b7362474817f52"
+      },
+      {
+        "path": "pocket_state.mlmodelc/model.mil",
+        "bytes": 595017,
+        "sha256": "856bae86839e1cef88f872c32cb50947e6cf868f2ecfacb7eb6ecc07aeb873f8"
+      },
+      {
+        "path": "pocket_state.mlmodelc/weights/weight.bin",
+        "bytes": 170151872,
+        "sha256": "068b3f599fb93b97f63ff747e78f694e16a31e50b0453cb045aa802779cb3c86"
+      }
     ]
   }
 }

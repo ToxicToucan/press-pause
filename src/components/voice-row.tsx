@@ -30,3 +30,20 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   pressed: { opacity: 0.6 },
 });
+
+/** A voice that isn't on the phone yet. */
+export function SampleRow({ name, about, onPress }: Omit<RowProps, 'selected'>) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Hear ${name}, ${about}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.name}>
+        <AppText>{name}</AppText>
+        <AppText variant="small">{about}</AppText>
+      </View>
+      <AppText variant="small">Hear</AppText>
+    </Pressable>
+  );
+}

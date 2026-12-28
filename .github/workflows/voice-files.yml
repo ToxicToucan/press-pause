@@ -1,6 +1,6 @@
 name: Voice files
 
-# The voices for Listen come from Hugging Face. This checks that they are still there
+# The voices for Listen come from Hugging Face and GitHub. This checks that they are still there
 # and still the same. Run it by hand, or with the voice-files label.
 on:
   workflow_dispatch:

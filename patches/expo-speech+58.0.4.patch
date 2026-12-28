@@ -1,0 +1,22 @@
+diff --git a/node_modules/expo-speech/ios/SpeechModule.swift b/node_modules/expo-speech/ios/SpeechModule.swift
+index ee90632..17f1995 100644
+--- a/node_modules/expo-speech/ios/SpeechModule.swift
++++ b/node_modules/expo-speech/ios/SpeechModule.swift
+@@ -9,6 +9,8 @@ let SPEAKING_ERROR = "Exponent.speakingError"
+ public final class SpeechModule: Module, SpeechResultHadler {
+   private var synthesizer = AVSpeechSynthesizer()
+   private var delegate: SpeechDelegate?
++  // iOS can take minutes for its list of voices, and the shared queue holds up the calls of all modules.
++  private let voicesQueue = DispatchQueue(label: "expo.modules.speech.voices", qos: .userInitiated)
+ 
+   public func definition() -> ModuleDefinition {
+     Name("ExpoSpeech")
+@@ -73,7 +75,7 @@ public final class SpeechModule: Module, SpeechResultHadler {
+       }
+ 
+       return availableVoicesResult
+-    }
++    }.runOnQueue(voicesQueue)
+ 
+     AsyncFunction("stop") {
+       synthesizer.stopSpeaking(at: .immediate)
