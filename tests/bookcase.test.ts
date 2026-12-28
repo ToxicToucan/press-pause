@@ -5,6 +5,7 @@ import {
   edgePull,
   inParts,
   isSeen,
+  laidFlat,
   landingForce,
   nextPose,
   planDrop,
@@ -112,6 +113,11 @@ it('shows only the back up close, flat and the right way around', () => {
   expect(back[0]).toBeCloseTo(1);
   expect(back[5]).toBeCloseTo(1);
   expect([back[1], back[2], back[4], back[6]].every((part) => Math.abs(part) < 1e-9)).toBe(true);
+  // A corner of it is drawn at the same spot without the depth.
+  const corner = ([a, , , , , e, , , , , , , x, y, , far]: number[]) => [(a * 40 + x) / far, (e * 60 + y) / far];
+  const flat = laidFlat(back);
+  expect(corner(flat)[0]).toBeCloseTo(corner(back)[0]);
+  expect(corner(flat)[1]).toBeCloseTo(corner(back)[1]);
 });
 
 it('turns a whole shelf the way its button says', () => {

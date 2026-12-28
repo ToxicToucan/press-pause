@@ -102,6 +102,16 @@ export function backMatrix(box: Matrix, size: BoxSize, page: { width: number; he
   return sideMatrix(box, 'back', size).map((value, at) => (at < 4 ? value * x : at < 8 ? value * y : value));
 }
 
+/**
+ * The same picture for something that already looks straight at the player, without any depth. iOS reads
+ * out what is on a flat page, and passed over it behind a perspective.
+ */
+export function laidFlat(matrix: Matrix): Matrix {
+  'worklet';
+  const far = matrix[15];
+  return [matrix[0] / far, 0, 0, 0, 0, matrix[5] / far, 0, 0, 0, 0, 1, 0, matrix[12] / far, matrix[13] / far, matrix[14] / far, 1];
+}
+
 /** Whether a side faces the player. The way out of it is its third column, and the eye is in front. */
 export function isSeen(matrix: Matrix): boolean {
   'worklet';

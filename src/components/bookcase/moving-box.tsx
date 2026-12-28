@@ -12,6 +12,7 @@ import {
   backMatrix,
   boxMatrix,
   isSeen,
+  laidFlat,
   nearer,
   sideMatrix,
   sides,
@@ -506,10 +507,13 @@ export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome
   });
   const dark = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(0.7, at.get().near * 0.7)) }));
   const back = useAnimatedStyle(() => {
-    const matrix = backMatrix(boxMatrix(size, stance.get()), size, page);
+    const now = stance.get();
+    const matrix = backMatrix(boxMatrix(size, now), size, page);
+    const isFlat = now.yaw === upClose.yaw && now.roll === upClose.roll && now.lean === upClose.lean && now.tip === upClose.tip;
+    const shown = isFlat ? laidFlat(matrix) : matrix;
     return {
       opacity: isSeen(matrix) ? 1 : 0,
-      transform: [isWeb ? { matrix3d: matrix } : { matrix }],
+      transform: [isWeb ? { matrix3d: shown } : { matrix: shown }],
     } as unknown as ViewStyle;
   });
   // A faint, soft light that goes with the turn. It is gone once the back is there.
@@ -525,23 +529,20 @@ export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome
   return (
     <>
       {shade(dark as ViewStyle)}
-      <Moving.View pointerEvents={touches} style={[{ position: 'absolute', left: 0, top: 0 }, place]}>
-        <View pointerEvents={touches}>
-          <View pointerEvents="none">
+      {/* As large as its back, around the same middle: VoiceOver passes over what is in a view without a size. */}
+      <Moving.View
+        pointerEvents={touches}
+        style={[
+          { position: 'absolute', left: -page.width / 2, top: -page.height / 2, width: page.width, height: page.height },
+          place,
+        ]}>
+        <View pointerEvents={touches} style={StyleSheet.absoluteFill}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: page.width / 2, top: page.height / 2 }}>
             <Sides looks={looks} size={size} stance={stance} />
           </View>
           <Moving.View
             pointerEvents={isHome || waits ? 'none' : 'auto'}
-            style={[
-              {
-                position: 'absolute',
-                left: -page.width / 2,
-                top: -page.height / 2,
-                width: page.width,
-                height: page.height,
-              },
-              back,
-            ]}>
+            style={[StyleSheet.absoluteFill, back]}>
             {children}
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
               <Moving.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: page.width * 0.4 }, light]}>

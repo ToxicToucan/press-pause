@@ -2924,8 +2924,7 @@ def a_game_in_the_bin():
     for title in ("Lantern Hollow (sample)", "Tidewatch", "Night Ferry"):
         old = deleted()
         link("", "Show, ")
-        scroll_to(f"{title}, ")
-        x, y = middle(expect(f"{title}, "))
+        x, y = clear_of_heading(f"{title}, ")
         started = time.time()
         hold_and_drag((x, y), bin_at)
         dropped = time.time()
