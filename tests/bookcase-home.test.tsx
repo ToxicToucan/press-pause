@@ -104,7 +104,12 @@ it('says so when a game dropped on another shelf changes the sort, and Undo take
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await box('Tidewatch');
   await act(async () =>
-    serve.mock.lastCall![0].onDrop({ game, from: 'notStarted', to: 'beaten', spot: { id: next, side: 'before' } }),
+    serve.mock.lastCall![0].onDrop({
+      game,
+      from: 'notStarted',
+      to: 'beaten',
+      spot: { id: next, side: 'before' },
+    }),
   );
   expect(await screen.findByText(/^Tidewatch: Beaten.*Sort is Custom now/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
