@@ -357,8 +357,8 @@ def home():
 
 
 def an_older_journal():
-    """The update a player gets: a journal from build 113, before collections and shelves had more to say."""
-    # Takes migration 30 back out by hand, so whatever a later one adds has to be taken out here as well.
+    """The update a player gets: a journal from build 149, before spines, several scripts, layouts and Obsidian on both sides."""
+    # Takes migrations 31 to 35 back out by hand, so whatever a later one adds has to be taken out here as well.
     counted = "SELECT (SELECT COUNT(*) FROM games) AS games, (SELECT COUNT(*) FROM entries) AS entries, (SELECT COUNT(*) FROM collection_games) AS filed"
     before = journal(counted)
     simctl("terminate", bundle)
@@ -366,23 +366,20 @@ def an_older_journal():
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
             DROP TABLE kept_files;
+            ALTER TABLE placements DROP COLUMN apart;
             ALTER TABLE library_entries DROP COLUMN starting_tabs;
-            DROP TABLE placements;
-            ALTER TABLE collections DROP COLUMN position;
-            ALTER TABLE collections DROP COLUMN emoji;
-            ALTER TABLE games DROP COLUMN kind;
-            ALTER TABLE games DROP COLUMN spine;
             DROP INDEX scripts_by_game;
             ALTER TABLE scripts DROP COLUMN name;
             ALTER TABLE scripts DROP COLUMN opened;
-            CREATE INDEX one_script_per_game ON scripts (game_id);
-            PRAGMA user_version = 29;
+            CREATE UNIQUE INDEX one_script_per_game ON scripts (game_id) WHERE deleted_at IS NULL;
+            ALTER TABLE games DROP COLUMN spine;
+            PRAGMA user_version = 30;
         """)
     launch()
     home()
     shot("10-updated")
     now = journal("PRAGMA user_version")[0]["user_version"]
-    print("format 29 became", now, "with", journal(counted))
+    print("format 30 became", now, "with", journal(counted))
     assert now == newest, f"the journal stayed at format {now}"
     assert journal(counted) == before, f"it had {before}"
     index = app_folder() / "Documents/copies/index.db"
