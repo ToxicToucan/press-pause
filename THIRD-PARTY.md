@@ -13,6 +13,10 @@
 
 - **GNU Unifont** 15.1.01, by Roman Czyborra, Paul Hardy and other contributors. Used under the SIL Open Font License 1.1, in [assets/pixel-emoji/OFL.txt](assets/pixel-emoji/OFL.txt). `assets/pixel-emoji/emoji.json` has the shapes of its emoji, unchanged and in another file format. The app draws them in the color of the theme.
 
+## Sounds
+
+- **RPG Audio, Casino Audio and Impact Sounds**, by [Kenney](https://kenney.nl). [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required. The files in `assets/sounds` named `lift`, `slide`, `drop`, `turn`, `open`, `shut` and `file` are cut from its recordings of books, cards, cloth and taps, made softer and brought to one loudness. They came through the npm package `game-sound-effects` 0.2.6. The other two, `tick` and `toss`, were made for Press Pause.
+
 ## Code inside the app
 
 - **jpeg-js** 0.4.4, copyright 2014 Eugene Ware. BSD 3-Clause License. It reads the colors of a small copy of a cover. Its decoder is from the notmasteryet/jpgjs project, copyright 2011 notmasteryet, Apache License 2.0. It is installed as a package and included in the built app.

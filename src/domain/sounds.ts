@@ -1,26 +1,26 @@
 /**
- * Each kind has a few files that differ a little, so the same one is never heard twice in a row. A kind with
- * none stays silent until there is a sound for it that the owner has heard and likes.
+ * Each kind has a few files that differ a little, so the same one is never heard twice in a row. The
+ * owner has heard and liked all of them. One with none would stay silent.
  */
 export const soundCounts = {
   /** Something is picked up. */
-  lift: 0,
+  lift: 3,
   /** The others move aside for it. */
-  slide: 0,
+  slide: 4,
   /** It is put down. */
-  drop: 0,
+  drop: 3,
   /** A game shows another side. */
-  turn: 0,
+  turn: 2,
   /** Something goes in the trash bin. */
   toss: 2,
   /** A box or shelf opens, or fills the page. */
-  open: 0,
-  shut: 0,
+  open: 3,
+  shut: 3,
   /** A page slides in over another one. */
-  page: 0,
-  away: 0,
+  page: 3,
+  away: 3,
   /** What was written is saved. */
-  file: 0,
+  file: 2,
   /** A to-do is ticked. */
   tick: 3,
 };

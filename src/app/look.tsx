@@ -75,13 +75,13 @@ export default function LookScreen() {
         />
         <SwitchRow
           label="Small sounds"
-          hint="A pencil when you tick something, and a soft thump in the trash bin."
+          hint="Books, cards and cloth when you move, open and save things, and a pencil for a tick."
           on={sounds}
           onChange={(on) => turn('sounds', on)}
         />
         <AppText variant="small">
-          A pencil when you tick something, and a soft thump in the trash bin. In silent mode the iPhone plays
-          none.
+          Books, cards and cloth when you move, open and save things, and a pencil for a tick. In silent mode
+          the iPhone plays none.
         </AppText>
       </Panel>
       <Panel label="Your player">

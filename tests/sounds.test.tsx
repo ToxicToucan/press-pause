@@ -55,9 +55,11 @@ const untilOn = async () => {
 
 it('has every sound it names, each a small file', () => {
   for (const kind of kinds) {
-    expect(soundFiles[kind] ?? []).toHaveLength(soundCounts[kind]);
+    expect(soundFiles[kind]).toHaveLength(soundCounts[kind]);
     for (let one = 1; one <= soundCounts[kind]; one++) {
-      const file = `assets/sounds/${kind}-${one}.wav`;
+      // A page sounds like a box.
+      const name = kind === 'page' ? 'open' : kind === 'away' ? 'shut' : kind;
+      const file = `assets/sounds/${name}-${one}.wav`;
       expect(existsSync(file)).toBe(true);
       expect(statSync(file).size).toBeLessThan(60_000);
     }
@@ -66,7 +68,7 @@ it('has every sound it names, each a small file', () => {
 
 it('never plays the same recording twice in a row, and rests in between', () => {
   const pick = soundPicker();
-  for (const kind of kinds.filter((one) => soundCounts[one] > 0)) {
+  for (const kind of kinds) {
     let before: number | null = null;
     for (let turn = 0; turn < 40; turn++) {
       const next = pick(kind, turn * 1000);
@@ -80,8 +82,9 @@ it('never plays the same recording twice in a row, and rests in between', () => 
   expect(pick('tick', 100_020)).toBeNull();
   expect(pick('toss', 100_020)).not.toBeNull();
   expect(pick('tick', 100_060)).not.toBeNull();
-  // Nothing was found for this one yet.
-  expect(pick('lift', 200_000)).toBeNull();
+  // Many things can make room in a second.
+  expect(pick('slide', 200_000)).not.toBeNull();
+  expect(pick('slide', 200_060)).toBeNull();
 });
 
 it('plays until the switch in Look and feel is off, and never over Listen', async () => {
@@ -105,7 +108,7 @@ it('plays until the switch in Look and feel is off, and never over Listen', asyn
   await act(async () => app.unmount());
 });
 
-it('thumps when a game lands in the trash bin, and not before', async () => {
+it('sounds when a game is picked up, and says where it went', async () => {
   const journal = await open();
   await journal.games.add({ title: 'Tidewatch' });
   await journal.settings.set('libraryView', 'list');
@@ -120,16 +123,17 @@ it('thumps when a game lands in the trash bin, and not before', async () => {
   heard();
   await fireEvent(game, 'touchStart', at(60, 300));
   await fireEvent(game, 'longPress');
+  expect(heard()).toEqual(['lift']);
   await fireEvent(game, 'touchMove', at(60, 340));
   await fireEvent(game, 'touchMove', at(240, 730));
-  expect(heard()).toEqual([]);
+  heard();
   await fireEvent(game, 'touchEnd', at(240, 730));
   expect(heard()).toEqual(['toss']);
   await screen.findByText('Deleted Tidewatch');
   await act(async () => app.unmount());
 });
 
-it('sounds for a tick, and stays silent where there is no sound yet', async () => {
+it('sounds for a tick, a box that shuts and opens, and a saved note', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.entries.add({ ...blankEntry, gameId: id, kind: 'todo', text: 'Light the lamp' });
@@ -142,6 +146,16 @@ it('sounds for a tick, and stays silent where there is no sound yet', async () =
   const press = async (name: string) =>
     fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
   await press('Minimize Details');
-  expect(heard()).toEqual([]);
+  expect(heard()).toEqual(['shut']);
+  await press('Open Details');
+  expect(heard()).toEqual(['open']);
   await act(async () => app.unmount());
+
+  const notes = await renderRouter('./src/app', { initialUrl: '/inbox' });
+  await fireEvent.changeText((await screen.findAllByLabelText('Note')).at(-1)!, 'A bell under the pier');
+  heard();
+  await press('Save');
+  await screen.findByText(/^Saved to/);
+  expect(heard()).toContain('file');
+  await act(async () => notes.unmount());
 });
