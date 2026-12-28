@@ -45,6 +45,7 @@ type SettingKey =
   | 'yearPutAway'
   | 'friendLeavesOut'
   | 'scripts'
+  | 'keepsInVault'
   | 'scriptSpeed'
   | 'scriptLength'
   | 'scriptLeavesOut'

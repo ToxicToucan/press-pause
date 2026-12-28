@@ -26,6 +26,7 @@ import { toYears } from '@/domain/year';
 import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
 import { followJournal } from './glance';
+import { followVault } from './vault';
 import { dropOldVoices } from './voice-files';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/script';
@@ -117,6 +118,7 @@ export function JournalProvider({ children, open = openOnDevice, renderError, on
   }, [attempt, open, onSettled]);
   useDailyCopy(journal !== null);
   useEffect(() => (journal ? followJournal(journal) : undefined), [journal]);
+  useEffect(() => (journal ? followVault(journal) : undefined), [journal]);
 
   if (error) {
     return renderError(error, () => {

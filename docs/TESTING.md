@@ -486,17 +486,22 @@ Save a full backup first. `docs/IMPORT.md` has the steps for both tools.
 8. Set the phone's text to its largest size. Earn sits below the words and nothing is cut off.
 9. Turn on VoiceOver. Every achievement reads its name, notes and how far it is, and More actions opens the menu.
 
-### M3-75, export to Obsidian
+### M3-75 and M3-115, notes in Obsidian
 
-1. In Options, open Export to Obsidian and tap Choose your vault. Pick your vault's own folder, under Obsidian in iCloud Drive or On My iPhone.
+The switch needs the app from TestFlight. iOS may never give a sideloaded one the folder, and the page then says that nothing was changed. The ZIP works in both.
+
+1. In Options, open Obsidian and turn on Keep notes in Obsidian. Pick your vault's own folder, under Obsidian in iCloud Drive or On My iPhone. The page says Your notes are in, with the vault's name.
 2. Open Obsidian. There is a Press Pause folder with a Press Pause note in it. Tap a game, then a character. Every link opens a note, and photos show.
-3. Open the graph in Obsidian. Characters, places and discoveries hang together by game.
-4. Something you hid in the app isn't anywhere in the folder. Search the vault for it.
-5. Write a line in a character's note in Obsidian. Change something else in the app and export again. Your line is still there.
-6. Now change that same character in the app and export again. The note is new, and yours is next to it with "(my changes)" in its name.
-7. Rename a place in the app and export again. The old note is gone and the new one is there.
-8. Tap Make a ZIP, send it to your PC and unpack it inside a vault there. Links work, and also when you open the unpacked folder as a vault of its own.
-9. A sideloaded app may never get the folder after Open. The page then says that nothing was saved. Tap Make a ZIP, Save to Files, and pick the Obsidian folder. Tap the ZIP in Files, and Press Pause is in Obsidian's list of vaults.
+3. Something you hid in the app isn't anywhere in the folder. Search the vault for it.
+4. Write a line in a character's note in Obsidian and go back to the app. The line is there within a few seconds.
+5. Make a new note in a game's Notes folder in Obsidian. It is in that game's Journal in the app.
+6. Change one note in both places while the other app is closed: first in Obsidian, then in the app in airplane mode if the vault is in iCloud. Both versions are kept, and the page says so.
+7. Rename a place in the app. Its file has the new name. Rename a note in Obsidian. The app has the new name.
+8. Delete a note's file in Obsidian. The note is still in the app, and the file comes back. Delete the note in the app, and the file goes.
+9. Add a game. Its folder is in the vault.
+10. Restart the iPhone, open the app and write something. It still reaches Obsidian without picking the vault again.
+11. Turn the switch off. All notes are in the app, and the files stay in the vault.
+12. Tap Make a ZIP, send it to your PC and unpack it inside a vault there. Links work, and also when you open the unpacked folder as a vault of its own. On the iPhone, tap Save to Files, pick the Obsidian folder and tap the ZIP in Files.
 
 ### M3-79, Report a problem
 

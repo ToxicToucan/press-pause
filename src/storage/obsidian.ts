@@ -13,16 +13,34 @@ import { sayFloor } from '@/domain/floors';
 import { readSheet } from '@/domain/map';
 import { labelsOn, shutDoors } from '@/domain/map-words';
 import { rewriteLinks, titleOf } from '@/domain/markdown';
-import { findTarget, targetsOf } from '@/domain/notepad';
+import { findTarget, gameNotes, targetsOf } from '@/domain/notepad';
 import { nameStamp } from '@/domain/stamps';
-import { createNamer, indented, inItem, oneLine, properties, prose, wikiLink } from '@/domain/obsidian';
+import {
+  createNamer,
+  indented,
+  inItem,
+  oneLine,
+  properties,
+  prose,
+  wikiLink,
+  type Property,
+} from '@/domain/obsidian';
 import { photosAbout, wholeGame } from '@/domain/photo';
 import { photoIdOf } from '@/domain/picture';
 import { placeChain, placeTree } from '@/domain/place';
 import { runTitle } from '@/domain/playthrough';
+import {
+  folderOfPath,
+  idProperty,
+  isNamedBy,
+  tidy,
+  titleOfPath,
+  withoutTitle,
+  writeFile,
+} from '@/domain/vault-page';
 import { thoughtKinds } from '@/domain/review';
 import { starsOf, writeStars } from '@/domain/score';
-import { notesOf } from '@/domain/script';
+import { notesOf, type Script } from '@/domain/script';
 import { describePlayTime } from '@/domain/session';
 import { allMonths, type PlayedData } from '@/domain/year';
 
@@ -31,11 +49,74 @@ import type { Journal } from './journal';
 /** Every path starts inside the folder that goes in the vault. */
 export type ObsidianExport = {
   folder: string;
-  notes: { path: string; text: string }[];
+  notes: { path: string; text: string; page?: KeptPage }[];
   /** Read one at a time while writing, because all of them may not fit in memory. */
   pictures: { path: string; pictureId: string }[];
   games: number;
 };
+
+/** A page of a folder that is written in on both sides, in the parts that `writeFile` puts together. */
+export type KeptPage = {
+  /** Such as `entry/<id>`. The same for as long as the page is there. */
+  id: string;
+  /** What it is called in the app. */
+  name: string;
+  properties: string;
+  /** What the app adds to the words. */
+  block: string;
+  /** The player's words. Null where the page has none that come back, such as the list of a game. */
+  words: {
+    /** As the app has them. Null when they are hidden, so that nothing of them leaves the app. */
+    raw: string | null;
+    /** With links that Obsidian can follow. */
+    file: string;
+  } | null;
+};
+
+/** How the folder looks right now, so that a page stays where the player put it. */
+export type KeptFolder = {
+  /** Where a page is, without .md, for as long as it is still called that in the app. */
+  find: (id: string, name: string) => string | null;
+  /** Where it was last, whatever it is called now. */
+  last: (id: string) => string | null;
+  /** Paths that belong to something else. */
+  taken: Iterable<string>;
+};
+
+/** Every property the app writes. Others in a file are the player's own. */
+export const knownProperties: ReadonlySet<string> = new Set([
+  idProperty,
+  ...[
+    'type',
+    'name',
+    'game',
+    'aliases',
+    'status',
+    'side',
+    'place',
+    'groups',
+    'former groups',
+    'inside',
+    'kind',
+    'tab',
+  ],
+  ...['solved', 'stage', 'come back', 'places', 'characters', 'found', 'platform', 'genre', 'owned', 'stars'],
+  ...[
+    'progress',
+    'story',
+    'hours',
+    'played',
+    'finished',
+    'last played',
+    'favorite',
+    'archived',
+    'collections',
+  ],
+  ...['playthrough', 'cover', 'library'],
+]);
+
+/** Where notes without a game are. */
+export const unsorted = 'Not sorted yet';
 
 const day = (instant: string) => today(new Date(instant));
 const isText = (text: string | null | undefined | false): text is string => Boolean(text);
@@ -54,6 +135,40 @@ const top = '\uE000';
 const linksFrom = (path: string, text: string) =>
   text.replaceAll(`[[${top}/`, `[[${'../'.repeat(path.split('/').length - 1) || './'}`);
 
+/** Nothing of it leaves the app. */
+const hiddenWords: KeptPage['words'] = { raw: null, file: '' };
+
+function toNote(
+  path: string,
+  page_: Omit<KeptPage, 'properties' | 'block'>,
+  values: Record<string, Property>,
+  parts: Parameters<typeof page>,
+  isKept: boolean,
+): ObsidianExport['notes'][number] {
+  const at = `${path}.md`;
+  if (!isKept) return { path: at, text: linksFrom(at, page(properties(values), ...parts)) };
+  const kept: KeptPage = {
+    ...page_,
+    properties: shortLinksFrom(at, properties({ ...values, [idProperty]: page_.id })),
+    block: shortLinksFrom(at, parts.filter(isText).join('\n\n')),
+    words: page_.words && { ...page_.words, file: shortLinksFrom(at, page_.words.file) },
+  };
+  const text = writeFile({ ...kept, before: tidy(kept.words?.file ?? ''), after: '' });
+  return { path: at, text, page: kept };
+}
+
+/** The same by the shortest way, because the player sees these addresses while writing. */
+const shortLinksFrom = (path: string, text: string) =>
+  text.replace(new RegExp(`\\[\\[${top}/([^\\]|]+)`, 'g'), (_, target: string) => {
+    const from = path.split('/').slice(0, -1);
+    const to = target.split('/');
+    while (from.length > 0 && to.length > 1 && from[0] === to[0]) {
+      from.shift();
+      to.shift();
+    }
+    return `[[${'../'.repeat(from.length) || './'}${to.join('/')}`;
+  });
+
 type Namer = ReturnType<typeof createNamer>;
 
 /**
@@ -68,7 +183,8 @@ async function writeGame(
     nameFor,
     collections,
     played,
-  }: { home: string; nameFor: Namer; collections: string[]; played: PlayedData },
+    kept,
+  }: { home: string; nameFor: Namer; collections: string[]; played: PlayedData; kept?: KeptFolder },
 ): Promise<Pick<ObsidianExport, 'notes' | 'pictures'>> {
   const { id } = game;
   const all = {
@@ -81,27 +197,19 @@ async function writeGame(
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
   };
-  const [
-    sessions,
-    ownTabs,
-    freeNotes,
-    controls,
-    runs,
-    thoughts,
-    copies,
-    scripts,
-    goings,
-  ] = await Promise.all([
-    journal.sessions.list(id),
-    journal.ownTabs.list(id),
-    journal.games.findNotes(id),
-    journal.games.findControls(id),
-    journal.playthroughs.list(id),
-    journal.reviews.list(id),
-    journal.games.listCopies(id),
-    journal.scripts.findAll(id),
-    journal.goings.list(id),
-  ]);
+  const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies, scripts, goings] = await Promise.all(
+    [
+      journal.sessions.list(id),
+      journal.ownTabs.list(id),
+      journal.games.findNotes(id),
+      journal.games.findControls(id),
+      journal.playthroughs.list(id),
+      journal.reviews.list(id),
+      journal.games.listCopies(id),
+      journal.scripts.findAll(id),
+      journal.goings.list(id),
+    ],
+  );
 
   const hidesText = new Set(all.entries.filter(({ hidden }) => hidden.includes('text')).map((e) => e.id));
   const hidesSteps = new Set(all.entries.filter(({ hidden }) => hidden.includes('steps')).map((e) => e.id));
@@ -119,19 +227,47 @@ async function writeGame(
   const called = (entry: Entry) =>
     entry.discoveryType === 'code' ? oneLine(entry.text) : titleOf(entry.text);
 
-  const folder = `${nameFor('Games/', game.title)}/`;
-  const name = folder.slice('Games/'.length, -1);
-  const gamePath = `${folder}${name}`;
-  const journalPath = `${folder}${name} - Journal`;
+  const stays = kept?.find(`game/${id}`, game.title);
+  const lastFolder = folderOfPath(kept?.last(`game/${id}`) ?? '');
+  const folder = stays
+    ? folderOfPath(stays)
+    : `${nameFor('Games/', game.title, lastFolder.replace(/\/$/, ''))}/`;
+  const name = titleOfPath(stays ?? folder.slice(0, -1));
+  /** Where a page goes. It stays in the folder it is in, and moves along when the game gets another name. */
+  const pathFor = (key: string, called: string, inside: string, fresh = called): string => {
+    const known = kept?.find(key, called);
+    const last = known ?? kept?.last(key);
+    if (!last) return nameFor(inside, fresh);
+    const moves = lastFolder && lastFolder !== folder && last.startsWith(lastFolder);
+    if (known && !moves) return known;
+    const next = moves ? `${folder}${last.slice(lastFolder.length)}` : last;
+    return nameFor(folderOfPath(next), known ? titleOfPath(known) : fresh, last);
+  };
+  const gamePath = stays ?? nameFor(folder, name, kept?.last(`game/${id}`));
+  const journalPath = pathFor(`journal/${id}`, game.title, folder, `${name} - Journal`);
+  /** What its file is called after, so a new name for the game or the script gives it a new one. */
+  const calledScript = (script: Script) => `${game.title} - ${script.name}`;
   // The oldest keeps the short name, so a link to it still works after another one is started.
   const scriptPaths = scripts.map(({ script }, index) =>
-    index === 0 ? `${folder}${name} - Script` : nameFor(folder, `${name} - Script ${script.name}`),
+    pathFor(
+      `scripts/${script.id}`,
+      calledScript(script),
+      folder,
+      index === 0 ? `${name} - Script` : `${name} - Script ${script.name}`,
+    ),
   );
+  const padPath = pathFor(`notes/${id}`, game.title, folder, `${name} - ${gameNotes}`);
   const pathOf = new Map<string, string>([
-    ...people.map((person) => [person.id, nameFor(`${folder}Characters/`, person.name)] as const),
-    ...places.map((place) => [place.id, nameFor(`${folder}Places/`, place.name)] as const),
-    ...noted.map((entry) => [entry.id, nameFor(`${folder}Notes/`, called(entry))] as const),
-    ...maps.map((map) => [map.id, nameFor(`${folder}Maps/`, map.name)] as const),
+    ...people.map(
+      (person) => [person.id, pathFor(`person/${person.id}`, person.name, `${folder}Characters/`)] as const,
+    ),
+    ...places.map(
+      (place) => [place.id, pathFor(`place/${place.id}`, place.name, `${folder}Places/`)] as const,
+    ),
+    ...noted.map(
+      (entry) => [entry.id, pathFor(`entry/${entry.id}`, called(entry), `${folder}Notes/`)] as const,
+    ),
+    ...maps.map((map) => [map.id, pathFor(`map/${map.id}`, map.name, `${folder}Maps/`)] as const),
   ]);
   const nameOf = new Map<string, string>([
     ...people.map((person) => [person.id, person.name] as const),
@@ -149,6 +285,22 @@ async function writeGame(
   /** The player's own words, with their links going to the notes of this folder. */
   const words = (text: string) =>
     prose(rewriteLinks(text, (name, label) => linkTo(findTarget(targets, name)?.id ?? null, label)));
+  /** For a page that is written in on both sides: only the links change, and those can be read back. */
+  const wordsFor = (
+    path: string,
+    raw: string | null,
+    isTitled: boolean,
+    isCode = false,
+  ): KeptPage['words'] => {
+    const text = raw ?? '';
+    const file = isTitled && isNamedBy(text, titleOfPath(path)) ? withoutTitle(text) : text;
+    if (isCode) return { raw, file };
+    const linked = rewriteLinks(file, (name, label, part) => {
+      const path = pathOf.get(findTarget(targets, name)?.id ?? '');
+      return path ? wikiLink(`${top}/${path}${part}`, label) : null;
+    });
+    return { raw, file: linked };
+  };
   const itemWords = (text: string) => indented(words(text));
   const linksTo = (ids: string[]) => ids.map((target) => linkTo(target)).filter(isText);
 
@@ -225,33 +377,53 @@ async function writeGame(
 
   const gameLink = wikiLink(`${top}/${gamePath}`, game.title);
   const notes: ObsidianExport['notes'] = [];
-  const write = (path: string, ...parts: Parameters<typeof page>) =>
-    notes.push({ path: `${path}.md`, text: page(...parts) });
+  const write = (
+    path: string,
+    {
+      id: key,
+      name: called,
+      words: own = null,
+    }: Pick<KeptPage, 'id' | 'name'> & { words?: KeptPage['words'] },
+    values: Record<string, Property>,
+    ...parts: Parameters<typeof page>
+  ) => notes.push(toNote(path, { id: key, name: called, words: own }, values, parts, Boolean(kept)));
+  /** What has its own room on a page that is written in on both sides. */
+  const unlessKept = (text: string | null | false) => !kept && text;
   /** Said in full only where the file name had to drop something. */
   const headingOf = (own: string, text: string) =>
-    pathOf.get(own)!.split('/').at(-1) !== text && `# ${words(oneLine(text))}`;
+    unlessKept(pathOf.get(own)!.split('/').at(-1) !== text && `# ${words(oneLine(text))}`);
+  /** Names a file can't have are still found by them. */
+  const fullName = (own: string, text: string) =>
+    kept && titleOfPath(pathOf.get(own)!) !== text ? text : null;
 
   for (const person of people) {
     const owner = about({ personId: person.id });
     const members = people.filter(({ groupIds }) => groupIds.includes(person.id));
     write(
       pathOf.get(person.id)!,
-      properties({
+      {
+        id: `person/${person.id}`,
+        name: person.name,
+        words: person.hidden.includes('notes')
+          ? hiddenWords
+          : wordsFor(pathOf.get(person.id)!, person.notes ?? '', false),
+      },
+      {
         type: person.kind === 'group' ? 'group' : 'character',
         game: gameLink,
-        aliases: [person.officialName, ...person.aliases].filter(isText),
+        aliases: [fullName(person.id, person.name), person.officialName, ...person.aliases].filter(isText),
         status: person.status,
         side: person.affiliation,
         place: linkTo(person.placeId),
         groups: linksTo(person.groupIds),
         'former groups': linksTo(person.formerGroupIds),
-      }),
+      },
       headingOf(person.id, person.name),
       show(photoIdOf(person.portrait), person.name, 240),
       person.description && words(person.description),
       person.firstMet && `**First met:** ${words(person.firstMet)}`,
       person.lastSeen && `**Last seen:** ${words(person.lastSeen)}`,
-      person.notes && words(person.notes),
+      unlessKept(person.notes && words(person.notes)),
       section(
         'Members',
         linksTo(members.map((member) => member.id)).map((link) => `- ${link}`),
@@ -283,9 +455,21 @@ async function writeGame(
   for (const place of places) {
     write(
       pathOf.get(place.id)!,
-      properties({ type: 'place', game: gameLink, inside: linkTo(place.parentId) }),
+      {
+        id: `place/${place.id}`,
+        name: place.name,
+        words: place.hidden.includes('notes')
+          ? hiddenWords
+          : wordsFor(pathOf.get(place.id)!, place.notes ?? '', false),
+      },
+      {
+        type: 'place',
+        game: gameLink,
+        aliases: [fullName(place.id, place.name)].filter(isText),
+        inside: linkTo(place.parentId),
+      },
       headingOf(place.id, place.name),
-      place.notes && words(place.notes),
+      unlessKept(place.notes && words(place.notes)),
       section(
         'Inside it',
         linksTo(places.filter(({ parentId }) => parentId === place.id).map((room) => room.id)).map(
@@ -300,7 +484,12 @@ async function writeGame(
     const needs = [entry.needs && words(oneLine(entry.needs)), ...linksTo(entry.discoveryIds)].filter(isText);
     write(
       pathOf.get(entry.id)!,
-      properties({
+      {
+        id: `entry/${entry.id}`,
+        name: called(entry),
+        words: wordsFor(pathOf.get(entry.id)!, entry.text, true, entry.discoveryType === 'code'),
+      },
+      {
         type: 'note',
         game: gameLink,
         kind: entry.discoveryType && discoveryTypes[entry.discoveryType],
@@ -311,8 +500,8 @@ async function writeGame(
         places: linksTo(placeIdsOf(entry)),
         characters: linksTo(entry.personIds),
         found: day(entry.createdAt),
-      }),
-      pathOf.get(entry.id)!.split('/').at(-1) !== entry.text && words(entry.text),
+      },
+      unlessKept(pathOf.get(entry.id)!.split('/').at(-1) !== entry.text && words(entry.text)),
       entry.details && words(entry.details),
       needs.length > 0 && `**Needs:** ${needs.join(', ')}`,
       entry.clues.map((clue) => `- ${itemWords(describeClue(clue))}`).join('\n'),
@@ -325,7 +514,8 @@ async function writeGame(
     const percent = (part: number) => `${Math.round(part * 100)}%`;
     write(
       pathOf.get(map.id)!,
-      properties({ type: 'map', game: gameLink }),
+      { id: `map/${map.id}`, name: map.name },
+      { type: 'map', game: gameLink },
       // A picture file has no fog over it, so it would show what isn't explored yet.
       map.fog
         ? 'Parts of this map are still covered by fog in the app, so its picture is left out.'
@@ -359,7 +549,8 @@ async function writeGame(
   if (sessions.length > 0) {
     write(
       journalPath,
-      properties({ type: 'journal', game: gameLink }),
+      { id: `journal/${id}`, name: game.title },
+      { type: 'journal', game: gameLink },
       ...[...sessions]
         .sort((a, b) => b.playedAt.localeCompare(a.playedAt) || a.id.localeCompare(b.id))
         .map((session) => {
@@ -391,9 +582,21 @@ async function writeGame(
         );
     write(
       scriptPaths[index],
-      properties({ type: 'script', name: scripts.length > 1 ? script.name : null, game: gameLink }),
+      { id: `scripts/${script.id}`, name: calledScript(script) },
+      { type: 'script', name: scripts.length > 1 ? script.name : null, game: gameLink },
       ...script.parts.map((part) => {
         const toUse = listed(part.id);
+        if (kept) {
+          const path = pathFor(`script/${part.id}`, part.title, `${folder}Script/`);
+          write(
+            path,
+            { id: `script/${part.id}`, name: part.title, words: wordsFor(path, part.text, false) },
+            { type: 'script', game: gameLink },
+          );
+          return [`## ${wikiLink(`${top}/${path}`, part.title)}`, toUse.join('\n')]
+            .filter(isText)
+            .join('\n\n');
+        }
         return [
           `## ${prose(part.title)}`,
           part.text.trim() && words(part.text),
@@ -403,6 +606,14 @@ async function writeGame(
           .join('\n\n');
       }),
       section('Saved for the script', listed(null)),
+    );
+  }
+
+  if (kept) {
+    write(
+      padPath,
+      { id: `notes/${id}`, name: game.title, words: wordsFor(padPath, freeNotes, false) },
+      { type: 'game notes', game: gameLink },
     );
   }
 
@@ -416,9 +627,10 @@ async function writeGame(
   const current = runs.find(({ isCurrent }) => isCurrent);
   write(
     gamePath,
-    properties({
+    { id: `game/${id}`, name: game.title },
+    {
       type: 'game',
-      aliases: [game.officialTitle].filter(isText),
+      aliases: [kept && name !== game.title && game.title, game.officialTitle].filter(isText),
       status: stateOf(game),
       platform: copies.map(({ platform }) => platform).filter(isText),
       genre: game.genre && genres[game.genre],
@@ -436,7 +648,7 @@ async function writeGame(
       playthrough: current && runs.length > 1 ? runTitle(current, runs) : null,
       cover: cover && `[[${top}/${pictures.get(cover)}]]`,
       library: wikiLink(`${top}/${home}`),
-    }),
+    },
     name !== game.title && `# ${prose(game.title)}`,
     coverImage,
     current &&
@@ -455,7 +667,9 @@ async function writeGame(
       'What I thought',
       thoughts.map(({ kind, day: on, text }) => `- ${thoughtKinds[kind]} (${on}): ${itemWords(text)}`),
     ),
-    freeNotes.trim() && section('Notes page', [words(freeNotes)]),
+    kept
+      ? wikiLink(`${top}/${padPath}`, gameNotes)
+      : freeNotes.trim() && section('Notes page', [words(freeNotes)]),
     section(
       'Controls',
       linesOf(controls).map((control) => `- ${control}`),
@@ -495,9 +709,14 @@ async function writeGame(
  * The journal as a folder of linked notes for an Obsidian vault. The same journal always
  * gives the same files, so a second export only touches what changed.
  */
-export async function obsidianExport(journal: Journal, folder: string): Promise<ObsidianExport> {
-  const nameFor = createNamer();
-  const home = nameFor('', folder);
+export async function obsidianExport(
+  journal: Journal,
+  folder: string,
+  /** For a folder that is written in on both sides. Each page then also comes in its parts. */
+  kept?: KeptFolder,
+): Promise<ObsidianExport> {
+  const nameFor = createNamer(kept?.taken);
+  const home = kept?.find('home/all', folder) ?? nameFor('', folder);
   // Oldest first, so a new game or character never takes the name of an older one.
   const games = (await journal.games.list()).sort(byAge);
   const collections = await journal.collections.list();
@@ -510,6 +729,7 @@ export async function obsidianExport(journal: Journal, folder: string): Promise<
       played,
       home,
       nameFor,
+      kept,
       collections: collections.filter(({ gameIds }) => gameIds.includes(game.id)).map(({ name }) => name),
     });
     notes.push(...written.notes);
@@ -519,23 +739,42 @@ export async function obsidianExport(journal: Journal, folder: string): Promise<
     shelves.set(game.playState, [...shelf, `- ${wikiLink(`${top}/${path}`, game.title)}`]);
   }
   const waiting = await journal.inbox.list();
-  notes.push({
-    path: `${home}.md`,
-    text: page(
-      properties({ type: 'library' }),
-      'This folder comes from your game journal. Exporting again brings it up to date. A note you changed here is never overwritten: if the journal has news for it, yours is kept next to it as "(my changes)".',
-      ...(['playing', 'started', 'onHold', 'notStarted', 'beaten', 'dropped'] as const).map((state) =>
-        section(playStates[state], shelves.get(state) ?? []),
-      ),
-      section(
-        'Not sorted into a game yet',
-        waiting.map(({ text }) => `- ${inItem(text)}`),
-      ),
+  const unfiled = !kept
+    ? []
+    : [...waiting].sort(byAge).map(({ id, text }) => {
+        const name = titleOf(text);
+        const path =
+          kept.find(`thought/${id}`, name) ?? nameFor(`${unsorted}/`, name, kept.last(`thought/${id}`));
+        const file = isNamedBy(text, titleOfPath(path)) ? withoutTitle(text) : text;
+        notes.push(
+          toNote(path, { id: `thought/${id}`, name, words: { raw: text, file } }, { type: 'note' }, [], true),
+        );
+        return `- ${wikiLink(`${top}/${path}`, name)}`;
+      });
+  const library = { id: 'home/all', name: folder, words: null };
+  notes.push(
+    toNote(
+      home,
+      library,
+      { type: 'library' },
+      [
+        kept
+          ? `Your game journal keeps its notes here. What you write in the notes shows in the app the next time you open it, and the other way around. A new note in the Notes folder of a game goes to that game, and one in ${unsorted} waits there for a game. To-dos, maps, play time and the lists on these pages come from the app.`
+          : 'This folder comes from your game journal. Exporting again brings it up to date. A note you changed here is never overwritten: if the journal has news for it, yours is kept next to it as "(my changes)".',
+        ...(['playing', 'started', 'onHold', 'notStarted', 'beaten', 'dropped'] as const).map((state) =>
+          section(playStates[state], shelves.get(state) ?? []),
+        ),
+        section(
+          'Not sorted into a game yet',
+          kept ? unfiled : waiting.map(({ text }) => `- ${inItem(text)}`),
+        ),
+      ],
+      Boolean(kept),
     ),
-  });
+  );
   return {
     folder,
-    notes: notes.map(({ path, text }) => ({ path, text: linksFrom(path, text) })),
+    notes,
     pictures,
     games: games.length,
   };

@@ -168,6 +168,11 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     const forget = async (record: HideableKind, where: string) =>
       run(`DELETE FROM hidden_parts WHERE record = '${record}' AND record_id IN (${where})`);
 
+    // The path of a file has names in it. The rest stays, so the file itself can still be found and go.
+    await run(`UPDATE kept_files SET path = '' WHERE substr(page, instr(page, '/') + 1) IN (
+      SELECT ?1 ${['entries', 'people', 'places', 'maps', 'scripts', 'script_parts']
+        .map((table) => `UNION ALL SELECT id FROM ${table} WHERE game_id = ?1`)
+        .join(' ')} UNION ALL SELECT id FROM script_parts WHERE script_id = ?1)`);
     if ((noteSources as readonly string[]).includes(kind)) {
       await run(`DELETE FROM script_notes WHERE source = '${kind}' AND source_id = ?`);
     }

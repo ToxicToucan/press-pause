@@ -16,14 +16,23 @@ export interface Disk {
 export const recordFile = '.journal-export.json';
 const version = 1;
 
+/** What a page is called that was changed in both. */
+export async function copyName(path: string, disk: Pick<Disk, 'size'>): Promise<string> {
+  const name = path.replace(/\.md$/, '');
+  let copy = `${name} (my changes).md`;
+  for (let count = 2; (await disk.size(copy)) !== null; count++) copy = `${name} (my changes ${count}).md`;
+  return copy;
+}
+export const isCopy = (path: string) => /\(my changes(?: \d+)?\)\.md$/.test(path);
+
 /** Fingerprints of what we wrote at each path. Two while an export is under way. */
-type Written = Map<string, string[]>;
+export type Written = Map<string, string[]>;
 
 /** The file sits in the player's vault, so a path that leads out of the folder is ignored. */
 const staysInside = (path: string) =>
   path !== '' && !path.startsWith('/') && !path.split(/[\\/]/).some((part) => part === '..' || part === '');
 
-function toWritten(saved: string | null): Written {
+export function toWritten(saved: string | null): Written {
   try {
     const file = JSON.parse(saved ?? '{}') as { files?: unknown };
     if (typeof file.files !== 'object' || file.files === null) return new Map();
@@ -75,13 +84,15 @@ export async function syncFolder(
   disk: Disk,
   { digest, findPicture }: SyncTools,
 ): Promise<SyncResult> {
-  const before = toWritten(await disk.read(recordFile));
+  const saved = await disk.read(recordFile);
+  const before = toWritten(saved);
   const after: Written = new Map();
   for (const { path, text } of notes) after.set(path, [await digest(text)]);
   // Written first, so files from an export that was cut short are known as ours too.
   const either: Written = new Map(before);
   for (const [path, marks] of after) either.set(path, [...new Set([...(before.get(path) ?? []), ...marks])]);
-  await disk.write(recordFile, fromWritten(either));
+  // A cloud drive would send even the same words again.
+  if (fromWritten(either) !== saved) await disk.write(recordFile, fromWritten(either));
 
   const result: SyncResult = { written: 0, kept: 0, copied: 0 };
   for (const { path, text } of notes) {
@@ -93,11 +104,7 @@ export async function syncFolder(
         result.kept++;
         continue;
       }
-      const name = path.replace(/\.md$/, '');
-      let copy = `${name} (my changes).md`;
-      for (let count = 2; (await disk.size(copy)) !== null; count++)
-        copy = `${name} (my changes ${count}).md`;
-      await disk.write(copy, found);
+      await disk.write(await copyName(path, disk), found);
       result.copied++;
     }
     await disk.write(path, text);
@@ -139,6 +146,6 @@ export async function syncFolder(
     }
     await disk.remove(path);
   }
-  await disk.write(recordFile, fromWritten(after));
+  if (fromWritten(after) !== fromWritten(either)) await disk.write(recordFile, fromWritten(after));
   return result;
 }

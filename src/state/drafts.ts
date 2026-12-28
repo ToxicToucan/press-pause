@@ -22,6 +22,8 @@ export function createDraftKeeper(drafts: DraftRepository) {
   const failed = new Set<string>();
   /** Pages that wait for a draft that couldn't be read. */
   const readers = new Set<() => void>();
+  /** Forms on the screen, by the key of their draft. */
+  const opened: string[] = [];
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let wait = firstWait;
@@ -146,6 +148,14 @@ export function createDraftKeeper(drafts: DraftRepository) {
       tell();
     },
 
+    /** A form is on the screen. Returns what to call once it is gone. */
+    open(key: string): () => void {
+      opened.push(key);
+      return () => void opened.splice(opened.indexOf(key), 1);
+    },
+    /** Whether a form about this record is open, with words of its own in it. */
+    isOpen: (id: string) => opened.some((key) => key.includes(id)),
+
     retry,
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -160,13 +170,13 @@ export type DraftKeeper = ReturnType<typeof createDraftKeeper>;
 
 const keepers = new WeakMap<DraftRepository, DraftKeeper>();
 
-function keeperOf(drafts: DraftRepository): DraftKeeper {
+export function draftKeeperOf(drafts: DraftRepository): DraftKeeper {
   let keeper = keepers.get(drafts);
   if (!keeper) keepers.set(drafts, (keeper = createDraftKeeper(drafts)));
   return keeper;
 }
 
-export const useDraftKeeper = (): DraftKeeper => keeperOf(useJournal().drafts);
+export const useDraftKeeper = (): DraftKeeper => draftKeeperOf(useJournal().drafts);
 
 const never = () => () => undefined;
 
@@ -174,7 +184,7 @@ const never = () => () => undefined;
 export function useDraftTrouble(): { retry: () => void } | null {
   // Error pages have no journal.
   const drafts = use(JournalContext)?.drafts;
-  const keeper = drafts && keeperOf(drafts);
+  const keeper = drafts && draftKeeperOf(drafts);
   const isFailing = useSyncExternalStore(keeper?.subscribe ?? never, () => keeper?.isFailing() ?? false);
   return isFailing && keeper ? { retry: () => void keeper.retry() } : null;
 }
@@ -187,6 +197,8 @@ export function useDraft<T>(key: string) {
   const keeper = useDraftKeeper();
   const edition = useSyncExternalStore(keeper.subscribe, keeper.edition);
   const [loaded, setLoaded] = useState<{ key: string; edition: number; draft: T | null }>();
+
+  useEffect(() => keeper.open(key), [keeper, key]);
 
   useEffect(() => {
     const stop = new AbortController();

@@ -24,12 +24,15 @@ export function toFileName(text: string): string {
 }
 
 /** Hands out each name once per folder. Phones and PCs treat "Mill" and "mill" as one file. */
-export function createNamer() {
-  const taken = new Set<string>();
-  return (folder: string, text: string): string => {
+export function createNamer(used: Iterable<string> = []) {
+  const taken = new Set(Array.from(used, (path) => path.toLowerCase()));
+  /** `own` is the name it has now, which it may keep. */
+  return (folder: string, text: string, own?: string | null): string => {
     const name = toFileName(text);
+    const isTaken = (path: string) =>
+      taken.has(path.toLowerCase()) && path.toLowerCase() !== own?.toLowerCase();
     let path = `${folder}${name}`;
-    for (let count = 2; taken.has(path.toLowerCase()); count++) path = `${folder}${name} ${count}`;
+    for (let count = 2; isTaken(path); count++) path = `${folder}${name} ${count}`;
     taken.add(path.toLowerCase());
     return path;
   };

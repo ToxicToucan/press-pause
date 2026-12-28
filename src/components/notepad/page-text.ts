@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { noteLetter, useArrivals } from '@/state/vault';
+
 /** Where the words of a page go. */
 export type Store = {
+  /** The page that Obsidian can change as well, such as `entry/<id>`. */
+  page?: string;
   /** Every letter. No screen hears of it. */
   write: (text: string) => Promise<unknown>;
   /** After a while without a letter, and at the end. Only then `before` is what the page said until now. */
@@ -26,6 +30,14 @@ export function usePageText(saved: string, store: Store, startsWriting: boolean)
     // Changed in a form over this page, or just settled.
     if (!isWriting) setWritten(null);
   }
+  // Written in Obsidian meanwhile. The box has the older words, and the next letter would bring them back.
+  const arrivals = useArrivals(store.page);
+  const [known, setKnown] = useState(arrivals);
+  if (known !== arrivals) {
+    setKnown(arrivals);
+    setWritten(null);
+    setIsWriting(false);
+  }
   const text = written ?? saved;
 
   const latest = useRef({ text, store });
@@ -42,6 +54,7 @@ export function usePageText(saved: string, store: Store, startsWriting: boolean)
   const write = useCallback((next: string) => {
     const { store: to, text: before } = latest.current;
     if (next === before) return;
+    noteLetter();
     latest.current.text = next;
     setWritten(next);
     const mine = ++turn.current;

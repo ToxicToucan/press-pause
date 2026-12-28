@@ -365,10 +365,17 @@ def an_older_journal():
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
+            DROP TABLE kept_files;
+            ALTER TABLE library_entries DROP COLUMN starting_tabs;
             DROP TABLE placements;
             ALTER TABLE collections DROP COLUMN position;
             ALTER TABLE collections DROP COLUMN emoji;
             ALTER TABLE games DROP COLUMN kind;
+            ALTER TABLE games DROP COLUMN spine;
+            DROP INDEX scripts_by_game;
+            ALTER TABLE scripts DROP COLUMN name;
+            ALTER TABLE scripts DROP COLUMN opened;
+            CREATE INDEX one_script_per_game ON scripts (game_id);
             PRAGMA user_version = 29;
         """)
     launch()
@@ -1769,9 +1776,9 @@ def a_folder_in_files(name):
     raise AssertionError("the simulator has no On My iPhone folder")
 
 
-def pick_folder(name):
+def pick_folder(name, opens="Keep notes in Obsidian"):
     """The Files picker runs outside the app, so its buttons are never listed. These are their places on iPhone Duo."""
-    tap("Choose your vault")
+    tap(opens)
     time.sleep(6)
     # It opens wherever it was last. The folder button goes up from there, and stays on Browse once it is there.
     steps = [("folder", 417, 622)] * 3 + [("on-my-iphone", 137, 258), ("vault", 74, 192), ("open", 277, 48)]
@@ -1782,12 +1789,12 @@ def pick_folder(name):
 
 
 def obsidian():
-    """Only iOS can say whether the app may write in a folder that belongs to another app."""
+    """Only iOS can say whether the app may write in a folder that belongs to another app, and open it again later."""
     vault = a_folder_in_files("Tour Vault")
-    link("obsidian", "Choose your vault")
+    link("obsidian", "Make a ZIP")
     shot("33-obsidian")
     pick_folder("33-first")
-    expect("Done. ", 40)
+    expect('Your notes are in "Tour Vault"', 60)
     shot("33-obsidian-done")
     notes = sorted(str(file.relative_to(vault)) for file in vault.rglob("*.md"))
     print("notes:", notes)
@@ -1795,19 +1802,58 @@ def obsidian():
     assert "[[./Games/" in home.read_text(), "the first note links to no games"
     pictures = [file for file in vault.rglob("*.jpg") if file.read_bytes()[:2] == b"\xff\xd8"]
     assert pictures, "no picture arrived whole"
-    mine = next(vault.rglob("Characters/*.md"))
-    mine.write_text(mine.read_text() + "\nMine.")
-    pick_folder("33-again")
-    expect("Everything there was up to date already. 1 note", 40)
-    assert mine.read_text().endswith("Mine."), "a note changed in the vault was overwritten"
+    quiet = {file: file.stat().st_mtime_ns for file in vault.rglob("*.md")}
+
+    # Written in Obsidian while the app was closed. A new start has only the bookmark to open the folder with.
+    simctl("terminate", bundle)
+    mine = sorted(vault.rglob("Characters/*.md"))[0]
+    mine.write_text(mine.read_text() + "\nSeen from Obsidian.\n")
+    (vault / "Press Pause/Games/Lantern Hollow (sample)/Notes/A note from outside.md").write_text("Made in the vault.")
+    launch()
+    came = "SELECT (SELECT count(*) FROM people WHERE notes LIKE '%Seen from Obsidian.%') AS changed, (SELECT count(*) FROM entries WHERE text LIKE 'A note from outside%Made in the vault.%') AS added"
+    for _ in range(20):
+        now = journal(came)[0]
+        if now == {"changed": 1, "added": 1}:
+            break
+        time.sleep(2)
+    print("came in:", now)
+    link("obsidian", "Make a ZIP")
+    expect('Your notes are in "Tour Vault"', 40)
+    shot("33-obsidian-came-in")
+    assert now == {"changed": 1, "added": 1}, "what was written in the vault never came in"
+    others = [file.name for file, at in quiet.items() if not file.exists() or file.stat().st_mtime_ns != at]
+    print("written again:", others)
+
+    # Written in the app, which tells the folder by itself.
+    link("game/id-1/write?kind=note", "Back to the page")
+    time.sleep(2)
+    ui("text", "Told to the vault")
+    time.sleep(2)
+    back_to_the_page()
+    tap("Save")
+    fresh = []
+    for _ in range(20):
+        fresh = [file.name for file in vault.rglob("Notes/*.md") if "Told to the vault" in file.name]
+        if fresh:
+            break
+        time.sleep(2)
+    shot("33-obsidian-note")
+    assert fresh, "a new note never reached the vault"
+
+    link("obsidian", "Make a ZIP")
     tap("Make a ZIP")
     time.sleep(4)
     shot("33-obsidian-zip")
     caches = app_folder() / "Library/Caches"
     with zipfile.ZipFile(caches / "Press Pause.zip") as file:
-        assert file.testzip() is None and len(file.namelist()) > len(notes), "the ZIP is not whole"
+        assert file.testzip() is None and len(file.namelist()) > 10, "the ZIP is not whole"
     simctl("terminate", bundle)
     launch()
+    link("obsidian", "Make a ZIP")
+    tap("Keep notes in Obsidian")
+    expect("Off. All your notes are in the app", 40)
+    shot("33-obsidian-off")
+    assert home.exists(), "switching off took the files away"
 
 
 def report_a_problem():

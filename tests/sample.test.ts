@@ -20,6 +20,7 @@ const leftOut: Record<string, string> = {
   placements: 'they are how the player’s own shelves look',
   drafts: 'only half-written forms',
   finishes: 'finishing a made-up game doesn’t count',
+  kept_files: 'they are about a folder outside the app',
   badges: 'they are the player’s own',
 };
 
