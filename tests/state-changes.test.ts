@@ -1,5 +1,6 @@
 import { today } from '@/domain/dates';
 import type { PlayState } from '@/domain/game';
+import { nowPlaying } from '@/domain/library';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 
@@ -81,6 +82,16 @@ it('takes a slip back, with Undo or by picking another state the same day', asyn
   await games.setStatus(id, { playState: 'playing' });
   expect((await games.find(id))?.finishedOn).toBeNull();
 
+  // Undo of leaving Beaten brings the day back that went with it.
+  await games.setStatus(id, { playState: 'beaten' });
+  await games.setStatus(id, { playState: 'dropped' });
+  await games.undoState(id, 'beaten');
+  expect(await games.find(id)).toMatchObject({
+    playState: 'beaten',
+    finishedOn: '2026-03-02',
+  });
+  await games.setStatus(id, { playState: 'playing' });
+
   // A day the player wrote stays through all of it.
   await games.setStatus(id, { finishedOn: '2025-12-24' });
   await games.setStatus(id, { playState: 'beaten' });
@@ -93,6 +104,27 @@ it('takes a slip back, with Undo or by picking another state the same day', asyn
   await games.setStatus(id, { playState: 'dropped' });
   await games.undoState(id, 'playing');
   expect((await games.find(id))?.playState).toBe('playing');
+});
+
+it('keeps the order of Now playing after Undo', async () => {
+  const { games, many, goTo } = await openAt('2026-03-02T12:00:00');
+  const older = await games.add({ title: 'Tidewatch' });
+  const newer = await games.add({ title: 'Saltlight' });
+  await games.setStatus(older.id, { playState: 'playing' });
+  goTo('2026-03-03');
+  await games.setStatus(newer.id, { playState: 'playing' });
+  const first = async () => nowPlaying(await games.list(), undefined, []).map(({ title }) => title);
+  expect(await first()).toEqual(['Saltlight', 'Tidewatch']);
+
+  goTo('2026-03-04');
+  await games.setStatus(older.id, { playState: 'dropped' });
+  await games.undoState(older.id, 'playing');
+  expect(await first()).toEqual(['Saltlight', 'Tidewatch']);
+  const undo = await many.change([newer.id, older.id], {
+    playState: 'dropped',
+  });
+  await undo();
+  expect(await first()).toEqual(['Saltlight', 'Tidewatch']);
 });
 
 it('keeps playthroughs apart, and switching between them is no change', async () => {
