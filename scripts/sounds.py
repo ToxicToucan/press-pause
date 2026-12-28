@@ -46,19 +46,31 @@ def wander(random, length, times):
     return knots[at.astype(int)] * (1 - part) + knots[at.astype(int) + 1] * part
 
 
-def crinkle(random, shape, many, low, high):
-    """Paper: many tiny folds that give way, a few of them louder. `shape` says when most of them do."""
+def crinkle(random, shape, many, high):
+    """Soft paper: many small folds that give way, none much louder than the rest. `shape` says when most do."""
     size = len(shape)
     folds = np.zeros(size)
     count = random.poisson(many * size / rate)
     places = random.choice(size, count, p=shape / shape.sum())
-    np.add.at(folds, places, random.choice([-1, 1], count) * random.pareto(2.6, count).clip(0, 5))
-    grain = random.normal(size=int(0.006 * rate)) * np.exp(-seconds(0.006) / 0.0014)
-    return band(np.convolve(folds, grain)[:size], low, high)
+    np.add.at(folds, places, random.choice([-1, 1], count) * random.uniform(0.4, 1.2, count))
+    # Each fold swells and fades. One that starts at once clicks, and many of those sound scratchy.
+    at = seconds(0.016)
+    grain = random.normal(size=len(at)) * (at / 0.003) * np.exp(-at / 0.003)
+    return band(np.convolve(folds, grain)[:size], 500, high, 1)
 
 
-def rub(random, length, start, end, grain=38):
-    """One thing sliding over another. It starts at one pitch and ends at another."""
+def brush(random, length, start, end):
+    """A hand over felt: like `rub`, but lower, with soft edges and nothing rough in it."""
+    size = int(length * rate)
+    noise = random.normal(size=size)
+    at = np.linspace(0, 1, size)
+    low, high = (band(noise, pitch * 0.5, pitch * 1.5, 1.2) for pitch in (start, end))
+    low, high = low / low.std(), high / high.std()
+    return (low * np.cos(at * np.pi / 2) + high * np.sin(at * np.pi / 2)) * (0.8 + 0.2 * wander(random, length, 9))
+
+
+def rub(random, length, start, end, grain):
+    """One thing scratching over another, such as a pencil. It starts at one pitch and ends at another."""
     size = int(length * rate)
     noise = random.normal(size=size)
     at = np.linspace(0, 1, size)
@@ -68,7 +80,7 @@ def rub(random, length, start, end, grain=38):
 
 
 def tap(random, length, pitches, fade):
-    """Something light and hollow, such as a cardboard box, is put down."""
+    """Something light and hollow, such as a cardboard box, is put down on wood."""
     at = seconds(length)
     tone = sum(
         loud * np.sin(2 * np.pi * pitch * at * (1 + 0.04 * np.exp(-at / 0.01))) * np.exp(-at / (fade * short))
@@ -95,62 +107,68 @@ def even(sound):
 
 
 def lift(random, change):
-    shape = hump(0.2, 0.3)
-    paper = even(crinkle(random, shape + 1e-6, 520, 1500, 6500) * shape)
-    return mix(0.24, (paper, 1, 0), (even(rub(random, 0.2, 700 * change, 1300 * change) * shape), 0.7, 0))
+    shape = hump(0.26, 0.35)
+    paper = even(crinkle(random, shape + 1e-6, 900, 2600) * shape)
+    return mix(0.28, (even(brush(random, 0.26, 420 * change, 800 * change) * shape), 1, 0), (paper, 0.4, 0))
 
 
 def slide(random, change):
-    length = 0.2
-    shape = hump(length, 0.35)
-    return mix(length, (even(rub(random, length, 1150 * change, 800 * change) * shape), 1, 0))
+    shape = hump(0.14, 0.4)
+    return mix(0.15, (even(brush(random, 0.14, 700 * change, 480 * change) * shape), 1, 0))
 
 
 def drop(random, change):
-    box = [(190 * change, 0.6, 1), (410 * change, 0.8, 0.75), (730 * change, 0.4, 0.5)]
-    shape = hump(0.09, 0.2)
-    paper = even(crinkle(random, shape + 1e-6, 500, 1400, 5000) * shape)
-    return mix(0.24, (even(tap(random, 0.22, box, 0.03)), 1, 0), (paper, 0.22, 0.012))
+    box = [(190 * change, 0.8, 1.1), (380 * change, 0.8, 0.8), (620 * change, 0.25, 0.45)]
+    return mix(0.28, (even(tap(random, 0.27, box, 0.034)), 1, 0))
 
 
 def turn(random, change):
-    shape = hump(0.17, 0.55)
-    box = [(260 * change, 1, 1), (560 * change, 0.6, 0.7)]
+    shape = hump(0.2, 0.55)
+    box = [(240 * change, 1, 1), (480 * change, 0.5, 0.7)]
     return mix(
-        0.32,
-        (even(rub(random, 0.17, 800 * change, 1700 * change) * shape), 0.8, 0),
-        (even(tap(random, 0.14, box, 0.022)), 0.75, 0.15),
+        0.36,
+        (even(brush(random, 0.2, 480 * change, 900 * change) * shape), 0.8, 0),
+        (even(tap(random, 0.17, box, 0.026)), 0.75, 0.17),
     )
 
 
 def toss(random, change):
-    shape = hump(0.42, 0.25, 1.4) * (0.35 + 0.65 * wander(random, 0.42, 14))
-    paper = even(crinkle(random, shape + 1e-6, 1500, 1100 * change, 6000) * (0.4 + shape))
+    shape = hump(0.46, 0.3, 1.4) * (0.55 + 0.45 * wander(random, 0.46, 10))
+    paper = even(crinkle(random, shape + 1e-6, 1800, 2900 * change) * (0.4 + shape))
     box = [(150 * change, 1, 1), (330 * change, 0.6, 0.7)]
-    return mix(0.52, (paper * hump(0.42, 0.12, 1), 1, 0), (even(tap(random, 0.13, box, 0.028)), 0.5, 0.36))
+    return mix(0.52, (paper * hump(0.46, 0.2, 1), 1, 0), (even(tap(random, 0.13, box, 0.028)), 0.9, 0.36))
 
 
-def fold(random, change, start, end, top):
-    shape = hump(0.22, top)
-    paper = even(crinkle(random, shape + 1e-6, 380, 1500, 5500) * shape)
-    return mix(0.24, (even(rub(random, 0.22, start * change, end * change) * shape), 1, 0), (paper, 0.45, 0))
+def opens(random, change):
+    """A lid that comes up: a short breath, and a light tap."""
+    shape = hump(0.13, 0.5)
+    lid = [(300 * change, 1, 1), (640 * change, 0.4, 0.6)]
+    return mix(
+        0.24,
+        (even(brush(random, 0.13, 420 * change, 700 * change) * shape), 0.5, 0),
+        (even(tap(random, 0.13, lid, 0.02)), 0.8, 0.09),
+    )
 
 
-def page(random, change, start, end):
-    """A sheet of paper that is pulled over a desk."""
-    shape = hump(0.3, 0.4)
-    air = even(rub(random, 0.3, start * change, end * change, 22) * shape)
-    return mix(0.32, (air, 1, 0), (even(crinkle(random, shape + 1e-6, 220, 2000, 6500) * shape), 0.35, 0))
+def lands(random, change, low):
+    """Something flat comes to rest, like the end of the trash bin's sound but smaller."""
+    return mix(0.18, (even(tap(random, 0.17, [(low * change, 1, 1), (2.2 * low * change, 0.6, 0.7)], 0.026)), 1, 0))
+
+
+def page(random, change):
+    """A soft sheet comes up. Short, because a long one sounds like static."""
+    shape = hump(0.18, 0.5)
+    return mix(0.19, (even(brush(random, 0.18, 480 * change, 820 * change) * shape), 1, 0))
 
 
 def file(random, change):
     """A sheet that is slipped into a folder and reaches the bottom."""
-    shape = hump(0.2, 0.6)
-    card = [(300 * change, 1, 1), (640 * change, 0.6, 0.6)]
+    shape = hump(0.22, 0.6)
+    card = [(280 * change, 1, 1), (560 * change, 0.5, 0.6)]
     return mix(
-        0.34,
-        (even(rub(random, 0.2, 1900 * change, 1200 * change, 26) * shape), 1, 0),
-        (even(tap(random, 0.12, card, 0.016)), 0.65, 0.185),
+        0.36,
+        (even(brush(random, 0.22, 950 * change, 650 * change) * shape), 0.9, 0),
+        (even(tap(random, 0.14, card, 0.02)), 0.7, 0.2),
     )
 
 
@@ -174,10 +192,10 @@ kinds = {
     "drop": (3, -25, drop),
     "turn": (3, -28, turn),
     "toss": (2, -26, toss),
-    "open": (3, -31, lambda random, change: fold(random, change, 700, 1300, 0.45)),
-    "shut": (3, -31, lambda random, change: fold(random, change, 1200, 600, 0.3)),
-    "page": (2, -31, lambda random, change: page(random, change, 900, 1900)),
-    "away": (2, -32, lambda random, change: page(random, change, 1700, 800)),
+    "open": (3, -31, opens),
+    "shut": (3, -30, lambda random, change: lands(random, change, 220)),
+    "page": (2, -33, page),
+    "away": (2, -31, lambda random, change: lands(random, change, 170)),
     "file": (3, -28, file),
     "tick": (3, -31, tick),
 }
