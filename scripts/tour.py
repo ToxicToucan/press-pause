@@ -1460,6 +1460,9 @@ def film(name, act):
     camera.send_signal(2)
     camera.wait(30)
     print(run("/tmp/frames", str(clip), str(out / name), timeout=180))
+    log = app_folder() / "Documents/film.log"
+    print(log.read_text() if log.exists() else "no log", flush=True)
+    log.unlink(missing_ok=True)
 
 def the_keyboard_at_once():
     link('game/id-1?tab=notes', 'Saved as you type.')

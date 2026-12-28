@@ -40,6 +40,8 @@ public final class NoteEditorModule: Module {
 
     // Not an async one: those of all modules wait for each other.
     Function("raiseKeys") { (isDark: Bool, capitalizes: Bool) in
+      _ = filmWatch
+      filmLog("raiseKeys")
       DispatchQueue.main.async { KeyHolder.shared.take(isDark: isDark, capitalizes: capitalizes) }
     }
 
