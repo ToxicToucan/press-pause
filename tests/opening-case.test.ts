@@ -17,7 +17,7 @@ import {
 } from '@/domain/opening-case';
 import { hasCartridges } from '@/domain/platform';
 import { themes, type Theme } from '@/theme';
-import { boxColors, boxTheme } from '@/theme/box-colors';
+import { boxColors, boxTheme, softened } from '@/theme/box-colors';
 import { contrast } from '@/theme/cover-colors';
 
 const tall = caseShape({ width: 380, height: 700 }, { width: 390, height: 760 }, { x: 0, y: 30 });
@@ -133,4 +133,11 @@ it('knows when it will click, so the sound can start before that', () => {
     expect(Math.abs(untilClick(start)! - run(start, end).felt[felt])).toBeLessThan(12);
   }
   expect(untilClick(openCase)).toBeNull();
+});
+
+it('makes the color of a state calmer without losing it', () => {
+  expect(softened('#ff0000', '#000000')).toBe('#b30000');
+  for (const { status, colors } of Object.values(themes)) {
+    for (const { fill } of Object.values(status)) expect(softened(fill, colors.line)).toMatch(/^#[0-9a-f]{6}$/);
+  }
 });

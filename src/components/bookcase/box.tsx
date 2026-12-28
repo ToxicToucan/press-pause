@@ -25,6 +25,8 @@ export type BoxLooks = {
   colors: readonly [string, string, string, string];
   /** Around every side, in the color of its state. */
   rim: string;
+  /** Whether it is selected. It then has one white glow, whatever its state and the theme. */
+  isLit?: boolean;
   /** Fills the front under the facts, as wide as the box. */
   picture: ReactNode;
   /** Fills the back of the box, over the title. */
@@ -80,7 +82,7 @@ export function SideArt({
   const { width, height, depth } = size;
   const back = side === 'top' || isPlain ? colors[1] : side === 'side' ? colors[3] : colors[0];
   return (
-    <View style={[styles.side, { borderColor: rim, backgroundColor: back }]}>
+    <View style={[styles.side, { borderColor: looks.isLit ? '#ffffff' : rim, backgroundColor: back }, looks.isLit && !isPlain && styles.lit]}>
       {side === 'front' && !isPlain && (
         <>
           <View style={[styles.picture, { top: factsHeight, height: height - factsHeight }]}>{looks.picture}</View>
@@ -152,6 +154,7 @@ const factsHeight = 18;
 
 const styles = StyleSheet.create({
   side: { flex: 1, borderWidth: 2, overflow: 'hidden' },
+  lit: { boxShadow: '0 0 0 2px #ffffff, 0 0 14px 5px rgba(255, 255, 255, 0.88)' },
   picture: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
   facts: {
     position: 'absolute',

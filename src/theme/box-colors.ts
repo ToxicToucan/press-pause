@@ -64,3 +64,9 @@ export function boxTheme(theme: Theme, [paper, bright, light, dark]: BoxColors):
     },
   };
 }
+
+/** The color of a state around a box. Mitch wanted it calmer, so that a selected one stands out: 70% of it, on the color of the lines. */
+export function softened(state: string, line: string): string {
+  const at = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return '#' + [1, 3, 5].map((i) => Math.round(at(state, i) * 0.7 + at(line, i) * 0.3).toString(16).padStart(2, '0')).join('');
+}

@@ -1040,7 +1040,6 @@ function Travelers({ dragger, page }: { dragger: GameDragger; page: ViewInstance
 
 /** The box in the hand, with the other selected ones behind it. */
 function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held; page: ViewInstance | null }) {
-  const { colors } = useTheme();
   const flight = useSyncExternalStore(dragger.subscribe, () => dragger.get().flight);
   const falls = useSyncExternalStore(dragger.subscribe, () => dragger.get().falls);
   const isLanding = useSyncExternalStore(dragger.subscribe, () => dragger.get().isLanding);
@@ -1061,7 +1060,7 @@ function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held
         <HeldBox
           key={game.id}
           testID={trail === 0 ? 'held-game' : 'held-mate'}
-          looks={isStill() ? { ...box.looks, rim: colors.accent } : box.looks}
+          looks={isStill() ? { ...box.looks, isLit: true } : box.looks}
           size={box.size}
           pose={box.pose}
           start={rect ? middleOf(rect) : lead}

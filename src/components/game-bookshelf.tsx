@@ -32,7 +32,7 @@ import { buzz, isStill } from '@/state/feel';
 import { useCoverGlow } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';
-import { boxColors } from '@/theme/box-colors';
+import { boxColors, softened } from '@/theme/box-colors';
 
 import { AppText } from './app-text';
 import { Board, boardFront, Divider, underBox, useWood } from './bookcase/board';
@@ -88,7 +88,7 @@ export function useLooks(game: Game): BoxLooks {
       title: game.title,
       facts: [game.platform && shortPlatform(game.platform), game.releaseYear ? String(game.releaseYear) : null],
       colors: boxColors(photoIdOf(game.cover) ? game.coverColors : null, covers[coverFor(game).palette], dark),
-      rim: glows && game.playState !== 'notStarted' ? status[game.playState].fill : colors.line,
+      rim: glows && game.playState !== 'notStarted' ? softened(status[game.playState].fill, colors.line) : colors.line,
       picture: <Picture game={game} />,
       spine: photoIdOf(game.spine) && <SpinePicture code={game.spine!} />,
       foot: game.rating && <CoverRating rating={game.rating} />,
@@ -152,7 +152,6 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
   const selecting = useSelecting(game.id);
   const { chosen, choose } = useChosen();
   const isChosen = chosen?.id === game.id && chosen.shelf === shelf;
-  const { colors } = useTheme();
   const { wide, tall } = roomOf(size, pose);
   const turn = () => onTurn(game.id, turned[pose]);
   const tap = () => {
@@ -162,7 +161,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
     if (comesUp) buzz('pick');
   };
   const box = useMemo<HeldLooks>(() => ({ looks, size, pose, apart: isApart }), [looks, size, pose, isApart]);
-  const shown = selecting?.isPicked || isChosen ? { ...looks, rim: colors.accent } : looks;
+  const shown = selecting?.isPicked || isChosen ? { ...looks, isLit: true } : looks;
   return (
     <GameSpot
       game={game}
