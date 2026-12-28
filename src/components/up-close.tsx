@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Moving from 'react-native-reanimated';
 
@@ -15,7 +15,7 @@ import { useLooks } from './game-bookshelf';
 import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from './game-drag';
 import { rectOf, type Rect } from './rect';
-import { risesBy, useShelfTaps } from './shelf-taps';
+import { useShelfTaps } from './shelf-taps';
 import { useRaisedUndo } from './undo';
 
 /** Around the box when it is up close. */
@@ -34,6 +34,8 @@ type Out = {
   shelf: ShelfId;
   /** On its way back: the middle of its place in the window, or false when that is out of sight. */
   home: Point | false | null;
+  /** One tap so far. It leaves its place already, and a second tap would turn it there instead. */
+  waits: boolean;
 };
 
 /** The shelf it is on by now, because its back can change that. */
@@ -80,6 +82,13 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
     return x > page.x && x < page.x + page.width && y > page.y && y < page.y + page.height && { x, y };
   };
   const back = (one: Out): Out => (one.home === null ? { ...one, home: homeOf(one) } : one);
+  const bring = (id: string, shelf: ShelfId, waits: boolean) =>
+    setOut((now) => {
+      const before = now.find((one) => one.id === id);
+      // Another one that is out goes back meanwhile.
+      const others = now.filter((one) => one.id !== id).map(back);
+      return [...others, { id, shelf: before?.shelf ?? shelf, home: null, waits }];
+    });
   const goIn = (id: string) => {
     openGame(id);
     // Not before the other page is there, or it would be seen going.
@@ -88,18 +97,17 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
   return {
     isOpen: out.length > 0,
     putBack: () => setOut(out.map(back)),
-    tap: ({ id }: Game, shelf: ShelfId): boolean =>
-      taps.tap(
+    tap: ({ id }: Game, shelf: ShelfId): boolean => {
+      const isOne = taps.tap(
         `${shelf}/${id}`,
         dragger.tapped(),
-        () =>
-          setOut((now) => {
-            const before = now.find((one) => one.id === id);
-            // Another one that is out goes back meanwhile.
-            const others = now.filter((one) => one.id !== id).map(back);
-            return [...others, { id, shelf: before?.shelf ?? shelf, home: null }];
-          }),
-      ),
+        () => bring(id, shelf, false),
+        () => setOut((now) => now.filter((one) => one.id !== id || !one.waits)),
+      );
+      // Its back is drawn meanwhile, so it is ready when the box comes around.
+      if (isOne && !isStill()) bring(id, shelf, true);
+      return isOne;
+    },
     /** For each shelf. */
     touches: taps.touches,
     boxes: out.map((one) => {
@@ -139,25 +147,26 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
   const view = useRef<ViewInstance>(null);
   const [page, setPage] = useState(() => dragger.pageRect() ?? { x: 0, y: 0, ...window });
   const shelf = shelfOf(out, game);
-  const { home } = out;
+  const { home, waits } = out;
   const pose = poseOn(shelf, id);
   const [start] = useState(() => {
     const rect = dragger.placeOf(shelf, id);
     if (!rect) return { x: page.width / 2, y: page.height / 2 };
     const { x, y } = middleOf(rect);
-    return { x: x - page.x, y: y - page.y - (isStill() ? 0 : risesBy) };
+    return { x: x - page.x, y: y - page.y };
   });
   useLayoutEffect(() => {
-    dragger.hold(shelf, id, true);
-    return () => dragger.hold(shelf, id, false);
-  }, [dragger, shelf, id]);
+    dragger.hold(shelf, id, waits ? 'soon' : 'out');
+    return () => dragger.hold(shelf, id, null);
+  }, [dragger, shelf, id, waits]);
   useEffect(() => {
+    if (waits) return;
     buzz('tick');
     play('lift');
     dragger.rock(shelf, start.x + page.x, null);
     // Only when it is taken out.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [waits]);
   const near = {
     width: Math.min(largest.width, page.width - insets.left - insets.right - edge * 2),
     height: Math.min(largest.height, page.height - insets.top - insets.bottom - edge * 2),
@@ -170,15 +179,23 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
     }
     onGone();
   };
+  // The box leaves its shelf at once. What is on its back is a lot, and follows while the box turns.
+  const [isDrawn, setIsDrawn] = useState(!waits);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => startTransition(() => setIsDrawn(true)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const isBack = home !== null;
   // A message with Undo stands above the large button.
-  useRaisedUndo(isBack ? 0 : openHeight);
+  useRaisedUndo(isBack || waits ? 0 : openHeight);
   return (
     <View
       ref={view}
       testID="up-close"
-      pointerEvents={isBack ? 'none' : 'auto'}
-      accessibilityViewIsModal={!isBack}
+      pointerEvents={isBack || waits ? 'none' : 'auto'}
+      accessibilityViewIsModal={!isBack && !waits}
+      accessibilityElementsHidden={waits}
+      importantForAccessibility={waits ? 'no-hide-descendants' : 'auto'}
       onAccessibilityEscape={onClose}
       onLayout={() => {
         const now = rectOf(view.current);
@@ -190,6 +207,7 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
         size={size}
         pose={pose}
         start={start}
+        waits={waits}
         page={{
           ...near,
           x: insets.left + (page.width - insets.left - insets.right - near.width) / 2,
@@ -200,14 +218,18 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
         shade={(dark) => (
           <Moving.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }, dark]} />
         )}>
-        <BoxBack
-          game={game}
-          colors={looks.colors}
-          width={near.width}
-          onClose={onClose}
-          onMore={() => onMenu(game)}
-          onOpen={onOpen}
-        />
+        {isDrawn ? (
+          <BoxBack
+            game={game}
+            colors={looks.colors}
+            width={near.width}
+            onClose={onClose}
+            onMore={() => onMenu(game)}
+            onOpen={onOpen}
+          />
+        ) : (
+          <View style={{ flex: 1, backgroundColor: looks.colors[3] }} />
+        )}
       </UpCloseBox>
     </View>
   );

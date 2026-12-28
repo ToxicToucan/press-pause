@@ -24,7 +24,6 @@ import {
 import type { Pose } from '@/domain/shelf';
 import { isStill } from '@/state/feel';
 
-import { grownBy } from '../feel';
 import { isWeb, SideArt, sideStyle, type BoxLooks } from './box';
 
 /** Steps this short keep the springs calm on a slow frame. */
@@ -93,23 +92,38 @@ const Sides = ({ stance, ...box }: { size: BoxSize; looks: BoxLooks; stance: Sha
   </>
 );
 
+/**
+ * What a box does after one tap, while a second one can still come: it leaves its place, grows and begins
+ * to turn. Both its back and its next pose lie that way.
+ */
+const begun: Record<Pose, { yaw: number; up: number; size: number }> = {
+  cover: { yaw: 40, up: 20, size: 1.14 },
+  spine: { yaw: 24, up: 20, size: 1.14 },
+  lying: { yaw: 0, up: 14, size: 1.1 },
+};
+
 /** A box that turns from one pose to the next with a little hop, and says when it stands. */
 export function TurningBox({
   looks,
   size,
   from,
   to,
+  hasBegun,
   onDone,
 }: {
   looks: BoxLooks;
   size: BoxSize;
   from: Pose;
   to: Pose;
+  /** With the first of two taps. */
+  hasBegun: boolean;
   onDone: () => void;
 }) {
-  const stance = useSharedValue<Stance>(stances[from]);
-  const up = useSharedValue(0);
-  const speed = useSharedValue({ yaw: 0, roll: 0, up: 170, isDone: false });
+  const first = hasBegun ? begun[from] : { yaw: 0, up: 0, size: 1 };
+  const stance = useSharedValue<Stance>({ ...stances[from], yaw: stances[from].yaw + first.yaw });
+  const up = useSharedValue(first.up);
+  const large = useSharedValue(first.size);
+  const speed = useSharedValue({ yaw: 0, roll: 0, up: hasBegun ? 60 : 170, isDone: false });
   const goal = stances[to];
   useFrameCallback(({ timeSincePreviousFrame }) => {
     const v = { ...speed.get() };
@@ -136,11 +150,12 @@ export function TurningBox({
       Math.abs(goal.yaw - now.yaw) + Math.abs(goal.roll - now.roll) < 0.4 &&
       Math.abs(v.yaw) + Math.abs(v.roll) < 6;
     stance.set(now);
+    large.set(1 + (large.get() - 1) * Math.exp(-14 * Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000)));
     up.set(high);
     speed.set(v);
     if (v.isDone) scheduleOnRN(onDone);
   });
-  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -up.get() }] }));
+  const lifted = useAnimatedStyle(() => ({ transform: [{ translateY: -up.get() }, { scale: large.get() }] }));
   return (
     <Moving.View style={lifted}>
       <Sides looks={looks} size={size} stance={stance} />
@@ -154,10 +169,13 @@ export type Point = { x: number; y: number };
 const shakeSeconds = 0.2;
 /** Boxes that were let go together leave the hand one after another. */
 const betweenSeconds = 0.07;
+/** How much a box grows on its shelf while it is held, and how large it is in the hand. */
+export const boxGrowsBy = 0.05;
+const carriedSize = 1.08;
 
 /**
- * A box in the hand. It hangs from the finger with some weight: it trails a little, swings and tips with
- * the movement, and drops into its place or into the bin. All of it runs beside the app's own code, so
+ * A box in the hand. It stays right under the finger, and its weight only shows in how it swings and tips
+ * with the movement. Then it drops into its place or into the bin. All of it runs beside the app's own code, so
  * it stays smooth while the shelves make room.
  */
 export function HeldBox({
@@ -168,6 +186,7 @@ export function HeldBox({
   start,
   lead,
   trail,
+  turnsTo,
   weight,
   pops,
   offset,
@@ -188,7 +207,9 @@ export function HeldBox({
   lead: Point;
   /** 0 for that one, and 1 for the one right behind it. */
   trail: number;
-  /** How many more are in the hand. Together they are slower. */
+  /** It goes home by itself, not out of a hand, and turns to how it stands there. */
+  turnsTo?: Pose;
+  /** How many more are in the hand. Together they swing more slowly. */
   weight: number;
   /** It grew while it was held, and now it pops with one small shake. */
   pops: boolean;
@@ -205,30 +226,33 @@ export function HeldBox({
   onHome: () => void;
 }>) {
   const stance = useSharedValue<Stance>(stances[pose]);
-  const at = useSharedValue({ x: start.x, y: start.y, size: pops ? 1 + grownBy : 1, shown: 1, shake: 0 });
+  const at = useSharedValue({ x: start.x, y: start.y, size: pops ? 1 + boxGrowsBy : 1, shown: 1, shake: 0 });
   const finger = useSharedValue<Point>({ x: 0, y: 0 });
+  /** How far it is from where the finger has the first one, and where the finger was a moment ago. */
+  const off = useSharedValue({ x: start.x - lead.x, y: start.y - lead.y, vx: 0, vy: 0, wasX: 0, wasY: 0 });
   const speed = useSharedValue({
     x: 0,
     y: 0,
     yaw: 0,
     lean: 0,
     tip: 0,
-    size: pops ? 5.2 : 2,
+    size: pops ? 2.6 : 1.4,
     age: 0,
     time: 0,
     falls: false,
     isDone: false,
   });
-  const [goal] = useState(() => stances[pose]);
+  const [goal] = useState(() => stances[turnsTo ?? pose]);
   const calm = isStill();
   useEffect(() => {
     const listener = offset.addListener((by) => finger.set({ x: by.x, y: by.y }));
     return () => offset.removeListener(listener);
   }, [offset, finger]);
   // Not inside the frame, for the same reason as `clamp`.
-  const behind = { x: Math.min(trail, 3) * 9, y: Math.min(trail, 3) * -8 };
+  const behind = turnsTo ? { x: 0, y: 0 } : { x: Math.min(trail, 3) * 9, y: Math.min(trail, 3) * -8 };
   const waits = trail * betweenSeconds;
-  const pull = 420 / (1 + Math.min(4, weight) * 0.12) - trail * 45;
+  /** Slower to swing with more in the hand. */
+  const heavy = 1 / (1 + Math.min(4, weight) * 0.12);
   const swing = calm ? 0 : 1;
   useFrameCallback(({ timeSincePreviousFrame }) => {
     const v = { ...speed.get() };
@@ -243,10 +267,22 @@ export function HeldBox({
     if (home || falls) v.time += frame;
     const goes = v.time > waits;
     // It comes down from a little above its place.
-    const to =
-      home && goes
-        ? { x: home.x, y: home.y - 16 }
-        : { x: lead.x + by.x + behind.x, y: lead.y + by.y - 10 + behind.y - (isSmall ? 34 : 0) };
+    const to = home ? { x: home.x, y: home.y - 16 } : now;
+    const gap = { ...off.get() };
+    const isCarried = !(goes && (home || falls));
+    if (isCarried && frame > 0) {
+      // The finger says where it is without any delay. How fast it goes is only for the swing, and evened out.
+      const even = Math.min(1, frame * 20);
+      v.x += ((by.x - gap.wasX) / frame - v.x) * even;
+      v.y += ((by.y - gap.wasY) / frame - v.y) * even;
+    }
+    gap.wasX = by.x;
+    gap.wasY = by.y;
+    // The ones behind fan out a little while they move.
+    const aside = {
+      x: behind.x - clamp(v.x * 0.012, 7) * Math.min(trail, 3) * swing,
+      y: behind.y - 10 - (isSmall ? 34 : 0),
+    };
     let left = frame;
     while (left > 0) {
       const dt = Math.min(stepSeconds, left);
@@ -267,19 +303,27 @@ export function HeldBox({
         if (v.y > 0 && now.y > falls.y + 10) now.shown = 0;
         continue;
       }
-      const [k, drag] = home && goes ? [400, 35] : [pull, 30];
-      v.x += ((to.x - now.x) * k - drag * v.x) * dt;
-      now.x += v.x * dt;
-      if (v.falls && home) {
-        v.y += 1500 * dt;
-        now.y += v.y * dt;
-        if (now.y >= home.y) v.isDone = true;
+      if (isCarried) {
+        gap.vx += ((aside.x - gap.x) * 420 - 34 * gap.vx) * dt;
+        gap.x += gap.vx * dt;
+        gap.vy += ((aside.y - gap.y) * 420 - 34 * gap.vy) * dt;
+        gap.y += gap.vy * dt;
+        now.x = lead.x + by.x + gap.x;
+        now.y = lead.y + by.y + gap.y;
       } else {
-        v.y += ((to.y - now.y) * k - drag * v.y) * dt;
-        now.y += v.y * dt;
+        v.x += ((to.x - now.x) * 400 - 35 * v.x) * dt;
+        now.x += v.x * dt;
+        if (v.falls && home) {
+          v.y += 1500 * dt;
+          now.y += v.y * dt;
+          if (now.y >= home.y) v.isDone = true;
+        } else {
+          v.y += ((to.y - now.y) * 400 - 35 * v.y) * dt;
+          now.y += v.y * dt;
+        }
       }
       const lean = home ? 0 : clamp(v.x * 0.028, 24) * swing + trail * 2.5;
-      v.lean += ((lean - held.lean) * (home ? 220 : 120) - (home ? 22 : 8.5) * v.lean) * dt;
+      v.lean += ((lean - held.lean) * (home ? 220 : 120 * heavy) - (home ? 22 : 8.5) * v.lean) * dt;
       held.lean += v.lean * dt;
       v.tip += (((home ? 0 : clamp(-v.y * 0.026, 26) * swing) - held.tip) * 150 - (home ? 22 : 11) * v.tip) * dt;
       held.tip += v.tip * dt;
@@ -291,7 +335,7 @@ export function HeldBox({
           : (pose === 'spine' ? 66 : 12) + clamp(v.x * 0.026, 20) * swing;
       v.yaw += ((yaw - held.yaw) * (home ? 200 : 140) - (home ? 26 : 13) * v.yaw) * dt;
       held.yaw += v.yaw * dt;
-      const large = home ? 1 : isLeaving ? 0.4 : (isSmall ? 0.75 : 1.13) - trail * 0.02;
+      const large = home ? 1 : isLeaving ? 0.4 : (isSmall ? 0.75 : carriedSize) - trail * 0.02;
       v.size += ((large - now.size) * 260 - 20 * v.size) * dt;
       now.size += v.size * dt;
     }
@@ -312,6 +356,7 @@ export function HeldBox({
       }
     }
     at.set(now);
+    off.set(gap);
     stance.set(held);
     speed.set(v);
     if (v.isDone) scheduleOnRN(onHome);
@@ -351,6 +396,8 @@ type UpCloseProps = PropsWithChildren<{
   start: Point;
   /** Where its back ends up. */
   page: { x: number; y: number; width: number; height: number };
+  /** It has left its place and begun to turn, and comes no further yet. */
+  waits: boolean;
   /** On its way back: the middle of its place, or false when that is out of sight. */
   home: Point | false | null;
   onHome: () => void;
@@ -363,7 +410,7 @@ type UpCloseProps = PropsWithChildren<{
  * `children` is what is on the back, laid out at that size. On the way back it can be turned around at
  * any moment, because the springs go on from where it is.
  */
-export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade, children }: UpCloseProps) {
+export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome, shade, children }: UpCloseProps) {
   const calm = isStill();
   const middle = { x: page.x + page.width / 2, y: page.y + page.height / 2 };
   // How much larger than on its shelf. The back is nearer, which already makes it a little larger.
@@ -373,17 +420,19 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
   const at = useSharedValue(calm ? { ...middle, near: 1, shown: 1 } : { ...start, near: 0, shown: 1 });
   const speed = useSharedValue({
     x: 0,
-    y: calm ? 0 : -420,
-    yaw: calm ? 0 : -90,
+    y: calm ? 0 : -260,
+    yaw: calm ? 0 : 160,
     roll: 0,
-    lean: calm ? 0 : 70,
+    lean: calm ? 0 : 50,
     tip: 0,
-    near: calm ? 0 : 2.5 / (page.width / size.width),
+    near: 0,
     time: 0,
     isDone: false,
   });
-  const goal = home === null ? upClose : stances[pose];
-  const goes = home === null ? middle : home ? { x: home.x, y: home.y - 10 } : { x: middle.x, y: middle.y + 60 };
+  const begins = begun[pose];
+  const goal = home !== null ? stances[pose] : waits ? { ...stances[pose], yaw: stances[pose].yaw + begins.yaw } : upClose;
+  const comes = waits ? (begins.size - 1) / (grown.x - 1) : 1;
+  const goes = home === null ? waits ? { x: start.x, y: start.y - begins.up } : middle : home ? { x: home.x, y: home.y - 10 } : { x: middle.x, y: middle.y + 60 };
   const isHome = home !== null;
   const isLost = home === false;
   useFrameCallback(({ timeSincePreviousFrame }) => {
@@ -404,11 +453,11 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
       const dt = Math.min(stepSeconds, left);
       left -= dt;
       // Quick on the way, and soft at the end.
-      v.x += ((goes.x - now.x) * (isHome ? 380 : 260) - (isHome ? 36 : 29) * v.x) * dt;
+      v.x += ((goes.x - now.x) * (isHome ? 380 : 460) - (isHome ? 36 : 39) * v.x) * dt;
       now.x += v.x * dt;
-      v.y += ((goes.y - now.y) * (isHome ? 380 : 260) - (isHome ? 36 : 27) * v.y) * dt;
+      v.y += ((goes.y - now.y) * (isHome ? 380 : 460) - (isHome ? 36 : 37) * v.y) * dt;
       now.y += v.y * dt;
-      v.yaw += ((goal.yaw - held.yaw) * (isHome ? 230 : 190) - (isHome ? 28 : 22) * v.yaw) * dt;
+      v.yaw += ((goal.yaw - held.yaw) * (isHome ? 230 : 380) - (isHome ? 28 : 32) * v.yaw) * dt;
       held.yaw += v.yaw * dt;
       v.roll += ((goal.roll - held.roll) * 220 - 26 * v.roll) * dt;
       held.roll += v.roll * dt;
@@ -416,7 +465,7 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
       held.lean += v.lean * dt;
       v.tip += ((goal.tip - held.tip) * 200 - 26 * v.tip) * dt;
       held.tip += v.tip * dt;
-      v.near += (((isHome ? 0 : 1) - now.near) * (isHome ? 300 : 210) - (isHome ? 33 : 25) * v.near) * dt;
+      v.near += (((isHome ? 0 : comes) - now.near) * (isHome ? 300 : 400) - (isHome ? 33 : 35) * v.near) * dt;
       now.near += v.near * dt;
     }
     if (isHome) {
@@ -426,6 +475,7 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
         Math.hypot(goes.x - now.x, goes.y - now.y) < 3 && Math.abs(goal.yaw - held.yaw) < 4 && now.near < 0.03;
       if (isLost ? now.shown === 0 : isThere || v.time > 0.6) v.isDone = true;
     } else if (
+      !waits &&
       Math.hypot(goes.x - now.x, goes.y - now.y) + Math.abs(goal.yaw - held.yaw) < 0.3 &&
       Math.abs(1 - now.near) < 0.0008 &&
       Math.hypot(v.x, v.y) + Math.abs(v.yaw) < 2
@@ -470,16 +520,18 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
       transform: [{ translateX: page.width * (turnedBy * 1.1 - 0.35) }, { skewX: '-14deg' }],
     };
   });
+  // A second tap has to reach the shelf.
+  const touches = waits ? 'none' : 'box-none';
   return (
     <>
       {shade(dark as ViewStyle)}
-      <Moving.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0 }, place]}>
-        <View pointerEvents="box-none">
+      <Moving.View pointerEvents={touches} style={[{ position: 'absolute', left: 0, top: 0 }, place]}>
+        <View pointerEvents={touches}>
           <View pointerEvents="none">
             <Sides looks={looks} size={size} stance={stance} />
           </View>
           <Moving.View
-            pointerEvents={isHome ? 'none' : 'auto'}
+            pointerEvents={isHome || waits ? 'none' : 'auto'}
             style={[
               {
                 position: 'absolute',

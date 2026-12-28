@@ -46,7 +46,7 @@ const growsAfterMs = 80;
 export const grownBy = 0.09;
 
 /** Grows while a finger is on it, until it is held for long enough. */
-export function useGrowing() {
+export function useGrowing(by = grownBy) {
   const size = useMovement(1);
   const running = useRef<Animated.CompositeAnimation>(undefined);
   const start = (next: Animated.CompositeAnimation) => {
@@ -62,7 +62,7 @@ export function useGrowing() {
         Animated.sequence([
           Animated.delay(growsAfterMs),
           Animated.timing(size, {
-            toValue: 1 + grownBy,
+            toValue: 1 + by,
             duration: boxHoldMs - growsAfterMs,
             easing: Ease.in(Ease.quad),
             useNativeDriver: true,

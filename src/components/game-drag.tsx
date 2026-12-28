@@ -19,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { edgePull, roomOf, type BoxSize, type Plan, type Seat } from '@/domain/bookcase';
+import { edgePull, landingForce, roomOf, type BoxSize, type Plan, type Seat } from '@/domain/bookcase';
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
 import type { Game, PlayState } from '@/domain/game';
 import type { Pose } from '@/domain/shelf';
@@ -36,6 +36,7 @@ import { MakesRoom, stayMs } from './feel';
 import { Ghost, GhostLine, useLeaving } from './ghost';
 import { rectOf, type Rect } from './rect';
 import { Bin, TrashBin, type Binning } from './trash-bin';
+import { useBeforeUndo } from './undo';
 
 /** A play state, the line of games to play next, or every game together. */
 export type ShelfId = PlayState | 'upNext' | 'all';
@@ -91,8 +92,8 @@ export type ShelfPlanner = {
   still: (on: boolean) => void;
   /** The middle of a box in that place, in the window. */
   spotOf: (seat: Seat, pose: Pose) => Point | null;
-  /** It landed there, so the others can feel it. */
-  onLand: (x: number, id: string) => void;
+  /** It landed there, so the others can feel it. `force` is about 1, and more when it was let go in a hurry. */
+  onLand: (x: number, id: string, force: number) => void;
 };
 
 type State = {
@@ -108,7 +109,11 @@ type State = {
   flight: { shelf: ShelfId; to: Record<string, Point>; waits: boolean; isHome: boolean } | null;
   /** On its way down into the bin. */
   falls: Point | null;
+  /** Going back to other shelves by themselves, after Undo. */
+  trips: Trip[];
 };
+/** `at` is where it was in the window, and `to` the middle of where it stands now. */
+type Trip = { id: string; shelf: ShelfId; box: HeldLooks; at: Rect; to: Point };
 
 type Host = {
   onDrop: (drop: GameDrop) => void;
@@ -129,7 +134,7 @@ type Host = {
   top?: () => number | null;
 };
 
-const nothing: State = { held: null, isMoving: false, over: null, room: {}, isLanding: false, flight: null, falls: null };
+const nothing: State = { held: null, isMoving: false, over: null, room: {}, isLanding: false, flight: null, falls: null, trips: [] };
 /** Once for each picture on the screen, or what scrolls would stutter. */
 const tickMs = 16;
 /** The speeds here are in points for each of these. */
@@ -147,6 +152,8 @@ const swipeMs = 90;
 /** A finger that holds still moves this much anyway. */
 const steady = 8;
 const scrollStep = 14;
+/** A finger that hasn't moved for this long is at rest. */
+const restsMs = 90;
 /** Close to an edge things start to scroll. The heading of the page takes up more at the top. */
 const near = { top: 150, bottom: 80, side: 44 };
 /** Something held there already has to be moved this much further first. */
@@ -157,6 +164,12 @@ const longestSave = 500;
 const longestFlight = 2500;
 /** A box hops, and drops into the bin. */
 const fallMs = 330;
+/** Taking something back is saved within this time, and its game has traveled in the next. */
+const takesBackMs = 1500;
+const longestTrip = 1200;
+const looksAgainMs = 80;
+
+const middleOf = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
 const where = ({ nativeEvent }: GestureResponderEvent): Point => {
   const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
@@ -177,9 +190,12 @@ export class GameDragger {
   /** How the boxes on the shelves look, for the ones that come along with another. */
   private boxes = new Map<string, Omit<Lifted, 'rect'>>();
   /** The ones that are held up close, which aren't on their shelves then. */
-  private near = new Set<string>();
+  private near = new Map<string, 'soon' | 'out'>();
   private page: ViewInstance | null = null;
   private landed = new Set<string>();
+  /** Where every box was right before Undo. */
+  private before: { places: Map<string, { id: string; at: Rect; box: HeldLooks }>; time: number } | null = null;
+  private traveling: ReturnType<typeof setInterval> | undefined;
   private touched = 0;
   private down: Point = { x: 0, y: 0 };
   private brief: (() => void) | undefined;
@@ -195,6 +211,9 @@ export class GameDragger {
   /** Whether the held box has been away from the edges since it was picked up. */
   private left = { x: false, y: false };
   private speed = { x: 0, y: 0 };
+  /** How fast the finger went lately, in points a second, and when that was. */
+  private hurry = { speed: 0, at: 0 };
+  private force = 1;
   private ticked = 0;
   private gapAt = 0;
   /** A hold that waits until the finger is still. */
@@ -231,10 +250,12 @@ export class GameDragger {
   standOn(page: ViewInstance | null) {
     this.page = page;
   }
+  poseOn = (shelf: ShelfId, id: string) => this.planners.get(shelf)?.poseOf(id);
   pageRect = (): Rect | null => rectOf(this.page);
-  isNear = (shelf: ShelfId, id: string) => this.near.has(`${shelf}/${id}`);
-  hold(shelf: ShelfId, id: string, on: boolean) {
-    if (on) this.near.add(`${shelf}/${id}`);
+  /** `soon` after one tap, when a second one can still come. */
+  isNear = (shelf: ShelfId, id: string) => this.near.get(`${shelf}/${id}`) ?? null;
+  hold(shelf: ShelfId, id: string, how: 'soon' | 'out' | null) {
+    if (how) this.near.set(`${shelf}/${id}`, how);
     else this.near.delete(`${shelf}/${id}`);
     this.set({ ...this.state });
   }
@@ -245,7 +266,7 @@ export class GameDragger {
   /** The ones beside a game rock when it is taken off its shelf or put back. */
   rock(shelf: ShelfId, x: number, id: string | null) {
     const planner = this.planners.get(shelf);
-    if (id) planner?.onLand(x, id);
+    if (id) planner?.onLand(x, id, 1);
     else planner?.onLift(x);
   }
   /** A shelf is its heading and its row. */
@@ -293,6 +314,7 @@ export class GameDragger {
     });
     this.brief = onBrief;
     this.landed.clear();
+    this.endTrips();
     this.set({ ...nothing, held: { game, from, rect, box, all, mates: mates.slice(0, mostMates), pops } });
     if (box && rect) this.planners.get(from)?.onLift(rect.x + rect.width / 2);
     // A box in the hand stays there. Its menu is on its back.
@@ -334,7 +356,12 @@ export class GameDragger {
     return Math.hypot(this.finger.x - this.down.x, this.finger.y - this.down.y) > dragsAt;
   };
   move = (event: GestureResponderEvent) => {
+    const was = this.finger;
     this.finger = where(event);
+    const now = Date.now();
+    const ms = Math.max(4, now - this.hurry.at);
+    const speed = (Math.hypot(this.finger.x - was.x, this.finger.y - was.y) / ms) * 1000;
+    this.hurry = { speed: ms > restsMs ? 0 : this.hurry.speed * 0.6 + speed * 0.4, at: now };
     if (!this.state.held || this.state.isLanding) return;
     const by = { x: this.finger.x - this.start.x, y: this.finger.y - this.start.y };
     if (!this.state.isMoving) {
@@ -431,6 +458,7 @@ export class GameDragger {
   private fly(shelf: ShelfId, plan: Plan | null, waits: boolean) {
     const { held } = this.state;
     const to: Record<string, Point> = {};
+    this.force = 1;
     for (const one of held ? [held, ...held.mates] : []) {
       const { id } = one.game;
       const seat = held && plan?.seats[held.all.findIndex(({ game }) => game.id === id)];
@@ -450,6 +478,12 @@ export class GameDragger {
     clearTimeout(this.stay);
     clearInterval(this.ticking);
     this.bin.close();
+    const place = to[held.game.id];
+    if (place && held.rect) {
+      const at = this.middle(held.rect);
+      const speed = Date.now() - this.hurry.at > restsMs ? 0 : this.hurry.speed;
+      this.force = landingForce(speed, Math.hypot(place.x - at.x, place.y - at.y));
+    }
     this.set({ ...this.state, isLanding: true, flight: { shelf, to, waits, isHome: false } });
     this.landing = setTimeout(this.stop, longestFlight);
   }
@@ -458,10 +492,11 @@ export class GameDragger {
     const { flight, held } = this.state;
     if (!flight || !held || flight.isHome || this.landed.has(id)) return;
     this.landed.add(id);
-    buzz(this.landed.size === 1 ? 'tick' : 'pick');
+    // One for all of them.
+    if (this.landed.size === 1) buzz('tick');
     play('drop');
     const x = flight.to[id]?.x;
-    if (x !== undefined) this.planners.get(flight.shelf)?.onLand(x, id);
+    if (x !== undefined) this.planners.get(flight.shelf)?.onLand(x, id, this.force);
     if (Object.keys(flight.to).some((one) => !this.landed.has(one))) return;
     if (!flight.waits) return this.stop();
     this.set({ ...this.state, flight: { ...flight, isHome: true } });
@@ -471,6 +506,11 @@ export class GameDragger {
     this.set({ ...this.state, isLanding: true });
     this.landing = setTimeout(this.stop, longestSave);
   }
+  /** The page goes away. */
+  leave = () => {
+    this.stop();
+    this.endTrips();
+  };
   stop = () => {
     this.isTouched = false;
     this.forget();
@@ -480,8 +520,66 @@ export class GameDragger {
     clearTimeout(this.landing);
     if (this.state.held) this.set(nothing);
   };
+  /** Before Undo. Games that are on another shelf after it travel there. */
+  remember = () => {
+    this.before = null;
+    if (isStill() || this.state.held) return;
+    const places = new Map<string, { id: string; at: Rect; box: HeldLooks }>();
+    for (const [key, { game, from, box }] of this.boxes) {
+      const at = box && this.placeOf(from, game.id);
+      if (box && at) places.set(key, { id: game.id, at, box });
+    }
+    this.before = { places, time: Date.now() };
+  };
+  private travel() {
+    const { before } = this;
+    if (!before) return;
+    if (Date.now() - before.time > takesBackMs) return void (this.before = null);
+    const trips = [...before.places].flatMap(([key, { id, at, box }]) => {
+      if (this.boxes.has(key)) return [];
+      const now = [...this.boxes].find(([other, one]) => one.game.id === id && !before.places.has(other))?.[1];
+      const to = now && this.placeOf(now.from, id);
+      if (!now?.box || !to) return [];
+      before.places.delete(key);
+      return [{ id, shelf: now.from, box: { ...now.box, apart: box.apart, pose: box.pose }, at, to: middleOf(to) }];
+    });
+    if (trips.length === 0) return;
+    this.set({ ...this.state, trips: [...this.state.trips, ...trips] });
+    clearInterval(this.traveling);
+    const start = Date.now();
+    // The shelves still make room, so where each one goes is looked at again.
+    this.traveling = setInterval(() => {
+      if (Date.now() - start > longestTrip + trips.length * looksAgainMs) return this.endTrips();
+      this.set({
+        ...this.state,
+        trips: this.state.trips.map((trip) => {
+          const rect = this.placeOf(trip.shelf, trip.id);
+          const to = rect && middleOf(rect);
+          return to && Math.hypot(to.x - trip.to.x, to.y - trip.to.y) > 0.5 ? { ...trip, to } : trip;
+        }),
+      });
+    }, looksAgainMs);
+  }
+  private endTrips() {
+    clearInterval(this.traveling);
+    if (this.state.trips.length > 0) this.set({ ...this.state, trips: [] });
+  }
+  /** One that went back by itself stands in its place again. */
+  comeHome = (id: string) => {
+    const { trips } = this.state;
+    const trip = trips.find((one) => one.id === id);
+    if (!trip) return;
+    if (trips.length === 1) {
+      clearInterval(this.traveling);
+      buzz('tick');
+      play('drop');
+    }
+    this.set({ ...this.state, trips: trips.filter((one) => one !== trip) });
+    this.planners.get(trip.shelf)?.onLand(trip.to.x, id, 0.8);
+  };
   /** The shelves have changed. */
   settle(isThere: Host['isThere']) {
+    this.travel();
     const { flight, held, isLanding, falls } = this.state;
     if (!isLanding) return;
     // Its shelf has closed up already, and it still has to fall into the bin.
@@ -530,6 +628,13 @@ export class GameDragger {
     return (this.speed[axis] * ms) / stepMs;
   }
 
+  /** In a corner only one of them moves: the one that already did, or else the one that is meant more. */
+  private oneWay(pull: Point): Point {
+    if (!pull.x || !pull.y) return pull;
+    const isAcross = this.speed.x === this.speed.y ? Math.abs(pull.x) > Math.abs(pull.y) : this.speed.x !== 0;
+    return isAcross ? { x: pull.x, y: 0 } : { x: 0, y: pull.y };
+  }
+
   /** The same to the sides, for the shelf under it. */
   private pullAcross(row: Rect): number {
     const { held } = this.state;
@@ -556,13 +661,14 @@ export class GameDragger {
       this.speed = { x: 0, y: 0 };
       return;
     }
-    const down = this.paced('y', this.pull(), ms);
-    if (down) this.host?.scrollBy(down);
     const { over, held } = this.state;
     const y = held?.box && held.rect ? this.middle(held.rect).y : this.finger.y;
     const row = over && rectOf(this.areas.get(`row/${over.shelf}`)?.view);
     const isOnRow = row && y >= row.y - sticky && y <= row.y + row.height + sticky;
-    const across = this.paced('x', isOnRow ? this.pullAcross(row) : 0, ms);
+    const pull = this.oneWay({ x: isOnRow ? this.pullAcross(row) : 0, y: this.pull() });
+    const down = this.paced('y', pull.y, ms);
+    if (down) this.host?.scrollBy(down);
+    const across = this.paced('x', pull.x, ms);
     if (over && across) this.shelves.get(over.shelf)?.(across);
     this.look();
   }
@@ -670,7 +776,8 @@ export function GameDragArea({
   style: ViewStyle;
 }>) {
   useEffect(() => dragger.serve(host));
-  useEffect(() => dragger.stop, [dragger]);
+  useEffect(() => dragger.leave, [dragger]);
+  useBeforeUndo(dragger.remember);
   // Before it is drawn, or the others would jump back first.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => dragger.settle(host.isThere), [dragger, order]);
@@ -681,6 +788,7 @@ export function GameDragArea({
       <View ref={setPage} collapsable={false} style={style}>
         {children}
         <Ghosts dragger={dragger} page={page} />
+        <Travelers dragger={dragger} page={page} />
         <TrashBin bin={dragger.bin} />
       </View>
     </DraggerContext>
@@ -728,12 +836,14 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, ch
   });
   // A box from the bookcase is only in the hand, or on its way to its place.
   const isAway = useSyncExternalStore(dragger.subscribe, () => {
-    if (dragger.isNear(shelf, id)) return true;
-    const { held, flight } = dragger.get();
+    if (dragger.isNear(shelf, id) === 'out') return true;
+    const { held, flight, trips } = dragger.get();
+    if (trips.some((trip) => trip.id === id && trip.shelf === shelf)) return true;
     const one = held?.box && held.all.find(({ game: mate }) => mate.id === id);
     if (!one) return false;
     return flight ? flight.shelf === shelf || (flight.waits && one.from === shelf) : one.from === shelf;
   });
+  const isLeaving = useSyncExternalStore(dragger.subscribe, () => dragger.isNear(shelf, id) === 'soon');
   const isMoving = useSyncExternalStore(dragger.subscribe, () => dragger.get().isMoving);
   const by = useSyncExternalStore(dragger.subscribe, () => dragger.get().room[`${shelf}/${id}`]);
   // The others close up, so it can't be seen in its old place as well.
@@ -745,7 +855,8 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, ch
     (next: ViewInstance | null) => dragger.addCard(shelf, id, next),
     [dragger, shelf, id],
   );
-  useEffect(() => {
+  // Known before the area around it asks which shelf it is on now.
+  useLayoutEffect(() => {
     if (!box) return;
     const key = `${shelf}/${id}`;
     dragger.addBox(key, { game, from: shelf, box });
@@ -781,7 +892,7 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, ch
         if (selected) dragger.still(shelf, false);
         dragger.stop();
       }}
-      style={[style, isHeld && !box && styles.held, (isGone || isAway) && styles.gone]}>
+      style={[style, isHeld && !box && styles.held, isLeaving && styles.leaving, (isGone || isAway) && styles.gone]}>
       <MakesRoom isOn={isMoving} by={by}>
         {children(
           () => {
@@ -888,6 +999,37 @@ function Ghosts({ dragger, page }: { dragger: GameDragger; page: ViewInstance | 
   );
 }
 
+const noFinger = new Animated.ValueXY();
+
+/** Boxes on their way back to another shelf, after Undo. */
+function Travelers({ dragger, page }: { dragger: GameDragger; page: ViewInstance | null }) {
+  const trips = useSyncExternalStore(dragger.subscribe, () => dragger.get().trips);
+  if (trips.length === 0) return null;
+  const corner = rectOf(page) ?? { x: 0, y: 0 };
+  const onPage = ({ x, y }: Point) => ({ x: x - corner.x, y: y - corner.y });
+  return trips.map(({ id, shelf, box, at, to }, index) => (
+    <HeldBox
+      key={id}
+      testID="going-back"
+      looks={box.looks}
+      size={box.size}
+      pose={box.pose}
+      turnsTo={dragger.poseOn(shelf, id) ?? box.pose}
+      start={onPage(middleOf(at))}
+      lead={onPage(middleOf(at))}
+      trail={index}
+      weight={0}
+      pops={false}
+      offset={noFinger}
+      home={onPage(to)}
+      falls={null}
+      isSmall={false}
+      isLeaving={false}
+      onHome={() => dragger.comeHome(id)}
+    />
+  ));
+}
+
 /** The box in the hand, with the other selected ones behind it. */
 function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held; page: ViewInstance | null }) {
   const { colors } = useTheme();
@@ -976,7 +1118,9 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.line,
       backgroundColor: colors.accent,
     },
-    gone: { opacity: 0 },
+    // Still there for a second tap: iOS passes over what can't be seen at all.
+  leaving: { opacity: 0.02 },
+  gone: { opacity: 0 },
     over: { ...StyleSheet.absoluteFill, borderColor: colors.onBackground, borderWidth: heavyBorder },
     // Together they are one frame around the shelf.
     overHead: { left: 4, right: 4, borderBottomWidth: 0 },

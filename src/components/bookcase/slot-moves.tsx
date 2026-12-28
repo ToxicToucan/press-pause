@@ -88,7 +88,7 @@ const bits = [
 ] as const;
 
 /** A little dust from under a box that lands. Give it a new `key` for each landing. */
-export function Dust({ color }: { color: string }) {
+export function Dust({ color, force }: { color: string; force: number }) {
   const gone = useMovement(0);
   useLayoutEffect(() => {
     const puff = Animated.timing(gone, {
@@ -100,7 +100,9 @@ export function Dust({ color }: { color: string }) {
     puff.start();
     return () => puff.stop();
   }, [gone]);
-  return bits.map(({ x, y, size }) => (
+  // A gentle one hardly raises any.
+  const some = force < 0.95 ? bits.filter((_, at) => at % 2 === 0) : bits;
+  return some.map(({ x, y, size }) => (
     <Animated.View
       key={x}
       style={{
@@ -112,8 +114,8 @@ export function Dust({ color }: { color: string }) {
         backgroundColor: color,
         opacity: gone.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.85, 0.7, 0] }),
         transform: [
-          { translateX: Animated.multiply(gone, x * 0.6) },
-          { translateY: Animated.multiply(gone, y) },
+          { translateX: Animated.multiply(gone, x * 0.6 * force) },
+          { translateY: Animated.multiply(gone, y * force) },
         ],
       }}
     />

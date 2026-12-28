@@ -5,6 +5,7 @@ import {
   edgePull,
   inParts,
   isSeen,
+  landingForce,
   nextPose,
   planDrop,
   planLeave,
@@ -126,6 +127,13 @@ it('moves the page only once the box touches its edge', () => {
   expect(edgePull({ start: 95, end: 215 }, page)).toBeLessThan(0);
   expect(edgePull({ start: 40, end: 160 }, page)).toBeLessThan(edgePull({ start: 95, end: 215 }, page));
   expect(edgePull({ start: 600, end: 720 }, page)).toBeGreaterThan(0);
+});
+
+it('lands a little harder when it was let go in a hurry, and never too hard', () => {
+  expect(landingForce(0, 0)).toBe(0.7);
+  expect(landingForce(0, 60)).toBeLessThan(1);
+  expect(landingForce(900, 60)).toBeGreaterThan(1);
+  expect(landingForce(9000, 900)).toBe(1.4);
 });
 
 it('gives everyone the one lively bookcase, unless they chose none', () => {

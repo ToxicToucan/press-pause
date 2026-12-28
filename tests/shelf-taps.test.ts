@@ -73,6 +73,21 @@ it('waits for a finger that is down, and does nothing when that one scrolls or h
   expect(open).not.toHaveBeenCalled();
 });
 
+it('says when a tap turned out to be neither one nor two', () => {
+  const { taps, open } = make();
+  const onStay = jest.fn();
+  taps.tap('a', at(50), open, onStay);
+  isTouched = true;
+  jest.advanceTimersByTime(260);
+  isTouched = false;
+  jest.advanceTimersByTime(60);
+  expect(onStay).toHaveBeenCalledTimes(1);
+  taps.tap('a', at(50), open, onStay);
+  taps.tap('a', at(50), open, onStay);
+  expect(onStay).toHaveBeenCalledTimes(2);
+  expect(open).not.toHaveBeenCalled();
+});
+
 it('opens the second one when two are tapped quickly', () => {
   const { tap, open, turn } = make();
   tap('a', 50);

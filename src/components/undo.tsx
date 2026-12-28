@@ -53,6 +53,15 @@ export function usePageBottom() {
  */
 export const useUndo = () => use(UndoContext);
 
+const watching = new Set<() => void>();
+/** Calls it right before something is taken back, while everything still is where it was. */
+export function useBeforeUndo(look: () => void) {
+  useEffect(() => {
+    watching.add(look);
+    return () => void watching.delete(look);
+  }, [look]);
+}
+
 const RaiseContext = createContext<(height: number) => void>(() => undefined);
 
 /** Keeps the message above a bar at the bottom of the page itself, which is this high. */
@@ -131,6 +140,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 
   async function undo({ undo: run, label }: Offer) {
     setOffer(null);
+    if (label === 'Undo') for (const look of watching) look();
     try {
       await run();
     } catch {

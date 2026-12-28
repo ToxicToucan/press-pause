@@ -101,6 +101,12 @@ it('turns everything that is selected with the button that comes up beside the n
   await settle();
   await stands('spine');
   expect(await screen.findByRole('checkbox', { name: /^Tidewatch/, checked: true })).toBeTruthy();
+  // One Undo for both taps.
+  expect(screen.getByText('Turned 2 games')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await settle();
+  await settle();
+  expect(await poses()).toEqual(['Tidewatch spine']);
   await act(async () => app.unmount());
 });
 

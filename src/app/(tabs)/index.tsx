@@ -122,6 +122,9 @@ function toRows(games: Game[], columns: number): Game[][] {
 const pinnedShelf = 'library.pinned.open';
 /** Between covers while several are being picked. */
 const pickGap = 16;
+/** Taps on the button that turns selected games count as one turn when they follow each other this soon. */
+const turnsTogetherMs = 4000;
+const clock = () => Date.now();
 /** Covers that are in sight when a shelf opens, on an open iPhone Duo too. */
 const seenFirst = 8;
 /** Holding does nothing then. */
@@ -183,6 +186,12 @@ export default function HomeScreen() {
   const [along] = useState(() => new Map<string, number>());
   /** Where the one that was just opened has to be. */
   const goTo = useRef(0);
+  /** The games that were turned together last, and how they stood before. */
+  const turnedLast = useRef<{
+    key: string;
+    at: number;
+    before: { shelf: ShelfId & LibraryFilter; ids: string[]; pose: Pose }[];
+  } | null>(null);
   /** Now playing fills the page. */
   const [isFull, setIsFull] = useState(false);
   const [slide, setSlide] = useState<Slide>(null);
@@ -318,6 +327,27 @@ export default function HomeScreen() {
         ))}
       </View>
     ));
+  /** Turns several with one Undo, which puts each back as it stood before the first of a few quick taps. */
+  const turnTogether = (groups: { shelf: ShelfId & LibraryFilter; ids: string[] }[], to: Pose) => {
+    const now = clock();
+    const key = groups.map(({ shelf, ids }) => `${shelf}:${ids.join()}`).join(';');
+    const goesOn = turnedLast.current?.key === key && now - turnedLast.current.at < turnsTogetherMs;
+    const before = goesOn
+      ? turnedLast.current!.before
+      : groups.flatMap(({ shelf, ids }) =>
+          (['cover', 'spine', 'lying'] as const).map((pose) => ({
+            shelf,
+            pose,
+            ids: ids.filter((id) => poses.of(shelf)(id) === pose),
+          })),
+        );
+    turnedLast.current = { key, at: now, before };
+    for (const { shelf, ids } of groups) poses.stand(shelf, ids, to);
+    offer(`Turned ${countGames(groups.flatMap(({ ids }) => ids).length)}`, async () => {
+      turnedLast.current = null;
+      for (const { shelf, ids, pose } of before) if (ids.length > 0) poses.stand(shelf, ids, pose);
+    });
+  };
   const inBookcase = (id: ShelfId & LibraryFilter, some: Game[], name: string) => {
     const poseOf = poses.of(id);
     return {
@@ -687,7 +717,7 @@ export default function HomeScreen() {
         const next = nextPose(pickedPerShelf.flatMap(({ state, ids }) => ids.map(poses.of(state))));
         buzz('pick');
         play('turn');
-        for (const { state, ids } of pickedPerShelf) poses.stand(state, ids, next);
+        turnTogether(pickedPerShelf.map(({ state, ids }) => ({ shelf: state, ids })), next);
       }}
     />
   );

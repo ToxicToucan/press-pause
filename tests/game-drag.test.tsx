@@ -2,8 +2,9 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
 import { SteadyScroll } from '@/components/steady-scroll';
-import { GameDragger, type GameDrop } from '@/components/game-drag';
+import { GameDragger, type GameDrop, type HeldLooks } from '@/components/game-drag';
 import { cardSpot, placeId } from '@/domain/boxes';
+import type { Game } from '@/domain/game';
 import { sortGames, toLibraryOrder } from '@/domain/library';
 import { buzz } from '@/state/feel';
 import { openJournal } from '@/storage/journal';
@@ -296,6 +297,73 @@ it('takes every selected box along as soon as the finger moves, and lands them o
   dragger.lift(games[1], 'playing', box, { onBrief });
   dragger.release();
   expect(onBrief).toHaveBeenCalledTimes(1);
+  jest.useRealTimers();
+});
+
+it('sends a game back to its shelf by itself after Undo, and no others', () => {
+  jest.useFakeTimers();
+  const view = (y: number) =>
+    ({ getBoundingClientRect: () => ({ x: 0, y, width: 80, height: 100 }) }) as unknown as ViewInstance;
+  const game = (id: string) => ({ id, playState: 'playing' }) as unknown as Game;
+  const box = { looks: {}, size: {}, pose: 'spine' } as unknown as HeldLooks;
+  const dragger = new GameDragger();
+  const put = (shelf: 'playing' | 'beaten', id: string, y: number) => {
+    dragger.addCard(shelf, id, view(y));
+    dragger.addBox(`${shelf}/${id}`, { game: game(id), from: shelf, box });
+  };
+  put('beaten', 'moved', 400);
+  put('beaten', 'other', 400);
+  dragger.settle(undefined);
+  expect(dragger.get().trips).toEqual([]);
+  dragger.remember();
+  dragger.addBox('beaten/moved', null);
+  put('playing', 'moved', 100);
+  dragger.settle(undefined);
+  expect(dragger.get().trips).toMatchObject([{ id: 'moved', shelf: 'playing', at: { y: 400 }, to: { x: 40, y: 150 } }]);
+  // Its shelf still makes room.
+  dragger.addCard('playing', 'moved', view(120));
+  jest.advanceTimersByTime(100);
+  expect(dragger.get().trips).toMatchObject([{ to: { x: 40, y: 170 } }]);
+  dragger.comeHome('moved');
+  expect(dragger.get().trips).toEqual([]);
+  // One that can't get there never stays out of sight.
+  dragger.remember();
+  dragger.addBox('playing/moved', null);
+  put('beaten', 'moved', 400);
+  dragger.settle(undefined);
+  expect(dragger.get().trips).toHaveLength(1);
+  jest.advanceTimersByTime(2000);
+  expect(dragger.get().trips).toEqual([]);
+  jest.useRealTimers();
+});
+
+it('moves only the page or only the shelf in a corner', () => {
+  jest.useFakeTimers();
+  const at = (pageX: number, pageY: number) =>
+    ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
+  const view = (x: number, y: number, width: number, height: number) =>
+    ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
+  const [scrollBy, slideBy] = [jest.fn(), jest.fn()];
+  const dragger = new GameDragger();
+  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy, top: () => 200, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.addCard('playing', 'a', view(100, 300, 90, 120));
+  dragger.addArea('playing', 'row', view(0, 180, 400, 300));
+  dragger.addShelf('playing', slideBy);
+  dragger.touch(at(145, 360));
+  dragger.lift({ id: 'a' } as GameDrop['game'], 'playing', { size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never);
+  // A little over the top, and far over the side.
+  dragger.move(at(395, 250));
+  jest.advanceTimersByTime(300);
+  expect(slideBy).toHaveBeenCalled();
+  expect(scrollBy).not.toHaveBeenCalled();
+  // The shelf goes on until the box leaves its side, also when the top is meant more by now.
+  dragger.move(at(365, 200));
+  jest.advanceTimersByTime(300);
+  expect(scrollBy).not.toHaveBeenCalled();
+  dragger.move(at(200, 200));
+  jest.advanceTimersByTime(300);
+  expect(scrollBy).toHaveBeenCalled();
+  dragger.stop();
   jest.useRealTimers();
 });
 

@@ -36,7 +36,7 @@ import { useTheme } from '@/theme';
 import { AppText } from './app-text';
 import { Board, boardFront, Divider, underBox, useWood } from './bookcase/board';
 import { RestingBox, type BoxLooks } from './bookcase/box';
-import { TurningBox } from './bookcase/moving-box';
+import { boxGrowsBy, TurningBox } from './bookcase/moving-box';
 import { Dust, Leans, Slides, type Leaning } from './bookcase/slot-moves';
 import { CoverScene } from './cover';
 import { coverFor } from './cover-art';
@@ -47,7 +47,6 @@ import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll, type HeldLooks, type ShelfId } from './game-drag';
 import { rectOf } from './rect';
 import { CornerCheck, useSelecting } from './selecting';
-import { oneTapMs, risesBy } from './shelf-taps';
 import { SlidingText } from './sliding-text';
 import { useSteadyScroll } from './steady-scroll';
 import { CoverRating, useSayRating } from './stars';
@@ -146,22 +145,17 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
   const say = useSayRating();
   /** The last pose it came to rest in. While that isn't `pose`, it turns. */
   const [rest, setRest] = useState(before);
-  const { size: grown, grow, shrink } = useGrowing();
-  const rise = useMovement(0);
+  const { size: grown, grow, shrink } = useGrowing(boxGrowsBy);
+  /** The next turn comes after one tap that had begun to take it off its shelf. */
+  const [hasBegun, setHasBegun] = useState(false);
   const selecting = useSelecting(game.id);
   const { colors } = useTheme();
   const { wide, tall } = roomOf(size, pose);
   const turn = () => onTurn(game.id, turned[pose]);
   const tap = () => {
     const comesUp = onTap(game, shelf);
-    if (isStill()) return;
-    rise.stopAnimation();
-    const to = (toValue: number) =>
-      Animated.spring(rise, { toValue, stiffness: 420, damping: 24, mass: 1, useNativeDriver: true });
-    if (!comesUp) return to(0).start();
-    buzz('pick');
-    // By then it is up close, and this one can't be seen. Or it wasn't a tap after all.
-    Animated.sequence([to(-risesBy), Animated.delay(oneTapMs), to(0)]).start();
+    setHasBegun(comesUp);
+    if (comesUp) buzz('pick');
   };
   const box = useMemo<HeldLooks>(() => ({ looks, size, pose, apart: isApart }), [looks, size, pose, isApart]);
   const shown = selecting?.isPicked ? { ...looks, rim: colors.accent } : looks;
@@ -215,11 +209,11 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   aria-hidden
-                  style={[styles.middle, { left: wide / 2, top: tall / 2, transform: [{ translateY: rise }, { scale: grown }] }]}>
+                  style={[styles.middle, { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] }]}>
                   {rest === pose || isStill() ? (
                     <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
                   ) : (
-                    <TurningBox key={pose} looks={shown} size={size} from={rest} to={pose} onDone={() => setRest(pose)} />
+                    <TurningBox key={pose} looks={shown} size={size} from={rest} to={pose} hasBegun={hasBegun} onDone={() => setRest(pose)} />
                   )}
                 </Animated.View>
               </Leans>
@@ -305,15 +299,16 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     /** What landed. */
     id: string | null;
     count: number;
-  }>({ x: 0, left: 0, id: null, count: 0 });
-  const rockAt = (x: number, id: string | null, velocity: number) => {
+    force: number;
+  }>({ x: 0, left: 0, id: null, count: 0, force: 1 });
+  const rockAt = (x: number, id: string | null, velocity: number, force = 1) => {
     if (isStill()) return;
     const along = x - (rectOf(row.current)?.x ?? 0) - sides.paddingLeft + scrolled.current;
-    setKnock(({ count }) => ({ x: along, id, count: count + 1, left: x - (rectOf(row.current)?.x ?? 0) }));
+    setKnock(({ count }) => ({ x: along, id, force, count: count + 1, left: x - (rectOf(row.current)?.x ?? 0) }));
     // One that still moves goes on from there.
     Animated.spring(rock, {
       toValue: 0,
-      velocity,
+      velocity: velocity * force,
       stiffness: 230,
       damping: 9,
       mass: 1,
@@ -348,10 +343,10 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
       );
     },
     onLift: (x) => rockAt(x, null, -60),
-    onLand: (x, id) => {
-      rockAt(x, id, 90);
+    onLand: (x, id, force) => {
+      rockAt(x, id, 90, force);
       if (isStill()) return;
-      squash.setValue(0.07);
+      squash.setValue(0.07 * force);
       Animated.spring(squash, { toValue: 0, stiffness: 420, damping: 13, mass: 1, useNativeDriver: true }).start();
     },
   });
@@ -454,7 +449,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
         />
         {knock.id !== null && (
           <View pointerEvents="none" style={[styles.dust, { left: knock.left }]}>
-            <Dust key={knock.count} color={wood.light} />
+            <Dust key={knock.count} color={wood.light} force={knock.force} />
           </View>
         )}
       </View>

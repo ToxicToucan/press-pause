@@ -781,9 +781,12 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Hold a game. It grows, then pops with one small shake and a buzz. Pull it up a shelf. The page stays still, and games make room. Keep going until the box touches the top: now the page moves.
 7. Let go over another shelf. The game lands in the gap, still turned the same way, with Undo.
 8. Slide a long shelf quickly, back and forth, and a little slanted. Then hold a game at its right side until the shelf slides, and go straight to the left side: it turns around at once. Nothing stutters, and no game covers a divider or a name.
-9. In Options, Look and feel, Shelves, pick No bookcase, then Bookcase again. The last spine on a shelf leans a little, also for someone who had Cozy before. Turn off the dividers and the names.
-10. Open the iPhone Duo and close it on Home, also with a box up close. Both use the room there is.
-11. With VoiceOver on, a game has Open, Turn and More actions, and the back reads from top to bottom.
+9. Tap a game: its back is there in less than half a second. Swing a held game around quickly: it stays under your finger, and only tilts. Let one go gently, then throw one down: the second lands harder.
+10. Tick four games and drop them on another shelf: they are dealt out one after another, with one buzz. Undo: they travel back. Turn them with the round arrow, twice, and tap Undo: all of them stand as before.
+11. Hold a game in the bottom right corner of the shelves: the page or the shelf moves, never both at once.
+12. In Options, Look and feel, Shelves, pick No bookcase, then Bookcase again. The last spine on a shelf leans a little, also for someone who had Cozy before. Turn off the dividers and the names.
+13. Open the iPhone Duo and close it on Home, also with a box up close. Both use the room there is.
+14. With VoiceOver on, a game has Open, Turn and More actions, and the back reads from top to bottom.
 
 ### Several bookcases
 

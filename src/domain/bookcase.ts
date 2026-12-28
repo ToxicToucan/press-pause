@@ -313,3 +313,10 @@ export function edgePull(box: { start: number; end: number }, page: { start: num
   if (over === 0) return 0;
   return Math.sign(over) * Math.min(12, 2 + Math.abs(over) / 7);
 }
+
+/**
+ * How hard a box lands, from the speed of the finger as it let go, in points a second, and how far it still
+ * had to go. 0.7 for one that was put down gently, and never more than 1.4.
+ */
+export const landingForce = (speed: number, distance: number): number =>
+  Math.min(1.4, 0.7 + speed / 1800 + distance / 260);
