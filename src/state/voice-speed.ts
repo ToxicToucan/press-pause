@@ -20,12 +20,12 @@ export async function timeVoice(packId: PackId, isWanted: () => boolean): Promis
   if (!path) throw new Error('The voice is not on the phone.');
   stopTalking();
   await restVoice();
-  const { id: speaker, pace } = voicePacks[packId].voices[0];
+  const { id: speaker } = voicePacks[packId].voices[0];
   const took: number[] = [];
   let plays = 0;
   for (const text of lines) {
     const begun = Date.now();
-    const sound = await makeSound({ packId, path, speaker, speed: pace, text }, isWanted);
+    const sound = await makeSound({ packId, path, speaker, text }, isWanted);
     if (!sound) return null;
     took.push((Date.now() - begun) / 1000);
     if (took.length > 1) plays += sound.seconds;

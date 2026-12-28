@@ -25,6 +25,7 @@ import { toYears } from '@/domain/year';
 import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
 import { followJournal } from './glance';
+import { dropOldVoices } from './voice-files';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/script';
 import { sampleVersion } from '@/storage/sample';
@@ -45,6 +46,11 @@ const openOnDevice = async () => {
   );
   // The app may have stopped in the middle of a restore. The journal is whole either way.
   await journal.backup.settle(safetyCopies).catch(() => undefined);
+  try {
+    dropOldVoices();
+  } catch {
+    // They are in the cache, so iOS clears them.
+  }
   return journal;
 };
 

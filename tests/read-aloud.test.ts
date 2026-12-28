@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 
+import { britishDictionary } from '@/domain/british';
 import { letterSounds } from '@/domain/letter-sounds';
-import { canReadAloud, numberWords, readAloud, type Dictionary } from '@/domain/read-aloud';
+import { canReadAloud, numberWords, readAloud, spellNumbers, type Dictionary } from '@/domain/read-aloud';
 import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/voice-packs';
 import { toVoiceNumbers, writeWord } from '@/domain/voice-sounds';
 import { toWav } from '@/domain/wav';
@@ -97,11 +98,11 @@ it('counts', () => {
   expect(numberWords(999_999)).toBe('nine hundred ninety nine thousand nine hundred ninety nine');
 });
 
-it('knows every sound the dictionary has, for both voices', () => {
+it('knows every sound the dictionary has, for both kinds of speakers', () => {
   const phones = new Set(words.split('\n').flatMap((line) => line.split(' ').slice(1)));
   expect(phones.size).toBeGreaterThan(60);
   for (const phone of phones) {
-    for (const style of ['kitten', 'kokoro'] as const) {
+    for (const style of ['kokoro', 'british'] as const) {
       const written = writeWord([phone], style);
       expect(written).not.toBe('');
       expect(toVoiceNumbers([{ phones: [phone] }], style)[0]).toHaveLength(written.length);
@@ -116,17 +117,60 @@ it('gives Kokoro its own numbers for the sounds it writes in capitals', () => {
     expect(toVoiceNumbers([{ phones: [`${phone}0`] }], 'kokoro')).toEqual([[number]]);
 });
 
+const british = (text: string) =>
+  readAloud(text, britishDictionary(dictionary))
+    .map((sound) => ('mark' in sound ? sound.mark : writeWord(sound.phones, 'british')))
+    .join(' ');
+
+it.each([
+  ['the castle gate', 'ðə kˈɑːsᵊl ɡˈAt'],
+  ['a new letter', 'ə njˈuː lˈɛtə'],
+  ['not far', 'nˈɒt fˈɑː'],
+  ['hurry over there', 'hˈʌɹi ˈQvə ðɛː'],
+  ['the forest story', 'ðə fˈɒɹəst stˈɔːɹi'],
+  ['I thought', 'I θˈɔːt'],
+  ['along the path', 'əlˈɒŋ ðə pˈɑːθ'],
+  ['near the fire', 'nˈɪə ðə fˈIə'],
+  ['carry the mirror', 'kˈaɹi ðə mˈɪɹə'],
+  ['very dark water', 'vˈɛɹi dˈɑːk wˈɔːtə'],
+  ['you have two keys', 'juː hav tˈuː kˈiːz'],
+])('says "%s" the British way', (written, spoken) => {
+  expect(british(written)).toBe(spoken);
+});
+
+it('has a number for every sound of the British way, for the whole dictionary', () => {
+  const { find } = britishDictionary(dictionary);
+  const all = words
+    .trim()
+    .split('\n')
+    .map((line) => line.split(' ')[0]);
+  const phones = new Set(all.filter((_, at) => at % 7 === 0).flatMap((word) => find(word) ?? []));
+  for (const phone of phones) {
+    const written = writeWord([phone], 'british');
+    expect(written).not.toBe('');
+    expect(toVoiceNumbers([{ phones: [phone] }], 'british').flat()).toHaveLength(written.length);
+  }
+});
+
 it('breaks a long note into parts without losing anything', () => {
   const sounds = readAloud('Take the brass key to the old tower, then wait. '.repeat(40), dictionary);
-  const parts = toVoiceNumbers(sounds, 'kitten');
+  const parts = toVoiceNumbers(sounds, 'kokoro');
   expect(parts.length).toBeGreaterThan(3);
-  expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(300);
+  expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(126);
   const space = 16;
-  const all = toVoiceNumbers(sounds.slice(0, 10), 'kitten')[0];
+  const all = toVoiceNumbers(sounds.slice(0, 10), 'kokoro')[0];
   expect(parts[0].slice(0, all.length)).toEqual(all);
   const without = (list: number[][]) => list.flat().filter((number) => number !== space).length;
-  const oneByOne = sounds.map((sound) => ('mark' in sound ? 1 : writeWord(sound.phones, 'kitten').length));
+  const oneByOne = sounds.map((sound) => ('mark' in sound ? 1 : writeWord(sound.phones, 'kokoro').length));
   expect(without(parts)).toBe(oneByOne.reduce((sum, length) => sum + length, 0));
+});
+
+it('never gives Kokoro more than it takes, also for a word without an end and many marks', () => {
+  const word = { phones: Array.from({ length: 300 }, () => 'M') };
+  const marks = Array.from({ length: 300 }, () => ({ mark: '…' }));
+  const parts = toVoiceNumbers([{ phones: ['AH0'] }, ...marks, word, ...marks], 'kokoro');
+  expect(Math.max(...parts.map(({ length }) => length))).toBe(126);
+  expect(parts.flat().filter((number) => number === 55)).toHaveLength(300);
 });
 
 it('writes a sound file that players can open', () => {
@@ -142,9 +186,32 @@ it('keeps voice IDs apart from the phone’s own', () => {
   for (const id of packIds) {
     const [first] = voicePacks[id].voices;
     expect(downloadedVoice(toVoiceId(id, first.id))?.speaker).toBe(first);
-    expect(voicePacks[id].url).toMatch(/^https:\/\/huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\//);
+    expect(voicePacks[id].url).toMatch(
+      /^https:\/\/(huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\/|github\.com\/.+\/releases\/download\/v[\d.]+\/)/,
+    );
   }
   expect(downloadedVoice('com.apple.voice.compact.en-US.Samantha')).toBeNull();
   expect(downloadedVoice('kokoro:nobody')).toBeNull();
   expect(downloadedVoice(null)).toBeNull();
+});
+
+it('gives a voice that reads by itself its numbers as words, and leaves the rest', () => {
+  expect(spellNumbers('You found 17/20 lanterns, 3 keys (85%). Ask Nyx at 9:05!')).toBe(
+    'You found seventeen out of twenty lanterns, three keys (eighty five percent). Ask Nyx at nine oh five!',
+  );
+});
+
+it('lists every file of a voice that is a folder, and none that may not be sold', () => {
+  for (const { files, bytes } of Object.values(voicePacks)) {
+    if (!files) continue;
+    expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(bytes);
+    for (const { path, sha256, url } of files) {
+      expect(path).not.toMatch(/\.\.|cosette|jean/);
+      expect(sha256).toMatch(/^[0-9a-f]{64}$/);
+      if (url) expect(url).toMatch(/^https:\/\/huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\//);
+    }
+  }
+  const has = (path: string) => voicePacks.pocket.files!.some((file) => file.path === path);
+  for (const { id, called = id } of voicePacks.pocket.voices)
+    expect(has(`constants_bin/${called}.safetensors`)).toBe(true);
 });
