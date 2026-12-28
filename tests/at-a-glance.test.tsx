@@ -43,6 +43,19 @@ it('keeps rare lists behind a button, and in view after the last one is taken of
   expect(await screen.findByRole('checkbox', { name: 'Want to buy', checked: false })).toBeTruthy();
 });
 
+it('shows collections beside the common lists as soon as there is one', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.collections.save(null, { name: 'Cozy', gameIds: [] });
+  await journal.close();
+  await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Cozy', checked: false }));
+  // In one, the rarer lists still wait behind their button.
+  expect(await screen.findByRole('checkbox', { name: 'Cozy', checked: true })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'More lists' })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Want to buy' })).toBeNull();
+});
+
 it('puts the map above the places', async () => {
   await show('?tab=place');
   await screen.findByText('+ Place');
