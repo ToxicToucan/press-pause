@@ -616,14 +616,19 @@ def hear(name, start):
     return bool(ears.sounds)
 
 
-def time_voice(name, wait=120):
+def time_voice(name, wait=180):
+    """False when no number came. The tour goes on then, so one slow voice doesn't hide how the others do."""
     link("voice", "Better voices")
     tap(f"Test the speed of {name}")
     end = time.time() + wait
     while time.time() < end and not (result := [said for said, _ in elements() if "each second of speech" in said or "The reason" in said]):
         time.sleep(1)
-    print(name, result)
-    assert "each second" in " ".join(result), f"{name} could not be timed"
+    print(name, result, flush=True)
+    if "each second" in " ".join(result):
+        return True
+    shot(f"23-untimed-{name.lower()}")
+    where_it_waits()
+    return False
 
 
 def jump_in_sound(name):
@@ -661,12 +666,13 @@ def better_voices():
     """Gets each voice from where the app gets it, and has it read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
     shot("23-voice-offer")
+    timed = {}
     spoke = {"Phonon, right after the download": hear("Phonon", lambda: tap("Phonon"))}
     spoke["Phonon, again"] = hear("Phonon again", lambda: tap("Play again"))
     # What it takes on the phone, next to the size of the download.
     print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))))
     jump_in_sound("Phonon")
-    time_voice("Phonon")
+    timed["Phonon"] = time_voice("Phonon")
     shot("23-voices")
     tap("Download Kokoro")
     expect("Remove Kokoro", 240)
@@ -680,7 +686,7 @@ def better_voices():
         shot("23-kokoro")
 
     spoke["Kokoro"] = hear("Kokoro", play)
-    time_voice("Kokoro")
+    timed["Kokoro"] = time_voice("Kokoro")
     tap("Emma, British woman")
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Kokoro, British"] = hear("Kokoro British", play)
@@ -692,17 +698,18 @@ def better_voices():
     expect("Remove Pocket", 400)
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Pocket"] = hear("Pocket", play)
-    time_voice("Pocket")
+    timed["Pocket"] = time_voice("Pocket")
     print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))))
     tap("Remove Pocket")
     # Far slower than the others here, so the phone's voice may step in for it. Its own page waits longer.
     tap("Download Qwen3")
     expect("Remove Qwen3", 600)
     shot("23-qwen")
-    time_voice("Qwen3", 400)
+    timed["Qwen3"] = time_voice("Qwen3", 400)
     tap("Remove Qwen3")
     expect("Download Qwen3")
     assert all(spoke.values()), f"some never spoke: {spoke}"
+    assert all(timed.values()), f"some could not be timed: {timed}"
 
 
 def listening():

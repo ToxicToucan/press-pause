@@ -1,10 +1,12 @@
 import ExpoModulesCore
 
 /// Pocket and Qwen3, two voices that run on Apple's Core ML. The app downloads and checks their files,
-/// and asks for one thing at a time. The work is in tasks of its own, because Expo runs the calls of all
-/// modules one after another, and these take seconds.
+/// and asks for one thing at a time. The calls have a queue and the work has tasks of its own, because Expo
+/// runs the calls of all modules one after another: these take seconds, and iOS's list of voices can take
+/// minutes.
 public final class MoreVoicesModule: Module {
   private let voices = Voices()
+  private let calls = DispatchQueue(label: "more-voices.calls", qos: .userInitiated)
 
   public func definition() -> ModuleDefinition {
     Name("MoreVoices")
@@ -22,13 +24,13 @@ public final class MoreVoicesModule: Module {
         try await self.voices.prepare(engine, in: folder)
         return nil
       }
-    }
+    }.runOnQueue(calls)
 
     /// The sound of a text: 24,000 numbers of 4 bytes a second. Null when it was stopped.
     AsyncFunction("speak") { (engine: String, folder: URL, speaker: String, text: String, promise: Promise) in
       let ending = self.voices.newEnding()
       self.start(promise) { try await self.voices.speak(text, by: speaker, of: engine, in: folder, until: ending) }
-    }
+    }.runOnQueue(calls)
 
     /// Ends what is being said now.
     Function("stop") { self.voices.stop() }
@@ -39,7 +41,7 @@ public final class MoreVoicesModule: Module {
         await self.voices.rest()
         return nil
       }
-    }
+    }.runOnQueue(calls)
 
     OnDestroy {
       self.voices.stop()

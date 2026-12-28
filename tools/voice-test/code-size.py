@@ -27,7 +27,8 @@ link_map, app = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 files, sizes, unknown = {}, collections.Counter(), collections.Counter()
 part = ''
 for line in link_map.read_text(errors='replace').splitlines():
-    if line.startswith('# '):
+    # Under "# Symbols:" comes a line with the names of the columns, which starts the same way.
+    if line.startswith('# ') and line.endswith(':'):
         part = line
     elif part.startswith('# Object files') and (found := re.match(r'\[\s*(\d+)\] (.*)', line)):
         files[found[1]] = found[2]
