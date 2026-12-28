@@ -42,7 +42,7 @@ A living document. Add to it before building any feature that another app alread
 
 | App | What to learn | Where it matters |
 |---|---|---|
-| LastSave | An overlay saves notes and screenshots without leaving the game, and sessions build a timeline by themselves | M4-48, M5-54 |
+| LastSave | An overlay saves notes and screenshots without leaving the game, and sessions build a timeline by themselves | M3-111, M4-48, M5-54 |
 | Save Slot | Share a clip or post and it adds the game to your backlog | M3-42 |
 | Questbook | Web pages, PDFs, images and pinned maps in one guide. Deleted items can be restored for 30 days | M1-22, M1-23, M3-36 |
 | Gamepanion | Every entry has a spoiler level, and "one function decides what you see" | M1-23. Our brief already asks for a single visibility boundary |
