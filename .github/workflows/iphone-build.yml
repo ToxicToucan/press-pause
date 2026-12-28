@@ -244,8 +244,8 @@ jobs:
     if: >-
       github.ref == 'refs/heads/main' && !cancelled() && needs.store-key.result == 'success' &&
       (needs.store-app.result == 'success' || inputs.archive != '')
-    # Macs with Xcode 27 can be taken for hours. A finished app only has to be signed, which the others can try.
-    runs-on: ${{ inputs.archive != '' && 'macos-26' || 'xcode-27' }}
+    # GitHub can run out of its newer Macs for hours. A finished app only has to be signed, which an Intel one can try.
+    runs-on: ${{ inputs.archive != '' && 'macos-26-intel' || 'xcode-27' }}
     timeout-minutes: 30
     permissions:
       actions: read
