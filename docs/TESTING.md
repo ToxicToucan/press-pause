@@ -326,7 +326,7 @@ Needs our own build. Expo Go has no microphone buttons.
 5. Tap the small arrow on top. The box slides down into its place with your words in it. Open it again and tap the strip of the page instead.
 6. Tap the speaker. It reads what you wrote, and the bar has back, pause, forward and Stop. Select one sentence and tap it again: it reads only that.
 7. Tap the microphone and talk. Then type a word: it stops listening.
-8. In Quick add, type half a sentence and tap Notepad in the bar. The same words are there with the cursor in the same spot. Write more and tap App mode. You are back in Quick add with all of it, and nothing was saved yet.
+8. In Quick add, type half a sentence and tap Notepad in the bar. The same words are there with the cursor in the same spot, and the keyboard stays up on the way there and back. Write more and tap App mode. You are back in Quick add with all of it, and nothing was saved yet.
 9. In Quick add, pick a game and a kind in the row on top, and save there.
 10. Do the same in + Note, + To-do and a character, which slide up themselves.
 11. On an iPhone Duo, fold and unfold it while writing. No word is lost, and Back in the strip still works after the box is down.
