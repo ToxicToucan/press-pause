@@ -165,7 +165,11 @@ export default function MoreScreen() {
           <Panel label={boxes.files}>
             <View>
               <LinkRow label="Backup and restore" onPress={() => router.push('/backup')} />
-              <LinkRow label="Excel" about="Export and import" onPress={() => router.push('/spreadsheet')} />
+              <LinkRow
+                label="Excel"
+                about="Export and import, also from Steam"
+                onPress={() => router.push('/spreadsheet')}
+              />
               <LinkRow label="Export to Obsidian" onPress={() => router.push('/obsidian')} />
               {deleted && deleted.length > 0 && (
                 <LinkRow

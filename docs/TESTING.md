@@ -439,6 +439,16 @@ Save a full backup first.
 7. Import a list of games from somewhere else, as .xlsx or .csv. Choose the same file again: nothing is added twice.
 8. Pick a photo instead. The app says it can't read it, and nothing changes.
 
+### M3-103, games from Steam and Playnite
+
+Save a full backup first. `docs/IMPORT.md` has the steps for both tools.
+
+1. On the PC, run the Steam tool with a wrong key. It says so and closes nicely. Then run it with your own.
+2. Export from Playnite. The list opens in Excel with the right letters in names such as Pokémon.
+3. Open the list on the iPhone and tap Played. Only those games have a tick. Find one by name and tick it too.
+4. Tap Bring these games in. Note how long it takes. Scroll Home and its shelves: nothing stutters.
+5. Tap Undo. All of them are gone again.
+
 ### M3-35, the relationship board
 
 1. Open a game with at least three characters, go to Characters and tap Connect them on a board, then Everyone.

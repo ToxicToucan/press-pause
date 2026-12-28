@@ -5,13 +5,16 @@ import { View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { LinkRow } from '@/components/link-row';
+import { openUrl } from '@/components/links-in-text';
+import { NewGames } from '@/components/new-games';
 import { Panel } from '@/components/panel';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { today, writesDayFirst } from '@/domain/dates';
 import { ValidationError } from '@/domain/errors';
-import type { ImportPlan } from '@/domain/spreadsheet';
+import type { ImportPlan, NewGame } from '@/domain/spreadsheet';
 import { useJournal } from '@/state/journal-provider';
 import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
 import { pickSpreadsheet, shareSpreadsheet } from '@/state/spreadsheet-files';
@@ -20,6 +23,8 @@ import { space } from '@/theme';
 
 type Message = { text: string; problem?: boolean };
 
+/** How to get a list out of Steam or Playnite, and the files that make one. */
+const guide = 'https://github.com/ToxicToucan/press-pause/blob/main/docs/IMPORT.md';
 const mostShown = 20;
 const gamesOf = (count: number) => `${count} ${count === 1 ? 'game' : 'games'}`;
 
@@ -40,7 +45,15 @@ function Lines({ lines }: { lines: string[] }) {
 }
 
 /** What the file would do to the library, before it does. */
-function Preview({ plan }: { plan: ImportPlan }) {
+function Preview({
+  plan,
+  picked,
+  onPick,
+}: {
+  plan: ImportPlan;
+  picked: ReadonlySet<NewGame>;
+  onPick: (games: ReadonlySet<NewGame>) => void;
+}) {
   const { added, changed, same, kept, problems, notes, unused } = plan;
   return (
     <>
@@ -50,18 +63,8 @@ function Preview({ plan }: { plan: ImportPlan }) {
         <Row label="Games that change" value={String(changed.length)} />
         <Row label="Already the same" value={String(same)} />
       </View>
-      {added.length > 0 && (
-        <>
-          <AppText bold>New</AppText>
-          <Lines
-            lines={added.map(({ values, copies }) =>
-              [values.title, values.platform, ...copies.map(({ platform }) => platform)]
-                .filter(Boolean)
-                .join(' · '),
-            )}
-          />
-        </>
-      )}
+      <Lines lines={notes} />
+      {added.length > 0 && <NewGames games={added} picked={picked} onPick={onPick} />}
       {changed.length > 0 && (
         <>
           <AppText bold>Changes</AppText>
@@ -81,7 +84,6 @@ function Preview({ plan }: { plan: ImportPlan }) {
           {`${gamesOf(kept)} ${kept === 1 ? 'has' : 'have'} something different in your journal. Yours stays.`}
         </AppText>
       )}
-      <Lines lines={notes} />
       {problems.length > 0 && (
         <>
           <AppText bold tone="danger">
@@ -104,6 +106,7 @@ export default function SpreadsheetScreen() {
   const [message, setMessage] = useState<Message | null>(null);
   const [place, setPlace] = useState<'export' | 'import'>('export');
   const [plan, setPlan] = useState<ImportPlan | null>(null);
+  const [picked, setPicked] = useState<ReadonlySet<NewGame>>(new Set());
   const [working, setWorking] = useState(false);
   /** The page was opened with a file, from Files or a share sheet. */
   const [cameIn, setCameIn] = useState(false);
@@ -125,6 +128,11 @@ export default function SpreadsheetScreen() {
     }
   }
 
+  function show(next: ImportPlan) {
+    setPicked(new Set(next.added));
+    setPlan(next);
+  }
+
   const save = () =>
     run(
       'export',
@@ -141,7 +149,7 @@ export default function SpreadsheetScreen() {
       async () => {
         const file = await pickSpreadsheet();
         if (!file) return { text: nothingPicked };
-        setPlan(await spreadsheet.preview(file, writesDayFirst()));
+        show(await spreadsheet.preview(file, writesDayFirst()));
         return null;
       },
       "That file couldn't be opened. Your journal hasn't changed.",
@@ -154,7 +162,7 @@ export default function SpreadsheetScreen() {
       async () => {
         setPlan(null);
         const bytes = await readOpened(name, (file) => file.bytes());
-        setPlan(await spreadsheet.preview(bytes, writesDayFirst()));
+        show(await spreadsheet.preview(bytes, writesDayFirst()));
         return null;
       },
       "That file couldn't be opened. Your journal hasn't changed.",
@@ -191,15 +199,29 @@ export default function SpreadsheetScreen() {
       </AppText>
     );
   const doesNothing = plan !== null && plan.added.length + plan.changed.length === 0;
+  /** Without the new games that were left out. */
+  const chosen = plan && {
+    ...plan,
+    added: plan.added.filter((game) => picked.has(game)),
+  };
 
   const importing = (
     <Panel label="Import">
       {messageIn('import')}
       {plan ? (
         <>
-          <Preview plan={plan} />
-          {!doesNothing && (
-            <Button label="Bring these games in" disabled={working} onPress={() => apply(plan)} />
+          <Preview plan={plan} picked={picked} onPick={setPicked} />
+          {working && (
+            <AppText accessibilityLiveRegion="polite">
+              Bringing them in. A long list takes a while, so keep the app open.
+            </AppText>
+          )}
+          {chosen && !doesNothing && (
+            <Button
+              label="Bring these games in"
+              disabled={working || chosen.added.length + chosen.changed.length === 0}
+              onPress={() => apply(chosen)}
+            />
           )}
           <Button
             label={doesNothing ? 'Close' : 'Cancel'}
@@ -216,6 +238,11 @@ export default function SpreadsheetScreen() {
           </AppText>
           <Button label="Choose a spreadsheet" kind="quiet" disabled={working} onPress={choose} />
           <AppText variant="small">{otherWay('spreadsheet')}</AppText>
+          <LinkRow
+            label="From Steam or Playnite"
+            about="How to make a list of your games on a PC"
+            onPress={() => openUrl(guide)}
+          />
           <AppText variant="small">
             Any .xlsx or .csv file works if it has a column called Title. Platform, Status, Stars, Hours
             played and the other headings from the export are read too. Only the Games sheet is read, and a
