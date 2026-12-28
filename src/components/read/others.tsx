@@ -10,7 +10,7 @@ import { toWords } from '@/domain/markdown';
 import { gameNotes } from '@/domain/notepad';
 import { readSession, readTexts } from '@/domain/reading';
 import { thoughtKinds } from '@/domain/review';
-import { readScript, scriptKinds } from '@/domain/script';
+import { readScript } from '@/domain/script';
 import { nothingNew } from '@/domain/session';
 import {
   useAchievements,
@@ -173,7 +173,7 @@ export function ReadScript(props: Omit<ReadProps, 'record'>) {
   return (
     <ReadText
       {...props}
-      label={script ? scriptKinds[script.kind].label : ''}
+      label={script?.name ?? ''}
       fileLabel="script"
       saved={saved}
       // Each part is written on a page of its own, which the tab leads to.

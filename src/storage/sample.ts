@@ -416,6 +416,15 @@ I spent ten minutes just looking at the lamps. Then I noticed that the only pers
     { source: 'person', sourceId: lamplighter },
   ]);
 
+  // Another one for the same game, to talk from. The review is the one that shows.
+  await scripts.start(gameId, 'points');
+  const { script: points, scripts: both } = await scripts.find(gameId);
+  await journal.pages.write(
+    { kind: 'script', id: points!.parts[0].id },
+    '- the lamps go out one by one\n- nobody in town says a word about it',
+  );
+  await scripts.open(both[0].id);
+
   // The first playthrough is the one that opens.
   const { before } = await journal.playthroughs.start(gameId, {
     kind: 'challenge',

@@ -124,6 +124,14 @@ export const writeThought = (id: string, thought?: string) =>
 export const openPart = (id: string, part: string) =>
   router.push({ pathname: '/notepad', params: { game: id, tab: 'script', page: `script/${part}` } });
 
+/** Another script for the same game. */
+export const startScript = (id: string) =>
+  router.push({ pathname: '/game/[id]/script-new', params: { id } });
+
+/** Gives a script another name. */
+export const nameScript = (id: string, script: string) =>
+  router.push({ pathname: '/game/[id]/script-part', params: { id, script } });
+
 /** Gives `part` another name, or adds one to the script. */
 export const namePart = (id: string, part?: string) =>
   router.push({ pathname: '/game/[id]/script-part', params: { id, part } });

@@ -89,7 +89,7 @@ async function writeGame(
     runs,
     thoughts,
     copies,
-    { script, notes: forScript },
+    scripts,
     goings,
   ] = await Promise.all([
     journal.sessions.list(id),
@@ -99,7 +99,7 @@ async function writeGame(
     journal.playthroughs.list(id),
     journal.reviews.list(id),
     journal.games.listCopies(id),
-    journal.scripts.find(id),
+    journal.scripts.findAll(id),
     journal.goings.list(id),
   ]);
 
@@ -123,7 +123,10 @@ async function writeGame(
   const name = folder.slice('Games/'.length, -1);
   const gamePath = `${folder}${name}`;
   const journalPath = `${folder}${name} - Journal`;
-  const scriptPath = `${folder}${name} - Script`;
+  // The oldest keeps the short name, so a link to it still works after another one is started.
+  const scriptPaths = scripts.map(({ script }, index) =>
+    index === 0 ? `${folder}${name} - Script` : nameFor(folder, `${name} - Script ${script.name}`),
+  );
   const pathOf = new Map<string, string>([
     ...people.map((person) => [person.id, nameFor(`${folder}Characters/`, person.name)] as const),
     ...places.map((place) => [place.id, nameFor(`${folder}Places/`, place.name)] as const),
@@ -378,7 +381,7 @@ async function writeGame(
     );
   }
 
-  if (script) {
+  for (const [index, { script, notes: forScript }] of scripts.entries()) {
     const listed = (partId: string | null) =>
       notesOf(forScript, partId)
         .filter(({ isHidden }) => !isHidden)
@@ -387,8 +390,8 @@ async function writeGame(
             `- [${isUsed ? 'x' : ' '}] ${linkTo(sourceId) ?? prose(oneLine(title))} (${what})`,
         );
     write(
-      scriptPath,
-      properties({ type: 'script', game: gameLink }),
+      scriptPaths[index],
+      properties({ type: 'script', name: scripts.length > 1 ? script.name : null, game: gameLink }),
       ...script.parts.map((part) => {
         const toUse = listed(part.id);
         return [
@@ -440,7 +443,9 @@ async function writeGame(
       runs.length > 1 &&
       `This is the playthrough called ${prose(runTitle(current, runs))}. The others aren't in this folder.`,
     sessions.length > 0 && wikiLink(`${top}/${journalPath}`, 'Journal of every session'),
-    script && wikiLink(`${top}/${scriptPath}`, 'Script'),
+    ...scripts.map(({ script }, index) =>
+      wikiLink(`${top}/${scriptPaths[index]}`, scripts.length > 1 ? `Script: ${script.name}` : 'Script'),
+    ),
     game.partRatings.length > 0 &&
       game.partRatings
         .map(({ name: part, ...rating }) => `${prose(part)}: ${writeStars(rating)}`)

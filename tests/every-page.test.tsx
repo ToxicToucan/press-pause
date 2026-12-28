@@ -106,7 +106,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...(await each(connections, (connection) => `read?connection=${connection}`)),
     ...(await each(achievements, (achievement) => `read?achievement=${achievement}`)),
     ...(await each(reviews, (thought) => `read?thought=${thought}`)),
-    ...['script-part', 'script-add', 'script-share', 'read?about=script'],
+    ...['script-new', 'script-part', 'script-add', 'script-share', 'read?about=script'],
     ...parts.flatMap((part) => [`script-part?part=${part.id}`, `script-add?part=${part.id}`]),
     ...['read?about=review', 'read?about=notepad', 'read?entry=nobody'],
     ...(await each(entries, (entry) => `hide?kind=entry&record=${entry}`)),

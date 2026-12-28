@@ -151,7 +151,7 @@ export default function ScriptAddScreen() {
   const { id, part: partId } = useLocalSearchParams<{ id: string; part?: string }>();
   const { scripts } = useJournal();
   const game = useGame(id);
-  const page = useScript(id);
+  const page = useScript(id, partId);
   const every = useChoices(id);
   const { saving, problem, run } = useSave();
   const [picked, setPicked] = useState<string[]>([]);

@@ -164,10 +164,10 @@ function Folders({ game, ...shared }: TreeControls & { game: Game; depth: number
   const places = usePlaces(gameId);
   const maps = useMaps(gameId);
   const tabs = useGameTabs(game);
-  const script = useScript(gameId)?.script ?? null;
+  const page = useScript(gameId);
   if (!entries || !people || !places || !maps || !tabs) return null;
   const records = { entries, people, places, maps };
-  return <GameFolders {...shared} game={game} records={records} tabs={tabs} script={script} />;
+  return <GameFolders {...shared} game={game} records={records} tabs={tabs} script={page?.script ?? null} scripts={page?.scripts ?? []} />;
 }
 
 type GameFoldersProps = TreeControls & {
@@ -175,11 +175,13 @@ type GameFoldersProps = TreeControls & {
   depth: number;
   records: Records;
   tabs: GameTabs;
+  /** The one that is open, and all of them. */
   script: Script | null;
+  scripts: Script[];
 };
 
 /** The folders of one game, and all that can be done to a page in them without opening it. */
-function GameFolders({ game, records, tabs, script, ...shared }: GameFoldersProps) {
+function GameFolders({ game, records, tabs, script, scripts, ...shared }: GameFoldersProps) {
   const { id: gameId, title: gameTitle } = game;
   const { entries, people, places, maps } = records;
   const { own } = tabs;
@@ -358,6 +360,7 @@ function GameFolders({ game, records, tabs, script, ...shared }: GameFoldersProp
           {...shared}
           gameId={gameId}
           folder={folder}
+          others={folder.id === 'script' ? scripts.filter(({ id }) => id !== script?.id) : []}
           onHold={holdFolder(folder)}
           onMenu={(page) => openMenu(folder.id, page)}
           stepsOf={(page) => stepsOf(folder.id, page)}
@@ -377,6 +380,8 @@ type InnerProps = TreeControls & {
   gameId: string;
   folder: Folder;
   depth: number;
+  /** The other scripts of the game, whose parts show once they are open. */
+  others: Script[];
   /** For the folders the player made. */
   onHold?: () => void;
   onMenu: (page: PageRef) => void;
@@ -396,7 +401,15 @@ function InnerFolder({
   onHold,
   onMenu,
   stepsOf,
+  others,
 }: InnerProps) {
+  const { scripts } = useJournal();
+  const offer = useUndo();
+  /** Its first part leads to all of it. */
+  const openScript = ({ id: script, parts: [first] }: Script) => {
+    if (first) onOpen({ gameId, page: { kind: 'script', id: first.id }, folder: id });
+    else scripts.open(script).catch(() => offer("That didn't save", () => scripts.open(script), 'Try again'));
+  };
   const [showAll, setShowAll] = useState(false);
   const key = inGame(gameId, id);
   const isOpen = unfolded.has(key);
@@ -471,6 +484,16 @@ function InnerFolder({
               onPress={add}
             />
           )}
+          {others.map((script) => (
+            <Row
+              key={script.id}
+              line={{ ...line, key: `${key}/${script.id}`, isLast: true }}
+              depth={depth + 1}
+              label={`Open ${script.name}`}
+              isAction
+              onPress={() => openScript(script)}
+            />
+          ))}
         </>
       )}
     </>
