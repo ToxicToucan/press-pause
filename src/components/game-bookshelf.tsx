@@ -196,10 +196,13 @@ type Props = {
   onMenu: (game: Game) => void;
   /** At the end of a shelf that is longer than the screen. */
   onSeeAll?: { label: string; about: string; onPress: () => void };
+  /** How far along shelves were, kept while another bookcase is open, and the name of this one in it. */
+  along: Map<string, number>;
+  alongKey: string;
 };
 
 /** One shelf of the bookcase. It scrolls sideways, while its board stays where it is. */
-export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look, divided, hasNames, poseOf, onTurn, onMenu, onSeeAll }: Props) {
+export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look, divided, hasNames, poseOf, onTurn, onMenu, onSeeAll, along, alongKey }: Props) {
   const isCozy = look === 'cozy';
   const size = useMemo(() => boxSize(width), [width]);
   const window = useWindowDimensions();
@@ -207,6 +210,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
   const list = useRef<FlatList<Slot>>(null);
   const row = useRef<ViewInstance>(null);
   const scrolled = useRef(0);
+  const goTo = useRef(along.get(alongKey) ?? 0);
   const isHolding = useShelfScroll(shelf, (distance) =>
     list.current?.scrollToOffset({ offset: Math.max(0, scrolled.current + distance), animated: false }),
   );
@@ -282,6 +286,11 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
           scrollEventThrottle={16}
           onScroll={({ nativeEvent }) => {
             scrolled.current = nativeEvent.contentOffset.x;
+            along.set(alongKey, scrolled.current);
+          }}
+          onContentSizeChange={() => {
+            if (goTo.current > 0) list.current?.scrollToOffset({ offset: goTo.current, animated: false });
+            goTo.current = 0;
           }}
           // Tapping the clock scrolls the page, not this.
           scrollsToTop={false}

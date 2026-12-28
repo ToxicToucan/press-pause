@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Chip, Chips } from '@/components/chip';
+import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
@@ -65,6 +66,14 @@ export default function ShelvesScreen() {
           <AppText variant="small">
             Genres with two games or more get a section, on shelves with six games or more. Spines and stacks always
             show their names.
+          </AppText>
+        </Panel>
+      )}
+      {look !== 'simple' && (
+        <Panel label="More bookcases">
+          <LinkRow label="Collections" onPress={() => router.push('/collections')} />
+          <AppText variant="small">
+            Each collection is a bookcase of its own, and so are your favorites. Their names stay at the top of Home.
           </AppText>
         </Panel>
       )}

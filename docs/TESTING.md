@@ -764,6 +764,12 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 8. Open the iPhone Duo and close it on Home. The shelves use the room there is.
 9. With VoiceOver on, a game has Turn among its actions.
 
+### Several bookcases
+
+1. Make a collection or two in Options, Look and feel, Shelves, Collections. On Home their names are in a row above the shelves, after All games and Favorites.
+2. Scroll down and tap another name. That bookcase has only the games of the collection. Tap All games: you are back where you were.
+3. In a collection, drag a game to the bin. The bin says Take out, and the game is still in All games. Undo puts it back.
+
 ### Home as a list, and text that slides
 
 1. On Home, tap the list button. Each game has a little cover, a box in the color of its state, its system, year and percentage, and your stars, time and last day. A favorite has a gold star on its cover.

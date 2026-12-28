@@ -13,6 +13,7 @@ import {
 
 import { AppText } from "@/components/app-text";
 import { BoardFront } from "@/components/bookcase/board";
+import { BookcaseNames } from "@/components/bookcase/names";
 import { SignHeading } from "@/components/bookcase/sign-heading";
 import type { Slide } from "@/components/box-context";
 import { Button } from "@/components/button";
@@ -149,7 +150,7 @@ function Welcome() {
 
 /** The game being played, then every game on a shelf. */
 export default function HomeScreen() {
-  const { settings, games: journal } = useJournal();
+  const { settings, games: journal, collections: lists } = useJournal();
   const games = useGames();
   const running = useRunningGame();
   const open = useOpenSessions();
@@ -172,6 +173,11 @@ export default function HomeScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>("all");
+  /** How far down each bookcase was when it was left, and how far along its shelves were. */
+  const [left] = useState(() => new Map<LibraryFilter, number>());
+  const [along] = useState(() => new Map<string, number>());
+  /** Where the one that was just opened has to be. */
+  const goTo = useRef(0);
   /** Now playing fills the page. */
   const [isFull, setIsFull] = useState(false);
   const [slide, setSlide] = useState<Slide>(null);
@@ -242,10 +248,32 @@ export default function HomeScreen() {
   );
   const pickWidth = (contentWidth - pickGap * (pickColumns - 1)) / pickColumns;
   const isWhole = filter === "all";
+  const hasBookcase = isWhole || filter === "favorites" || Boolean(collectionId);
   const isPicking = picking.isOn;
-  const onShelves = !isList && isWhole && sort !== "title" && shown.length > 0;
   /** Games stand in a bookcase, unless the player likes it simple. Picking many needs plain rows. */
   const isBookcase = !isList && !isPicking && shelfStyle.look !== "simple";
+  const onShelves =
+    !isList &&
+    (isWhole || (hasBookcase && shelfStyle.look !== "simple")) &&
+    sort !== "title" &&
+    shown.length > 0;
+  const visit = (next: LibraryFilter) => {
+    left.set(filter, scrolled.current);
+    goTo.current = left.get(next) ?? 0;
+    scrolled.current = 0;
+    setFilter(next);
+  };
+  const bookcases = [
+    { id: "all" as LibraryFilter, name: "All games" },
+    ...(filterGames(games, "favorites").length > 0
+      ? [{ id: "favorites" as LibraryFilter, name: "Favorites" }]
+      : []),
+    ...collections.map(({ id, name, emoji }) => ({
+      id: `in:${id}` as LibraryFilter,
+      name,
+      emoji,
+    })),
+  ];
   const bottom = insets.bottom + space.md + covered;
   const sides = {
     paddingLeft: space.lg + insets.left,
@@ -315,10 +343,13 @@ export default function HomeScreen() {
           poseOf={poseOf}
           onTurn={(ids, to) => poses.turn(id, ids, to)}
           onMenu={menu.open}
+          along={along}
+          alongKey={`${filter}/${id}`}
           onSeeAll={
-            id === "upNext"
+            // In a collection it would show games that aren't in it.
+            id === "upNext" || !isWhole
               ? undefined
-              : { label: "See all", about: `See all in ${name}`, onPress: () => setFilter(id) }
+              : { label: "See all", about: `See all in ${name}`, onPress: () => visit(id) }
           }
         />
       ),
@@ -551,6 +582,18 @@ export default function HomeScreen() {
         offer(`Took ${title} out of Up next`, () => journal.saveQueue(line)),
     );
   };
+  /** In a bookcase of some games the bin only takes one out of it, never out of the journal. */
+  const leaveBookcase = ({ id, title }: Game) => {
+    const put = (isIn: boolean) =>
+      collectionId
+        ? lists.toggle(collectionId, id, isIn)
+        : journal.setStatus(id, { favorite: isIn });
+    const name = collections.find((one) => one.id === collectionId)?.name;
+    attempt(
+      () => put(false),
+      () => offer(`Took ${title} out of ${name ?? "Favorites"}`, () => put(true)),
+    );
+  };
   const remove = ({ id, title }: Game) =>
     attempt(
       () => journal.remove(id),
@@ -575,7 +618,9 @@ export default function HomeScreen() {
     toBin: (game: Game, from: ShelfId) =>
       from === "upNext"
         ? { label: "Take out", onDrop: () => takeOut(game) }
-        : { label: "Delete", onDrop: () => remove(game) },
+        : from !== "all" && !isWhole
+          ? { label: "Take out", onDrop: () => leaveBookcase(game) }
+          : { label: "Delete", onDrop: () => remove(game) },
   };
   const isPinnedShut = !closed.includes(pinnedShelf);
   const isQueueShut = closed.includes("library.upNext");
@@ -683,7 +728,7 @@ export default function HomeScreen() {
           label="Show"
           options={usefulFilters(games, filter, collections)}
           value={filter}
-          onChange={setFilter}
+          onChange={visit}
           markFor={filterMark}
         />
         <Dropdown
@@ -907,9 +952,25 @@ export default function HomeScreen() {
             That didn&apos;t save. Try again.
           </AppText>
         )}
+        {isBookcase && bookcases.length > 1 && (
+          <BookcaseNames
+            bookcases={bookcases}
+            here={filter}
+            onVisit={visit}
+            sides={sides}
+          />
+        )}
         <View ref={listStart} collapsable={false} />
         {onShelves ? (
           <SectionList
+            // Each bookcase is a list of its own, so nothing of one shows in the other.
+            key={filter}
+            onContentSizeChange={(_, height) => {
+              if (goTo.current === 0 || height < goTo.current) return;
+              scroller.current?.scrollTo({ y: goTo.current, animated: false });
+              goTo.current = 0;
+            }}
+            initialNumToRender={shelves.length * 3}
             ref={(list) => {
               scroller.current = (list?.getScrollResponder() ??
                 null) as ScrollViewInstance | null;
@@ -976,7 +1037,7 @@ export default function HomeScreen() {
                         isPicking
                           ? picking.shelfAction(onShelf, playStates[state])
                           : seeAll(onShelf.length, playStates[state], () =>
-                              setFilter(state),
+                              visit(state),
                             )
                       }
                     />

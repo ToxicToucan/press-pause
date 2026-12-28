@@ -2635,6 +2635,38 @@ def bookcase():
     shot("27-shelves-page")
 
 
+def bookcases():
+    """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
+    favorite = lambda: journal("SELECT favorite FROM library_entries WHERE game_id = 'id-1'")[0]["favorite"]
+    link("", "Show, ")
+    if find("Not now"):
+        tap("Not now")
+        time.sleep(1.5)
+    ui("swipe", "--duration", 0.6, 372, 560, 372, 260)
+    time.sleep(1.5)
+    heads = lambda: [(name, middle(frame)) for name, frame in elements() if name.endswith((" game", " games")) and ", " in name]
+    was = heads()
+    ui("tap", *middle(expect("Favorites")))
+    time.sleep(1.5)
+    shot("28-favorites")
+    x, y = clear_of_heading("Lantern Hollow (sample), ")
+    hold_and_drag((x, y), (x + 170, 600), 1, "28-favorites-bin")
+    assert not favorite(), "the bin did not take it out of Favorites"
+    assert journal("SELECT deleted_at FROM games WHERE id = 'id-1'")[0]["deleted_at"] is None, "the bin deleted the game"
+    if find("Undo"):
+        tap("Undo")
+        assert favorite(), "Undo did not put it back"
+    link("", "Search your journal")
+    ui("tap", *middle(expect("All games")))
+    time.sleep(1.5)
+    shot("28-back-in-all")
+    now = heads()
+    print("shelves before and after:", was, now)
+    assert was and now and dict(was).keys() & dict(now).keys(), "it did not go back to the same spot"
+    for name in dict(was).keys() & dict(now).keys():
+        assert abs(dict(was)[name][1] - dict(now)[name][1]) <= 6, f"{name} moved"
+
+
 def dragging_a_game():
     """Drags a game to another shelf, then to another place on its own."""
     states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
@@ -2961,6 +2993,7 @@ check("Long press", long_press)
 check("Dragging a game", dragging_a_game)
 check("A game in the bin", a_game_in_the_bin)
 check("Bookcase", bookcase)
+check("Bookcases", bookcases)
 check("Selecting games", selecting_games)
 # After the checks that drag games, because it adds one to a shelf.
 check("Home as a list", home_as_a_list)

@@ -71,3 +71,24 @@ it('goes back to plain covers with Simple', async () => {
   expect(screen.queryByRole('button', { name: "Spines on Haven't started" })).toBeNull();
   await act(async () => home.unmount());
 });
+
+it('has a bookcase for each collection, with only the games in it', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'Glass Orchard' });
+  await journal.collections.save(null, { name: 'Rainy days', emoji: null, gameIds: [id] });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByRole('tab', { name: 'All games' })).toBeSelected();
+  // Nothing is a favorite yet, so there is no bookcase for them.
+  expect(screen.queryByRole('tab', { name: 'Favorites' })).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Rainy days' }));
+  await settle();
+  expect(screen.getByRole('tab', { name: 'Rainy days' })).toBeSelected();
+  expect(await box('Tidewatch')).toBeTruthy();
+  expect(screen.getByRole('button', { name: "Spines on Haven't started" })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /^Glass Orchard/ })).toBeNull();
+  await fireEvent.press(screen.getByRole('tab', { name: 'All games' }));
+  expect(await box('Glass Orchard')).toBeTruthy();
+  await act(async () => app.unmount());
+});
