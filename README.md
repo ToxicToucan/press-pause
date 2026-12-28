@@ -129,7 +129,7 @@ Soon after launch: a guided voice interview, and cover lookup for everyone. Cust
 - [ ] Siri and Shortcuts
 - [ ] Statistics and review history (partly built)
 - [ ] Longer recaps
-- [ ] Export to Obsidian as linked notes (built)
+- [ ] Export to Obsidian as linked notes, or keep your notes there and write in both (built)
 - [ ] Notepad mode with folders and Markdown (built)
 - [ ] Scripts for video reviews and essays (built)
 - [ ] Excel export and import (built)
