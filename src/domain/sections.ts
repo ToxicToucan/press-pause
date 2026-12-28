@@ -31,7 +31,7 @@ const newer: readonly SectionId[] = ['maps', 'controls', 'details'];
 
 export const pageViews = {
   simple: { label: 'Simple', shows: (id: SectionId) => simple.includes(id) },
-  everything: { label: 'Everything', shows: () => true },
+  everything: { label: 'Full', shows: () => true },
 } as const;
 
 export type PageView = keyof typeof pageViews;

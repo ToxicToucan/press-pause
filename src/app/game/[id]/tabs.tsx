@@ -13,6 +13,7 @@ import { Panel } from '@/components/panel';
 import { PixelEmoji } from '@/components/pixel-emoji';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
+import { plainLook } from '@/domain/layouts';
 import { fromTabChoices, isTab, tabs, toTabChoices, turnTab, type TabChoices } from '@/domain/tabs';
 import { useGame, useJournal } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
@@ -27,11 +28,19 @@ export default function TabsScreen() {
   const [failed, setFailed] = useState(false);
   if (!game || !shown) return <Screen />;
 
-  async function save(choices: TabChoices, usualOrder = false) {
+  async function save(choices: TabChoices) {
     setFailed(false);
     try {
       await games.setTabs(id, fromTabChoices(choices));
-      if (usualOrder) await games.setTabOrder(id, null);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  async function goBackToUsual(sections: string | null) {
+    setFailed(false);
+    try {
+      await games.setLook(id, { ...plainLook, sections });
     } catch {
       setFailed(true);
     }
@@ -80,8 +89,12 @@ export default function TabsScreen() {
               );
             })}
         </View>
-        {(game.tabs || game.tabOrder) && (
-          <Button label="Use the usual tabs for its genre" kind="quiet" onPress={() => void save({}, true)} />
+        {(game.tabs || game.tabOrder || game.startingTabs) && (
+          <Button
+            label="Use the usual tabs for its genre"
+            kind="quiet"
+            onPress={() => void goBackToUsual(game.sections)}
+          />
         )}
         <AppText variant="small">
           On the game&apos;s page, hold a tab to move it or take it away. Turning a tab off keeps everything

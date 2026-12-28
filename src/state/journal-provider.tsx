@@ -16,6 +16,7 @@ import type { PageColors } from '@/domain/game';
 import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
 import { isSame } from '@/domain/same';
+import { layoutChoices, readOwnLayouts, startingLayout } from '@/domain/layouts';
 import { toLibraryOrder, toLibrarySort, toNowPicked } from '@/domain/library';
 import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
@@ -492,6 +493,26 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useKept(savedSections);
+
+const savedLayouts = async (journal: Journal) => {
+  const [arrangement, own, starting] = await Promise.all([
+    journal.settings.get('gameSections'),
+    journal.settings.get('ownLayouts'),
+    journal.settings.get('startingLayout'),
+  ]);
+  const shared = toSections(arrangement);
+  const mine = readOwnLayouts(own);
+  const choices = layoutChoices(shared, mine);
+  return {
+    shared,
+    own: mine,
+    choices,
+    starting: startingLayout(choices, starting),
+  };
+};
+
+/** Every layout for a game's page, the player's own too, and the one new games start with. */
+export const useLayouts = () => useKept(savedLayouts);
 
 /** The settings that keep the order of the boxes on a page of their own. */
 export type BoxOrder = 'optionBoxes' | 'backBoxes' | 'noteBoxes';

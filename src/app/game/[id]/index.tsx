@@ -53,7 +53,14 @@ import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
 import { useTourTab } from '@/components/tour-spot';
 import { TrashBin, useBin } from '@/components/trash-bin';
 import { useUndo } from '@/components/undo';
-import { openMonths, openRuns, openTimeline, sendToFriend, writeRun } from '@/components/world-links';
+import {
+  openLayout,
+  openMonths,
+  openRuns,
+  openTimeline,
+  sendToFriend,
+  writeRun,
+} from '@/components/world-links';
 import { isFindGroup } from '@/domain/finds';
 import { textDocument } from '@/domain/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
@@ -212,8 +219,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   useLayoutEffect(() => {
     scroller.current?.scrollTo({ y: at.current[picked] ?? 0, animated: false });
   }, [picked, scroller]);
-  // Another playthrough is a different journal, so it starts at the top.
-  const run = runs?.find(({ isCurrent }) => isCurrent)?.id;
+  // Another playthrough is a different journal and another layout a different page, so both start at the top.
+  const currentRun = runs?.find(({ isCurrent }) => isCurrent)?.id;
+  const run = currentRun && game && `${currentRun}/${game.startingTabs}`;
   const lastRun = useRef(run);
   useLayoutEffect(() => {
     if (lastRun.current && run && lastRun.current !== run) {
@@ -523,6 +531,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             { label: 'Send to a friend', onPress: () => sendToFriend(id) },
             { label: 'Share notes', onPress: () => setIsSharing(true) },
             { label: 'Timeline', onPress: () => openTimeline(id) },
+            { label: 'Layout', onPress: () => openLayout(id) },
             { label: 'Months played', onPress: () => openMonths(id) },
             { label: 'Another copy', onPress: () => openCopy() },
             runs && runs.length > 1
@@ -645,11 +654,18 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                         onPress={() => setShowHidden(true)}
                       />
                     )}
-                    <Button
-                      label="Arrange this page"
-                      kind="quiet"
-                      onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
-                    />
+                    <View style={buttonRow}>
+                      <View style={styles.pair}>
+                        <Button label="Change layout" kind="quiet" onPress={() => openLayout(id)} />
+                      </View>
+                      <View style={styles.pair}>
+                        <Button
+                          label="Arrange this page"
+                          kind="quiet"
+                          onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
+                        />
+                      </View>
+                    </View>
                   </>
                 }
                 second={right.length > 0 && right.map((part) => section(part))}

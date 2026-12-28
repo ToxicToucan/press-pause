@@ -10,6 +10,11 @@ const appPages = [
   },
   { path: '/colors', label: 'Colors', words: 'settings theme dark light mode midnight beige' },
   { path: '/game-page', label: 'Game page', words: 'settings banner backdrop picture cover colors tab' },
+  {
+    path: '/layouts',
+    label: 'Layout for new games',
+    words: 'settings simple full story detective completionist collector boxes tabs page start template',
+  },
   { path: '/shelves', label: 'Shelves', words: 'settings bookcase covers spines stacks simple no home genre names' },
   { path: '/timer', label: 'Timer', words: 'settings clock session island widget lock screen' },
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },

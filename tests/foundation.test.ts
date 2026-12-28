@@ -31,6 +31,7 @@ const aboutGames = [
   'game',
   'glance',
   'kinds',
+  'layouts',
   'library',
   'lookup',
   'memo',

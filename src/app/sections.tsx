@@ -7,9 +7,12 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
 import { Chip, Chips } from '@/components/chip';
+import { LinkRow } from '@/components/link-row';
 import { MissingGame } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { openLayout } from '@/components/world-links';
+import { layoutOf } from '@/domain/layouts';
 import { moveBy } from '@/domain/library';
 import {
   applyView,
@@ -21,7 +24,7 @@ import {
   type PageView,
   type Section,
 } from '@/domain/sections';
-import { useGame, useJournal, useSections } from '@/state/journal-provider';
+import { useGame, useJournal, useLayouts, useSections } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 /** What a game's page shows and in what order: for one game when it is given, otherwise for all. */
@@ -29,6 +32,7 @@ export default function SectionsScreen() {
   const { game: gameId = '' } = useLocalSearchParams<{ game?: string }>();
   const { games, settings } = useJournal();
   const shared = useSections();
+  const layouts = useLayouts();
   const game = useGame(gameId);
   const [failed, setFailed] = useState(false);
   if (!shared || game === undefined) return <Screen />;
@@ -64,16 +68,25 @@ export default function SectionsScreen() {
               onPress={() => void save(null)}
             />
           )}
-          {(Object.keys(pageViews) as PageView[]).map((id) => (
-            <Chip
-              key={id}
-              role="radio"
-              label={pageViews[id].label}
-              selected={view === id && (!game || own !== null)}
-              onPress={() => void save(applyView(list, id))}
-            />
-          ))}
+          {!game &&
+            (Object.keys(pageViews) as PageView[]).map((id) => (
+              <Chip
+                key={id}
+                role="radio"
+                label={pageViews[id].label}
+                selected={view === id}
+                onPress={() => void save(applyView(list, id))}
+              />
+            ))}
         </Chips>
+        {game && layouts && (
+          <LinkRow
+            label="Layout"
+            about="Sets up the boxes and tabs together"
+            value={layoutOf(game, layouts.choices, shared)?.name ?? 'Your own'}
+            onPress={() => openLayout(game.id)}
+          />
+        )}
         <View>
           {list.map((section, index) => {
             const name = sections[section.id];
