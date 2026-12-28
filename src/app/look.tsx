@@ -14,6 +14,7 @@ import {
   useBuzz,
   useSoundsOn,
   useCoverGlow,
+  useShelfGlow,
   useCoverPercent,
   useEasyText,
   useGamePicture,
@@ -28,6 +29,7 @@ export default function LookScreen() {
   const choice = useSavedTheme();
   const picture = useGamePicture();
   const glow = useCoverGlow();
+  const shelfGlow = useShelfGlow();
   const percent = useCoverPercent();
   const easy = useEasyText();
   const buzz = useBuzz();
@@ -56,7 +58,18 @@ export default function LookScreen() {
             value={shelves && shelfLooks[shelves.look]}
             onPress={() => router.push('/shelves')}
           />
-          <SwitchRow label="Glow around games" on={glow} onChange={(on) => turn('coverGlow', on)} />
+          <SwitchRow
+            label="Color glow in the bookcase"
+            hint="Each box then glows in the color of its play state. A selected one is always white."
+            on={shelfGlow}
+            onChange={(on) => turn('shelfGlow', on)}
+          />
+          <SwitchRow
+            label="Color glow in the list"
+            hint="Also without the bookcase."
+            on={glow}
+            onChange={(on) => turn('coverGlow', on)}
+          />
           <SwitchRow
             label="Ratings in % on covers"
             hint="Covers then say 87% instead of showing stars. Other pages keep the stars."

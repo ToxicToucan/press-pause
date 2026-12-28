@@ -25,6 +25,8 @@ export type BoxLooks = {
   colors: readonly [string, string, string, string];
   /** Around every side, in the color of its state. */
   rim: string;
+  /** Behind the front, in the color of its state. */
+  glow?: string;
   /** Whether it is selected. It then has one white glow, whatever its state and the theme. */
   isLit?: boolean;
   /** Fills the front under the facts, as wide as the box. */
@@ -81,8 +83,14 @@ export function SideArt({
   const { colors, facts, title, rim } = looks;
   const { width, height, depth } = size;
   const back = side === 'top' || isPlain ? colors[1] : side === 'side' ? colors[3] : colors[0];
+  const glows = !isPlain && (looks.isLit || (looks.glow && side === 'front'));
   return (
-    <View style={[styles.side, { borderColor: looks.isLit ? '#ffffff' : rim, backgroundColor: back }, looks.isLit && !isPlain && styles.lit]}>
+    <View
+      style={[
+        styles.side,
+        { borderColor: looks.isLit ? '#ffffff' : rim, backgroundColor: back },
+        glows && { boxShadow: looks.isLit ? selectedGlow : `0 0 13px 1px ${looks.glow}` },
+      ]}>
       {side === 'front' && !isPlain && (
         <>
           <View style={[styles.picture, { top: factsHeight, height: height - factsHeight }]}>{looks.picture}</View>
@@ -150,11 +158,13 @@ export const RestingBox = memo(function RestingBox({
   );
 });
 
+/** Brighter than the glow of any state. */
+const selectedGlow = '0 0 0 2px #ffffff, 0 0 16px 6px #ffffff';
+
 const factsHeight = 18;
 
 const styles = StyleSheet.create({
   side: { flex: 1, borderWidth: 2, overflow: 'hidden' },
-  lit: { boxShadow: '0 0 0 2px #ffffff, 0 0 14px 5px rgba(255, 255, 255, 0.88)' },
   picture: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
   facts: {
     position: 'absolute',
