@@ -1,3 +1,4 @@
+import { picturesOf } from '@/domain/game';
 import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
 import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
 import { nowPlaying, type NowPicked } from '@/domain/library';
@@ -309,6 +310,32 @@ it('lets the banner follow the cover until it has a photo of its own', async () 
   const own = await banner();
   await t.journal.games.setPhoto(id, 'cover', photo('ZA=='));
   expect(await banner()).toBe(own);
+  await t.journal.close();
+});
+
+it('keeps a picture on the spine, and cuts it from the new cover when it came from the old one', async () => {
+  const t = await atNoon();
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  const spine = async () => (await t.journal.games.find(id))!.spine;
+  await t.journal.games.setPhoto(id, 'cover', photo('YQ=='));
+  expect(await spine()).toBeNull();
+  const cover = async () => photoIdOf((await t.journal.games.find(id))!.cover)!;
+  await t.journal.games.setPictures(id, { spine: photoCode(await cover(), { x: 0, y: 0, zoom: 3 }) });
+  const before = picturesOf((await t.journal.games.find(id))!);
+  await t.journal.games.setPhoto(id, 'cover', photo('Yg=='));
+  expect(await spine()).toBe(photoCode(await cover()));
+  await t.journal.games.setPictures(id, before);
+  expect(await spine()).toBe(before.spine);
+  await t.journal.games.setPictures(id, { cover: 'castle.light' });
+  expect(await spine()).toBeNull();
+
+  await t.journal.games.setPhoto(id, 'spine', photo('Yw=='));
+  const own = await spine();
+  await t.journal.games.setPhoto(id, 'cover', photo('ZA=='));
+  await t.restart();
+  expect(await spine()).toBe(own);
+  expect(await t.journal.games.findPhoto(photoIdOf(own)!)).toEqual(photo('Yw=='));
+  expect((await t.journal.photos.stored()).pictures.map(({ use }) => use).sort()).toEqual(['cover', 'spine']);
   await t.journal.close();
 });
 

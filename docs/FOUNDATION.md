@@ -20,6 +20,7 @@
 | Which games are on a shelf | play state, `queue_position`, `favorite`, `collection_games` | Never anywhere else. A game can be on many shelves and stays one game with one journal |
 | A shelf the player fills | `collections`, with `emoji` and `position` | Collections without a position come last, by name |
 | How a game stands | `placements`: `shelf`, `game_id`, `pose`, `position` | Only looks. No row is a cover in the usual order, so a library nobody arranged has none |
+| A picture on the spine | `games.spine` | Beside `cover` and `banner`, because it is the same on every shelf |
 | Order on a collection | `placements.position` | What was added since comes first |
 | Order on play states | `libraryOrder` in settings | It also sorts the list by Custom |
 | Order of Up next | `library_entries.queue_position` | |

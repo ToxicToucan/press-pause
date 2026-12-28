@@ -20,6 +20,7 @@ import {
   type Playthrough,
   type PlayState,
   type Priority,
+  type GamePictures,
 } from '@/domain/game';
 import { toKind } from '@/domain/kinds';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
@@ -54,6 +55,7 @@ type GameRow = CopyRow & {
   genre: string | null;
   cover: string | null;
   banner: string | null;
+  spine: string | null;
   cover_colors: string | null;
   page_colors: string | null;
   play_state: string;
@@ -104,6 +106,7 @@ const toGame = (row: GameRow): Game => ({
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
   cover: row.cover,
   banner: row.banner,
+  spine: row.spine,
   coverColors: row.cover_colors,
   pageColors: row.page_colors && row.page_colors in pageColors ? (row.page_colors as PageColors) : null,
   ...toCopy(row),
@@ -159,7 +162,7 @@ const firstEdition = `(
 )`;
 
 const selectGames = `
-  SELECT games.id, games.kind, games.title, games.official_title, games.genre, games.cover, games.banner, games.lookup_id,
+  SELECT games.id, games.kind, games.title, games.official_title, games.genre, games.cover, games.banner, games.spine, games.lookup_id,
     games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
@@ -252,6 +255,7 @@ export async function ensurePlaythrough(
 export const unusedPicture = `
   NOT EXISTS (
     SELECT 1 FROM games WHERE instr(games.cover, pictures.id) > 0 OR instr(games.banner, pictures.id) > 0
+      OR instr(games.spine, pictures.id) > 0
   ) AND NOT EXISTS (SELECT 1 FROM people WHERE instr(people.portrait, pictures.id) > 0)
   AND NOT EXISTS (SELECT 1 FROM photos WHERE photos.picture_id = pictures.id)
   AND NOT EXISTS (SELECT 1 FROM maps WHERE maps.picture_id = pictures.id)`;
@@ -459,16 +463,19 @@ export function createGameRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
   const { read, mustRead, insertCopy, updateCopy, add, edit, setStatus, undoState } = gameWriter(tools);
 
-  async function setPictures(sql: Sql, id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>) {
+  async function setPictures(sql: Sql, id: string, change: Partial<GamePictures>) {
     const game = await mustRead(sql, id);
-    const { cover, banner } = { ...game, ...change };
-    // A banner cut from the old cover follows the new one.
+    const { cover, banner, spine } = { ...game, ...change };
+    // What was cut from the old cover follows the new one.
     const old = photoIdOf(game.cover);
-    const follows = change.banner === undefined && old !== photoIdOf(cover) && old === photoIdOf(banner);
+    const next = photoIdOf(cover);
+    const follows = (use: 'banner' | 'spine') =>
+      change[use] === undefined && old !== next && old === photoIdOf(game[use]);
     await sql.run(
-      'UPDATE games SET cover = ?, banner = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      'UPDATE games SET cover = ?, banner = ?, spine = ?, updated_at = ?, version = version + 1 WHERE id = ?',
       cover,
-      follows ? null : banner,
+      follows('banner') ? null : banner,
+      old && follows('spine') ? next && photoCode(next) : spine,
       now().toISOString(),
       id,
     );
@@ -508,11 +515,11 @@ export function createGameRepository(db: Database, tools: RecordTools) {
       db.transaction((sql) => edit(sql, id, input)),
 
     /** Codes from src/domain/picture.ts, or null for what the app picks. Changes only what is given. */
-    setPictures: (id: string, change: Partial<Pick<Game, 'cover' | 'banner'>>): Promise<void> =>
+    setPictures: (id: string, change: Partial<GamePictures>): Promise<void> =>
       db.transaction((sql) => setPictures(sql, id, change)),
 
     /** Saves a photo and puts it on the game. The one before stays until the app starts again, for Undo. */
-    setPhoto: (id: string, use: 'cover' | 'banner', photo: Photo): Promise<void> =>
+    setPhoto: (id: string, use: keyof GamePictures, photo: Photo): Promise<void> =>
       db.transaction(async (sql) => {
         const pictureId = newId();
         await sql.run(

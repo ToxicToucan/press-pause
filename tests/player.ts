@@ -1,3 +1,4 @@
+import { picturesOf } from '@/domain/game';
 import { growDrawing } from '@/domain/canvas';
 import { shutDoors, withLabel } from '@/domain/map-words';
 import { linkFloors, linkStairs, stampAt, withStamp, type Stamp } from '@/domain/stamps';
@@ -689,6 +690,14 @@ export class Player {
         await collections.remove(old.id);
         this.undo = () => collections.restore(old.id);
       } else await collections.toggle(old.id, id, !old.gameIds.includes(id));
+    },
+    spine: async () => {
+      const { id } = await this.game();
+      const { games } = this.journal;
+      const before = picturesOf((await games.find(id))!);
+      if (this.dice_.roll() < 0.7) await games.setPhoto(id, 'spine', picture);
+      else await games.setPictures(id, { spine: null });
+      this.undo = () => games.setPictures(id, before);
     },
     stand: async () => {
       const { collections, games, shelves } = this.journal;

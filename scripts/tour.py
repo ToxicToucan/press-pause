@@ -429,6 +429,36 @@ def pasting():
     assert game()["banner"] not in (None, before), "the banner was not saved"
 
 
+def a_picture_on_a_spine():
+    if not str(game()["cover"]).startswith("photo:"):
+        pick_the_first_photo()
+        tap("Save")
+        time.sleep(2)
+    link("game/id-1/picture", "Cut it from the cover")
+    tap("Cut it from the cover")
+    expect("Zoom in")
+    cut = game()["spine"]
+    tap("Turn")
+    for _ in range(20):
+        if game()["spine"] != cut:
+            break
+        time.sleep(1)
+    time.sleep(2)
+    shot("29-spine-crop")
+    tap("Save")
+    time.sleep(2)
+    now = game()
+    assert cut and now["spine"] != cut, "the picture was not turned"
+    assert now["spine"].split("@")[0] != now["cover"].split("@")[0], "turning it changed the cover"
+    link("game/id-1/picture", "Show the title")
+    scroll_to("Cut it from the cover")
+    shot("29-spine-page")
+    link("", "Show, ")
+    put_year_away()
+    clear_of_heading("Lantern Hollow (sample), ")
+    shot("29-spine-on-shelf")
+
+
 def names_from_a_picture():
     """The browser and the tests have no reader. GitHub's newest macOS may not read text, so that alone is no failure."""
     # One of the simulator's own photos. Adding one with simctl addmedia froze the simulator, twice out of two.
@@ -2609,10 +2639,11 @@ def clear_of_heading(label):
     scroll_to(label)
     for _ in range(4):
         x, y = middle(expect(label))
-        if 200 < y < 400:
+        # The heading reaches down to about 238. The middle of a box higher than that lies under it.
+        if 255 < y < 420:
             break
         # A slow swipe moves the page about as far as the finger goes.
-        far = max(-240, min(240, 300 - y))
+        far = max(-240, min(240, 325 - y))
         ui("swipe", "--duration", 0.6, 372, 420 - far // 2, 372, 420 + far // 2)
         time.sleep(1)
     return middle(expect(label))
@@ -2680,9 +2711,15 @@ def bookcase():
     # Dragged down over its own shelf and back to it, which used to scroll the page.
     x, y = clear_of_heading(title)
     before = heads()
-    hold_and_drag((x, y), (x + 30, y + 90), 1, "27-bookcase-in-hand")
-    time.sleep(1)
-    after = heads()
+    for _ in range(3):
+        hold_and_drag((x, y), (x + 30, y + 90), 1, "27-bookcase-in-hand")
+        time.sleep(1)
+        after = heads()
+        if after:
+            break
+        # A slow Mac can take the hold and miss the drag, which opens the menu. A tap beside it shuts that.
+        ui("tap", 6, 690)
+        time.sleep(1)
     print("headings before and after:", before, after)
     assert state() != was or abs(after[own][1] - before[own][1]) <= 3, "the page moved along with the game"
     if state() != was:
@@ -2701,8 +2738,12 @@ def bookcase():
     assert pose().get(now) == "spine", f"it does not stand as it did: {pose()}"
     shot("27-bookcase-moved")
     link("", "Show, ")
-    ui("tap", *clear_of_heading(title))
-    expect("More about Lantern Hollow" if find("More about Lantern Hollow") else "Lantern Hollow (sample)")
+    for _ in range(3):  # While the page still glides, a tap only stops it.
+        ui("tap", *clear_of_heading(title))
+        time.sleep(3)
+        if not find("Show, "):
+            break
+    expect("Lantern Hollow (sample)")
     assert not find("Show, "), "a tap did not open the game"
     link("", "Show, ")
     ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
@@ -3105,6 +3146,7 @@ check("Restoring from Files", restoring_from_files)
 check("A page from Safari", a_page_from_safari)
 check("A picture from another app", a_picture_from_another_app)
 check("A picture while busy", a_picture_while_busy)
+check("A picture on a spine", a_picture_on_a_spine)
 check("Photos album", photos_album)
 check("Moving a tab", moving_a_tab)
 check("Large text and light mode", large_text_and_light)

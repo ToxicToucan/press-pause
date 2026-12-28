@@ -72,7 +72,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
   const remove = () =>
     run(async () => {
       const ids = picked.map(({ id }) => id);
-      const codes = [game?.cover, game?.banner, ...(people ?? []).map(({ portrait }) => portrait)];
+      const codes = [game?.cover, game?.banner, game?.spine, ...(people ?? []).map(({ portrait }) => portrait)];
       const stays = picked.some(
         ({ pictureId }) => pictureId && codes.some((code) => code?.includes(pictureId)),
       );
@@ -80,7 +80,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
       setTicked(null);
       offerUndo(
         `${ids.length === 1 ? 'Deleted 1 photo' : `Deleted ${ids.length} photos`}${
-          stays ? '. The cover, banner or portrait made from it stays' : ''
+          stays ? '. The cover, banner, spine or portrait made from it stays' : ''
         }`,
         () => journal.restoreAll(ids),
       );

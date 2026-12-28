@@ -120,3 +120,30 @@ it('says so when a game dropped on another shelf changes the sort, and Undo take
   expect(await after.settings.get('librarySort')).not.toBe('custom');
   await after.close();
 });
+
+it('cuts a spine from the cover, moves it, and brings the title back', async () => {
+  const journal = await open();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setPhoto(id, 'cover', { data: 'QUJD', width: 300, height: 400 });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/picture` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Cut it from the cover' }));
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/crop`));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Zoom in' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await settle();
+  await act(async () => app.unmount());
+
+  const saved = await open();
+  const game = (await saved.games.find(id))!;
+  expect(game.spine).toBe(`${game.cover!.split('@')[0]}@0.5,0.5,1.2`);
+  await saved.close();
+
+  const again = await renderRouter('./src/app', { initialUrl: `/game/${id}/picture` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Show the title' }));
+  await settle();
+  await act(async () => again.unmount());
+  const after = await open();
+  expect((await after.games.find(id))!.spine).toBeNull();
+  await after.close();
+});

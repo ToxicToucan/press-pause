@@ -13,6 +13,8 @@ import { Panel } from '@/components/panel';
 import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
+import { spineShape } from '@/domain/bookcase';
+import type { GamePictures } from '@/domain/game';
 import {
   moveCrop,
   mostZoom,
@@ -23,7 +25,7 @@ import {
   type Fitting,
 } from '@/domain/picture';
 import { useGame, useJournal, usePeople } from '@/state/journal-provider';
-import { usePhoto } from '@/state/photos';
+import { turnPhoto, usePhoto } from '@/state/photos';
 import { space } from '@/theme';
 import { useLayout } from '@/theme/layout';
 
@@ -41,7 +43,7 @@ export default function CropScreen() {
     id,
     use,
     person: personId,
-  } = useLocalSearchParams<{ id: string; use: 'cover' | 'banner' | 'portrait'; person?: string }>();
+  } = useLocalSearchParams<{ id: string; use: keyof GamePictures | 'portrait'; person?: string }>();
   const { games, people: journal } = useJournal();
   const people = usePeople(id);
   const game = useGame(id);
@@ -50,7 +52,7 @@ export default function CropScreen() {
   const isBanner = use === 'banner';
   const portrait = people?.find((person) => person.id === personId)?.portrait ?? null;
   const code =
-    use === 'portrait' ? portrait : isBanner ? (game?.banner ?? game?.cover ?? null) : (game?.cover ?? null);
+    use === 'portrait' ? portrait : isBanner ? (game?.banner ?? game?.cover ?? null) : (game?.[use] ?? null);
   const saved = usePhoto(code);
   const [changed, setChanged] = useState<Crop | null>(null);
   const [chosen, setChosen] = useState<Fitting>(null);
@@ -71,7 +73,9 @@ export default function CropScreen() {
     ? bannerShapes[shape]
     : use === 'portrait'
       ? { width: 1, height: 1 }
-      : { width: coverWidth, height: coverHeight };
+      : use === 'spine'
+        ? spineShape
+        : { width: coverWidth, height: coverHeight };
   const isWhole = use === 'cover' && showsWhole(saved, size, saved.crop, chosen ?? saved.fitting);
   const photo = { ...saved, crop: changed ?? saved.crop, fitting: isWhole ? ('fit' as const) : null };
   const move = (by: Partial<{ x: number; y: number; scale: number }>) =>
@@ -79,8 +83,8 @@ export default function CropScreen() {
   const { zoom } = photo.crop;
   return (
     <FormScreen title={game.title} onCancel={close}>
-      <Panel main label={{ banner: 'Banner', cover: 'Cover', portrait: 'Portrait' }[use]}>
-        <View style={isBanner ? undefined : styles.cover}>
+      <Panel main label={{ banner: 'Banner', cover: 'Cover', portrait: 'Portrait', spine: 'Spine' }[use]}>
+        <View style={isBanner ? undefined : [styles.cover, use === 'spine' && styles.spine]}>
           <CropBox
             photo={photo}
             whole={isWhole}
@@ -142,6 +146,20 @@ export default function CropScreen() {
             />
           </View>
         )}
+        {use === 'spine' && (
+          <Button
+            label="Turn"
+            kind="quiet"
+            accessibilityHint="Turns the picture a quarter to the right"
+            disabled={saving}
+            onPress={() =>
+              run(async () => {
+                await games.setPhoto(id, 'spine', await turnPhoto(saved));
+                setChanged(null);
+              })
+            }
+          />
+        )}
         <Problem text={problem} />
         <Button
           label="Save"
@@ -167,6 +185,7 @@ export default function CropScreen() {
 
 const styles = StyleSheet.create({
   cover: { width: 220, maxWidth: '100%', alignSelf: 'center' },
+  spine: { width: 110 },
   zoom: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bar: { flex: 1 },
   plate: {

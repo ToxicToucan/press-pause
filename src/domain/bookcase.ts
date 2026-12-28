@@ -104,6 +104,9 @@ export const sideSize = (side: Side, { width, height, depth }: BoxSize) =>
       ? { width, height: depth }
       : { width: depth, height };
 
+/** What a picture on a spine has to fill, at any size. */
+export const spineShape = sideSize('spine', boxSize(100));
+
 /** The room a resting box takes, from left to right and from the board up. */
 export function roomOf({ width, height, depth }: BoxSize, pose: Pose) {
   if (pose === 'lying') return { wide: height + 4, tall: depth };
