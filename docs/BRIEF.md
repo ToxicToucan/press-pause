@@ -679,7 +679,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-113
   - **Build** — The six buttons for the play state on the back become one icon beside the title, in the color of the state. It opens the same choices as on a game's page. Favorite, Up next and More are small icons under it. The small print and the bar code always show, also on a shut iPhone Duo. A game that is held and let go without moving it is chosen: it gets the accent's outline, and the round arrow turns it. Only one at a time. A tap on another game brings up its back as usual, and a tap on the empty shelf ends it. Select is for several, and starts with the chosen one.
   - **Verify** — Look at the back of a game with a long title and two pictures on a shut iPhone Duo. Change its state, Favorite and Up next there. Hold a game, let go and turn it twice, then tap another. Hold one and drag it. Try large text and VoiceOver.
-  - **Evidence** — 2026-12-28 · Jest · The state from the back, and choosing, turning and letting go of one game. tests/bookcase-home.test.tsx · Seen in a browser at 382, 390, 466 and 951 points · Left: the simulator, a real iPhone, large text and VoiceOver
+  - **Evidence** — 2026-12-28 · Jest · The state from the back, and choosing, turning and letting go of one game. tests/bookcase-home.test.tsx · Seen in a browser at 382, 390, 466 and 951 points · iPhone Duo simulator, 20:15 UTC, run 52372309405: choosing a game with a hold and turning it, dragging, selecting several, and the list. Home passed on its second try, because the first page came up late · Left: a real iPhone, large text and VoiceOver
 
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
