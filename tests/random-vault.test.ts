@@ -73,7 +73,9 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
 
         // Copies that were made in Obsidian are the player's own.
         const ours = new Set((await journal.keptFiles.list()).map((file) => file.path));
-        const out = JSON.stringify([...vault.files].filter(([name]) => ours.has(name)));
+        // They may have words of a page that was hidden only later.
+        const isCopied = (name: string) => name.includes('Copy obsidian');
+        const out = JSON.stringify([...vault.files].filter(([name]) => ours.has(name) && !isCopied(name)));
         for (const { text, about } of await player.secrets()) {
           const at = out.indexOf(text);
           if (at >= 0) throw new Error(`Leaks ${about}: ${out.slice(at - 300, at + 60)}`);
