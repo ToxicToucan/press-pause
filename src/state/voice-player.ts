@@ -130,10 +130,7 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
     const begun = jobs.get(key);
     if (begun) return begun.sound;
     const job: Job = { isWanted: true, sound: Promise.resolve(null) };
-    job.sound = makeSound(
-      { packId, path, speaker: speaker.id, speed: speaker.pace, text },
-      () => job.isWanted,
-    )
+    job.sound = makeSound({ packId, path, speaker: speaker.id, text }, () => job.isWanted)
       .then(async (answer) => {
         if (!answer || !job.isWanted) return null;
         const sound = { ...answer, file: await writeSound(answer.wav) };

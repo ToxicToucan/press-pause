@@ -13,12 +13,24 @@ final class Ending: @unchecked Sendable {
   func ask() { lock.withLock { asked = true } }
 }
 
+/// What to say. A voice that reads by itself gets the text and the speaker's name. Kokoro gets pieces: numbers
+/// for the sounds, and the speaker's style for a piece of that length.
+struct Line {
+  struct Piece {
+    let numbers: [Int32]
+    let style: [Float]
+  }
+  var text = ""
+  var speaker = ""
+  var pieces: [Piece] = []
+}
+
 /// A voice that is open. Its sound has 24,000 samples a second.
 protocol OpenVoice: AnyObject {
   /// Makes the version for this phone, with as little memory as it can.
   static func prepare(_ folder: URL) async throws
   init(_ folder: URL) async throws
-  func say(_ text: String, by speaker: String, until ending: Ending) async throws -> [Float]
+  func say(_ line: Line, until ending: Ending) async throws -> [Float]
   func close() async
 }
 
@@ -44,11 +56,11 @@ final class Voices: @unchecked Sendable {
     }
   }
 
-  func speak(_ text: String, by speaker: String, of engine: String, in folder: URL, until ending: Ending) async throws -> Data? {
+  func speak(_ line: Line, with engine: String, in folder: URL, until ending: Ending) async throws -> Data? {
     try await room.use {
       let voice = try await room.voice(kind(of: engine), in: folder)
       if ending.isAsked { return nil }
-      let sound = try await voice.say(text, by: speaker, until: ending)
+      let sound = try await voice.say(line, until: ending)
       return ending.isAsked ? nil : sound.withUnsafeBytes { Data($0) }
     }
   }
@@ -60,6 +72,7 @@ final class Voices: @unchecked Sendable {
   private func kind(of engine: String) throws -> any OpenVoice.Type {
     guard #available(iOS 18.0, *) else { throw VoiceProblem("This voice needs iOS 18.") }
     switch engine {
+    case "kokoro": return Kokoro.self
     case "pocket": return Pocket.self
     default: throw VoiceProblem("There is no voice called \(engine).")
     }

@@ -6,7 +6,7 @@ import { voiceSpeeds } from '@/domain/voice';
 import { getVoice } from '@/state/get-voice';
 import { useJournal } from '@/state/journal-provider';
 import { stopTalking } from '@/state/narrator';
-import { offeredPacks, removeVoice, stopDownload, usePackState, useReadyPacks } from '@/state/voice-files';
+import { offeredPacks, removeVoice, stopDownload, usePackState } from '@/state/voice-files';
 import { playSample, stopSample } from '@/state/voice-samples';
 import { timeVoice, type VoiceSpeedResult } from '@/state/voice-speed';
 import { space } from '@/theme';
@@ -21,15 +21,13 @@ type Props = { voiceId: string | null; onPick: (voiceId: string | null) => void 
 
 /** The voices to download. They sound better than most that come with the phone. */
 export function VoicePacks(props: Props) {
-  const ready = useReadyPacks();
-  const retired = ready.filter((id) => voicePacks[id].retired);
   return (
     <Panel label="Better voices">
       <AppText variant="small">
         Get one or more. They work offline and read English. For other alphabets, your phone&apos;s voice
         steps in.
       </AppText>
-      {[...offeredPacks, ...retired].map((id) => (
+      {offeredPacks.map((id) => (
         <Pack key={id} id={id} isSuggested={id === offeredPacks[0]} {...props} />
       ))}
     </Panel>

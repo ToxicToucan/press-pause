@@ -4,14 +4,14 @@ words.txt      CMU Pronouncing Dictionary, BSD style license, first way to say e
 letters.bin    g2p_en's network for words that aren't in it, Apache-2.0, stored in 8 bits.
 <voice>.bin    the sound of each speaker, from the voices' own files, stored in 16 bits.
 
-  python3 scripts/voice-data.py cmudict.js checkpoint20.npz kitten-voices.npz kokoro-voices.npz
+  python3 scripts/voice-data.py cmudict.js checkpoint20.npz kokoro-voices.npz
 """
 import re
 import sys
 
 import numpy as np
 
-words_js, letters, kitten, kokoro = sys.argv[1:]
+words_js, letters, kokoro = sys.argv[1:]
 out = 'assets/voices/'
 
 lines = []
@@ -39,11 +39,9 @@ print([(k, net[k].shape) for k in order])
 with open(out + 'letters.bin', 'wb') as file:
     file.write(b''.join(pack((net[k] for k in order), 'i1')))
 
-small, large = np.load(kitten), np.load(kokoro)
-for name, source, key in [('bella', small, 'expr-voice-2-f'), ('hugo', small, 'expr-voice-4-m'),
-                          ('heart', large, 'af_heart'), ('michael', large, 'am_michael'),
-                          ('emma', large, 'bf_emma'), ('isabella', large, 'bf_isabella'),
-                          ('george', large, 'bm_george'), ('fable', large, 'bm_fable')]:
+speakers = np.load(kokoro)
+for name, key in [('heart', 'af_heart'), ('michael', 'am_michael'), ('emma', 'bf_emma'),
+                  ('isabella', 'bf_isabella'), ('george', 'bm_george'), ('fable', 'bm_fable')]:
     with open(f'{out}{name}.bin', 'wb') as file:
-        file.write(b''.join(pack([source[key]], 'i2')))
+        file.write(b''.join(pack([speakers[key]], 'i2')))
 print(len(lines), 'words')

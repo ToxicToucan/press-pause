@@ -1,7 +1,5 @@
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
-import type * as Ort from 'onnxruntime-react-native';
-import { NativeModules } from 'react-native';
 
 import { britishDictionary } from '@/domain/british';
 import { letterSounds, unpackNumbers } from '@/domain/letter-sounds';
@@ -14,29 +12,18 @@ import { moreVoices } from './more-voices';
 import { phonon } from './phonon';
 
 /** Runs a downloaded voice on the phone. Nothing it reads leaves the phone. */
-const runtime = ((): typeof Ort | null => {
-  // Expo Go doesn't have this part, and loading it there would stop the app.
-  if (!NativeModules.Onnxruntime) return null;
-  try {
-    return require('onnxruntime-react-native');
-  } catch {
-    return null;
-  }
-})();
-export const canSpeak = runtime !== null;
-
 const soundRate = 24_000;
+/** A speaker has a style for each length of text, up to 510 sounds. */
 const styleSize = 256;
+const styleRows = 510;
 
-const speakers: Partial<Record<SpeakerId, { file: number; rows: number }>> = {
-  bella: { file: require('@/assets/voices/bella.bin'), rows: 400 },
-  hugo: { file: require('@/assets/voices/hugo.bin'), rows: 400 },
-  heart: { file: require('@/assets/voices/heart.bin'), rows: 510 },
-  michael: { file: require('@/assets/voices/michael.bin'), rows: 510 },
-  emma: { file: require('@/assets/voices/emma.bin'), rows: 510 },
-  isabella: { file: require('@/assets/voices/isabella.bin'), rows: 510 },
-  george: { file: require('@/assets/voices/george.bin'), rows: 510 },
-  fable: { file: require('@/assets/voices/fable.bin'), rows: 510 },
+const speakers: Partial<Record<SpeakerId, number>> = {
+  heart: require('@/assets/voices/heart.bin'),
+  michael: require('@/assets/voices/michael.bin'),
+  emma: require('@/assets/voices/emma.bin'),
+  isabella: require('@/assets/voices/isabella.bin'),
+  george: require('@/assets/voices/george.bin'),
+  fable: require('@/assets/voices/fable.bin'),
 };
 
 async function openAsset(asset: number): Promise<File> {
@@ -80,21 +67,18 @@ const styles = new Map<SpeakerId, Promise<Float32Array>>();
 function loadStyle(id: SpeakerId): Promise<Float32Array> {
   const known = styles.get(id);
   if (known) return known;
-  const found = speakers[id];
-  if (!found) return Promise.reject(new Error('This speaker has no style.'));
-  const { file, rows } = found;
+  const file = speakers[id];
+  if (file === undefined) return Promise.reject(new Error('This speaker has no style.'));
   const style = openAsset(file)
     .then((asset) => asset.bytes())
-    .then((bytes) => unpackNumbers(bytes, [rows * styleSize], Int16Array)[0]);
+    .then((bytes) => unpackNumbers(bytes, [styleRows * styleSize], Int16Array)[0]);
   styles.set(id, style);
   style.catch(() => styles.delete(id));
   return style;
 }
 
 /** One voice at a time, because each takes a lot of memory. */
-let loaded: { path: string; session: Promise<Ort.InferenceSession> } | null = null;
-/** A voice that reads by itself. Each keeps its own memory. */
-let reading: 'phonon' | 'pocket' | null = null;
+let reading: PackId | null = null;
 /** Work waits its turn, so a voice is never removed from memory while it talks. */
 let turn: Promise<unknown> = Promise.resolve();
 const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
@@ -103,48 +87,24 @@ const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
   return mine;
 };
 
+const engineOf = (id: PackId) => (id === 'phonon' ? phonon : moreVoices);
+
 async function unload() {
-  const old = loaded;
-  loaded = null;
-  await old?.session.then(
-    (session) => session.release(),
-    () => undefined,
-  );
-  if (reading) await (reading === 'phonon' ? phonon : moreVoices)?.rest();
+  if (reading) await engineOf(reading)?.rest();
   reading = null;
 }
 
-async function load(path: string): Promise<Ort.InferenceSession> {
-  if (loaded?.path !== path) {
-    await unload();
-    loaded = {
-      path,
-      session: runtime!.InferenceSession.create(path.replace('file://', ''), {
-        executionProviders: ['cpu'],
-        graphOptimizationLevel: 'all',
-      }),
-    };
-  }
-  try {
-    return await loaded!.session;
-  } catch (error) {
-    loaded = null;
-    throw error;
-  }
-}
-
 /** Gives the memory back. The next sentence loads the voice again. */
-export const restVoice = () => (loaded || reading ? inTurn(unload) : Promise.resolve());
+export const restVoice = () => (reading ? inTurn(unload) : Promise.resolve());
 
 export type Line = {
   packId: PackId;
   path: string;
   speaker: SpeakerId;
-  speed: number;
   text: string;
 };
 
-/** Says which part was slow or went wrong. ONNX Runtime fails with plain text instead of an Error. */
+/** Says which part was slow or went wrong. */
 async function during<T>(part: string, work: Promise<T>): Promise<T> {
   const begun = Date.now();
   try {
@@ -157,65 +117,57 @@ async function during<T>(part: string, work: Promise<T>): Promise<T> {
   }
 }
 
-/** For voices that read the words by themselves. Null when it was stopped on the way. */
-async function sayByItself({ packId, path, speaker, text }: Line, isWanted: () => boolean) {
-  if (packId !== 'phonon' && packId !== 'pocket') throw new Error('This voice needs its words spelled out.');
-  const engine = packId === 'phonon' ? phonon : moreVoices;
-  if (!engine) throw new Error('This phone can’t run the voice.');
+/** The words as numbers for sounds, each piece with the speaker's style for that length. */
+async function inSounds({ speaker, text }: Line, writing: SoundStyle) {
+  const [words, style] = await Promise.all([
+    during('Opening the word list', loadDictionary()),
+    during('Opening the speaker', loadStyle(speaker)),
+  ]);
+  const said = writing === 'british' ? britishDictionary(words) : words;
+  const numbers = toVoiceNumbers(readAloud(text, said), writing);
+  const styles = numbers.map(({ length }) => {
+    const row = Math.min(length, styleRows - 1) * styleSize;
+    return [...style.subarray(row, row + styleSize)];
+  });
+  return { numbers, styles };
+}
+
+/** Its samples, or null when it was stopped on the way. */
+async function say(line: Line, isWanted: () => boolean): Promise<Float32Array | null> {
+  const { packId, path, text } = line;
+  const { style, voices } = voicePacks[packId];
+  const speaker = voices.find(({ id }) => id === line.speaker);
+  const engine = engineOf(packId);
+  if (!engine || !speaker) throw new Error('This phone can’t run the voice.');
+  const { id, name, called = id } = speaker;
+  const writing = speaker.style ?? style;
+  const sounds = writing && (await inSounds(line, writing));
+  if (!isWanted()) return null;
   if (reading !== packId) await unload();
   reading = packId;
-  const { id, name, called = id } = voicePacks[packId].voices.find((voice) => voice.id === speaker)!;
   const look = setInterval(() => isWanted() || engine.stop(), 100);
   try {
     const sound = await during(
       'Talking',
       packId === 'phonon'
         ? phonon!.speak(path, name, text)
-        : moreVoices!.speak(packId, path, called, spellNumbers(text)),
+        : sounds
+          ? moreVoices!.speakSounds(packId, path, sounds.numbers, sounds.styles)
+          : moreVoices!.speak(packId, path, called, spellNumbers(text)),
     );
     // A copy, because four bytes in a row have to start at the right place.
-    return sound && [new Float32Array(sound.slice().buffer)];
+    return sound && new Float32Array(sound.slice().buffer);
   } finally {
     clearInterval(look);
   }
-}
-
-async function sayWithSounds(line: Line, writing: SoundStyle, isWanted: () => boolean) {
-  const [words, style, session] = await Promise.all([
-    during('Opening the word list', loadDictionary()),
-    during('Opening the speaker', loadStyle(line.speaker)),
-    during('Opening the voice', load(line.path)),
-  ]);
-  const said = writing === 'british' ? britishDictionary(words) : words;
-  const [idsName, styleName, speedName] = session.inputNames;
-  const { Tensor } = runtime!;
-  const parts: Float32Array[] = [];
-  for (const numbers of toVoiceNumbers(readAloud(line.text, said), writing)) {
-    if (!isWanted()) return null;
-    const ids = [0, ...numbers, ...(writing === 'kitten' ? [10, 0] : [0])];
-    const row = Math.min(numbers.length, style.length / styleSize - 1) * styleSize;
-    const answer = await during(
-      'Talking',
-      session.run({
-        [idsName]: new Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
-        [styleName]: new Tensor('float32', style.slice(row, row + styleSize), [1, styleSize]),
-        [speedName]: new Tensor('float32', Float32Array.of(line.speed), [1]),
-      }),
-    );
-    parts.push(answer[session.outputNames[0]].data as Float32Array);
-  }
-  return parts;
 }
 
 /** The sound file for one line, or null when nobody waits for it any more. */
 export const makeSound = (line: Line, isWanted: () => boolean) =>
   inTurn(async (): Promise<{ wav: Uint8Array; seconds: number } | null> => {
     if (!isWanted()) return null;
-    const { style: usual, voices } = voicePacks[line.packId];
-    const style = voices.find(({ id }) => id === line.speaker)?.style ?? usual;
-    const parts = await (style ? sayWithSounds(line, style, isWanted) : sayByItself(line, isWanted));
-    if (!parts) return null;
-    const samples = parts.reduce((sum, { length }) => sum + length, 0);
-    if (samples === 0) throw new Error('There was nothing to say.');
-    return { wav: toWav(parts, soundRate), seconds: samples / soundRate };
+    const samples = await say(line, isWanted);
+    if (!samples) return null;
+    if (samples.length === 0) throw new Error('There was nothing to say.');
+    return { wav: toWav([samples], soundRate), seconds: samples.length / soundRate };
   });

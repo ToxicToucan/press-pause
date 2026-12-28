@@ -5,9 +5,9 @@ cd "$(dirname "$0")"
 rm -rf Vendor
 mkdir -p Vendor
 
-# The same ONNX Runtime as in pods/onnxruntime-c.podspec, so Kokoro runs as it does in Listen.
-version=$(sed -n "s/^  version = '\(.*\)'/\1/p" ../../pods/onnxruntime-c.podspec)
-sum=$(sed -n "s/^    :sha256 => '\(.*\)',/\1/p" ../../pods/onnxruntime-c.podspec)
+# ONNX Runtime, for Kokoro as it was in Listen up to build 113.
+version=1.24.3
+sum=e4ab3b236c1b803e1e7167fe9a75caa1b82a2fd4ae82abbd130937c07517bcdb
 curl -sSfL -o Vendor/onnxruntime.zip \
   "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$version/microsoft.ml.onnxruntime.$version.nupkg"
 echo "$sum  Vendor/onnxruntime.zip" | shasum -a 256 -c -

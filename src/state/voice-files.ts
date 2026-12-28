@@ -1,17 +1,16 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { downloadedVoice, packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/voice-packs';
+import { packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/voice-packs';
 
 import { moreVoices, type CoreVoice } from './more-voices';
 import { phonon } from './phonon';
-import { canSpeak, openWords } from './voice-engine';
+import { openWords } from './voice-engine';
 
-const isCoreVoice = (id: PackId): id is CoreVoice => id === 'pocket';
-const canRun = (id: PackId) =>
-  isCoreVoice(id) ? moreVoices !== null : id === 'phonon' ? phonon !== null : canSpeak;
+const isCoreVoice = (id: PackId): id is CoreVoice => id !== 'phonon';
+const canRun = (id: PackId) => (isCoreVoice(id) ? moreVoices : phonon) !== null;
 /** The voices a player can get here. Expo Go and the browser have none. */
-export const offeredPacks = packIds.filter((id) => canRun(id) && !voicePacks[id].retired);
+export const offeredPacks = packIds.filter(canRun);
 export const canDownloadVoices = offeredPacks.length > 0;
 
 export type PackState =
@@ -29,11 +28,7 @@ export type PackState =
  */
 const folder = () => new Directory(Paths.cache, 'voices');
 const nameOf = (id: PackId) => `${id}-${voicePacks[id].sha256.slice(0, 8)}`;
-/** Kokoro and Kitten are one file each, and the others are a folder. */
-const placeOf = (id: PackId) =>
-  id === 'phonon' || isCoreVoice(id)
-    ? new Directory(folder(), nameOf(id))
-    : new File(folder(), `${nameOf(id)}.onnx`);
+const placeOf = (id: PackId) => new Directory(folder(), nameOf(id));
 const fileIn = (id: PackId, { path }: VoiceFile) => new File(folder(), nameOf(id), path);
 function hasFile(id: PackId, file: VoiceFile): boolean {
   const place = fileIn(id, file);
@@ -41,10 +36,10 @@ function hasFile(id: PackId, file: VoiceFile): boolean {
 }
 function isWhole(id: PackId): boolean {
   if (!canRun(id)) return false;
-  const place = placeOf(id);
-  if (place instanceof File) return place.exists && place.size === voicePacks[id].bytes;
-  const { files } = voicePacks[id];
-  return files ? files.every((file) => hasFile(id, file)) : phonon!.isInstalled(place.uri);
+  const { uri } = placeOf(id);
+  if (!isCoreVoice(id)) return phonon!.isInstalled(uri);
+  const { files, compiles } = voicePacks[id];
+  return compiles ? moreVoices!.isInstalled(uri) : files!.every((file) => hasFile(id, file));
 }
 
 const states = new Map<PackId, PackState>();
@@ -145,15 +140,12 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
     } else {
       const part = newPart();
       await fetchFile(pack, part, stop.signal, show);
-      if (place instanceof File) await putInPlace(part, place);
-      else {
-        setState(id, { kind: 'preparing' });
-        await phonon!.install(
-          part.uri,
-          place.uri,
-          pack.voices.map(({ name }) => name),
-        );
-      }
+      setState(id, { kind: 'preparing' });
+      await phonon!.install(
+        part.uri,
+        place.uri,
+        pack.voices.map(({ name }) => name),
+      );
     }
     setState(id, { kind: 'ready' });
     return true;
@@ -184,12 +176,11 @@ export function removeVoice(id: PackId): void {
   setState(id, { kind: 'absent' });
 }
 
-/** Frees the room of a voice the app doesn't offer any more, once the player uses another one. */
-export function dropRetiredVoices(voiceId: string | null): void {
-  for (const id of packIds) {
-    if (voicePacks[id].retired && downloadedVoice(voiceId)?.packId !== id && stateOf(id).kind === 'ready')
-      removeVoice(id);
-  }
+/** Frees the room of voices this version of the app doesn't have. For when it starts, before any download. */
+export function dropOldVoices(): void {
+  if (!folder().exists) return;
+  const known = packIds.map(nameOf);
+  for (const place of folder().list()) if (!known.includes(place.name)) place.delete();
 }
 
 const subscribe = (listener: () => void) => {

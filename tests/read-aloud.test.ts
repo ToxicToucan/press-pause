@@ -98,11 +98,11 @@ it('counts', () => {
   expect(numberWords(999_999)).toBe('nine hundred ninety nine thousand nine hundred ninety nine');
 });
 
-it('knows every sound the dictionary has, for both voices', () => {
+it('knows every sound the dictionary has, for both kinds of speakers', () => {
   const phones = new Set(words.split('\n').flatMap((line) => line.split(' ').slice(1)));
   expect(phones.size).toBeGreaterThan(60);
   for (const phone of phones) {
-    for (const style of ['kitten', 'kokoro'] as const) {
+    for (const style of ['kokoro', 'british'] as const) {
       const written = writeWord([phone], style);
       expect(written).not.toBe('');
       expect(toVoiceNumbers([{ phones: [phone] }], style)[0]).toHaveLength(written.length);
@@ -154,15 +154,23 @@ it('has a number for every sound of the British way, for the whole dictionary', 
 
 it('breaks a long note into parts without losing anything', () => {
   const sounds = readAloud('Take the brass key to the old tower, then wait. '.repeat(40), dictionary);
-  const parts = toVoiceNumbers(sounds, 'kitten');
+  const parts = toVoiceNumbers(sounds, 'kokoro');
   expect(parts.length).toBeGreaterThan(3);
-  expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(300);
+  expect(Math.max(...parts.map(({ length }) => length))).toBeLessThanOrEqual(126);
   const space = 16;
-  const all = toVoiceNumbers(sounds.slice(0, 10), 'kitten')[0];
+  const all = toVoiceNumbers(sounds.slice(0, 10), 'kokoro')[0];
   expect(parts[0].slice(0, all.length)).toEqual(all);
   const without = (list: number[][]) => list.flat().filter((number) => number !== space).length;
-  const oneByOne = sounds.map((sound) => ('mark' in sound ? 1 : writeWord(sound.phones, 'kitten').length));
+  const oneByOne = sounds.map((sound) => ('mark' in sound ? 1 : writeWord(sound.phones, 'kokoro').length));
   expect(without(parts)).toBe(oneByOne.reduce((sum, length) => sum + length, 0));
+});
+
+it('never gives Kokoro more than it takes, also for a word without an end and many marks', () => {
+  const word = { phones: Array.from({ length: 300 }, () => 'M') };
+  const marks = Array.from({ length: 300 }, () => ({ mark: '…' }));
+  const parts = toVoiceNumbers([{ phones: ['AH0'] }, ...marks, word, ...marks], 'kokoro');
+  expect(Math.max(...parts.map(({ length }) => length))).toBe(126);
+  expect(parts.flat().filter((number) => number === 55)).toHaveLength(300);
 });
 
 it('writes a sound file that players can open', () => {

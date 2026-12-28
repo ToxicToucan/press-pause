@@ -24,7 +24,7 @@ import { toYears } from '@/domain/year';
 import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
 import { followJournal } from './glance';
-import { dropRetiredVoices } from './voice-files';
+import { dropOldVoices } from './voice-files';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/script';
 import { sampleVersion } from '@/storage/sample';
@@ -45,11 +45,11 @@ const openOnDevice = async () => {
   );
   // The app may have stopped in the middle of a restore. The journal is whole either way.
   await journal.backup.settle(safetyCopies).catch(() => undefined);
-  // Asked for again at each start and not when a voice is picked, so trying another one costs nothing.
-  void journal.settings
-    .get('voice')
-    .then(dropRetiredVoices)
-    .catch(() => undefined);
+  try {
+    dropOldVoices();
+  } catch {
+    // They are in the cache, so iOS clears them.
+  }
   return journal;
 };
 
