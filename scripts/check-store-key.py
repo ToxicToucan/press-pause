@@ -72,7 +72,7 @@ def token(key, key_id, issuer):
     return f"{text}.{encode(raw(done.stdout))}"
 
 
-def ask(path, bearer):
+def ask(path, bearer, refused="Apple knows the key but refuses this. It needs Admin access, or an agreement is waiting."):
     request = urllib.request.Request(
         f"https://api.appstoreconnect.apple.com/v1/{path}", headers={"Authorization": f"Bearer {bearer}"}
     )
@@ -86,7 +86,7 @@ def ask(path, bearer):
                 "from the same Team Key, and the key must not be revoked."
             )
         if error.code == 403:
-            stop("Apple knows the key, but it isn't allowed to do this. It needs Admin access, or an agreement is waiting.")
+            stop(refused)
         stop(f"App Store Connect answered {error.code}.")
 
 
@@ -97,6 +97,14 @@ def main():
     if problems := look(key, key_id, issuer, team):
         stop(*problems)
     bearer = token(key, key_id, issuer)
+
+    # Keys with less access can read apps and App IDs too. Only an Admin key can read the people
+    # in the account, and Apple signs in the cloud only for one of those.
+    ask(
+        "users?limit=1&fields[users]=roles",
+        bearer,
+        "The key works, but it doesn't have Admin access. Make a new Team Key with the role Admin.",
+    )
 
     problems = []
     if not ask(f"apps?filter[bundleId]={app}&limit=1", bearer)["data"]:
