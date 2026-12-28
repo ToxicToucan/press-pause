@@ -74,7 +74,7 @@ type Held = Lifted & {
 /** How many are drawn behind the held one. */
 const mostMates = 5;
 /** Let go sooner than this without moving, it was only a slow tap. */
-const slowTapMs = 420;
+const slowTapMs = 340;
 /** A finger on a selected game moved this far means to drag it. */
 const dragsAt = 6;
 
@@ -171,7 +171,8 @@ const looksAgainMs = 80;
 
 const middleOf = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
-const where = ({ nativeEvent }: GestureResponderEvent): Point => {
+/** Where the finger is. */
+export const where = ({ nativeEvent }: GestureResponderEvent): Point => {
   const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
   return { x: pageX, y: pageY };
 };
@@ -199,6 +200,7 @@ export class GameDragger {
   private touched = 0;
   private down: Point = { x: 0, y: 0 };
   private brief: (() => void) | undefined;
+  private rested: (() => void) | undefined;
   /** The last touch dragged something, so it is no tap. */
   wasDrag = false;
   private areas = new Map<string, { shelf: ShelfId; view: ViewInstance }>();
@@ -287,13 +289,13 @@ export class GameDragger {
 
   /**
    * `among` are the selected games, with this one, in the order they will stand in. `onBrief` is for a
-   * hold that was only a slow tap.
+   * hold that was only a slow tap, and `onRest` for a box that was held and let go without moving it.
    */
   lift(
     game: Game,
     from: ShelfId,
     box: HeldLooks | null = null,
-    { among, onBrief, pops = true }: { among?: Game[]; onBrief?: () => void; pops?: boolean } = {},
+    { among, onBrief, onRest, pops = true }: { among?: Game[]; onBrief?: () => void; onRest?: () => void; pops?: boolean } = {},
   ) {
     buzz('hold');
     play('lift');
@@ -313,6 +315,7 @@ export class GameDragger {
       return known ? [{ ...known, rect: this.placeOf(shelf, mate.id) }] : [];
     });
     this.brief = onBrief;
+    this.rested = onRest;
     this.landed.clear();
     this.endTrips();
     this.set({ ...nothing, held: { game, from, rect, box, all, mates: mates.slice(0, mostMates), pops } });
@@ -416,7 +419,10 @@ export class GameDragger {
     if (!isMoving) {
       if (!held.box) return this.keepHolding();
       const isBrief = Date.now() - this.touched < slowTapMs;
-      if (!isBrief || !this.brief) return this.fly(held.from, null, false);
+      if (!isBrief || !this.brief) {
+        this.fly(held.from, null, false);
+        return this.rested?.();
+      }
       this.stop();
       return this.brief();
     }
@@ -816,6 +822,8 @@ type SpotProps = {
   selected?: Game[];
   /** A hold that was only a slow tap. */
   onBrief?: () => void;
+  /** After holding a box and letting go without moving it. */
+  onRest?: () => void;
   /** `wasDrag` says that the touch which just ended moved it, so it was no tap. */
   children: (
     hold: () => void,
@@ -825,7 +833,7 @@ type SpotProps = {
 };
 
 /** The place of one game on a shelf. */
-export function GameSpot({ game, shelf, among, style, box, selected, onBrief, children }: SpotProps) {
+export function GameSpot({ game, shelf, among, style, box, selected, onBrief, onRest, children }: SpotProps) {
   const dragger = use(DraggerContext);
   if (!dragger) throw new Error('GameSpot needs a GameDragArea around it');
   const { id } = game;
@@ -896,7 +904,7 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, ch
       <MakesRoom isOn={isMoving} by={by}>
         {children(
           () => {
-            const pickUp = () => dragger.lift(game, shelf, box, { among: selected, onBrief });
+            const pickUp = () => dragger.lift(game, shelf, box, { among: selected, onBrief, onRest });
             if (box) dragger.whenStill(pickUp, onBrief);
             else pickUp();
           },

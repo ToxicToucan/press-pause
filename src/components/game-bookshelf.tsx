@@ -46,7 +46,7 @@ import { boxHoldMs, useGrowing, useMovement } from './feel';
 import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll, type HeldLooks, type ShelfId } from './game-drag';
 import { rectOf } from './rect';
-import { CornerCheck, useSelecting } from './selecting';
+import { CornerCheck, useChosen, useSelecting } from './selecting';
 import { SlidingText } from './sliding-text';
 import { useSteadyScroll } from './steady-scroll';
 import { CoverRating, useSayRating } from './stars';
@@ -137,7 +137,7 @@ type BoxProps = {
 };
 
 /**
- * One game in the bookcase. A tap brings its back up close, two turn it, and holding picks it up. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
+ * One game in the bookcase. A tap brings its back up close, two turn it, and holding picks it up. Held and let go, it is the chosen one, which the round arrow turns. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
  */
 const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, isApart, before, covered, isUpper, hasName, leaning, onTurn, onTap, onMenu }: BoxProps) {
   const looks = useLooks(game);
@@ -149,16 +149,19 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
   /** The next turn comes after one tap that had begun to take it off its shelf. */
   const [hasBegun, setHasBegun] = useState(false);
   const selecting = useSelecting(game.id);
+  const { chosen, choose } = useChosen();
+  const isChosen = chosen?.id === game.id && chosen.shelf === shelf;
   const { colors } = useTheme();
   const { wide, tall } = roomOf(size, pose);
   const turn = () => onTurn(game.id, turned[pose]);
   const tap = () => {
+    if (chosen) choose(null);
     const comesUp = onTap(game, shelf);
     setHasBegun(comesUp);
     if (comesUp) buzz('pick');
   };
   const box = useMemo<HeldLooks>(() => ({ looks, size, pose, apart: isApart }), [looks, size, pose, isApart]);
-  const shown = selecting?.isPicked ? { ...looks, rim: colors.accent } : looks;
+  const shown = selecting?.isPicked || isChosen ? { ...looks, rim: colors.accent } : looks;
   return (
     <GameSpot
       game={game}
@@ -168,6 +171,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
       selected={selecting?.together}
       // A slow tap is still a tap.
       onBrief={selecting ? selecting.props.onPress : tap}
+      onRest={selecting ? undefined : () => choose({ shelf, id: game.id })}
       style={{ width: wide, height: tall }}>
       {(hold, moves, wasDrag) => (
         <Pressable
@@ -183,6 +187,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
               { label: 'Turn', onPress: turn },
             ],
           })}
+          accessibilityState={isChosen ? { selected: true } : undefined}
           {...selecting?.props}
           onPress={() => {
             if (wasDrag()) return;

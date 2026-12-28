@@ -53,6 +53,15 @@ export function useSelecting(id: string) {
   };
 }
 
+/** The one game that was held and let go, so it can be turned. Only one at a time, and Select is for several. */
+export type Chosen = { shelf: string; id: string };
+const ChosenContext = createContext<{ chosen: Chosen | null; choose: (next: Chosen | null) => void }>({
+  chosen: null,
+  choose: () => undefined,
+});
+export const Choosing = ChosenContext.Provider;
+export const useChosen = () => use(ChosenContext);
+
 /** Which games are picked, and everything that can be done to them. `shown` is what the page lists now. */
 export function usePicking(games: Game[] | undefined, shown: Game[], collections: Collection[] | undefined) {
   const { many } = useJournal();
