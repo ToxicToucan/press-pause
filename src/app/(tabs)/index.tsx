@@ -437,7 +437,7 @@ export default function HomeScreen() {
                   sides={sides}
                   isClosed
                 />
-                <BoardFront height={12} />
+                <BoardFront />
               </View>
             ) : (
               <View style={[styles.width, sides]}>
@@ -638,7 +638,7 @@ export default function HomeScreen() {
         </DropArea>
         <DropArea shelf="upNext" part="row" isPlain>
           <Snap open={!isQueueShut}>{shelf}</Snap>
-          {isQueueShut && <BoardFront height={12} />}
+          {isQueueShut && <BoardFront />}
         </DropArea>
         <View style={styles.underQueue} />
       </View>
@@ -935,7 +935,7 @@ export default function HomeScreen() {
                     <Snap open={!closed.includes(`library.${state}`)}>
                       {inBookcase(state, item, playStates[state]).shelf}
                     </Snap>
-                    {closed.includes(`library.${state}`) && <BoardFront height={12} />}
+                    {closed.includes(`library.${state}`) && <BoardFront />}
                   </View>
                 </DropArea>
               ) : (
