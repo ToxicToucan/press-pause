@@ -94,7 +94,7 @@ export default function MoreScreen() {
             <View>
               <LinkRow
                 label="Look and feel"
-                about="Colors, text, buzz"
+                about="Colors, text, buzz, sounds"
                 value={choice && choiceName(choice)}
                 onPress={() => router.push('/look')}
               />

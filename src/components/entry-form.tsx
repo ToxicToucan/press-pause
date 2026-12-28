@@ -28,6 +28,7 @@ import { placePath, placeTree } from '@/domain/place';
 import type { OwnTab } from '@/domain/own-tab';
 import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
 import { buzz } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from './app-text';
@@ -305,6 +306,7 @@ export function EntryForm(props: Props) {
         another,
         kind === 'discovery' ? draft.filedAs : undefined,
       );
+      play('file');
       if (!another) return;
       // The next find is usually in the same place.
       setDraft(

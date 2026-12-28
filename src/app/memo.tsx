@@ -37,6 +37,7 @@ import type { OwnTab } from '@/domain/own-tab';
 import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { fileCharacter, filePlace, type Filed } from '@/state/filing';
 import { useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -313,6 +314,7 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
       const { message, undo, open } = await put(journal, latest());
       await on.onSaved();
       buzz('done');
+      play('file');
       offerUndo(message, undo, { open });
       if (!another) return on.onClose();
       on.onWords(noWords);

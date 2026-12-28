@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { space, useTheme } from '@/theme';
 import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 
@@ -84,6 +85,7 @@ function Growing<T extends string>({
   const to = useSharedValue<Rect | null>(null);
   const [isThere, setIsThere] = useState(false);
 
+  useEffect(() => play(isLeaving ? 'away' : 'page'), [isLeaving]);
   useLayoutEffect(() => {
     const small = rectOf(viewOf(id));
     if (!small || isStill()) {

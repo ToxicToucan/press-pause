@@ -10,6 +10,7 @@ import type { Person } from '@/domain/person';
 import { isInside, placePath, type Place } from '@/domain/place';
 import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
 import { buzz, isStill } from '@/state/feel';
+import { play } from '@/state/sounds';
 import { useTheme } from '@/theme';
 
 import { holdMs, useMovement } from './feel';
@@ -254,6 +255,7 @@ export function PinButton(props: ButtonProps) {
           return onPress();
         }
         buzz('tick');
+        play('drop');
         onMove(by);
       }}
       onTouchCancel={() => {
@@ -277,6 +279,7 @@ export function PinButton(props: ButtonProps) {
         delayLongPress={holdMs}
         onLongPress={() => {
           buzz('hold');
+          play('lift');
           drag.current.isLifted = true;
           setLifted(true);
         }}
@@ -308,7 +311,13 @@ export function PinDrop({
     ]);
     if (start === 0) fall.start();
     // As it touches the map, and not once the bounce is over.
-    const land = setTimeout(() => buzz('tick'), start === 0 ? wait + 110 : 0);
+    const land = setTimeout(
+      () => {
+        buzz('tick');
+        play('drop');
+      },
+      start === 0 ? wait + 110 : 0,
+    );
     return () => {
       clearTimeout(land);
       fall.stop();
