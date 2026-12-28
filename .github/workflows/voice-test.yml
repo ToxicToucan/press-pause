@@ -67,51 +67,6 @@ jobs:
             tools/voice-test/*.png
           retention-days: 1
 
-  try-kokoro:
-    if: github.event.label.name == 'try-kokoro'
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - run: |
-          set -eo pipefail
-          node tools/voice-test/try-kokoro/lines.mjs
-          while read -r sum url path; do
-            mkdir -p "work/kokoro/$(dirname "$path")"
-            curl -sSfL --retry 3 -o "work/kokoro/$path" "$url"
-            echo "$sum  work/kokoro/$path" | shasum -a 256 -c - >/dev/null
-          done < work/files.txt
-          ruby -e '
-            module Pod; class Spec; attr_reader :all; def initialize; @all = {}; yield self; $spec = self; end
-            def method_missing(name, *v); name.to_s.end_with?("=") ? @all[name.to_s.chomp("=")] = v[0] : nil; end; end; end
-            load "pods/KokoroVoice.podspec"
-            File.write("work/prepare.sh", $spec.all["prepare_command"]); File.write("work/url", $spec.all["source"][:http])'
-          mkdir work/pod && curl -sSfL "$(cat work/url)" | tar -xz -C work/pod --strip-components 1
-          (cd work/pod && bash ../prepare.sh && ls Kokoro)
-          ios="$(xcrun --sdk iphoneos --show-sdk-path)"
-          swiftc -swift-version 5 -parse-as-library -module-name KokoroVoice -emit-module -emit-module-path work/ios/KokoroVoice.swiftmodule \
-            -sdk "$ios" -target arm64-apple-ios16.4 work/pod/Kokoro/*.swift 2>&1 | grep -E "error|warning: unre" || true
-          ls work/ios
-          swiftc -O -swift-version 5 -parse-as-library -module-name KokoroVoice -emit-module -emit-module-path work/KokoroVoice.swiftmodule \
-            -emit-library -static -o work/libKokoroVoice.a -target arm64-apple-macos15 work/pod/Kokoro/*.swift
-          code=modules/more-voices/ios
-          sed 's/case "pocket": return Pocket.self//' $code/Voices.swift > work/Voices.swift
-          swiftc -typecheck -swift-version 5 -parse-as-library -I work/ios -sdk "$ios" -target arm64-apple-ios16.4 work/Voices.swift $code/Kokoro.swift $code/CompiledModels.swift
-          swiftc -O -swift-version 5 -I work -L work -lKokoroVoice -target arm64-apple-macos15 -o work/try \
-            work/Voices.swift $code/Kokoro.swift $code/CompiledModels.swift tools/voice-test/try-kokoro/main.swift
-          ls -l work/libKokoroVoice.a; ./work/try; du -sh work/kokoro; ls work/kokoro; cat work/text.txt
-          for f in work/*.wav; do afconvert -f m4af -d aac -b 48000 "$f" "${f%.wav}.m4a"; done
-      - uses: actions/upload-artifact@v6
-        with:
-          name: kokoro-lines
-          path: work/*.m4a
-          retention-days: 1
-
   # As for Press Pause itself: a draft release, which only people who can write to the repo see.
   publish:
     name: Voice test in a draft release

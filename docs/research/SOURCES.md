@@ -109,7 +109,7 @@ Record elapsed time, taps, required fields, mistakes, backtracking, privacy fail
   - https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice (not offered)
   - https://github.com/argmaxinc/argmax-oss-swift (runs Qwen3 in the test app)
   - https://huggingface.co/KittenML/kitten-tts-micro-0.8 (no longer offered)
-  - https://github.com/k2-fsa/sherpa-onnx
+  - https://github.com/mattmireles/kokoro-coreml
   - https://github.com/Kyubyong/g2p
 
 - **Apple speech recognition and synthesis.** Evaluate dictation, locale availability, voice previews and pronunciation. Keep Siri invocation separate from narration voice selection.

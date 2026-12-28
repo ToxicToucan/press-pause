@@ -60,7 +60,7 @@
     },
     {
      "name": "Kokoro-82M",
-     "license": "hexgrad, Apache License 2.0",
+     "license": "hexgrad, converted to Core ML by Matt Mireles, Apache License 2.0",
      "text": 1
     },
     {
@@ -77,16 +77,6 @@
      "name": "Pocket's voices",
      "license": "Vera, Charles, Paul and Eve from the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. Caro, Peter and Bill from volunteers of LibriVox, CC0",
      "text": 4
-    },
-    {
-     "name": "Kitten TTS Micro 0.8",
-     "license": "KittenML, Apache License 2.0",
-     "text": 1
-    },
-    {
-     "name": "sherpa-onnx",
-     "license": "converted Kokoro and Kitten TTS, Apache License 2.0",
-     "text": 1
     }
    ]
   },
@@ -944,19 +934,9 @@
      "text": 27
     },
     {
-     "name": "ONNX Runtime",
-     "license": "Copyright Microsoft Corporation, MIT",
-     "text": 0
-    },
-    {
-     "name": "onnxruntime-common",
-     "license": "MIT, fs-eire",
-     "text": 0
-    },
-    {
-     "name": "onnxruntime-react-native",
-     "license": "MIT, ONNX Runtime",
-     "text": 0
+     "name": "kokoro-coreml",
+     "license": "Matt Mireles, its part that runs Kokoro, Apache License 2.0",
+     "text": 1
     },
     {
      "name": "promise",

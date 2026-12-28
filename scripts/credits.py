@@ -73,7 +73,7 @@ letters = [
 voices = [
     item("CMU Pronouncing Dictionary", "Carnegie Mellon University", file("assets/voices/CMUDICT-LICENSE.txt")),
     item("g2p_en", "Kyubyong Park and Jongseok Park, Apache License 2.0", apache),
-    item("Kokoro-82M", "hexgrad, Apache License 2.0", apache),
+    item("Kokoro-82M", "hexgrad, converted to Core ML by Matt Mireles, Apache License 2.0", apache),
     item("Phonon 31M", "Gradium, Apache License 2.0", apache),
     item("Pocket TTS", "Kyutai, converted to Core ML by FluidInference, CC BY 4.0", by),
     item(
@@ -82,8 +82,6 @@ voices = [
         "Caro, Peter and Bill from volunteers of LibriVox, CC0",
         by,
     ),
-    item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
-    item("sherpa-onnx", "converted Kokoro and Kitten TTS, Apache License 2.0", apache),
 ]
 themes = third[third.index("## Theme colors") : third.index("### MIT License")]
 colors = [
@@ -102,7 +100,7 @@ packages = [
     item("Hermes", "Copyright Meta Platforms, Inc. and affiliates, MIT", mit),
     item("SocketRocket", "Copyright 2016-present Facebook, Inc.", bsd),
     item("SQLite", "Public domain"),
-    item("ONNX Runtime", "Copyright Microsoft Corporation, MIT", mit),
+    item("kokoro-coreml", "Matt Mireles, its part that runs Kokoro, Apache License 2.0", apache),
     item("FluidAudio", "FluidInference, its part for Pocket TTS, Apache License 2.0", apache),
 ]
 for name in sorted(names):

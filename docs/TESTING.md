@@ -324,10 +324,10 @@ Needs our own build. Expo Go has no microphone buttons.
 
 Our own build only. Expo Go keeps the phone's voice.
 
-1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Phonon. It downloads 96 MB, gets itself ready, then starts reading by itself. Note how long that took. If you still have Kitten Micro, Listen doesn't ask: get Phonon under Voice, speed and names, and Kitten is gone the next time the app starts.
+1. Tap Listen for the first time, on Wi-Fi. It asks if you want a better voice. Tap Phonon. It downloads 96 MB, gets itself ready, then starts reading by itself. Note how long that took. If you had Kitten Micro or Kokoro from an older build, they are gone after the update and Listen asks again.
 2. Note how long it stays quiet before the first sentence, and if there are gaps between sentences.
 3. Tap Voice, speed and names. Under Phonon, tap Test speed. It makes no sound and takes a few seconds. Take a screenshot of what it says.
-4. Download Kokoro on the same page, 114 MB. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
+4. Download Kokoro on the same page, 168 MB. It gets itself ready once: note how long that takes. Tap its Test speed and take the same screenshot. Then listen to a recap with it.
 5. Do the same with Pocket, 270 MB. If the download breaks, Download goes on where it stopped. Note if there are gaps, if the app closes, and how warm the phone gets. Then try it with the phone locked.
 6. Try the speakers of each voice. Listen to names from your games, a number such as 17/20, and a sequel such as Final Fantasy VII.
 7. While it reads, tap 1.5× and 2×. A downloaded voice speeds up at once. The phone's own voice starts the sentence again. It never goes back to the start. Note which speeds are still clear.
