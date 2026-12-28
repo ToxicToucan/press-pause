@@ -27,6 +27,12 @@ const stepSeconds = 1 / 240;
 /** After a pause, such as the first frame, nothing jumps ahead. */
 const longestFrame = 0.05;
 
+/** Not inside the frame it is for: the React Compiler would take it out of there, and iOS then closes the app. */
+const clamp = (value: number, most: number) => {
+  'worklet';
+  return Math.max(-most, Math.min(most, value));
+};
+
 function MovingSide({
   side,
   size,
@@ -158,7 +164,6 @@ export function HeldBox({
     const frame = Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000);
     // It comes down from a little above its place.
     const to = home ? { x: home.x, y: home.y - 14 } : { x: start.x + by.x, y: start.y + by.y - 10 };
-    const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
     let left = frame;
     while (left > 0) {
       const dt = Math.min(stepSeconds, left);
