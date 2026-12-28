@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { nextPose, posesOfShelf } from '@/domain/bookcase';
 import type { Pose } from '@/domain/shelf';
-import { space, useTheme } from '@/theme';
+import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useTheme } from '@/theme';
 
-import { Button } from '../button';
+import { AppText } from '../app-text';
 import { MinimizeButton } from '../window-buttons';
 import { Sign, useWood } from './board';
 
@@ -31,19 +31,15 @@ export function SignHeading({ mark, name, count, sides, isClosed, onToggle, pose
   const to = nextPose(poses);
   return (
     <View style={[styles.row, { backgroundColor: wood.wall, paddingLeft: sides.paddingLeft - 6, paddingRight: sides.paddingRight }]}>
+      <View pointerEvents="none" style={[styles.shade, { backgroundColor: wood.edge }]} />
       <Sign mark={mark} name={name} count={count} label={`${name}, ${count} ${count === 1 ? 'game' : 'games'}`} />
       <View style={styles.rest} />
-      {!isClosed && action && (
-        <Button label={action.label} accessibilityLabel={action.about} kind="quiet" small largest={1.3} onPress={action.onPress} />
-      )}
+      {!isClosed && action && <Small label={action.label} about={action.about} onPress={action.onPress} />}
       {!isClosed && onTurn && count > 0 && (
-        <Button
+        <Small
           label={posesOfShelf[to]}
-          accessibilityLabel={`${posesOfShelf[to]} on ${name}`}
-          accessibilityHint="Turns every game on this shelf"
-          kind="quiet"
-          small
-          largest={1.3}
+          about={`${posesOfShelf[to]} on ${name}`}
+          hint="Turns every game on this shelf"
           onPress={() => onTurn(to)}
         />
       )}
@@ -62,8 +58,35 @@ export function SignHeading({ mark, name, count, sides, isClosed, onToggle, pose
   );
 }
 
+/** Lower than other buttons, because the sign beside it should be seen first. Its room to tap isn't. */
+function Small({ label, about, hint, onPress }: { label: string; about: string; hint?: string; onPress: () => void }) {
+  const theme = useTheme();
+  const { colors } = theme;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={about}
+      accessibilityHint={hint}
+      onPress={onPress}
+      hitSlop={{ top: 8, bottom: 8 }}
+      style={({ pressed }) => [
+        styles.small,
+        { borderColor: colors.line, backgroundColor: colors.surfaceRaised },
+        keyUp(theme, smallKeyDepth),
+        pressed && keyDown(theme, smallKeyDepth),
+      ]}>
+      <AppText variant="control" tone="onSurfaceRaised" maxFontSizeMultiplier={1.3} style={styles.word}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: 4 },
+  small: { marginTop: 7, minHeight: 32, justifyContent: 'center', borderWidth, paddingHorizontal: 9 },
+  word: { fontSize: 15 },
+  shade: { position: 'absolute', left: 0, right: 0, top: 0, height: 5, opacity: 0.4 },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingBottom: 6 },
   rest: { flex: 1 },
-  button: { marginHorizontal: -11 },
+  button: { marginHorizontal: -11, marginTop: 1 },
 });

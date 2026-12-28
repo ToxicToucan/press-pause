@@ -85,6 +85,8 @@ type Host = {
   scrollBy: (distance: number) => void;
   /** What the trash bin does with a game from that shelf. */
   toBin: (game: Game, from: ShelfId) => Binning;
+  /** Whether a dropped game is on that shelf by now. */
+  isThere?: (game: Game, shelf: ShelfId) => boolean;
   /** Where the shelves are cut off at the top, in the window. */
   top?: () => number | null;
 };
@@ -101,7 +103,7 @@ const meant = 24;
 /** Saving never takes this long, unless it fails. */
 const longestSave = 500;
 /** With the time a box takes to land. */
-const longestFlight = 1100;
+const longestFlight = 2500;
 
 const where = ({ nativeEvent }: GestureResponderEvent): Point => {
   const { pageX, pageY } = nativeEvent.touches[0] ?? nativeEvent;
@@ -258,9 +260,11 @@ export class GameDragger {
     if (this.state.held) this.set(nothing);
   };
   /** The shelves have changed. */
-  settle() {
+  settle(isThere: Host['isThere']) {
     const { flight, held, isLanding } = this.state;
     if (!isLanding) return;
+    // Its new place and its new play state are saved one after the other.
+    if (held && flight?.waits && isThere?.(held.game, flight.shelf) === false) return;
     if (!flight || flight.isHome) return this.stop();
     // The others are in their new places, and it is still on its way.
     if (flight.waits) this.set({ ...nothing, held, isLanding, flight: { ...flight, waits: false } });
@@ -391,7 +395,8 @@ export function GameDragArea({
   useEffect(() => dragger.serve(host));
   useEffect(() => dragger.stop, [dragger]);
   // Before it is drawn, or the others would jump back first.
-  useLayoutEffect(() => dragger.settle(), [dragger, order]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => dragger.settle(host.isThere), [dragger, order]);
   const [page, setPage] = useState<ViewInstance | null>(null);
   return (
     <DraggerContext value={dragger}>

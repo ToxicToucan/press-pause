@@ -36,7 +36,7 @@ import { AppText } from './app-text';
 import { Board, boardFront, Divider, underBox, useWood } from './bookcase/board';
 import { RestingBox, type BoxLooks } from './bookcase/box';
 import { TurningBox } from './bookcase/moving-box';
-import { SlotMoves } from './bookcase/slot-moves';
+import { Leans, Slides, type Leaning } from './bookcase/slot-moves';
 import { CoverScene } from './cover';
 import { coverFor } from './cover-art';
 import { coverHeight, coverWidth } from './cover-scenes';
@@ -96,13 +96,16 @@ type BoxProps = {
   /** How it stood when it was last drawn, also in another place on the shelf. */
   before: Pose;
   covered: boolean;
+  /** Lies on another one, and not on the board. */
+  isUpper: boolean;
   hasName: boolean;
+  leaning: Leaning;
   onTurn: (id: string, to: Pose) => void;
   onMenu: (game: Game) => void;
 };
 
 /** One game in the bookcase: a tap opens it, two taps turn it, and holding picks it up. */
-const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, before, covered, hasName, onTurn, onMenu }: BoxProps) {
+const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, before, covered, isUpper, hasName, leaning, onTurn, onMenu }: BoxProps) {
   const looks = useLooks(game);
   const wood = useWood();
   const say = useSayRating();
@@ -141,15 +144,21 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
           style={{ width: wide, height: tall }}>
           {({ pressed }) => (
             <>
-              <View
-                pointerEvents="none"
-                style={[styles.middle, { left: wide / 2, top: tall / 2 }, pressed && { transform: [{ translateY: -4 }] }]}>
-                {rest === pose || isStill() ? (
-                  <RestingBox looks={looks} size={size} pose={pose} covered={covered} />
-                ) : (
-                  <TurningBox key={pose} looks={looks} size={size} from={rest} to={pose} onDone={() => setRest(pose)} />
-                )}
-              </View>
+              {(pose !== 'lying' || !isUpper) && (
+                <View
+                  pointerEvents="none"
+                  style={[styles.shadow, { width: wide - 2, backgroundColor: wood.edge }]}
+                />
+              )}
+              <Leans {...leaning} width={wide} height={tall}>
+                <View style={[styles.middle, { left: wide / 2, top: tall / 2 - (pressed ? 4 : 0) }]}>
+                  {rest === pose || isStill() ? (
+                    <RestingBox looks={looks} size={size} pose={pose} covered={covered} />
+                  ) : (
+                    <TurningBox key={pose} looks={looks} size={size} from={rest} to={pose} onDone={() => setRest(pose)} />
+                  )}
+                </View>
+              </Leans>
               {pose === 'cover' && hasName && (
                 <View
                   style={[
@@ -180,15 +189,13 @@ type Props = {
   hasNames: boolean;
   poseOf: (id: string) => Pose;
   onTurn: (ids: string[], to: Pose) => void;
-  /** Where the sort puts a game that comes from another shelf. Left out where the player's hand decides. */
-  landsAt?: (game: Game) => number | undefined;
   onMenu: (game: Game) => void;
   /** At the end of a shelf that is longer than the screen. */
   onSeeAll?: { label: string; about: string; onPress: () => void };
 };
 
 /** One shelf of the bookcase. It scrolls sideways, while its board stays where it is. */
-export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look, divided, hasNames, poseOf, onTurn, landsAt, onMenu, onSeeAll }: Props) {
+export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look, divided, hasNames, poseOf, onTurn, onMenu, onSeeAll }: Props) {
   const isCozy = look === 'cozy';
   const size = useMemo(() => boxSize(width), [width]);
   const window = useWindowDimensions();
@@ -229,7 +236,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
     plan: (held, pose, at) => {
       const from = rectOf(row.current)?.x ?? 0;
       const x = at.x - from - sides.paddingLeft + scrolled.current;
-      return planDrop(planningFor(held, pose), x, byId.has(held.id) ? undefined : landsAt?.(held));
+      return planDrop(planningFor(held, pose), x);
     },
     leave: (id) => {
       const held = byId.get(id);
@@ -303,49 +310,44 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
           renderItem={({ item: { key, ids, at, wide, gap, divider, leans, pose }, index }) => {
             const next = slots[index + 1]?.at ?? at + wide + gap;
             const far = Math.abs(at + wide / 2 - knock) / size.width;
-            const { tall } = roomOf(size, pose);
+            const leaning = {
+              rock,
+              share: pose === 'lying' ? 0 : (at + wide / 2 < knock ? -1 : 1) / (1 + far * 0.9),
+              leans: leans ? -leanDegrees : 0,
+            };
             return (
               <View style={{ width: next - at, height }}>
-                {divider ? (
-                  <SlotMoves at={at} isLanding={isLanding} rock={rock} share={0} leans={0} width={wide} height={height}>
+                <Slides at={at} isLanding={isLanding}>
+                  {divider ? (
                     <Divider name={divider} height={height - boardFront} />
-                  </SlotMoves>
-                ) : (
-                  <View style={[styles.place, { bottom: underBox, width: wide, height: tall }]}>
-                    <SlotMoves
-                      at={at}
-                      isLanding={isLanding}
-                      rock={rock}
-                      share={pose === 'lying' ? 0 : (at + wide / 2 < knock ? -1 : 1) / (1 + far * 0.9)}
-                      leans={leans ? -leanDegrees : 0}
-                      width={wide}
-                      height={tall}>
-                      <View style={{ height: tall }}>
-                        {ids.map((id, level) => {
-                          const game = byId.get(id);
-                          return (
-                            game && (
-                              <View key={id} style={{ position: 'absolute', bottom: level * size.depth }}>
-                                <ShelvedGame
-                                  game={game}
-                                  shelf={shelf}
-                                  among={games}
-                                  size={size}
-                                  pose={pose}
-                                  before={stood.get(id) ?? pose}
-                                  covered={level < ids.length - 1}
-                                  hasName={hasNames}
-                                  onTurn={turnOne}
-                                  onMenu={onMenu}
-                                />
-                              </View>
-                            )
-                          );
-                        })}
-                      </View>
-                    </SlotMoves>
-                  </View>
-                )}
+                  ) : (
+                    <View style={{ width: wide, height: height - underBox }}>
+                      {ids.map((id, level) => {
+                        const game = byId.get(id);
+                        return (
+                          game && (
+                            <View key={id} style={{ position: 'absolute', bottom: level * size.depth }}>
+                              <ShelvedGame
+                                game={game}
+                                shelf={shelf}
+                                among={games}
+                                size={size}
+                                pose={pose}
+                                before={stood.get(id) ?? pose}
+                                covered={level < ids.length - 1}
+                                isUpper={level > 0}
+                                hasName={hasNames}
+                                leaning={leaning}
+                                onTurn={turnOne}
+                                onMenu={onMenu}
+                              />
+                            </View>
+                          )
+                        );
+                      })}
+                    </View>
+                  )}
+                </Slides>
               </View>
             );
           }}
@@ -358,7 +360,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
 
 const styles = StyleSheet.create({
   middle: { position: 'absolute', width: 0, height: 0 },
-  place: { position: 'absolute', left: 0 },
+  shadow: { position: 'absolute', left: 8, bottom: -5, height: 9, opacity: 0.3 },
   name: {
     position: 'absolute',
     left: -7,

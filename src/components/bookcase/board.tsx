@@ -31,7 +31,7 @@ const grain = [
 export function BoardFront({ height = boardFront }: { height?: number }) {
   const wood = useWood();
   return (
-    <View style={{ height, backgroundColor: wood.front, borderColor: wood.edge, borderTopWidth: 2, borderBottomWidth: 2, overflow: 'hidden' }}>
+    <View style={[styles.front, { height, backgroundColor: wood.front, borderColor: wood.edge }]}>
       {grain.map(({ left, width, top }) => (
         <View key={left} style={{ position: 'absolute', left, width, top: Math.min(top, height - 8), height: 2, backgroundColor: wood.grain }} />
       ))}
@@ -53,23 +53,22 @@ export function Board({ children }: PropsWithChildren) {
   );
 }
 
-/** The name of a shelf on a card that hangs from the board above. */
+/** The name of a shelf on a card, right up against the board above. */
 export function Sign({ mark, name, count, label }: { mark: ReactNode; name: string; count: number; label: string }) {
   const wood = useWood();
   return (
-    <View style={styles.hanging}>
-      {[styles.first, styles.last].map((side, at) => (
-        <View key={at} style={[styles.clip, side, { backgroundColor: wood.light, borderColor: wood.edge }]} />
-      ))}
-      <View style={[styles.sign, { backgroundColor: wood.paper }]}>
-        {mark}
-        <AppText variant="label" maxFontSizeMultiplier={1.3} accessibilityLabel={label} style={[styles.name, { color: wood.ink }]}>
-          {name}
-        </AppText>
-        <AppText variant="small" maxFontSizeMultiplier={1.3} accessible={false} style={{ color: wood.ink }}>
-          {count}
-        </AppText>
-      </View>
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={label}
+      style={[styles.sign, { backgroundColor: wood.paper }]}>
+      {mark}
+      <AppText variant="label" accessibilityRole={undefined} maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.name, { color: wood.ink }]}>
+        {name}
+      </AppText>
+      <AppText variant="small" maxFontSizeMultiplier={1.3} accessible={false} style={{ color: wood.ink }}>
+        {count}
+      </AppText>
     </View>
   );
 }
@@ -95,11 +94,9 @@ export function Divider({ name, height }: { name: string; height: number }) {
 
 const styles = StyleSheet.create({
   board: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  hanging: { paddingTop: 9, flexShrink: 1 },
-  clip: { position: 'absolute', top: -1, width: 8, height: 14, borderWidth: 2, zIndex: 1 },
-  first: { left: 14 },
-  last: { right: 14 },
+  front: { borderTopWidth: 2, borderBottomWidth: 2, overflow: 'hidden' },
   sign: {
+    flexShrink: 1,
     minHeight: 34,
     flexDirection: 'row',
     alignItems: 'center',
@@ -109,7 +106,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     boxShadow: '3px 3px 0 rgba(0, 0, 0, 0.35)',
   },
-  name: { flexShrink: 1 },
+  name: { flexShrink: 1, fontSize: 16, lineHeight: 19 },
   divider: { width: 30, borderLeftWidth: borderWidth, borderRightWidth: borderWidth },
   flank: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 4 },
   strip: { position: 'absolute', height: 20, transform: [{ rotate: '90deg' }] },

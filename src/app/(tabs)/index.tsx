@@ -314,11 +314,6 @@ export default function HomeScreen() {
           hasNames={shelfStyle.hasNames}
           poseOf={poseOf}
           onTurn={(ids, to) => poses.turn(id, ids, to)}
-          landsAt={(game) =>
-            id === "upNext" || sort === "custom"
-              ? undefined
-              : sortGames([...some, game], sort, order).indexOf(game)
-          }
           onMenu={menu.open}
           onSeeAll={
             id === "upNext"
@@ -571,6 +566,10 @@ export default function HomeScreen() {
         y: Math.max(0, scrolled.current + distance),
         animated: false,
       }),
+    isThere: ({ id }: Game, shelf: ShelfId) =>
+      shelf === "upNext"
+        ? queue.some((game) => game.id === id)
+        : shown.some((game) => game.id === id && game.playState === shelf),
     top: () => rectOf(listStart.current)?.y ?? null,
     // In Up next it only leaves the line, as with the X on that page.
     toBin: (game: Game, from: ShelfId) =>

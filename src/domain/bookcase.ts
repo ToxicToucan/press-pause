@@ -224,27 +224,19 @@ const between = (before: Map<string, Seat>, after: Map<string, Seat>, held: stri
   return shifts;
 };
 
-/** What a drop at `x` along the shelf would do. With `lands`, the sort says where it goes instead. */
-export function planDrop(planning: Planning, x: number, lands?: number): Plan {
+/** What a drop at `x` along the shelf would do. */
+export function planDrop(planning: Planning, x: number): Plan {
   const { items, held, size } = planning;
   const others = items.filter(({ id }) => id !== held.id);
   const seats = arranged(others, planning);
-  let next = others;
+  let next: Shelved[] = [held];
   let spot: DropSpot | null = null;
-  if (lands !== undefined) {
-    next = [...others.slice(0, lands), held, ...others.slice(lands)];
-  } else if (others.length > 0) {
-    const row = [...seats].filter(([, seat]) => seat.x < x);
-    const before = row.at(-1)?.[0];
+  if (others.length > 0) {
+    const before = [...seats].filter(([, seat]) => seat.x < x).at(-1)?.[0];
     spot = before ? { id: before, side: 'after' } : { id: [...seats][0][0], side: 'before' };
     const byId = new Map([...others, held].map((item) => [item.id, item]));
-    next = placeId(
-      others.map(({ id }) => id),
-      held.id,
-      spot,
-    ).flatMap((id) => byId.get(id) ?? []);
-  } else {
-    next = [held];
+    const ids = others.map(({ id }) => id);
+    next = placeId(ids, held.id, spot).flatMap((id) => byId.get(id) ?? []);
   }
   const after = arranged(next, planning);
   return {

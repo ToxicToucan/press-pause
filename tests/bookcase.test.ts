@@ -63,12 +63,9 @@ it('opens a gap where the held one would stand, and closes the one it left', () 
   // Over its own place nothing moves.
   expect(planDrop(planning, a).shifts).toEqual({});
   expect(planLeave(planning)).toEqual(far.shifts);
-  // Onto an empty shelf, and where the sort says.
+  // Onto an empty shelf.
   const [held] = shelf('new');
   expect(planDrop({ items: [], held, size, divided: false }, 300)).toMatchObject({ spot: null, shifts: {} });
-  const sorted = planDrop({ items, held, size, divided: false }, 0, 3);
-  expect(sorted).toMatchObject({ spot: null, shifts: {} });
-  expect(sorted.seat.x).toBeGreaterThan(c);
 });
 
 it('puts a lying one on a stack', () => {
