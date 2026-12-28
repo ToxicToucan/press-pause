@@ -2767,7 +2767,7 @@ def dragging_a_game():
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
-    names = ("Playing", "On hold", "Haven't started", "Beaten", "Dropped")
+    names = ("Playing", "On hold", "Tried it", "Haven't started", "Beaten", "Dropped")
     heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
     print("game at", (x, y), "shelves at", heads)
     own = max(head[1] for head in heads if head[1] < y)
