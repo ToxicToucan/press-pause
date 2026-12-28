@@ -704,6 +704,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Scroll far down, hold a game until its menu opens and tap Select. That game is picked and still in sight.
 7. Tap New collection under Collections. The page has your games ticked. Save, and you are back with the same games picked.
 8. Repeat in the list without covers, with large text, with VoiceOver, and fold the phone while picking.
+9. Hold one game and tap Collections. Tick one, take the tick off another, and Save. Undo puts both back. On the game's page, Collections are in the Status box without tapping More lists.
 
 ### Easy to reach
 

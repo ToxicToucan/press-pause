@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import type { Collection } from '@/domain/collection';
+import type { Game } from '@/domain/game';
+import { countGames } from '@/domain/year';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { CheckRow } from './check-row';
+import { Menu } from './menu';
+
+type CollectionsProps = {
+  games: Game[];
+  collections: Collection[];
+  onSave: (changes: ReadonlyMap<string, boolean>) => void;
+  onNew: () => void;
+  onClose: () => void;
+};
+
+/** A tick means that all of them are in it. Only what was tapped is saved, so the rest stays as it is. */
+export function CollectionsMenu({ games, collections, onSave, onNew, onClose }: CollectionsProps) {
+  const [changes, setChanges] = useState<ReadonlyMap<string, boolean>>(new Map());
+  return (
+    <Menu title="Collections" onClose={onClose}>
+      <AppText variant="small">For {games.length === 1 ? games[0].title : countGames(games.length)}</AppText>
+      <View>
+        {collections.map(({ id, name, gameIds }) => {
+          const has = games.filter((game) => gameIds.includes(game.id)).length;
+          const isMixed = has > 0 && has < games.length && !changes.has(id);
+          const checked = changes.get(id) ?? has === games.length;
+          return (
+            <CheckRow
+              key={id}
+              label={name}
+              about={isMixed ? `${has} of ${games.length} ${has === 1 ? 'is' : 'are'} in it` : undefined}
+              checked={checked}
+              onPress={() => setChanges(new Map(changes).set(id, !checked))}
+            />
+          );
+        })}
+      </View>
+      <Button
+        label="New collection"
+        kind="quiet"
+        small
+        // It opens another page, and what is ticked here would be lost.
+        disabled={changes.size > 0}
+        onPress={() => {
+          onClose();
+          onNew();
+        }}
+      />
+      {collections.length > 0 && (
+        <Button
+          label="Save"
+          disabled={changes.size === 0}
+          onPress={() => {
+            onClose();
+            onSave(changes);
+          }}
+        />
+      )}
+    </Menu>
+  );
+}

@@ -1,12 +1,14 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import type { Game } from '@/domain/game';
 import { canDictate } from '@/state/dictation';
-import { useJournal, useOpenSessions } from '@/state/journal-provider';
+import { useCollections, useJournal, useOpenSessions } from '@/state/journal-provider';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
+import { CollectionsMenu } from './collections-menu';
 import { useEndSession } from './end-session';
 import { writeEntry } from './entries';
 import { openGame } from './game-card';
@@ -25,7 +27,8 @@ import { openMonths, sendToFriend } from './world-links';
  * about one `year`, its months come first. `onSelect` starts picking several games, with this one picked.
  */
 export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id: string) => void } = {}) {
-  const { games } = useJournal();
+  const { games, many } = useJournal();
+  const collections = useCollections();
   const offerUndo = useUndo();
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
@@ -34,6 +37,8 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   const endSession = useEndSession();
   const open = useOpenSessions();
   const [game, setGame] = useState<Game | null>(null);
+  /** The one whose collections are open. */
+  const [filing, setFiling] = useState<Game | null>(null);
   const [failed, setFailed] = useState(false);
 
   async function change(message: string, save: () => Promise<unknown>, undo: () => Promise<unknown>) {
@@ -45,7 +50,16 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
     }
   }
 
-  function itemsFor({ id, title, archivedAt }: Game) {
+  async function collect({ id, title }: Game, changes: ReadonlyMap<string, boolean>) {
+    try {
+      offerUndo(`Changed collections for ${title}`, await many.collect([id], changes));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  function itemsFor(shown: Game) {
+    const { id, title, archivedAt } = shown;
     const archived = Boolean(archivedAt);
     const months = { label: 'Months played', onPress: () => openMonths(id, year) };
     return [
@@ -58,6 +72,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
         : { label: sessionWords.start, onPress: () => startSession(id) },
       ...(onSelect ? [{ label: 'Select', onPress: () => onSelect(id) }] : []),
+      { label: 'Collections', onPress: () => setFiling(shown) },
       { label: 'Share', onPress: () => sendToFriend(id) },
       ...(year ? [] : [months]),
       {
@@ -131,10 +146,23 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
       setGame(next);
     },
     failed,
-    menu: game && (
-      <Menu title={game.title} items={itemsFor(game)} onClose={() => setGame(null)}>
-        {choicesFor(game)}
-      </Menu>
+    menu: (
+      <>
+        {game && (
+          <Menu title={game.title} items={itemsFor(game)} onClose={() => setGame(null)}>
+            {choicesFor(game)}
+          </Menu>
+        )}
+        {filing && (
+          <CollectionsMenu
+            games={[filing]}
+            collections={collections ?? []}
+            onClose={() => setFiling(null)}
+            onNew={() => router.push({ pathname: '/collection', params: { games: filing.id } })}
+            onSave={(changes) => void collect(filing, changes)}
+          />
+        )}
+      </>
     ),
   };
 }
