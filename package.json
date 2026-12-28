@@ -77,7 +77,8 @@
     "autolinking": {
       "ios": {
         "buildFromSource": [
-          "ExpoImageManipulator"
+          "ExpoImageManipulator",
+          "ExpoSpeech"
         ]
       }
     }

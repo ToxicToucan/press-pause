@@ -662,6 +662,15 @@ def jump_in_sound(name):
     assert "The downloaded voice" not in logged, logged[-2000:]
 
 
+def download(name, seconds):
+    tap(f"Download {name}")
+    begun = time.time()
+    if not wait_for(f"Remove {name}", seconds):
+        where_it_waits()
+        expect(f"Remove {name}", 1)
+    print(f"  {name} was there after {time.time() - begun:.0f} s", flush=True)
+
+
 def better_voices():
     """Gets each voice from where the app gets it, and has it read the recap to the end."""
     link("game/id-1/listen?play=yes", "Want a better voice?")
@@ -674,8 +683,7 @@ def better_voices():
     jump_in_sound("Phonon")
     timed["Phonon"] = time_voice("Phonon")
     shot("23-voices")
-    tap("Download Kokoro")
-    expect("Remove Kokoro", 240)
+    download("Kokoro", 240)
     link("game/id-1/listen?play=yes", "Full recap")
 
     def play():
@@ -694,16 +702,14 @@ def better_voices():
     tap("Remove Kokoro")
     tap("Remove Phonon")
     expect("Download Phonon")
-    tap("Download Pocket")
-    expect("Remove Pocket", 400)
+    download("Pocket", 400)
     link("game/id-1/listen?play=yes", "Full recap")
     spoke["Pocket"] = hear("Pocket", play)
     timed["Pocket"] = time_voice("Pocket")
     print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))))
     tap("Remove Pocket")
     # Far slower than the others here, so the phone's voice may step in for it. Its own page waits longer.
-    tap("Download Qwen3")
-    expect("Remove Qwen3", 600)
+    download("Qwen3", 600)
     shot("23-qwen")
     timed["Qwen3"] = time_voice("Qwen3", 400)
     tap("Remove Qwen3")
