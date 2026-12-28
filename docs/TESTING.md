@@ -760,6 +760,24 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 3. Tap the text box, then the game above the words. The list has the same box. Type a name and tap the game: the keyboard stays up, and the cursor is back in your words.
 4. On Home, tap the magnifying glass and type a game's name. Tapping it opens the game.
 
+### The bookcase on Home
+
+1. Open Home. Your games stand in a bookcase, and each shelf's name is a card under the board above it.
+2. Tap a game twice: it turns to its spine. Twice more and it lies flat. Lay the one beside it flat too, and they stack. One tap still opens a game, a moment later than before.
+3. Tap Spines on a shelf. All of it turns, and the button says Stacks. Close the app and open it again: everything stands as you left it.
+4. Hold a game and pull it up a shelf. The page stays still, and games make room. Keep going until the box touches the top: now the page moves.
+5. Let go over another shelf. The game lands in the gap, still turned the same way, with Undo.
+6. Slide a long shelf quickly. Nothing stutters, and no game covers a divider or a name.
+7. In Options, Look and feel, Shelves, try Cozy and Simple. Turn off the dividers and the names.
+8. Open the iPhone Duo and close it on Home. The shelves use the room there is.
+9. With VoiceOver on, a game has Turn among its actions.
+
+### Several bookcases
+
+1. Make a collection or two in Options, Look and feel, Shelves, Collections. On Home their names are in a row above the shelves, after All games and Favorites.
+2. Scroll down and tap another name. That bookcase has only the games of the collection. Tap All games: you are back where you were.
+3. In a collection, drag a game to the bin. The bin says Take out, and the game is still in All games. Undo puts it back.
+
 ### Home as a list, and text that slides
 
 1. On Home, tap the list button. Each game has a little cover, a box in the color of its state, its system, year and percentage, and your stars, time and last day. A favorite has a gold star on its cover.

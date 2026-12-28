@@ -8,6 +8,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
 import { useTurn } from '@/components/use-turn';
+import { shelfLooks } from '@/domain/bookcase';
 import {
   gamePictures,
   useBuzz,
@@ -18,6 +19,7 @@ import {
   useGamePicture,
   usePlayerOn,
   useSavedTheme,
+  useShelfStyle,
 } from '@/state/journal-provider';
 import { choiceName } from '@/theme';
 
@@ -31,6 +33,7 @@ export default function LookScreen() {
   const buzz = useBuzz();
   const sounds = useSoundsOn();
   const player = usePlayerOn();
+  const shelves = useShelfStyle();
   const turn = useTurn();
   return (
     <Screen>
@@ -47,6 +50,11 @@ export default function LookScreen() {
             label="Game page"
             value={picture && gamePictures[picture]}
             onPress={() => router.push('/game-page')}
+          />
+          <LinkRow
+            label="Shelves"
+            value={shelves && shelfLooks[shelves.look]}
+            onPress={() => router.push('/shelves')}
           />
           <SwitchRow label="Glow around games" on={glow} onChange={(on) => turn('coverGlow', on)} />
           <SwitchRow

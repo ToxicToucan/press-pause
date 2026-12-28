@@ -166,6 +166,7 @@ const mainPages = [
     '/spreadsheet',
     '/obsidian',
     '/game-page',
+    '/shelves',
     '/sections',
   ],
   ...['/look', '/timer', '/album', '/scripts', '/lock', '/about'],

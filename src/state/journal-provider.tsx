@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { toShelfLook } from '@/domain/bookcase';
 import type { PageColors } from '@/domain/game';
 import { toLeftOut } from '@/domain/friend-picture';
 import type { HideableKind, HideableRecords } from '@/domain/hidden';
@@ -539,6 +540,23 @@ const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('
 
 /** Whether covers in the Library glow in the color of their play state. */
 export const useCoverGlow = () => useKept(savedCoverGlow);
+
+const savedShelves = async ({ settings }: Journal) => {
+  const [look, sections, names] = await Promise.all([
+    settings.get('shelfLook'),
+    settings.get('shelfSections'),
+    settings.get('shelfNames'),
+  ]);
+  return { look: toShelfLook(look), hasSections: sections !== 'off', hasNames: names !== 'off' };
+};
+
+/** How the shelves on Home look, whether genres divide them, and whether titles are on their boards. */
+export const useShelfStyle = () => useKept(savedShelves);
+
+const listPlacements = (journal: Journal) => journal.shelves.list();
+
+/** How games stand on each shelf, where that isn't as a cover in the usual order. */
+export const usePlacements = () => useKept(listPlacements);
 
 const savedCoverPercent = async (journal: Journal) => (await journal.settings.get('coverPercent')) === 'on';
 

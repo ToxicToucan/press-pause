@@ -2646,6 +2646,104 @@ def two_on_a_shelf():
     return None
 
 
+def put_year_away():
+    """Around New Year, a box about the year pushes the shelves off the screen. It shows a moment after them."""
+    for _ in range(5):
+        if find("Put your 20"):
+            tap("Put your 20")
+            time.sleep(1.5)
+            break
+        time.sleep(0.6)
+
+
+def bookcase():
+    """Turns a shelf, moves a game to another one and down on its own, and opens it. The page stays where it is."""
+    title = "Lantern Hollow (sample), "
+    states = {"playing": "Playing", "onHold": "On hold", "tried": "Tried it", "notStarted": "Haven't started", "beaten": "Beaten", "dropped": "Dropped"}
+    state = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
+    pose = lambda: {row["shelf"]: row["pose"] for row in journal("SELECT shelf, pose FROM placements WHERE game_id = 'id-1'")}
+    heads = lambda: {
+        word: middle(frame)
+        for name, frame in elements()
+        for word in states.values()
+        if name.startswith(f"{word}, ") and name.endswith((" game", " games"))
+    }
+    link("", "Show, ")
+    put_year_away()
+    was = state()
+    own = states[was]
+    clear_of_heading(title)
+    shot("27-bookcase-covers")
+    tap(f"Spines on {own}")
+    assert pose().get(was) == "spine", f"the shelf did not turn: {pose()}"
+    shot("27-bookcase-spines")
+    # Dragged down over its own shelf and back to it, which used to scroll the page.
+    x, y = clear_of_heading(title)
+    before = heads()
+    hold_and_drag((x, y), (x + 30, y + 90), 1, "27-bookcase-in-hand")
+    time.sleep(1)
+    after = heads()
+    print("headings before and after:", before, after)
+    assert state() != was or abs(after[own][1] - before[own][1]) <= 3, "the page moved along with the game"
+    if state() != was:
+        tap("Undo")
+        time.sleep(1)
+    x, y = clear_of_heading(title)
+    on = heads()
+    print("game at", (x, y), "shelves at", on)
+    target = max((word for word in on if word != own and 130 < on[word][1] < 600), key=lambda word: abs(on[word][1] - y))
+    for go in range(3):  # A slow Mac can miss a drag.
+        hold_and_drag((x, y), (150, on[target][1]), 2, f"27-bookcase-over-{go}")
+        if state() != was:
+            break
+    now = state()
+    assert now != was, "the game did not move to the other shelf"
+    assert pose().get(now) == "spine", f"it does not stand as it did: {pose()}"
+    shot("27-bookcase-moved")
+    link("", "Show, ")
+    ui("tap", *clear_of_heading(title))
+    expect("More about Lantern Hollow" if find("More about Lantern Hollow") else "Lantern Hollow (sample)")
+    assert not find("Show, "), "a tap did not open the game"
+    link("", "Show, ")
+    ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
+    time.sleep(1)
+    shot("27-bookcase-further")
+    link("shelves", "Games on Home")
+    shot("27-shelves-page")
+
+
+def bookcases():
+    """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
+    favorite = lambda: journal("SELECT favorite FROM library_entries WHERE game_id = 'id-1'")[0]["favorite"]
+    link("", "Show, ")
+    put_year_away()
+    ui("swipe", "--duration", 0.6, 372, 560, 372, 260)
+    time.sleep(1.5)
+    heads = lambda: [(name, middle(frame)) for name, frame in elements() if name.endswith((" game", " games")) and ", " in name]
+    was = heads()
+    ui("tap", *middle(expect("Favorites")))
+    time.sleep(1.5)
+    shot("28-favorites")
+    x, y = clear_of_heading("Lantern Hollow (sample), ")
+    hold_and_drag((x, y), (x + 170, 600), 1, "28-favorites-bin")
+    assert not favorite(), "the bin did not take it out of Favorites"
+    assert journal("SELECT deleted_at FROM games WHERE id = 'id-1'")[0]["deleted_at"] is None, "the bin deleted the game"
+    if find("Undo"):
+        tap("Undo")
+        assert favorite(), "Undo did not put it back"
+    link("", "Search your journal")
+    ui("tap", *middle(expect("All games")))
+    time.sleep(1.5)
+    shot("28-back-in-all")
+    now = heads()
+    print("shelves before and after:", was, now)
+    # What is off the screen can still have its old place, and a heading that stuck to the top has its own.
+    was, now = ([(name, at) for name, at in found if 200 < at[1] < 645] for found in (was, now))
+    assert was and now and dict(was).keys() & dict(now).keys(), "it did not go back to the same spot"
+    for name in dict(was).keys() & dict(now).keys():
+        assert abs(dict(was)[name][1] - dict(now)[name][1]) <= 6, f"{name} moved"
+
+
 def sounds():
     """Whether iOS takes every sound file. Nobody can hear them here."""
     simctl("terminate", bundle)
@@ -2666,19 +2764,12 @@ def dragging_a_game():
     states = lambda: {row["id"]: row["play_state"] for row in journal("SELECT game_id AS id, play_state FROM library_entries")}
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
-    # Around New Year, a box about the year stands under Playing and pushes the next shelf off the screen.
-    # It shows a moment after the shelves.
-    for _ in range(5):
-        if find("Put your 20"):
-            tap("Put your 20")
-            time.sleep(1.5)
-            break
-        time.sleep(0.6)
+    put_year_away()
     before = states()
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
-    names = ("Playing", "On hold", "Haven't started", "Beaten", "Dropped")
+    names = ("Playing", "On hold", "Tried it", "Haven't started", "Beaten", "Dropped")
     heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
     print("game at", (x, y), "shelves at", heads)
     own = max(head[1] for head in heads if head[1] < y)
@@ -2991,6 +3082,9 @@ check("Lists", lists)
 check("Long press", long_press)
 check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
+check("Bookcase", bookcase)
+check("Bookcases", bookcases)
+# On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)
 # After the checks that drag games, because it adds one to a shelf.

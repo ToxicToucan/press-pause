@@ -12,6 +12,9 @@ import {
 } from "react-native";
 
 import { AppText } from "@/components/app-text";
+import { BoardFront } from "@/components/bookcase/board";
+import { BookcaseNames } from "@/components/bookcase/names";
+import { SignHeading } from "@/components/bookcase/sign-heading";
 import type { Slide } from "@/components/box-context";
 import { Button } from "@/components/button";
 import { coverHeight, coverWidth } from "@/components/cover-scenes";
@@ -19,6 +22,7 @@ import { Dropdown } from "@/components/dropdown";
 import { PinnedEntries } from "@/components/entries";
 import { Snap } from "@/components/feel";
 import { coveredBy, FullWindow } from "@/components/full-window";
+import { GameBookshelf } from "@/components/game-bookshelf";
 import { GameCard, GameRow } from "@/components/game-card";
 import {
   DropArea,
@@ -41,6 +45,7 @@ import { IconButton } from "@/components/icon-button";
 import { openNotepad } from "@/components/notepad/opened";
 import { NowPlaying } from "@/components/now-playing";
 import { PauseMark } from "@/components/pause-mark";
+import { rectOf } from "@/components/rect";
 import { Screen } from "@/components/screen";
 import { Selecting, usePicking } from "@/components/selecting";
 import { ShowsSession } from "@/components/shown-session";
@@ -69,6 +74,7 @@ import {
   type LibraryFilter,
   type LibrarySort,
 } from "@/domain/library";
+import type { Pose } from "@/domain/shelf";
 import { anyGame, candidates, pickSources } from "@/domain/pick";
 import { useClosedBoxes, useSetClosed } from "@/state/closed-boxes";
 import {
@@ -83,9 +89,11 @@ import {
   useOpenSessions,
   usePinned,
   useRunningGame,
+  useShelfStyle,
 } from "@/state/journal-provider";
 import { look } from "@/state/one-at-a-time";
 import { useReadyPhotos } from "@/state/photos";
+import { useShelfPoses } from "@/state/shelf-poses";
 import { play } from "@/state/sounds";
 import { space, useStyles, useTheme, type Theme } from "@/theme";
 import { maxContentWidth, useLayout, useScreenInsets } from "@/theme/layout";
@@ -143,7 +151,7 @@ function Welcome() {
 
 /** The game being played, then every game on a shelf. */
 export default function HomeScreen() {
-  const { settings, games: journal } = useJournal();
+  const { settings, games: journal, collections: lists } = useJournal();
   const games = useGames();
   const running = useRunningGame();
   const open = useOpenSessions();
@@ -166,11 +174,20 @@ export default function HomeScreen() {
   // Measured once drawn. Until then, a close guess keeps the covers from jumping.
   const [listHeight, setListHeight] = useState<number>();
   const [filter, setFilter] = useState<LibraryFilter>("all");
+  /** How far down each bookcase was when it was left, and how far along its shelves were. */
+  const [left] = useState(() => new Map<LibraryFilter, number>());
+  const [along] = useState(() => new Map<string, number>());
+  /** Where the one that was just opened has to be. */
+  const goTo = useRef(0);
   /** Now playing fills the page. */
   const [isFull, setIsFull] = useState(false);
   const [slide, setSlide] = useState<Slide>(null);
   const nowPlace = useRef<ViewInstance>(null);
   const offer = useUndo();
+  const shelfStyle = useShelfStyle();
+  const poses = useShelfPoses((again) =>
+    offer("That didn't save", async () => again(), "Try again"),
+  );
   // Tapping the tab again goes back to the top.
   const scroller = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroller);
@@ -211,6 +228,8 @@ export default function HomeScreen() {
     !open ||
     !closed ||
     !collections ||
+    !shelfStyle ||
+    !poses ||
     glow === undefined ||
     running === undefined ||
     picked === undefined
@@ -230,8 +249,32 @@ export default function HomeScreen() {
   );
   const pickWidth = (contentWidth - pickGap * (pickColumns - 1)) / pickColumns;
   const isWhole = filter === "all";
+  const hasBookcase = isWhole || filter === "favorites" || Boolean(collectionId);
   const isPicking = picking.isOn;
-  const onShelves = !isList && isWhole && sort !== "title" && shown.length > 0;
+  /** Games stand in a bookcase, unless the player likes it simple. Picking many needs plain rows. */
+  const isBookcase = !isList && !isPicking && shelfStyle.look !== "simple";
+  const onShelves =
+    !isList &&
+    (isWhole || (hasBookcase && shelfStyle.look !== "simple")) &&
+    sort !== "title" &&
+    shown.length > 0;
+  const visit = (next: LibraryFilter) => {
+    left.set(filter, scrolled.current);
+    goTo.current = left.get(next) ?? 0;
+    scrolled.current = 0;
+    setFilter(next);
+  };
+  const bookcases = [
+    { id: "all" as LibraryFilter, name: "All games" },
+    ...(filterGames(games, "favorites").length > 0
+      ? [{ id: "favorites" as LibraryFilter, name: "Favorites" }]
+      : []),
+    ...collections.map(({ id, name, emoji }) => ({
+      id: `in:${id}` as LibraryFilter,
+      name,
+      emoji,
+    })),
+  ];
   const bottom = insets.bottom + space.md + covered;
   const sides = {
     paddingLeft: space.lg + insets.left,
@@ -257,6 +300,7 @@ export default function HomeScreen() {
   const onShelfWidth = Math.round(
     (twoPane ? 124 : 92) * Math.min(1.5, Math.max(1, fontScale)),
   );
+  const bookWidth = twoPane ? 112 : 90;
   const seeAll = (count: number, name: string, onPress: () => void) =>
     fitsOnShelf(count, onShelfWidth, contentWidth)
       ? undefined
@@ -285,6 +329,35 @@ export default function HomeScreen() {
         ))}
       </View>
     ));
+  const inBookcase = (id: ShelfId & LibraryFilter, some: Game[], name: string) => {
+    const poseOf = poses.of(id);
+    return {
+      shelf: (
+        <GameBookshelf
+          id={id}
+          games={some}
+          coverWidth={bookWidth}
+          sides={sides}
+          look={shelfStyle.look}
+          divided={shelfStyle.hasSections}
+          hasNames={shelfStyle.hasNames}
+          poseOf={poseOf}
+          onTurn={(ids, to) => poses.turn(id, ids, to)}
+          onMenu={menu.open}
+          along={along}
+          alongKey={`${filter}/${id}`}
+          onSeeAll={
+            // In a collection it would show games that aren't in it.
+            id === "upNext" || !isWhole
+              ? undefined
+              : { label: "See all", about: `See all in ${name}`, onPress: () => visit(id) }
+          }
+        />
+      ),
+      poses: some.map((game) => poseOf(game.id)),
+      onTurn: (to: Pose) => poses.turn(id, some.map((game) => game.id), to),
+    };
+  };
   /** A shelf above the play states. */
   const extraShelf = (
     id: "pinned" | "upNext",
@@ -387,13 +460,26 @@ export default function HomeScreen() {
         .filter((state) => !shelves.some((shelf) => shelf.state === state))
         .map((state) => (
           <DropArea key={state} shelf={state} part="head">
-            <View style={[styles.width, sides]}>
-              <ShelfHeading
-                mark={<StatusTag state={state} />}
-                name={playStates[state]}
-                count={0}
-              />
-            </View>
+            {isBookcase ? (
+              <View style={styles.width}>
+                <SignHeading
+                  mark={<StatusTag state={state} />}
+                  name={playStates[state]}
+                  count={0}
+                  sides={sides}
+                  isClosed
+                />
+                <BoardFront height={12} />
+              </View>
+            ) : (
+              <View style={[styles.width, sides]}>
+                <ShelfHeading
+                  mark={<StatusTag state={state} />}
+                  name={playStates[state]}
+                  count={0}
+                />
+              </View>
+            )}
           </DropArea>
         ))}
     </View>
@@ -449,6 +535,11 @@ export default function HomeScreen() {
   };
   const drop = ({ game, from, to, spot }: GameDrop) => {
     const { id, title } = game;
+    if (isBookcase && to !== from && to !== "all" && from !== "all") {
+      // It stands on the new shelf the way it was carried there.
+      const pose = poses.of(from)(id);
+      if (pose !== poses.of(to)(id)) poses.turn(to, [id], pose);
+    }
     if (to === "upNext") {
       const line = queue.map((one) => one.id);
       const next = spot
@@ -497,6 +588,18 @@ export default function HomeScreen() {
         offer(`Took ${title} out of Up next`, () => journal.saveQueue(line)),
     );
   };
+  /** In a bookcase of some games the bin only takes one out of it, never out of the journal. */
+  const leaveBookcase = ({ id, title }: Game) => {
+    const put = (isIn: boolean) =>
+      collectionId
+        ? lists.toggle(collectionId, id, isIn)
+        : journal.setStatus(id, { favorite: isIn });
+    const name = collections.find((one) => one.id === collectionId)?.name;
+    attempt(
+      () => put(false),
+      () => offer(`Took ${title} out of ${name ?? "Favorites"}`, () => put(true)),
+    );
+  };
   const remove = ({ id, title }: Game) =>
     attempt(
       () => journal.remove(id),
@@ -512,11 +615,18 @@ export default function HomeScreen() {
         y: Math.max(0, scrolled.current + distance),
         animated: false,
       }),
+    isThere: ({ id }: Game, shelf: ShelfId) =>
+      shelf === "upNext"
+        ? queue.some((game) => game.id === id)
+        : shown.some((game) => game.id === id && game.playState === shelf),
+    top: () => rectOf(listStart.current)?.y ?? null,
     // In Up next it only leaves the line, as with the X on that page.
     toBin: (game: Game, from: ShelfId) =>
       from === "upNext"
         ? { label: "Take out", onDrop: () => takeOut(game) }
-        : { label: "Delete", onDrop: () => remove(game) },
+        : from !== "all" && !isWhole
+          ? { label: "Take out", onDrop: () => leaveBookcase(game) }
+          : { label: "Delete", onDrop: () => remove(game) },
   };
   const isPinnedShut = !closed.includes(pinnedShelf);
   const isQueueShut = closed.includes("library.upNext");
@@ -565,7 +675,41 @@ export default function HomeScreen() {
     </View>
   );
   const isYearOnShelf =
-    onShelves && shelves.some(({ state }) => state === "playing");
+    onShelves && !isBookcase && shelves.some(({ state }) => state === "playing");
+  const queueShelf = () => {
+    const { shelf, poses: stand, onTurn } = inBookcase("upNext", queue, "Up next");
+    return (
+      <View style={styles.width}>
+        <BoardFront height={18} />
+        <DropArea shelf="upNext" part="head" isPlain={!isQueueShut}>
+          <SignHeading
+            mark={<StatusTag state="upNext" />}
+            name="Up next"
+            count={queue.length}
+            sides={sides}
+            isClosed={isQueueShut}
+            onToggle={() => toggleShelf("library.upNext")}
+            poses={stand}
+            onTurn={onTurn}
+            action={
+              queue.length > 1
+                ? {
+                    label: "Reorder",
+                    about: "Change the order of Up next",
+                    onPress: () => router.push("/up-next"),
+                  }
+                : undefined
+            }
+          />
+        </DropArea>
+        <DropArea shelf="upNext" part="row" isPlain>
+          <Snap open={!isQueueShut}>{shelf}</Snap>
+          {isQueueShut && <BoardFront height={12} />}
+        </DropArea>
+        <View style={styles.underQueue} />
+      </View>
+    );
+  };
   // Everything above the shelves. A search for some of the games starts with those games.
   const top = (
     <View>
@@ -590,7 +734,7 @@ export default function HomeScreen() {
           label="Show"
           options={usefulFilters(games, filter, collections)}
           value={filter}
-          onChange={setFilter}
+          onChange={visit}
           markFor={filterMark}
         />
         <Dropdown
@@ -624,6 +768,11 @@ export default function HomeScreen() {
         )}
       {isFront &&
         queue.length > 0 &&
+        isBookcase &&
+        queueShelf()}
+      {isFront &&
+        queue.length > 0 &&
+        !isBookcase &&
         extraShelf(
           "upNext",
           isQueueShut,
@@ -669,6 +818,11 @@ export default function HomeScreen() {
         </View>
       )}
       {!isYearOnShelf && year}
+      {isBookcase && onShelves && (
+        <View style={styles.width}>
+          <BoardFront height={18} />
+        </View>
+      )}
     </View>
   );
 
@@ -804,9 +958,25 @@ export default function HomeScreen() {
             That didn&apos;t save. Try again.
           </AppText>
         )}
+        {isBookcase && bookcases.length > 1 && (
+          <BookcaseNames
+            bookcases={bookcases}
+            here={filter}
+            onVisit={visit}
+            sides={sides}
+          />
+        )}
         <View ref={listStart} collapsable={false} />
         {onShelves ? (
           <SectionList
+            // Each bookcase is a list of its own, so nothing of one shows in the other.
+            key={filter}
+            onContentSizeChange={(_, height) => {
+              if (goTo.current === 0 || height < goTo.current) return;
+              scroller.current?.scrollTo({ y: goTo.current, animated: false });
+              goTo.current = 0;
+            }}
+            initialNumToRender={shelves.length * 3}
             ref={(list) => {
               scroller.current = (list?.getScrollResponder() ??
                 null) as ScrollViewInstance | null;
@@ -837,7 +1007,31 @@ export default function HomeScreen() {
             contentContainerStyle={{ paddingBottom: bottom }}
             renderSectionHeader={({ section: { state, games: onShelf } }) => (
               <View style={styles.cover}>
-                <DropArea shelf={state} part="head">
+                <DropArea
+                  shelf={state}
+                  part="head"
+                  isPlain={isBookcase && !closed.includes(`library.${state}`)}
+                >
+                  {isBookcase ? (
+                    <View style={styles.width}>
+                      <SignHeading
+                        mark={<StatusTag state={state} />}
+                        name={playStates[state]}
+                        count={onShelf.length}
+                        sides={sides}
+                        isClosed={closed.includes(`library.${state}`)}
+                        onToggle={() => toggleShelf(`library.${state}`)}
+                        poses={onShelf.map(({ id }) => poses.of(state)(id))}
+                        onTurn={(to) =>
+                          poses.turn(
+                            state,
+                            onShelf.map(({ id }) => id),
+                            to,
+                          )
+                        }
+                      />
+                    </View>
+                  ) : (
                   <View style={[styles.width, sides]}>
                     <ShelfHeading
                       mark={<StatusTag state={state} />}
@@ -849,11 +1043,12 @@ export default function HomeScreen() {
                         isPicking
                           ? picking.shelfAction(onShelf, playStates[state])
                           : seeAll(onShelf.length, playStates[state], () =>
-                              setFilter(state),
+                              visit(state),
                             )
                       }
                     />
                   </View>
+                  )}
                 </DropArea>
               </View>
             )}
@@ -879,6 +1074,17 @@ export default function HomeScreen() {
                     </View>
                   ))}
                 </View>
+              ) : isBookcase ? (
+                <DropArea shelf={state} part="row" isPlain>
+                  <View style={styles.width}>
+                    <Snap open={!closed.includes(`library.${state}`)}>
+                      {inBookcase(state, item, playStates[state]).shelf}
+                    </Snap>
+                    {closed.includes(`library.${state}`) && (
+                      <BoardFront height={12} />
+                    )}
+                  </View>
+                </DropArea>
               ) : (
                 <DropArea shelf={state} part="row">
                   <View style={styles.width}>
@@ -1035,6 +1241,7 @@ const makeStyles = ({ colors }: Theme) =>
     actions: { flexDirection: "row", gap: space.sm },
     row: { flexDirection: "row" },
     fillRow: { flex: 1 },
+    underQueue: { height: space.md },
     drops: { paddingTop: space.md },
     pressed: { opacity: 0.6 },
   });

@@ -19,6 +19,7 @@ beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path()))
 
 it('shows a short system and the year under a cover, and stars on it once it has them', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  await journal.settings.set('shelfLook', 'simple');
   const rated = await journal.games.add({
     title: 'Glass Orchard',
     platform: 'Super Nintendo Entertainment System',
