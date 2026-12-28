@@ -138,7 +138,7 @@ const passes = (before: CaseState, now: CaseState, at: number) => {
 /**
  * One short step, of `seconds` on a clock. Opening: it moves away and turns, the lid gives a little, and
  * after a pause it clicks, hops and swings open. Shutting: the page sinks into the booklet, the lid comes
- * down, rests for a moment and is pressed shut, and its back comes up close again.
+ * down in one go and clicks as the halves meet, and its back comes up close again.
  */
 export function stepCase(before: CaseState, seconds: number): CaseState {
   'worklet';
@@ -191,16 +191,13 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
   if (now.phase === 'shuts') {
     const { from } = now;
     const sinks = 230 * from.grown;
-    const falls = 430 * Math.min(1, from.lid / 180) ** 0.6;
+    const falls = 480 * Math.min(1, from.lid / 180) ** 0.6;
     const starts = sinks * 0.55;
-    const rests = starts + falls;
-    const ends = rests + (from.lid > 12 ? 125 : 40);
-    const ajar = Math.min(from.lid, 9);
+    const ends = starts + falls;
     now.grown = from.grown * (1 - ease(time / Math.max(1, sinks)));
-    now.lid =
-      time < rests
-        ? mix(from.lid, ajar, ease((time - starts) / Math.max(1, falls)))
-        : ajar * (1 - clamp((time - ends + 45) / 45, 0, 1) ** 2);
+    // It still moves when the halves meet, so nothing seems to wait before the click.
+    const down = clamp((time - starts) / Math.max(1, falls), 0, 1);
+    now.lid = from.lid * (1 - down * down * (2.2 - 1.2 * down));
     if (time >= ends) {
       Object.assign(now, { phase: 'turns', time: 0, lid: 0, grown: 0 });
       speed.knock = -90;

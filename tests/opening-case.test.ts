@@ -50,6 +50,18 @@ it('waits before it clicks, opens all the way, and shuts about as fast', () => {
   expect(Math.abs(opening.ms - shutting.ms)).toBeLessThan(opening.ms / 2);
 });
 
+it('never waits on the way shut', () => {
+  let now = closes(openCase);
+  let slowest = Infinity;
+  while (now.phase === 'shuts') {
+    const next = stepCase(now, 0.004);
+    if (now.lid < 120 && next.phase === 'shuts') slowest = Math.min(slowest, now.lid - next.lid);
+    now = next;
+  }
+  // In degrees for each step, until the halves meet.
+  expect(slowest).toBeGreaterThan(0.7);
+});
+
 it('can shut from any moment while it opens', () => {
   for (let steps = 0; steps < 400; steps += 23) {
     let now = begins(shutCase);
