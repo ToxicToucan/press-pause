@@ -13,7 +13,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 12;
+export const sampleVersion = 13;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -119,6 +119,16 @@ export async function addSampleBasics({
     gameId,
     kind: 'todo',
     text: 'Find what opens the waterfall door',
+    sourceId: door.id,
+  });
+  // Written from the door's pin on the map.
+  await entries.add({
+    ...blankEntry,
+    gameId,
+    kind: 'note',
+    text: 'You can hear a bell behind the waterfall',
+    place: door.place,
+    placeId: door.placeId,
     sourceId: door.id,
   });
   await add({

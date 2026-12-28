@@ -23,7 +23,18 @@ import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
-  const { id, kind = 'note', entry: entryId, source: sourceId, person, place, shape, find, tab } = params;
+  const {
+    id,
+    kind = 'note',
+    entry: entryId,
+    source: sourceId,
+    about: aboutId,
+    person,
+    place,
+    shape,
+    find,
+    tab,
+  } = params;
   const journal = useJournal();
   const { entries } = journal;
   const game = useGame(id);
@@ -33,11 +44,24 @@ export default function WriteScreen() {
   const revealed = useRevealed('entry', saved);
   const { record: entry } = revealed;
   const source = useEntry(sourceId ?? '');
+  // What a note is about stays with it when the note is changed.
+  const about = useEntry((entryId ? saved?.kind !== 'todo' && saved?.sourceId : aboutId) || '');
   const offerUndo = useUndo();
   // A to-do made from a note never shares a draft with changing that note, which can be hidden.
   const from = sourceId && `new/from/${sourceId}`;
   const draft = useDraft<Partial<EntryDraft>>(
-    ['write', id, kind === 'todo' ? kind : null, entryId, from, person, place, find, tab]
+    [
+      'write',
+      id,
+      kind === 'todo' ? kind : null,
+      entryId,
+      from,
+      aboutId && `about/${aboutId}`,
+      person,
+      place,
+      find,
+      tab,
+    ]
       .filter(Boolean)
       .join('/'),
   );
@@ -50,6 +74,7 @@ export default function WriteScreen() {
     !people ||
     entry === undefined ||
     source === undefined ||
+    about === undefined ||
     draft.saved === undefined
   ) {
     return <Screen />;
@@ -60,6 +85,7 @@ export default function WriteScreen() {
   }
 
   const shared = {
+    about,
     gameId: id,
     gameTitle: game.title,
     onDraft: draft.keep,
@@ -98,11 +124,11 @@ export default function WriteScreen() {
     );
   }
 
-  // A to-do made from a note starts out about the same place and people.
+  // What is made from something, or about it, starts out about the same place and people.
   const start = {
-    personIds: person ? [person] : (source?.personIds ?? []),
-    placeId: place ?? source?.placeId ?? null,
-    place: placePath(place ?? source?.placeId ?? null, places),
+    personIds: person ? [person] : ((source ?? about)?.personIds ?? []),
+    placeId: place ?? (source ?? about)?.placeId ?? null,
+    place: placePath(place ?? (source ?? about)?.placeId ?? null, places),
     ...(isFindGroup(find) && { discoveryType: find }),
     tabId: tab ?? null,
   };
@@ -154,7 +180,12 @@ export default function WriteScreen() {
       onSave={async (savedKind, details, another, filedAs) => {
         if (filedAs) await fileElsewhere(filedAs, details);
         else {
-          const added = await entries.add({ ...details, kind: savedKind, gameId: id, sourceId: source?.id });
+          const added = await entries.add({
+            ...details,
+            kind: savedKind,
+            gameId: id,
+            sourceId: (source ?? about)?.id,
+          });
           await suggest(added);
         }
         await draft.clear();
