@@ -3,13 +3,12 @@ import { ValidationError } from '@/domain/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
 import { siteOf } from '@/domain/link';
 import { runKinds, type RunKind } from '@/domain/playthrough';
-import { noteSources, scriptKinds, toScriptKind } from '@/domain/script';
+import { noteSources } from '@/domain/script';
 import { trashKinds, type TrashItem, type TrashKind } from '@/domain/trash';
 
 import type { Database, Sql } from './database';
 import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
 import { readHider } from './hidden';
-import { checkNoScript } from './scripts';
 
 const tableOf: Record<TrashKind, string> = {
   game: 'games',
@@ -77,7 +76,7 @@ const queries: Record<TrashKind, string> = {
   connection: ofRun('connections', 'connections.id', "'connection'"),
   achievement: ofRun('achievements', 'achievements.title', "'achievement'"),
   review: ofRun('reviews', 'reviews.text'),
-  script: ofGame('scripts', 'scripts.kind'),
+  script: ofGame('scripts', 'scripts.name'),
   // A part goes with its script.
   part: `${ofGame('script_parts', 'script_parts.title')} AND script_parts.script_id IN (
     SELECT id FROM scripts WHERE deleted_at IS NULL
@@ -105,7 +104,6 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     hides: (kind: HideableKind, id: string, part: string) => boolean,
   ): Promise<string> {
     if (kind === 'run') return row.title ?? runKinds[(row.run_kind ?? 'first') as RunKind] ?? runKinds.first;
-    if (kind === 'script') return scriptKinds[toScriptKind(row.title!)].label;
     if (row.other_run) return `${trashKinds[kind]} from another playthrough`;
     const label = async () =>
       (
@@ -172,9 +170,9 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
 
     // The path of a file has names in it. The rest stays, so the file itself can still be found and go.
     await run(`UPDATE kept_files SET path = '' WHERE substr(page, instr(page, '/') + 1) IN (
-      SELECT ?1 ${['entries', 'people', 'places', 'maps', 'script_parts']
+      SELECT ?1 ${['entries', 'people', 'places', 'maps', 'scripts', 'script_parts']
         .map((table) => `UNION ALL SELECT id FROM ${table} WHERE game_id = ?1`)
-        .join(' ')})`);
+        .join(' ')} UNION ALL SELECT id FROM script_parts WHERE script_id = ?1)`);
     if ((noteSources as readonly string[]).includes(kind)) {
       await run(`DELETE FROM script_notes WHERE source = '${kind}' AND source_id = ?`);
     }
@@ -435,7 +433,6 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
           if (twin)
             throw new ValidationError('You have a collection with that name now. Rename that one first.');
         }
-        if (kind === 'script') await checkNoScript(sql, id);
         if (kind === 'connection') {
           const ends = await sql.first<{ from_id: string; to_id: string }>(
             'SELECT from_id, to_id FROM connections WHERE id = ?',

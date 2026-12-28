@@ -44,9 +44,10 @@ function useNotepad(gameId: string, isOpen: boolean): Notepad {
     useCallback(() => {
       if (!isOpen || arrivals < 0) return;
       let stopped = false;
-      // Reads wait for the writes before them, so this always finds the last letter.
+      const turn = latest.current;
+      // Reads wait for the writes before them. What is typed before the answer comes is newer than it.
       games.findNotes(gameId).then(
-        (saved) => !stopped && setText(saved),
+        (saved) => !stopped && turn === latest.current && setText(saved),
         () => !stopped && setProblem('read'),
       );
       return () => {

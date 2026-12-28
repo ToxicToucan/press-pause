@@ -30,6 +30,7 @@ import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 import { createSpreadsheetRepository, type SpreadsheetRepository } from './spreadsheet';
 import { createShelfRepository, type ShelfRepository } from './shelves';
+import { createTimelineRepository, type TimelineRepository } from './timeline';
 import { createYearRepository, type YearRepository } from './years';
 import { createTrashRepository, type TrashRepository } from './trash';
 
@@ -57,6 +58,7 @@ export type Journal = {
   scripts: ScriptRepository;
   hidden: HiddenRepository;
   years: YearRepository;
+  timeline: TimelineRepository;
   player: PlayerRepository;
   trash: TrashRepository;
   spreadsheet: SpreadsheetRepository;
@@ -124,6 +126,7 @@ export async function openJournal(
     scripts: createScriptRepository(db, tools),
     hidden: createHiddenRepository(db, tools),
     years: createYearRepository(db, tools),
+    timeline: createTimelineRepository(db),
     player: createPlayerRepository(db, tools),
     trash: createTrashRepository(db, tools),
     spreadsheet: createSpreadsheetRepository(db, tools),

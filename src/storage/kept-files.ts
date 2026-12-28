@@ -140,6 +140,13 @@ export function createKeptFileRepository(
     /** Null when it was deleted, or its game was. */
     find: (ref: PageRef): Promise<RawPage | null> => db.read((sql) => readPage(sql, ref)),
 
+    /** Whether this script is there. Its page only lists its parts. */
+    hasScript: (id: string): Promise<boolean> =>
+      db.read(
+        async (sql) =>
+          (await sql.first('SELECT 1 FROM scripts WHERE id = ? AND deleted_at IS NULL', id)) !== null,
+      ),
+
     /** No screen lists these. */
     save: (files: KeptFile[], gone: string[] = []): Promise<void> =>
       db.quietTransaction(async (sql) => {

@@ -21,9 +21,9 @@ import type { OwnTab } from '@/domain/own-tab';
 import { personKinds } from '@/domain/person';
 import { readEntry, readTexts } from '@/domain/reading';
 import {
-  clockOf,
   hintFor,
-  secondsToSay,
+  scriptKinds,
+  sizeOf,
   type ScriptPage,
   type ScriptPart,
   type TalkSpeed,
@@ -297,10 +297,17 @@ function OneNotesPage({ notes, gameTitle, tabs, records: _, ...props }: InGame &
 
 /** One part of a script: what to say, how long that takes, and the notes to use in it. */
 function PartPage({ id, ...props }: InGame & { id: string }) {
-  const page = useScript(props.gameId);
+  const page = useScript(props.gameId, id);
   const choices = useScriptChoices();
+  const { scripts } = useJournal();
+  const part = page?.script?.parts.find((one) => one.id === id);
+  const scriptId = part && page!.scripts.length > 1 ? page!.script!.id : null;
+  // A part can be opened from search or a link, and the folders and the tab then show the script it is in.
+  useEffect(() => {
+    // Only what shows depends on it, and the next tap says it again.
+    if (scriptId) scripts.open(scriptId).catch(() => undefined);
+  }, [id, scriptId, scripts]);
   if (!page || !choices) return <PageTop path="" corner={props.corner} />;
-  const part = page.script?.parts.find((one) => one.id === id);
   if (!part) return <GonePage {...props} />;
   return <OnePart {...props} key={id} part={part} page={page} speed={choices.speed} />;
 }
@@ -310,15 +317,20 @@ type PartProps = InGame & { part: ScriptPart; page: ScriptPage; speed: TalkSpeed
 function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props }: PartProps) {
   const { id, title, text } = part;
   const { gameId } = props;
+  const kind = page.script?.kind ?? 'blank';
   const store = useRowStore({ kind: 'script', id });
   const { remove, problem } = usePartMoves(page.script);
   return (
     <PageFrame
       {...props}
-      path={`${gameTitle} > Script`}
+      path={`${gameTitle} > ${page.scripts.length > 1 ? page.script!.name : 'Script'}`}
       title={title}
-      titleNote={(now) => (now.trim() ? `${clockOf(secondsToSay(now, speed))} to say` : 'Empty')}
-      hint={hintFor(title)}
+      titleNote={(now) => {
+        if (!now.trim()) return 'Empty';
+        const { shown } = sizeOf(now, kind, speed);
+        return scriptKinds[kind].isPoints ? shown : `${shown} to say`;
+      }}
+      hint={hintFor(title, kind)}
       text={text}
       store={store}
       read={(now) => readTexts([['text', null, now]])}
@@ -476,10 +488,10 @@ function LinkedFrom({
 }: Pick<InGame, 'gameId' | 'records' | 'onOpen'> & { page: PageRef }) {
   const notes = useNotes(gameId);
   const isOn = useScripts();
-  const script = useScript(gameId)?.script;
+  const scripts = useScript(gameId)?.scripts;
   const from = useMemo(
-    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? '', isOn ? script?.parts : undefined),
-    [ofKind, ofId, records, notes, isOn, script],
+    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? '', isOn ? scripts?.flatMap(({ parts }) => parts) : undefined),
+    [ofKind, ofId, records, notes, isOn, scripts],
   );
   if (from.length === 0) return null;
   return (

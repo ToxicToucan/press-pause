@@ -40,7 +40,7 @@ import {
 } from '@/domain/vault-page';
 import { thoughtKinds } from '@/domain/review';
 import { starsOf, writeStars } from '@/domain/score';
-import { notesOf } from '@/domain/script';
+import { notesOf, type Script } from '@/domain/script';
 import { describePlayTime } from '@/domain/session';
 import { allMonths, type PlayedData } from '@/domain/year';
 
@@ -88,6 +88,7 @@ export const knownProperties: ReadonlySet<string> = new Set([
   idProperty,
   ...[
     'type',
+    'name',
     'game',
     'aliases',
     'status',
@@ -196,27 +197,19 @@ async function writeGame(
     links: await journal.links.list(id),
     achievements: await journal.achievements.list(id),
   };
-  const [
-    sessions,
-    ownTabs,
-    freeNotes,
-    controls,
-    runs,
-    thoughts,
-    copies,
-    { script, notes: forScript },
-    goings,
-  ] = await Promise.all([
-    journal.sessions.list(id),
-    journal.ownTabs.list(id),
-    journal.games.findNotes(id),
-    journal.games.findControls(id),
-    journal.playthroughs.list(id),
-    journal.reviews.list(id),
-    journal.games.listCopies(id),
-    journal.scripts.find(id),
-    journal.goings.list(id),
-  ]);
+  const [sessions, ownTabs, freeNotes, controls, runs, thoughts, copies, scripts, goings] = await Promise.all(
+    [
+      journal.sessions.list(id),
+      journal.ownTabs.list(id),
+      journal.games.findNotes(id),
+      journal.games.findControls(id),
+      journal.playthroughs.list(id),
+      journal.reviews.list(id),
+      journal.games.listCopies(id),
+      journal.scripts.findAll(id),
+      journal.goings.list(id),
+    ],
+  );
 
   const hidesText = new Set(all.entries.filter(({ hidden }) => hidden.includes('text')).map((e) => e.id));
   const hidesSteps = new Set(all.entries.filter(({ hidden }) => hidden.includes('steps')).map((e) => e.id));
@@ -252,7 +245,17 @@ async function writeGame(
   };
   const gamePath = stays ?? nameFor(folder, name, kept?.last(`game/${id}`));
   const journalPath = pathFor(`journal/${id}`, game.title, folder, `${name} - Journal`);
-  const scriptPath = pathFor(`scripts/${id}`, game.title, folder, `${name} - Script`);
+  /** What its file is called after, so a new name for the game or the script gives it a new one. */
+  const calledScript = (script: Script) => `${game.title} - ${script.name}`;
+  // The oldest keeps the short name, so a link to it still works after another one is started.
+  const scriptPaths = scripts.map(({ script }, index) =>
+    pathFor(
+      `scripts/${script.id}`,
+      calledScript(script),
+      folder,
+      index === 0 ? `${name} - Script` : `${name} - Script ${script.name}`,
+    ),
+  );
   const padPath = pathFor(`notes/${id}`, game.title, folder, `${name} - ${gameNotes}`);
   const pathOf = new Map<string, string>([
     ...people.map(
@@ -569,7 +572,7 @@ async function writeGame(
     );
   }
 
-  if (script) {
+  for (const [index, { script, notes: forScript }] of scripts.entries()) {
     const listed = (partId: string | null) =>
       notesOf(forScript, partId)
         .filter(({ isHidden }) => !isHidden)
@@ -578,9 +581,9 @@ async function writeGame(
             `- [${isUsed ? 'x' : ' '}] ${linkTo(sourceId) ?? prose(oneLine(title))} (${what})`,
         );
     write(
-      scriptPath,
-      { id: `scripts/${id}`, name: game.title },
-      { type: 'script', game: gameLink },
+      scriptPaths[index],
+      { id: `scripts/${script.id}`, name: calledScript(script) },
+      { type: 'script', name: scripts.length > 1 ? script.name : null, game: gameLink },
       ...script.parts.map((part) => {
         const toUse = listed(part.id);
         if (kept) {
@@ -652,7 +655,9 @@ async function writeGame(
       runs.length > 1 &&
       `This is the playthrough called ${prose(runTitle(current, runs))}. The others aren't in this folder.`,
     sessions.length > 0 && wikiLink(`${top}/${journalPath}`, 'Journal of every session'),
-    script && wikiLink(`${top}/${scriptPath}`, 'Script'),
+    ...scripts.map(({ script }, index) =>
+      wikiLink(`${top}/${scriptPaths[index]}`, scripts.length > 1 ? `Script: ${script.name}` : 'Script'),
+    ),
     game.partRatings.length > 0 &&
       game.partRatings
         .map(({ name: part, ...rating }) => `${prose(part)}: ${writeStars(rating)}`)

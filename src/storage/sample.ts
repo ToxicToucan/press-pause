@@ -13,7 +13,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 12;
+export const sampleVersion = 13;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -405,6 +405,15 @@ I spent ten minutes just looking at the lamps. Then I noticed that the only pers
     { source: 'entry', sourceId: door },
     { source: 'person', sourceId: lamplighter },
   ]);
+
+  // Another one for the same game, to talk from. The review is the one that shows.
+  await scripts.start(gameId, 'points');
+  const { script: points, scripts: both } = await scripts.find(gameId);
+  await journal.pages.write(
+    { kind: 'script', id: points!.parts[0].id },
+    '- the lamps go out one by one\n- nobody in town says a word about it',
+  );
+  await scripts.open(both[0].id);
 
   // The first playthrough is the one that opens.
   const { before } = await journal.playthroughs.start(gameId, {

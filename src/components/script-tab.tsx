@@ -6,13 +6,15 @@ import { moveBy } from '@/domain/library';
 import { toWords } from '@/domain/markdown';
 import {
   clockOf,
+  describeOutline,
+  mainKinds,
+  moreKinds,
   notesOf,
-  sayClock,
   scriptKinds,
   secondsOf,
-  secondsToSay,
+  sizeOf,
+  sizeOfAll,
   type Script,
-  type ScriptKind,
   type ScriptPart,
 } from '@/domain/script';
 import { buzz } from '@/state/feel';
@@ -22,82 +24,127 @@ import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { Slot } from './arrange';
 import { Button } from './button';
+import { Chip, SideChips } from './chip';
 import { Problem, useSave } from './form-screen';
 import { LinkRow } from './link-row';
 import { Menu, type MenuItem } from './menu';
 import { useLines } from './page-scroll';
 import { Panel } from './panel';
+import { usePickedFirst } from './picked-first';
 import { ProgressBar } from './progress-bar';
 import { ListenButton } from './read-aloud';
 import { SavedForScript } from './script-notes';
 import { useUndo } from './undo';
-import { namePart, openPart, openRead, shareScript } from './world-links';
+import { namePart, nameScript, openPart, openRead, shareScript, startScript } from './world-links';
 
-/** The script of a game: its parts, how long it is, and what waits to be used. */
+/** A script of a game: its parts, how long it is, and what waits to be used. More than one have a row of names. */
 export function ScriptTab({ gameId }: { gameId: string }) {
   const page = useScript(gameId);
   const choices = useScriptChoices();
   if (!page || !choices) return null;
   return (
     <>
+      {page.script && page.scripts.length > 1 && <Names scripts={page.scripts} open={page.script.id} />}
       {page.script ? (
-        <Parts gameId={gameId} script={page.script} notes={page.notes} choices={choices} />
+        // Another script is another list, and nothing held in one may stay held in the next.
+        <Parts key={page.script.id} gameId={gameId} script={page.script} notes={page.notes} choices={choices} />
       ) : (
-        <Start gameId={gameId} />
+        <StartScript gameId={gameId} />
       )}
       <SavedForScript gameId={gameId} page={page} />
-      {page.script && <DeleteScript script={page.script} />}
+      {page.script && (
+        <ScriptButtons gameId={gameId} script={page.script} hasMore={page.scripts.length > 1} />
+      )}
     </>
   );
 }
 
-const starts: [ScriptKind, string, string][] = [
-  ['review', 'Review', scriptKinds.review.parts.join(', ')],
-  ['essay', 'Video essay', 'Hook, Question, three points, Other side, Ending'],
-  ['blank', 'Blank', 'One empty part'],
-];
+/** Goes from one script to another. The one that was open first stays where it is. */
+function Names({ scripts, open }: { scripts: Script[]; open: string }) {
+  const { scripts: saved } = useJournal();
+  const offer = useUndo();
+  const inOrder = usePickedFirst([open]);
+  const show = (id: string) => {
+    saved.open(id).catch(() => offer("That didn't save", () => saved.open(id), 'Try again'));
+  };
+  return (
+    <SideChips accessibilityRole="radiogroup">
+      {inOrder(scripts).map(({ id, name }) => (
+        <Chip key={id} role="radio" label={name} selected={id === open} onPress={() => show(id)} />
+      ))}
+    </SideChips>
+  );
+}
 
-function Start({ gameId }: { gameId: string }) {
+/** What a script can start from. */
+export function StartScript({ gameId, onStarted }: { gameId: string; onStarted?: () => void }) {
   const { scripts } = useJournal();
   const { saving, problem, run } = useSave();
+  const [showsMore, setShowsMore] = useState(false);
   return (
     <Panel main label="Start a script">
       <AppText>What are you making? You can rename, move and remove every part later.</AppText>
       <Problem text={problem} />
       <View>
-        {starts.map(([kind, label, about]) => (
+        {[...mainKinds, ...(showsMore ? moreKinds : []), 'blank' as const].map((kind) => (
           <LinkRow
             key={kind}
-            label={label}
-            about={about}
+            label={kind === 'blank' ? 'Blank' : scriptKinds[kind].label}
+            about={describeOutline(kind)}
             onPress={() => {
-              if (!saving) void run(async () => void (await scripts.start(gameId, kind)));
+              if (saving) return;
+              void run(async () => {
+                await scripts.start(gameId, kind);
+                onStarted?.();
+              });
             }}
           />
         ))}
       </View>
+      {!showsMore && (
+        <Button label="More outlines" kind="quiet" small onPress={() => setShowsMore(true)} />
+      )}
     </Panel>
   );
 }
 
-function DeleteScript({ script }: { script: Script }) {
+type ButtonsProps = { gameId: string; script: Script; hasMore: boolean };
+
+/** Its name only matters once there is another one beside it. */
+function ScriptButtons({ gameId, script, hasMore }: ButtonsProps) {
   const { scripts } = useJournal();
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
+  const said = hasMore ? `Deleted ${script.name}` : 'Deleted the script';
+  const remove = (
+    <Button
+      label="Delete script"
+      kind="quiet"
+      disabled={saving}
+      onPress={() =>
+        void run(async () => {
+          await scripts.remove(script.id);
+          offerUndo(`${said}. What you saved for it stays`, () => scripts.restore(script.id));
+        })
+      }
+    />
+  );
   return (
     <>
       <Problem text={problem} />
-      <Button
-        label="Delete script"
-        kind="quiet"
-        disabled={saving}
-        onPress={() =>
-          void run(async () => {
-            await scripts.remove(script.id);
-            offerUndo('Deleted the script. What you saved for it stays', () => scripts.restore(script.id));
-          })
-        }
-      />
+      <View style={row.buttons}>
+        <View style={row.half}>
+          <Button label="New script" kind="quiet" onPress={() => startScript(gameId)} />
+        </View>
+        <View style={row.half}>
+          {hasMore ? (
+            <Button label="Rename script" kind="quiet" onPress={() => nameScript(gameId, script.id)} />
+          ) : (
+            remove
+          )}
+        </View>
+      </View>
+      {hasMore && remove}
     </>
   );
 }
@@ -146,7 +193,9 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     (id) => ({ label: 'Remove', onDrop: () => remove(partOf(id)) }),
   );
   const seconds = secondsOf(script, speed);
-  const goal = length && length * 60;
+  const { isPoints } = scriptKinds[script.kind];
+  const size = sizeOfAll(script, speed);
+  const goal = !isPoints && length ? length * 60 : null;
   const isEmpty = parts.every(({ text }) => !text.trim());
   const actionsOf = (part: ScriptPart): MenuItem[] => {
     const index = order.indexOf(part.id);
@@ -162,11 +211,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     ];
   };
   return (
-    <Panel
-      main
-      fills
-      label={scriptKinds[script.kind].label}
-      note={goal ? `${clockOf(seconds)} of ${clockOf(goal)}` : clockOf(seconds)}>
+    <Panel main fills label={script.name} note={goal ? `${size} of ${clockOf(goal)}` : size}>
       {goal && <ProgressBar fraction={Math.min(1, seconds / goal)} />}
       <View style={row.buttons}>
         {!isEmpty && (
@@ -183,7 +228,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
             <PartRow
               part={part}
               notes={notesOf(notes, part.id).length}
-              seconds={secondsToSay(part.text, speed)}
+              size={sizeOf(part.text, script.kind, speed)}
               isHeld={arranger.heldId === part.id}
               actions={actionsOf(part)}
               onOpen={() => openPart(gameId, part.id)}
@@ -205,7 +250,8 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
 type RowProps = {
   part: ScriptPart;
   notes: number;
-  seconds: number;
+  /** How long it takes to say, or how many points it has. */
+  size: { shown: string; said: string };
   isHeld: boolean;
   /** Everything a hold gives, for VoiceOver. */
   actions: MenuItem[];
@@ -214,7 +260,7 @@ type RowProps = {
   onMore: () => void;
 };
 
-function PartRow({ part, notes, seconds, isHeld, actions, onOpen, onHold, onMore }: RowProps) {
+function PartRow({ part, notes, size, isHeld, actions, onOpen, onHold, onMore }: RowProps) {
   const styles = useStyles(makeStyles);
   const { title, text } = part;
   const isEmpty = !text.trim();
@@ -225,7 +271,7 @@ function PartRow({ part, notes, seconds, isHeld, actions, onOpen, onHold, onMore
     <Animated.View style={[styles.row, isHeld && styles.held]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[title, isEmpty ? 'Empty' : sayClock(seconds), about].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, isEmpty ? 'Empty' : size.said, about].filter(Boolean).join(', ')}
         accessibilityHint="Opens it to write"
         accessibilityActions={actions.map(({ label }) => ({ name: label, label }))}
         onAccessibilityAction={({ nativeEvent }) =>
@@ -242,7 +288,7 @@ function PartRow({ part, notes, seconds, isHeld, actions, onOpen, onHold, onMore
             </AppText>
           )}
         </View>
-        <AppText variant="small">{isEmpty ? 'Empty' : clockOf(seconds)}</AppText>
+        <AppText variant="small">{isEmpty ? 'Empty' : size.shown}</AppText>
       </Pressable>
       <Pressable
         accessibilityRole="button"

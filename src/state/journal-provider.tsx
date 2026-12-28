@@ -31,6 +31,7 @@ import { openExpoDriver } from '@/storage/expo-driver';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/script';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
+import { timelineOf } from '@/storage/timeline';
 import { toThemeChoice } from '@/theme';
 
 export const JournalContext = createContext<Journal | null>(null);
@@ -681,6 +682,18 @@ export const useThoughts = (gameId: string) =>
     `reviews/${gameId}`,
   );
 
+/** Everything that happened in the game, day by day. Null when it is gone. */
+export const useTimeline = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => timelineOf(journal, gameId), [gameId]),
+    `timeline/${gameId}`,
+  );
+
+const newestFirst = async (journal: Journal) => (await journal.settings.get('timelineOrder')) !== 'oldest';
+
+/** Whether a timeline starts with the last day. */
+export const useNewestFirst = () => useKept(newestFirst);
+
 const savedScripts = async (journal: Journal) => (await journal.settings.get('scripts')) === 'on';
 
 /** Whether games have a Script tab. */
@@ -695,9 +708,11 @@ const savedScriptChoices = async ({ settings }: Journal) => ({
 /** How fast the player talks, how long a script should get, and what stays out of its file. */
 export const useScriptChoices = () => useKept(savedScriptChoices);
 
-/** The script of a game and what is saved for it. Notepad mode writes in it, so it is always read fresh. */
-export const useScript = (gameId: string) =>
-  useJournalQuery(useCallback((journal: Journal) => journal.scripts.find(gameId), [gameId]));
+/** The open script of a game, or the one with `partId` in it, and what is saved for it. Notepad mode writes in it, so it is always read fresh. */
+export const useScript = (gameId: string, partId?: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.scripts.find(gameId, partId), [gameId, partId]),
+  );
 
 const photoRoom = (journal: Journal) => journal.photos.room();
 

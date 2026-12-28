@@ -3,12 +3,21 @@ import { blankEntry } from '@/domain/entry';
 import { blankPerson } from '@/domain/person';
 import {
   clockOf,
+  hintFor,
+  mainKinds,
+  moreKinds,
   notesOf,
   partIdeas,
+  partTitles,
   sayClock,
   scriptDocument,
+  scriptKinds,
   secondsToSay,
+  sizeOf,
+  sizeOfAll,
+  toScriptKind,
   type NoteSource,
+  type ScriptKind,
   type SharePart,
 } from '@/domain/script';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -34,17 +43,50 @@ it('counts only what is said, and never the signs of Markdown', () => {
   expect(secondsToSay(words, 'slow')).toBeGreaterThan(secondsToSay(words, 'fast'));
   expect([clockOf(216), clockOf(9), clockOf(4000)]).toEqual(['3:36', '0:09', '66:40']);
   expect([sayClock(61), sayClock(120), sayClock(0)]).toEqual(['1 minute 1 second', '2 minutes', '0 seconds']);
-  expect(partIdeas([{ title: 'hook' }, { title: 'Point 1' }])).toEqual(
-    expect.not.arrayContaining(['Hook', 'Point 1']),
-  );
+  const ideas = partIdeas({ kind: 'review', parts: [{ title: 'hook' }, { title: 'Point 1' }] });
+  expect(ideas).toEqual(expect.arrayContaining(['Story', 'Point 2']));
+  expect(ideas).not.toContain('Hook');
+  expect(ideas).not.toContain('Point 1');
 });
 
-it('starts one script for each game, whose parts can be written, named, moved and removed', async () => {
+it('has a question for every part of every outline, and offers a part that was taken out again', () => {
+  const kinds = Object.keys(scriptKinds) as ScriptKind[];
+  expect([...mainKinds, ...moreKinds, 'blank'].sort()).toEqual([...kinds].sort());
+  for (const kind of kinds) {
+    const titles = partTitles(kind);
+    expect(new Set(titles).size).toBe(titles.length);
+    for (const [title, hint] of scriptKinds[kind].parts) expect(hintFor(title, kind)).toBe(hint);
+    const left = titles.slice(1).map((title) => ({ title }));
+    if (kind !== 'blank') expect(partIdeas({ kind, parts: left })[0]).toBe(titles[0]);
+  }
+  expect(hintFor('Ending', 'top')).not.toBe(hintFor('Ending', 'essay'));
+  expect(hintFor('verdict ', 'top')).toBe(hintFor('Verdict', 'review'));
+  expect(hintFor('Music', 'points')).toContain('few words');
+  expect(toScriptKind('something newer')).toBe('blank');
+});
+
+it('counts points instead of time for someone who talks freely', async () => {
   const journal = await open();
   const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
-  expect(await journal.scripts.find(gameId)).toEqual({ script: null, notes: [] });
+  await journal.scripts.start(gameId, 'points');
+  const [first, second] = (await journal.scripts.find(gameId)).script!.parts;
+  await journal.pages.write({ kind: 'script', id: first.id }, '- the lamps\n\n- who lights them?\n---');
+  expect(sizeOf('- the lamps', 'points', 'normal')).toEqual({ shown: '1 point', said: '1 point' });
+  await journal.pages.write({ kind: 'script', id: second.id }, 'the bell');
+  const page = await journal.scripts.find(gameId);
+  expect(sizeOfAll(page.script!, 'normal')).toBe('3 points');
+  const shared = scriptDocument(page, sharing);
+  expect(shared.name).toContain('Talking points');
+  const file = toMarkdownFile(shared);
+  expect(file).toContain('who lights them?');
+  expect(file).not.toMatch(/\d:\d\d/);
+});
+
+it('starts a script, whose parts can be written, named, moved and removed', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  expect(await journal.scripts.find(gameId)).toEqual({ script: null, notes: [], scripts: [] });
   const id = await journal.scripts.start(gameId, 'review');
-  await expect(journal.scripts.start(gameId, 'blank')).rejects.toThrow('already');
   expect(await names(journal, gameId)).toEqual(['Hook', 'Story', 'Gameplay', 'Look and sound', 'Verdict']);
 
   const parts = (await journal.scripts.find(gameId)).script!.parts;
@@ -62,9 +104,55 @@ it('starts one script for each game, whose parts can be written, named, moved an
   await journal.scripts.remove(id);
   expect((await journal.trash.list()).map(({ kind, title }) => [kind, title])).toEqual([['script', 'Review']]);
   await journal.scripts.start(gameId, 'essay');
-  await expect(journal.trash.restore('script', id)).rejects.toThrow('another script');
   await journal.trash.erase('script', id);
   expect(JSON.stringify(JSON.parse(await journal.backup.create()))).not.toContain('The lights go');
+});
+
+it('keeps several scripts of one game apart, and opens the last one again', async () => {
+  const journal = await open();
+  const { scripts } = journal;
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  const bell = { source: 'entry' as const, sourceId: await add(journal, gameId, 'The bell') };
+  const mill = { source: 'entry' as const, sourceId: await add(journal, gameId, 'The mill') };
+  const review = await scripts.start(gameId, 'review');
+  const [hook] = (await scripts.find(gameId)).script!.parts;
+  await journal.pages.write({ kind: 'script', id: hook.id }, 'The lights go out.');
+  await scripts.addNotes(gameId, hook.id, [bell]);
+  await scripts.addNotes(gameId, null, [mill]);
+
+  const second = await scripts.start(gameId, 'review');
+  const page = await scripts.find(gameId);
+  expect(page.scripts.map(({ name }) => name)).toEqual(['Review', 'Review 2']);
+  expect(page.script?.id).toBe(second);
+  // What waits is for all of them. What is in a part of the other one isn't here.
+  expect(page.notes.map(({ title }) => title)).toEqual(['The mill']);
+  await scripts.addNotes(gameId, page.script!.parts[0].id, [bell]);
+  await scripts.addPart(gameId, 'Music');
+  await scripts.rename(second, '  Why the  lamps matter ');
+  await expect(scripts.rename(second, ' ')).rejects.toThrow('Give the script a name');
+
+  // A part says which script it is in, without opening it.
+  expect((await scripts.find(gameId, hook.id)).script).toMatchObject({ id: review, name: 'Review' });
+  expect((await scripts.find(gameId, hook.id)).script!.parts).toHaveLength(5);
+  expect((await scripts.find(gameId)).script?.id).toBe(second);
+  await scripts.open(review);
+  expect((await scripts.find(gameId)).script?.parts[0].text).toBe('The lights go out.');
+  await scripts.remove(review);
+  expect((await scripts.find(gameId)).script?.name).toBe('Why the lamps matter');
+  await journal.trash.restore('script', review);
+  expect((await scripts.find(gameId)).script?.id).toBe(review);
+
+  await journal.settings.set('scripts', 'on');
+  await journal.pages.write({ kind: 'script', id: page.script!.parts[0].id }, 'Nobody says a word.');
+  const text = await readableCopy(journal);
+  expect(text).toContain('## Script: Review');
+  expect(text).toContain('## Script: Why the lamps matter');
+  const files = (await obsidianExport(journal, 'Test')).notes.filter(({ path: at }) => at.includes(' - Script'));
+  expect(files.map(({ path: at }) => at.split('/').at(-1)!.replace('.md', ''))).toEqual([
+    'Tidewatch - Script',
+    'Tidewatch - Script Why the lamps matter',
+  ]);
+  expect(files.filter(({ text: words }) => words.includes('Saved for the script'))).toHaveLength(1);
 });
 
 it('keeps links to notes, which wait again when their part goes', async () => {

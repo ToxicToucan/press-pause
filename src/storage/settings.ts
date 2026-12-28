@@ -47,6 +47,7 @@ type SettingKey =
   | 'scriptSpeed'
   | 'scriptLength'
   | 'scriptLeavesOut'
+  | 'timelineOrder'
   | 'player'
   | 'playerLook'
   | 'sampleGame'

@@ -563,7 +563,8 @@ async function isThere(journal: Journal, page: string): Promise<boolean> {
   if (page === 'home/all') return true;
   const [kind, id] = page.split('/');
   if (kind === 'map') return (await journal.maps.reveal(id)) !== null;
-  return ['game', 'journal', 'scripts'].includes(kind) && (await journal.games.find(id)) !== null;
+  if (kind === 'scripts') return journal.keptFiles.hasScript(id);
+  return ['game', 'journal'].includes(kind) && (await journal.games.find(id)) !== null;
 }
 
 /** The folder of the game a file is in, with its slash. */

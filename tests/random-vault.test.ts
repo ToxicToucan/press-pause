@@ -16,7 +16,7 @@ function useObsidian(vault: ReturnType<typeof makeVault>, roll: () => number, ro
   const pick = <T>(list: T[]) => list[Math.floor(roll() * list.length)];
   for (let step = 0; step < 6; step++) {
     const pages = vault.names().filter((name) => !name.includes('(my changes'));
-    if (pages.length === 0) return written;
+    if (pages.length === 0) break;
     const at = pick(pages);
     const { text } = vault.files.get(at)!;
     const token = `obsidian${round}x${step}x`;

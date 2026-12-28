@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
@@ -10,7 +10,19 @@ const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 
-beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
+/** Holds up an answer of the storage while it gives a promise. */
+const slowDown = jest.fn<Promise<void> | undefined, [query: string]>();
+beforeEach(() => {
+  slowDown.mockReset();
+  mockOpen.mockImplementation(async () => {
+    const driver = openNodeDriver(path());
+    const all: typeof driver.all = async (query, ...values) => {
+      await slowDown(query.trim());
+      return driver.all(query, ...values);
+    };
+    return { ...driver, all };
+  });
+});
 
 const open = () => openJournal(openNodeDriver(path()), fakeTools());
 
@@ -44,6 +56,23 @@ it('keeps every letter of a page of notes, for one game only', async () => {
   );
   expect(await readableCopy(journal, id)).toContain('## Notes page\n\nBring the lamp');
   await journal.close();
+});
+
+it('keeps what is typed while the page is still being read again', async () => {
+  const { id } = await seed();
+  await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Notes' }));
+  await fireEvent.changeText(await screen.findByPlaceholderText('Write anything.'), 'Bring the lamp');
+  await fireEvent.press(screen.getByRole('tab', { name: /^Journal/ }));
+  // The answer comes only after the next letters.
+  let answer = () => {};
+  const isLate = new Promise<void>((done) => (answer = done));
+  slowDown.mockImplementation((query) => (query.startsWith('SELECT notes') ? isLate : undefined));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Notes' }));
+  await waitFor(() => expect(slowDown).toHaveBeenCalledWith(expect.stringMatching(/^SELECT notes/)));
+  await fireEvent.changeText(screen.getByPlaceholderText('Write anything.'), 'Bring the lamp and rope');
+  await act(async () => answer());
+  expect(screen.getByPlaceholderText('Write anything.').props.value).toBe('Bring the lamp and rope');
 });
 
 it('opens games on their notes for people who want only those', async () => {

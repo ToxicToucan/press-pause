@@ -22,7 +22,7 @@ import {
   writeStop,
 } from './session-list';
 import { TabGlyph } from './tab-box';
-import { openRead, updateGoing } from './world-links';
+import { openRead, openTimeline, updateGoing } from './world-links';
 
 /**
  * The last note in one line, which opens in place to all of it and every
@@ -69,6 +69,7 @@ export function RecapBox({ gameId }: { gameId: string }) {
       menu={[
         { label: 'Listen', onPress: () => openListen(gameId) },
         { label: 'Full recap', onPress: () => openRecap(gameId) },
+        { label: 'Timeline', onPress: () => openTimeline(gameId) },
         ...(sessions.length > 0 ? [{ label: 'Welcome back', onPress: () => openWelcomeBack(gameId) }] : []),
       ]}>
       {!isOpen && <Summary text={next ?? did} isGoing={next !== null} muted={!session} onPress={onToggle} />}
@@ -114,6 +115,15 @@ export function RecapBox({ gameId }: { gameId: string }) {
                   kind="quiet"
                   small
                   onPress={() => openWelcomeBack(gameId)}
+                />
+              </View>
+              <View style={styles.action}>
+                <Button
+                  label="Timeline"
+                  accessibilityHint="Everything that happened in this game, day by day"
+                  kind="quiet"
+                  small
+                  onPress={() => openTimeline(gameId)}
                 />
               </View>
             </View>

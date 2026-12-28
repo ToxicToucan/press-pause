@@ -97,19 +97,43 @@ export async function filledToday(
   return newest?.filled != null && newest.filled === finishedOn && newest.filled === today(now());
 }
 
-/** Takes the newest change out, for Undo. Null when that was another one. */
+/**
+ * Takes the newest change out, for Undo. Null when that was another one. `filled` is the day it filled in,
+ * and `emptied` the one that leaving Beaten took away.
+ */
 export async function dropChange(
   sql: Sql,
   gameId: string,
   was: PlayState,
   state: PlayState,
-): Promise<{ filled: string | null } | null> {
+): Promise<{ filled: string | null; emptied: string | null } | null> {
   const newest = await newestChange(sql, gameId);
   if (newest?.was !== was || newest.state !== state) return null;
   await sql.run('DELETE FROM finishes WHERE change_id = ?', newest.id);
   await sql.run('DELETE FROM state_changes WHERE id = ?', newest.id);
-  return { filled: newest.filled };
+  // Only a slip empties the day, on the day it was filled in.
+  const last = was === 'beaten' ? await newestChange(sql, gameId) : null;
+  const isSlip = last?.state === 'beaten' && last.filled === today(new Date(newest.at));
+  return { filled: newest.filled, emptied: isSlip ? last.filled : null };
 }
+
+/**
+ * After a change was undone: the state began when it did before, or a game set to Playing long ago would
+ * come first in Now playing.
+ */
+export async function putBackStateTime(sql: Sql, gameId: string, state: PlayState): Promise<void> {
+  const newest = await newestChange(sql, gameId);
+  if (newest?.state !== state) return;
+  await sql.run('UPDATE library_entries SET state_changed_at = ? WHERE game_id = ?', newest.at, gameId);
+}
+
+/** For a game that was added by a list. One that was finished by hand since then still counts. */
+export const dropFinishesFromFile = (sql: Sql, gameId: string): Promise<unknown> =>
+  sql.run(
+    `DELETE FROM finishes WHERE change_id IN
+       (SELECT id FROM state_changes WHERE game_id = ? AND source = 'file')`,
+    gameId,
+  );
 
 /** What was changed before the first playthrough began belongs to it. */
 export async function giveChangesToRun(sql: Sql, gameId: string, playthroughId: string): Promise<void> {

@@ -438,6 +438,26 @@ it('sorts out an older journal and a newer folder', async () => {
   expect(await textsOf(game.id)).toHaveLength(4);
 });
 
+it('keeps several scripts of a game, each with its parts', async () => {
+  await journal.settings.set('scripts', 'on');
+  const game = await journal.games.add({ title: 'Hollow Bay' });
+  await journal.scripts.start(game.id, 'review');
+  const second = await journal.scripts.start(game.id, 'essay');
+  const { sync, vault } = makeVault(() => journal);
+  await sync();
+  const inGame = () => [...vault.files.keys()].filter((name) => /Hollow Bay - Script/.test(name)).sort();
+  expect(inGame()).toEqual([
+    'Games/Hollow Bay/Hollow Bay - Script Video essay.md',
+    'Games/Hollow Bay/Hollow Bay - Script.md',
+  ]);
+  expect(await sync()).toEqual(quiet);
+  await journal.scripts.rename(second, 'Why the bay floods');
+  await sync();
+  expect(inGame()[0]).toBe('Games/Hollow Bay/Hollow Bay - Script Why the bay floods.md');
+  expect(inGame()).toHaveLength(2);
+  expect(await sync()).toEqual(quiet);
+});
+
 it('holds the whole sample game, scripts and pictures too', async () => {
   await addSampleGame(journal);
   await journal.settings.set('scripts', 'on');
