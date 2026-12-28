@@ -167,7 +167,10 @@ export class Player {
       const { id: gameId } = await this.game();
       const kind = this.dice_.pick(['note', 'todo', 'discovery'] as const);
       const input = await this.entryDetails(gameId, kind);
-      const { id } = await this.journal.entries.add({ ...input, gameId, kind });
+      // Made from a note, or written about what a pin stands for.
+      const source =
+        this.dice_.roll() < 0.3 ? this.dice_.any(await this.journal.entries.list(gameId)) : undefined;
+      const { id } = await this.journal.entries.add({ ...input, gameId, kind, sourceId: source?.id });
       this.wroteEntry(id, input);
     },
     editEntry: async () => {

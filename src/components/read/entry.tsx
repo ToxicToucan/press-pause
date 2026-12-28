@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { stages } from '@/domain/clues';
 import { linkedElsewhere } from '@/domain/try-here';
 import { describeDay } from '@/domain/dates';
-import { isFrom, type Entry, type Step } from '@/domain/entry';
+import { isAbout, isFrom, type Entry, type Step } from '@/domain/entry';
 import { entryDocument } from '@/domain/document';
 import { nameOfKind } from '@/domain/finds';
 import { titleOf, toWords } from '@/domain/markdown';
@@ -133,8 +133,10 @@ function About({ entry, all, people, places, tried }: AboutProps) {
     ['The to-do it is a step of', parent],
     [
       entry.kind === 'todo' ? 'The note it came from' : 'It needs this',
-      all.filter(({ id }) => isFrom(entry, id)),
+      all.filter(({ id }) => (entry.kind === 'todo' ? isFrom(entry, id) : entry.discoveryIds.includes(id))),
     ],
+    ['What it’s about', all.filter(({ id }) => isAbout(entry, id))],
+    ['Note about this', all.filter((other) => isAbout(other, entry.id))],
     ['Needs this', linkedElsewhere(entry, all, tried)],
     ['To-do from this note', all.filter((other) => other.kind === 'todo' && isFrom(other, entry.id))],
   ];

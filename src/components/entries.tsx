@@ -11,6 +11,7 @@ import {
   describeChecklist,
   discoveryTypes,
   entryKinds,
+  isAbout,
   isFrom,
   openNotes,
   openRelatives,
@@ -49,6 +50,8 @@ export type WriteParams = {
   kind?: EntryKind;
   entry?: string;
   source?: string;
+  /** What a new note is about, when that is another entry, such as the one a pin stands for. */
+  about?: string;
   /** Someone or somewhere the new entry belongs with. */
   person?: string;
   place?: string;
@@ -439,6 +442,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
     entry.otherPlaceIds.length > 0 &&
       `${entry.otherPlaceIds.length} other ${entry.otherPlaceIds.length === 1 ? 'place' : 'places'}`,
     ...usedFor(entry, all).map(({ text }) => `For “${shorten(text)}”`),
+    ...all.filter(({ id }) => isAbout(entry, id)).map(({ text }) => `About “${shorten(text)}”`),
     ...sources.map(({ text }) => `From “${shorten(text)}”`),
     entry.clues.length > 0 && `${entry.clues.length} ${entry.clues.length === 1 ? 'clue' : 'clues'}`,
     // Most of what is on the page was written today, so only another day is worth saying.

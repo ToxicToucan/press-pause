@@ -121,6 +121,16 @@ export async function addSampleBasics({
     text: 'Find what opens the waterfall door',
     sourceId: door.id,
   });
+  // Written from the door's pin on the map.
+  await entries.add({
+    ...blankEntry,
+    gameId,
+    kind: 'note',
+    text: 'You can hear a bell behind the waterfall',
+    place: door.place,
+    placeId: door.placeId,
+    sourceId: door.id,
+  });
   await add({
     kind: 'todo',
     text: 'Bring gold spiders to Spider Faces',

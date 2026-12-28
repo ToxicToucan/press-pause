@@ -94,7 +94,7 @@ export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
     kind: EntryKind;
     /** The wording as first saved. Edits never touch it. */
     originalText: string;
-    /** The discovery a to-do was made from. */
+    /** The note a to-do was made from. For a note, what it was written about, such as what a pin stands for. */
     sourceId: string | null;
     createdAt: string;
     updatedAt: string;
@@ -239,6 +239,10 @@ export function openNotes(
 export const isFrom = ({ sourceId, discoveryIds }: Pick<Entry, 'sourceId' | 'discoveryIds'>, id: string) =>
   sourceId === id || discoveryIds.includes(id);
 
+/** True when a note was written about this. */
+export const isAbout = ({ kind, sourceId }: Pick<Entry, 'kind' | 'sourceId'>, id: string) =>
+  kind !== 'todo' && sourceId === id;
+
 /** Every place it is about, the main one first. */
 export const placeIdsOf = ({ placeId, otherPlaceIds }: Pick<Entry, 'placeId' | 'otherPlaceIds'>) =>
   placeId ? [placeId, ...otherPlaceIds.filter((id) => id !== placeId)] : otherPlaceIds;
@@ -250,7 +254,13 @@ export const placeIdsOf = ({ placeId, otherPlaceIds }: Pick<Entry, 'placeId' | '
 export function openRelatives(entry: Entry, entries: Entry[]): Entry[] {
   // An item a door needs isn't something left to do.
   const isItem = (other: Entry) => entry.kind === 'discovery' && other.kind === 'discovery';
+  // Neither is what the player wrote about it.
+  const isRemark = (other: Entry) => isAbout(entry, other.id) || isAbout(other, entry.id);
   return entries.filter(
-    (other) => !other.doneAt && !isItem(other) && (isFrom(entry, other.id) || isFrom(other, entry.id)),
+    (other) =>
+      !other.doneAt &&
+      !isItem(other) &&
+      !isRemark(other) &&
+      (isFrom(entry, other.id) || isFrom(other, entry.id)),
   );
 }

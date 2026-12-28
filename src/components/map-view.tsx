@@ -137,6 +137,9 @@ function read({ nativeEvent: { touches } }: GestureResponderEvent) {
     apart: Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY),
   };
 }
+/** A selected pin with a little room above it. */
+const pinRoom = 56;
+
 type Fingers = ReturnType<typeof read>;
 
 type Props = {
@@ -149,6 +152,8 @@ type Props = {
   floor?: number | null;
   pins: ShownPin[] | null;
   selected: string | null;
+  /** How far down a card at the top reaches, which the selected pin has to stay clear of. */
+  covered?: number;
   /** Undefined until the map is on the screen for the first time. */
   view: Where | undefined;
   onView: (view: Where) => void;
@@ -158,7 +163,7 @@ type Props = {
   aim?: PinIcon | null;
   /** `isLow` is true when the pin is in the lower half, where a window would cover it. */
   onPin: (pin: ShownPin | null, isLow: boolean) => void;
-  onHold: (spot: Spot, wide: number) => void;
+  onHold: (spot: Spot, wide: number, isLow: boolean) => void;
   /** A tap beside the pins. */
   onTap: (spot: Spot, isLow: boolean, wide: number) => void;
   /** The marker for where the player is was tapped, or dragged somewhere else. */
@@ -178,7 +183,20 @@ export type MapZoom = { in: () => void; out: () => void };
 
 /** A map to drag with one finger, zoom with two, and hold for a new pin. */
 export function MapView(props: Props) {
-  const { map, ghost, floor = null, pins, selected, view, onView, focus, aim = null, tool = null, zoom } = props;
+  const {
+    map,
+    ghost,
+    floor = null,
+    pins,
+    selected,
+    view,
+    onView,
+    focus,
+    aim = null,
+    tool = null,
+    zoom,
+  } = props;
+  const { covered = 0 } = props;
   const { onPin, onHold, onTap, onHere, onMoveHere, onMovePin, onTakeOff, bin } = props;
   const aiming = aim !== null;
   const styles = useStyles(makeStyles);
@@ -213,6 +231,20 @@ export function MapView(props: Props) {
   const last = useRef({ canvas: map.canvas, size, view: now });
   const sliding = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(sliding.current), []);
+  function slideTo(from: Where, to: Where) {
+    clearTimeout(sliding.current);
+    const steps = isStill() ? 1 : slideSteps;
+    const slide = (done: number) => {
+      const part = 1 - (1 - done / steps) ** 2;
+      onView({
+        zoom: to.zoom,
+        x: from.x + (to.x - from.x) * part,
+        y: from.y + (to.y - from.y) * part,
+      });
+      if (done < steps) sliding.current = setTimeout(() => slide(done + 1), 16);
+    };
+    slide(1);
+  }
   useLayoutEffect(() => {
     const old = last.current;
     last.current = { canvas: map.canvas, size, view: now };
@@ -223,18 +255,18 @@ export function MapView(props: Props) {
       after: fit(size, box, turn),
     });
     onView(still);
-    const steps = isStill() ? 1 : slideSteps;
-    const slide = (done: number) => {
-      const part = 1 - (1 - done / steps) ** 2;
-      onView({
-        zoom: next.zoom,
-        x: still.x + (next.x - still.x) * part,
-        y: still.y + (next.y - still.y) * part,
-      });
-      if (done < steps) sliding.current = setTimeout(() => slide(done + 1), 16);
-    };
-    slide(1);
+    slideTo(still, next);
   });
+
+  // Slides out from under a card at the top. It stays where it is once a finger moves it.
+  useEffect(() => {
+    const pin = pins?.find(({ id }) => id === selected);
+    if (!covered || !pin || !size || !box || !now || !layout) return;
+    const under = covered + pinRoom - pointOf(layout, pin).y;
+    if (under > 0) slideTo(now, moveView(size, box, now, { x: 0, y: under, scale: 1 }));
+    // Only when the card comes up or gets taller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [covered, selected]);
 
   // It turns on the screen, the short way round, so nobody loses track of where they were.
   const turning = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -294,7 +326,7 @@ export function MapView(props: Props) {
       // The finger is still down, and moving it now shouldn't move the map.
       gesture.current.isOver = true;
       buzz('hold');
-      onHold(spot, wide);
+      onHold(spot, wide, inBox(fingers).y > box.height / 2);
     }, holdFor);
   }
 
