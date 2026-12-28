@@ -2,9 +2,18 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ValidationError } from '@/domain/errors';
-import { genres, parseReleaseYear, type Game, type GameDetails, type Genre } from '@/domain/game';
+import {
+  genres,
+  parseReleaseYear,
+  type Game,
+  type GameDetails,
+  type GameStatus,
+  type Genre,
+  type PlayState,
+} from '@/domain/game';
 import { likelyDuplicates } from '@/domain/library';
 import { fillIn, type FoundGame } from '@/domain/lookup';
+import { parseRating, type Rating } from '@/domain/score';
 import { useGames } from '@/state/journal-provider';
 import { hasLookup } from '@/state/lookup';
 import { space, useStyles, type Theme } from '@/theme';
@@ -19,14 +28,20 @@ import { FormScreen, SaveBelow } from './form-screen';
 import { describeGame, openGame } from './game-card';
 import { GameLookup } from './game-lookup';
 import { Panel } from './panel';
+import { Rate, type Typing } from './rate';
+import { StatusChoices } from './status-menu';
 
 type Props = {
   heading: string;
-  /** Left out when adding. */
+  /** Left out when adding, which also asks how far it is and for a rating. Those have their own places later. */
   game?: Game;
   onCancel: () => void;
   /** `found` is the game the player picked in the lookup, if any. */
-  onSave: (details: GameDetails, found: FoundGame | null) => Promise<void>;
+  onSave: (
+    details: GameDetails,
+    found: FoundGame | null,
+    status: Pick<GameStatus, 'playState' | 'rating'>,
+  ) => Promise<void>;
 };
 
 /** Adding needs a title and nothing else, so the rest starts folded away. */
@@ -37,6 +52,10 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
   const [officialTitle, setOfficialTitle] = useState(game?.officialTitle ?? '');
   const [copy, setCopy] = useState(typedCopy(game));
   const [genre, setGenre] = useState<Genre | null>(game?.genre ?? null);
+  const [playState, setPlayState] = useState<PlayState>(game?.playState ?? 'notStarted');
+  const [rating, setRating] = useState<Rating | null>(game?.rating ?? null);
+  /** A rating that is typed counts too, also without a tap on Save rating. */
+  const [typing, setTyping] = useState<Typing | null>(null);
   const [showMore, setShowMore] = useState(Boolean(game));
   const [found, setFound] = useState<FoundGame | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -69,7 +88,10 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setProblem(null);
     try {
       const releaseYear = parseReleaseYear(copy.releaseYear);
-      await onSave({ ...copy, title, officialTitle, releaseYear, genre }, found);
+      await onSave({ ...copy, title, officialTitle, releaseYear, genre }, found, {
+        playState,
+        rating: typing ? parseRating(typing.typed, typing.picked) : rating,
+      });
     } catch (error) {
       setProblem(
         error instanceof ValidationError
@@ -128,6 +150,26 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
         {hasLookup && <GameLookup words={title.trim()} onPick={pick} />}
         <Button label={saving ? 'Saving' : 'Save'} disabled={saving || !title.trim()} onPress={save} />
       </Panel>
+
+      {!game && (
+        <Panel label="Status and rating">
+          <StatusChoices
+            value={playState}
+            onChange={(state) => {
+              setPlayState(state);
+              setProblem(null);
+            }}
+          />
+          <Rate
+            value={rating}
+            onChange={setRating}
+            onTyping={(next) => {
+              setTyping(next);
+              setProblem(null);
+            }}
+          />
+        </Panel>
+      )}
 
       {showMore ? (
         <Panel label="Details">
