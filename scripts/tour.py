@@ -2640,8 +2640,8 @@ def dragging_a_game():
     # Around New Year, a box about the year stands under Playing and pushes the next shelf off the screen.
     # It shows a moment after the shelves.
     for _ in range(5):
-        if find("Not now"):
-            tap("Not now")
+        if find("Put your 20"):
+            tap("Put your 20")
             time.sleep(1.5)
             break
         time.sleep(0.6)

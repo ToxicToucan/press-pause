@@ -685,7 +685,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M1-73
   - **Build** — Small sounds for handling things. Picking up is cloth, making room a card, putting down a tap on wood, turning a game a page that flips, opening and shutting leather, and saving a note a card. Ticking something is a pencil, and what goes in the trash bin lands with a soft thump. One switch turns them off. None play in silent mode, over Listen or while the microphone listens, and music from other apps goes on.
   - **Verify** — Move, open, save and tick things and drop one in the trash bin with the sound on, in silent mode, with music playing and while Listen reads. Turn the switch off. New sounds are heard on a page before they go in the app.
-  - **Evidence** — 2026-12-28 · Jest · picking up, the trash bin, a tick, a box, a saved note, never the same file twice in a row, and the switch. tests/sounds.test.tsx · The owner heard all of them on a page and picked these · iPhone Duo simulator, run 52245948313: iOS took every file · Left: a real iPhone, where someone can hear them. Turning a game comes with the bookcase
+  - **Evidence** — 2026-12-28 · Jest · picking up, the trash bin, a tick, a box, a saved note, never the same file twice in a row, and the switch. tests/sounds.test.tsx · The owner heard all of them on a page and picked these · iPhone Duo simulator, run 52245948313: iOS took every file. Run 52252164848: dragging a box and dropping a game in the bin work with the sounds on · Left: a real iPhone, where someone can hear them. Turning a game comes with the bookcase
 
 - [ ] **M3-64 · Long-form audio and transport**
   - **Needs** — M3-34, M2-62, M2-63
