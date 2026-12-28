@@ -6,6 +6,7 @@ import { today } from '@/domain/dates';
 import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
 import { canSolve } from '@/domain/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
+import { stateOf } from '@/domain/kinds';
 import { goingLabel, goingOf } from '@/domain/going';
 import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
 import { sayFloor } from '@/domain/floors';
@@ -415,7 +416,7 @@ async function writeGame(
     properties({
       type: 'game',
       aliases: [game.officialTitle].filter(isText),
-      status: playStates[game.playState],
+      status: stateOf(game),
       platform: copies.map(({ platform }) => platform).filter(isText),
       genre: game.genre && genres[game.genre],
       owned: game.ownership && ownerships[game.ownership],

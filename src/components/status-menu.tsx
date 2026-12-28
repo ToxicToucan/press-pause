@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { playStates, type Game, type PlayState } from '@/domain/game';
+import { stateOf } from '@/domain/kinds';
 import { countFinished } from '@/domain/player';
 import { useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
@@ -104,7 +105,7 @@ export function useStatusChange() {
     const after = await games.setStatus(id, { playState });
     // Says so when Finished on was filled in.
     const day = after.finishedOn !== null && after.finishedOn !== finishedOn ? ' today' : '';
-    const message = `${title}: ${playStates[playState]}${day}`;
+    const message = `${title}: ${stateOf(after)}${day}`;
     const undo = () => games.undoState(id, before);
     const now = finished && (await player.read());
     // One from before it was added is a quiet head start, and one that was finished already adds nothing.
@@ -137,7 +138,7 @@ export function StatusBadge({ game }: { game: Game }) {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Status, ${playStates[playState]}`}
+        accessibilityLabel={`Status, ${stateOf(game)}`}
         accessibilityHint="Changes how far along this game is, Favorite and Up next"
         onPress={() => setIsOpen(true)}
         style={({ pressed }) => [styles.badge, pressed && styles.pressed]}>

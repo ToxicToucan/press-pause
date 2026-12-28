@@ -65,10 +65,10 @@ const queries: Record<TrashKind, string> = {
   game: loose('games', 'title'),
   run: ofGame('playthroughs', 'playthroughs.name', 'NULL', 'playthroughs.kind AS run_kind'),
   // A step goes with its checklist.
-  entry: `${ofRun('entries', 'text', 'kind', ', entries.parent_id')} AND NOT EXISTS (
+  entry: `${ofRun('entries', 'text', 'entries.kind', ', entries.parent_id')} AND NOT EXISTS (
     SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
   )`,
-  person: ofRun('people', 'name', 'kind'),
+  person: ofRun('people', 'name', 'people.kind'),
   place: ofRun('places', 'name'),
   tab: ofGame('own_tabs', 'name'),
   session: ofRun('sessions', 'NULL'),
@@ -285,7 +285,10 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       await run('DELETE FROM sittings WHERE playthrough_id = ?');
     }
     if (kind === 'tab') await run('UPDATE entries SET tab_id = NULL WHERE tab_id = ?');
-    if (kind === 'collection') await run('DELETE FROM collection_games WHERE collection_id = ?');
+    if (kind === 'collection') {
+      await run('DELETE FROM collection_games WHERE collection_id = ?');
+      await run("DELETE FROM placements WHERE shelf = 'in:' || ?");
+    }
     if (kind === 'game') {
       await run('UPDATE finishes SET of_game = NULL, of_run = NULL, change_id = NULL WHERE of_game = ?');
       const entries = 'SELECT id FROM entries WHERE game_id = ?';
@@ -328,6 +331,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'playthroughs',
         'library_entries',
         'collection_games',
+        'placements',
         'editions',
       ]) {
         await run(`DELETE FROM ${table} WHERE game_id = ?`);

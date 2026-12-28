@@ -7,7 +7,8 @@ import {
 } from "react-native";
 
 import { describeDay } from "@/domain/dates";
-import { playStates, type Game } from "@/domain/game";
+import type { Game } from "@/domain/game";
+import { stateOf } from "@/domain/kinds";
 import { shortPlatform } from "@/domain/platform";
 import { describeStars, starsOf } from "@/domain/score";
 import { describePlayTime } from "@/domain/session";
@@ -38,7 +39,7 @@ export function describeGame(game: Game): string {
     game.platform,
     game.region,
     game.releaseYear,
-    game.playState !== "notStarted" && playStates[game.playState],
+    game.playState !== "notStarted" && stateOf(game),
   ].filter(Boolean);
   return facts.length > 0
     ? facts.join(" · ")
@@ -271,14 +272,14 @@ export function GameRow({
   const said = [
     game.title,
     game.favorite && "Favorite",
-    playStates[game.playState],
+    stateOf(game),
     [game.platform, game.region, game.releaseYear].filter(Boolean).join(" · "),
     game.rating && describeStars(game.rating),
     progress && `${progress} done`,
     time && `${time} played`,
     lastPlayed && `last played ${lastPlayed.toLowerCase()}`,
   ];
-  const where = [playStates[game.playState], systemAndYear(game), progress]
+  const where = [stateOf(game), systemAndYear(game), progress]
     .filter(Boolean)
     .join(" · ");
   const played = [time, lastPlayed].filter(Boolean).join(" · ");
