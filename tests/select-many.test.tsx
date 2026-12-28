@@ -185,3 +185,28 @@ it('offers to try again when nothing could be saved', async () => {
   await waitFor(() => expect(screen.getByText('Added 4 games to favorites')).toBeTruthy());
   await app.unmount();
 });
+
+it('changes the collections of one held game, with Undo', async () => {
+  const { ids, app } = await start(async ({ collections }, [first, second]) => {
+    await collections.save(null, { name: 'Cozy', gameIds: [first, second] });
+    await collections.save(null, { name: 'Short', gameIds: [] });
+  });
+  await fireEvent((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!, 'longPress');
+  await button('Collections');
+  expect(await screen.findByText('For Tidewatch')).toBeTruthy();
+  expect(box('Cozy')).toBeChecked();
+  await tap('Cozy');
+  await tap('Short');
+  await button('Save');
+  expect(await screen.findByText('Changed collections for Tidewatch')).toBeTruthy();
+  const inside = async () => {
+    const journal = await open();
+    const lists = await journal.collections.list();
+    await journal.close();
+    return Object.fromEntries(lists.map(({ name, gameIds }) => [name, [...gameIds].sort()]));
+  };
+  expect(await inside()).toEqual({ Cozy: [ids[1]], Short: [ids[0]] });
+  await button('Undo');
+  await waitFor(async () => expect(await inside()).toEqual({ Cozy: ids.slice(0, 2).sort(), Short: [] }));
+  await act(async () => app.unmount());
+});

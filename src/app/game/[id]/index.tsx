@@ -10,6 +10,7 @@ import { Box } from '@/components/box';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
+import { CollectionMark } from '@/components/collection-mark';
 import { ControlsBox } from '@/components/controls-box';
 import { Cover } from '@/components/cover';
 import { EntryList } from '@/components/entry-list';
@@ -57,7 +58,6 @@ import { isFindGroup } from '@/domain/finds';
 import { textDocument } from '@/domain/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
- 
   useRecapOpen,
   useCollections,
   useControls,
@@ -338,12 +338,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     .map((section) => section.id);
   // Most games use none of these, so they wait behind a button until one is set.
   const allLists =
-    showLists ||
-    game.priority !== null ||
-    game.collectionIds.length > 0 ||
-    game.wantsToPlay ||
-    game.wantsToBuy ||
-    game.wantsReplay;
+    showLists || game.priority !== null || game.wantsToPlay || game.wantsToBuy || game.wantsReplay;
   /** Taking a game off its last list keeps the lists in view. */
   const setWant = (change: Parameters<typeof set>[0]) => {
     setShowLists(true);
@@ -402,39 +397,41 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             )}
           </Chips>
         </View>
+        {/* Without any it would only be a button for something new, so it waits with the rarer lists. */}
+        {(allLists || Boolean(collections?.length)) && (
+          <View style={styles.flags}>
+            <AppText variant="small">Collections</AppText>
+            <Chips>
+              {collections?.map((collection) => {
+                const isIn = game.collectionIds.includes(collection.id);
+                return (
+                  <Chip
+                    key={collection.id}
+                    role="checkbox"
+                    label={collection.name}
+                    mark={<CollectionMark emoji={collection.emoji} size={20} />}
+                    selected={isIn}
+                    onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
+                  />
+                );
+              })}
+            </Chips>
+            <Button
+              label="New collection"
+              kind="quiet"
+              small
+              onPress={() => router.push({ pathname: '/collection', params: { games: id } })}
+            />
+          </View>
+        )}
         {!allLists && <Button label="More lists" kind="quiet" small onPress={() => setShowLists(true)} />}
         {allLists && (
-          <>
-            <Choices
-              label="Priority"
-              options={priorities}
-              value={game.priority}
-              onChange={(priority) => set({ priority })}
-            />
-            <View style={styles.flags}>
-              <AppText variant="small">Collections</AppText>
-              <Chips>
-                {collections?.map((collection) => {
-                  const isIn = game.collectionIds.includes(collection.id);
-                  return (
-                    <Chip
-                      key={collection.id}
-                      role="checkbox"
-                      label={collection.name}
-                      selected={isIn}
-                      onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
-                    />
-                  );
-                })}
-              </Chips>
-              <Button
-                label="New collection"
-                kind="quiet"
-                small
-                onPress={() => router.push({ pathname: '/collection', params: { games: id } })}
-              />
-            </View>
-          </>
+          <Choices
+            label="Priority"
+            options={priorities}
+            value={game.priority}
+            onChange={(priority) => set({ priority })}
+          />
         )}
       </Panel>
     ),

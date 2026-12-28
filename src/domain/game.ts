@@ -1,4 +1,5 @@
 import { ValidationError } from './errors';
+import type { Kind } from './kinds';
 import type { PartRating } from './review';
 import type { Rating } from './score';
 
@@ -97,6 +98,7 @@ export type GameStatus = {
 export type Game = GameDetails &
   GameStatus & {
     id: string;
+    kind: Kind;
     /** The picture the player picked. Without one, the app chooses. */
     cover: string | null;
     /** A photo of its own for the banner. Without one, the banner follows the cover. */

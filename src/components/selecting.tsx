@@ -13,7 +13,8 @@ import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { CheckBox, CheckRow } from './check-row';
+import { CheckBox } from './check-row';
+import { CollectionsMenu } from './collections-menu';
 import { Cover } from './cover';
 import { Menu } from './menu';
 import { MarkChoices, StatusChoices } from './status-menu';
@@ -153,7 +154,7 @@ export function usePicking(games: Game[] | undefined, shown: Game[], collections
           />
         )}
         {menu === 'collections' && picked.length > 0 && (
-          <ManyCollections
+          <CollectionsMenu
             games={picked}
             collections={collections ?? []}
             onClose={() => setMenu(null)}
@@ -247,61 +248,6 @@ function ManyMenu({ games, onClose, ...on }: MenuProps) {
           on.onQueue(!isQueued);
         }}
       />
-    </Menu>
-  );
-}
-
-type CollectionsProps = {
-  games: Game[];
-  collections: Collection[];
-  onSave: (changes: ReadonlyMap<string, boolean>) => void;
-  onNew: () => void;
-  onClose: () => void;
-};
-
-/** A tick means that all of them are in it. Only what was tapped is saved, so the rest stays as it is. */
-function ManyCollections({ games, collections, onSave, onNew, onClose }: CollectionsProps) {
-  const [changes, setChanges] = useState<ReadonlyMap<string, boolean>>(new Map());
-  return (
-    <Menu title="Collections" onClose={onClose}>
-      <AppText variant="small">For {countGames(games.length)}</AppText>
-      <View>
-        {collections.map(({ id, name, gameIds }) => {
-          const has = games.filter((game) => gameIds.includes(game.id)).length;
-          const isMixed = has > 0 && has < games.length && !changes.has(id);
-          const checked = changes.get(id) ?? has === games.length;
-          return (
-            <CheckRow
-              key={id}
-              label={name}
-              about={isMixed ? `${has} of ${games.length} ${has === 1 ? 'is' : 'are'} in it` : undefined}
-              checked={checked}
-              onPress={() => setChanges(new Map(changes).set(id, !checked))}
-            />
-          );
-        })}
-      </View>
-      <Button
-        label="New collection"
-        kind="quiet"
-        small
-        // It opens another page, and what is ticked here would be lost.
-        disabled={changes.size > 0}
-        onPress={() => {
-          onClose();
-          onNew();
-        }}
-      />
-      {collections.length > 0 && (
-        <Button
-          label="Save"
-          disabled={changes.size === 0}
-          onPress={() => {
-            onClose();
-            onSave(changes);
-          }}
-        />
-      )}
     </Menu>
   );
 }

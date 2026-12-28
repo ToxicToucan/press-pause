@@ -66,21 +66,37 @@ const row = StyleSheet.create({
     paddingHorizontal: 12,
     paddingBottom: 3,
   },
+  withEnd: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: space.sm },
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 0, marginRight: 0 },
 });
 
 /** Chips in one row that scrolls sideways, from one side of the window to the other. */
-export function SideChips({ children, ...props }: Pick<ViewProps, 'accessibilityRole' | 'children'>) {
-  return (
+export function SideChips({
+  children,
+  end,
+  ...props
+}: Pick<ViewProps, 'accessibilityRole' | 'children'> & {
+  /** A button at the right end that stays in sight while the chips scroll. */
+  end?: ReactNode;
+}) {
+  const chips = (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       // A tap picks one and leaves the keyboard up.
       keyboardShouldPersistTaps="handled"
-      style={row.scroller}>
+      style={[row.scroller, end !== undefined && row.beside]}>
       <View {...props} style={row.chips}>
         {children}
       </View>
     </ScrollView>
+  );
+  if (end === undefined) return chips;
+  return (
+    <View style={row.withEnd}>
+      {chips}
+      {end}
+    </View>
   );
 }
 
