@@ -29,6 +29,7 @@ export type TabIcon =
   | 'undo'
   | 'turn'
   | 'close'
+  | 'select'
   | 'dots';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
@@ -57,6 +58,8 @@ export const tabIcons: Record<TabIcon, string> = {
   forward: 'M10 4h1v2h-1zM9 3h1v4h-1zM8 2h1v6h-1zM7 1h1v8h-1zM0 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
+  select:
+    'M0 0h11v1h-11zM0 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM7 3h2v1h-2zM10 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM6 4h2v1h-2zM10 4h1v1h-1zM0 5h1v1h-1zM2 5h2v1h-2zM5 5h2v1h-2zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM0 9h11v1h-11z',
   done: 'M9 1h2v1h-2zM8 2h2v1h-2zM7 3h2v1h-2zM0 4h2v1h-2zM6 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM2 6h4v1h-4zM3 7h2v1h-2z',
   player:
     'M2 0h7v1h-7zM1 1h9v1h-9zM1 2h2v1h-2zM4 2h3v1h-3zM8 2h2v1h-2zM1 3h2v1h-2zM4 3h3v1h-3zM8 3h2v1h-2zM1 4h9v1h-9zM2 5h7v1h-7zM1 7h9v1h-9zM3 8h5v1h-5zM3 9h2v1h-2zM6 9h2v1h-2z',

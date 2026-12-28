@@ -704,7 +704,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### M3-96, changing many games at once
 
-1. On Home, tap Select on the line under the title. The bookcase stays as it is, and every game gets a box to tick. Tap a few. The title counts them. Drag one of them to another shelf: all of them come along, land one after another, and one Undo puts them back. With Simple shelves every shelf opens into a grid instead, without dragging.
+1. On Home, tap Select, with the check box, on the line under the title. The bookcase stays as it is, and every game gets a box to tick. Tap a few. The title counts them. Drag one of them to another shelf: all of them come along, land one after another, and one Undo puts them back. With Simple shelves every shelf opens into a grid instead, without dragging.
 2. Tap All on a shelf, then None. Pick a list under Show, such as Beaten, and tap Select all. What you picked before stays, and a line says how many aren't in this list.
 3. Tap Change. The covers on top are the games you picked. Tap On hold. All of them move, and one Undo puts each back where it was.
 4. Do the same with Favorite, Up next, Collections, Archive and Delete. After Archive and Delete nothing is picked any more.

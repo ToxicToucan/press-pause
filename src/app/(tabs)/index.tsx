@@ -927,6 +927,7 @@ export default function HomeScreen() {
               }}
               hitSlop={{ left: 8, right: 8 }}
               style={({ pressed }) => [styles.select, pressed && styles.pressed]}>
+              <TabGlyph name="select" color={theme.colors.link} />
               <AppText variant="control" tone="link" style={styles.selectText}>
                 Select
               </AppText>
@@ -1156,7 +1157,7 @@ const makeStyles = ({ colors }: Theme) =>
     },
     stacked: { flexDirection: 'column', alignItems: 'stretch' },
     line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    select: { minHeight: 44, justifyContent: 'center' },
+    select: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs },
     selectText: { fontSize: 15 },
     picks: {
       flexDirection: 'row',
