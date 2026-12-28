@@ -129,7 +129,7 @@ If IGDB hasn't answered by launch, the app goes out without "Look it up", and pl
 
 ## Signing and uploading
 
-The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". `commit` picks the commit Mitch tried, so what goes to TestFlight isn't whatever main holds that day. It hasn't uploaded a build yet, so expect the first run to need a fix.
+The `app-store` task of `.github/workflows/iphone-build.yml` builds the app, signs it with Apple's cloud signing and uploads it to App Store Connect. It needs no Mac of ours and no certificate file. It never submits anything for review. Without IGDB's partnership leave `lookup` off, and the build has no "Look it up". `commit` picks the commit Mitch tried, so what goes to TestFlight isn't whatever main holds that day. It hasn't uploaded a build yet, so expect the first run to need a fix. It starts with `scripts/check-store-key.py`, which asks Apple whether the key works and the App IDs are complete, and says in plain words what is off.
 
 Mitch sets this up once:
 

@@ -160,10 +160,28 @@ jobs:
           path: simulator-screens
           retention-days: 14
 
+  # Finds a wrong key in seconds, before a Mac builds anything.
+  store-key:
+    if: inputs.task == 'app-store' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: app-store
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - env:
+          KEY: ${{ secrets.APP_STORE_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: python3 scripts/check-store-key.py
+
   # Two jobs, so the key to the App Store never sits on a Mac that has run code from npm.
   # This one has no secrets, so it can be tried on any branch.
   store-app:
-    if: inputs.task == 'app-store'
+    needs: store-key
+    if: inputs.task == 'app-store' && !cancelled() && needs.store-key.result != 'failure'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -220,7 +238,7 @@ jobs:
 
   store-upload:
     needs: store-app
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !cancelled() && needs.store-app.result == 'success'
     runs-on: xcode-27
     timeout-minutes: 30
     # Holds the four secrets, and gives them only to main. docs/APP-STORE.md has the setup.
@@ -242,10 +260,14 @@ jobs:
               exit 1
             fi
           done
+          # A space or a line pasted along with a value would make Apple turn it down.
+          KEY_ID=$(tr -d '[:space:]' <<<"$KEY_ID")
+          ISSUER_ID=$(tr -d '[:space:]' <<<"$ISSUER_ID")
+          TEAM_ID=$(tr -d '[:space:]' <<<"$TEAM_ID")
           tar -xzf archive.tgz
           key="$RUNNER_TEMP/key.p8"
           trap 'rm -f "$key"' EXIT
-          (umask 077 && printf '%s\n' "$KEY" > "$key")
+          (umask 077 && printf '%s\n' "$KEY" | tr -d '\r' > "$key")
           options="$RUNNER_TEMP/options.plist"
           set_option() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$options" >/dev/null; }
           set_option method string app-store-connect
