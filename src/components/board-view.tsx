@@ -24,6 +24,7 @@ import {
 } from '@/domain/connection';
 import type { Person } from '@/domain/person';
 import type { Size } from '@/domain/picture';
+import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
 import {
   borderWidth,
@@ -259,7 +260,10 @@ export function BoardView(props: Props) {
     }
     const [x, y] = [fingers.x - from.fingers.x, fingers.y - from.fingers.y];
     if (!from.moved && fingers.count === 1 && Math.hypot(x, y) < slack) return;
-    if (!from.moved && from.kind === 'card') play('lift');
+    if (!from.moved && from.kind === 'card') {
+      buzz('tick');
+      play('lift');
+    }
     from.moved = true;
     if (from.kind === 'pan') {
       const scale = from.fingers.apart > 0 ? fingers.apart / from.fingers.apart : 1;
@@ -294,6 +298,7 @@ export function BoardView(props: Props) {
       return;
     }
     if (bin.drop()) return;
+    buzz('tick');
     play('drop');
     // Stays where it was let go until the saved spot arrives.
     void onMove(held.id, held.at).finally(() => setHeld(null));

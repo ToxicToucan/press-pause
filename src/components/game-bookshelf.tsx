@@ -146,7 +146,6 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
     if (first.current) {
       clearTimeout(first.current);
       first.current = null;
-      buzz('pick');
       return turn();
     }
     first.current = setTimeout(() => {

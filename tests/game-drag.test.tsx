@@ -4,6 +4,7 @@ import type { GestureResponderEvent, ViewInstance } from 'react-native';
 import { GameDragger, type GameDrop } from '@/components/game-drag';
 import { cardSpot, placeId } from '@/domain/boxes';
 import { sortGames, toLibraryOrder } from '@/domain/library';
+import { buzz } from '@/state/feel';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -11,6 +12,7 @@ import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
+jest.mock('@/state/feel', () => ({ ...jest.requireActual('@/state/feel'), buzz: jest.fn() }));
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
@@ -170,4 +172,50 @@ it('keeps the page where it is when the shelf above the one a game was put on go
   // On its own shelf nothing goes away.
   land('onHold', 200);
   expect(scrollBy).toHaveBeenCalledTimes(1);
+});
+
+it('buzzes lightly for each step of moving a box, and slides a shelf once the box touches its side', () => {
+  jest.useFakeTimers();
+  const felt = () => jest.mocked(buzz).mock.calls.splice(0).map(([kind]) => kind);
+  felt();
+  const at = (pageX: number, pageY: number) =>
+    ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
+  const view = (x: number, y: number, width: number, height: number) =>
+    ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
+  const dragger = new GameDragger();
+  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy: jest.fn(), toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  const game = { id: 'a' } as GameDrop['game'];
+  dragger.addCard('playing', 'a', view(150, 240, 90, 120));
+  dragger.addArea('playing', 'row', view(0, 240, 400, 150));
+  const across = jest.fn();
+  dragger.addShelf('playing', across);
+  dragger.addPlanner('playing', {
+    plan: (_: unknown, __: unknown, { x }: { x: number }) => ({
+      seat: { x: x > 300 ? 300 : 100, level: 0 },
+      spot: { id: 'b', side: 'after' },
+      shifts: { b: { x: 20, y: 0 } },
+    }),
+    leave: () => ({}),
+    spotOf: () => ({ x: 300, y: 300 }),
+    onLand: jest.fn(),
+  } as unknown as Parameters<GameDragger['addPlanner']>[1]);
+  dragger.touch(at(195, 300));
+  dragger.lift(game, 'playing', { size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never);
+  expect(felt()).toEqual(['hold']);
+
+  // Its right side is at 395 of 400, however close the finger is.
+  dragger.move(at(350, 300));
+  jest.advanceTimersByTime(200);
+  expect(across).not.toHaveBeenCalled();
+  expect(felt()).toEqual(['pick']);
+  dragger.move(at(370, 300));
+  jest.advanceTimersByTime(200);
+  expect(across.mock.calls.every(([by]) => by > 0)).toBe(true);
+  expect(across).toHaveBeenCalled();
+
+  dragger.release();
+  dragger.arrive();
+  expect(felt()).toEqual(['tick']);
+  dragger.stop();
+  jest.useRealTimers();
 });

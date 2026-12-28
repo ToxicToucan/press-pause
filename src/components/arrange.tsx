@@ -22,7 +22,7 @@ import {
 import Moving from 'react-native-reanimated';
 
 import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
-import { isStill } from '@/state/feel';
+import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
@@ -166,7 +166,9 @@ export function useArranging({
   const [offset] = useState(() => new Animated.ValueXY());
   const isDragged = heldId !== null && landing === null;
   useEffect(() => {
-    if (isDragged && room !== noRoom) play('slide');
+    if (!isDragged || room === noRoom) return;
+    buzz('pick');
+    play('slide');
   }, [room, isDragged]);
   const views = useRef(new Map<string, ViewInstance>());
   const frames = useRef(new Map<string, Frame>());
@@ -286,12 +288,14 @@ export function useArranging({
     if (isStill()) offset.setValue(held);
     else Animated.timing(offset, { toValue: held, duration: landMs, useNativeDriver: true }).start();
     drag.current = null;
+    buzz('tick');
     play('drop');
     setLanding(order);
     landed.current = setTimeout(mode === 'once' ? end : letGo, longestSave);
   };
 
   const grab = (id: string) => {
+    buzz('tick');
     play('lift');
     letGo();
     drag.current = { id, finger: finger.current, grip: null };
