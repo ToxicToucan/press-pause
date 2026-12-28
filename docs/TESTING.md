@@ -486,7 +486,7 @@ Save a full backup first. `docs/IMPORT.md` has the steps for both tools.
 8. Set the phone's text to its largest size. Earn sits below the words and nothing is cut off.
 9. Turn on VoiceOver. Every achievement reads its name, notes and how far it is, and More actions opens the menu.
 
-### M3-75 and M3-113, notes in Obsidian
+### M3-75 and M3-115, notes in Obsidian
 
 The switch needs the app from TestFlight. iOS may never give a sideloaded one the folder, and the page then says that nothing was changed. The ZIP works in both.
 
