@@ -690,6 +690,17 @@ export class Player {
         this.undo = () => collections.restore(old.id);
       } else await collections.toggle(old.id, id, !old.gameIds.includes(id));
     },
+    stand: async () => {
+      const { collections, games, shelves } = this.journal;
+      const { any, pick, some } = this.dice_;
+      const ids = (await games.list()).map(({ id }) => id);
+      const all = await collections.list();
+      const own = any(all);
+      await shelves.turn(own ? `in:${own.id}` : 'playing', some(ids), pick(['cover', 'spine', 'lying']));
+      if (!own) return;
+      await shelves.arrange(own.id, some(ids));
+      await collections.arrange(some(all.map(({ id }) => id)));
+    },
     hide: async () => {
       const { id: gameId } = await this.game();
       const { journal } = this;
@@ -833,6 +844,7 @@ export async function see(journal: Journal) {
     pinned: await journal.entries.listPinned(),
     inbox: await journal.inbox.list(),
     collections: await journal.collections.list(),
+    shelves: await journal.shelves.list(),
     years: [...toYears(games, await journal.years.read())],
     found: await journal.search.records(),
     player: await journal.player.read(),

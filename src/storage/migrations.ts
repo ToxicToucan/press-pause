@@ -938,6 +938,29 @@ export const migrations: readonly string[] = [
   ) STRICT;
   ${finishesFromStates}
   `,
+
+  `
+  -- What sort of thing a row is, from src/domain/kinds.ts. This app only makes games.
+  ALTER TABLE games ADD COLUMN kind TEXT NOT NULL DEFAULT 'game';
+  ALTER TABLE collections ADD COLUMN emoji TEXT;
+  -- NULL until the player puts them in order. Those come last, by name.
+  ALTER TABLE collections ADD COLUMN position INTEGER;
+  -- How a game stands on a shelf. Only looks: what is on a shelf is said elsewhere, so a row can be left
+  -- over, and without one it is a cover in the usual order.
+  CREATE TABLE placements (
+    -- A filter of the library, such as 'playing', or 'in:' and the ID of a collection.
+    shelf TEXT NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    -- NULL is the cover.
+    pose TEXT,
+    -- Only on the player's own shelves. NULL until they put it in order.
+    position INTEGER,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (shelf, game_id),
+    CHECK (pose IS NOT NULL OR position IS NOT NULL)
+  ) STRICT;
+  CREATE INDEX placements_by_game ON placements (game_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

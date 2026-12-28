@@ -42,8 +42,9 @@ export function createCollectionRepository(db: Database, { now, newId }: RecordT
   return {
     list: (): Promise<Collection[]> =>
       db.read(async (sql) => {
-        const rows = await sql.all<{ id: string; name: string }>(
-          'SELECT id, name FROM collections WHERE deleted_at IS NULL ORDER BY name COLLATE NOCASE, id',
+        const rows = await sql.all<Omit<Collection, 'gameIds'>>(
+          `SELECT id, name, emoji FROM collections WHERE deleted_at IS NULL
+           ORDER BY position IS NULL, position, name COLLATE NOCASE, id`,
         );
         const games = await sql.all<{ collection_id: string; game_id: string }>(
           `SELECT collection_games.* FROM collection_games
@@ -55,8 +56,11 @@ export function createCollectionRepository(db: Database, { now, newId }: RecordT
         }));
       }),
 
-    /** Saves the name and every game in one go. Without an id it makes a new one. */
-    save: (id: string | null, input: { name: string; gameIds: string[] }): Promise<string> =>
+    /** Saves the name and every game in one go. Without an id it makes a new one. Without an emoji it keeps its own. */
+    save: (
+      id: string | null,
+      input: { name: string; emoji?: string | null; gameIds: string[] },
+    ): Promise<string> =>
       db.transaction(async (sql) => {
         const name = await checkName(sql, input.name, id);
         const at = now().toISOString();
@@ -77,6 +81,9 @@ export function createCollectionRepository(db: Database, { now, newId }: RecordT
             at,
           );
         }
+        if (input.emoji !== undefined) {
+          await sql.run('UPDATE collections SET emoji = ? WHERE id = ?', input.emoji || null, savedId);
+        }
         await setGames(sql, savedId, input.gameIds);
         return savedId;
       }),
@@ -92,6 +99,15 @@ export function createCollectionRepository(db: Database, { now, newId }: RecordT
           gameId,
         ),
       ),
+
+    /** Puts them in this order. One that isn't listed comes after them, by name. */
+    arrange: (ids: string[]): Promise<void> =>
+      db.transaction(async (sql) => {
+        await sql.run('UPDATE collections SET position = NULL WHERE position IS NOT NULL');
+        for (const [index, id] of ids.entries()) {
+          await sql.run('UPDATE collections SET position = ? WHERE id = ?', index + 1, id);
+        }
+      }),
 
     /** The games stay in the library. */
     remove: (id: string) => setDeleted(id, true),

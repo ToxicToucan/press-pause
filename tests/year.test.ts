@@ -139,6 +139,7 @@ const game = (title: string, change: Partial<Game> = {}) =>
     rating: null,
     favorite: false,
     hidesProgress: false,
+    kind: 'game',
     playState: 'playing',
     createdAt: '2020-01-01T12:00:00.000Z',
     ...change,
