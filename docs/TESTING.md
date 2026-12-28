@@ -679,6 +679,15 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 9. Tap New script and start a second one. Both names are above the parts now. Go between them, rename one, and delete one with Undo.
 10. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
 
+### Timeline
+
+1. Open Recap on a game you have played for a while and tap Timeline. It is also behind the three dots on the game's page.
+2. Put a finger on the strip and slide. The page goes along, a label names the day, and the phone buzzes a little at each one. Go up and down a bit while sliding: the page doesn't scroll away or go back.
+3. Scroll the page by hand. The frame on the strip follows.
+4. Tap Milestones, then All. You are still at about the same day. Turn the order around with the button at the top, leave and come back: it stayed.
+5. Tap a note, a session and a photo. Each opens to read, and Back returns to the same spot.
+6. On an open iPhone Duo, fold it halfway down the page. The strip still points at the day you see.
+
 ### Sharing notes as files
 
 1. Write a note with a heading, a list, a ticked box, bold words and a link. Open it and tap Share, then PDF. The share sheet opens, and Quick Look shows the formatting in black on white.

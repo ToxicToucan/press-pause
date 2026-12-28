@@ -30,6 +30,7 @@ import { openExpoDriver } from '@/storage/expo-driver';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/script';
 import { sampleVersion } from '@/storage/sample';
 import { openJournal, type Journal } from '@/storage/journal';
+import { timelineOf } from '@/storage/timeline';
 import { toThemeChoice } from '@/theme';
 
 export const JournalContext = createContext<Journal | null>(null);
@@ -678,6 +679,18 @@ export const useThoughts = (gameId: string) =>
     useCallback((journal: Journal) => journal.reviews.list(gameId), [gameId]),
     `reviews/${gameId}`,
   );
+
+/** Everything that happened in the game, day by day. Null when it is gone. */
+export const useTimeline = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => timelineOf(journal, gameId), [gameId]),
+    `timeline/${gameId}`,
+  );
+
+const newestFirst = async (journal: Journal) => (await journal.settings.get('timelineOrder')) !== 'oldest';
+
+/** Whether a timeline starts with the last day. */
+export const useNewestFirst = () => useKept(newestFirst);
 
 const savedScripts = async (journal: Journal) => (await journal.settings.get('scripts')) === 'on';
 

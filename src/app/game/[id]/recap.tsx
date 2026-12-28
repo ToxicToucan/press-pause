@@ -10,7 +10,7 @@ import { RecapLines } from '@/components/recap';
 import { Screen } from '@/components/screen';
 import { openListen, SessionRows, writeStop } from '@/components/session-list';
 import { describeDay } from '@/domain/dates';
-import { updateGoing } from '@/components/world-links';
+import { openTimeline, updateGoing } from '@/components/world-links';
 import { buildRecap } from '@/domain/recap';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/journal-provider';
 
@@ -64,6 +64,7 @@ export default function RecapScreen() {
           <SessionRows gameId={id} sessions={others} />
         </Panel>
       )}
+      <Button label="Timeline" kind="quiet" onPress={() => openTimeline(id)} />
       <Button label="Open game page" kind="quiet" onPress={openGamePage} />
     </Screen>
   );

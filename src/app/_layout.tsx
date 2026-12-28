@@ -150,6 +150,8 @@ function Navigation() {
               <Stack.Screen name="game/[id]/stop" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/going" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/recap" />
+              {/* Only from the edge, because a finger slides along the strip there. */}
+              <Stack.Screen name="game/[id]/timeline" options={{ fullScreenGestureEnabled: false }} />
               <Stack.Screen name="game/[id]/listen" />
               <Stack.Screen name="game/[id]/read" />
               <Stack.Screen name="voice" />
