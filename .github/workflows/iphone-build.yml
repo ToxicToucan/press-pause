@@ -286,10 +286,12 @@ jobs:
           KEY_ID=$(tr -d '[:space:]' <<<"$KEY_ID")
           ISSUER_ID=$(tr -d '[:space:]' <<<"$ISSUER_ID")
           TEAM_ID=$(tr -d '[:space:]' <<<"$TEAM_ID")
+          for name in KEY_ID ISSUER_ID TEAM_ID; do echo "::add-mask::${!name}"; done
           tar -xzf archive.tgz
           key="$RUNNER_TEMP/key.p8"
           trap 'rm -f "$key"' EXIT
-          (umask 077 && printf '%s\n' "$KEY" | tr -d '\r' > "$key")
+          # The same tidying as in check-store-key.py: nothing around a line, and no empty lines.
+          (umask 077 && printf '%s\n' "$KEY" | tr -d '\r' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g; /^$/d' > "$key")
           options="$RUNNER_TEMP/options.plist"
           set_option() { /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$options" >/dev/null; }
           set_option method string app-store-connect
@@ -301,6 +303,14 @@ jobs:
           set_option manageAppVersionAndBuildNumber bool false
           xcodebuild -exportArchive -archivePath PressPause.xcarchive -exportPath export \
             -exportOptionsPlist "$options" -allowProvisioningUpdates \
-            -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+            -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" || {
+            # Xcode says little here and more in its own log. That one has names in it and this one is
+            # public, so only take which address answered what.
+            echo "What Apple's servers answered:"
+            find "${TMPDIR:-/tmp}" -path '*.xcdistributionlogs/*' -type f -exec cat {} + 2>/dev/null |
+              grep -oE 'https://[a-z.]*apple\.com/[A-Za-z0-9/_.-]*|[Ss]tatus ?[Cc]ode"?[:=]? ?[0-9]{3}|"(code|status|resultCode)" ?[:=] ?"?[A-Z0-9_.]+"?|(Cloud signing|Authentication|Forbidden|Unauthorized)[A-Za-z ]*' |
+              sort | uniq -c | head -60 || true
+            exit 1
+          }
           build=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' PressPause.xcarchive/Info.plist || echo '?')
           echo "::notice title=App Store Connect::Build $build uploaded. Apple needs a while before TestFlight shows it."
