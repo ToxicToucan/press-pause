@@ -35,7 +35,7 @@ export default function ScriptPartScreen() {
       gameId={id}
       heading={game.title}
       part={part}
-      ideas={part ? [] : partIdeas(page.script.parts)}
+      ideas={part ? [] : partIdeas(page.script)}
       start={draft.saved ?? part?.title ?? ''}
       draft={draft}
       onClose={close}

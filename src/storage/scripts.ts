@@ -7,7 +7,7 @@ import { titleOf } from '@/domain/markdown';
 import { thoughtKinds } from '@/domain/review';
 import {
   parsePartTitle,
-  scriptKinds,
+  partTitles,
   toScriptKind,
   type NoteSource,
   type NoteText,
@@ -318,7 +318,7 @@ export function createScriptRepository(db: Database, { now, newId }: RecordTools
           kind,
           at,
         );
-        for (const title of scriptKinds[kind].parts) await addPart(sql, gameId, id, title);
+        for (const title of partTitles(kind)) await addPart(sql, gameId, id, title);
         return id;
       }),
 

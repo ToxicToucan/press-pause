@@ -20,9 +20,9 @@ import type { OwnTab } from '@/domain/own-tab';
 import { personKinds } from '@/domain/person';
 import { readEntry, readTexts } from '@/domain/reading';
 import {
-  clockOf,
   hintFor,
-  secondsToSay,
+  scriptKinds,
+  sizeOf,
   type ScriptPage,
   type ScriptPart,
   type TalkSpeed,
@@ -307,6 +307,7 @@ type PartProps = InGame & { part: ScriptPart; page: ScriptPage; speed: TalkSpeed
 function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props }: PartProps) {
   const { id, title, text } = part;
   const { gameId } = props;
+  const kind = page.script?.kind ?? 'blank';
   const store = useRowStore({ kind: 'script', id });
   const { remove, problem } = usePartMoves(page.script);
   return (
@@ -314,8 +315,12 @@ function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props 
       {...props}
       path={`${gameTitle} > Script`}
       title={title}
-      titleNote={(now) => (now.trim() ? `${clockOf(secondsToSay(now, speed))} to say` : 'Empty')}
-      hint={hintFor(title)}
+      titleNote={(now) => {
+        if (!now.trim()) return 'Empty';
+        const { shown } = sizeOf(now, kind, speed);
+        return scriptKinds[kind].isPoints ? shown : `${shown} to say`;
+      }}
+      hint={hintFor(title, kind)}
       text={text}
       store={store}
       read={(now) => readTexts([['text', null, now]])}

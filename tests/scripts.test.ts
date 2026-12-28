@@ -3,12 +3,21 @@ import { blankEntry } from '@/domain/entry';
 import { blankPerson } from '@/domain/person';
 import {
   clockOf,
+  hintFor,
+  mainKinds,
+  moreKinds,
   notesOf,
   partIdeas,
+  partTitles,
   sayClock,
   scriptDocument,
+  scriptKinds,
   secondsToSay,
+  sizeOf,
+  sizeOfAll,
+  toScriptKind,
   type NoteSource,
+  type ScriptKind,
   type SharePart,
 } from '@/domain/script';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -34,9 +43,43 @@ it('counts only what is said, and never the signs of Markdown', () => {
   expect(secondsToSay(words, 'slow')).toBeGreaterThan(secondsToSay(words, 'fast'));
   expect([clockOf(216), clockOf(9), clockOf(4000)]).toEqual(['3:36', '0:09', '66:40']);
   expect([sayClock(61), sayClock(120), sayClock(0)]).toEqual(['1 minute 1 second', '2 minutes', '0 seconds']);
-  expect(partIdeas([{ title: 'hook' }, { title: 'Point 1' }])).toEqual(
-    expect.not.arrayContaining(['Hook', 'Point 1']),
-  );
+  const ideas = partIdeas({ kind: 'review', parts: [{ title: 'hook' }, { title: 'Point 1' }] });
+  expect(ideas).toEqual(expect.arrayContaining(['Story', 'Point 2']));
+  expect(ideas).not.toContain('Hook');
+  expect(ideas).not.toContain('Point 1');
+});
+
+it('has a question for every part of every outline, and offers a part that was taken out again', () => {
+  const kinds = Object.keys(scriptKinds) as ScriptKind[];
+  expect([...mainKinds, ...moreKinds, 'blank'].sort()).toEqual([...kinds].sort());
+  for (const kind of kinds) {
+    const titles = partTitles(kind);
+    expect(new Set(titles).size).toBe(titles.length);
+    for (const [title, hint] of scriptKinds[kind].parts) expect(hintFor(title, kind)).toBe(hint);
+    const left = titles.slice(1).map((title) => ({ title }));
+    if (kind !== 'blank') expect(partIdeas({ kind, parts: left })[0]).toBe(titles[0]);
+  }
+  expect(hintFor('Ending', 'top')).not.toBe(hintFor('Ending', 'essay'));
+  expect(hintFor('verdict ', 'top')).toBe(hintFor('Verdict', 'review'));
+  expect(hintFor('Music', 'points')).toContain('few words');
+  expect(toScriptKind('something newer')).toBe('blank');
+});
+
+it('counts points instead of time for someone who talks freely', async () => {
+  const journal = await open();
+  const { id: gameId } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.scripts.start(gameId, 'points');
+  const [first, second] = (await journal.scripts.find(gameId)).script!.parts;
+  await journal.pages.write({ kind: 'script', id: first.id }, '- the lamps\n\n- who lights them?\n---');
+  expect(sizeOf('- the lamps', 'points', 'normal')).toEqual({ shown: '1 point', said: '1 point' });
+  await journal.pages.write({ kind: 'script', id: second.id }, 'the bell');
+  const page = await journal.scripts.find(gameId);
+  expect(sizeOfAll(page.script!, 'normal')).toBe('3 points');
+  const shared = scriptDocument(page, sharing);
+  expect(shared.name).toContain('Talking points');
+  const file = toMarkdownFile(shared);
+  expect(file).toContain('who lights them?');
+  expect(file).not.toMatch(/\d:\d\d/);
 });
 
 it('starts one script for each game, whose parts can be written, named, moved and removed', async () => {
