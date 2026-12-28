@@ -2737,8 +2737,12 @@ def bookcase():
     assert pose().get(now) == "spine", f"it does not stand as it did: {pose()}"
     shot("27-bookcase-moved")
     link("", "Show, ")
-    ui("tap", *clear_of_heading(title))
-    expect("More about Lantern Hollow" if find("More about Lantern Hollow") else "Lantern Hollow (sample)")
+    for _ in range(3):  # While the page still glides, a tap only stops it.
+        ui("tap", *clear_of_heading(title))
+        time.sleep(3)
+        if not find("Show, "):
+            break
+    expect("Lantern Hollow (sample)")
     assert not find("Show, "), "a tap did not open the game"
     link("", "Show, ")
     ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
