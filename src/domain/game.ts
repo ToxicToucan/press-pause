@@ -95,6 +95,11 @@ export type GameStatus = {
   finishedOn: string | null;
 };
 
+/** The pictures of a game, as codes from picture.ts. */
+export type GamePictures = Pick<Game, 'cover' | 'banner' | 'spine'>;
+/** All of them as they are now, for Undo. */
+export const picturesOf = ({ cover, banner, spine }: GamePictures): GamePictures => ({ cover, banner, spine });
+
 export type Game = GameDetails &
   GameStatus & {
     id: string;
@@ -103,6 +108,8 @@ export type Game = GameDetails &
     cover: string | null;
     /** A photo of its own for the banner. Without one, the banner follows the cover. */
     banner: string | null;
+    /** A photo for the spine of its box in the bookcase. Without one, the spine shows the title. */
+    spine: string | null;
     /** What a photo cover says about color, read by toCoverColors. Null until a page asks. */
     coverColors: string | null;
     /** Its own choice of page colors. Null follows the one for every game. */

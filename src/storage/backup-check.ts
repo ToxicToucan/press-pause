@@ -170,6 +170,7 @@ export function flawsIn(rows: Rows): { missing: string[]; mixed: string[] } {
   for (const row of rows.games) {
     needsPicture('games', row, codeOf(row.cover));
     needsPicture('games', row, codeOf(row.banner));
+    needsPicture('games', row, codeOf(row.spine));
   }
   for (const row of rows.people) needsPicture('people', row, codeOf(row.portrait));
   for (const row of rows.photos) needsPicture('photos', row, String(row.picture_id));

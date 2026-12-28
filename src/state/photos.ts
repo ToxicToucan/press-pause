@@ -1,5 +1,5 @@
 import { File, Paths } from 'expo-file-system';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import { getImageAsync } from 'expo-clipboard';
 import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
 import { openBrowserAsync } from 'expo-web-browser';
@@ -194,6 +194,12 @@ export async function pastePhoto(longest?: number): Promise<Photo> {
   return photo;
 }
 
+/** The same photo a quarter turn to the right, for one that was taken of a box lying down. */
+export async function turnPhoto({ uri }: ShownPhoto): Promise<Photo> {
+  const turned = await ImageManipulator.manipulate(uri).rotate(90).renderAsync();
+  return toPhoto(turned);
+}
+
 /** A cover from the lookup, saved so that it shows without a connection. */
 export const downloadPhoto = (address: string): Promise<Photo> =>
   shrink({ uri: address, width: 0, height: 0 });
@@ -213,6 +219,10 @@ async function shrink({ uri, width, height }: Size & { uri: string }, longest = 
   if (isBig({ width, height })) context.resize(fit({ width, height }));
   let image = await context.renderAsync();
   if (isBig(image)) image = await ImageManipulator.manipulate(image).resize(fit(image)).renderAsync();
+  return toPhoto(image);
+}
+
+async function toPhoto(image: ImageRef): Promise<Photo> {
   // Saving it again also leaves out where and when it was taken.
   const { base64 } = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!base64) throw new Error('The photo came back empty.');

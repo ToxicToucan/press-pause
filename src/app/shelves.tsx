@@ -64,8 +64,7 @@ export default function ShelvesScreen() {
             onChange={(on) => turn('shelfNames', on)}
           />
           <AppText variant="small">
-            Genres with two games or more get a section, on shelves with six games or more. Spines and stacks always
-            show their names.
+            A spine can have a picture of your own. Open the game, tap the three dots, then Change picture.
           </AppText>
         </Panel>
       )}

@@ -12,6 +12,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
+import { picturesOf } from '@/domain/game';
 import type { GamePhoto } from '@/domain/photo';
 import { photoCode } from '@/domain/picture';
 import { useGame, useJournal, usePeople, usePhotos, useRevealed } from '@/state/journal-provider';
@@ -109,9 +110,9 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
           disabled={saving}
           onPress={() =>
             run(async () => {
-              const { cover, banner } = game;
+              const before = picturesOf(game);
               await games.setPictures(gameId, { cover: code });
-              offerUndo('Changed the picture', () => games.setPictures(gameId, { cover, banner }));
+              offerUndo('Changed the picture', () => games.setPictures(gameId, before));
               router.replace({ pathname: '/game/[id]/crop', params: { id: gameId, use: 'cover' } });
             })
           }

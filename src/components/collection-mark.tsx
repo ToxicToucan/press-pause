@@ -1,9 +1,11 @@
 import { View } from 'react-native';
 
+import { collectionOf, type LibraryFilter } from '@/domain/library';
+import { useCollections } from '@/state/journal-provider';
 import { borderWidth, useTheme } from '@/theme';
 
 import { PixelEmoji } from './pixel-emoji';
-import { statusTagSize } from './status-tag';
+import { filterMark, statusTagSize } from './status-tag';
 
 /** For a collection without an emoji of its own. */
 export const plainCollection = '🎮';
@@ -30,4 +32,14 @@ export function CollectionMark({ emoji, size = statusTagSize }: { emoji: string 
       />
     </View>
   );
+}
+
+/** The mark for each line in a list of filters: a collection has its emoji. */
+export function useFilterMark() {
+  const collections = useCollections();
+  return function markFor(filter: LibraryFilter) {
+    const id = collectionOf(filter);
+    if (id === null) return filterMark(filter);
+    return <CollectionMark emoji={collections?.find((one) => one.id === id)?.emoji ?? null} size={20} />;
+  };
 }

@@ -17,6 +17,7 @@ import { BookcaseNames } from '@/components/bookcase/names';
 import { SignHeading } from '@/components/bookcase/sign-heading';
 import type { Slide } from '@/components/box-context';
 import { Button } from '@/components/button';
+import { useFilterMark } from '@/components/collection-mark';
 import { coverHeight, coverWidth } from '@/components/cover-scenes';
 import { Dropdown } from '@/components/dropdown';
 import { PinnedEntries } from '@/components/entries';
@@ -45,7 +46,7 @@ import { Screen } from '@/components/screen';
 import { Selecting, usePicking } from '@/components/selecting';
 import { ShowsSession } from '@/components/shown-session';
 import { useStatusChange } from '@/components/status-menu';
-import { filterMark, StatusTag } from '@/components/status-tag';
+import { StatusTag } from '@/components/status-tag';
 import { TabGlyph } from '@/components/tab-box';
 import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
@@ -158,6 +159,7 @@ export default function HomeScreen() {
   const glow = useCoverGlow();
   const theme = useTheme();
   const collections = useCollections();
+  const markFor = useFilterMark();
   const closed = useClosedBoxes();
   const putAway = useSetClosed();
   const insets = useScreenInsets();
@@ -206,7 +208,7 @@ export default function HomeScreen() {
     shelfOrder
       .filter((state) => closed?.includes(`library.${state}`))
       .flatMap((state) => shown.filter(({ playState }) => playState === state).slice(0, seenFirst))
-      .map(({ cover }) => cover),
+      .flatMap(({ cover, spine }) => [cover, spine]),
   );
   const dragger = useGameDragger();
   const { isHeld, isMoving } = useDragging(dragger);
@@ -660,7 +662,7 @@ export default function HomeScreen() {
           options={usefulFilters(games, filter, collections)}
           value={filter}
           onChange={visit}
-          markFor={filterMark}
+          markFor={markFor}
         />
         <Dropdown
           label="Sort"

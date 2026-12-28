@@ -49,6 +49,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
     [
       usesAs('cover', 'JOIN games', 'instr(games.cover, pictures.id) > 0', none),
       usesAs('banner', 'JOIN games', 'instr(games.banner, pictures.id) > 0', none),
+      usesAs('spine', 'JOIN games', 'instr(games.spine, pictures.id) > 0', none),
       usesAs(
         'portrait',
         'JOIN people ON instr(people.portrait, pictures.id) > 0 JOIN games ON games.id = people.game_id',
@@ -81,6 +82,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
     const name = {
       cover: 'Cover',
       banner: 'Banner',
+      spine: 'Spine',
       portrait: 'Portrait',
       photo: 'Photo',
       map: 'Map',

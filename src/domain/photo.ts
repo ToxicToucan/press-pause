@@ -25,7 +25,7 @@ export type StoredPicture = {
   bytes: number;
   gameId: string;
   /** What it is for. Only a photo can be deleted from a list. */
-  use: 'photo' | 'portrait' | 'cover' | 'banner' | 'map';
+  use: 'photo' | 'portrait' | 'cover' | 'banner' | 'spine' | 'map';
   photoId: string | null;
   mapId: string | null;
   personId: string | null;

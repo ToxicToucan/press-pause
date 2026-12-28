@@ -961,6 +961,11 @@ export const migrations: readonly string[] = [
   ) STRICT;
   CREATE INDEX placements_by_game ON placements (game_id);
   `,
+
+  `
+  -- A picture for the back of its box in the bookcase, written like games.cover. Empty means its name.
+  ALTER TABLE games ADD COLUMN spine TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

@@ -27,6 +27,8 @@ export type BoxLooks = {
   rim: string;
   /** Fills the front under the facts, as wide as the box. */
   picture: ReactNode;
+  /** Fills the back of the box, over the title. */
+  spine?: ReactNode;
   /** At the bottom of the front, such as stars. */
   foot?: ReactNode;
 };
@@ -111,6 +113,7 @@ export function SideArt({
               {title}
             </AppText>
           </View>
+          {looks.spine}
         </>
       )}
       {side === 'side' && <View style={[styles.pages, { left: width / 16, right: width / 16 }]} />}

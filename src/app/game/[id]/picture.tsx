@@ -5,17 +5,21 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/cover';
 import { builtInCovers, defaultCover } from '@/components/cover-art';
+import { ShelfPicture } from '@/components/game-bookshelf';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { PageColorChoices } from '@/components/page-colors';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
 import { backTo } from '@/components/world-links';
-import { photoIdOf, type Photo } from '@/domain/picture';
-import { useGame, useJournal } from '@/state/journal-provider';
+import { picturesOf, type GamePictures } from '@/domain/game';
+import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
+import { useGame, useJournal, useShelfStyle } from '@/state/journal-provider';
 import { alsoInAlbum } from '@/state/photo-album';
 import { pastePhoto, pickPhoto, searchForPicture } from '@/state/photos';
 import { space } from '@/theme';
+
+const searchWords = { cover: 'cover', banner: 'wallpaper', spine: 'game spine' };
 
 export default function PictureScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,24 +29,30 @@ export default function PictureScreen() {
   const { saving, problem, run } = useSave();
   const offerUndo = useUndo();
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const shelves = useShelfStyle();
   if (!game) return <Screen />;
 
-  const { cover, banner } = game;
+  const { cover, banner, spine } = game;
+  const before = picturesOf(game);
+  const coverPhoto = photoIdOf(cover);
   const finish = () => {
-    offerUndo('Changed the picture', () => games.setPictures(id, { cover, banner }));
+    offerUndo('Changed the picture', () => games.setPictures(id, before));
     close();
   };
-  const openCrop = (use: 'cover' | 'banner') =>
+  const openCrop = (use: keyof GamePictures) =>
     router.replace({ pathname: '/game/[id]/crop', params: { id, use } });
 
-  const photoButtons = (use: 'cover' | 'banner') => {
+  // Simple shelves have no boxes to show it on.
+  const hasSpines = shelves && (shelves.look !== 'simple' || spine !== null);
+
+  const photoButtons = (use: keyof GamePictures) => {
     const save = (get: () => Promise<Photo | null>) =>
       run(async () => {
         const photo = await get();
         if (!photo) return;
         await games.setPhoto(id, use, photo);
         const message = await alsoInAlbum(journal, [photo], 'Changed the picture');
-        offerUndo(message, () => games.setPictures(id, { cover, banner }));
+        offerUndo(message, () => games.setPictures(id, before));
         openCrop(use);
       });
     return (
@@ -76,7 +86,7 @@ export default function PictureScreen() {
               accessibilityLabel={`Search web for a ${use}`}
               disabled={saving}
               onPress={() =>
-                run(() => searchForPicture(`${game.title} ${use === 'cover' ? 'cover' : 'wallpaper'}`))
+                run(() => searchForPicture(`${game.title} ${searchWords[use]}`))
               }
             />
           </View>
@@ -91,11 +101,11 @@ export default function PictureScreen() {
             />
           </View>
         </View>
-        {photoIdOf(use === 'banner' ? (banner ?? cover) : cover) && (
+        {photoIdOf(use === 'banner' ? (banner ?? cover) : game[use]) && (
           <Button
             label={use === 'cover' ? 'Fit, move or zoom' : 'Move and zoom'}
             kind="quiet"
-            accessibilityLabel={use === 'cover' ? 'Fit, move or zoom the cover' : 'Move and zoom the banner'}
+            accessibilityLabel={use === 'cover' ? 'Fit, move or zoom the cover' : `Move and zoom the ${use}`}
             disabled={saving}
             onPress={() => openCrop(use)}
           />
@@ -151,6 +161,46 @@ export default function PictureScreen() {
           />
         )}
       </Panel>
+      {hasSpines && (
+        <Panel label="Spine">
+          <View style={styles.spine}>
+            <View style={styles.shown}>
+              <ShelfPicture game={game} pose="spine" width={84} />
+            </View>
+            <AppText variant="small" style={styles.words}>
+              {spine ? 'The side with your own picture.' : 'The side of the box on your shelves. It shows the title.'}
+            </AppText>
+          </View>
+          {photoButtons('spine')}
+          {coverPhoto && coverPhoto !== photoIdOf(spine) && (
+            <Button
+              label="Cut it from the cover"
+              kind="quiet"
+              disabled={saving}
+              onPress={() =>
+                run(async () => {
+                  await games.setPictures(id, { spine: photoCode(coverPhoto) });
+                  offerUndo('Changed the spine', () => games.setPictures(id, before));
+                  openCrop('spine');
+                })
+              }
+            />
+          )}
+          {spine && (
+            <Button
+              label="Show the title"
+              kind="quiet"
+              disabled={saving}
+              onPress={() =>
+                run(async () => {
+                  await games.setPictures(id, { spine: null });
+                  finish();
+                })
+              }
+            />
+          )}
+        </Panel>
+      )}
       <Panel label="Page colors">
         <PageColorChoices game={game} />
       </Panel>
@@ -179,6 +229,9 @@ export default function PictureScreen() {
 }
 
 const styles = StyleSheet.create({
+  spine: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  shown: { padding: space.xs },
+  words: { flex: 1 },
   pairs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pair: { flexGrow: 1, flexBasis: '45%' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

@@ -25,6 +25,7 @@ import {
   type Slot,
 } from '@/domain/bookcase';
 import { genres, type Game } from '@/domain/game';
+import { photoIdOf } from '@/domain/picture';
 import { shortPlatform } from '@/domain/platform';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
@@ -69,6 +70,12 @@ function Picture({ game }: { game: Game }) {
   );
 }
 
+/** The player's own picture on the back. Until it is there, the title shows. */
+function SpinePicture({ code }: { code: string }) {
+  const photo = usePhoto(code, 'small');
+  return photo ? <CroppedPhoto photo={photo} /> : null;
+}
+
 /** What the bookcase has to know about a game. */
 function useLooks(game: Game): BoxLooks {
   const { covers, status, colors } = useTheme();
@@ -81,9 +88,29 @@ function useLooks(game: Game): BoxLooks {
       colors: covers[coverFor(game).palette],
       rim: glows && game.playState !== 'notStarted' ? status[game.playState].fill : colors.line,
       picture: <Picture game={game} />,
+      spine: photoIdOf(game.spine) && <SpinePicture code={game.spine!} />,
       foot: game.rating && <CoverRating rating={game.rating} />,
     }),
     [game, covers, status, colors, glows],
+  );
+}
+
+/** A box as it stands in the bookcase, only to look at. */
+export function ShelfPicture({ game, pose, width }: { game: Game; pose: Pose; width: number }) {
+  const looks = useLooks(game);
+  const size = useMemo(() => boxSize(width), [width]);
+  const { wide, tall } = roomOf(size, pose);
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+      pointerEvents="none"
+      style={{ width: wide, height: tall }}>
+      <View style={[styles.middle, { left: wide / 2, top: tall / 2 }]}>
+        <RestingBox looks={looks} size={size} pose={pose} />
+      </View>
+    </View>
   );
 }
 

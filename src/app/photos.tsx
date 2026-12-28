@@ -123,7 +123,7 @@ export default function PhotosScreen() {
         )}
       </Panel>
       <AppText variant="small">
-        A cover, banner, portrait or map can&apos;t be ticked. Open it to change it.
+        A cover, banner, spine, portrait or map can&apos;t be ticked. Open it to change it.
       </AppText>
     </Screen>
   );
