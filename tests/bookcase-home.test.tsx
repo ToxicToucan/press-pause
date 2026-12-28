@@ -45,7 +45,7 @@ const twoGames = async () => {
   return ids;
 };
 
-it('brings the back of a box up close with a tap, where it can be changed, turned and put back', async () => {
+it('brings the back of a box up close with a tap, where it can be played, changed and put back', async () => {
   const [id] = await twoGames();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await fireEvent.press(await box('Tidewatch'));
@@ -56,27 +56,52 @@ it('brings the back of a box up close with a tap, where it can be changed, turne
   await fireEvent.press(screen.getByRole('radio', { name: 'On hold' }));
   await settle();
   expect(await screen.findByLabelText('On hold, 1 game', { includeHiddenElements: true })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Turn on the shelf' }));
-  await settle();
-  // It is still there, until it is put back.
+  expect(screen.getByRole('button', { name: "Let's play! Start a session of Tidewatch" })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Put it back' }));
   await waitFor(() => expect(screen.queryByTestId('up-close')).toBeNull());
   await fireEvent.press(await box('Tidewatch'));
   await fireEvent.press(await screen.findByRole('button', { name: 'Open Tidewatch' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
   await act(async () => app.unmount());
-  expect((await poses()).filter((one) => !one.endsWith('cover'))).toEqual(['Tidewatch spine']);
 });
 
-it('goes straight into a game with two taps', async () => {
-  const [id] = await twoGames();
+it('turns a game on its shelf with two taps, again with each tap after that, and never shows its back', async () => {
+  await twoGames();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  const tidewatch = await box('Tidewatch');
-  await fireEvent.press(tidewatch);
-  await fireEvent.press(tidewatch);
-  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  const tap = async (title: string) => fireEvent.press(await box(title));
+  await tap('Tidewatch');
+  await tap('Tidewatch');
+  expect(screen.getByRole('button', { name: /^Tidewatch/ })).toBeTruthy();
+  await tap('Tidewatch');
+  await settle();
+  expect(screen.queryByTestId('up-close')).toBeNull();
+  await waitFor(async () => expect((await poses()).filter((one) => !one.endsWith('cover'))).toEqual(['Tidewatch lying']));
+  expect(app.getPathname()).toBe('/');
   await act(async () => app.unmount());
-  expect((await poses()).filter((one) => !one.endsWith('cover'))).toEqual([]);
+});
+
+it('turns everything that is selected with the button that comes up beside the names', async () => {
+  const [tide] = await twoGames();
+  const journal = await open();
+  await journal.shelves.turn('notStarted', [tide], 'spine');
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Select games' }));
+  expect(screen.queryByRole('button', { name: /^Turn .*selected/ })).toBeNull();
+  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Tidewatch/ }));
+  expect(await screen.findByRole('button', { name: 'Turn the selected game' })).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('checkbox', { name: /^Glass Orchard/ }));
+  const turn = () => fireEvent.press(screen.getByRole('button', { name: 'Turn 2 selected games' }));
+  const stands = async (pose: string) =>
+    waitFor(async () => expect((await poses()).sort()).toEqual([`Glass Orchard ${pose}`, `Tidewatch ${pose}`]));
+  // They stood differently, so first all of them show their covers.
+  await turn();
+  await settle();
+  await turn();
+  await settle();
+  await stands('spine');
+  expect(await screen.findByRole('checkbox', { name: /^Tidewatch/, checked: true })).toBeTruthy();
+  await act(async () => app.unmount());
 });
 
 it('takes the box away with its game, and Undo puts it on the shelf', async () => {
@@ -190,12 +215,12 @@ it('turns a whole shelf with its button, and VoiceOver turns one game', async ()
   expect(await poses()).toEqual(['Glass Orchard spine', 'Tidewatch lying']);
 });
 
-it('goes back to plain covers with Simple', async () => {
+it('goes back to plain covers with No bookcase', async () => {
   const journal = await open();
   await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/shelves' });
-  await fireEvent.press(await screen.findByRole('radio', { name: /^Simple/ }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'No bookcase' }));
   await settle();
   await act(async () => app.unmount());
   const home = await renderRouter('./src/app', { initialUrl: '/' });

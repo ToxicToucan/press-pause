@@ -12,6 +12,7 @@ import {
   sideMatrix,
   sides,
   stances,
+  toShelfLook,
   toSlots,
   upClose,
   type Shelved,
@@ -125,4 +126,8 @@ it('moves the page only once the box touches its edge', () => {
   expect(edgePull({ start: 95, end: 215 }, page)).toBeLessThan(0);
   expect(edgePull({ start: 40, end: 160 }, page)).toBeLessThan(edgePull({ start: 95, end: 215 }, page));
   expect(edgePull({ start: 600, end: 720 }, page)).toBeGreaterThan(0);
+});
+
+it('gives everyone the one lively bookcase, unless they chose none', () => {
+  expect([null, 'shelves', 'cozy', 'simple'].map(toShelfLook)).toEqual(['shelves', 'shelves', 'shelves', 'simple']);
 });

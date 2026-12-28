@@ -351,8 +351,6 @@ type UpCloseProps = PropsWithChildren<{
   start: Point;
   /** Where its back ends up. */
   page: { x: number; y: number; width: number; height: number };
-  /** Goes up by one for each time it is turned on its shelf, which spins it once. */
-  spins: number;
   /** On its way back: the middle of its place, or false when that is out of sight. */
   home: Point | false | null;
   onHome: () => void;
@@ -365,7 +363,7 @@ type UpCloseProps = PropsWithChildren<{
  * `children` is what is on the back, laid out at that size. On the way back it can be turned around at
  * any moment, because the springs go on from where it is.
  */
-export function UpCloseBox({ looks, size, pose, start, page, spins, home, onHome, shade, children }: UpCloseProps) {
+export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade, children }: UpCloseProps) {
   const calm = isStill();
   const middle = { x: page.x + page.width / 2, y: page.y + page.height / 2 };
   // How much larger than on its shelf. The back is nearer, which already makes it a little larger.
@@ -382,7 +380,6 @@ export function UpCloseBox({ looks, size, pose, start, page, spins, home, onHome
     tip: 0,
     near: calm ? 0 : 2.5 / (page.width / size.width),
     time: 0,
-    spins: 0,
     isDone: false,
   });
   const goal = home === null ? upClose : stances[pose];
@@ -401,10 +398,6 @@ export function UpCloseBox({ looks, size, pose, start, page, spins, home, onHome
         now.x = goes.x;
         now.y = goes.y;
       }
-    }
-    if (v.spins !== spins) {
-      v.spins = spins;
-      if (!calm) held.yaw -= 360;
     }
     let left = calm ? 0 : frame;
     while (left > 0) {

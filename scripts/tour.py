@@ -2788,22 +2788,24 @@ def bookcase():
     link("", "Show, ")
     look_at_the_back("Lantern Hollow (sample)")
     shot("27-bookcase-back")
-    stood = pose().get(now)
-    tap("Turn on the shelf")
-    assert pose().get(now) != stood, "it did not turn"
-    shot("27-bookcase-back-turned")
+    assert find("Let's play!") or find("Press Pause") or find("Unpause"), "there is no play button on the back"
     put_it_back()
     assert not find("Put it back"), "it did not go back"
     expect("Show, ")
     shot("27-bookcase-put-back")
+    stood = pose().get(now)
     for _ in range(3):  # While the page still glides, a tap only stops it.
         put_it_back()
         tap_twice(*clear_of_heading(title))
-        time.sleep(1.5)
-        if not find("Show, ") and not find("Put it back"):
+        if pose().get(now) != stood:
             break
-    expect("Lantern Hollow (sample)")
-    assert not find("Show, ") and not find("Put it back"), "two taps did not open the game"
+    assert pose().get(now) != stood, "two taps did not turn it"
+    assert find("Show, ") and not find("Put it back"), "two taps did more than turn it"
+    shot("27-bookcase-turned")
+    look_at_the_back("Lantern Hollow (sample)")
+    tap("Open Lantern Hollow (sample)")
+    time.sleep(1)
+    assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
     link("", "Show, ")
     assert not find("Put it back"), "the box is still up close behind the game"
     ui("swipe", "--duration", 0.4, 372, 560, 372, 200)

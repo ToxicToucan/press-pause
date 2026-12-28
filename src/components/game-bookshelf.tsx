@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
   View,
   type ViewInstance,
+  type ViewProps,
 } from 'react-native';
 import Svg from 'react-native-svg';
 
@@ -21,14 +22,13 @@ import {
   turned,
   unparted,
   type BoxSize,
-  type ShelfLook,
   type Slot,
 } from '@/domain/bookcase';
 import { genres, type Game } from '@/domain/game';
 import { photoIdOf } from '@/domain/picture';
 import { shortPlatform } from '@/domain/platform';
 import type { Pose } from '@/domain/shelf';
-import { isStill } from '@/state/feel';
+import { buzz, isStill } from '@/state/feel';
 import { useCoverGlow } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';
@@ -47,6 +47,7 @@ import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll, type HeldLooks, type ShelfId } from './game-drag';
 import { rectOf } from './rect';
 import { CornerCheck, useSelecting } from './selecting';
+import { oneTapMs, risesBy } from './shelf-taps';
 import { SlidingText } from './sliding-text';
 import { useSteadyScroll } from './steady-scroll';
 import { CoverRating, useSayRating } from './stars';
@@ -131,13 +132,13 @@ type BoxProps = {
   hasName: boolean;
   leaning: Leaning;
   onTurn: (id: string, to: Pose) => void;
-  onTap: (game: Game, shelf: ShelfId) => void;
+  /** Says whether its box is about to come up close. */
+  onTap: (game: Game, shelf: ShelfId) => boolean;
   onMenu: (game: Game) => void;
 };
 
 /**
- * One game in the bookcase. A tap brings its back up close, two go into the game, and holding picks it
- * up. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
+ * One game in the bookcase. A tap brings its back up close, two turn it, and holding picks it up. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
  */
 const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, isApart, before, covered, isUpper, hasName, leaning, onTurn, onTap, onMenu }: BoxProps) {
   const looks = useLooks(game);
@@ -146,10 +147,22 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
   /** The last pose it came to rest in. While that isn't `pose`, it turns. */
   const [rest, setRest] = useState(before);
   const { size: grown, grow, shrink } = useGrowing();
+  const rise = useMovement(0);
   const selecting = useSelecting(game.id);
   const { colors } = useTheme();
   const { wide, tall } = roomOf(size, pose);
   const turn = () => onTurn(game.id, turned[pose]);
+  const tap = () => {
+    const comesUp = onTap(game, shelf);
+    if (isStill()) return;
+    rise.stopAnimation();
+    const to = (toValue: number) =>
+      Animated.spring(rise, { toValue, stiffness: 420, damping: 24, mass: 1, useNativeDriver: true });
+    if (!comesUp) return to(0).start();
+    buzz('pick');
+    // By then it is up close, and this one can't be seen. Or it wasn't a tap after all.
+    Animated.sequence([to(-risesBy), Animated.delay(oneTapMs), to(0)]).start();
+  };
   const box = useMemo<HeldLooks>(() => ({ looks, size, pose, apart: isApart }), [looks, size, pose, isApart]);
   const shown = selecting?.isPicked ? { ...looks, rim: colors.accent } : looks;
   return (
@@ -160,7 +173,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
       box={box}
       selected={selecting?.together}
       // A slow tap is still a tap.
-      onBrief={selecting ? selecting.props.onPress : () => onTap(game, shelf)}
+      onBrief={selecting ? selecting.props.onPress : tap}
       style={{ width: wide, height: tall }}>
       {(hold, moves, wasDrag) => (
         <Pressable
@@ -180,7 +193,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
           onPress={() => {
             if (wasDrag()) return;
             if (selecting) selecting.props.onPress();
-            else onTap(game, shelf);
+            else tap();
           }}
           onPressIn={grow}
           onPressOut={shrink}
@@ -202,7 +215,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   aria-hidden
-                  style={[styles.middle, { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] }]}>
+                  style={[styles.middle, { left: wide / 2, top: tall / 2, transform: [{ translateY: rise }, { scale: grown }] }]}>
                   {rest === pose || isStill() ? (
                     <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
                   ) : (
@@ -235,7 +248,6 @@ type Props = {
   games: Game[];
   coverWidth: number;
   sides: { paddingLeft: number; paddingRight: number };
-  look: ShelfLook;
   /** Genres get dividers between them. */
   divided: boolean;
   hasNames: boolean;
@@ -243,7 +255,10 @@ type Props = {
   /** Which lying ones start a stack of their own. */
   isApart: (id: string) => boolean;
   onTurn: (ids: string[], to: Pose) => void;
-  onTap: (game: Game, shelf: ShelfId) => void;
+  /** Says whether its box is about to come up close. */
+  onTap: (game: Game, shelf: ShelfId) => boolean;
+  /** So that a tap beside a box that just turned turns it again. */
+  touches: Pick<ViewProps, 'onTouchStart' | 'onTouchEnd'>;
   onMenu: (game: Game) => void;
   /** At the end of a shelf that is longer than the screen. */
   onSeeAll?: { label: string; about: string; onPress: () => void };
@@ -253,8 +268,7 @@ type Props = {
 };
 
 /** One shelf of the bookcase. It scrolls sideways, while its board stays where it is. */
-export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look, divided, hasNames, poseOf, isApart, onTurn, onTap, onMenu, onSeeAll, along, alongKey }: Props) {
-  const isCozy = look === 'cozy';
+export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divided, hasNames, poseOf, isApart, onTurn, onTap, touches, onMenu, onSeeAll, along, alongKey }: Props) {
   const size = useMemo(() => boxSize(width), [width]);
   const window = useWindowDimensions();
   const wood = useWood();
@@ -270,8 +284,8 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
     [games, poseOf, isApart],
   );
   const { slots, end } = useMemo(
-    () => toSlots(divided ? inParts(shelved) : unparted(shelved), size, isCozy),
-    [shelved, divided, size, isCozy],
+    () => toSlots(divided ? inParts(shelved) : unparted(shelved), size),
+    [shelved, divided, size],
   );
   const byId = useMemo(() => new Map(games.map((game) => [game.id, game])), [games]);
   /** How each one stood before, so it can turn from there, also when it lands on another stack. */
@@ -301,7 +315,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
       toValue: 0,
       velocity,
       stiffness: 230,
-      damping: isCozy ? 9 : 13,
+      damping: 9,
       mass: 1,
       useNativeDriver: true,
     }).start();
@@ -311,7 +325,6 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
     held: held.map((game, at) => ({ id: game.id, pose: poseFor(game, at), part: partOf(game) })),
     size,
     divided,
-    isCozy,
   });
   const isLanding = useShelfPlanner(shelf, {
     plan: (held, heldPoses, at) => {
@@ -334,9 +347,9 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
         }
       );
     },
-    onLift: (x) => rockAt(x, null, isCozy ? -60 : -34),
+    onLift: (x) => rockAt(x, null, -60),
     onLand: (x, id) => {
-      rockAt(x, id, isCozy ? 90 : 60);
+      rockAt(x, id, 90);
       if (isStill()) return;
       squash.setValue(0.07);
       Animated.spring(squash, { toValue: 0, stiffness: 420, damping: 13, mass: 1, useNativeDriver: true }).start();
@@ -347,7 +360,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, look
   const isLonger = end > window.width - sides.paddingLeft - sides.paddingRight + 20;
   return (
     <Board>
-      <View ref={row} collapsable={false} style={{ height }}>
+      <View ref={row} collapsable={false} {...touches} style={{ height }}>
         <FlatList
           ref={list}
           horizontal

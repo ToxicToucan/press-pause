@@ -58,6 +58,7 @@ export const tabIcons: Record<TabIcon, string> = {
   forward: 'M10 4h1v2h-1zM9 3h1v4h-1zM8 2h1v6h-1zM7 1h1v8h-1zM0 4h7v2h-7z',
   manage:
     'M4 1h3v1h-3zM4 2h3v1h-3zM4 3h3v1h-3zM1 4h9v1h-9zM1 5h9v1h-9zM1 6h9v1h-9zM4 7h3v1h-3zM4 8h3v1h-3zM4 9h3v1h-3z',
+  turn: 'M3 1h5v1h1v1h1v2h1v1h-1v1H9V6H8V5h1V4H8V3H3v1H2v3h1v1h4v1h1v1H3V9H2V8H1V3h1V2h1z',
   select:
     'M0 0h11v1h-11zM0 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM7 3h2v1h-2zM10 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM6 4h2v1h-2zM10 4h1v1h-1zM0 5h1v1h-1zM2 5h2v1h-2zM5 5h2v1h-2zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM10 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM10 8h1v1h-1zM0 9h11v1h-11z',
   done: 'M9 1h2v1h-2zM8 2h2v1h-2zM7 3h2v1h-2zM0 4h2v1h-2zM6 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM2 6h4v1h-4zM3 7h2v1h-2z',
@@ -85,7 +86,6 @@ export const tabIcons: Record<TabIcon, string> = {
   covers: 'M1 0h4v4h-4zM6 0h4v4h-4zM1 5h4v4h-4zM6 5h4v4h-4z',
   box: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
   undo: 'M3 1h1v5h-1zM2 2h1v3h-1zM1 3h1v1h-1zM4 3h4v1h-4zM8 4h1v1h-1zM9 5h1v2h-1zM8 7h1v1h-1zM4 8h4v1h-4z',
-  turn: 'M3 1h5v1h1v1h1v2h1v1h-1v1H9V6H8V5h1V4H8V3H3v1H2v3h1v1h4v1h1v1H3V9H2V8H1V3h1V2h1z',
   close: 'M1 2h1V1h1v1h1v1h1v1h1V3h1V2h1V1h1v1h1v1H9v1H8v1H7v1h1v1h1v1h1v1H9v1H8V9H7V8H6V7H5v1H4v1H3v1H2V9H1V8h1V7h1V6h1V5H3V4H2V3H1z',
   // Half steps are whole points at 22 by 20.
   dots: 'M1 4h2v2h-2zM4.5 4h2v2h-2zM8 4h2v2h-2z',

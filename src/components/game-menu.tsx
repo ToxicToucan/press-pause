@@ -37,6 +37,8 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   const endSession = useEndSession();
   const open = useOpenSessions();
   const [game, setGame] = useState<Game | null>(null);
+  /** Let's play! is in sight where the menu was opened. */
+  const [hasPlay, setHasPlay] = useState(false);
   /** The one whose collections are open. */
   const [filing, setFiling] = useState<Game | null>(null);
   const [failed, setFailed] = useState(false);
@@ -68,9 +70,11 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
       { label: 'Recap', onPress: () => openRecap(id) },
       { label: '+ Note', onPress: () => writeEntry({ id, kind: 'note' }) },
       { label: '+ To-do', onPress: () => writeEntry({ id, kind: 'todo' }) },
-      open?.includes(id)
-        ? { label: sessionWords.end, onPress: () => void endSession(id) }
-        : { label: sessionWords.start, onPress: () => startSession(id) },
+      ...(hasPlay
+        ? []
+        : open?.includes(id)
+          ? [{ label: sessionWords.end, onPress: () => void endSession(id) }]
+          : [{ label: sessionWords.start, onPress: () => startSession(id) }]),
       ...(onSelect ? [{ label: 'Select', onPress: () => onSelect(id) }] : []),
       { label: 'Collections', onPress: () => setFiling(shown) },
       { label: 'Share', onPress: () => sendToFriend(id) },
@@ -143,6 +147,13 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   return {
     open: (next: Game) => {
       setFailed(false);
+      setHasPlay(false);
+      setGame(next);
+    },
+    /** The same, from a place that has the button for a session itself. */
+    openBesidePlay: (next: Game) => {
+      setFailed(false);
+      setHasPlay(true);
       setGame(next);
     },
     failed,

@@ -763,14 +763,14 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### The bookcase on Home
 
 1. Open Home. Your games stand in a bookcase, and each shelf's name is a card under the board above it.
-2. Tap a game. Its box comes off the shelf, turns around and comes up close: where you left off, its state, and the small print. Tap the round arrow: the box spins, and stands on its shelf by its spine, then lying down. Tap the X: it goes back. Lay the one beside it flat too, and they stack.
-3. Tap a game twice, quickly. You are in the game, and Home has nothing in front of it when you come back.
+2. Tap a game. Its box comes off the shelf, turns around and comes up close: where you left off, its state, and the small print. Let's play! is at the top. Tap the X: it goes back.
+3. Tap a game twice, quickly. It turns on its shelf: its spine, then lying down, then its cover. Keep tapping and it keeps turning, and its back never comes up. Lay two beside each other flat, and they stack. Then tap Select and tick a few: a round arrow comes up, and turns all of them.
 4. Drag the top game of the last stack to the right of it. It starts a new stack, also after you close the app.
 5. Tap Spines on a shelf. All of it turns, and the button says Stacks. Close the app and open it again: everything stands as you left it.
 6. Hold a game. It grows, then pops with one small shake and a buzz. Pull it up a shelf. The page stays still, and games make room. Keep going until the box touches the top: now the page moves.
 7. Let go over another shelf. The game lands in the gap, still turned the same way, with Undo.
-8. Slide a long shelf quickly. Nothing stutters, and no game covers a divider or a name.
-9. In Options, Look and feel, Shelves, try Cozy and Simple. Turn off the dividers and the names.
+8. Slide a long shelf quickly, back and forth, and a little slanted. Then hold a game at its right side until the shelf slides, and go straight to the left side: it turns around at once. Nothing stutters, and no game covers a divider or a name.
+9. In Options, Look and feel, Shelves, pick No bookcase, then Bookcase again. The last spine on a shelf leans a little, also for someone who had Cozy before. Turn off the dividers and the names.
 10. Open the iPhone Duo and close it on Home, also with a box up close. Both use the room there is.
 11. With VoiceOver on, a game has Open, Turn and More actions, and the back reads from top to bottom.
 

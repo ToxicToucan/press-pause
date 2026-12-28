@@ -5,7 +5,7 @@ import Moving from 'react-native-reanimated';
 import { boxSize, turned } from '@/domain/bookcase';
 import type { Game } from '@/domain/game';
 import type { Pose } from '@/domain/shelf';
-import { buzz } from '@/state/feel';
+import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { useScreenInsets } from '@/theme/layout';
 
@@ -15,10 +15,9 @@ import { useLooks } from './game-bookshelf';
 import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from './game-drag';
 import { rectOf, type Rect } from './rect';
+import { risesBy, useShelfTaps } from './shelf-taps';
 import { useRaisedUndo } from './undo';
 
-/** A second tap within this time, on the same spot, goes into the game. */
-const twoTapsMs = 300;
 /** Around the box when it is up close. */
 const edge = 5;
 /** With the room around it. */
@@ -33,8 +32,6 @@ type Out = {
   id: string;
   /** The shelf it was taken from. */
   shelf: ShelfId;
-  /** When it was tapped. */
-  at: number;
   /** On its way back: the middle of its place in the window, or false when that is out of sight. */
   home: Point | false | null;
 };
@@ -55,11 +52,20 @@ type Props = {
 };
 
 /**
- * Taking a box off its shelf to look at its back. `tap` is for a game on a shelf, and `boxes` goes over
- * the page. More than one can be out for a moment, while the last one is still on its way back.
+ * Taking a box off its shelf to look at its back. `tap` is for a game on a shelf, and turns it there
+ * when it comes twice. It says whether the box is about to come up. `boxes` goes over the page. More than one can be out for a moment, while the last one is still on its way back.
  */
-export function useUpClose({ dragger, games, ...props }: Props) {
+export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
   const [out, setOut] = useState<Out[]>([]);
+  const taps = useShelfTaps(
+    () => dragger.isTouched,
+    (key) => {
+      const at = key.indexOf('/');
+      const shelf = key.slice(0, at) as ShelfId;
+      const id = key.slice(at + 1);
+      onTurn(shelf, id, turned[props.poseOn(shelf, id)]);
+    },
+  );
   // Deleted or archived from its own menu. It must not come up again with Undo.
   if (games && out.some(({ id }) => !games.some((game) => game.id === id)))
     setOut(out.filter(({ id }) => games.some((game) => game.id === id)));
@@ -82,15 +88,20 @@ export function useUpClose({ dragger, games, ...props }: Props) {
   return {
     isOpen: out.length > 0,
     putBack: () => setOut(out.map(back)),
-    tap: (game: Game, shelf: ShelfId) => {
-      const { id } = game;
-      const before = out.find((one) => one.id === id);
-      const at = Date.now();
-      if (before && at - before.at < twoTapsMs) return goIn(id);
-      // Another one that is out goes back meanwhile.
-      const others = out.filter((one) => one.id !== id).map(back);
-      setOut([...others, { id, shelf: before?.shelf ?? shelf, at, home: null }]);
-    },
+    tap: ({ id }: Game, shelf: ShelfId): boolean =>
+      taps.tap(
+        `${shelf}/${id}`,
+        dragger.tapped(),
+        () =>
+          setOut((now) => {
+            const before = now.find((one) => one.id === id);
+            // Another one that is out goes back meanwhile.
+            const others = now.filter((one) => one.id !== id).map(back);
+            return [...others, { id, shelf: before?.shelf ?? shelf, home: null }];
+          }),
+      ),
+    /** For each shelf. */
+    touches: taps.touches,
     boxes: out.map((one) => {
       const game = games?.find(({ id }) => id === one.id);
       return (
@@ -111,7 +122,7 @@ export function useUpClose({ dragger, games, ...props }: Props) {
   };
 }
 
-type OneProps = Omit<Props, 'games'> & {
+type OneProps = Omit<Props, 'games' | 'onTurn'> & {
   game: Game;
   out: Out;
   onClose: () => void;
@@ -119,7 +130,7 @@ type OneProps = Omit<Props, 'games'> & {
   onGone: () => void;
 };
 
-function UpClose({ dragger, game, out, width, poseOn, onTurn, onMenu, onClose, onOpen, onGone }: OneProps) {
+function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, onGone }: OneProps) {
   const { id } = game;
   const looks = useLooks(game);
   const size = useMemo(() => boxSize(width), [width]);
@@ -127,13 +138,6 @@ function UpClose({ dragger, game, out, width, poseOn, onTurn, onMenu, onClose, o
   const window = useWindowDimensions();
   const view = useRef<ViewInstance>(null);
   const [page, setPage] = useState(() => dragger.pageRect() ?? { x: 0, y: 0, ...window });
-  const [spins, setSpins] = useState(0);
-  /** The tap that a second one can't follow any more. */
-  const [readyFor, setReadyFor] = useState(0);
-  useEffect(() => {
-    const timer = setTimeout(() => setReadyFor(out.at), twoTapsMs);
-    return () => clearTimeout(timer);
-  }, [out.at]);
   const shelf = shelfOf(out, game);
   const { home } = out;
   const pose = poseOn(shelf, id);
@@ -141,7 +145,7 @@ function UpClose({ dragger, game, out, width, poseOn, onTurn, onMenu, onClose, o
     const rect = dragger.placeOf(shelf, id);
     if (!rect) return { x: page.width / 2, y: page.height / 2 };
     const { x, y } = middleOf(rect);
-    return { x: x - page.x, y: y - page.y };
+    return { x: x - page.x, y: y - page.y - (isStill() ? 0 : risesBy) };
   });
   useLayoutEffect(() => {
     dragger.hold(shelf, id, true);
@@ -191,7 +195,6 @@ function UpClose({ dragger, game, out, width, poseOn, onTurn, onMenu, onClose, o
           x: insets.left + (page.width - insets.left - insets.right - near.width) / 2,
           y: insets.top + (page.height - insets.top - insets.bottom - near.height) / 2,
         }}
-        spins={spins}
         home={home && { x: home.x - page.x, y: home.y - page.y }}
         onHome={land}
         shade={(dark) => (
@@ -202,22 +205,10 @@ function UpClose({ dragger, game, out, width, poseOn, onTurn, onMenu, onClose, o
           colors={looks.colors}
           width={near.width}
           onClose={onClose}
-          onTurn={() => {
-            setSpins(spins + 1);
-            onTurn(shelf, id, turned[pose]);
-          }}
           onMore={() => onMenu(game)}
           onOpen={onOpen}
         />
       </UpCloseBox>
-      {readyFor !== out.at && (
-        // Until a second tap would be too late, nothing under it can be pressed.
-        <View
-          accessible={false}
-          onTouchStart={(event) => dragger.isAtTap(event) && onOpen()}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
     </View>
   );
 }

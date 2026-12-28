@@ -27,6 +27,7 @@ import { CroppedPhoto } from '../cropped-photo';
 import { useMovement } from '../feel';
 import { Problem, useSave } from '../form-screen';
 import { IconButton } from '../icon-button';
+import { buttonRow, SessionButtons } from '../session-button';
 import { SmallStars, useSayRating } from '../stars';
 import { StatusTag } from '../status-tag';
 import { useMarkChange, useStatusChange } from '../status-menu';
@@ -99,16 +100,15 @@ type Props = {
   colors: BoxLooks['colors'];
   width: number;
   onClose: () => void;
-  onTurn: () => void;
   onMore: () => void;
   onOpen: () => void;
 };
 
 /**
  * The back of a game's box, held up close: pictures, where the player left off, how far along it is and
- * the small print. Everything on it is the player's own, and the button at the bottom goes into the game.
+ * the small print. Everything on it is the player's own. Let's play! is at the top, and the button at the bottom goes into the game.
  */
-export function BoxBack({ game, colors: [paper, bright, light, dark], width, onClose, onTurn, onMore, onOpen }: Props) {
+export function BoxBack({ game, colors: [paper, bright, light, dark], width, onClose, onMore, onOpen }: Props) {
   const { id, title } = game;
   const whole = useJournal();
   const sessions = useSessions(id);
@@ -286,8 +286,10 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
           <AppText variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={1.4} style={[styles.words, { color: print }]}>
             {title}
           </AppText>
-          <IconButton icon="turn" label="Turn on the shelf" hint="Cover, spine or lying down" onPress={onTurn} />
           <IconButton icon="close" label="Put it back" onPress={onClose} />
+        </View>
+        <View style={[buttonRow, styles.play]}>
+          <SessionButtons small game={game} />
         </View>
         <ScrollView contentContainerStyle={styles.read} showsVerticalScrollIndicator={false}>
           {quote && (
@@ -357,6 +359,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 4,
   },
   words: { flex: 1 },
+  // As high as its buttons, so nothing moves when they come. The badge of the timer sticks out.
+  play: { minHeight: 56, paddingHorizontal: 10, paddingTop: 12 },
   read: { flexGrow: 1, gap: space.md, padding: 10, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },

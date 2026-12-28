@@ -76,8 +76,6 @@ const mostMates = 5;
 const slowTapMs = 420;
 /** A finger on a selected game moved this far means to drag it. */
 const dragsAt = 6;
-/** A second tap this close to the first belongs to it. */
-const sameSpot = 44;
 
 /** A shelf of the bookcase, which knows where its games go better than a row of covers does. */
 export type ShelfPlanner = {
@@ -240,11 +238,10 @@ export class GameDragger {
     else this.near.delete(`${shelf}/${id}`);
     this.set({ ...this.state });
   }
-  /** Whether this is where the last touch on a game was. */
-  isAtTap = (event: GestureResponderEvent) => {
-    const { x, y } = where(event);
-    return Math.hypot(x - this.down.x, y - this.down.y) < sameSpot;
-  };
+  /** Where the last touch on a game was. */
+  tapped = (): Point => this.down;
+  /** A finger is on a game. */
+  isTouched = false;
   /** The ones beside a game rock when it is taken off its shelf or put back. */
   rock(shelf: ShelfId, x: number, id: string | null) {
     const planner = this.planners.get(shelf);
@@ -311,6 +308,7 @@ export class GameDragger {
     this.down = this.finger;
     this.touched = Date.now();
     this.wasDrag = false;
+    this.isTouched = true;
     this.forget();
   };
   private forget() {
@@ -381,6 +379,7 @@ export class GameDragger {
   }
   release = () => {
     const { waiting } = this;
+    this.isTouched = false;
     this.forget();
     if (waiting && Date.now() - this.touched < slowTapMs) return waiting.onBrief?.();
     // While a shelf slides the gap can be a little behind the box.
@@ -473,6 +472,7 @@ export class GameDragger {
     this.landing = setTimeout(this.stop, longestSave);
   }
   stop = () => {
+    this.isTouched = false;
     this.forget();
     this.bin.close();
     clearTimeout(this.stay);

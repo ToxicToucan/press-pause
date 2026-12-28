@@ -10,7 +10,7 @@ const appPages = [
   },
   { path: '/colors', label: 'Colors', words: 'settings theme dark light mode midnight beige' },
   { path: '/game-page', label: 'Game page', words: 'settings banner backdrop picture cover colors tab' },
-  { path: '/shelves', label: 'Shelves', words: 'settings bookcase covers spines stacks cozy simple home genre names' },
+  { path: '/shelves', label: 'Shelves', words: 'settings bookcase covers spines stacks simple no home genre names' },
   { path: '/timer', label: 'Timer', words: 'settings clock session island widget lock screen' },
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
   { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },

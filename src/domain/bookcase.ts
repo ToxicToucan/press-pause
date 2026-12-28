@@ -7,8 +7,9 @@ import { placeIds, type DropSpot, type Shift } from './boxes';
 import type { Pose } from './shelf';
 
 /** What the bookcase can look like. These are saved. */
-export const shelfLooks = { shelves: 'Shelves', cozy: 'Cozy', simple: 'Simple' } as const;
+export const shelfLooks = { shelves: 'Bookcase', simple: 'No bookcase' } as const;
 export type ShelfLook = keyof typeof shelfLooks;
+/** Older journals may still say `cozy`, which is how the bookcase is for everyone now. */
 export const toShelfLook = (saved: string | null): ShelfLook =>
   saved !== null && Object.hasOwn(shelfLooks, saved) ? (saved as ShelfLook) : 'shelves';
 
@@ -156,7 +157,7 @@ export type Slot = {
   wide: number;
   /** After it. */
   gap: number;
-  /** Leans against the one before it, in Cozy. */
+  /** Leans against the one before it. */
   leans?: boolean;
 };
 /** How far a book leans. */
@@ -182,10 +183,10 @@ export function inParts<T extends Shelved>(items: readonly T[], other = 'Other')
 }
 
 /**
- * Where everything on a shelf goes, so a list knows it without drawing any of it. In Cozy only the last
+ * Where everything on a shelf goes, so a list knows it without drawing any of it. Only the last
  * spine leans, and covers always stand straight, so it stays tidy.
  */
-export function toSlots(items: readonly Shelved[], size: BoxSize, isCozy = false): { slots: Slot[]; end: number } {
+export function toSlots(items: readonly Shelved[], size: BoxSize): { slots: Slot[]; end: number } {
   const slots: Slot[] = [];
   let at = 0;
   const add = (slot: Omit<Slot, 'at'>) => {
@@ -200,7 +201,7 @@ export function toSlots(items: readonly Shelved[], size: BoxSize, isCozy = false
     if (pose === 'lying' && !apart && last?.pose === 'lying' && last.ids.length < stackSize)
       return void last.ids.push(id);
     const next = items[index + 1];
-    const leans = isCozy && !next && pose === 'spine' && last?.pose === 'spine' && !last.divider;
+    const leans = !next && pose === 'spine' && last?.pose === 'spine' && !last.divider;
     if (leans) at += Math.round(size.height * Math.sin(leanDegrees * rad));
     const touches = pose === 'spine' && next?.pose === 'spine' && next.part === part;
     add({ key: id, ids: [id], pose, wide: roomOf(size, pose).wide, gap: touches ? 2 : 20, leans });
@@ -233,11 +234,10 @@ type Planning = {
   held: readonly Shelved[];
   size: BoxSize;
   divided: boolean;
-  isCozy?: boolean;
 };
 
-const arranged = (items: readonly Shelved[], { size, divided, isCozy }: Planning) =>
-  seatsOf(toSlots(divided ? inParts(items) : unparted(items), size, isCozy).slots);
+const arranged = (items: readonly Shelved[], { size, divided }: Planning) =>
+  seatsOf(toSlots(divided ? inParts(items) : unparted(items), size).slots);
 
 const between = (before: Map<string, Seat>, after: Map<string, Seat>, depth: number) => {
   const shifts: Record<string, Shift> = {};

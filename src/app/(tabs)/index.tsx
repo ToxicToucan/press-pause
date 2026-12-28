@@ -14,7 +14,7 @@ import {
 
 import { AppText } from '@/components/app-text';
 import { BoardFront } from '@/components/bookcase/board';
-import { BookcaseNames } from '@/components/bookcase/names';
+import { BookcaseNames, TurnPicked } from '@/components/bookcase/names';
 import { SignHeading } from '@/components/bookcase/sign-heading';
 import type { Slide } from '@/components/box-context';
 import { Button } from '@/components/button';
@@ -58,6 +58,7 @@ import { useUpClose } from '@/components/up-close';
 import { YearOnHome } from '@/components/year-on-home';
 import { appInfo } from '@/config/app-info';
 import { mainTabs } from '@/config/main-tabs';
+import { nextPose } from '@/domain/bookcase';
 import { placeId, placeIds, type DropSpot } from '@/domain/boxes';
 import { playStates, type Game } from '@/domain/game';
 import {
@@ -92,6 +93,7 @@ import {
   useRunningGame,
   useShelfStyle,
 } from '@/state/journal-provider';
+import { buzz } from '@/state/feel';
 import { look } from '@/state/one-at-a-time';
 import { useReadyPhotos } from '@/state/photos';
 import { useShelfPoses } from '@/state/shelf-poses';
@@ -227,7 +229,7 @@ export default function HomeScreen() {
     width: bookWidth,
     poseOn: (shelf, id) => poses?.of(shelf)(id) ?? 'cover',
     onTurn: (shelf, id, to) => poses?.turn(shelf, [id], to),
-    onMenu: menu.open,
+    onMenu: menu.openBesidePlay,
   });
   if (
     !games ||
@@ -325,13 +327,13 @@ export default function HomeScreen() {
           games={some}
           coverWidth={bookWidth}
           sides={sides}
-          look={shelfStyle.look}
           divided={shelfStyle.hasSections}
           hasNames={shelfStyle.hasNames}
           poseOf={poseOf}
           isApart={poses.apartOn(id)}
           onTurn={(ids, to) => poses.turn(id, ids, to)}
           onTap={upClose.tap}
+          touches={upClose.touches}
           onMenu={menu.open}
           along={along}
           alongKey={`${filter}/${id}`}
@@ -673,6 +675,22 @@ export default function HomeScreen() {
           ? { label: 'Take out', onDrop: () => leaveBookcase(game) }
           : { label: 'Delete', onDrop: () => remove(game) },
   };
+  const pickedPerShelf = shelves.flatMap(({ state, games: row }) => {
+    const ids = row.map(({ id }) => id).filter((id) => picking.context?.ids.has(id));
+    return ids.length > 0 ? [{ state, ids }] : [];
+  });
+  /** Turns the selected games where they stand, so that all of them end up the same way. */
+  const turnPicked = isPicking && isBookcase && onShelves && poses && pickedPerShelf.length > 0 && (
+    <TurnPicked
+      count={pickedPerShelf.flatMap(({ ids }) => ids).length}
+      onPress={() => {
+        const next = nextPose(pickedPerShelf.flatMap(({ state, ids }) => ids.map(poses.of(state))));
+        buzz('pick');
+        play('turn');
+        for (const { state, ids } of pickedPerShelf) poses.stand(state, ids, next);
+      }}
+    />
+  );
   const isPinnedShut = !closed.includes(pinnedShelf);
   const isQueueShut = closed.includes('library.upNext');
   const hasMore = filter === 'upNext' || filter in pickSources || Boolean(collectionId);
@@ -896,6 +914,8 @@ export default function HomeScreen() {
               disabled={picking.count === 0}
               onPress={picking.clear}
             />
+            {/* It has its place beside the names of the bookcases, when there are any. */}
+            {bookcases.length < 2 && turnPicked}
             {picking.elsewhere > 0 && (
               <AppText variant="small" style={styles.elsewhere}>
                 {picking.elsewhere} not in this list
@@ -939,7 +959,13 @@ export default function HomeScreen() {
           </AppText>
         )}
         {isBookcase && bookcases.length > 1 && (
-          <BookcaseNames bookcases={bookcases} here={filter} onVisit={visit} sides={sides} />
+          <BookcaseNames
+            bookcases={bookcases}
+            here={filter}
+            onVisit={visit}
+            sides={sides}
+            end={turnPicked}
+          />
         )}
         <View ref={listStart} collapsable={false} />
         {onShelves ? (
