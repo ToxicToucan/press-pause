@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, use, useDeferredValue, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { buzz } from '@/state/feel';
@@ -17,7 +17,10 @@ import {
 
 import { AppText } from './app-text';
 import { Button } from './button';
+import { Field } from './field';
+import { PageScroll } from './page-scroll';
 import { SlidingText } from './sliding-text';
+import { useMore } from './use-more';
 
 export type RowPick = {
   /** What it decides, for VoiceOver. */
@@ -25,7 +28,20 @@ export type RowPick = {
   value: string;
   options: { id: string; label: string }[];
   onPick: (id: string) => void;
+  /** For a long list: a box on top of it to find something in. */
+  find?: {
+    label: string;
+    /** Says that nothing was found. */
+    nothing: string;
+    search: (typed: string) => RowPick['options'];
+  };
 };
+
+/** Gives the keys back to the words under the row. */
+export const BackToWords = createContext<() => void>(() => undefined);
+
+/** More rows than this at once would make the list slow to open. */
+const shownAtFirst = 20;
 
 /** With more, the name of the game would have no room left. The lists and the page show all of it larger. */
 const largest = 1.3;
@@ -44,6 +60,14 @@ type Props = {
 export function WritingRow({ title, picks, save }: Props) {
   const styles = useStyles(makeStyles);
   const [openLabel, setOpenLabel] = useState<string | null>(null);
+  const backToWords = use(BackToWords);
+  const isFinding = useRef(false);
+  const close = () => {
+    // The keys go from one box to the other, so they stay up.
+    if (isFinding.current) backToWords();
+    isFinding.current = false;
+    setOpenLabel(null);
+  };
   const open = picks.find(({ label }) => label === openLabel);
   return (
     <View style={styles.row}>
@@ -59,42 +83,103 @@ export function WritingRow({ title, picks, save }: Props) {
           isOpen={pick === open}
           // The game has the longer name.
           grows={at === 0 && !title}
-          onPress={() => setOpenLabel(pick === open ? null : pick.label)}
+          onPress={() => {
+            close();
+            if (pick !== open) setOpenLabel(pick.label);
+          }}
         />
       ))}
       <View style={styles.save}>
         <Button label="Save" small largest={largest} disabled={save.disabled} onPress={save.onPress} />
       </View>
       {open && (
-        <View style={styles.list}>
-          <ScrollView accessibilityRole="radiogroup" bounces={false} keyboardShouldPersistTaps="always">
-            {open.options.map(({ id, label }) => {
-              const isPicked = id === open.value;
-              return (
-                <Pressable
-                  key={id}
-                  accessibilityRole="radio"
-                  accessibilityLabel={label}
-                  accessibilityState={{ checked: isPicked }}
-                  aria-checked={isPicked}
-                  onPress={() => {
-                    setOpenLabel(null);
-                    if (isPicked) return;
-                    buzz('pick');
-                    open.onPick(id);
-                  }}
-                  style={({ pressed }) => [
-                    styles.option,
-                    isPicked && styles.picked,
-                    pressed && styles.pressed,
-                  ]}>
-                  <AppText tone={isPicked ? 'onSelected' : 'text'}>{label}</AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
+        <PickList
+          key={open.label}
+          {...open}
+          onFinding={() => {
+            isFinding.current = true;
+          }}
+          onDone={close}
+        />
       )}
+    </View>
+  );
+}
+
+function PickList({
+  value,
+  options,
+  onPick,
+  find,
+  onFinding,
+  onDone,
+}: RowPick & {
+  /** The keys went from the words to the box of this list. */ onFinding: () => void;
+  onDone: () => void;
+}) {
+  const styles = useStyles(makeStyles);
+  const [typed, setTyped] = useState('');
+  const words = useDeferredValue(typed);
+  // The keys were up for the words already, so they cover nothing new.
+  const [startsTyping] = useState(() => Keyboard.isVisible());
+  const more = useMore(find ? shownAtFirst : Infinity);
+  const { shown, moreLabel, showMore } = more(find && words.trim() ? find.search(words) : options);
+  return (
+    <View style={styles.list}>
+      {find && (
+        // The page behind the words stays where it is.
+        <PageScroll value={null}>
+          <Field
+            label={find.label}
+            hideLabel
+            placeholder={find.label}
+            autoFocus={startsTyping}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            value={typed}
+            onChangeText={setTyped}
+            onFocus={onFinding}
+          />
+        </PageScroll>
+      )}
+      <ScrollView
+        accessibilityRole="radiogroup"
+        bounces={false}
+        keyboardShouldPersistTaps="always"
+        style={styles.options}>
+        {find && shown.length === 0 && (
+          <View style={styles.option}>
+            <AppText variant="small" accessibilityLiveRegion="polite">
+              {find.nothing}
+            </AppText>
+          </View>
+        )}
+        {shown.map(({ id, label }) => {
+          const isPicked = id === value;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              accessibilityState={{ checked: isPicked }}
+              aria-checked={isPicked}
+              onPress={() => {
+                onDone();
+                if (isPicked) return;
+                buzz('pick');
+                onPick(id);
+              }}
+              style={({ pressed }) => [styles.option, isPicked && styles.picked, pressed && styles.pressed]}>
+              <AppText tone={isPicked ? 'onSelected' : 'text'}>{label}</AppText>
+            </Pressable>
+          );
+        })}
+        {moreLabel && (
+          <Pressable accessibilityRole="button" onPress={showMore} style={styles.option}>
+            <AppText tone="link">{moreLabel}</AppText>
+          </Pressable>
+        )}
+      </ScrollView>
     </View>
   );
 }
@@ -177,6 +262,7 @@ const makeStyles = (theme: Theme) =>
       ...edges(theme, 'raised', theme.colors.mainLine),
       backgroundColor: theme.colors.surface,
     },
+    options: { flexShrink: 1 },
     option: {
       minHeight: 44,
       justifyContent: 'center',

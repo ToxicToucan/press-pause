@@ -8,7 +8,7 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
-import { openGame } from '@/components/game-card';
+import { describeGame, openGame } from '@/components/game-card';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
@@ -36,6 +36,8 @@ const sections: [RecordKind, string][] = [
 ];
 
 const shownAtFirst = 5;
+/** Drawing thousands of rows at once would stop the phone. */
+const step = 100;
 
 /** What has a page in Notepad mode opens there when the search began there. */
 function openInNotepad({ kind, id, gameId }: SearchHit): boolean {
@@ -71,11 +73,19 @@ export default function SearchScreen() {
   const games = useGames();
   const [typed, setTyped] = useState('');
   const [onlyThis, setOnlyThis] = useState(Boolean(gameId));
-  const [showAll, setShowAll] = useState<RecordKind | null>(null);
+  /** Showing more of one kind, and how many. */
+  const [more, setMore] = useState<{ kind: RecordKind; count: number } | null>(null);
   // Typing stays quick while a large journal is looked through.
   const words = useDeferredValue(typed);
 
-  const titleOf = (id: string | null) => games?.find((game) => game.id === id)?.title;
+  const gameOf = (id: string | null) => games?.find((game) => game.id === id);
+  const titleOf = (id: string | null) => gameOf(id)?.title;
+  /** What a game is on and where it stands, or which game the rest belongs to. */
+  const detailOf = ({ kind, id, gameId: of }: SearchHit) => {
+    const game = kind === 'game' ? gameOf(id) : undefined;
+    if (game) return describeGame(game);
+    return onlyThis && gameId ? null : titleOf(of);
+  };
   const thisGame = titleOf(gameId ?? null);
   const hits = search(
     (records ?? []).filter((record) => !onlyThis || !gameId || record.gameId === gameId),
@@ -97,7 +107,7 @@ export default function SearchScreen() {
         value={typed}
         onChangeText={(text) => {
           setTyped(text);
-          setShowAll(null);
+          setMore(null);
         }}
       />
       {thisGame && (
@@ -118,7 +128,9 @@ export default function SearchScreen() {
       {sections.map(([kind, label]) => {
         const found = hits.filter((hit) => hit.kind === kind);
         if (found.length === 0) return null;
-        const shown = showAll === kind ? found : found.slice(0, shownAtFirst);
+        const count = more?.kind === kind ? more.count : shownAtFirst;
+        const shown = found.slice(0, count);
+        const left = found.length - shown.length;
         return (
           <Panel list={shown.length} key={kind} label={label} note={String(found.length)}>
             <View>
@@ -126,15 +138,17 @@ export default function SearchScreen() {
                 <LinkRow
                   key={hit.id}
                   label={hit.title}
-                  about={[hit.because, kind !== 'game' && !(onlyThis && gameId) && titleOf(hit.gameId)]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  about={[hit.because, detailOf(hit)].filter(Boolean).join(' · ')}
                   onPress={() => (pad && openInNotepad(hit)) || open(hit)}
                 />
               ))}
             </View>
-            {shown.length < found.length && (
-              <Button label={`Show all ${found.length}`} kind="quiet" onPress={() => setShowAll(kind)} />
+            {left > 0 && (
+              <Button
+                label={left > step ? `Show ${step} more` : `Show all ${found.length}`}
+                kind="quiet"
+                onPress={() => setMore({ kind, count: left > step ? shown.length + step : Infinity })}
+              />
             )}
           </Panel>
         );

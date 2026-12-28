@@ -22,7 +22,7 @@ const appPages = [
   { path: '/player', label: 'Player', words: 'avatar character level badges look outfit costume' },
   { path: '/pick', label: 'What should I play?', words: 'random choose game' },
   { path: '/numbers', label: 'Your year', words: 'numbers stats statistics hours time played months recap' },
-  { path: '/collections', label: 'Collections', words: 'lists shelves' },
+  { path: '/collections', label: 'Collections', words: 'lists shelves categories groups' },
   { path: '/up-next', label: 'Up next', words: 'queue backlog order' },
   { path: '/photos', label: 'Photos', words: 'pictures images space storage' },
   { path: '/backup', label: 'Backup and restore', words: 'save copy file export import' },

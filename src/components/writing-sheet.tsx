@@ -35,6 +35,7 @@ import { ShrinkIcon } from './mic-icon';
 import { NoteEditor, type Editor } from './note-editor';
 import { useTargets } from './notepad/targets';
 import { useKeysHeight } from './use-keys';
+import { BackToWords } from './writing-row';
 
 const slideMs = 280;
 /** About two lines of the page stay in sight over it, so it is clear that the page is still there. */
@@ -197,7 +198,9 @@ export function WritingSheet({
             </Pressable>
             {row && (
               <HoldContext value={undefined}>
-                <View style={[styles.row, styles.column]}>{row}</View>
+                <BackToWords value={() => editor.current?.focus()}>
+                  <View style={[styles.row, styles.column]}>{row}</View>
+                </BackToWords>
               </HoldContext>
             )}
             <View style={[styles.words, styles.column]}>

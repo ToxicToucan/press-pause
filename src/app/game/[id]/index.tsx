@@ -10,6 +10,7 @@ import { Box } from '@/components/box';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
 import { Choices } from '@/components/choices';
+import { CollectionMark } from '@/components/collection-mark';
 import { ControlsBox } from '@/components/controls-box';
 import { Cover } from '@/components/cover';
 import { EntryList } from '@/components/entry-list';
@@ -408,6 +409,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                     key={collection.id}
                     role="checkbox"
                     label={collection.name}
+                    mark={<CollectionMark emoji={collection.emoji} size={20} />}
                     selected={isIn}
                     onPress={() => attempt(journal.collections.toggle(collection.id, id, !isIn))}
                   />
