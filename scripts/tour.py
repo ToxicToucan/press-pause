@@ -2737,6 +2737,10 @@ def bookcase():
     assert now != was, "the game did not move to the other shelf"
     assert pose().get(now) == "spine", f"it does not stand as it did: {pose()}"
     shot("27-bookcase-moved")
+    # Its old shelf went away with it, and the page used to jump by as much.
+    landed = middle(expect(title))[1]
+    print("dropped at", on[target][1], "and it stands at", landed)
+    assert 200 < landed < 645, "the page jumped away from the game"
     link("", "Show, ")
     for _ in range(3):  # While the page still glides, a tap only stops it.
         ui("tap", *clear_of_heading(title))

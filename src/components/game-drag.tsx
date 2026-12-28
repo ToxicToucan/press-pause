@@ -125,6 +125,8 @@ export class GameDragger {
   private areas = new Map<string, { shelf: ShelfId; view: ViewInstance }>();
   private shelves = new Map<ShelfId, (distance: number) => void>();
   private planners = new Map<ShelfId, ShelfPlanner>();
+  /** Where the shelf was that a game was put on, so the page can keep it there. */
+  private kept: { shelf: ShelfId; y: number } | null = null;
   private finger: Point = { x: 0, y: 0 };
   private start: Point = { x: 0, y: 0 };
   private stay: ReturnType<typeof setTimeout> | undefined;
@@ -203,7 +205,24 @@ export class GameDragger {
   };
   /** Also without a finger, from an action for VoiceOver. */
   drop(drop: GameDrop) {
+    const { from, to } = drop;
+    const y = from === to ? null : this.rowStart(to);
+    this.kept = y === null ? null : { shelf: to, y };
     this.host?.onDrop(drop);
+  }
+  /** Where the games of a shelf begin. An empty one is only a heading, with room for them under it. */
+  private rowStart(shelf: ShelfId): number | null {
+    const row = rectOf(this.areas.get(`row/${shelf}`)?.view);
+    if (row) return row.y;
+    const head = rectOf(this.areas.get(`head/${shelf}`)?.view);
+    return head && head.y + head.height;
+  }
+  /** Taking the last game off a shelf takes the shelf away too, and everything under it would jump up. */
+  private keepPlace() {
+    const { kept } = this;
+    this.kept = null;
+    const now = kept && this.rowStart(kept.shelf);
+    if (kept && now !== null && Math.abs(now - kept.y) > 1) this.host?.scrollBy(now - kept.y);
   }
   release = () => {
     const { held, isMoving, over } = this.state;
@@ -273,6 +292,7 @@ export class GameDragger {
     if (!isLanding) return;
     // Its new place and its new play state are saved one after the other.
     if (held && flight?.waits && isThere?.(held.game, flight.shelf) === false) return;
+    this.keepPlace();
     if (!flight || flight.isHome) return this.stop();
     // The others are in their new places, and it is still on its way.
     if (flight.waits) this.set({ ...nothing, held, isLanding, flight: { ...flight, waits: false } });
