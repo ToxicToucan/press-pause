@@ -1,4 +1,5 @@
 import {
+  backMatrix,
   boxMatrix,
   boxSize,
   edgePull,
@@ -12,6 +13,7 @@ import {
   sides,
   stances,
   toSlots,
+  upClose,
   type Shelved,
 } from '@/domain/bookcase';
 
@@ -55,26 +57,59 @@ it('makes sections of two or more, only on a shelf with enough on it', () => {
 it('opens a gap where the held one would stand, and closes the one it left', () => {
   const items = shelf('a', 'b', 'c');
   const [a, b, c] = ['a', 'b', 'c'].map((id) => seatsOf(toSlots(items, size).slots).get(id)?.x ?? 0);
-  const planning = { items, held: items[0], size, divided: false };
+  const planning = { items, held: [items[0]], size, divided: false };
   const far = planDrop(planning, c + 30);
   expect(far.spot).toEqual({ id: 'c', side: 'after' });
-  expect(far.seat.x).toBe(c);
+  expect(far.seats[0].x).toBe(c);
   expect(far.shifts).toEqual({ b: { x: a - b, y: 0 }, c: { x: b - c, y: 0 } });
   // Over its own place nothing moves.
   expect(planDrop(planning, a).shifts).toEqual({});
   expect(planLeave(planning)).toEqual(far.shifts);
   // Onto an empty shelf.
   const [held] = shelf('new');
-  expect(planDrop({ items: [], held, size, divided: false }, 300)).toMatchObject({ spot: null, shifts: {} });
+  expect(planDrop({ items: [], held: [held], size, divided: false }, 300)).toMatchObject({ spot: null, shifts: {} });
 });
 
 it('puts a lying one on a stack', () => {
   const items = shelf('a:lying', 'b:lying');
   const [held] = shelf('new:lying');
-  const planning = { items, held, size, divided: false };
-  expect(planDrop(planning, 1000)).toMatchObject({ seat: { level: 2 }, shifts: {} });
+  const planning = { items, held: [held], size, divided: false };
+  expect(planDrop(planning, 100)).toMatchObject({ seats: [{ level: 2 }], shifts: {}, apart: false });
   // Put in front, it goes under them.
-  expect(planDrop(planning, 0)).toMatchObject({ seat: { level: 0 }, shifts: { a: { x: 0, y: -size.depth } } });
+  expect(planDrop(planning, 0)).toMatchObject({ seats: [{ level: 0 }], shifts: { a: { x: 0, y: -size.depth } } });
+});
+
+it('starts a new stack to the right of the last one, and keeps it there', () => {
+  const items = shelf('a:lying', 'b:lying');
+  const plan = planDrop({ items, held: [items[1]], size, divided: false }, 1000);
+  expect(plan).toMatchObject({ apart: true, spot: { id: 'a', side: 'after' }, seats: [{ level: 0 }] });
+  const stands = toSlots([items[0], { ...items[1], apart: true }], size).slots;
+  expect(stands.map(({ ids }) => ids.join(''))).toEqual(['a', 'b']);
+  expect(seatsOf(stands).get('b')?.x).toBe(plan.seats[0].x);
+  // Next to a box that stands it needs no place of its own.
+  expect(planDrop({ items: shelf('a'), held: [items[1]], size, divided: false }, 1000).apart).toBe(false);
+});
+
+it('puts several side by side, wherever they came from', () => {
+  const items = shelf('a', 'b', 'c');
+  const held = [items[2], ...shelf('new')];
+  const plan = planDrop({ items, held, size, divided: false }, 0);
+  const after = seatsOf(toSlots([items[2], held[1], items[0], items[1]], size).slots);
+  expect(plan.spot).toEqual({ id: 'a', side: 'before' });
+  expect(plan.seats).toEqual([after.get('c'), after.get('new')]);
+  // The ones in the hand never move aside for themselves.
+  expect(Object.keys(plan.shifts).sort()).toEqual(['a', 'b']);
+});
+
+it('shows only the back up close, flat and the right way around', () => {
+  const box = boxMatrix(size, upClose);
+  expect(sides.filter((side) => isSeen(sideMatrix(box, side, size)))).toEqual([]);
+  const back = backMatrix(box, size, { width: size.width, height: size.height });
+  expect(isSeen(back)).toBe(true);
+  // Not turned or tipped, so letters read as they should.
+  expect(back[0]).toBeCloseTo(1);
+  expect(back[5]).toBeCloseTo(1);
+  expect([back[1], back[2], back[4], back[6]].every((part) => Math.abs(part) < 1e-9)).toBe(true);
 });
 
 it('turns a whole shelf the way its button says', () => {

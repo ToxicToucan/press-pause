@@ -966,6 +966,11 @@ export const migrations: readonly string[] = [
   -- A picture for the back of its box in the bookcase, written like games.cover. Empty means its name.
   ALTER TABLE games ADD COLUMN spine TEXT;
   `,
+
+  `
+  -- 1 for a game that lies beside the stack before it instead of on it, and starts one of its own.
+  ALTER TABLE placements ADD COLUMN apart INTEGER;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

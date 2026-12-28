@@ -304,7 +304,7 @@ it('hides a character from every page, shows them once, and deletes them for goo
   await after.close();
 });
 
-it('changes the status and lists from a long press in the Library, and can take it back', async () => {
+it('changes the status and lists from the menu of a game in the Library, and can take it back', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   const { id: next } = await journal.games.add({ title: 'Glass Orchard' });
@@ -319,7 +319,9 @@ it('changes the status and lists from a long press in the Library, and can take 
 
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   const hold = async () =>
-    fireEvent((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!, 'longPress');
+    fireEvent((await screen.findAllByRole('button', { name: /^Tidewatch/ })).at(-1)!, 'accessibilityAction', {
+      nativeEvent: { actionName: 'menu' },
+    });
   await hold();
   await fireEvent.press(await screen.findByRole('radio', { name: 'On hold' }));
   expect(await screen.findByText('Tidewatch: On hold')).toBeTruthy();

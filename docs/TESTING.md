@@ -688,8 +688,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### The trash bin
 
-1. Hold a game on Home and move it. A bin comes up at the bottom, to the side of your finger. Drag straight down until the page scrolls: the bin is never under your finger.
-2. Move over the bin. It turns red, its lid opens and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
+1. Hold a game on Home and move it. A bin peeks out of the bottom left corner. Drag straight down until the page scrolls: it stays out of your way.
+2. Move towards the bin. It comes up and its lid opens. Over it, it turns red and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
 3. Drop a game in the bin. It is gone, Undo brings it back, and without Undo it is in Deleted. From the Up next shelf, the bin only takes it out of the line.
 4. On a game's page, do the same with a box (Hide), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
 5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
@@ -704,7 +704,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### M3-96, changing many games at once
 
-1. On Home, tap Select on the line under the title. Every shelf opens into a grid, and Now playing steps aside. Tap a few covers. The title counts them.
+1. On Home, tap Select on the line under the title. The bookcase stays as it is, and every game gets a box to tick. Tap a few. The title counts them. Drag one of them to another shelf: all of them come along, land one after another, and one Undo puts them back. With Simple shelves every shelf opens into a grid instead, without dragging.
 2. Tap All on a shelf, then None. Pick a list under Show, such as Beaten, and tap Select all. What you picked before stays, and a line says how many aren't in this list.
 3. Tap Change. The covers on top are the games you picked. Tap On hold. All of them move, and one Undo puts each back where it was.
 4. Do the same with Favorite, Up next, Collections, Archive and Delete. After Archive and Delete nothing is picked any more.
@@ -763,14 +763,16 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### The bookcase on Home
 
 1. Open Home. Your games stand in a bookcase, and each shelf's name is a card under the board above it.
-2. Tap a game twice: it turns to its spine. Twice more and it lies flat. Lay the one beside it flat too, and they stack. One tap still opens a game, a moment later than before.
-3. Tap Spines on a shelf. All of it turns, and the button says Stacks. Close the app and open it again: everything stands as you left it.
-4. Hold a game and pull it up a shelf. The page stays still, and games make room. Keep going until the box touches the top: now the page moves.
-5. Let go over another shelf. The game lands in the gap, still turned the same way, with Undo.
-6. Slide a long shelf quickly. Nothing stutters, and no game covers a divider or a name.
-7. In Options, Look and feel, Shelves, try Cozy and Simple. Turn off the dividers and the names.
-8. Open the iPhone Duo and close it on Home. The shelves use the room there is.
-9. With VoiceOver on, a game has Turn among its actions.
+2. Tap a game. Its box comes off the shelf, turns around and comes up close: where you left off, its state, and the small print. Tap the round arrow: the box spins, and stands on its shelf by its spine, then lying down. Tap the X: it goes back. Lay the one beside it flat too, and they stack.
+3. Tap a game twice, quickly. You are in the game, and Home has nothing in front of it when you come back.
+4. Drag the top game of the last stack to the right of it. It starts a new stack, also after you close the app.
+5. Tap Spines on a shelf. All of it turns, and the button says Stacks. Close the app and open it again: everything stands as you left it.
+6. Hold a game. It grows, then pops with one small shake and a buzz. Pull it up a shelf. The page stays still, and games make room. Keep going until the box touches the top: now the page moves.
+7. Let go over another shelf. The game lands in the gap, still turned the same way, with Undo.
+8. Slide a long shelf quickly. Nothing stutters, and no game covers a divider or a name.
+9. In Options, Look and feel, Shelves, try Cozy and Simple. Turn off the dividers and the names.
+10. Open the iPhone Duo and close it on Home, also with a box up close. Both use the room there is.
+11. With VoiceOver on, a game has Open, Turn and More actions, and the back reads from top to bottom.
 
 ### Several bookcases
 

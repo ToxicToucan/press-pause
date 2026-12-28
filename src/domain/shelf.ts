@@ -10,6 +10,8 @@ export type Placement = {
   pose: Pose;
   /** Its place on a shelf of the player's own. Null until they put it there. */
   position: number | null;
+  /** Lies beside the stack before it, not on it. */
+  apart?: boolean;
 };
 
 export const toPose = (saved: string | null): Pose =>

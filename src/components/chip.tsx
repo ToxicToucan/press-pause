@@ -19,10 +19,12 @@ type Props = {
   icon?: WriteIcon;
   /** Any other small mark before the words. */
   mark?: ReactNode;
+  /** One of a few in columns, so it fills its place and keeps its words short of the edges. */
+  fills?: boolean;
 };
 
 /** A small choice. Shown in reverse when it is on, like the current tab. */
-export function Chip({ label, selected, onPress, role, accessibilityLabel = label, icon, mark }: Props) {
+export function Chip({ label, selected, onPress, role, accessibilityLabel = label, icon, mark, fills }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -38,7 +40,7 @@ export function Chip({ label, selected, onPress, role, accessibilityLabel = labe
       }}
       onLongPress={hold}
       hitSlop={{ top: 4, bottom: 4 }}
-      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.chip, fills && styles.fills, selected && styles.selected, pressed && styles.pressed]}>
       {icon && <Glyph size={16.5} name={icon} color={colors[selected ? 'onSelected' : 'onSurfaceRaised']} />}
       {mark}
       <AppText
@@ -116,6 +118,7 @@ const makeStyles = (theme: Theme) => {
       backgroundColor: colors.surfaceRaised,
       ...keyUp(theme, smallKeyDepth),
     },
+    fills: { flexGrow: 1, minHeight: 42, paddingHorizontal: 5, gap: 5 },
     selected: { backgroundColor: colors.selected },
     pressed: {
       opacity: 0.8,

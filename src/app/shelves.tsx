@@ -13,7 +13,7 @@ import { shelfLooks, type ShelfLook } from '@/domain/bookcase';
 import { useJournal, useShelfStyle } from '@/state/journal-provider';
 
 const about: Record<ShelfLook, string> = {
-  shelves: 'Games stand in a bookcase. Tap one twice to turn it, hold it to move it.',
+  shelves: 'Games stand in a bookcase. Tap one to see its back, tap it twice to go in, hold it to move it.',
   cozy: 'The same bookcase, a little livelier. The last book on a shelf may lean.',
   simple: 'Covers in rows, without boards.',
 };

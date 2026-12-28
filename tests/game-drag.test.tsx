@@ -114,11 +114,11 @@ it('drags a game to another shelf, and opens its menu when the finger stays', as
   dragger.bin.setTarget(view(700, 70));
   dragger.lift(game, 'playing');
   dragger.move(at(50, 360));
-  dragger.move(at(50, 730));
+  dragger.move(at(150, 730));
   expect(dragger.bin.get()).toMatchObject({ isOver: true, shown: { label: 'Delete' } });
   dragger.move(at(50, 360));
   expect(dragger.bin.get().isOver).toBe(false);
-  dragger.move(at(50, 730));
+  dragger.move(at(150, 730));
   expect(dragger.get().over).toBeNull();
   dragger.release();
   expect(binned).toEqual(['Tidewatch playing']);
@@ -191,11 +191,15 @@ it('buzzes lightly for each step of moving a box, and slides a shelf once the bo
   dragger.addShelf('playing', across);
   dragger.addPlanner('playing', {
     plan: (_: unknown, __: unknown, { x }: { x: number }) => ({
-      seat: { x: x > 300 ? 300 : 100, level: 0 },
+      seats: [{ x: x > 300 ? 300 : 100, level: 0 }],
+      apart: false,
       spot: { id: 'b', side: 'after' },
       shifts: { b: { x: 20, y: 0 } },
     }),
     leave: () => ({}),
+    poseOf: () => 'cover',
+    onLift: jest.fn(),
+    still: jest.fn(),
     spotOf: () => ({ x: 300, y: 300 }),
     onLand: jest.fn(),
   } as unknown as Parameters<GameDragger['addPlanner']>[1]);
@@ -214,8 +218,82 @@ it('buzzes lightly for each step of moving a box, and slides a shelf once the bo
   expect(across).toHaveBeenCalled();
 
   dragger.release();
-  dragger.arrive();
+  dragger.arrive('a');
   expect(felt()).toEqual(['tick']);
   dragger.stop();
+  jest.useRealTimers();
+});
+
+it('takes every selected box along as soon as the finger moves, and lands them one by one', () => {
+  jest.useFakeTimers();
+  const at = (pageX: number, pageY: number) =>
+    ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
+  const view = (x: number, y: number) =>
+    ({ getBoundingClientRect: () => ({ x, y, width: 90, height: 120 }) }) as unknown as ViewInstance;
+  const dragger = new GameDragger();
+  const onDropMany = jest.fn();
+  const manyBin = jest.fn();
+  dragger.serve({
+    onDrop: jest.fn(),
+    onDropMany,
+    onStay: jest.fn(),
+    canPlace: () => true,
+    scrollBy: jest.fn(),
+    toBin: () => ({ label: 'Delete', onDrop: jest.fn() }),
+    manyToBin: () => ({ label: 'Delete', onDrop: manyBin }),
+  });
+  const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
+  const games = ['a', 'b', 'c'].map((id) => ({ id, playState: 'playing' }) as GameDrop['game']);
+  games.forEach((game, index) => {
+    dragger.addCard('playing', game.id, view(index * 100, 240));
+    dragger.addBox(`playing/${game.id}`, { game, from: 'playing', box });
+  });
+  dragger.addArea('beaten', 'row', view(0, 500));
+  const landed: string[] = [];
+  dragger.addPlanner('beaten', {
+    plan: (held) => ({ seats: held.map((_, index) => ({ x: index * 100, level: 0 })), spot: null, shifts: {}, apart: false }),
+    leave: () => ({}),
+    poseOf: () => 'cover',
+    onLift: jest.fn(),
+    still: jest.fn(),
+    spotOf: ({ x }) => ({ x, y: 550 }),
+    onLand: (_, id) => landed.push(id),
+  });
+  const start = () => {
+    dragger.touch(at(145, 300));
+    expect(dragger.begins(at(148, 300))).toBe(false);
+    expect(dragger.begins(at(145, 330))).toBe(true);
+    dragger.lift(games[1], 'playing', box, { among: games, pops: false });
+  };
+  start();
+  // The one under the finger is on top, and the others come after it.
+  expect(dragger.get().held?.mates.map(({ game }) => game.id)).toEqual(['a', 'c']);
+  dragger.move(at(145, 550));
+  expect(dragger.wasDrag).toBe(true);
+  dragger.release();
+  expect(onDropMany).toHaveBeenCalledWith({ games, from: 'playing', to: 'beaten', spot: null, apart: false });
+  dragger.settle(() => true);
+  for (const id of ['b', 'a', 'a']) dragger.arrive(id);
+  expect(dragger.get().held).not.toBeNull();
+  dragger.arrive('c');
+  expect(landed).toEqual(['b', 'a', 'c']);
+  expect(dragger.get().held).toBeNull();
+
+  // All of them go in the bin.
+  dragger.bin.setTarget(view(0, 700));
+  start();
+  dragger.move(at(145, 400));
+  dragger.move(at(45, 760));
+  dragger.release();
+  expect(manyBin).toHaveBeenCalledTimes(1);
+  jest.advanceTimersByTime(1000);
+  expect(dragger.get().held).toBeNull();
+
+  // Let go at once without moving, it was only a slow tap.
+  const onBrief = jest.fn();
+  dragger.touch(at(145, 300));
+  dragger.lift(games[1], 'playing', box, { onBrief });
+  dragger.release();
+  expect(onBrief).toHaveBeenCalledTimes(1);
   jest.useRealTimers();
 });

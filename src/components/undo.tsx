@@ -64,6 +64,18 @@ export function useRaisedUndo(height: number) {
   }, [raise, height]);
 }
 
+const AsideContext = createContext<(isAside: boolean) => void>(() => undefined);
+
+/** Takes the message out of sight for a moment, such as while the bin is where it would be. It isn't lost. */
+export function useNoMessage(isOn: boolean) {
+  const set = use(AsideContext);
+  useEffect(() => {
+    if (!isOn) return;
+    set(true);
+    return () => set(false);
+  }, [set, isOn]);
+}
+
 const shownFor = 6_000;
 /** VoiceOver has to read it first, and then find the button. */
 const shownForVoiceOver = 20_000;
@@ -88,6 +100,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const [offer, setOffer] = useState<Offer | null>(null);
   const [height, setHeight] = useState(0);
   const [raised, setRaised] = useState(0);
+  const [isAside, setIsAside] = useState(false);
 
   const show = useCallback((message: string, undo: Undo, more: string | More = {}) => {
     const { label = 'Undo', open, body } = typeof more === 'string' ? { label: more } : more;
@@ -128,7 +141,9 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   return (
     <UndoContext value={show}>
       <CoveredContext value={offer ? height + space.sm : 0}>
-        <RaiseContext value={setRaised}>{children}</RaiseContext>
+        <RaiseContext value={setRaised}>
+          <AsideContext value={setIsAside}>{children}</AsideContext>
+        </RaiseContext>
       </CoveredContext>
       <View
         pointerEvents="box-none"
@@ -147,7 +162,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         ]}>
         {offer && (
           <InsideWindow value={true}>
-            <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={styles.swipe}>
+            <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={[styles.swipe, isAside && styles.aside]}>
               <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
                 <Arrive from="below" style={[styles.bar, offer.body ? styles.under : null]}>
                   {offer.body ? (
@@ -206,6 +221,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     place: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.sm },
     swipe: { width: '100%', alignItems: 'center' },
+    aside: { opacity: 0 },
     bar: {
       width: '100%',
       maxWidth: maxReadingWidth,

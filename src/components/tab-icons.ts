@@ -27,6 +27,8 @@ export type TabIcon =
   | 'covers'
   | 'box'
   | 'undo'
+  | 'turn'
+  | 'close'
   | 'dots';
 
 /** Paths on an 11 by 10 grid, sharpest at 22 by 20. */
@@ -80,6 +82,8 @@ export const tabIcons: Record<TabIcon, string> = {
   covers: 'M1 0h4v4h-4zM6 0h4v4h-4zM1 5h4v4h-4zM6 5h4v4h-4z',
   box: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
   undo: 'M3 1h1v5h-1zM2 2h1v3h-1zM1 3h1v1h-1zM4 3h4v1h-4zM8 4h1v1h-1zM9 5h1v2h-1zM8 7h1v1h-1zM4 8h4v1h-4z',
+  turn: 'M3 1h5v1h1v1h1v2h1v1h-1v1H9V6H8V5h1V4H8V3H3v1H2v3h1v1h4v1h1v1H3V9H2V8H1V3h1V2h1z',
+  close: 'M1 2h1V1h1v1h1v1h1v1h1V3h1V2h1V1h1v1h1v1H9v1H8v1H7v1h1v1h1v1h1v1H9v1H8V9H7V8H6V7H5v1H4v1H3v1H2V9H1V8h1V7h1V6h1V5H3V4H2V3H1z',
   // Half steps are whole points at 22 by 20.
   dots: 'M1 4h2v2h-2zM4.5 4h2v2h-2zM8 4h2v2h-2z',
 };

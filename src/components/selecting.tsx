@@ -1,5 +1,5 @@
 import { router, usePathname } from 'expo-router';
-import { createContext, use, useEffect, useMemo, useState } from 'react';
+import { createContext, use, useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { mainPages } from '@/config/main-tabs';
@@ -20,7 +20,12 @@ import { Menu } from './menu';
 import { MarkChoices, StatusChoices } from './status-menu';
 import { useRaisedUndo, useUndo } from './undo';
 
-type Picks = { ids: ReadonlySet<string>; toggle: (id: string) => void };
+type Picks = {
+  ids: ReadonlySet<string>;
+  /** The same games in the order of the page. */
+  games: Game[];
+  toggle: (id: string) => void;
+};
 
 /** Set around games while several are being picked. */
 const PicksContext = createContext<Picks | null>(null);
@@ -33,6 +38,8 @@ export function useSelecting(id: string) {
   const isPicked = picks.ids.has(id);
   return {
     isPicked,
+    /** Everything that is dragged along with it. */
+    together: isPicked ? picks.games : undefined,
     /** For the part that is tapped, in place of what it does otherwise. */
     props: {
       accessibilityRole: 'checkbox' as const,
@@ -61,22 +68,19 @@ export function usePicking(games: Game[] | undefined, shown: Game[], collections
   const isElsewhere = path !== '/' && mainPages.includes(path);
   if (isOn && isElsewhere) setIds(null);
 
-  const context = useMemo<Picks | null>(
-    () =>
-      ids && {
-        ids,
-        toggle: (id) => {
-          const next = new Set(ids);
-          if (!next.delete(id)) next.add(id);
-          setIds(next);
-        },
-      },
-    [ids],
-  );
   // In the order of the page, so they line up in Up next as they stand there. The rest comes after.
   const listed = shown.filter(({ id }) => ids?.has(id));
   const unlisted = (games ?? []).filter(({ id }) => ids?.has(id) && !shown.some((game) => game.id === id));
   const picked = [...listed, ...unlisted];
+  const context: Picks | null = ids && {
+    ids,
+    games: picked,
+    toggle: (id) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      setIds(next);
+    },
+  };
   const pickedIds = picked.map(({ id }) => id);
   const count = countGames(picked.length);
 
@@ -122,8 +126,9 @@ export function usePicking(games: Game[] | undefined, shown: Game[], collections
         onPress: () => set(some, !all),
       };
     },
-    bar: (sides: StyleProp<ViewStyle>) => (
+    bar: (sides: StyleProp<ViewStyle>, hint?: string) => (
       <SelectBar
+        hint={hint}
         count={picked.length}
         sides={sides}
         onHeight={setBarHeight}
@@ -253,6 +258,8 @@ function ManyMenu({ games, onClose, ...on }: MenuProps) {
 }
 
 type BarProps = {
+  /** What to do first, while nothing is picked. */
+  hint?: string;
   count: number;
   sides: StyleProp<ViewStyle>;
   onHeight: (height: number) => void;
@@ -260,13 +267,13 @@ type BarProps = {
 };
 
 /** Stays under the games, so what can be done with them is always in reach. */
-function SelectBar({ count, sides, onHeight, onPress }: BarProps) {
+function SelectBar({ hint = 'Tap the games you want', count, sides, onHeight, onPress }: BarProps) {
   const themed = useStyles(makeStyles);
   useEffect(() => () => onHeight(0), [onHeight]);
   return (
     <View onLayout={({ nativeEvent }) => onHeight(nativeEvent.layout.height)} style={[themed.bar, sides]}>
       <Button
-        label={count === 0 ? 'Tap the games you want' : `Change ${countGames(count)}`}
+        label={count === 0 ? hint : `Change ${countGames(count)}`}
         kind={count === 0 ? 'quiet' : 'primary'}
         disabled={count === 0}
         onPress={onPress}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type PropsWithChildren } from 'react';
-import { Animated } from 'react-native';
+import { Animated, Easing } from 'react-native';
 
 import { isStill } from '@/state/feel';
 
@@ -35,12 +35,15 @@ export type Leaning = {
   share: number;
   /** Degrees it leans by itself. */
   leans: number;
+  /** Goes over 0 for a moment after something landed, and `isLanded` says that it was this one. */
+  squash: Animated.Value;
+  isLanded: boolean;
 };
 
 type LeansProps = PropsWithChildren<Leaning & { height: number; width: number }>;
 
 /** Leans a box over the lower corner that rests on the board. */
-export function Leans({ rock, share, leans, height, width, children }: LeansProps) {
+export function Leans({ rock, share, leans, squash, isLanded, height, width, children }: LeansProps) {
   const lean = useMovement(0);
   useLayoutEffect(() => {
     if (isStill()) return lean.setValue(leans);
@@ -50,6 +53,7 @@ export function Leans({ rock, share, leans, height, width, children }: LeansProp
     inputRange: [-90, 90],
     outputRange: ['-90deg', '90deg'],
   });
+  const flat = Animated.multiply(squash, isLanded ? 1 : 0);
   return (
     <Animated.View
       pointerEvents="none"
@@ -61,6 +65,7 @@ export function Leans({ rock, share, leans, height, width, children }: LeansProp
           { translateX: -width / 2 },
           { translateY: height / 2 },
           { rotate: angle },
+          { scaleY: Animated.subtract(1, flat) },
           { translateX: width / 2 },
           { translateY: -height / 2 },
         ],
@@ -68,4 +73,49 @@ export function Leans({ rock, share, leans, height, width, children }: LeansProp
       {children}
     </Animated.View>
   );
+}
+
+/** Which way each bit of dust goes, in points, and how large it is. */
+const bits = [
+  { x: -44, y: -10, size: 7 },
+  { x: -33, y: -20, size: 5 },
+  { x: -26, y: -5, size: 8 },
+  { x: -14, y: -15, size: 4 },
+  { x: 15, y: -13, size: 5 },
+  { x: 27, y: -6, size: 8 },
+  { x: 35, y: -21, size: 5 },
+  { x: 46, y: -9, size: 6 },
+] as const;
+
+/** A little dust from under a box that lands. Give it a new `key` for each landing. */
+export function Dust({ color }: { color: string }) {
+  const gone = useMovement(0);
+  useLayoutEffect(() => {
+    const puff = Animated.timing(gone, {
+      toValue: 1,
+      duration: 360,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    });
+    puff.start();
+    return () => puff.stop();
+  }, [gone]);
+  return bits.map(({ x, y, size }) => (
+    <Animated.View
+      key={x}
+      style={{
+        position: 'absolute',
+        left: x * 0.6 - size / 2,
+        top: -size,
+        width: size,
+        height: size,
+        backgroundColor: color,
+        opacity: gone.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.85, 0.7, 0] }),
+        transform: [
+          { translateX: Animated.multiply(gone, x * 0.6) },
+          { translateY: Animated.multiply(gone, y) },
+        ],
+      }}
+    />
+  ));
 }

@@ -94,10 +94,13 @@ export function cardSpot(others: readonly Frame[], finger: { x: number; y: numbe
 }
 
 /** The same for a list of IDs. One that isn't in it yet goes in. */
-export function placeId(list: readonly string[], id: string, spot: DropSpot): string[] {
-  const rest = list.filter((other) => other !== id);
+export const placeId = (list: readonly string[], id: string, spot: DropSpot) => placeIds(list, [id], spot);
+
+/** The same for several, which then stand side by side in the order they are given. */
+export function placeIds(list: readonly string[], ids: readonly string[], spot: DropSpot): string[] {
+  const rest = list.filter((other) => !ids.includes(other));
   const at = rest.indexOf(spot.id);
-  rest.splice(at < 0 ? rest.length : at + (spot.side === 'after' ? 1 : 0), 0, id);
+  rest.splice(at < 0 ? rest.length : at + (spot.side === 'after' ? 1 : 0), 0, ...ids);
   return rest;
 }
 

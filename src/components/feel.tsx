@@ -38,6 +38,42 @@ export function useHeld(onHold: (() => void) | undefined) {
 export const holdMs = 400;
 /** A held box or game has grown by then. Holding on for this long opens its menu. */
 export const stayMs = 420;
+/** A box of the bookcase comes off its shelf after this. It grows on the way there, so one sees it coming. */
+export const boxHoldMs = 260;
+/** A tap is over before it starts to grow. */
+const growsAfterMs = 80;
+/** How much larger it is by then. */
+export const grownBy = 0.09;
+
+/** Grows while a finger is on it, until it is held for long enough. */
+export function useGrowing() {
+  const size = useMovement(1);
+  const running = useRef<Animated.CompositeAnimation>(undefined);
+  const start = (next: Animated.CompositeAnimation) => {
+    running.current?.stop();
+    running.current = next;
+    next.start();
+  };
+  return {
+    size,
+    grow: () => {
+      if (isStill()) return;
+      start(
+        Animated.sequence([
+          Animated.delay(growsAfterMs),
+          Animated.timing(size, {
+            toValue: 1 + grownBy,
+            duration: boxHoldMs - growsAfterMs,
+            easing: Ease.in(Ease.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+    },
+    shrink: () =>
+      start(Animated.spring(size, { toValue: 1, stiffness: 420, damping: 20, mass: 1, useNativeDriver: true })),
+  };
+}
 
 /** Grows, as something that can be moved does, and then does what holding on does. */
 export function useGrown(onStay: () => void) {
