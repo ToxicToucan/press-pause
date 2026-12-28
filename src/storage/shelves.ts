@@ -19,12 +19,13 @@ export function createShelfRepository(db: Database, { now }: Pick<RecordTools, '
           id: string;
           pose: string | null;
           position: number | null;
+          apart: number | null;
         }>(
-          `SELECT shelf, game_id AS id, pose, position FROM placements
+          `SELECT shelf, game_id AS id, pose, position, apart FROM placements
            JOIN games ON games.id = game_id AND games.deleted_at IS NULL
            ORDER BY shelf, position, game_id`,
         );
-        return rows.map((row) => ({ ...row, pose: toPose(row.pose) }));
+        return rows.map(({ apart, ...row }) => ({ ...row, pose: toPose(row.pose), ...(apart ? { apart: true } : {}) }));
       }),
 
     /** Turns one game, or a whole shelf in one go. */
@@ -39,7 +40,7 @@ export function createShelfRepository(db: Database, { now }: Pick<RecordTools, '
               id,
             );
             await sql.run(
-              'UPDATE placements SET pose = NULL, updated_at = ? WHERE shelf = ? AND game_id = ?',
+              'UPDATE placements SET pose = NULL, apart = NULL, updated_at = ? WHERE shelf = ? AND game_id = ?',
               at,
               shelf,
               id,
@@ -55,6 +56,18 @@ export function createShelfRepository(db: Database, { now }: Pick<RecordTools, '
             );
           }
         }
+      }),
+
+    /** Lays a game beside the stack before it, or on it again. */
+    setApart: (shelf: LibraryFilter, gameId: string, isApart: boolean): Promise<void> =>
+      db.transaction(async (sql) => {
+        await sql.run(
+          'UPDATE placements SET apart = ?, updated_at = ? WHERE shelf = ? AND game_id = ? AND pose IS NOT NULL',
+          isApart ? 1 : null,
+          now().toISOString(),
+          shelf,
+          gameId,
+        );
       }),
 
     /**

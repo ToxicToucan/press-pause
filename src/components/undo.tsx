@@ -53,6 +53,15 @@ export function usePageBottom() {
  */
 export const useUndo = () => use(UndoContext);
 
+const watching = new Set<() => void>();
+/** Calls it right before something is taken back, while everything still is where it was. */
+export function useBeforeUndo(look: () => void) {
+  useEffect(() => {
+    watching.add(look);
+    return () => void watching.delete(look);
+  }, [look]);
+}
+
 const RaiseContext = createContext<(height: number) => void>(() => undefined);
 
 /** Keeps the message above a bar at the bottom of the page itself, which is this high. */
@@ -62,6 +71,18 @@ export function useRaisedUndo(height: number) {
     raise(height);
     return () => raise(0);
   }, [raise, height]);
+}
+
+const AsideContext = createContext<(isAside: boolean) => void>(() => undefined);
+
+/** Takes the message out of sight for a moment, such as while the bin is where it would be. It isn't lost. */
+export function useNoMessage(isOn: boolean) {
+  const set = use(AsideContext);
+  useEffect(() => {
+    if (!isOn) return;
+    set(true);
+    return () => set(false);
+  }, [set, isOn]);
 }
 
 const shownFor = 6_000;
@@ -88,6 +109,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   const [offer, setOffer] = useState<Offer | null>(null);
   const [height, setHeight] = useState(0);
   const [raised, setRaised] = useState(0);
+  const [isAside, setIsAside] = useState(false);
 
   const show = useCallback((message: string, undo: Undo, more: string | More = {}) => {
     const { label = 'Undo', open, body } = typeof more === 'string' ? { label: more } : more;
@@ -118,6 +140,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
 
   async function undo({ undo: run, label }: Offer) {
     setOffer(null);
+    if (label === 'Undo') for (const look of watching) look();
     try {
       await run();
     } catch {
@@ -128,7 +151,9 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
   return (
     <UndoContext value={show}>
       <CoveredContext value={offer ? height + space.sm : 0}>
-        <RaiseContext value={setRaised}>{children}</RaiseContext>
+        <RaiseContext value={setRaised}>
+          <AsideContext value={setIsAside}>{children}</AsideContext>
+        </RaiseContext>
       </CoveredContext>
       <View
         pointerEvents="box-none"
@@ -147,7 +172,7 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
         ]}>
         {offer && (
           <InsideWindow value={true}>
-            <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={styles.swipe}>
+            <SwipeAway key={offer.message} onGone={() => setOffer(null)} style={[styles.swipe, isAside && styles.aside]}>
               <View style={styles.swipe} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
                 <Arrive from="below" style={[styles.bar, offer.body ? styles.under : null]}>
                   {offer.body ? (
@@ -206,6 +231,7 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     place: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: space.sm },
     swipe: { width: '100%', alignItems: 'center' },
+    aside: { opacity: 0 },
     bar: {
       width: '100%',
       maxWidth: maxReadingWidth,
