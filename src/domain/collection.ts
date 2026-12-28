@@ -1,7 +1,7 @@
 import { ValidationError } from './errors';
 
-/** A list of games the player named. A game can be in any number of them. */
-export type Collection = { id: string; name: string; gameIds: string[] };
+/** A list of games the player named, and a shelf they fill. A game can be in any number of them. */
+export type Collection = { id: string; name: string; emoji: string | null; gameIds: string[] };
 
 const maxNameLength = 60;
 

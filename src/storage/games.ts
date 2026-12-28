@@ -21,6 +21,7 @@ import {
   type PlayState,
   type Priority,
 } from '@/domain/game';
+import { toKind } from '@/domain/kinds';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 import { fromParts, toParts } from '@/domain/review';
 import { readRating } from '@/domain/score';
@@ -47,6 +48,7 @@ type CopyRow = {
 
 type GameRow = CopyRow & {
   id: string;
+  kind: string;
   title: string;
   official_title: string | null;
   genre: string | null;
@@ -96,6 +98,7 @@ const toCopy = (row: CopyRow): CopyDetails => ({
 
 const toGame = (row: GameRow): Game => ({
   id: row.id,
+  kind: toKind(row.kind),
   title: row.title,
   officialTitle: row.official_title,
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
@@ -156,7 +159,7 @@ const firstEdition = `(
 )`;
 
 const selectGames = `
-  SELECT games.id, games.title, games.official_title, games.genre, games.cover, games.banner, games.lookup_id,
+  SELECT games.id, games.kind, games.title, games.official_title, games.genre, games.cover, games.banner, games.lookup_id,
     games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,

@@ -17,6 +17,7 @@ const leftOut: Record<string, string> = {
   thoughts: 'the inbox belongs to no game',
   collections: 'they are the player’s own shelves',
   collection_games: 'they are the player’s own shelves',
+  placements: 'they are how the player’s own shelves look',
   drafts: 'only half-written forms',
   finishes: 'finishing a made-up game doesn’t count',
   badges: 'they are the player’s own',
