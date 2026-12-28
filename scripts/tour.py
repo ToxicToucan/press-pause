@@ -2734,7 +2734,7 @@ def put_year_away():
 def bookcase():
     """Turns a shelf, moves a game to another one and down on its own, looks at its back, and goes in. The page stays where it is."""
     title = "Lantern Hollow (sample), "
-    states = {"playing": "Playing", "onHold": "On hold", "tried": "Tried it", "notStarted": "Haven't started", "beaten": "Beaten", "dropped": "Dropped"}
+    states = {"playing": "Playing", "onHold": "On hold", "started": "Tried it", "notStarted": "Haven't started", "beaten": "Beaten", "dropped": "Dropped"}
     state = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
     pose = lambda: {row["shelf"]: row["pose"] for row in journal("SELECT shelf, pose FROM placements WHERE game_id = 'id-1'")}
     heads = lambda: {
@@ -2867,7 +2867,7 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     put_year_away()
-    before = states()
+    before, sort = states(), saved("librarySort")
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
@@ -2876,12 +2876,26 @@ def dragging_a_game():
     print("game at", (x, y), "shelves at", heads)
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
-    hold_and_drag((x, y), (150, target[1]))
-    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it.
-    tap("Undo")
+    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it. A slow Mac can
+    # still miss it, and the game then goes from where it is to the other of the two shelves.
+    for _ in range(4):
+        hold_and_drag((x, y), (150, target[1]))
+        if undo := find("Undo"):
+            ui("tap", *middle(undo))
+            time.sleep(1.2)
+            break
+        print("no Undo in time:", states())
+        before, sort = states(), saved("librarySort")
+        link("", "Show, ")
+        x, y = clear_of_heading("Lantern Hollow (sample), ")
+        heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
+        own = max(head[1] for head in heads if head[1] < y)
+        target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
+    else:
+        raise AssertionError("Undo never showed in time")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
-    assert saved("librarySort") != "custom", "Undo did not bring the sort back"
+    assert saved("librarySort") == sort, "Undo did not bring the sort back"
     link("", "Show, ")
     row = two_on_a_shelf()
     for go in range(3):
@@ -2904,15 +2918,16 @@ def dragging_a_game():
     assert row, "no shelf with two games is on the screen"
     was_saved = False
     for _ in range(3):  # A slow Mac can miss a drag here too, or be too late for Undo.
+        kept = saved("librarySort"), saved("libraryOrder")
         hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3)
         undo = find("Undo")
         print("sort:", saved("librarySort"), saved("libraryOrder"))
-        was_saved = was_saved or saved("librarySort") == "custom"
+        was_saved = was_saved or saved("librarySort") == "custom" and saved("libraryOrder") != kept[1]
         if not undo or not was_saved:
             continue
         ui("tap", *middle(undo))
         time.sleep(1.2)
-        if saved("librarySort") != "custom":
+        if (saved("librarySort"), saved("libraryOrder")) == kept:
             shot("26-back-in-shelf")
             return
     raise AssertionError("Undo did not bring the sort back" if was_saved else "the order was not saved")
@@ -2969,7 +2984,8 @@ def selecting_games():
     x, y = middle(expect("Lantern Hollow (sample), "))
     assert 40 < y < 645, f"the held game went out of sight, to {y}"
     shot("26-selecting")
-    tap("Tidewatch, ")
+    # Its shelf can be under the heading, which is taller now.
+    ui("tap", *clear_of_heading("Tidewatch, "))
     expect("2 selected")
     # The button is at the very bottom, where nothing scrolls.
     ui("tap", *middle(expect("Change 2 games")))
