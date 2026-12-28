@@ -98,12 +98,18 @@ Record elapsed time, taps, required fields, mistakes, backtracking, privacy fail
   - **Tasks:** M2-61, M2-63
   - https://docs.expo.dev/versions/latest/sdk/speech/
 
-- **Downloaded voices for Listen.** Small voices that run on the phone. Kitten TTS 2 has a license that can be withdrawn, and espeak's word lists are GPL, so neither is used.
-  - **Tasks:** M2-63
-  - **Status:** Run on a computer, not on an iPhone yet.
+- **Downloaded voices for Listen.** Small voices that run on the phone. Kokoro, Phonon 31M and Pocket TTS are offered. Qwen3-TTS is not: it kept up on an iPhone Duo, but it added sighs and laughs that aren't in the text. Ming is not either: it needs the graphics chip, which iOS keeps from an app while the phone is locked, and it isn't clear that its voices may be used in a paid app. Phonon's larger sizes are not for commercial use, and espeak's word lists are GPL, so neither is used.
+  - **Tasks:** M2-63, M3-101, M3-102
+  - **Status:** All ran on a computer. Phonon, Kokoro and Pocket also read in the app on a simulator. A small test app timed all of them on an iPhone Duo. Listen on a real iPhone was tried with an older build.
   - https://huggingface.co/hexgrad/Kokoro-82M
-  - https://huggingface.co/KittenML/kitten-tts-micro-0.8
-  - https://github.com/k2-fsa/sherpa-onnx
+  - https://huggingface.co/gradium/phonon-31m-en
+  - https://github.com/gradium-ai/xn-ptts
+  - https://huggingface.co/kyutai/pocket-tts
+  - https://github.com/FluidInference/FluidAudio
+  - https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice (not offered)
+  - https://github.com/argmaxinc/argmax-oss-swift (runs Qwen3 in the test app)
+  - https://huggingface.co/KittenML/kitten-tts-micro-0.8 (no longer offered)
+  - https://github.com/mattmireles/kokoro-coreml
   - https://github.com/Kyubyong/g2p
 
 - **Apple speech recognition and synthesis.** Evaluate dictation, locale availability, voice previews and pronunciation. Keep Siri invocation separate from narration voice selection.
