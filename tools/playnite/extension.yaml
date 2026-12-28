@@ -1,0 +1,9 @@
+Id: PressPause_Export
+Name: Press Pause export
+Author: ToxicToucan
+Version: 1.0
+Module: PressPause.psm1
+Type: Script
+Links:
+  - Name: How it works
+    Url: https://github.com/ToxicToucan/press-pause/blob/main/docs/IMPORT.md

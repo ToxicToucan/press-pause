@@ -51,6 +51,18 @@ A living document. Add to it before building any feature that another app alread
 
 A quick web search on 2026-12-27 found no journal that reads a game's item screen from a photo, as M3-95 does. It wasn't a full search.
 
+## Bringing in a Steam library
+
+From App Store pages read on 2026-12-28. Nobody installed these apps.
+
+| App | What it says |
+|---|---|
+| [Gamery](https://apps.apple.com/us/app/id1607763458) | Imports from Steam. Free, with purchases |
+| [Backloggr](https://apps.apple.com/us/app/backloggr/id6761012462) | Imports from Steam and three consoles, 20 games for each platform for free, all of them with Pro |
+| [Backlog](https://apps.apple.com/app/id6450838425) | Connects a Steam account, brings hours along, and lets you give each game a status before it is added |
+
+[Valve's terms](https://steamcommunity.com/dev/apiterms) for the Steam Web API want a key kept secret and a privacy policy, and don't mention paid apps.
+
 ## How others find covers and wikis
 
 Checked on 22 December 2026 from websites, documentation and a few test searches. Nobody installed or used these apps. No code was copied. Bears on M1-22, M2-28, M4-44 and M4-45.

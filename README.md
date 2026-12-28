@@ -73,6 +73,7 @@ Closed, you get one column, with the menu in the strip beside the camera and a b
 - **Your pictures.** Use a photo as a cover, or one of 52 pixel art scenes.
 - **At a glance.** The session timer in the Dynamic Island, and a Home Screen widget with your current game and what's next.
 - **Excel, both ways.** Export your games and notes to a spreadsheet, or bring in a list you already have.
+- **Your Steam games.** Make a list on your PC, from Steam or Playnite, and [pick which games come in](docs/IMPORT.md).
 - **On your phone.** No account and no tracking. Your notes work offline, with a backup file you can save and restore.
 
 ## Roadmap

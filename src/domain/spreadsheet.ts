@@ -67,7 +67,10 @@ export type GameValues = Pick<
 export type GameField = keyof GameValues;
 type Value = GameValues[GameField];
 
-export type LibraryGame = Game & { copies: CopyDetails[]; collections: string[] };
+export type LibraryGame = Game & {
+  copies: CopyDetails[];
+  collections: string[];
+};
 
 type Column = {
   title: string;
@@ -79,6 +82,9 @@ type Column = {
   /** Other words for the choices. */
   words?: Record<string, string>;
 };
+
+/** Headings for time in minutes. The first is what Steam calls it. */
+const inMinutes = ['playtime forever', 'playtime (minutes)', 'playtime minutes', 'minutes played'];
 
 const columns: Record<GameField, Column> = {
   title: {
@@ -105,6 +111,8 @@ const columns: Record<GameField, Column> = {
       backlog: 'notStarted',
       'to play': 'notStarted',
       'want to play': 'notStarted',
+      'plan to play': 'notStarted',
+      'not played': 'notStarted',
       wishlist: 'notStarted',
       // What it was called before, so older files can still be read.
       started: 'started',
@@ -145,7 +153,16 @@ const columns: Record<GameField, Column> = {
     title: 'Hours played',
     kind: 'number',
     width: 13,
-    aliases: ['hours', 'playtime', 'play time', 'time played', 'playtime (hours)', 'hours spent'],
+    aliases: [
+      'hours',
+      'playtime',
+      'play time',
+      'time played',
+      'playtime (hours)',
+      'playtime hours',
+      'hours spent',
+      ...inMinutes,
+    ],
   },
   finishedOn: {
     title: 'Finished on',
@@ -304,10 +321,17 @@ type Table = {
   rows: ReadRow[];
   /** Headings the app has no use for. */
   unused: string[];
+  /** Its time played is in minutes. */
+  countsMinutes: boolean;
+  /** Steam's number for a game is in it, and no platform. */
+  isFromSteam: boolean;
 };
 
 const fold = (text: string) =>
   text.normalize('NFKC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** Lists made by a program often write play_time for "Play time". */
+const foldHeading = (text: string) => fold(text.replace(/_/g, ' '));
 
 function findTable(sheet: ReadSheet): Table | null {
   const at = sheet.rows
@@ -316,11 +340,13 @@ function findTable(sheet: ReadSheet): Table | null {
       cells.some(
         (cell) =>
           cell &&
-          [columns.title.title, ...columns.title.aliases].some((name) => fold(name) === fold(cell.text)),
+          [columns.title.title, ...columns.title.aliases].some(
+            (name) => fold(name) === foldHeading(cell.text),
+          ),
       ),
     );
   if (at < 0) return null;
-  const headings = Array.from(sheet.rows[at].cells, (cell) => fold(cell?.text ?? ''));
+  const headings = Array.from(sheet.rows[at].cells, (cell) => foldHeading(cell?.text ?? ''));
   const places = new Map<GameField, number>();
   const taken = new Set<number>();
   // Its own names go first, so "Platform" is never taken for something else.
@@ -340,12 +366,25 @@ function findTable(sheet: ReadSheet): Table | null {
     }
   }
   const idPlace = headings.indexOf(fold(idColumn));
+  const steamPlace = headings.findIndex((heading) => ['appid', 'steam appid'].includes(heading));
   const unused = headings.flatMap((heading, index) =>
-    heading && !taken.has(index) && index !== idPlace && heading !== fold(lastPlayedColumn)
+    heading &&
+    !taken.has(index) &&
+    index !== idPlace &&
+    index !== steamPlace &&
+    heading !== fold(lastPlayedColumn)
       ? [(sheet.rows[at].cells[index]?.text ?? '').trim()]
       : [],
   );
-  return places.has('title') ? { places, idPlace, rows: sheet.rows.slice(at + 1), unused } : null;
+  if (!places.has('title')) return null;
+  return {
+    places,
+    idPlace,
+    rows: sheet.rows.slice(at + 1),
+    unused,
+    countsMinutes: inMinutes.includes(headings[places.get('hours') ?? -1]),
+    isFromSteam: steamPlace >= 0 && !places.has('platform'),
+  };
 }
 
 /** What one row says. A field that isn't here has no column, or a cell the app couldn't read. */
@@ -356,10 +395,11 @@ type Habits = {
   /** What a full score is in this list. Null for a file of the app, where each cell speaks for itself. */
   bestScore: 5 | 10 | 100 | null;
   dayFirst: boolean;
+  countsMinutes: boolean;
 };
 
 /** Lists disagree on what a full score is and on what 3/4/2026 means, so the whole column decides. */
-function habitsOf({ places, idPlace, rows }: Table, dayFirst: boolean): Habits {
+function habitsOf({ places, idPlace, rows, countsMinutes }: Table, dayFirst: boolean): Habits {
   const cells = (field: GameField) => {
     const place = places.get(field);
     return place === undefined ? [] : rows.flatMap(({ cells: all }) => all[place] ?? []);
@@ -372,8 +412,17 @@ function habitsOf({ places, idPlace, rows }: Table, dayFirst: boolean): Habits {
   return {
     bestScore: idPlace >= 0 ? null : best <= 5 ? 5 : best <= 10 ? 10 : 100,
     dayFirst: days.some(([first]) => first > 12) || (dayFirst && !days.some(([, second]) => second > 12)),
+    countsMinutes,
   };
 }
+
+/** Steam knows this about every game in it, and its lists don't say so. */
+const steamCopy = {
+  platform: 'PC',
+  store: 'Steam',
+  format: 'digital',
+  ownership: 'owned',
+} as const;
 
 const unreadable = () => new ValidationError('');
 
@@ -414,13 +463,19 @@ function readStars({ text }: ReadCell, { bestScore }: Habits): Rating | null {
   return outOf ? rate(share * 100, 'hundred') : rate(share * best, scales[bestScore]);
 }
 
-function readHours({ text, number }: ReadCell): number | null {
+function toHours(hours: number): number | null {
+  if (!(hours >= 0 && hours <= 100_000)) throw unreadable();
+  return Math.round(hours * 10) / 10 || null;
+}
+
+function readHours({ text, number }: ReadCell, { countsMinutes }: Habits): number | null {
   const [, h, m] =
     /^\s*(?:(\d+(?:[.,]\d+)?)\s*(?:h|hrs?|hours?)?)?\s*(?:(\d+)\s*(?:m|mins?|minutes?))?\s*$/i.exec(text) ??
     [];
+  const minutes = number ?? (/^\s*\d+\s*$/.test(text) ? Number(text) : null);
+  if (countsMinutes && minutes !== null) return toHours(minutes / 60);
   const hours = number ?? (h || m ? Number((h ?? '0').replace(',', '.')) + Number(m ?? 0) / 60 : NaN);
-  if (!(hours >= 0 && hours <= 100_000)) throw unreadable();
-  return Math.round(hours * 10) / 10 || null;
+  return toHours(hours);
 }
 
 function readChoice(field: GameField, text: string): string {
@@ -431,6 +486,15 @@ function readChoice(field: GameField, text: string): string {
     (Object.hasOwn(words, wanted) ? words[wanted] : undefined);
   if (!found) throw unreadable();
   return found;
+}
+
+/** Other lists often name several, and a game here has one: the first that the app knows. */
+function readGenre(text: string): string {
+  const all = text.split(/[,;|]/).filter((name) => name.trim());
+  const { choices = {}, words = {} } = columns.genre;
+  const isKnown = (name: string) =>
+    Object.hasOwn(words, fold(name)) || Object.values(choices).some((choice) => fold(choice) === fold(name));
+  return readChoice('genre', all.find(isKnown) ?? text);
 }
 
 function readShort(text: string): string | null {
@@ -455,7 +519,7 @@ function readValue(field: GameField, cell: ReadCell, habits: Habits): Value {
     case 'rating':
       return readStars(cell, habits);
     case 'hours':
-      return readHours(cell);
+      return readHours(cell, habits);
     case 'finishedOn':
       return readDay(cell, habits);
     case 'releaseYear':
@@ -470,8 +534,9 @@ function readValue(field: GameField, cell: ReadCell, habits: Habits): Value {
         .map(parseCollectionName);
       return names.filter((name, index) => names.findIndex((other) => sameName(other, name)) === index);
     }
-    case 'playState':
     case 'genre':
+      return readGenre(text) as Value;
+    case 'playState':
     case 'ownership':
     case 'format':
     case 'priority':
@@ -488,6 +553,8 @@ function readValue(field: GameField, cell: ReadCell, habits: Habits): Value {
   }
 }
 
+const withoutMarks = (title: string) => title.replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim() || title;
+
 const emptyOf = (field: GameField): Value =>
   isSwitch(field) ? false : field === 'collections' ? [] : field === 'playState' ? 'notStarted' : null;
 
@@ -500,7 +567,7 @@ function readRows(table: Table, dayFirst: boolean): Reading {
     );
   }
   for (const { number, cells } of table.rows) {
-    const values: Partial<GameValues> = {};
+    const values: Partial<GameValues> = table.isFromSteam ? { ...steamCopy } : {};
     const titleCell = cells[table.places.get('title')!];
     for (const [field, place] of table.places) {
       const cell = cells[place];
@@ -510,9 +577,12 @@ function readRows(table: Table, dayFirst: boolean): Reading {
       }
       try {
         Object.assign(values, { [field]: readValue(field, cell, habits) });
+        // Stores write DARK SOULS™, and nobody types that.
+        if (field === 'title' && table.idPlace < 0) values.title = withoutMarks(values.title!);
         // A wish list often says so in the status.
         if (field === 'playState' && fold(cell.text) === 'wishlist') values.wantsToBuy = true;
-        if (field === 'playState' && fold(cell.text) === 'want to play') values.wantsToPlay = true;
+        if (field === 'playState' && ['want to play', 'plan to play'].includes(fold(cell.text)))
+          values.wantsToPlay = true;
       } catch (error) {
         if (!(error instanceof ValidationError)) throw error;
         const words = cell.text.trim();
@@ -530,8 +600,16 @@ function readRows(table: Table, dayFirst: boolean): Reading {
 
 // Comparing
 
-export type GameChange = { id: string; title: string; set: Partial<GameValues>; copies: CopyDetails[] };
-export type NewGame = { values: Partial<GameValues> & { title: string }; copies: CopyDetails[] };
+export type GameChange = {
+  id: string;
+  title: string;
+  set: Partial<GameValues>;
+  copies: CopyDetails[];
+};
+export type NewGame = {
+  values: Partial<GameValues> & { title: string };
+  copies: CopyDetails[];
+};
 export type ImportPlan = {
   added: NewGame[];
   changed: (GameChange & { lines: string[] })[];
@@ -544,6 +622,10 @@ export type ImportPlan = {
   notes: string[];
   unused: string[];
 };
+
+/** Tells the games someone has played from the ones still waiting. */
+export const wasPlayed = ({ values: { hours, playState } }: NewGame) =>
+  Boolean(hours) || (playState ?? 'notStarted') !== 'notStarted';
 
 const isRating = (value: Value | undefined): value is Rating =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -741,6 +823,15 @@ export function planImport(sheets: ReadSheet[], library: LibraryGame[], dayFirst
     else if (!kept.has(found.id)) plan.same++;
   }
   plan.added = [...added.values()];
+  if (table.idPlace < 0 && !table.places.has('playState')) {
+    const begun = plan.added.filter(({ values }) => values.hours);
+    for (const { values } of begun) values.playState = 'started';
+    if (begun.length > 0) {
+      plan.notes.push(
+        `This list doesn't say how far you got, so new games with time played come in as ${playStates.started}.`,
+      );
+    }
+  }
   plan.kept = kept.size;
   return plan;
 }
