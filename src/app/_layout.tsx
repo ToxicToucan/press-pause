@@ -218,6 +218,7 @@ function Navigation() {
               <Stack.Screen name="about" />
               <Stack.Screen name="colors" />
               <Stack.Screen name="game-page" />
+              <Stack.Screen name="shelves" />
               <Stack.Screen name="credits" />
               <Stack.Screen name="numbers" />
               <Stack.Screen name="year" />
