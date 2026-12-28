@@ -2801,6 +2801,17 @@ def bookcase():
     assert pose().get(now) != stood, "two taps did not turn it"
     assert find("Show, ") and not find("Put it back"), "two taps did more than turn it"
     shot("27-bookcase-turned")
+    # Held and let go, only this one is chosen, and the round arrow turns it.
+    for _ in range(3):
+        spot = clear_of_heading(title)
+        hold_and_drag(spot, spot, 1)
+        if find("Turn the selected game"):
+            break
+    stood = pose().get(now)
+    shot("27-bookcase-chosen")
+    tap("Turn the selected game")
+    time.sleep(1)
+    assert pose().get(now) != stood, "the arrow did not turn the chosen game"
     look_at_the_back("Lantern Hollow (sample)")
     tap("Open Lantern Hollow (sample)")
     time.sleep(1)

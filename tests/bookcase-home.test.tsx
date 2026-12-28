@@ -53,7 +53,8 @@ it('brings the back of a box up close with a tap, where it can be played, change
   expect(app.getPathname()).toBe('/');
   expect(await screen.findByText('Ring the bell twice')).toBeTruthy();
   expect(screen.getByText('Found the lower dock')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('radio', { name: 'On hold' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Status, / }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'On hold' }));
   await settle();
   expect(await screen.findByLabelText('On hold, 1 game', { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Let's play!/ })).toBeNull();
@@ -77,6 +78,33 @@ it('turns a game on its shelf with two taps, again with each tap after that, and
   expect(screen.queryByTestId('up-close')).toBeNull();
   await waitFor(async () => expect((await poses()).filter((one) => !one.endsWith('cover'))).toEqual(['Tidewatch lying']));
   expect(app.getPathname()).toBe('/');
+  await act(async () => app.unmount());
+});
+
+it('chooses only the game that was held and let go, for the round arrow, and a tap goes on as before', async () => {
+  await twoGames();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  const at = { nativeEvent: { pageX: 60, pageY: 300, touches: [{ pageX: 60, pageY: 300 }] } };
+  const holdStill = async (title: string) => {
+    const game = await box(title);
+    await fireEvent(game, 'touchStart', at);
+    await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+    await fireEvent(game, 'longPress');
+    await fireEvent(game, 'touchEnd', at);
+    await settle();
+  };
+  await holdStill('Tidewatch');
+  await holdStill('Glass Orchard');
+  expect(screen.getAllByRole('button', { selected: true })).toHaveLength(1);
+  expect(screen.queryAllByRole('checkbox')).toEqual([]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Turn the selected game' }));
+  await settle();
+  await waitFor(async () => expect((await poses()).filter((one) => !one.endsWith('cover'))).toEqual(['Glass Orchard spine']));
+  expect(screen.queryByTestId('up-close')).toBeNull();
+  await fireEvent.press(await box('Tidewatch'));
+  await settle();
+  expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Turn the selected game', includeHiddenElements: true })).toBeNull();
   await act(async () => app.unmount());
 });
 

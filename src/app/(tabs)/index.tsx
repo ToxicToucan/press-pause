@@ -32,6 +32,7 @@ import {
   GameSpot,
   useDragging,
   useGameDragger,
+  where,
   type GameDrop,
   type ManyDrop,
   type ShelfId,
@@ -45,7 +46,7 @@ import { NowPlaying } from '@/components/now-playing';
 import { PauseMark } from '@/components/pause-mark';
 import { rectOf } from '@/components/rect';
 import { Screen } from '@/components/screen';
-import { Selecting, usePicking } from '@/components/selecting';
+import { Choosing, Selecting, usePicking, type Chosen } from '@/components/selecting';
 import { ShowsSession } from '@/components/shown-session';
 import { useStatusChange } from '@/components/status-menu';
 import { StatusTag } from '@/components/status-tag';
@@ -213,11 +214,17 @@ export default function HomeScreen() {
         ? upNext(games)
         : sortGames(filterGames(games, filter), sort, order);
   const picking = usePicking(games, shown, collections);
+  /** Held and let go. It loses that with a tap on anything else. */
+  const [chosen, choose] = useState<Chosen | null>(null);
+  const choosing = { chosen, choose };
+  /** Where a touch on the page began, unless that was on a game. */
+  const besideGames = useRef<{ x: number; y: number } | null>(null);
   /** The game that was held to start picking. Its shelf turns into rows, so the page has to find it again. */
   const [heldId, setHeldId] = useState<string | null>(null);
   const menu = useGameMenu({
     onSelect: (id) => {
       picking.start(id);
+      choose(null);
       setHeldId(id);
       // It may have been picked from the back of its box.
       upClose.putBack();
@@ -279,6 +286,7 @@ export default function HomeScreen() {
     left.set(filter, scrolled.current);
     goTo.current = left.get(next) ?? 0;
     scrolled.restart();
+    choose(null);
     setFilter(next);
   };
   const bookcases = [
@@ -705,12 +713,15 @@ export default function HomeScreen() {
           ? { label: 'Take out', onDrop: () => leaveBookcase(game) }
           : { label: 'Delete', onDrop: () => remove(game) },
   };
-  const pickedPerShelf = shelves.flatMap(({ state, games: row }) => {
-    const ids = row.map(({ id }) => id).filter((id) => picking.context?.ids.has(id));
-    return ids.length > 0 ? [{ state, ids }] : [];
-  });
+  const isChosen = (id: string) => (isPicking ? picking.context?.ids.has(id) : chosen?.id === id);
+  const pickedPerShelf = [...(isPicking ? [] : [{ state: 'upNext' as const, games: queue }]), ...shelves].flatMap(
+    ({ state, games: row }) => {
+      const ids = row.map(({ id }) => id).filter(isChosen);
+      return ids.length > 0 && (isPicking || chosen?.shelf === state) ? [{ state, ids }] : [];
+    },
+  );
   /** Turns the selected games where they stand, so that all of them end up the same way. */
-  const turnPicked = isPicking && isBookcase && onShelves && poses && pickedPerShelf.length > 0 && (
+  const turnPicked = isBookcase && onShelves && poses && pickedPerShelf.length > 0 && (
     <TurnPicked
       count={pickedPerShelf.flatMap(({ ids }) => ids).length}
       onPress={() => {
@@ -900,7 +911,21 @@ export default function HomeScreen() {
         ...queue.map(({ id }) => `${id} ${poses.apartOn('upNext')(id)}`),
       ].join()}
       style={styles.fill}>
-      <View style={[styles.fill, { paddingTop: insets.top + space.md }]} {...coveredBy(full)}>
+      <View
+        onTouchStart={(event) => {
+          const at = where(event);
+          besideGames.current = dragger.isTouched || at.y < (rectOf(listStart.current)?.y ?? 0) ? null : at;
+        }}
+        onTouchMove={(event) => {
+          const [from, at] = [besideGames.current, where(event)];
+          if (from && Math.hypot(at.x - from.x, at.y - from.y) > 8) besideGames.current = null;
+        }}
+        // A tap on the empty shelf. Scrolling keeps the chosen one.
+        onTouchEnd={() => {
+          if (chosen && besideGames.current) choose(null);
+        }}
+        style={[styles.fill, { paddingTop: insets.top + space.md }]}
+        {...coveredBy(full)}>
         {/* Outside the list, so the heading can never scroll out of reach. */}
         <View style={[styles.width, styles.header, isStacked && styles.stacked, sides]}>
           <AppText variant="screenTitle" style={styles.headerText} accessibilityLiveRegion="polite">
@@ -966,13 +991,15 @@ export default function HomeScreen() {
                 &gt;
               </AppText>
             </Pressable>
+            {bookcases.length < 2 && turnPicked}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Select games"
               accessibilityHint="Changes several games at once"
               onPress={() => {
                 setHeldId(null);
-                picking.start();
+                picking.start(chosen?.id);
+                choose(null);
               }}
               hitSlop={{ left: 8, right: 8 }}
               style={({ pressed }) => [styles.select, pressed && styles.pressed]}>
@@ -1197,7 +1224,11 @@ export default function HomeScreen() {
       {menu.menu}
     </GameDragArea>
   );
-  return <Selecting value={picking.context}>{page}</Selecting>;
+  return (
+    <Selecting value={picking.context}>
+      <Choosing value={choosing}>{page}</Choosing>
+    </Selecting>
+  );
 }
 
 const makeStyles = ({ colors }: Theme) =>
