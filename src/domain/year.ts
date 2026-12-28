@@ -1,5 +1,6 @@
 import { today } from './dates';
-import { playStates, type Game, type PlayState } from './game';
+import type { Game, PlayState } from './game';
+import { stateOf } from './kinds';
 import type { Finish } from './numbers';
 import { starsOf } from './score';
 
@@ -219,7 +220,7 @@ export function describeGameYear({ game, months, isBeaten, isLatest }: GameYear,
   // The state is the one of today, so an older year doesn't get it, and neither does a beaten game without a day.
   const { playState, hidesProgress } = game;
   const tells = isLatest && !hidesProgress && playState !== 'notStarted' && playState !== 'beaten';
-  return tells ? `${when}, ${playStates[playState].toLowerCase()}` : when;
+  return tells ? `${when}, ${stateOf(game).toLowerCase()}` : when;
 }
 
 /** The average of the ones with stars, to one decimal. Null when there are none. */
