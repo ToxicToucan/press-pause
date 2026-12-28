@@ -174,3 +174,36 @@ it('starts from one of the outlines behind More outlines, or as talking points w
   expect(await screen.findByText('0 points')).toBeTruthy();
   expect(await titles(id)).toEqual(partTitles('points'));
 });
+
+it('adds a second script, goes between them, and shows nothing about that while there is one', async () => {
+  const { id, at } = await start(
+    async (journal, gameId) => {
+      await scriptsOn(journal);
+      await journal.scripts.start(gameId, 'review');
+    },
+    (game) => `/game/${game}?tab=script`,
+  );
+  await screen.findByRole('button', { name: 'New script' });
+  expect(screen.queryByRole('radio', { name: 'Review' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Rename script' })).toBeNull();
+  await press('New script');
+  await at(`/game/${id}/script-new`);
+  await press(/^Talking points/);
+  await at(`/game/${id}`);
+  await screen.findByRole('radio', { name: 'Talking points', checked: true });
+  expect(await titles(id)).toEqual(partTitles('points'));
+
+  await press('Rename script');
+  await fireEvent.changeText(await screen.findByLabelText('What is this script called?'), 'The lamps');
+  await press('Save');
+  await at(`/game/${id}`);
+  await screen.findByRole('radio', { name: 'The lamps' });
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Review' }));
+  await screen.findByRole('button', { name: /^Verdict/ });
+  expect(await titles(id)).toEqual(partTitles('review'));
+  await press('Delete script');
+  await screen.findByText(/^Deleted Review/);
+  expect((await kept(id)).script?.name).toBe('The lamps');
+  await press('Undo');
+  await screen.findByRole('radio', { name: 'Review', checked: true });
+});

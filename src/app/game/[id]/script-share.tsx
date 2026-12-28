@@ -59,7 +59,9 @@ export default function ScriptShareScreen() {
       <BackLink onPress={() => backTo(() => openTab(id, 'script'))} />
       <View>
         <AppText variant="screenTitle">Share script</AppText>
-        <AppText variant="small">{game.title}</AppText>
+        <AppText variant="small">
+          {page.scripts.length > 1 ? `${game.title}, ${script?.name}` : game.title}
+        </AppText>
       </View>
       {!script && notes.length === 0 ? (
         <Gone text="There is no script for this game yet." />

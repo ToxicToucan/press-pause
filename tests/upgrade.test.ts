@@ -28,7 +28,7 @@ it('brings a journal from format 7 along, photos and counters included', async (
   await old.close();
 
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
-  expect(latestSchemaVersion).toBe(31);
+  expect(latestSchemaVersion).toBe(32);
   const [game] = await journal.games.list();
   expect(game).toMatchObject({
     platform: 'Switch',
@@ -129,4 +129,30 @@ it('turns a timer that was on into an open session, short breaks included', asyn
   expect((await playTime.find('h')).sitting).toBeNull();
   expect(await playTime.openGames()).toEqual(['g']);
   await close();
+});
+
+it('names a script from before there could be several, and lets another one be started', async () => {
+  const old = openNodeDriver(path());
+  await old.exec(`
+    ${migrations.slice(0, 31).join('\n')}
+    INSERT INTO games (id, title, created_at, updated_at) VALUES ('g', 'Tidewatch', ${at}, ${at});
+    INSERT INTO library_entries (game_id, play_state, created_at, updated_at) VALUES ('g', 'playing', ${at}, ${at});
+    INSERT INTO scripts (id, game_id, kind, created_at, updated_at) VALUES ('s', 'g', 'essay', ${at}, ${at});
+    INSERT INTO script_parts (id, game_id, script_id, title, text, position, created_at, updated_at)
+      VALUES ('a', 'g', 's', 'Hook', 'The lights go out.', 1, ${at}, ${at});
+    PRAGMA user_version = 31;
+  `);
+  await old.close();
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  expect((await journal.scripts.find('g')).script).toEqual({
+    id: 's',
+    kind: 'essay',
+    name: 'Video essay',
+    parts: [{ id: 'a', title: 'Hook', text: 'The lights go out.' }],
+  });
+  await journal.scripts.start('g', 'blank');
+  expect((await journal.scripts.find('g')).scripts.map(({ name }) => name).sort()).toEqual([
+    'Script',
+    'Video essay',
+  ]);
 });
