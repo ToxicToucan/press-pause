@@ -1,6 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry } from '@/domain/entry';
+import { blankEntry, openRelatives } from '@/domain/entry';
 import { isExplored } from '@/domain/fog';
 import { emptyDrawing } from '@/domain/drawing';
 import { sheet, sheetSize } from '@/domain/map';
@@ -544,4 +544,65 @@ it('opens the form of what a pin stands for right from its card', async () => {
   expect(app.getPathname()).toBe(`/game/${gameId}/write`);
   expect(app.getSearchParams()).toMatchObject({ entry: door.id });
   await app.unmount();
+});
+
+it('offers a note on a new pin, keeps it with what the pin stands for, and never asks for one', async () => {
+  const { journal, gameId, map: mapId } = await start();
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${mapId}` });
+  const map = await layOut();
+  await fireEvent(map, 'responderGrant', touch(300, 100));
+  await press('Drop a pin here');
+  await press('+ Something new');
+  await fireEvent.changeText(await screen.findByLabelText('What is it?'), 'Boat with no oars');
+  await press('Drop the pin');
+
+  // The card of the new pin is open, and its note is the same form as everywhere.
+  await press('Write a note about Boat with no oars');
+  expect(app.getPathname()).toBe(`/game/${gameId}/write`);
+  expect(await screen.findByText('About “Boat with no oars”')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Note text'), 'The ferryman has them');
+  await press('Save');
+  expect(await screen.findByText('1 note')).toBeTruthy();
+  await press('Open Boat with no oars');
+  expect(await screen.findByText('Note about this')).toBeTruthy();
+  await press(/^The ferryman has them/);
+  expect(await screen.findByText('What it’s about')).toBeTruthy();
+  app.unmount();
+
+  const after = await open();
+  const entries = await after.entries.list(gameId);
+  const boat = entries.find(({ text }) => text === 'Boat with no oars')!;
+  const note = entries.find(({ text }) => text === 'The ferryman has them')!;
+  expect(note).toMatchObject({ kind: 'note', sourceId: boat.id });
+  // It is something the player knows, not something left to do.
+  expect(openRelatives({ ...boat, kind: 'todo' }, entries)).toEqual([]);
+  // Changing the note keeps what it is about.
+  await after.entries.edit(note.id, { ...note, text: 'The ferryman lost them' });
+  expect((await after.entries.find(note.id))?.sourceId).toBe(boat.id);
+  await after.close();
+});
+
+it('fills in the place when a note is written from its pin, and leaves other pins alone', async () => {
+  const { journal, gameId, map: mapId } = await start();
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/map?map=${mapId}` });
+  await layOut();
+  // Nothing opens by itself on a map that was only looked at.
+  expect(screen.queryByText('+ Note')).toBeNull();
+  await press('+ Pin');
+  await press('Put it here');
+  await press(/^Mill/);
+  await press('Write a note about Mill');
+  await fireEvent.changeText(await screen.findByLabelText('Note text'), 'The wheel turns backwards');
+  await press('Save');
+  expect(await screen.findByText('1 note')).toBeTruthy();
+  await press('Close');
+  expect(screen.queryByText('+ Note')).toBeNull();
+  app.unmount();
+
+  const after = await open();
+  const [note] = await after.entries.list(gameId);
+  expect(note).toMatchObject({ text: 'The wheel turns backwards', place: 'Mill', sourceId: null });
+  await after.close();
 });

@@ -1,5 +1,14 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -26,7 +35,7 @@ import { SlidingText } from '@/components/sliding-text';
 import { stampPaths } from '@/components/stamp-icons';
 import { StillSheet } from '@/components/still-sheet';
 import { TrashBin, useBin } from '@/components/trash-bin';
-import { useUndo } from '@/components/undo';
+import { usePageBottom, useUndo } from '@/components/undo';
 import {
   backTo,
   openPerson,
@@ -87,7 +96,7 @@ import {
 } from '@/domain/map';
 import { buzz } from '@/state/feel';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
-import { keepLastFloor, keepLastMap, lastFloor } from '@/state/last-map';
+import { keepLastFloor, keepLastMap, lastFloor, takeDropped } from '@/state/last-map';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';
 
@@ -175,6 +184,18 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const [picked, setPicked] = useState<{ id: string; isLow: boolean } | null>(
     startPin ? { id: startPin, isLow: false } : null,
   );
+  /** Where the pin being dropped is, for its card. A window in the upper half leaves room for the message below. */
+  const [dropsLow, setDropsLow] = useState(true);
+  const pageBottom = usePageBottom();
+  /** How far down the card of a pin reaches when it is at the top. */
+  const [cardEnd, setCardEnd] = useState<{ pin: string; y: number } | null>(null);
+  // A new pin opens its card, so a note can be written right there. Leaving it alone is fine too.
+  useFocusEffect(
+    useCallback(() => {
+      const fresh = takeDropped(id);
+      if (fresh) setPicked({ id: fresh, isLow: dropsLow });
+    }, [id, dropsLow]),
+  );
   const [aim, setAim] = useState<Aim | null>(asksHere ? { pin: null, isHere: true } : null);
   const names = useRef<ScrollViewInstance>(null);
   // Marking a spot later must not move the map.
@@ -197,7 +218,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const northNow = roundTurn(map.north + turn);
   const [mode, setMode] = useState<'look' | 'draw' | 'fog'>(startsDrawing ? 'draw' : 'look');
   /** The options of the map, and of what is at a spot when that was held. */
-  const [menu, setMenu] = useState<{ at: Spot | null; wide?: number } | null>(null);
+  const [menu, setMenu] = useState<{ at: Spot | null; wide?: number; isLow?: boolean } | null>(null);
   /** Stairs that are about to lead somewhere. */
   const [linking, setLinking] = useState<Stamp | null>(null);
   const [showsLayers, setShowsLayers] = useState(false);
@@ -209,7 +230,8 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const pins = find?.(map.pins) ?? null;
   const pin = pins?.find((item) => item.id === picked?.id);
 
-  const dropAt = ({ x, y, floor: at = 1 }: Spot) => {
+  const dropAt = ({ x, y, floor: at = 1 }: Spot, isLow = true) => {
+    setDropsLow(isLow);
     setPicked(null);
     setAim(null);
     router.push({
@@ -454,7 +476,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   const heldStairs = stairs.find(({ stamp }) => drawn && isSame(drawn, stamp));
   /** What can be done at the spot that was held. Everything about the whole map is one tap further. */
   const spotItems = (at: Spot): MenuItem[] => [
-    { label: 'Drop a pin here', onPress: () => dropAt(at) },
+    { label: 'Drop a pin here', onPress: () => dropAt(at, menu?.isLow) },
     { label: 'I am here', onPress: () => void markHere(at) },
     ...(heldStairs
       ? [
@@ -620,6 +642,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
           tool={inHand?.tool}
           pins={pins && pins.filter((item) => item.id !== aim?.pin?.id)}
           selected={pin?.id ?? null}
+          covered={pin && cardEnd?.pin === pin.id && !aim ? cardEnd.y : 0}
           view={view}
           onView={setView}
           focus={focus ?? undefined}
@@ -628,7 +651,7 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
             setDoorSpot(null);
             setPicked(next && { id: next.id, isLow });
           }}
-          onHold={(at, wide) => setMenu({ at: placed(at), wide })}
+          onHold={(at, wide, isLow) => setMenu({ at: placed(at), wide, isLow })}
           onTap={tap}
           onHere={() => setMenu({ at: null })}
           onMoveHere={(to) => void markHere(to)}
@@ -651,10 +674,15 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
         )}
         {!inHand && (aim || pin || door || problem || (map.pins.length === 0 && !map.fog && !map.here)) && (
           <View
+            // The card of another pin is measured again.
+            key={pin?.id}
             pointerEvents="box-none"
+            onLayout={({ nativeEvent: { layout } }) =>
+              setCardEnd(pin && picked?.isLow && !aim ? { pin: pin.id, y: layout.y + layout.height } : null)
+            }
             style={[
               styles.card,
-              (pin ? picked?.isLow : door && doorSpot.isLow) && !aim ? styles.top : styles.bottom,
+              (pin ? picked?.isLow : door && doorSpot.isLow) && !aim ? styles.top : { bottom: pageBottom },
             ]}>
             {aim ? (
               <Panel main label={aim.isHere ? 'Where are you?' : aim.pin ? 'Move the pin' : 'New pin'}>
@@ -993,32 +1021,45 @@ function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardPro
     else if (record.kind === 'person') writePerson(gameId, record.person.id);
     else writeEntry({ id: gameId, entry: record.entry.id });
   };
+  /** The shared form for a note, about the same thing as the pin. */
+  const write = () =>
+    writeEntry({
+      id: gameId,
+      ...(record.kind === 'place'
+        ? { place: record.place.id }
+        : record.kind === 'person'
+          ? { person: record.person.id }
+          : { about: record.entry.id }),
+    });
   const entry =
     record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;
   return (
     <Panel main label={what} note={done ? 'Finished' : undefined}>
-      <View>
-        <AppText numberOfLines={3}>{label}</AppText>
-        {about !== '' && <AppText variant="small">{about}</AppText>}
+      <View style={styles.row}>
+        <View style={styles.fill}>
+          <AppText numberOfLines={3}>{label}</AppText>
+          {about !== '' && <AppText variant="small">{about}</AppText>}
+        </View>
+        {entry && (
+          <Button
+            label={done ? 'Open again' : doneWord(entry)}
+            kind="quiet"
+            small
+            onPress={() => void toggle(entry)}
+          />
+        )}
       </View>
       <Problem text={failed ? "That didn't save. Try again." : problem} />
       <View style={styles.row}>
         <View style={styles.fill}>
-          <Button label="Edit" small accessibilityLabel={`Edit ${label}`} onPress={edit} />
+          <Button label="+ Note" small accessibilityLabel={`Write a note about ${label}`} onPress={write} />
+        </View>
+        <View style={styles.fill}>
+          <Button label="Edit" kind="quiet" small accessibilityLabel={`Edit ${label}`} onPress={edit} />
         </View>
         <View style={styles.fill}>
           <Button label="Open" kind="quiet" small accessibilityLabel={`Open ${label}`} onPress={open} />
         </View>
-        {entry && (
-          <View style={styles.fill}>
-            <Button
-              label={done ? 'Open again' : doneWord(entry)}
-              kind="quiet"
-              small
-              onPress={() => void toggle(entry)}
-            />
-          </View>
-        )}
       </View>
       <View style={styles.row}>
         <View style={styles.fill}>
@@ -1070,5 +1111,4 @@ const makeStyles = ({ colors }: Theme) =>
     // Narrow enough to leave the middle free on a wide page, where the thing it is about can be.
     card: { position: 'absolute', left: space.md, right: space.md, maxWidth: 380, zIndex: 3 },
     top: { top: space.md },
-    bottom: { bottom: space.lg },
   });
