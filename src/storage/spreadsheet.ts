@@ -30,6 +30,7 @@ import {
 import type { Database, Sql } from './database';
 import { gameWriter, readCopies, readGames, type RecordTools } from './games';
 import type { Journal } from './journal';
+import { dropFinishesFromFile } from './state-changes';
 
 const day = (instant: string | null) => (instant ? today(new Date(instant)) : null);
 const joined = (parts: (string | null | undefined | false)[], between = ', ') =>
@@ -383,9 +384,15 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
       });
       return () =>
         db.transaction(async (sql) => {
-          for (const { id, set } of undo.changes) await setValues(sql, id, set, undo);
+          for (const { id, set } of undo.changes) {
+            if (set.playState) await writer.undoState(sql, id, set.playState);
+            await setValues(sql, id, set, undo);
+          }
           for (const id of undo.copies) await setDeleted(sql, 'editions', id);
-          for (const id of undo.games) await setDeleted(sql, 'games', id);
+          for (const id of undo.games) {
+            await dropFinishesFromFile(sql, id);
+            await setDeleted(sql, 'games', id);
+          }
           for (const id of undo.collections) await setDeleted(sql, 'collections', id);
         });
     },

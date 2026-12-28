@@ -3,6 +3,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { toMarkdownFile, type SharedDocument } from '@/domain/document';
+import { partTitles } from '@/domain/script';
 import { shareDocument } from '@/state/share-document';
 import { openJournal, type Journal } from '@/storage/journal';
 
@@ -160,4 +161,16 @@ it('reads the whole script aloud on its own page, and has it as a folder in Note
   await renderRouter('./src/app', { initialUrl: `/notepad?game=${id}&tab=script` });
   expect(await screen.findByRole('button', { name: 'Verdict' })).toBeTruthy();
   expect(await screen.findByRole('button', { name: 'Add Part, in Script' })).toBeTruthy();
+});
+
+it('starts from one of the outlines behind More outlines, or as talking points without a time', async () => {
+  const { id } = await start(scriptsOn, (game) => `/game/${game}?tab=script`);
+  await screen.findByRole('button', { name: /^Talking points/ });
+  expect(screen.queryByRole('button', { name: /^Top five/ })).toBeNull();
+  await press('More outlines');
+  expect(screen.queryByRole('button', { name: 'More outlines' })).toBeNull();
+  await screen.findByRole('button', { name: /^Top five/ });
+  await press(/^Talking points/);
+  expect(await screen.findByText('0 points')).toBeTruthy();
+  expect(await titles(id)).toEqual(partTitles('points'));
 });

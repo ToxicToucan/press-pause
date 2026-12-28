@@ -675,7 +675,17 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 5. Hold a part and drag it. Remove one, then Undo: its words and notes are back.
 6. Tap Listen, then Share. Send the file as a PDF and as Markdown. Something you hid isn't in it until you tick Hidden spoilers, and that is off again next time.
 7. Read a part aloud against a clock. If the time is off, change How fast you talk.
-8. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
+8. Delete the script and start another from Talking points. Write a few short lines: it counts points and shows no time. Look at More outlines too.
+9. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
+
+### Timeline
+
+1. Open Recap on a game you have played for a while and tap Timeline. It is also behind the three dots on the game's page.
+2. Put a finger on the strip and slide. The page goes along, a label names the day, and the phone buzzes a little at each one. Go up and down a bit while sliding: the page doesn't scroll away or go back.
+3. Scroll the page by hand. The frame on the strip follows.
+4. Tap Milestones, then All. You are still at about the same day. Turn the order around with the button at the top, leave and come back: it stayed.
+5. Tap a note, a session and a photo. Each opens to read, and Back returns to the same spot.
+6. On an open iPhone Duo, fold it halfway down the page. The strip still points at the day you see.
 
 ### Sharing notes as files
 

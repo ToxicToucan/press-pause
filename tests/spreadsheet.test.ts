@@ -167,6 +167,25 @@ it('brings back only what was changed in Excel, and undoes it', async () => {
   expect(await journal.collections.list()).toEqual([]);
 });
 
+it('stops counting games as finished when a list with beaten ones is undone', async () => {
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setStatus(id, { playState: 'playing' });
+  const changes = await journal.games.listStateChanges();
+  const file = await edited((rows) => {
+    rows[0].Status = 'Beaten';
+    rows.push({ ...rows[0], ID: null, Title: 'Night Ferry' });
+  });
+  const undo = await bringIn(file);
+  expect(await journal.player.finished()).toEqual({ played: 0, before: 2 });
+  await undo();
+  expect(await journal.player.finished()).toEqual({ played: 0, before: 0 });
+  expect(await byTitle('Tidewatch')).toMatchObject({
+    playState: 'playing',
+    finishedOn: null,
+  });
+  expect(await journal.games.listStateChanges()).toEqual(changes);
+});
+
 it('still reads files from when Tried it was called Started', async () => {
   const tide = await journal.games.add({ title: 'Tidewatch' });
   await journal.games.setStatus(tide.id, { playState: 'started' });

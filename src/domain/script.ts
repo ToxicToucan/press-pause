@@ -5,36 +5,163 @@ import { fileName } from './game';
 import { toWords } from './markdown';
 import { readTexts, type Reading } from './reading';
 
-/** What a script starts as. It only fills in the first parts: every one can be changed later. */
-export const scriptKinds = {
-  review: { label: 'Review', parts: ['Hook', 'Story', 'Gameplay', 'Look and sound', 'Verdict'] },
+/** A name for a part, and what shows on its page while it is empty. */
+type Outlined = readonly [title: string, hint: string];
+type Outline = {
+  label: string;
+  /** What to say about it where one is picked, when the names of its parts would be too long. */
+  about?: string;
+  /** Short lines to talk from, not every word. How long that takes can't be told from the words. */
+  isPoints?: boolean;
+  parts: readonly Outlined[];
+};
+
+const hook: Outlined = [
+  'Hook',
+  'What makes someone keep watching? Start with the moment that surprised you.',
+];
+const verdict: Outlined = [
+  'Verdict',
+  'Who should play it, and who shouldn’t? Say it in one sentence first.',
+];
+const point = 'One thing you want to say, and the moment in the game that shows it.';
+const place = 'What is it, and why does it belong at this place?';
+
+const outlines = {
+  review: {
+    label: 'Review',
+    parts: [
+      hook,
+      ['Story', 'What is it about, without giving too much away? What did it make you feel?'],
+      ['Gameplay', 'What do you do most of the time? What feels good, and what gets in the way?'],
+      ['Look and sound', 'What does it look and sound like? Name one place or one song.'],
+      verdict,
+    ],
+  },
   essay: {
     label: 'Video essay',
-    parts: ['Hook', 'Question', 'Point 1', 'Point 2', 'Point 3', 'Other side', 'Ending'],
+    about: 'Hook, Question, three points, Other side, Ending',
+    parts: [
+      hook,
+      ['Question', 'What do you want to find out about this game? Ask it the way you would ask a friend.'],
+      ['Point 1', point],
+      ['Point 2', point],
+      ['Point 3', point],
+      ['Other side', 'What would someone who disagrees say? What do you answer?'],
+      ['Ending', 'What is the answer to your question? What should people remember?'],
+    ],
   },
-  blank: { label: 'Script', parts: ['Part 1'] },
-} as const;
-export type ScriptKind = keyof typeof scriptKinds;
+  points: {
+    label: 'Talking points',
+    about: 'Short lines to talk from, not every word',
+    isPoints: true,
+    parts: [
+      ['Opening', 'What did you notice that nobody talks about? One short line is enough.'],
+      ['Example 1', 'A moment from your journal that shows it. A few words for each thing to say.'],
+      ['Example 2', 'Another moment, from a different part of the game.'],
+      ['Example 3', 'The moment that shows it best.'],
+      ['Another view', 'How could someone else see it?'],
+      ['Ending', 'The thought to leave people with.'],
+      ['Footage', 'What should be on screen, and when?'],
+    ],
+  },
+  quick: {
+    label: 'Quick review',
+    parts: [
+      ['What it is', 'What kind of game is it? Say it so someone who never heard of it gets it.'],
+      ['Best part', 'What would you show a friend first?'],
+      ['Worst part', 'What nearly made you stop, or did?'],
+      verdict,
+    ],
+  },
+  retro: {
+    label: 'Old game today',
+    parts: [
+      hook,
+      ['Back then', 'When did it come out, and what was special about it?'],
+      ['Playing it now', 'What still works, and what feels old?'],
+      ['How to play it', 'Which version did you play, and what should people know before they start?'],
+      ['Verdict', 'Is it worth playing today, and for whom?'],
+    ],
+  },
+  story: {
+    label: 'Story and theories',
+    about: 'Spoiler warning, the story, your theory, the proof',
+    parts: [
+      ['Spoiler warning', 'How much do you give away, and who should come back later?'],
+      ['The world', 'Where does it happen, and what does someone need to know first?'],
+      ['What happens', 'What are the moments that matter, in order?'],
+      ['What it means', 'What do you think is really going on? Say what is only a theory.'],
+      ['The proof', 'Which clues point there, and which ones don’t fit?'],
+      ['Ending', 'What stays open? What did it leave you with?'],
+    ],
+  },
+  journey: {
+    label: 'My playthrough',
+    parts: [
+      ['Why I started', 'What did you expect?'],
+      ['First hours', 'What did you think at the start? Your first notes still know.'],
+      ['Turning point', 'When did it change for you, for better or worse?'],
+      ['Hardest part', 'Where were you stuck, and how did you get past it?'],
+      ['Looking back', 'What do you think now that you didn’t at the start?'],
+    ],
+  },
+  versus: {
+    label: 'Two games compared',
+    parts: [
+      ['Why these two', 'What made you think of them together?'],
+      ['What they share', 'What do both of them do?'],
+      ['This game', 'What does it do better? Which moment shows it?'],
+      ['The other game', 'What does that one do better?'],
+      ['Which one', 'Which would you give to whom?'],
+    ],
+  },
+  top: {
+    label: 'Top five',
+    about: 'Intro, Number 5 to Number 1, Ending',
+    parts: [
+      ['Intro', 'What are you counting, and how did you choose?'],
+      ['Number 5', place],
+      ['Number 4', place],
+      ['Number 3', place],
+      ['Number 2', place],
+      ['Number 1', place],
+      ['Ending', 'What nearly made it? What would other people have picked?'],
+    ],
+  },
+  blank: { label: 'Script', about: 'One empty part', parts: [['Part 1', 'Write it the way you would say it.']] },
+} satisfies Record<string, Outline>;
+
+/** What a script starts as. It only fills in the first parts: every one can be changed later. */
+export type ScriptKind = keyof typeof outlines;
+export const scriptKinds: Record<ScriptKind, Outline> = outlines;
+
+/** Those shown at once where a script starts, and those behind More outlines. Blank always comes last. */
+export const mainKinds: ScriptKind[] = ['review', 'essay', 'points'];
+export const moreKinds: ScriptKind[] = ['quick', 'retro', 'story', 'journey', 'versus', 'top'];
+
+export const partTitles = (kind: ScriptKind): string[] => scriptKinds[kind].parts.map(([title]) => title);
+
+export const describeOutline = (kind: ScriptKind): string =>
+  scriptKinds[kind].about ?? partTitles(kind).join(', ');
 
 export const toScriptKind = (saved: string): ScriptKind =>
   Object.hasOwn(scriptKinds, saved) ? (saved as ScriptKind) : 'blank';
 
-/** Shown on the empty page of a part with that name, to get going. */
-const hints: Record<string, string> = {
-  hook: 'What makes someone keep watching? Start with the moment that surprised you.',
-  story: 'What is it about, without giving too much away? What did it make you feel?',
-  gameplay: 'What do you do most of the time? What feels good, and what gets in the way?',
-  'look and sound': 'What does it look and sound like? Name one place or one song.',
-  verdict: 'Who should play it, and who shouldn’t? Say it in one sentence first.',
-  question: 'What do you want to find out about this game? Ask it the way you would ask a friend.',
-  'other side': 'What would someone who disagrees say? What do you answer?',
-  ending: 'What is the answer to your question? What should people remember?',
-};
-const point = 'One thing you want to say, and the moment in the game that shows it.';
+const sameTitle = (one: string, other: string) => one.trim().toLowerCase() === other.trim().toLowerCase();
 
-export const hintFor = (title: string): string =>
-  hints[title.trim().toLowerCase()] ??
-  (/^point \d+$/i.test(title.trim()) ? point : 'Write it the way you would say it.');
+/** Shown on the empty page of a part, to get going. A part can come from another outline than its script. */
+export function hintFor(title: string, kind: ScriptKind): string {
+  for (const one of [kind, ...mainKinds, ...moreKinds]) {
+    const found = scriptKinds[one].parts.find(([name]) => sameTitle(name, title));
+    if (found) return found[1];
+  }
+  if (/^point \d+$/i.test(title.trim())) return point;
+  if (/^number \d+$/i.test(title.trim())) return place;
+  return scriptKinds[kind].isPoints
+    ? 'A few words for each thing to say, on a line of its own.'
+    : 'Write it the way you would say it.';
+}
 
 const longestTitle = 60;
 
@@ -47,12 +174,12 @@ export function parsePartTitle(typed: string): string {
   return title;
 }
 
-/** Names worth offering for another part: those of the ready-made scripts that aren't in this one. */
-export function partIdeas(parts: Pick<ScriptPart, 'title'>[]): string[] {
-  const taken = new Set(parts.map(({ title }) => title.toLowerCase()));
+/** Names worth offering for another part: first those its own outline has, then the usual ones. */
+export function partIdeas({ kind, parts }: { kind: ScriptKind; parts: Pick<ScriptPart, 'title'>[] }): string[] {
   const points = parts.filter(({ title }) => /^point \d+$/i.test(title)).length;
-  const all = [...scriptKinds.review.parts, 'Question', `Point ${points + 1}`, 'Other side', 'Ending'];
-  return all.filter((title) => !taken.has(title.toLowerCase()));
+  const own = kind === 'blank' ? [] : partTitles(kind).filter((title) => !/^point \d+$/i.test(title));
+  const all = [...own, ...partTitles('review'), 'Question', `Point ${points + 1}`, 'Other side', 'Ending'];
+  return [...new Set(all)].filter((title) => !parts.some((part) => sameTitle(part.title, title)));
 }
 
 export type ScriptPart = {
@@ -124,6 +251,10 @@ const countWords = (text: string) =>
 export const secondsToSay = (text: string, speed: TalkSpeed): number =>
   Math.round((countWords(text) / talkSpeeds[speed].words) * 60);
 
+/** How many things there are to say: every line with words on it. */
+export const countPoints = (text: string): number =>
+  text.split('\n').filter((line) => countWords(line) > 0).length;
+
 /** Such as 3:36. */
 export const clockOf = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -142,6 +273,24 @@ export function sayClock(seconds: number): string {
 
 export const secondsOf = ({ parts }: Pick<Script, 'parts'>, speed: TalkSpeed): number =>
   parts.reduce((sum, { text }) => sum + secondsToSay(text, speed), 0);
+
+const describePoints = (count: number) => `${count} ${count === 1 ? 'point' : 'points'}`;
+
+/** How much is in one text of a script, to see and to hear: its time, or how many points there are to talk about. */
+export function sizeOf(text: string, kind: ScriptKind, speed: TalkSpeed): { shown: string; said: string } {
+  if (scriptKinds[kind].isPoints) {
+    const points = describePoints(countPoints(text));
+    return { shown: points, said: points };
+  }
+  const seconds = secondsToSay(text, speed);
+  return { shown: clockOf(seconds), said: sayClock(seconds) };
+}
+
+/** The same for a whole script. */
+export const sizeOfAll = ({ kind, parts }: Pick<Script, 'kind' | 'parts'>, speed: TalkSpeed): string =>
+  scriptKinds[kind].isPoints
+    ? describePoints(countPoints(parts.map(({ text }) => text).join('\n')))
+    : clockOf(secondsOf({ parts }, speed));
 
 export const notesOf = (notes: ScriptNote[], partId: string | null): ScriptNote[] =>
   notes.filter((note) => note.partId === partId);
@@ -181,7 +330,8 @@ export function scriptDocument(
   { script, notes }: ScriptPage,
   { gameTitle, speed, leavesOut }: Sharing,
 ): SharedDocument {
-  const label = scriptKinds[script?.kind ?? 'blank'].label;
+  const kind = script?.kind ?? 'blank';
+  const { label, isPoints } = scriptKinds[kind];
   const has = (part: SharePart) => !leavesOut.includes(part);
   const visible = notes.filter(({ isHidden }) => !isHidden);
   const sections: DocumentSection[] = [];
@@ -192,7 +342,8 @@ export function scriptDocument(
       mine.length > 0 && `**Notes to use**\n\n${mine.map(noteLine).join('\n')}`,
     ].filter((part) => typeof part === 'string' && part.trim() !== '');
     if (body.length === 0) continue;
-    const seconds = has('script') ? secondsToSay(text, speed) : 0;
+    // Talking points take as long as the player talks, so only a script has its time in the file.
+    const seconds = has('script') && !isPoints ? secondsToSay(text, speed) : 0;
     sections.push({
       label: seconds > 0 ? `${title} (${clockOf(seconds)})` : title,
       text: body.join('\n\n'),
@@ -202,7 +353,7 @@ export function scriptDocument(
   if (waiting.length > 0) {
     sections.push({ label: 'Saved for the script', text: waiting.map(noteLine).join('\n') });
   }
-  const total = script && has('script') ? secondsOf(script, speed) : 0;
+  const total = script && has('script') && !isPoints ? secondsOf(script, speed) : 0;
   return {
     name: fileName(`${gameTitle} ${label}`),
     title: gameTitle,

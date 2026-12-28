@@ -34,6 +34,13 @@ export function filterMark(filter: string) {
   return tag && <StatusTag state={tag} size={20} />;
 }
 
+/** Only the icon. `size` is a multiple of 11, which keeps its edges sharp. */
+export const TagIcon = ({ state, color, size }: { state: Tag; color: string; size: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 11 11">
+    <Path d={icons[state]} fill={color} fillRule="evenodd" />
+  </Svg>
+);
+
 /** The icon for a play state, Favorite or Up next. Its name is always written nearby, so it stays silent. */
 export function StatusTag({ state, size = statusTagSize }: { state: Tag; size?: number }) {
   const { colors, status } = useTheme();
@@ -53,9 +60,7 @@ export function StatusTag({ state, size = statusTagSize }: { state: Tag; size?: 
         borderColor: colors.line,
         backgroundColor: fill,
       }}>
-      <Svg width={icon} height={icon} viewBox="0 0 11 11">
-        <Path d={icons[state]} fill={ink} fillRule="evenodd" />
-      </Svg>
+      <TagIcon state={state} color={ink} size={icon} />
     </View>
   );
 }

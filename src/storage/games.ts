@@ -29,7 +29,14 @@ import { readRating } from '@/domain/score';
 
 import type { Database, Sql } from './database';
 import { photosAndLinksToRuns } from './migrations';
-import { dropChange, filledToday, giveChangesToRun, noteChange, type StateChange } from './state-changes';
+import {
+  dropChange,
+  filledToday,
+  giveChangesToRun,
+  noteChange,
+  putBackStateTime,
+  type StateChange,
+} from './state-changes';
 
 export type RecordTools = {
   now: () => Date;
@@ -431,10 +438,11 @@ export function gameWriter(tools: RecordTools) {
       `UPDATE library_entries SET play_state = ?, finished_on = ?, updated_at = ?, version = version + 1
        WHERE game_id = ?`,
       before,
-      dropped.filled !== null && dropped.filled === finishedOn ? null : finishedOn,
+      dropped.filled !== null && dropped.filled === finishedOn ? null : (finishedOn ?? dropped.emptied),
       now().toISOString(),
       id,
     );
+    await putBackStateTime(sql, id, before);
   }
 
   return { read, mustRead, insertCopy, updateCopy, add, edit, finishedAfter, setStatus, undoState };

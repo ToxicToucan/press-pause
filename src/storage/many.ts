@@ -2,7 +2,7 @@ import type { Game, PlayState } from '@/domain/game';
 
 import type { Database, Sql } from './database';
 import { gameWriter, readGames, type RecordTools } from './games';
-import { dropChange, noteChange } from './state-changes';
+import { dropChange, noteChange, putBackStateTime } from './state-changes';
 
 /** One change for every game that was picked. */
 export type ManyChange =
@@ -87,9 +87,11 @@ export function createManyRepository(db: Database, tools: RecordTools) {
           return takeBack(async (undo) => {
             for (const { id, playState: before, finishedOn } of changed) {
               const isNewest = await dropChange(undo, id, before, playState);
-              if (isNewest) await writeState(undo, id, before, finishedOn);
-              // It was changed again since. Then going back is one more change.
-              else if (await writer.read(undo, id)) await writer.setStatus(undo, id, { playState: before });
+              if (isNewest) {
+                await writeState(undo, id, before, finishedOn);
+                await putBackStateTime(undo, id, before);
+                // It was changed again since. Then going back is one more change.
+              } else if (await writer.read(undo, id)) await writer.setStatus(undo, id, { playState: before });
             }
           });
         }

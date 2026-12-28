@@ -41,6 +41,7 @@ const aboutGames = [
   'script',
   'spreadsheet',
   'tabs',
+  'timeline',
   'year',
   'year-picture',
 ];

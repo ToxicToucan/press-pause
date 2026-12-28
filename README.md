@@ -47,10 +47,11 @@ Closed, you get one column, with the menu in the strip beside the camera and a b
 **Remember**
 
 - **Recap.** Where you stopped, what to do next and what you hadn't solved, from your own notes.
+- **Timeline.** Everything you did in a game, day by day. Slide a finger along the top to travel through it.
 - **Listen.** Hear the recap while the game loads, with the phone's voice or a better one you can download.
 - **Quick notes.** Type "weird door" and save. It can wait in Quick add until you pick a game. Every text box has a microphone if you'd rather talk.
 - **Notepad mode.** Flip your journal into a plain notes app, with a folder for each game. Markdown shows as you type, and `[[links]]` lead to characters, places and other notes.
-- **Scripts.** Making a review or a video essay? Turn on a Script tab, write it part by part from your own notes, and see how long it takes to say.
+- **Scripts.** Making a review or a video essay? Turn on a Script tab, pick an outline or short talking points, write it part by part from your own notes, and see how long it takes to say.
 
 **Keep track**
 
