@@ -32,6 +32,8 @@ function sqlFor(driver: SqlDriver): Sql {
 export class Database {
   private readonly sql: Sql;
   private queue: Promise<unknown> = Promise.resolve();
+  /** Goes up with each transaction, also the quiet ones. */
+  edition = 0;
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly driver: SqlDriver) {
@@ -65,6 +67,7 @@ export class Database {
       try {
         const value = await work(this.sql);
         await this.driver.exec('COMMIT');
+        this.edition++;
         return value;
       } catch (error) {
         // SQLite may already have rolled back, for example on a full disk.

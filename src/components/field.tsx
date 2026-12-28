@@ -3,8 +3,9 @@ import { use, useEffect, useRef, useState, type ComponentProps, type ReactNode }
 import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 
 import type { Selection } from '@/domain/markdown-edit';
-import type { PageRef } from '@/domain/notepad';
+import { pageKey, type PageRef } from '@/domain/notepad';
 import { canDictate } from '@/state/dictation';
+import { holdPage } from '@/state/vault';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { useAboveKeys } from './above-keys';
@@ -269,6 +270,10 @@ function PageField({
     });
   };
   const shrink = () => setSheet((now) => now && { ...now, from: place(), isLeaving: true });
+
+  // The box over the page has words of its own, so nothing from Obsidian may come in under it.
+  const written = sheet && page ? pageKey(page) : null;
+  useEffect(() => (written ? holdPage(written) : undefined), [written]);
 
   const raiseKeys = useRaiseKeys();
   const loan = useRef<string | null>(null);

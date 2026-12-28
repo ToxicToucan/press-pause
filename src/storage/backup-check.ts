@@ -48,6 +48,7 @@ export const tables = [
   'hidden_parts',
   'finishes',
   'badges',
+  'kept_files',
   'settings',
 ] as const;
 export type Table = (typeof tables)[number];
