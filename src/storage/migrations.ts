@@ -986,6 +986,11 @@ export const migrations: readonly string[] = [
     ELSE 'Script'
   END;
   `,
+
+  `
+  -- The tabs a game's layout starts with. Empty leaves it to the genre, as before.
+  ALTER TABLE library_entries ADD COLUMN starting_tabs TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

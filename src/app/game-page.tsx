@@ -16,6 +16,7 @@ import {
   useGamePicture,
   useGameStart,
   useGames,
+  useLayouts,
   useJournal,
   useSections,
   type GamePicture,
@@ -32,9 +33,10 @@ export default function GamePageScreen() {
   const current = useGamePicture();
   const start = useGameStart();
   const arrangement = useSections();
+  const layouts = useLayouts();
   const styles = useStyles(makeStyles);
   const [failed, setFailed] = useState(false);
-  if (!games || !current || !start || !arrangement) return <Screen />;
+  if (!games || !current || !start || !arrangement || !layouts) return <Screen />;
   const view = viewOf(arrangement);
 
   async function save(...setting: Parameters<typeof settings.set>) {
@@ -105,6 +107,12 @@ export default function GamePageScreen() {
           about="Hide what you don't use, or move it"
           value={view ? pageViews[view].label : 'Your own'}
           onPress={() => router.push('/sections')}
+        />
+        <LinkRow
+          label="Layout for new games"
+          about="Which boxes and tabs come first"
+          value={layouts.starting.name}
+          onPress={() => router.push('/layouts')}
         />
       </Panel>
     </Screen>

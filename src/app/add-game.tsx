@@ -12,8 +12,8 @@ export default function AddGameScreen() {
     <GameForm
       heading="Add a game"
       onCancel={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      onSave={async (details, found, status) => {
-        const game = await journal.games.add(details, status);
+      onSave={async (details, found, status, look) => {
+        const game = await journal.games.add(details, status, look);
         // The game is saved by now, so its cover can arrive later or not at all.
         if (found) keepFound(journal, game.id, found).catch(() => undefined);
         if (shared) router.dismissTo({ pathname: '/shared', params: { game: game.id } });

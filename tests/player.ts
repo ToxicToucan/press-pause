@@ -2,6 +2,8 @@ import { strToU8 } from 'fflate';
 
 import { picturesOf } from '@/domain/game';
 import { growDrawing } from '@/domain/canvas';
+import { applyLayout, layoutChoices, readOwnLayouts } from '@/domain/layouts';
+import { toSections } from '@/domain/sections';
 import { shutDoors, withLabel } from '@/domain/map-words';
 import { linkFloors, linkStairs, stampAt, withStamp, type Stamp } from '@/domain/stamps';
 import { withFloor } from '@/domain/floors';
@@ -292,6 +294,32 @@ export class Player {
     addTab: async () => {
       const { id: gameId } = await this.game();
       await this.journal.ownTabs.save(gameId, null, { name: this.word(), emoji: '🗝' });
+    },
+    layout: async () => {
+      const { journal } = this;
+      const { pick, any, maybe } = this.dice_;
+      const shared = toSections(await journal.settings.get('gameSections'));
+      const own = readOwnLayouts(await journal.settings.get('ownLayouts'));
+      const choices = layoutChoices(shared, own);
+      if (maybe(true)) await journal.settings.set('startingLayout', pick(choices).id);
+      const game = any(await journal.games.list());
+      if (!game) return;
+      const { sections, tabs, tabOrder, startingTabs } = game;
+      const tabIds = (await journal.ownTabs.list(game.id)).map(({ id }) => id);
+      const look = applyLayout(pick(choices), {
+        shared,
+        genre: game.genre,
+        game,
+        own: tabIds,
+      });
+      await journal.games.setLook(game.id, look);
+      this.undo = () =>
+        journal.games.setLook(game.id, {
+          sections,
+          tabs,
+          tabOrder,
+          startingTabs,
+        });
     },
     file: async () => {
       const { id: gameId } = await this.game();

@@ -123,6 +123,8 @@ export type Game = GameDetails &
     tabs: string | null;
     /** The order of its tabs, read by toTabOrder. Null is the usual one. */
     tabOrder: string | null;
+    /** The tabs its layout starts with, read by startsWith. Null leaves it to the genre. */
+    startingTabs: string | null;
     /** Which game this is in the lookup, such as igdb:1234. */
     lookupId: string | null;
     /** Everything timed or written down. A timer that is still on counts once it is paused. */

@@ -23,9 +23,11 @@ import {
   type GamePictures,
 } from '@/domain/game';
 import { toKind } from '@/domain/kinds';
+import { applyLayout, layoutChoices, readOwnLayouts, startingLayout, type GameLook } from '@/domain/layouts';
 import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
 import { fromParts, toParts } from '@/domain/review';
 import { readRating } from '@/domain/score';
+import { toSections } from '@/domain/sections';
 
 import type { Database, Sql } from './database';
 import { photosAndLinksToRuns } from './migrations';
@@ -84,6 +86,7 @@ type GameRow = CopyRow & {
   sections: string | null;
   tabs: string | null;
   tab_order: string | null;
+  starting_tabs: string | null;
   lookup_id: string | null;
   play_minutes: number;
   last_played_at: string | null;
@@ -135,6 +138,7 @@ const toGame = (row: GameRow): Game => ({
   sections: row.sections,
   tabs: row.tabs,
   tabOrder: row.tab_order,
+  startingTabs: row.starting_tabs,
   lookupId: row.lookup_id,
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
   lastPlayedAt: row.last_played_at,
@@ -177,7 +181,7 @@ const selectGames = `
     entries.play_state, entries.wants_to_play, entries.wants_to_buy, entries.favorite, entries.archived_at,
     entries.story, entries.overall, entries.score, entries.score_as, entries.part_stars, entries.review,
     entries.priority, entries.wants_replay, entries.hides_progress, entries.finished_on, entries.queue_position,
-    entries.sections, entries.tabs, entries.tab_order, entries.state_changed_at, entries.page_colors,
+    entries.sections, entries.tabs, entries.tab_order, entries.starting_tabs, entries.state_changed_at, entries.page_colors,
     (
       SELECT colors FROM pictures WHERE id = substr(games.cover, 7, instr(games.cover, '@') - 7)
     ) AS cover_colors,
@@ -324,7 +328,40 @@ export function gameWriter(tools: RecordTools) {
       id,
     );
 
-  async function add(sql: Sql, input: Partial<GameDetails> & { title: string }): Promise<Game> {
+  /** The layout the player picked for new games. */
+  async function usualLook(sql: Sql, genre: GameDetails['genre']): Promise<GameLook> {
+    const rows = await sql.all<{ key: string; value: string }>(
+      `SELECT key, value FROM settings WHERE key IN ('gameSections', 'startingLayout', 'ownLayouts')`,
+    );
+    const saved = (key: string) => rows.find((row) => row.key === key)?.value ?? null;
+    const shared = toSections(saved('gameSections'));
+    const choices = layoutChoices(shared, readOwnLayouts(saved('ownLayouts')));
+    return applyLayout(startingLayout(choices, saved('startingLayout')), {
+      shared,
+      genre,
+    });
+  }
+
+  async function setLook(sql: Sql, id: string, look: GameLook) {
+    await sql.run(
+      `UPDATE library_entries SET sections = ?, tabs = ?, tab_order = ?, starting_tabs = ?,
+         updated_at = ?, version = version + 1
+       WHERE game_id = ?`,
+      look.sections,
+      look.tabs,
+      look.tabOrder,
+      look.startingTabs,
+      now().toISOString(),
+      id,
+    );
+  }
+
+  /** Without a `look` the game gets the layout for new games. */
+  async function add(
+    sql: Sql,
+    input: Partial<GameDetails> & { title: string },
+    look?: GameLook,
+  ): Promise<Game> {
     const details = parseGameDetails(input);
     const at = now().toISOString();
     const id = newId();
@@ -344,6 +381,8 @@ export function gameWriter(tools: RecordTools) {
       at,
       at,
     );
+    const starts = look ?? (await usualLook(sql, details.genre));
+    if (Object.values(starts).some((part) => part !== null)) await setLook(sql, id, starts);
     return mustRead(sql, id);
   }
 
@@ -445,7 +484,7 @@ export function gameWriter(tools: RecordTools) {
     await putBackStateTime(sql, id, before);
   }
 
-  return { read, mustRead, insertCopy, updateCopy, add, edit, finishedAfter, setStatus, undoState };
+  return { read, mustRead, insertCopy, updateCopy, add, edit, setLook, finishedAfter, setStatus, undoState };
 }
 
 export const readGames = async (sql: Sql): Promise<Game[]> =>
@@ -469,7 +508,8 @@ export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[
 
 export function createGameRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
-  const { read, mustRead, insertCopy, updateCopy, add, edit, setStatus, undoState } = gameWriter(tools);
+  const { read, mustRead, insertCopy, updateCopy, add, edit, setLook, setStatus, undoState } =
+    gameWriter(tools);
 
   async function setPictures(sql: Sql, id: string, change: Partial<GamePictures>) {
     const game = await mustRead(sql, id);
@@ -513,9 +553,10 @@ export function createGameRepository(db: Database, tools: RecordTools) {
     add: (
       input: Partial<GameDetails> & { title: string },
       status?: Partial<Pick<GameStatus, 'playState' | 'rating'>>,
+      look?: GameLook,
     ): Promise<Game> =>
       db.transaction(async (sql) => {
-        const game = await add(sql, input);
+        const game = await add(sql, input, look);
         return status ? setStatus(sql, game.id, status) : game;
       }),
 
@@ -646,6 +687,9 @@ export function createGameRepository(db: Database, tools: RecordTools) {
           id,
         ),
       ),
+
+    /** Everything a layout changes at once, so one Undo takes all of it back. */
+    setLook: (id: string, look: GameLook): Promise<void> => db.transaction((sql) => setLook(sql, id, look)),
 
     /** The tabs turned on or off for one game. Null leaves it to the genre. */
     setTabs: (id: string, tabs: string | null): Promise<void> =>

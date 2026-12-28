@@ -93,7 +93,9 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
     page.script?.parts.length,
   );
   const choices = toTabChoices(game.tabs);
-  const ids = tabIds.filter((tab) => isTabOn(tab, game.genre, choices, counts, writesScripts));
+  const ids = tabIds.filter((tab) =>
+    isTabOn(tab, game.genre, choices, counts, writesScripts, game.startingTabs),
+  );
   const mine = own.map(({ id: tab, name, emoji }) => ({
     id: tab,
     label: name,
