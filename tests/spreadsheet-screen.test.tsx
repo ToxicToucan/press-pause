@@ -59,3 +59,27 @@ it('exports, shows what an import would do, does it and undoes it', async () => 
   ]);
   await after.close();
 });
+
+it('lets the player pick which games of a long list come in', async () => {
+  await (await open()).close();
+  const app = await renderRouter('./src/app', { initialUrl: '/spreadsheet' });
+  const rows = Array.from({ length: 60 }, (_, at) => `Game ${at + 1},${at < 40 ? 0 : 5}`);
+  mockPick.mockResolvedValueOnce(strToU8(['Title,Hours played', ...rows].join('\n')));
+  await press('Choose a spreadsheet');
+  expect(await screen.findByText('New games to bring in: 60 of 60')).toBeTruthy();
+  expect(screen.queryByText('Game 21')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'None' }));
+  expect(screen.getByRole('button', { name: 'Bring these games in' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Played (20)' }));
+  await fireEvent.changeText(screen.getByLabelText('Find a game in this list'), 'game 7');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Game 7' }));
+  expect(screen.getByText('New games to bring in: 21 of 60')).toBeTruthy();
+  await press('Bring these games in');
+  expect(await screen.findByText('Added 21 games.')).toBeTruthy();
+  app.unmount();
+  const after = await open('later');
+  const titles = (await after.games.list()).map(({ title }) => title);
+  expect(titles).toHaveLength(21);
+  expect(titles).toContain('Game 7');
+  await after.close();
+});
