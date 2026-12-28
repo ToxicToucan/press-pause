@@ -307,9 +307,12 @@ jobs:
             # Xcode says little here and more in its own log. That one has names in it and this one is
             # public, so only take which address answered what.
             echo "What Apple's servers answered:"
-            find "${TMPDIR:-/tmp}" -path '*.xcdistributionlogs/*' -type f -exec cat {} + 2>/dev/null |
-              grep -oE 'https://[a-z.]*apple\.com/[A-Za-z0-9/_.-]*|[Ss]tatus ?[Cc]ode"?[:=]? ?[0-9]{3}|"(code|status|resultCode)" ?[:=] ?"?[A-Z0-9_.]+"?|(Cloud signing|Authentication|Forbidden|Unauthorized)[A-Za-z ]*' |
-              sort | uniq -c | head -60 || true
+            for log in "${TMPDIR:-/tmp}"/*.xcdistributionlogs/*; do
+              [ -f "$log" ] || continue
+              echo "--- ${log##*/}"
+              grep -oE '(GET|POST|PATCH|PUT|DELETE)[ :]+https://|https://[a-z.]*apple\.com/[A-Za-z0-9/_.-]*|[Ss]tatus ?[Cc]ode"?[:=]? ?[0-9]{3}|"(code|status|resultCode|type|title|detail)" ?[:=] ?"[^"]*"|"(id|identifier)" ?[:=] ?"([A-Z0-9]{10}|[a-z.]*com\.toxictoucan[a-z.]*)"|group\.com\.toxictoucan[a-z.]*|(Cloud signing|Authentication|Forbidden|Unauthorized|App Group)[A-Za-z ]*' "$log" |
+                uniq -c | tail -250 || true
+            done
             exit 1
           }
           build=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' PressPause.xcarchive/Info.plist || echo '?')
