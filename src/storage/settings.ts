@@ -9,6 +9,8 @@ type SettingKey =
   | 'gameOpens'
   | 'pageColors'
   | 'gameSections'
+  | 'startingLayout'
+  | 'ownLayouts'
   | 'optionBoxes'
   | 'backBoxes'
   | 'noteBoxes'

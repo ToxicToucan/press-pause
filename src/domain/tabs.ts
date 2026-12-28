@@ -81,8 +81,23 @@ export const tabFor = (asked: string | undefined) => (asked === 'misc' ? 'notes'
  * Every tab of a game in the order the player dragged them into, also the ones that are off, so they
  * come back where they were. New ones go where they would without a choice: the player's own at the end.
  */
-export const toTabOrder = (saved: string | null, own: readonly string[]): Part[] =>
-  toParts<string>(saved, [...tabIds, ...own]);
+export function toTabOrder(saved: string | null, own: readonly string[]): Part[] {
+  const isNew = saved !== null && own.length > 0 && !saved.split(',').some((id) => own.includes(id));
+  // Without one of them there, the first would follow Achievements, which may be anywhere.
+  return toParts<string>(isNew ? `${saved},${own[0]}` : saved, [...tabIds, ...own]);
+}
+
+/**
+ * The tabs a game has before anything is in it. `saved` comes from its layout, such as
+ * "person,notes,genre", where `genre` stands for what the genre has besides the usual ones.
+ */
+export function startsWith(genre: Genre | null, saved: string | null): TabId[] {
+  const ofGenre = (genre && byGenre[genre]) ?? usual;
+  if (saved === null) return ['notes', ...ofGenre];
+  const listed = saved.split(',');
+  const more = listed.includes('genre') ? ofGenre.filter((id) => !usual.includes(id)) : [];
+  return [...new Set([...listed.filter((id) => isTab(id)), ...more])];
+}
 
 export type TabCounts = Record<TabId | 'misc', number>;
 
@@ -116,7 +131,7 @@ export function countTabs(
 }
 
 /**
- * The player's choice first, then anything with something in it, then what the genre starts with.
+ * The player's choice first, then anything with something in it, then what its layout or genre starts with.
  * Notes is on until it is turned off, and so is Script for someone who `writesScripts`. Someone who did that while General was a tab beside it keeps General.
  */
 export function isTabOn(
@@ -125,10 +140,12 @@ export function isTabOn(
   choices: TabChoices,
   counts: TabCounts,
   writesScripts = false,
+  startingTabs: string | null = null,
 ): boolean {
+  const starting = startsWith(genre, startingTabs);
   if (id === 'journal') return true;
-  if (id === 'notes') return choices.notes !== false || (choices.misc ?? counts.misc > 0);
+  if (id === 'notes' && starting.includes(id))
+    return choices.notes !== false || (choices.misc ?? counts.misc > 0);
   if (id === 'script') return writesScripts && choices.script !== false;
-  const starting = (genre && byGenre[genre]) ?? usual;
   return choices[id] ?? (counts[id] > 0 || starting.includes(id));
 }

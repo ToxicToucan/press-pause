@@ -988,6 +988,11 @@ export const migrations: readonly string[] = [
   `,
 
   `
+  -- The tabs a game's layout starts with. Empty leaves it to the genre, as before.
+  ALTER TABLE library_entries ADD COLUMN starting_tabs TEXT;
+  `,
+
+  `
   -- The files of a folder that is written in on both sides, as they were when both sides last said the same.
   -- It is saved with the notes, so an older journal knows that a newer file isn't its own.
   CREATE TABLE kept_files (

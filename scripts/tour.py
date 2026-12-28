@@ -331,6 +331,7 @@ def an_older_journal():
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
             DROP TABLE kept_files;
+            ALTER TABLE library_entries DROP COLUMN starting_tabs;
             DROP TABLE placements;
             ALTER TABLE collections DROP COLUMN position;
             ALTER TABLE collections DROP COLUMN emoji;

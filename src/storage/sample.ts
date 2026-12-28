@@ -6,6 +6,7 @@ import { blankConnection } from '@/domain/connection';
 import { today } from '@/domain/dates';
 import { blankEntry, type EntryDetails } from '@/domain/entry';
 import type { Game } from '@/domain/game';
+import { plainLook } from '@/domain/layouts';
 import { blankPerson } from '@/domain/person';
 import { noteSpot } from '@/domain/try-here';
 
@@ -52,7 +53,12 @@ export async function addSampleBasics({
   sessions,
   settings,
 }: Journal): Promise<string> {
-  const { id: gameId } = await games.add({ title: sampleTitle, genre: 'mystery' });
+  const { id: gameId } = await games.add(
+    { title: sampleTitle, genre: 'mystery' },
+    undefined,
+    // It has something of everything, whatever new games start with.
+    plainLook,
+  );
   await settings.set('sampleGame', gameId);
   await games.setStatus(gameId, { playState: 'playing', favorite: true, story: 40, overall: 27.5 });
 
