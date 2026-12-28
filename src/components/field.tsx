@@ -305,7 +305,7 @@ function PageField({
       },
     };
     loan.current = lend(box);
-    raiseKeys(rest.autoCapitalize !== 'none');
+    raiseKeys(rest.autoCapitalize === 'none' ? null : box.text.slice(0, box.selection.start));
     // It leaves as soon as this page is no longer the one in front, so the page isn't seen in between. The
     // browser's keeps the cursor to itself while it is there.
     if (Platform.OS !== 'ios') setSheet(null);

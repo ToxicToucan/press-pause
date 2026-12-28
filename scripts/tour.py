@@ -1418,74 +1418,6 @@ def keys_are_up():
     return any(name in ("q", "Q") for name, _ in elements())
 
 
-FRAMES = r"""
-import AVFoundation
-import AppKit
-let a = CommandLine.arguments
-let video = AVURLAsset(url: URL(fileURLWithPath: a[1]))
-let maker = AVAssetImageGenerator(asset: video)
-maker.requestedTimeToleranceBefore = .zero
-maker.requestedTimeToleranceAfter = .zero
-maker.maximumSize = CGSize(width: 330, height: 900)
-let end = CMTimeGetSeconds(video.duration)
-var sheet = 0, at = 0.0
-while at < end {
-  var frames: [CGImage] = []
-  for _ in 0..<12 {
-    if let one = try? maker.copyCGImage(at: CMTime(seconds: at, preferredTimescale: 600), actualTime: nil) { frames.append(one) }
-    at += 0.05
-  }
-  guard let first = frames.first else { break }
-  let w = first.width, h = first.height
-  let page = CGContext(data: nil, width: w * 6, height: h * 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-  for (i, one) in frames.enumerated() { page.draw(one, in: CGRect(x: i % 6 * w, y: (1 - i / 6) * h, width: w, height: h)) }
-  let png = NSBitmapImageRep(cgImage: page.makeImage()!).representation(using: .png, properties: [:])!
-  try! png.write(to: URL(fileURLWithPath: String(format: "%@-%02d.png", a[2], sheet)))
-  sheet += 1
-}
-print("film", a[2], end, sheet)
-"""
-
-
-def film(name, act):
-    clip = out / f"{name}.mov"
-    script = out / "frames.swift"
-    if not script.exists():
-        script.write_text(FRAMES)
-        print(run("xcrun", "swiftc", str(script), "-o", "/tmp/frames", timeout=300))
-    camera = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--force", *(["--display=1"] if model == "iPhone Duo" else []), str(clip)], stderr=subprocess.PIPE, text=True)
-    print(camera.stderr.readline(), flush=True)
-    act()
-    time.sleep(3.5)
-    camera.send_signal(2)
-    camera.wait(30)
-    print(run("/tmp/frames", str(clip), str(out / name), timeout=180))
-    log = app_folder() / "Documents/film.log"
-    print(log.read_text() if log.exists() else "no log", flush=True)
-    log.unlink(missing_ok=True)
-
-def the_keyboard_at_once():
-    link('game/id-1?tab=notes', 'Saved as you type.')
-    film('60-box', lambda: ui('tap', 190, 440))
-    write('Bring the lamp')
-    ui('key', 40)
-    write('And a rope')
-    flip = middle(expect('Open in Notepad'))
-    film('61-to-notepad', lambda: ui('tap', *flip))
-    print('keys are up in Notepad mode', keys_are_up())
-    flip = middle(expect('App mode'))
-    film('62-back', lambda: ui('tap', *flip))
-    print('keys are up again', keys_are_up(), bool(find('Back to the page')))
-    tap('Open in Notepad')
-    expect('App mode')
-    tap('Close the keyboard')
-    time.sleep(1.5)
-    words = middle(expect('Bring the lamp'))
-    film('63-notepad-words', lambda: ui('tap', *words))
-    assert keys_are_up(), 'a tap in the words did not open the keyboard'
-    tap('App mode')
-
-
 def closing_the_keyboard():
     """The arrow of the bar only closes the keyboard, the one on top brings the box down, and Done is over the number keys."""
     link("game/id-1?tab=notes", "Saved as you type.")
@@ -2953,7 +2885,6 @@ check("Notes page", notes_page)
 check("Notepad", notepad)
 check("Notepad's folders", notepad_folders)
 check("Closing the keyboard", closing_the_keyboard)
-check("The keyboard at once", the_keyboard_at_once)
 check("Moving the banner", moving_the_banner)
 check("Page colors", page_colors)
 check("Holding a box", holding_a_box)

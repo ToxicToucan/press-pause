@@ -177,7 +177,7 @@ export function PageFrame({
   };
   const startAt = (at: number) => {
     if (!canWrite) return;
-    raiseKeys(!isCode);
+    raiseKeys(isCode ? null : text.slice(0, at));
     reader.stop();
     moveCursor({ start: at, end: at });
     setIsWriting(true);

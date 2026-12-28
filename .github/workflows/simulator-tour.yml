@@ -87,7 +87,7 @@ jobs:
         if: always()
         run: |
           for file in simulator-screens/*.png; do
-            sips -Z 1500 -s format jpeg -s formatOptions 60 "$file" --out small.jpg >/dev/null
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$file" --out small.jpg >/dev/null
             echo "screen-start $(basename "$file" .png)"
             base64 -i small.jpg | fold -w 1000
             echo "screen-end"

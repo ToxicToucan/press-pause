@@ -32,7 +32,6 @@ final class KeyHolder {
     isTaking = true
     box.isHolding = box.becomeFirstResponder()
     isTaking = false
-    filmLog("take \(box.isHolding)")
     turn += 1
     let mine = turn
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.patience) { [weak self] in
@@ -55,25 +54,6 @@ private final class HeldBox: UITextView {
   override var canResignFirstResponder: Bool { !isHolding && super.canResignFirstResponder }
 
   override func resignFirstResponder() -> Bool {
-    filmLog("resign, holding \(isHolding)\n" + Thread.callStackSymbols.prefix(14).joined(separator: "\n"))
-    return isHolding ? false : super.resignFirstResponder()
+    isHolding ? false : super.resignFirstResponder()
   }
 }
-
-/// Only for the film. Taken out before this is merged.
-func filmLog(_ words: String) {
-  let line = "\(Date().timeIntervalSince1970) \(words)\n"
-  let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("film.log")
-  if let handle = try? FileHandle(forWritingTo: file) {
-    handle.seekToEndOfFile()
-    handle.write(Data(line.utf8))
-    try? handle.close()
-  } else {
-    try? line.write(to: file, atomically: true, encoding: .utf8)
-  }
-}
-let filmWatch: Void = {
-  for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification, UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification] {
-    NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in filmLog(name.rawValue) }
-  }
-}()

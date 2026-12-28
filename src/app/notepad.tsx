@@ -172,7 +172,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
     setTrail([]);
   };
   const newNote = (gameId: string | null, folder: string, words = ''): Opened => {
-    raiseKeys(folder !== 'code');
+    raiseKeys(folder === 'code' ? null : words);
     return { gameId, page: null, folder, start: words, key: ++nextKey.current };
   };
   const gameId = opened ? opened.gameId : (params.game ?? null);
@@ -181,7 +181,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const flip = () => {
     // The page with the box is under this one, and has what was written.
     if (box) {
-      if (box.wasOpen) raiseKeys(!box.isCode);
+      if (box.wasOpen) raiseKeys(box.isCode ? null : box.text.slice(0, box.selection.start));
       return router.back();
     }
     // A page may have been opened from a link or from Search, so what is under this one decides.

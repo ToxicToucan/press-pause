@@ -24,6 +24,7 @@ import {
   editBetween,
   pressEnter,
   looksOf,
+  startsSentence,
   type Edit,
   type Selection,
 } from '@/domain/markdown-edit';
@@ -100,11 +101,12 @@ const Native: ComponentType<NativeProps> | null = module
 
 /**
  * For a tap that is about to show a `NoteEditor`: the keys start coming up at once, or stay up when another box
- * has them, and the new one takes them over. When none does, they go away by themselves.
+ * has them, and the new one takes them over. When none does, they go away by themselves. It needs the words
+ * before the cursor, or the keys would flash to capitals and back. A code has null, because it never gets any.
  */
 export function useRaiseKeys() {
   const { dark } = useTheme();
-  return (capitalizes = true) => module?.raiseKeys(dark, capitalizes);
+  return (before: string | null) => module?.raiseKeys(dark, before !== null && startsSentence(before));
 }
 
 /** The theme in the words of modules/note-editor, with the phone's text size in it. */

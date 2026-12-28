@@ -107,9 +107,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
       guard let self, self.window != nil else { return }
       self.textView.selectedRange = NSRange(location: min(self.startAt, self.storage.length), length: 0)
       KeyHolder.shared.letGo()
-      filmLog("editor asks")
       self.textView.becomeFirstResponder()
-      filmLog("editor has \(self.textView.isFirstResponder)")
       self.showCursor()
     }
   }
