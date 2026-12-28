@@ -226,7 +226,15 @@ const small: Partial<Record<Table, string[]>> = {
   entries: ['position'],
   script_parts: ['position'],
   collections: ['position'],
-  library_entries: ['sections', 'tabs', 'tab_order', 'page_colors', 'queue_position', 'state_changed_at'],
+  library_entries: [
+    'sections',
+    'tabs',
+    'tab_order',
+    'starting_tabs',
+    'page_colors',
+    'queue_position',
+    'state_changed_at',
+  ],
 };
 const stamps = ['created_at', 'updated_at', 'version'];
 

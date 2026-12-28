@@ -11,10 +11,11 @@ import {
   type Genre,
   type PlayState,
 } from '@/domain/game';
+import { applyLayout, type GameLook, type LayoutChoice } from '@/domain/layouts';
 import { likelyDuplicates } from '@/domain/library';
 import { fillIn, type FoundGame } from '@/domain/lookup';
 import { parseRating, type Rating } from '@/domain/score';
-import { useGames } from '@/state/journal-provider';
+import { useGames, useLayouts } from '@/state/journal-provider';
 import { hasLookup } from '@/state/lookup';
 import { space, useStyles, type Theme } from '@/theme';
 
@@ -27,6 +28,7 @@ import { Field } from './field';
 import { FormScreen, SaveBelow } from './form-screen';
 import { describeGame, openGame } from './game-card';
 import { GameLookup } from './game-lookup';
+import { LayoutChoices } from './layout-choices';
 import { Panel } from './panel';
 import { Rate, type Typing } from './rate';
 import { StatusChoices } from './status-menu';
@@ -41,6 +43,8 @@ type Props = {
     details: GameDetails,
     found: FoundGame | null,
     status: Pick<GameStatus, 'playState' | 'rating'>,
+    /** Left out when the player picked no layout, so the game gets the one for new games. */
+    look?: GameLook,
   ) => Promise<void>;
 };
 
@@ -56,6 +60,8 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
   const [rating, setRating] = useState<Rating | null>(game?.rating ?? null);
   /** A rating that is typed counts too, also without a tap on Save rating. */
   const [typing, setTyping] = useState<Typing | null>(null);
+  const layouts = useLayouts();
+  const [layout, setLayout] = useState<LayoutChoice | null>(null);
   const [showMore, setShowMore] = useState(Boolean(game));
   const [found, setFound] = useState<FoundGame | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -88,10 +94,15 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setProblem(null);
     try {
       const releaseYear = parseReleaseYear(copy.releaseYear);
-      await onSave({ ...copy, title, officialTitle, releaseYear, genre }, found, {
-        playState,
-        rating: typing ? parseRating(typing.typed, typing.picked) : rating,
-      });
+      await onSave(
+        { ...copy, title, officialTitle, releaseYear, genre },
+        found,
+        {
+          playState,
+          rating: typing ? parseRating(typing.typed, typing.picked) : rating,
+        },
+        layout && layouts ? applyLayout(layout, { shared: layouts.shared, genre }) : undefined,
+      );
     } catch (error) {
       setProblem(
         error instanceof ValidationError
@@ -167,6 +178,19 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
               setTyping(next);
               setProblem(null);
             }}
+          />
+        </Panel>
+      )}
+
+      {!game && layouts && (
+        <Panel label="Layout">
+          <AppText variant="small">How its page starts. You can change it any time.</AppText>
+          <LayoutChoices
+            choices={layouts.choices}
+            shared={layouts.shared}
+            genre={genre}
+            picked={(layout ?? layouts.starting).id}
+            onPick={setLayout}
           />
         </Panel>
       )}

@@ -149,3 +149,6 @@ export const openMonths = (id: string, year?: number) =>
 
 /** Back, or up to the page this one belongs under when it was opened directly. */
 export const backTo = (up: () => void) => (router.canGoBack() ? router.back() : up());
+
+/** How the page of a game is set up. */
+export const openLayout = (id: string) => router.push({ pathname: '/game/[id]/layout', params: { id } });
