@@ -719,6 +719,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Tapping the stars still gives whole and half ones, and clears them.
 7. Ratings you gave before the update are the same as they were.
 8. In Options, Look and feel, turn on Ratings in % on covers. Covers on Home and in your year now show a star and a number such as 87%. The game's page still has stars.
+9. Add a game you beat years ago. Under its title, tap Beaten, type a rating such as 8.7/10 and tap Save at the top. Both are on its page, and Finished on is empty.
 
 ### Home as a list, and text that slides
 

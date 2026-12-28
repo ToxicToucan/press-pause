@@ -27,7 +27,12 @@ type Props = {
   onChange: (rating: Rating | null) => void;
   /** What it is for, when there is more than one on a page. */
   about?: string;
+  /** For a form with a Save of its own: what is typed and not saved yet, or null. */
+  onTyping?: (typing: Typing | null) => void;
 };
+
+/** What is being typed and the scale that was picked for it. */
+export type Typing = { typed: string; picked: Scale };
 
 const options = (Object.keys(scales) as Scale[]).map((id) => ({ id, label: scales[id] }));
 
@@ -45,13 +50,13 @@ const read = (typed: string, scale: Scale) => {
 };
 
 /** Stars to tap, with words beside them. A tap on the words lets the rating be typed, in any scale. */
-export function Rate({ value: saved, onChange, about }: Props) {
+export function Rate({ value: saved, onChange, about, onTyping }: Props) {
   const { settings } = useJournal();
   const last = useRatingScale() ?? 'stars';
   // Taps come faster than saves, and each one has to count from the last.
   const [early, setEarly] = useState<{ value: Rating | null } | null>(null);
-  /** What is being typed and the scale that was picked for it, or null while nothing is. */
-  const [draft, setDraft] = useState<{ typed: string; picked: Scale } | null>(null);
+  /** Null while nothing is being typed. */
+  const [draft, setDraft] = useState<Typing | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     if (!early) return;
@@ -65,11 +70,13 @@ export function Rate({ value: saved, onChange, about }: Props) {
   const shown = found ? found.rating : value;
   const change = (next: Rating | null) => {
     setDraft(null);
+    onTyping?.(null);
     setEarly({ value: next });
     onChange(next);
   };
-  const write = (next: typeof draft) => {
+  const write = (next: Typing | null) => {
     setDraft(next);
+    onTyping?.(next);
     setProblem(null);
   };
   const open = () => {
