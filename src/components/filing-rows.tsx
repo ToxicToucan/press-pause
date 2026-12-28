@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import type { Game } from '@/domain/game';
-import { filterGames, nowPlaying, sortGames } from '@/domain/library';
+import { filterGames, findGames, isLargeLibrary, nowPlaying, sortGames } from '@/domain/library';
 import {
   useGames,
   useNowPicked,
@@ -14,7 +13,8 @@ import {
 import { AppText } from './app-text';
 import { CategoryChips, categoriesFor, categoryIds } from './category-chips';
 import { Chip, Chips, SideChips } from './chip';
-import { LinkRow } from './link-row';
+import { findGameLabel, GameList, noGameFound } from './game-list';
+import { IconButton } from './icon-button';
 import { Menu } from './menu';
 import { usePickedFirst } from './picked-first';
 import { WritingRow } from './writing-row';
@@ -64,6 +64,9 @@ function useFiling({ filing, onChange }: Pick<Props, 'filing' | 'onChange'>) {
   };
 }
 
+/** So many games being played are in the row. The list has the rest, or the row would never end. */
+const mostInRow = 6;
+
 const byLastPlayed = (games: Game[]) => sortGames(filterGames(games, 'all'), 'lastPlayed');
 
 /** The same choices in one row, for a text box that covers the page. */
@@ -88,6 +91,14 @@ export function FilingPicks({
             ...inOrder.map(({ id, title }) => ({ id, label: title })),
           ],
           onPick: (id) => pick(id === noGame ? null : id),
+          ...(isLargeLibrary(inOrder) && {
+            find: {
+              label: findGameLabel,
+              nothing: noGameFound,
+              search: (typed: string) =>
+                findGames(inOrder, typed).map(({ id, title }) => ({ id, label: title })),
+            },
+          }),
         },
         ...(picked
           ? [
@@ -111,21 +122,30 @@ export function FilingRows({ filing, onChange, mustPick }: Props) {
     filing,
     onChange,
   });
-  const [isPicking, setIsPicking] = useState(false);
+  const [picking, setPicking] = useState<'list' | 'search' | null>(null);
   const { gameId, category } = filing;
   // The one it started with stays in the row, whatever is picked after it.
   const [startId] = useState(gameId);
   const pickedFirst = usePickedFirst([gameId ?? noGame]);
   const start = games.find(({ id }) => id === startId);
-  const away = [picked, start].flatMap((game) => (game && !playing.includes(game) ? [game] : []));
-  const near = [...new Set([...away, ...playing])];
-  const others = byLastPlayed(games).filter((game) => !near.includes(game));
+  const inRow = playing.slice(0, mostInRow);
+  const away = [picked, start].flatMap((game) => (game && !inRow.includes(game) ? [game] : []));
+  const near = [...new Set([...away, ...inRow])];
+  const all = [...new Set([...playing, ...byLastPlayed(games)])];
+  const others = all.filter((game) => !near.includes(game));
+  const canSearch = near.length > 0 && others.length > 0 && isLargeLibrary(all);
   if (games.length === 0 && mustPick) {
     return <AppText variant="small">Add a game first.</AppText>;
   }
   return (
     <>
-      <SideChips accessibilityRole="radiogroup">
+      <SideChips
+        accessibilityRole="radiogroup"
+        end={
+          canSearch ? (
+            <IconButton icon="search" label={findGameLabel} onPress={() => setPicking('search')} />
+          ) : undefined
+        }>
         {pickedFirst<{ id: string; title: string }>([
           ...(mustPick ? [] : [{ id: noGame, title: 'No game yet' }]),
           ...near,
@@ -138,12 +158,12 @@ export function FilingRows({ filing, onChange, mustPick }: Props) {
             onPress={() => pick(id === noGame ? null : id)}
           />
         ))}
-        {others.length > 0 && (
+        {others.length > 0 && !canSearch && (
           <Chip
             role="radio"
             label={near.length > 0 ? 'Other game' : 'Pick a game'}
             selected={false}
-            onPress={() => setIsPicking(true)}
+            onPress={() => setPicking('list')}
           />
         )}
       </SideChips>
@@ -170,20 +190,18 @@ export function FilingRows({ filing, onChange, mustPick }: Props) {
           )}
         </>
       )}
-      {isPicking && (
-        <Menu title="Which game?" onClose={() => setIsPicking(false)}>
-          <View>
-            {others.map(({ id, title }) => (
-              <LinkRow
-                key={id}
-                label={title}
-                onPress={() => {
-                  setIsPicking(false);
-                  pick(id);
-                }}
-              />
-            ))}
-          </View>
+      {picking && (
+        <Menu title="Which game?" finds={isLargeLibrary(all)} onClose={() => setPicking(null)}>
+          <GameList
+            games={all}
+            atFirst={others}
+            shownAtFirst={20}
+            autoFocus={picking === 'search'}
+            onPick={(id) => {
+              setPicking(null);
+              pick(id);
+            }}
+          />
         </Menu>
       )}
     </>

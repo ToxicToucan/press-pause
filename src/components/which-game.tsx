@@ -1,13 +1,9 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-
 import type { Game } from '@/domain/game';
 import { filterGames, sortGames } from '@/domain/library';
 import { useGames, useOpenSessions, useRunningGame, useTimed } from '@/state/journal-provider';
 
 import { Button } from './button';
-import { describeGame } from './game-card';
-import { LinkRow } from './link-row';
+import { GameList } from './game-list';
 import { Panel } from './panel';
 
 /** The answer to "Which game?" when the player doesn't want to say. */
@@ -50,23 +46,9 @@ type Props = {
 };
 
 export function WhichGame({ games, canSkip, onPick, onAdd }: Props) {
-  const [all, setAll] = useState(false);
-  const shown = all ? games : games.slice(0, shownAtFirst);
   return (
-    <Panel main list={shown.length} label="Which game?">
-      <View>
-        {shown.map((game) => (
-          <LinkRow
-            key={game.id}
-            label={game.title}
-            about={describeGame(game)}
-            onPress={() => onPick(game.id)}
-          />
-        ))}
-      </View>
-      {shown.length < games.length && (
-        <Button label={`Show all ${games.length}`} kind="quiet" onPress={() => setAll(true)} />
-      )}
+    <Panel main list={games.length} label="Which game?">
+      {games.length > 0 && <GameList games={games} shownAtFirst={shownAtFirst} onPick={onPick} />}
       {onAdd && <Button label="Add a game" kind="quiet" onPress={onAdd} />}
       {canSkip && <Button label="No game yet" kind="quiet" onPress={() => onPick(noGameYet)} />}
     </Panel>

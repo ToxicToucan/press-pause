@@ -40,6 +40,8 @@ export type Editor = {
   undo: () => void;
   /** Puts the keys away, and `onEnd` follows. */
   close: () => void;
+  /** Takes the keys back from another box, with the cursor where it was. */
+  focus: () => void;
 };
 
 type Props = {
@@ -71,6 +73,7 @@ type NativeEditor = {
   change: (from: number, to: number, text: string, start: number, end: number) => Promise<void>;
   undoTyping: () => Promise<void>;
   putKeysAway: () => Promise<void>;
+  takeKeys: () => Promise<void>;
 };
 
 type Marks = { version: number; runs: number[] };
@@ -171,6 +174,7 @@ function LiveEditor({
       void view.current?.change(from, to, next, selection.start, selection.end),
     undo: () => void view.current?.undoTyping(),
     close: () => void view.current?.putKeysAway(),
+    focus: () => void view.current?.takeKeys(),
   }));
   const update = (version: number, { start: from, end: to }: Selection) => {
     const selection = { start: from, end: to };
@@ -270,6 +274,7 @@ function PlainEditor({
       if (last) put(last.text, last.selection);
     },
     close: () => box.current?.blur(),
+    focus: () => box.current?.focus(),
   }));
   return (
     <TextInput
