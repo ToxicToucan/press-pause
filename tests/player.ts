@@ -14,6 +14,7 @@ import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { blankPerson } from '@/domain/person';
 import { wholeGame } from '@/domain/photo';
 import { isInside } from '@/domain/place';
+import { mainKinds, moreKinds } from '@/domain/script';
 import { doorSpot, noteSpot } from '@/domain/try-here';
 import { toYears } from '@/domain/year';
 import type { Journal } from '@/storage/journal';
@@ -516,7 +517,7 @@ export class Player {
       const { id: gameId } = await this.game();
       const { script, notes } = await scripts.find(gameId);
       if (!script) {
-        await scripts.start(gameId, pick(['review', 'essay', 'blank'] as const));
+        await scripts.start(gameId, pick([...mainKinds, ...moreKinds, 'blank']));
         return settings.set('scripts', 'on');
       }
       const part = any(script.parts);

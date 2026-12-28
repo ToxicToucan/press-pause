@@ -12,7 +12,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { ShareAs, withoutHidden } from '@/components/share-as';
 import { backTo, openTab } from '@/components/world-links';
-import { clockOf, notesOf, scriptDocument, secondsOf, shareParts, type SharePart } from '@/domain/script';
+import { notesOf, scriptDocument, scriptKinds, shareParts, sizeOfAll, type SharePart } from '@/domain/script';
 import { useGame, useJournal, useScript, useScriptChoices } from '@/state/journal-provider';
 
 const count = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
@@ -35,7 +35,9 @@ export default function ScriptShareScreen() {
   const waiting = notesOf(notes, null).length;
   const inParts = notes.length - waiting;
   const about: Record<SharePart, string> = {
-    script: `${count(script?.parts.length ?? 0, 'part')}, ${clockOf(script ? secondsOf(script, speed) : 0)} to say`,
+    script: script
+      ? `${count(script.parts.length, 'part')}, ${sizeOfAll(script, speed)}${scriptKinds[script.kind].isPoints ? '' : ' to say'}`
+      : 'None yet',
     notes: inParts > 0 ? 'Under the part they belong to' : 'None yet',
     saved: waiting > 0 ? `${waiting} without a part yet` : 'None yet',
   };

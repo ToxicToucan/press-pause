@@ -6,13 +6,15 @@ import { moveBy } from '@/domain/library';
 import { toWords } from '@/domain/markdown';
 import {
   clockOf,
+  describeOutline,
+  mainKinds,
+  moreKinds,
   notesOf,
-  sayClock,
   scriptKinds,
   secondsOf,
-  secondsToSay,
+  sizeOf,
+  sizeOfAll,
   type Script,
-  type ScriptKind,
   type ScriptPart,
 } from '@/domain/script';
 import { buzz } from '@/state/feel';
@@ -51,31 +53,29 @@ export function ScriptTab({ gameId }: { gameId: string }) {
   );
 }
 
-const starts: [ScriptKind, string, string][] = [
-  ['review', 'Review', scriptKinds.review.parts.join(', ')],
-  ['essay', 'Video essay', 'Hook, Question, three points, Other side, Ending'],
-  ['blank', 'Blank', 'One empty part'],
-];
-
 function Start({ gameId }: { gameId: string }) {
   const { scripts } = useJournal();
   const { saving, problem, run } = useSave();
+  const [showsMore, setShowsMore] = useState(false);
   return (
     <Panel main label="Start a script">
       <AppText>What are you making? You can rename, move and remove every part later.</AppText>
       <Problem text={problem} />
       <View>
-        {starts.map(([kind, label, about]) => (
+        {[...mainKinds, ...(showsMore ? moreKinds : []), 'blank' as const].map((kind) => (
           <LinkRow
             key={kind}
-            label={label}
-            about={about}
+            label={kind === 'blank' ? 'Blank' : scriptKinds[kind].label}
+            about={describeOutline(kind)}
             onPress={() => {
               if (!saving) void run(async () => void (await scripts.start(gameId, kind)));
             }}
           />
         ))}
       </View>
+      {!showsMore && (
+        <Button label="More outlines" kind="quiet" small onPress={() => setShowsMore(true)} />
+      )}
     </Panel>
   );
 }
@@ -146,7 +146,9 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     (id) => ({ label: 'Remove', onDrop: () => remove(partOf(id)) }),
   );
   const seconds = secondsOf(script, speed);
-  const goal = length && length * 60;
+  const { label, isPoints } = scriptKinds[script.kind];
+  const size = sizeOfAll(script, speed);
+  const goal = !isPoints && length ? length * 60 : null;
   const isEmpty = parts.every(({ text }) => !text.trim());
   const actionsOf = (part: ScriptPart): MenuItem[] => {
     const index = order.indexOf(part.id);
@@ -162,11 +164,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     ];
   };
   return (
-    <Panel
-      main
-      fills
-      label={scriptKinds[script.kind].label}
-      note={goal ? `${clockOf(seconds)} of ${clockOf(goal)}` : clockOf(seconds)}>
+    <Panel main fills label={label} note={goal ? `${size} of ${clockOf(goal)}` : size}>
       {goal && <ProgressBar fraction={Math.min(1, seconds / goal)} />}
       <View style={row.buttons}>
         {!isEmpty && (
@@ -183,7 +181,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
             <PartRow
               part={part}
               notes={notesOf(notes, part.id).length}
-              seconds={secondsToSay(part.text, speed)}
+              size={sizeOf(part.text, script.kind, speed)}
               isHeld={arranger.heldId === part.id}
               actions={actionsOf(part)}
               onOpen={() => openPart(gameId, part.id)}
@@ -205,7 +203,8 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
 type RowProps = {
   part: ScriptPart;
   notes: number;
-  seconds: number;
+  /** How long it takes to say, or how many points it has. */
+  size: { shown: string; said: string };
   isHeld: boolean;
   /** Everything a hold gives, for VoiceOver. */
   actions: MenuItem[];
@@ -214,7 +213,7 @@ type RowProps = {
   onMore: () => void;
 };
 
-function PartRow({ part, notes, seconds, isHeld, actions, onOpen, onHold, onMore }: RowProps) {
+function PartRow({ part, notes, size, isHeld, actions, onOpen, onHold, onMore }: RowProps) {
   const styles = useStyles(makeStyles);
   const { title, text } = part;
   const isEmpty = !text.trim();
@@ -225,7 +224,7 @@ function PartRow({ part, notes, seconds, isHeld, actions, onOpen, onHold, onMore
     <Animated.View style={[styles.row, isHeld && styles.held]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[title, isEmpty ? 'Empty' : sayClock(seconds), about].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, isEmpty ? 'Empty' : size.said, about].filter(Boolean).join(', ')}
         accessibilityHint="Opens it to write"
         accessibilityActions={actions.map(({ label }) => ({ name: label, label }))}
         onAccessibilityAction={({ nativeEvent }) =>
@@ -242,7 +241,7 @@ function PartRow({ part, notes, seconds, isHeld, actions, onOpen, onHold, onMore
             </AppText>
           )}
         </View>
-        <AppText variant="small">{isEmpty ? 'Empty' : clockOf(seconds)}</AppText>
+        <AppText variant="small">{isEmpty ? 'Empty' : size.shown}</AppText>
       </Pressable>
       <Pressable
         accessibilityRole="button"
