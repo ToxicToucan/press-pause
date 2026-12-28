@@ -2639,10 +2639,11 @@ def clear_of_heading(label):
     scroll_to(label)
     for _ in range(4):
         x, y = middle(expect(label))
-        if 200 < y < 400:
+        # The heading reaches down to about 238. The middle of a box higher than that lies under it.
+        if 255 < y < 420:
             break
         # A slow swipe moves the page about as far as the finger goes.
-        far = max(-240, min(240, 300 - y))
+        far = max(-240, min(240, 325 - y))
         ui("swipe", "--duration", 0.6, 372, 420 - far // 2, 372, 420 + far // 2)
         time.sleep(1)
     return middle(expect(label))
