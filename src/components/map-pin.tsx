@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWi
 import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { discoveryTypes, placeIdsOf, type Entry } from '@/domain/entry';
+import { discoveryTypes, isAbout, placeIdsOf, type Entry } from '@/domain/entry';
 import { canSolve, groupOf } from '@/domain/finds';
 import type { Pin, PinTarget } from '@/domain/map';
 import { titleOf } from '@/domain/markdown';
@@ -47,7 +47,24 @@ type World = { places: Place[]; people: Person[]; entries: Entry[] };
 
 const joined = (parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ');
 
-export function describePin({ kind, id }: PinTarget, { places, people, entries }: World): PinFacts | null {
+/** How many notes the player wrote about it. What still has to be done is counted by itself. */
+function noteCount({ kind, id }: PinTarget, entries: Entry[]) {
+  const count = entries.filter(
+    (entry) =>
+      entry.kind !== 'todo' &&
+      !canSolve(entry) &&
+      (kind === 'entry'
+        ? isAbout(entry, id)
+        : kind === 'person'
+          ? entry.personIds.includes(id)
+          : placeIdsOf(entry).includes(id)),
+  ).length;
+  return count > 0 && `${count} ${count === 1 ? 'note' : 'notes'}`;
+}
+
+export function describePin(target: PinTarget, { places, people, entries }: World): PinFacts | null {
+  const { kind, id } = target;
+  const notes = noteCount(target, entries);
   if (kind === 'place') {
     const place = places.find((item) => item.id === id);
     if (!place) return null;
@@ -60,7 +77,7 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     return {
       label: place.name,
       what: 'Place',
-      about: joined([placePath(place.parentId, places), open > 0 && `${open} to do`]),
+      about: joined([placePath(place.parentId, places), open > 0 && `${open} to do`, notes]),
       icon: place.hidden.includes('name') ? 'hidden' : 'place',
       done: false,
       record: { kind, place },
@@ -72,7 +89,7 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
     return {
       label: person.name,
       what: person.kind === 'group' ? 'Group' : 'Character',
-      about: person.status ?? '',
+      about: joined([person.status, notes]),
       icon: person.hidden.includes('name') ? 'hidden' : 'person',
       done: false,
       record: { kind, person },
@@ -88,7 +105,7 @@ export function describePin({ kind, id }: PinTarget, { places, people, entries }
   return {
     label: titleOf(entry.text),
     what: entry.discoveryType ? discoveryTypes[entry.discoveryType] : kinds[entry.kind].word,
-    about: joined([entry.needsReturn && !entry.doneAt && 'Go back', entry.place]),
+    about: joined([entry.needsReturn && !entry.doneAt && 'Go back', entry.place, notes]),
     icon: entry.hidden.includes('text') ? 'hidden' : kinds[entry.kind].icon,
     done: Boolean(entry.doneAt),
     record: { kind, entry },

@@ -364,7 +364,7 @@ Save a full backup first.
 
 1. Open a game, tap Maps, then + Map. Pick a real map screenshot, name it and save. The writing on the map is still readable when you zoom in.
 2. Pinch and drag. It follows your fingers without stutter or blur. Tap + and - too.
-3. Hold a spot and tap Drop a pin here. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held.
+3. Hold a spot and tap Drop a pin here. The pin form opens. Tap + Something new, type a name and tap Drop the pin. It falls in with a little bounce and a buzz, exactly where you held. Its card opens by itself: tap + Note, write a line and save. The card then says 1 note, and Open shows it. Do the same with a pin for a place. On the closed iPhone Duo the card never covers the pin.
 4. Hold another spot and pick something from the list. It has everything you wrote down, sorted by kind. Then hold a pin until it grows, and drag it somewhere else. A trash bin shows meanwhile: drop a pin in it, then Undo. Do the same with your own marker.
 5. Tap + Pin. Move the map under the pin and tap Put it here.
 6. Tap a pin. Edit opens the form with its name and kind. Try Open, Resolved, Move and Remove, then Undo.

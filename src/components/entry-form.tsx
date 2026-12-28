@@ -26,7 +26,7 @@ import { moveBy } from '@/domain/library';
 import { titleOf } from '@/domain/markdown';
 import { placePath, placeTree } from '@/domain/place';
 import type { OwnTab } from '@/domain/own-tab';
-import { useEntries, useOwnTabs, usePlaces } from '@/state/journal-provider';
+import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { space, useTheme } from '@/theme';
@@ -228,6 +228,8 @@ type Props = {
   draft: EntryDraft;
   /** The note a to-do was made from. */
   source?: Entry | null;
+  /** What a note is about, when that is another entry. */
+  about?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
   onCancel: () => void;
   onSave: (kind: EntryKind, details: EntryDetails, another: boolean, filedAs?: FiledAs) => Promise<void>;
@@ -243,7 +245,7 @@ const prompts: Record<EntryKind, string> = {
 
 /** Writing takes the text and Save. Place, people and the rest are optional. */
 export function EntryForm(props: Props) {
-  const { gameId, gameTitle, entry, source, onDraft, onCancel, onSave, onDelete, onMakeTodo } = props;
+  const { gameId, gameTitle, entry, source, about, onDraft, onCancel, onSave, onDelete, onMakeTodo } = props;
   const input = useRef<TextInputInstance>(null);
   const [draft, setDraft] = useState(props.draft);
   // Open when something is filled in already, so nothing is linked unseen.
@@ -253,6 +255,7 @@ export function EntryForm(props: Props) {
   const [savedOne, setSavedOne] = useState(false);
   const { saving, problem, run, clearProblem } = useSave();
   const ownTabs = useOwnTabs(gameId) ?? [];
+  const people = usePeople(gameId) ?? [];
 
   function change(part: Partial<EntryDraft>) {
     const next = { ...draft, ...part };
@@ -320,6 +323,13 @@ export function EntryForm(props: Props) {
   const isNew = !entry && !source;
   const filedAs = kind === 'discovery' ? draft.filedAs : undefined;
   const isCode = kind === 'discovery' && draft.discoveryType === 'code';
+  // The large box covers the page, so its top says what a new note is about.
+  const person = people.find(({ id }) => id === draft.personIds[0]);
+  const subject = entry
+    ? null
+    : about
+      ? titleOf(about.text)
+      : (person?.name ?? (draft.place ? (draft.place.split('>').at(-1)?.trim() ?? null) : null));
   const name = nameFor(draft);
   // Anything filled in is enough to save.
   const empty = !draft.text.trim() && !name;
@@ -329,7 +339,7 @@ export function EntryForm(props: Props) {
       : filedAs || draft.tabId || (kind === 'discovery' && groupOfType(draft.discoveryType)) || 'misc';
   const hasCategory = kind !== 'todo' && !entry?.parentId;
   // Only something new can become a place or a character.
-  const canBeNamed = !entry && isPlain(draft);
+  const canBeNamed = !entry && !about && isPlain(draft);
   function pickCategory(id: string) {
     if (id === category) return;
     const isOwn = ownTabs.some((tab) => tab.id === id);
@@ -349,6 +359,7 @@ export function EntryForm(props: Props) {
       save={{ problem, disabled: saving || empty, onPress: () => save(false) }}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
         {source && <AppText variant="small">{`From the note “${titleOf(source.text)}”`}</AppText>}
+        {about && <AppText variant="small">{`About “${titleOf(about.text)}”`}</AppText>}
         <Field
           ref={input}
           label={`${entryKinds[kind]} text`}
@@ -367,7 +378,7 @@ export function EntryForm(props: Props) {
           page={entry && !entry.parentId ? { kind: 'entry', id: entry.id } : undefined}
           row={(shrink) => (
             <WritingRow
-              title={gameTitle}
+              title={subject ? `About “${subject}”` : gameTitle}
               picks={
                 hasCategory
                   ? [

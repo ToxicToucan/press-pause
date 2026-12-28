@@ -551,7 +551,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     const details = parseEntryDetails({ ...blankEntry, ...input });
     const playthrough = await ensurePlaythrough(sql, gameId, tools);
     if (input.sourceId && (await mustRead(sql, input.sourceId)).gameId !== gameId) {
-      throw new Error('A to-do can only come from the same game.');
+      throw new Error('This can only be about something in the same game.');
     }
     const placeId = await resolvePlace(sql, tools, { gameId, playthroughId: playthrough.id }, details);
     await checkOwnTab(sql, gameId, details.tabId);

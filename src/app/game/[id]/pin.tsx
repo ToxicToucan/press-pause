@@ -22,6 +22,7 @@ import { fileAs } from '@/domain/memo';
 import { fold, namesOf } from '@/domain/person';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
+import { keepDropped } from '@/state/last-map';
 import {
   useEntries,
   useGame,
@@ -180,6 +181,7 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
 
   const finish = async (target: PinTarget, label: string, undo?: () => Promise<unknown>) => {
     const pin = await journal.maps.addPin(mapId, at, target);
+    keepDropped(mapId, pin);
     offerUndo(`Pinned “${label}”`, async () => {
       await journal.maps.removePin(pin);
       await undo?.();
