@@ -4,6 +4,8 @@ import { useUndo } from './undo';
 
 type Setting =
   | 'coverGlow'
+  | 'shelfSections'
+  | 'shelfNames'
   | 'coverPercent'
   | 'easyText'
   | 'buzz'
