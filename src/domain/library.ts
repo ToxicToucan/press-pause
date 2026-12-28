@@ -1,5 +1,6 @@
 import type { Collection } from './collection';
 import { playStates, type Game, type PlayState } from './game';
+import { bare } from './person';
 
 type Filter = { label: string; matches: (game: Game) => boolean };
 
@@ -43,6 +44,26 @@ export function filterGames(games: Game[], filter: LibraryFilter): Game[] {
       ? libraryFilters[filter as keyof typeof libraryFilters].matches
       : (game) => active(game) && game.collectionIds.includes(id),
   );
+}
+
+/** With more games than this, a list to pick one from has a box to find it in. */
+const fewGames = 10;
+
+export const isLargeLibrary = (games: unknown[]) => games.length > fewGames;
+
+/** Games with all of these words in one of their titles. Titles that start with them come first. */
+export function findGames(games: Game[], typed: string): Game[] {
+  const words = bare(typed).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return games;
+  const start = words.join(' ');
+  const starting: Game[] = [];
+  const others: Game[] = [];
+  for (const game of games) {
+    const titles = [game.title, game.officialTitle ?? ''].map(bare);
+    if (titles.some((title) => title.startsWith(start))) starting.push(game);
+    else if (titles.some((title) => words.every((word) => title.includes(word)))) others.push(game);
+  }
+  return [...starting, ...others];
 }
 
 /** Up Next in the player's order. */

@@ -1,5 +1,5 @@
 import { toWords } from './markdown';
-import { fold } from './person';
+import { bare, fold } from './person';
 
 export type RecordKind =
   | 'game'
@@ -40,18 +40,34 @@ const isWritten = new Set<RecordKind>(['entry', 'review', 'session', 'thought'])
 export function search(records: SearchRecord[], typed: string): SearchHit[] {
   const words = fold(typed).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
+  // Signs may be left out, but typing only signs still finds them.
+  const bareWords = words.map(bare);
+  const bareStart = bare(typed).replace(/\s+/g, ' ');
+  const hasAll = (folded: string) => {
+    if (words.every((word) => folded.includes(word))) return true;
+    const plain = bare(folded);
+    return bareWords.every((word, at) => (word ? plain.includes(word) : folded.includes(words[at])));
+  };
   const hits: { hit: SearchHit; rank: number }[] = [];
   for (const record of records) {
     const shown = isWritten.has(record.kind) ? toWords(record.title) : record.title;
     const title = fold(shown);
     const texts = record.texts.flatMap((text) => (text ? [toWords(text)] : []));
     const all = [title, ...texts.map(fold)].join('\n');
-    if (!words.every((word) => all.includes(word))) continue;
-    const inTitle = words.every((word) => title.includes(word));
-    const found = inTitle ? undefined : texts.find((text) => words.some((word) => fold(text).includes(word)));
+    if (!hasAll(all)) continue;
+    const inTitle = hasAll(title);
+    const says = (text: string) =>
+      words.some((word) => fold(text).includes(word)) ||
+      bareWords.some((word) => word && bare(text).includes(word));
+    const found = inTitle ? undefined : texts.find(says);
     hits.push({
       hit: { ...record, title: shown, because: found ? around(found, words) : null },
-      rank: title.startsWith(words[0]) && inTitle ? 0 : inTitle ? 1 : 2,
+      rank:
+        (title.startsWith(words[0]) || (bareStart && bare(title).startsWith(bareStart))) && inTitle
+          ? 0
+          : inTitle
+            ? 1
+            : 2,
     });
   }
   return hits.sort((a, b) => a.rank - b.rank || b.hit.at.localeCompare(a.hit.at)).map(({ hit }) => hit);

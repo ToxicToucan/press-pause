@@ -68,6 +68,9 @@ public final class NoteEditorModule: Module {
       AsyncFunction("putKeysAway") { (view: NoteEditorView) in
         _ = view.textView.resignFirstResponder()
       }
+      AsyncFunction("takeKeys") { (view: NoteEditorView) in
+        _ = view.textView.becomeFirstResponder()
+      }
     }
   }
 }

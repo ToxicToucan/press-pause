@@ -705,6 +705,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Tap New collection under Collections. The page has your games ticked. Save, and you are back with the same games picked.
 8. Repeat in the list without covers, with large text, with VoiceOver, and fold the phone while picking.
 9. Hold one game and tap Collections. Tick one, take the tick off another, and Save. Undo puts both back. On the game's page, Collections are in the Status box without tapping More lists.
+10. In Options, open Collections. Hold one and drag it to another place, then use the arrows. Open one and pick an emoji. The order and the emoji are the same on a game's page and in the menu of a held game. Drop one in the bin, and Undo brings it back with its emoji and place.
 
 ### Easy to reach
 
@@ -743,6 +744,13 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Ratings you gave before the update are the same as they were.
 8. In Options, Look and feel, turn on Ratings in % on covers. Covers on Home and in your year now show a star and a number such as 87%. The game's page still has stars.
 9. Add a game you beat years ago. Under its title, tap Beaten, type a rating such as 8.7/10 and tap Save at the top. Both are on its page, and Finished on is empty.
+
+### Finding a game in a large library
+
+1. With more than ten games, open Quick add. A magnifying glass stays at the right of the games, or Pick a game shows when none is being played.
+2. Tap it and type part of a name, without signs such as '. Tap the game: it is picked.
+3. Tap the text box, then the game above the words. The list has the same box. Type a name and tap the game: the keyboard stays up, and the cursor is back in your words.
+4. On Home, tap the magnifying glass and type a game's name. Tapping it opens the game.
 
 ### Home as a list, and text that slides
 
