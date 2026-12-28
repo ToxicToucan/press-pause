@@ -743,6 +743,13 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 8. In Options, Look and feel, turn on Ratings in % on covers. Covers on Home and in your year now show a star and a number such as 87%. The game's page still has stars.
 9. Add a game you beat years ago. Under its title, tap Beaten, type a rating such as 8.7/10 and tap Save at the top. Both are on its page, and Finished on is empty.
 
+### Finding a game in a large library
+
+1. With more than ten games, open Quick add. A magnifying glass stays at the right of the games, or Pick a game shows when none is being played.
+2. Tap it and type part of a name, without signs such as '. Tap the game: it is picked.
+3. Tap the text box, then the game above the words. The list has the same box. Type a name and tap the game: the keyboard stays up, and the cursor is back in your words.
+4. On Home, tap the magnifying glass and type a game's name. Tapping it opens the game.
+
 ### Home as a list, and text that slides
 
 1. On Home, tap the list button. Each game has a little cover, a box in the color of its state, its system, year and percentage, and your stars, time and last day. A favorite has a gold star on its cover.

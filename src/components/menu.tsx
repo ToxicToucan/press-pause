@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,9 @@ import { BoxContext } from './box-context';
 import { Button } from './button';
 import { Arrive } from './feel';
 import { PageEnd } from './page-end';
+import { PageScroll } from './page-scroll';
 import { Panel } from './panel';
+import { useKeysHeight } from './use-keys';
 
 export type MenuItem = {
   label: string;
@@ -24,12 +26,16 @@ type Props = {
   items?: MenuItem[];
   /** For choices that are saved at once, where Cancel would sound like taking them back. */
   closeLabel?: string;
+  /** Has a box to find something in: it stays at the top while its list gets shorter, and ends at the keys. */
+  finds?: boolean;
   onClose: () => void;
 };
 
 /** A short list of actions over the page. Tapping outside it closes it. */
-export function Menu({ title, children, items = [], closeLabel = 'Cancel', onClose }: Props) {
+export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds, onClose }: Props) {
   const insets = useSafeAreaInsets();
+  const keys = useKeysHeight();
+  const page = use(PageScroll);
   return (
     <Modal
       transparent
@@ -42,41 +48,45 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', onClo
         pointerEvents="box-none"
         style={[
           styles.place,
+          finds && styles.atTop,
           {
             paddingTop: insets.top + space.sm,
-            paddingBottom: insets.bottom + space.sm,
+            paddingBottom: Math.max(insets.bottom, finds ? keys : 0) + space.sm,
             paddingLeft: insets.left + space.lg,
             paddingRight: insets.right + space.lg,
           },
         ]}>
         <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.menu}>
           {/* Scrolls when large text makes it taller than the screen. */}
-          <ScrollView bounces={false} style={styles.scroll}>
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" style={styles.scroll}>
             <Arrive from="small">
               {/* It can be opened from a box, and isn't one. */}
               <BoxContext value={null}>
                 <PageEnd off>
-                  <Panel main label={title}>
-                    {children}
-                    {items.length > 0 && (
-                      <View style={styles.items}>
-                        {items.map(({ label, onPress }) => (
-                          <View key={label} style={styles.item}>
-                            <Button
-                              label={label}
-                              kind="quiet"
-                              small
-                              onPress={() => {
-                                onClose();
-                                onPress();
-                              }}
-                            />
-                          </View>
-                        ))}
-                      </View>
-                    )}
-                    <Button label={closeLabel} kind="quiet" onPress={onClose} />
-                  </Panel>
+                  {/* Typing in it leaves the page behind it where it is. */}
+                  <PageScroll value={finds ? null : page}>
+                    <Panel main label={title}>
+                      {children}
+                      {items.length > 0 && (
+                        <View style={styles.items}>
+                          {items.map(({ label, onPress }) => (
+                            <View key={label} style={styles.item}>
+                              <Button
+                                label={label}
+                                kind="quiet"
+                                small
+                                onPress={() => {
+                                  onClose();
+                                  onPress();
+                                }}
+                              />
+                            </View>
+                          ))}
+                        </View>
+                      )}
+                      <Button label={closeLabel} kind="quiet" onPress={onClose} />
+                    </Panel>
+                  </PageScroll>
                 </PageEnd>
               </BoxContext>
             </Arrive>
@@ -90,6 +100,7 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', onClo
 const styles = StyleSheet.create({
   shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
   place: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  atTop: { justifyContent: 'flex-start' },
   menu: { width: '100%', maxWidth: 360, flexShrink: 1 },
   scroll: { flexGrow: 0 },
   // Two side by side, or one when its words need the room.

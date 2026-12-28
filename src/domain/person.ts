@@ -90,6 +90,9 @@ export const fold = (text: string) =>
     .toLowerCase()
     .trim();
 
+/** Without signs too, so "kings field" finds King's Field and "spiderman" finds Spider-Man. */
+export const bare = (text: string) => fold(text).replace(/[^\p{L}\p{N}\s]/gu, '');
+
 /** Any name they go by. */
 export const namesOf = ({ name, officialName, aliases }: PersonDetails) =>
   [name, officialName, ...aliases].filter((text): text is string => Boolean(text));
