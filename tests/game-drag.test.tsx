@@ -150,3 +150,24 @@ it('moves a game for VoiceOver, sorts by Custom from then on, and can undo both'
   await waitFor(async () => expect(await saved()).toEqual(['lastPlayed', '']));
   await act(async () => app.unmount());
 });
+
+it('keeps the page where it is when the shelf above the one a game was put on goes away', () => {
+  const dragger = new GameDragger();
+  let y = 500;
+  const row = { getBoundingClientRect: () => ({ x: 0, y, width: 400, height: 150 }) } as unknown as ViewInstance;
+  const scrollBy = jest.fn();
+  dragger.serve({ onDrop: jest.fn(), onStay: jest.fn(), canPlace: () => true, scrollBy, isThere: () => true, top: () => null, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  dragger.addArea('onHold', 'row', row);
+  const game = { id: 'a' } as GameDrop['game'];
+  const land = (from: GameDrop['from'], to: number) => {
+    dragger.drop({ game, from, to: 'onHold', spot: null });
+    dragger.state = { ...dragger.state, isLanding: true };
+    y = to;
+    dragger.settle(() => true);
+  };
+  land('playing', 180);
+  expect(scrollBy.mock.calls).toEqual([[-320]]);
+  // On its own shelf nothing goes away.
+  land('onHold', 200);
+  expect(scrollBy).toHaveBeenCalledTimes(1);
+});
