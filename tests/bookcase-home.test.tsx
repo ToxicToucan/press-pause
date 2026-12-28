@@ -1,5 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import { GameDragger } from '@/components/game-drag';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -91,4 +92,26 @@ it('has a bookcase for each collection, with only the games in it', async () => 
   await fireEvent.press(screen.getByRole('tab', { name: 'All games' }));
   expect(await box('Glass Orchard')).toBeTruthy();
   await act(async () => app.unmount());
+});
+
+it('says so when a game dropped on another shelf changes the sort, and Undo takes both back', async () => {
+  const serve = jest.spyOn(GameDragger.prototype, 'serve');
+  const journal = await open();
+  const { id: next } = await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.setStatus(next, { playState: 'beaten' });
+  const game = await journal.games.add({ title: 'Tidewatch' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await box('Tidewatch');
+  await act(async () =>
+    serve.mock.lastCall![0].onDrop({ game, from: 'notStarted', to: 'beaten', spot: { id: next, side: 'before' } }),
+  );
+  expect(await screen.findByText(/^Tidewatch: Beaten.*Sort is Custom now/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await settle();
+  await act(async () => app.unmount());
+  const after = await open();
+  expect((await after.games.find(game.id))?.playState).toBe('notStarted');
+  expect(await after.settings.get('librarySort')).not.toBe('custom');
+  await after.close();
 });
