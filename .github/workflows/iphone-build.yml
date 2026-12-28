@@ -24,6 +24,9 @@ on:
       commit:
         description: For app-store, the commit on main that was tested. Empty is the newest.
         default: ''
+      archive:
+        description: For app-store, the ID of an earlier run on main whose finished app is uploaded, instead of a new one.
+        default: ''
   pull_request:
     types: [labeled]
 
@@ -181,7 +184,7 @@ jobs:
   # This one has no secrets, so it can be tried on any branch.
   store-app:
     needs: store-key
-    if: inputs.task == 'app-store' && !cancelled() && needs.store-key.result != 'failure'
+    if: inputs.task == 'app-store' && inputs.archive == '' && !cancelled() && needs.store-key.result != 'failure'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -237,16 +240,35 @@ jobs:
           retention-days: 1
 
   store-upload:
-    needs: store-app
-    if: github.ref == 'refs/heads/main' && !cancelled() && needs.store-app.result == 'success'
-    runs-on: xcode-27
+    needs: [store-key, store-app]
+    if: >-
+      github.ref == 'refs/heads/main' && !cancelled() && needs.store-key.result == 'success' &&
+      (needs.store-app.result == 'success' || inputs.archive != '')
+    # Macs with Xcode 27 can be taken for hours. A finished app only has to be signed, which the others can try.
+    runs-on: ${{ inputs.archive != '' && 'macos-26' || 'xcode-27' }}
     timeout-minutes: 30
+    permissions:
+      actions: read
     # Holds the four secrets, and gives them only to main. docs/APP-STORE.md has the setup.
     environment: app-store
     steps:
+      # Only this workflow, started by hand on main, makes an app that may go to Apple.
+      - if: inputs.archive != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ inputs.archive }}
+        run: |
+          [[ "$ARCHIVE" =~ ^[0-9]+$ ]] || { echo "::error::archive has to be the ID of a run."; exit 1; }
+          from=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARCHIVE" --jq '[.path, .event, .head_branch, .head_repository.full_name] | join(" ")')
+          if [ "$from" != ".github/workflows/iphone-build.yml workflow_dispatch main $GITHUB_REPOSITORY" ]; then
+            echo "::error::That run isn't an iPhone build started by hand on main."
+            exit 1
+          fi
       - uses: actions/download-artifact@v6
         with:
           name: store-archive
+          run-id: ${{ inputs.archive || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Sign and upload to App Store Connect
         env:
           KEY: ${{ secrets.APP_STORE_KEY }}
@@ -280,4 +302,5 @@ jobs:
           xcodebuild -exportArchive -archivePath PressPause.xcarchive -exportPath export \
             -exportOptionsPlist "$options" -allowProvisioningUpdates \
             -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
-          echo "::notice title=App Store Connect::Build ${{ github.run_number }} uploaded. Apple needs a while before TestFlight shows it."
+          build=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' PressPause.xcarchive/Info.plist || echo '?')
+          echo "::notice title=App Store Connect::Build $build uploaded. Apple needs a while before TestFlight shows it."
