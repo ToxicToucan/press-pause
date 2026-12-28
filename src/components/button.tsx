@@ -23,6 +23,8 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   kind?: 'primary' | 'outline' | 'quiet';
   /** For a few buttons side by side. */
   small?: boolean;
+  /** For the one thing a page is there for. */
+  tall?: boolean;
   /** Drawn before the label, in the same color. */
   icon?: (color: string) => ReactNode;
   /** Sits over the top left corner and moves with the button. */
@@ -31,7 +33,7 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   largest?: number;
 };
 
-export function Button({ label, kind = 'primary', small, icon, badge, largest, disabled, ...rest }: Props) {
+export function Button({ label, kind = 'primary', small, tall, icon, badge, largest, disabled, ...rest }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -47,6 +49,7 @@ export function Button({ label, kind = 'primary', small, icon, badge, largest, d
         styles.button,
         styles[kind],
         small && styles.small,
+        tall && styles.tall,
         disabled && styles.dimmed,
         pressed && styles.pressed,
       ]}>
@@ -56,7 +59,7 @@ export function Button({ label, kind = 'primary', small, icon, badge, largest, d
         tone={tone}
         // Left out, AppText has its own limit.
         {...(largest && { maxFontSizeMultiplier: largest })}
-        style={[styles.label, small && styles.smallLabel]}>
+        style={[styles.label, small && styles.smallLabel, tall && styles.tallLabel]}>
         {label}
       </AppText>
       {badge && (
@@ -96,5 +99,7 @@ const makeStyles = (theme: Theme) =>
     badge: { position: 'absolute', top: -badgeOverhang, left: -badgeOverhang },
     small: { paddingHorizontal: space.sm },
     smallLabel: { fontSize: 15 },
+    tall: { minHeight: 60 },
+    tallLabel: { fontSize: 22, lineHeight: 28 },
     label: { textAlign: 'center', flexShrink: 1, fontVariant: ['tabular-nums'] },
   });

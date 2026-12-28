@@ -212,6 +212,38 @@ main()
 """
 
 
+# Two taps, a tenth of a second apart. Two calls of idb would come too far from each other.
+two_taps = held_swipe[: held_swipe.index("def held")] + """
+def held(start, end, duration, delta):
+    here = HIDTouch(point=Point(*start))
+    for _ in range(2):
+        yield HIDPress(action=here, direction=HIDDirection.DOWN)
+        yield HIDDelay(duration=0.03)
+        yield HIDPress(action=here, direction=HIDDirection.UP)
+        yield HIDDelay(duration=0.07)
+
+client.swipe_to_events = held
+main()
+"""
+
+
+def tap_twice(x, y):
+    python = Path(shutil.which("idb")).parent / "python3"
+    run(python, "-c", two_taps, "ui", "swipe", *map(str, (x, y, x + 1, y)), "--udid", udid)
+    time.sleep(1.5)
+
+
+# The middle of the bin, in the bottom left corner of the page.
+bin_at = (34, 640)
+
+
+def put_it_back():
+    """A box that is held up close covers Home until it is put back."""
+    if frame := find("Put it back"):
+        ui("tap", *middle(frame))
+        time.sleep(1.2)
+
+
 def hold_and_drag(start, end, rest=0.6, picture=None):
     """Holds until it is picked up, drags it, and rests a moment before letting go. A picture is taken during that rest."""
     python = Path(shutil.which("idb")).parent / "python3"
@@ -236,6 +268,9 @@ def link(path, label):
     for _ in range(4):
         time.sleep(1.5)
         on = elements()
+        if path == "" and find("Put it back", on):
+            put_it_back()
+            on = elements()
         if find(label, on):
             return
         asked = find("Open", [e for e in on if e[0] == "Open"])
@@ -2237,7 +2272,7 @@ def main_page():
     """Home with the library in it: another game in front, the shelves above, and Undo that covers nothing."""
     # Switching takes two games that are being played.
     for title in ("Lantern Hollow (sample)", "Night Ferry"):
-        hold_card(title)
+        open_menu(title)
         tap("Playing")
     # Holding a cover far down scrolled the page.
     for _ in range(3):
@@ -2695,15 +2730,24 @@ def clear_of_heading(label):
     return middle(expect(label))
 
 
-def hold_card(title):
-    """Opens the menu of a game on Home. On a slow Mac a hold can arrive as a tap, which opens the game."""
+def look_at_the_back(title):
+    """Taps a box in the bookcase, which brings its back up close."""
     for _ in range(3):
+        put_it_back()
         link("", "Show, ")
         # With the comma it is the one on a shelf, not the one in Now playing.
-        hold(*clear_of_heading(f"{title}, "))
-        if wait_for("Months played", 3):
+        ui("tap", *clear_of_heading(f"{title}, "))
+        if wait_for(f"Open {title}", 3) and find("Put it back"):
+            time.sleep(1)
             return
-    raise AssertionError(f"holding {title} did not open its menu")
+    raise AssertionError(f"tapping {title} did not show its back")
+
+
+def open_menu(title):
+    """Opens the menu of a game on Home, from the back of its box."""
+    look_at_the_back(title)
+    tap(f"More for {title}")
+    expect("Months played")
 
 
 def two_on_a_shelf():
@@ -2734,9 +2778,9 @@ def put_year_away():
 
 
 def bookcase():
-    """Turns a shelf, moves a game to another one and down on its own, and opens it. The page stays where it is."""
+    """Turns a shelf, moves a game to another one and down on its own, looks at its back, and goes in. The page stays where it is."""
     title = "Lantern Hollow (sample), "
-    states = {"playing": "Playing", "onHold": "On hold", "tried": "Tried it", "notStarted": "Haven't started", "beaten": "Beaten", "dropped": "Dropped"}
+    states = {"playing": "Playing", "onHold": "On hold", "started": "Tried it", "notStarted": "Haven't started", "beaten": "Beaten", "dropped": "Dropped"}
     state = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
     pose = lambda: {row["shelf"]: row["pose"] for row in journal("SELECT shelf, pose FROM placements WHERE game_id = 'id-1'")}
     heads = lambda: {
@@ -2788,14 +2832,27 @@ def bookcase():
     print("dropped at", on[target][1], "and it stands at", landed)
     assert 200 < landed < 645, "the page jumped away from the game"
     link("", "Show, ")
+    look_at_the_back("Lantern Hollow (sample)")
+    shot("27-bookcase-back")
+    put_it_back()
+    assert not find("Put it back"), "it did not go back"
+    expect("Show, ")
+    shot("27-bookcase-put-back")
+    stood = pose().get(now)
     for _ in range(3):  # While the page still glides, a tap only stops it.
-        ui("tap", *clear_of_heading(title))
-        time.sleep(3)
-        if not find("Show, "):
+        put_it_back()
+        tap_twice(*clear_of_heading(title))
+        if pose().get(now) != stood:
             break
-    expect("Lantern Hollow (sample)")
-    assert not find("Show, "), "a tap did not open the game"
+    assert pose().get(now) != stood, "two taps did not turn it"
+    assert find("Show, ") and not find("Put it back"), "two taps did more than turn it"
+    shot("27-bookcase-turned")
+    look_at_the_back("Lantern Hollow (sample)")
+    tap("Open Lantern Hollow (sample)")
+    time.sleep(1)
+    assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
     link("", "Show, ")
+    assert not find("Put it back"), "the box is still up close behind the game"
     ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
     time.sleep(1)
     shot("27-bookcase-further")
@@ -2816,7 +2873,7 @@ def bookcases():
     time.sleep(1.5)
     shot("28-favorites")
     x, y = clear_of_heading("Lantern Hollow (sample), ")
-    hold_and_drag((x, y), (x + 170, 600), 1, "28-favorites-bin")
+    hold_and_drag((x, y), bin_at, 1, "28-favorites-bin")
     assert not favorite(), "the bin did not take it out of Favorites"
     assert journal("SELECT deleted_at FROM games WHERE id = 'id-1'")[0]["deleted_at"] is None, "the bin deleted the game"
     if find("Undo"):
@@ -2856,7 +2913,7 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     put_year_away()
-    before = states()
+    before, sort = states(), saved("librarySort")
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
     # Onto another shelf that is on the screen as well. Its own is the last one above it.
@@ -2865,12 +2922,26 @@ def dragging_a_game():
     print("game at", (x, y), "shelves at", heads)
     own = max(head[1] for head in heads if head[1] < y)
     target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
-    hold_and_drag((x, y), (150, target[1]))
-    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it.
-    tap("Undo")
+    # Undo shows for six seconds and only when the game changed shelves, so nothing slow comes before it. A slow Mac can
+    # still miss it, and the game then goes from where it is to the other of the two shelves.
+    for _ in range(4):
+        hold_and_drag((x, y), (150, target[1]))
+        if undo := find("Undo"):
+            ui("tap", *middle(undo))
+            time.sleep(1.2)
+            break
+        print("no Undo in time:", states())
+        before, sort = states(), saved("librarySort")
+        link("", "Show, ")
+        x, y = clear_of_heading("Lantern Hollow (sample), ")
+        heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names)]
+        own = max(head[1] for head in heads if head[1] < y)
+        target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
+    else:
+        raise AssertionError("Undo never showed in time")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
-    assert saved("librarySort") != "custom", "Undo did not bring the sort back"
+    assert saved("librarySort") == sort, "Undo did not bring the sort back"
     link("", "Show, ")
     row = two_on_a_shelf()
     for go in range(3):
@@ -2893,15 +2964,16 @@ def dragging_a_game():
     assert row, "no shelf with two games is on the screen"
     was_saved = False
     for _ in range(3):  # A slow Mac can miss a drag here too, or be too late for Undo.
+        kept = saved("librarySort"), saved("libraryOrder")
         hold_and_drag(row[0], (row[1][0] + 25, row[1][1]), 3)
         undo = find("Undo")
         print("sort:", saved("librarySort"), saved("libraryOrder"))
-        was_saved = was_saved or saved("librarySort") == "custom"
+        was_saved = was_saved or saved("librarySort") == "custom" and saved("libraryOrder") != kept[1]
         if not undo or not was_saved:
             continue
         ui("tap", *middle(undo))
         time.sleep(1.2)
-        if saved("librarySort") != "custom":
+        if (saved("librarySort"), saved("libraryOrder")) == kept:
             shot("26-back-in-shelf")
             return
     raise AssertionError("Undo did not bring the sort back" if was_saved else "the order was not saved")
@@ -2913,11 +2985,9 @@ def a_game_in_the_bin():
     for title in ("Lantern Hollow (sample)", "Tidewatch", "Night Ferry"):
         old = deleted()
         link("", "Show, ")
-        scroll_to(f"{title}, ")
-        x, y = middle(expect(f"{title}, "))
-        # The bin comes up at the bottom, 170 points to the side of the finger.
+        x, y = clear_of_heading(f"{title}, ")
         started = time.time()
-        hold_and_drag((x, y), (x + 170, 600))
+        hold_and_drag((x, y), bin_at)
         dropped = time.time()
         undo = find("Undo")
         looked = time.time()
@@ -2935,7 +3005,7 @@ def a_game_in_the_bin():
 
 
 def long_press():
-    hold_card("Lantern Hollow (sample)")
+    open_menu("Lantern Hollow (sample)")
     shot("26-long-press")
     # Tapping it would ask for the microphone, which nobody can answer here.
     expect("Voice memo for Lantern Hollow (sample)")
@@ -2946,20 +3016,22 @@ def long_press():
 
 
 def selecting_games():
-    """Picks two games on Home, changes both at once, and takes it back."""
+    """Ticks two games in the bookcase, changes both at once, drags both to another shelf, and takes each back."""
     states = lambda: {
         row["title"]: row["play_state"]
         for row in journal("SELECT title, play_state FROM library_entries JOIN games ON games.id = game_id")
     }
     before = states()
-    hold_card("Lantern Hollow (sample)")
+    open_menu("Lantern Hollow (sample)")
     tap("Select")
     expect("1 selected")
-    # The held game has to stay on the screen when its shelf turns into rows.
+    time.sleep(1)
+    # The bookcase stays as it was.
     x, y = middle(expect("Lantern Hollow (sample), "))
     assert 40 < y < 645, f"the held game went out of sight, to {y}"
     shot("26-selecting")
-    tap("Tidewatch, ")
+    # Its shelf can be under the heading, which is taller now.
+    ui("tap", *clear_of_heading("Tidewatch, "))
     expect("2 selected")
     # The button is at the very bottom, where nothing scrolls.
     ui("tap", *middle(expect("Change 2 games")))
@@ -2974,8 +3046,26 @@ def selecting_games():
     print("changed:", {title: state for title, state in changed.items() if state != before[title]})
     assert changed == before | {"Lantern Hollow (sample)": "dropped", "Tidewatch": "dropped"}, "the wrong games changed"
     assert states() == before, "Undo did not put both back"
+    expect("2 selected")
+    names = ("Playing", "On hold", "Tried it", "Haven't started", "Beaten", "Dropped")
+    for go in range(3):  # A slow Mac can miss a drag.
+        x, y = clear_of_heading("Lantern Hollow (sample), ")
+        heads = [middle(frame) for name, frame in elements() if any(name.startswith(f"{one}, ") for one in names) and name.endswith((" game", " games"))]
+        own = max(head[1] for head in heads if head[1] < y)
+        target = max((head for head in heads if 130 < head[1] < 600 and head[1] != own), key=lambda head: abs(head[1] - y))
+        hold_and_drag((x, y), (150, target[1]), 1, f"26-selecting-drag-{go}")
+        dragged = states()
+        if dragged != before:
+            break
+    undo = expect("Undo")
+    ui("tap", *middle(undo))
+    time.sleep(1.5)
+    print("dragged:", {title: state for title, state in dragged.items() if state != before[title]})
+    assert dragged != before, "nothing moved"
+    assert dragged["Lantern Hollow (sample)"] == dragged["Tidewatch"], "they did not go together"
+    assert states() == before, "Undo did not bring both back"
     tap("Done")
-    assert not find("2 selected"), "Done did not end it"
+    assert not find("0 selected"), "Done did not end it"
 
 
 def page_arrangement():

@@ -1,28 +1,32 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { binLeft } from '@/domain/bin';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
-import { borderWidth, heavyBorder, space, useStyles, useTheme, type Theme } from '@/theme';
+import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
 import { useMovement } from './feel';
 import { rectOf } from './rect';
-import { useCovered } from './undo';
+import { useNoMessage } from './undo';
 
 type Point = { x: number; y: number };
 
 /** What the bin does with the thing that is dragged. `label` is one or two words, such as "Delete". */
 export type Binning = { label: string; onDrop: () => void };
 
-type State = { shown: (Binning & { from: Point }) | null; isOver: boolean };
+type State = {
+  shown: Binning | null;
+  /** The finger is close. The bin comes up and opens, and what is dragged gets smaller. */
+  isNear: boolean;
+  isOver: boolean;
+};
 
-const closed: State = { shown: null, isOver: false };
-/** A finger is wider than the point it gives. */
-const slack = 10;
+const closed: State = { shown: null, isNear: false, isOver: false };
+/** How far the finger is from the middle of the bin, in points. */
+const reach = { near: 160, over: 62 };
 
 /**
  * The trash bin of one page. Call `follow` each time the finger moves with something, and `drop` when it
@@ -31,23 +35,31 @@ const slack = 10;
  */
 export class Bin {
   state = closed;
-  private page: ViewInstance | null = null;
+  /** From 0 far away to 1 right over it, for the lid. */
+  readonly lid = new Animated.Value(0);
+  /** Something went in last time, so it swallows as it goes. */
+  swallows = false;
   private target: ViewInstance | null = null;
   private listeners = new Set<() => void>();
+  /** Something picked up right beside the bin has to leave it first, or a small move would throw it away. */
+  private isReady = false;
+  /** Where the finger was first, because the bin is only drawn after that. */
+  private from: Point = { x: 0, y: 0 };
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
   };
   get = () => this.state;
-  /** The page the bin is on, and the bin itself. */
-  setPage = (view: ViewInstance | null) => {
-    this.page = view;
-  };
+  /** The room in the corner that counts as the bin. */
   setTarget = (view: ViewInstance | null) => {
     this.target = view;
   };
-  measurePage = () => rectOf(this.page);
+  /** In the window. */
+  middle(): Point | null {
+    const rect = rectOf(this.target);
+    return rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  }
   private set(next: State) {
     this.state = next;
     for (const listener of this.listeners) listener();
@@ -59,23 +71,29 @@ export class Bin {
       this.close();
       return false;
     }
-    if (!this.state.shown) this.set({ shown: { ...what, from: finger }, isOver: false });
-    const rect = rectOf(this.target);
-    const isOver =
-      rect !== null &&
-      finger.x > rect.x - slack &&
-      finger.x < rect.x + rect.width + slack &&
-      finger.y > rect.y - slack &&
-      finger.y < rect.y + rect.height + slack;
-    if (isOver !== this.state.isOver) {
-      if (isOver) buzz('hold');
-      this.set({ ...this.state, isOver });
+    if (!this.state.shown) {
+      this.isReady = false;
+      this.from = finger;
+      this.swallows = false;
+      this.set({ shown: what, isNear: false, isOver: false });
+    }
+    const middle = this.middle();
+    const farFrom = ({ x, y }: Point) => (middle ? Math.hypot(x - middle.x, y - middle.y) : Infinity);
+    const far = farFrom(finger);
+    if (middle && Math.max(far, farFrom(this.from)) > reach.over + 30) this.isReady = true;
+    const isOver = this.isReady && far < reach.over;
+    const isNear = this.isReady && far < reach.near;
+    this.lid.setValue(isNear ? Math.min(1, (reach.near - far) / (reach.near - reach.over)) : 0);
+    if (isOver !== this.state.isOver || isNear !== this.state.isNear) {
+      if (isOver && !this.state.isOver) buzz('hold');
+      this.set({ ...this.state, isNear, isOver });
     }
     return isOver;
   }
   /** The finger let go. True when it went in the bin, which has then done its work. */
   drop(): boolean {
     const { shown, isOver } = this.state;
+    this.swallows = shown !== null && isOver;
     this.close();
     if (!shown || !isOver) return false;
     buzz('tick');
@@ -90,79 +108,137 @@ export class Bin {
 
 export const useBin = () => useState(() => new Bin())[0];
 
-const size = { width: 84, height: 72 };
+/** The corner that counts, and the drawing that stands in it. */
+const corner = 68;
+const size = { width: 84, height: 102 };
+/** Long enough to swallow, and to sink out of sight. */
+const leaveMs = 420;
 
 /**
- * Draws the bin while something is dragged, at the bottom and to the side of the finger. Put it last in a
- * view as large as the page.
+ * Draws the bin while something is dragged. Only a tilted corner of it peeks up from the bottom left, and
+ * it comes up and opens once something is close. Put it last in a view as large as the page.
  */
 export function TrashBin({ bin }: { bin: Bin }) {
   const shown = useSyncExternalStore(bin.subscribe, () => bin.get().shown);
+  const [last, setLast] = useState(shown);
+  if (shown && shown !== last) setLast(shown);
   useEffect(() => bin.close, [bin]);
+  useNoMessage(shown !== null);
+  useEffect(() => {
+    if (shown || !last) return;
+    const timer = setTimeout(() => setLast(null), isStill() ? 0 : leaveMs);
+    return () => clearTimeout(timer);
+  }, [shown, last]);
   return (
     <View
-      ref={(view) => bin.setPage(view)}
-      collapsable={false}
       pointerEvents="none"
       accessibilityElementsHidden
       aria-hidden
-      style={StyleSheet.absoluteFill}>
-      {shown && <OpenBin bin={bin} label={shown.label} from={shown.from} />}
+      style={[StyleSheet.absoluteFill, styles.page]}>
+      {last && <OpenBin bin={bin} label={last.label} isLeaving={!shown} />}
     </View>
   );
 }
 
-function OpenBin({ bin, label, from }: { bin: Bin; label: string; from: Point }) {
-  const styles = useStyles(makeStyles);
+const ink = '#141210';
+
+function OpenBin({ bin, label, isLeaving }: { bin: Bin; label: string; isLeaving: boolean }) {
+  const themed = useStyles(makeStyles);
   const { colors } = useTheme();
   const insets = useScreenInsets();
-  const covered = useCovered();
   const isOver = useSyncExternalStore(bin.subscribe, () => bin.get().isOver);
-  // The page doesn't move while something on it is dragged.
-  const [page] = useState(() => bin.measurePage());
-  const scale = useMovement(isStill() ? 1 : 0.6);
-  const first = useRef(true);
+  const isNear = useSyncExternalStore(bin.subscribe, () => bin.get().isNear);
+  /** 0 under the edge, 1 peeking, 2 close to, 3 with something over it. */
+  const up = useMovement(0);
+  const gulp = useMovement(0);
+  const goal = isLeaving ? 0 : isOver ? 3 : isNear ? 2 : 1;
   useEffect(() => {
-    const toValue = isOver ? 1.15 : 1;
-    if (isStill()) return scale.setValue(toValue);
-    const spring = Animated.spring(scale, {
-      toValue,
-      stiffness: 340,
-      damping: first.current ? 20 : 14,
-      mass: 1,
-      useNativeDriver: true,
-    });
-    first.current = false;
-    spring.start();
-  }, [isOver, scale]);
-  const tone = isOver ? 'surface' : 'text';
+    if (isStill()) return up.setValue(goal);
+    const rise = Animated.spring(up, { toValue: goal, stiffness: 300, damping: 19, mass: 1, useNativeDriver: true });
+    if (goal > 0 || !bin.swallows) {
+      rise.start();
+      return;
+    }
+    Animated.sequence([
+      // Until what was let go has fallen in.
+      Animated.delay(200),
+      Animated.timing(gulp, { toValue: 1, duration: 60, useNativeDriver: true }),
+      Animated.spring(gulp, { toValue: 0, stiffness: 420, damping: 13, mass: 1, useNativeDriver: true }),
+    ]).start();
+    const timer = setTimeout(() => rise.start(), 300);
+    return () => clearTimeout(timer);
+  }, [bin, goal, up, gulp]);
+  const at = (outputRange: number[]) => up.interpolate({ inputRange: [0, 1, 2, 3], outputRange });
+  const degrees = (value: Animated.AnimatedInterpolation<number>) =>
+    value.interpolate({ inputRange: [-180, 180], outputRange: ['-180deg', '180deg'] });
+  const can = isOver ? colors.danger : '#8b8f94';
   return (
     <View
-      testID="trash-bin"
-      // Stays its own size while the drawing grows.
-      ref={(view) => bin.setTarget(view)}
-      collapsable={false}
-      style={[
-        styles.place,
-        {
-          left: binLeft(from.x - (page?.x ?? 0), { width: page?.width ?? 0, ...sidesOf(insets) }, size.width),
-          bottom: insets.bottom + space.md + covered,
-        },
-      ]}>
-      <Animated.View style={[styles.bin, isOver && styles.over, { transform: [{ scale }] }]}>
-        <Svg width={28} height={32} viewBox="0 0 14 16">
-          <Path
-            fill={colors[tone]}
-            d="M5 1h4v1h4v2H1V2h4z"
-            transform={isOver ? 'rotate(-18 1 4) translate(0 -1)' : undefined}
-          />
-          <Path
-            fill={colors[tone]}
-            fillRule="evenodd"
-            d="M2 5h10v10h-1v1H3v-1H2zM4 7v7h1V7zM6.5 7v7h1V7zM9 7v7h1V7z"
-          />
+      style={{
+        position: 'absolute',
+        left: insets.left,
+        bottom: 0,
+        width: corner,
+        height: corner,
+      }}>
+      <View
+        testID={isLeaving ? undefined : 'trash-bin'}
+        // Stays where it is while the drawing moves.
+        ref={(view) => bin.setTarget(view)}
+        collapsable={false}
+        style={StyleSheet.absoluteFill}
+      />
+      <Animated.View
+        style={[
+          styles.bin,
+          size,
+          {
+            transform: [
+              { translateX: at([-30, -20, -5, 0]) },
+              { translateY: at([124, 46, 15, 4]) },
+              { rotate: degrees(at([0, 20, 14, 9])) },
+              { scaleX: gulp.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) },
+              { scaleY: gulp.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }) },
+            ],
+          },
+        ]}>
+        <Svg width="100%" height="100%" viewBox="0 0 46 56" style={StyleSheet.absoluteFill}>
+          <Path fill={ink} d="M4 14h38v4h-1v14h-1v14h-1v9H7v-9H6V32H5V18H4z" />
+          <Path fill={can} d="M6 16h34v2h-1v14h-1v14h-1v7H9v-7H8V32H7V18H6z" />
+          <Path fill="#ffffff" opacity={0.28} d="M8 18h4v14h1v14h1v7h-4v-7H9V32H8z" />
+          <Path fill={ink} opacity={0.55} d="M15 21h3v27h-3zM22 21h3v27h-3zM29 21h3v27h-3z" />
         </Svg>
-        <AppText variant="small" tone={tone} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.lid,
+            {
+              transform: [
+                {
+                  rotate: degrees(
+                    Animated.add(
+                      Animated.multiply(bin.lid, -30),
+                      up.interpolate({ inputRange: [0, 2, 3], outputRange: [0, 0, -24], extrapolateLeft: 'clamp' }),
+                    ),
+                  ),
+                },
+              ],
+            },
+          ]}>
+          <Svg width="100%" height="100%" viewBox="0 0 46 56">
+            <Path fill={ink} d="M17 2h12v4h13v2h2v7H2V8h2V6h13z" />
+            <Path fill={can} d="M19 4h8v2h-8zM5 8h36v2h1v3H4v-3h1z" />
+            <Path fill="#ffffff" opacity={0.35} d="M6 8h34v2H6z" />
+          </Svg>
+        </Animated.View>
+      </Animated.View>
+      <Animated.View
+        style={[
+          themed.label,
+          isOver && { backgroundColor: colors.danger },
+          { opacity: up.interpolate({ inputRange: [1, 2], outputRange: [0, 1], extrapolate: 'clamp' }) },
+        ]}>
+        <AppText variant="small" tone={isOver ? 'surface' : 'text'} numberOfLines={1} maxFontSizeMultiplier={1.3}>
           {label}
         </AppText>
       </Animated.View>
@@ -170,20 +246,25 @@ function OpenBin({ bin, label, from }: { bin: Bin; label: string; from: Point })
   );
 }
 
-const sidesOf = ({ left, right }: { left: number; right: number }) => ({ left, right });
+const styles = StyleSheet.create({
+  // What sinks stays out of sight, also where the page ends above the tabs.
+  page: { overflow: 'hidden' },
+  bin: { position: 'absolute', left: 0, bottom: 0, transformOrigin: '50% 100%' },
+  lid: { transformOrigin: '4px 18px' },
+});
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    place: { position: 'absolute', ...size },
-    bin: {
-      flex: 1,
+    label: {
+      position: 'absolute',
+      left: size.width + space.md,
+      bottom: space.md,
+      minWidth: 70,
       alignItems: 'center',
-      justifyContent: 'center',
-      gap: 2,
+      paddingHorizontal: space.sm,
+      paddingVertical: 4,
       borderWidth,
-      borderColor: colors.panelLine,
+      borderColor: colors.line,
       backgroundColor: colors.surface,
-      boxShadow: '0 6px 14px rgba(0, 0, 0, 0.4)',
     },
-    over: { backgroundColor: colors.danger, borderColor: colors.danger, borderWidth: heavyBorder },
   });

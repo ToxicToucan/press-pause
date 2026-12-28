@@ -1,6 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { binLeft } from '@/domain/bin';
 import { blankEntry } from '@/domain/entry';
 import { openJournal } from '@/storage/journal';
 
@@ -39,21 +38,6 @@ const says = (label: string) => () => {
   expect(bin()).toHaveLength(1);
   expect(screen.getByText(label, { includeHiddenElements: true })).toBeTruthy();
 };
-
-it('stays out of the way of a finger that goes straight down', () => {
-  for (const [width, left, right] of [
-    [390, 0, 0],
-    [466, 0, 62],
-    [951, 62, 0],
-  ]) {
-    for (let finger = left; finger <= width - right; finger += 10) {
-      const start = binLeft(finger, { width, left, right }, 84);
-      expect(start).toBeGreaterThanOrEqual(left + 12);
-      expect(start + 84).toBeLessThanOrEqual(width - right - 12);
-      expect(Math.abs(start + 42 - finger)).toBeGreaterThan(42 + 40);
-    }
-  }
-});
 
 it('takes a game out of Up next, and only when it is let go over the bin', async () => {
   const journal = await open();
