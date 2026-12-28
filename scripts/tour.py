@@ -118,7 +118,7 @@ def scroll_to(label, seconds=6):
         if 40 < y < 645:
             return x, y
         lower, upper = (500, 260) if y >= 645 else (260, 500)
-        ui("swipe", "--duration", 0.4, 355, lower, 355, upper)  # Between the boxes and the strip.
+        ui("swipe", "--duration", 0.4, 372, lower, 372, upper)  # Between the boxes and the strip.
         time.sleep(0.6)
     raise AssertionError(f"“{label}” would not scroll onto the screen")
 
@@ -2638,9 +2638,13 @@ def dragging_a_game():
     saved = lambda key: (journal(f"SELECT value FROM settings WHERE key = '{key}'") or [{"value": None}])[0]["value"]
     link("", "Show, ")
     # Around New Year, a box about the year stands under Playing and pushes the next shelf off the screen.
-    if find("Not now"):
-        tap("Not now")
-        time.sleep(1.5)
+    # It shows a moment after the shelves.
+    for _ in range(5):
+        if find("Not now"):
+            tap("Not now")
+            time.sleep(1.5)
+            break
+        time.sleep(0.6)
     before = states()
     # Far enough up that the next shelf shows too.
     x, y = clear_of_heading("Lantern Hollow (sample), ")
