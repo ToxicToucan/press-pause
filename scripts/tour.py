@@ -2779,6 +2779,7 @@ def dragging_a_game():
     tap("Undo")
     shot("26-back-on-shelf")
     assert states() == before, "Undo did not put it back"
+    assert saved("librarySort") != "custom", "Undo did not bring the sort back"
     link("", "Show, ")
     row = two_on_a_shelf()
     for go in range(3):

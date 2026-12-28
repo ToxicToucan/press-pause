@@ -533,6 +533,10 @@ export default function HomeScreen() {
     await settings.set("libraryOrder", ids.join());
     if (by !== sort) await settings.set("librarySort", by);
   };
+  const undoOrder = async () => {
+    await settings.set("libraryOrder", order.join());
+    await settings.set("librarySort", sort);
+  };
   const drop = ({ game, from, to, spot }: GameDrop) => {
     const { id, title } = game;
     if (isBookcase && to !== from && to !== "all" && from !== "all") {
@@ -566,10 +570,7 @@ export default function HomeScreen() {
             sort === "custom"
               ? `Moved ${title}`
               : `Moved ${title}. Sort is Custom now`,
-            async () => {
-              await settings.set("libraryOrder", order.join());
-              await settings.set("librarySort", sort);
-            },
+            undoOrder,
           ),
       );
       return;
@@ -577,7 +578,13 @@ export default function HomeScreen() {
     if (to === "all") return;
     attempt(async () => {
       if (move) await saveOrder(move.next, "custom");
-      await changeStatus(game, to);
+      // It stays where it was put, so the games aren't sorted by themselves any more.
+      const isNew = move && sort !== "custom";
+      await changeStatus(
+        game,
+        to,
+        isNew ? { words: "Sort is Custom now", undo: undoOrder } : undefined,
+      );
     });
   };
   const takeOut = ({ id, title }: Game) => {
