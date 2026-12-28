@@ -1770,7 +1770,7 @@ def obsidian():
 
     # Written in Obsidian while the app was closed. A new start has only the bookmark to open the folder with.
     simctl("terminate", bundle)
-    mine = next(file for file in vault.rglob("Characters/*.md") if "The lamplighter" in file.name)
+    mine = sorted(vault.rglob("Characters/*.md"))[0]
     mine.write_text(mine.read_text() + "\nSeen from Obsidian.\n")
     (vault / "Press Pause/Games/Lantern Hollow (sample)/Notes/A note from outside.md").write_text("Made in the vault.")
     launch()
