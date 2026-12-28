@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { blankEntry, withoutHiddenText } from '@/domain/entry';
+import { toWords } from '@/domain/markdown';
+import { fileAs } from '@/domain/memo';
+import { useDraft } from '@/state/drafts';
+import { useEntries, useJournal } from '@/state/journal-provider';
+import { play } from '@/state/sounds';
+import { borderWidth, space, useTheme } from '@/theme';
+
+import { AppText } from '../app-text';
+import { Button } from '../button';
+import { Field } from '../field';
+import { Problem, useSave } from '../form-screen';
+import { useUndo } from '../undo';
+import { openRead } from '../world-links';
+
+type Props = {
+  gameId: string;
+  /** A note that is in sight already. */
+  besides?: string;
+  /** Lies over the back, ready to type in. */
+  isOver?: boolean;
+  onDone?: () => void;
+};
+
+/** The newest notes on the back of a box, and a line to write another. It is saved as from Quick add. */
+export function QuickNote({ gameId, besides, isOver, onDone }: Props) {
+  const { entries } = useJournal();
+  const all = useEntries(gameId);
+  const draft = useDraft<string>(`box/${gameId}`);
+  const offer = useUndo();
+  const { colors } = useTheme();
+  const { saving, problem, run, clearProblem } = useSave();
+  const [typed, setTyped] = useState<string>();
+  const text = typed ?? draft.saved ?? '';
+  const newest = withoutHiddenText(all ?? [])
+    .filter(({ id, kind, parentId }) => kind !== 'todo' && !parentId && id !== besides)
+    .sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))
+    .slice(0, 2);
+  const write = (next: string) => {
+    setTyped(next);
+    clearProblem();
+    draft.keep(next);
+  };
+  const save = () =>
+    run(async () => {
+      const words = text.trim();
+      if (!words) return;
+      const { id } = await entries.add({ ...blankEntry, ...fileAs('note', []), gameId, text: words });
+      setTyped('');
+      await draft.clear();
+      play('file');
+      offer('Note saved', () => entries.remove(id), { open: () => openRead({ id: gameId, entry: id }) });
+      onDone?.();
+    });
+  return (
+    <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+      <AppText variant="label" accessibilityRole="header">
+        Quick note
+      </AppText>
+      {newest.map((entry) => (
+        <Pressable
+          key={entry.id}
+          accessibilityRole="button"
+          accessibilityHint="Opens the note"
+          hitSlop={4}
+          onPress={() => openRead({ id: gameId, entry: entry.id })}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <AppText numberOfLines={isOver ? 2 : 1}>{toWords(entry.text)}</AppText>
+        </Pressable>
+      ))}
+      <View style={styles.line}>
+        <View style={styles.field}>
+          <Field
+            label="Quick note"
+            hideLabel
+            placeholder="Type a note"
+            autoCorrect
+            autoCapitalize="sentences"
+            autoFocus={isOver}
+            value={text}
+            onChangeText={write}
+            onSubmitEditing={() => void save()}
+          />
+        </View>
+        <Button label="Save" kind="quiet" small disabled={saving || !text.trim()} onPress={() => void save()} />
+      </View>
+      <Problem text={problem} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { borderWidth, padding: 10, gap: space.sm },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  field: { flex: 1, minWidth: 0 },
+  pressed: { opacity: 0.6 },
+});

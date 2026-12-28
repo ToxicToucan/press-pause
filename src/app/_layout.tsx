@@ -142,7 +142,15 @@ function Navigation() {
                 statusBarStyle: theme.statusBar,
               }}>
               <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="game/[id]/index" />
+              <Stack.Screen
+                name="game/[id]/index"
+                // From its box the case is open behind it, in the color of this page.
+                options={({ route }) =>
+                  (route.params as { from?: string } | undefined)?.from === 'box'
+                    ? { animation: 'fade', animationDuration: 180 }
+                    : {}
+                }
+              />
               <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/tab-form" options={{ presentation: 'modal' }} />

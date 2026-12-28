@@ -30,8 +30,9 @@ import {
 } from "./stars";
 import { StatusTag } from "./status-tag";
 
-export const openGame = (id: string) =>
-  router.push({ pathname: "/game/[id]", params: { id } });
+/** `from` a box, its page fades in over the open case, and has Back where Open was. */
+export const openGame = (id: string, from?: "box") =>
+  router.push({ pathname: "/game/[id]", params: { id, from } });
 
 /** Tells two games with the same title apart, and says where each one stands. */
 export function describeGame(game: Game): string {

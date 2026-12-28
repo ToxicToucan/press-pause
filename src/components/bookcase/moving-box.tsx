@@ -26,6 +26,7 @@ import type { Pose } from '@/domain/shelf';
 import { isStill } from '@/state/feel';
 
 import { isWeb, SideArt, sideStyle, type BoxLooks } from './box';
+import type { CasedBack } from './opening-case';
 
 /** Steps this short keep the springs calm on a slow frame. */
 const stepSeconds = 1 / 240;
@@ -404,6 +405,10 @@ type UpCloseProps = PropsWithChildren<{
   onHome: () => void;
   /** Something over the page behind it, which gets darker as it comes closer. */
   shade: (style: ViewStyle) => ReactNode;
+  /** While its case opens or shuts, the back goes where the lid of that is. */
+  cased: SharedValue<CasedBack>;
+  /** Behind the back, from its middle: the case. */
+  behind?: ReactNode;
 }>;
 
 /**
@@ -411,7 +416,7 @@ type UpCloseProps = PropsWithChildren<{
  * `children` is what is on the back, laid out at that size. On the way back it can be turned around at
  * any moment, because the springs go on from where it is.
  */
-export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome, shade, children }: UpCloseProps) {
+export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome, shade, cased, behind, children }: UpCloseProps) {
   const calm = isStill();
   const middle = { x: page.x + page.width / 2, y: page.y + page.height / 2 };
   // How much larger than on its shelf. The back is nearer, which already makes it a little larger.
@@ -495,6 +500,11 @@ export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome
   });
   const place = useAnimatedStyle(() => {
     const now = at.get();
+    if (cased.get())
+      return {
+        opacity: 1,
+        transform: [{ translateX: middle.x }, { translateY: middle.y }, { scaleX: 1 }, { scaleY: 1 }],
+      };
     return {
       opacity: now.shown,
       transform: [
@@ -506,7 +516,14 @@ export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome
     };
   });
   const dark = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(0.7, at.get().near * 0.7)) }));
+  const sidesShown = useAnimatedStyle(() => ({ opacity: cased.get() ? 0 : 1 }));
   const back = useAnimatedStyle(() => {
+    const lid = cased.get();
+    if (lid)
+      return {
+        opacity: lid.opacity,
+        transform: [isWeb ? { matrix3d: lid.matrix } : { matrix: lid.matrix }],
+      } as unknown as ViewStyle;
     const now = stance.get();
     const matrix = backMatrix(boxMatrix(size, now), size, page);
     const isFlat = now.yaw === upClose.yaw && now.roll === upClose.roll && now.lean === upClose.lean && now.tip === upClose.tip;
@@ -529,6 +546,9 @@ export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome
   return (
     <>
       {shade(dark as ViewStyle)}
+      <View pointerEvents="none" style={{ position: 'absolute', left: middle.x, top: middle.y }}>
+        {behind}
+      </View>
       {/* As large as its back, around the same middle: VoiceOver passes over what is in a view without a size. */}
       <Moving.View
         pointerEvents={touches}
@@ -537,9 +557,9 @@ export function UpCloseBox({ looks, size, pose, start, page, waits, home, onHome
           place,
         ]}>
         <View pointerEvents={touches} style={StyleSheet.absoluteFill}>
-          <View pointerEvents="none" style={{ position: 'absolute', left: page.width / 2, top: page.height / 2 }}>
+          <Moving.View pointerEvents="none" style={[{ position: 'absolute', left: page.width / 2, top: page.height / 2 }, sidesShown]}>
             <Sides looks={looks} size={size} stance={stance} />
-          </View>
+          </Moving.View>
           <Moving.View
             pointerEvents={isHome || waits ? 'none' : 'auto'}
             style={[StyleSheet.absoluteFill, back]}>

@@ -20,6 +20,7 @@ export function useSharedValue<T>(start: T) {
   return shared;
 }
 
+export const useDerivedValue = <T>(work: () => T) => ({ get: work });
 export const useAnimatedStyle = <T>(style: () => T) => style();
 export const withSpring = (to: number) => to;
 export const withTiming = (to: number) => to;

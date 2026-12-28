@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Moving, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useFrameCallback,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { times, type Matrix } from '@/domain/bookcase';
+import {
+  atOneDepth,
+  backOfCase,
+  begins,
+  bookletStretch,
+  caseShape,
+  closes,
+  dustOf,
+  facesPlayer,
+  lightOn,
+  openCase,
+  piecesOf,
+  placeCase,
+  plastic,
+  sheetOf,
+  shutCase,
+  stepCase,
+  type CaseShape,
+  type CaseState,
+  type Felt,
+  type Piece,
+  type Placed,
+  type Speck,
+} from '@/domain/opening-case';
+import { buzz } from '@/state/feel';
+
+import { isWeb } from './box';
+
+/** Steps this short keep the springs calm on a slow frame. */
+const stepSeconds = 1 / 240;
+const longestFrame = 0.05;
+/** The page of the game fades in over the booklet from here on. */
+const pageComes = 0.86;
+
+/** Where the back of the box is while the case moves, from the middle of the page it lies on. Null when it is at rest. */
+export type CasedBack = { matrix: Matrix; opacity: number } | null;
+
+const feels: Record<Felt, Parameters<typeof buzz>[0] | null> = {
+  none: null,
+  gives: 'pick',
+  clicks: 'tick',
+  lands: 'hold',
+  opens: 'tick',
+  shuts: 'hold',
+};
+
+type Props = {
+  near: { width: number; height: number };
+  /** The page behind it, with its middle from the middle of the back. */
+  page: { width: number; height: number };
+  shift: { x: number; y: number };
+  /** `shuts` once the player is back from the page of the game. */
+  goal: 'opens' | 'shuts';
+  back: SharedValue<CasedBack>;
+  /** From 0 to 1. */
+  dust: number;
+  /** What the box holds, for a round disc or a cartridge. */
+  thing: ReactNode;
+  /** The first page of the booklet. */
+  booklet: ReactNode;
+  background: string;
+  onOpened: () => void;
+  onShut: () => void;
+};
+
+/** The case of a box that is opened from its back, drawn behind that back. See `domain/opening-case.ts`. */
+export function OpeningCase({ near, page, shift, goal, back, dust, thing, booklet, background, onOpened, onShut }: Props) {
+  const [nearWide, nearHigh, wide, high, x, y] = [near.width, near.height, page.width, page.height, shift.x, shift.y];
+  const shape = useMemo(
+    () => caseShape({ width: nearWide, height: nearHigh }, { width: wide, height: high }, { x, y }),
+    [nearWide, nearHigh, wide, high, x, y],
+  );
+  const pieces = useMemo(() => piecesOf(shape), [shape]);
+  const specks = useMemo(() => dustOf(dust, shape), [dust, shape]);
+  const state = useSharedValue<CaseState>(goal === 'opens' ? begins(shutCase) : openCase);
+  const placed = useDerivedValue(() => placeCase(shape, state.get()));
+  const told = useSharedValue({ beat: 0, isOpen: false, isShut: false });
+  /** Since the click, in ms on a clock. */
+  const since = useSharedValue(-1);
+  useEffect(() => {
+    if (goal === 'shuts') state.set(closes(state.get()));
+  }, [goal, state]);
+  const feel = (felt: Felt) => {
+    const kind = feels[felt];
+    if (kind) buzz(kind);
+  };
+  useFrameCallback(({ timeSincePreviousFrame }) => {
+    let now = state.get();
+    const said = { ...told.get() };
+    let left = Math.min(longestFrame, (timeSincePreviousFrame ?? 16) / 1000);
+    if (since.get() >= 0) since.set(since.get() + left * 1000);
+    while (left > 0) {
+      const dt = Math.min(stepSeconds, left);
+      left -= dt;
+      now = stepCase(now, dt);
+      if (now.beat !== said.beat) {
+        said.beat = now.beat;
+        if (now.felt === 'clicks') since.set(0);
+        scheduleOnRN(feel, now.felt);
+      }
+    }
+    if (!said.isOpen && now.phase !== 'shuts' && now.grown > pageComes) {
+      said.isOpen = true;
+      scheduleOnRN(onOpened);
+    }
+    if (!said.isShut && now.phase === 'rests') {
+      said.isShut = true;
+      scheduleOnRN(onShut);
+    }
+    told.set(said);
+    state.set(now);
+    if (now.phase === 'rests') back.set(null);
+    else {
+      const matrix = backOfCase(shape, placeCase(shape, now));
+      back.set({ matrix: atOneDepth(matrix), opacity: facesPlayer(matrix) > 0 ? 1 : 0 });
+    }
+  });
+  return (
+    <View
+      testID="opening-case"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+      style={styles.middle}>
+      {pieces.map((piece) => (
+        <CasePiece key={piece.key} piece={piece} shape={shape} placed={placed}>
+          {piece.look === 'thing' ? thing : null}
+        </CasePiece>
+      ))}
+      <Sheet shape={shape} state={state} placed={placed} background={background}>
+        {booklet}
+      </Sheet>
+      {shape.isTwo && <Sheet isSecond shape={shape} state={state} placed={placed} background={background} />}
+      {specks.map((speck, at) => (
+        <Dust key={at} speck={speck} since={since} />
+      ))}
+    </View>
+  );
+}
+
+const placedAt = (matrix: Matrix) => {
+  'worklet';
+  const flat = atOneDepth(matrix);
+  return [isWeb ? { matrix3d: flat } : { matrix: flat }] as unknown as ViewStyle['transform'];
+};
+
+type PieceProps = { piece: Piece; shape: CaseShape; placed: SharedValue<Placed>; children?: ReactNode };
+
+function CasePiece({ piece, shape, placed, children }: PieceProps) {
+  const { part, look, place, facing, way, width, height } = piece;
+  const { edge, round, deep } = shape;
+  const style = useAnimatedStyle(() => {
+    const now = placed.get();
+    const matrix = times(now[part], place);
+    const isShown = facesPlayer(matrix) * way > 0;
+    return {
+      opacity: isShown ? 1 : 0,
+      transform: placedAt(matrix),
+      ...(facing && look !== 'notch' && { backgroundColor: plastic(lightOn(facing, part, now)) }),
+    };
+  });
+  const corners =
+    part === 'booklet'
+      ? { borderTopLeftRadius: round, borderBottomLeftRadius: round }
+      : { borderTopRightRadius: round, borderBottomRightRadius: round };
+  return (
+    <Moving.View
+      style={[
+        { position: 'absolute', width, height, left: -width / 2, top: -height / 2 },
+        look === 'rim' && [styles.rim, corners, { borderWidth: edge }],
+        look === 'notch' && [
+          styles.notch,
+          { borderTopLeftRadius: deep * 0.4, borderBottomLeftRadius: deep * 0.4 },
+        ],
+        style,
+      ]}>
+      {/* A lip along the seam, with light on it, as on a molded box. */}
+      {look === 'lipAcross' && (
+        <>
+          <View style={[styles.across, styles.shade, { top: '64%', height: '7%' }]} />
+          <View style={[styles.across, styles.light, { top: '71%', height: '18%' }]} />
+          <View style={[styles.across, styles.shade, { top: '89%', bottom: 0 }]} />
+        </>
+      )}
+      {look === 'lipDown' && (
+        <>
+          <View style={[styles.down, styles.shade, { left: '64%', width: '7%' }]} />
+          <View style={[styles.down, styles.light, { left: '71%', width: '18%' }]} />
+          <View style={[styles.down, styles.shade, { left: '89%', right: 0 }]} />
+        </>
+      )}
+      {look === 'rim' && <View style={[styles.shine, corners, { margin: -edge * 0.45 }]} />}
+      {look === 'floor' && <View style={[styles.ridge, { margin: edge }]} />}
+      {look === 'spine' &&
+        ['5%', '91%'].map((left) => <View key={left} style={[styles.down, styles.light, { left: left as `${number}%`, width: '4%' }]} />)}
+      {children}
+    </Moving.View>
+  );
+}
+
+type SheetProps = {
+  shape: CaseShape;
+  state: SharedValue<CaseState>;
+  placed: SharedValue<Placed>;
+  background: string;
+  isSecond?: boolean;
+  children?: ReactNode;
+};
+
+/** A side of the page. The booklet lies under four clips until it grows out of them. */
+function Sheet({ shape, state, placed, background, isSecond, children }: SheetProps) {
+  const width = shape.isTwo ? shape.page.width / 2 : shape.page.width;
+  const { height } = shape.page;
+  const style = useAnimatedStyle(() => {
+    const now = state.get();
+    const matrix = sheetOf(shape, placed.get(), now, Boolean(isSecond));
+    const shown = isSecond ? Math.min(1, now.grown * 2.4) : 1;
+    return { opacity: facesPlayer(matrix) > 0 ? shown : 0, transform: placedAt(matrix) };
+  });
+  // The page of the game comes next, so what was printed on the booklet makes way for it.
+  const print = useAnimatedStyle(() => {
+    const { grown } = state.get();
+    return {
+      opacity: Math.max(0, Math.min(1, (0.8 - grown) * 3)),
+      transform: [{ scaleY: bookletStretch(shape, grown) }],
+    };
+  });
+  const clips = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - state.get().grown * 8) }));
+  const shade = useAnimatedStyle(() => ({ opacity: 0.62 * (1 - Math.min(1, state.get().lid / 110)) }));
+  return (
+    <Moving.View
+      style={[
+        { position: 'absolute', overflow: 'hidden', backgroundColor: background, width, height, left: -width / 2, top: -height / 2 },
+        style,
+      ]}>
+      {children && <Moving.View style={[StyleSheet.absoluteFill, styles.fromTop, print]}>{children}</Moving.View>}
+      {!isSecond && (
+        <>
+          <Moving.View style={[StyleSheet.absoluteFill, clips]}>
+            <Clips lies={shape.lies} width={width} height={height} />
+          </Moving.View>
+          <Moving.View style={[StyleSheet.absoluteFill, styles.dark, shade]} />
+        </>
+      )}
+    </Moving.View>
+  );
+}
+
+/** Half-moons at both sides of the booklet. */
+function Clips({ lies, width, height }: { lies: boolean; width: number; height: number }) {
+  // They sit on the long sides, which are above and below in a case that lies down.
+  const long = (lies ? width : height) * 0.09;
+  const deep = (lies ? height : width) * 0.05;
+  return [0.22, 0.7].flatMap((at) =>
+    [true, false].map((first) => (
+      <View
+        key={`${at}/${first}`}
+        style={[
+          styles.clip,
+          lies
+            ? {
+                left: width * at,
+                width: long,
+                height: deep,
+                ...(first
+                  ? { top: 0, borderBottomLeftRadius: deep, borderBottomRightRadius: deep }
+                  : { bottom: 0, borderTopLeftRadius: deep, borderTopRightRadius: deep }),
+              }
+            : {
+                top: height * at,
+                height: long,
+                width: deep,
+                ...(first
+                  ? { left: 0, borderTopRightRadius: deep, borderBottomRightRadius: deep }
+                  : { right: 0, borderTopLeftRadius: deep, borderBottomLeftRadius: deep }),
+              },
+        ]}
+      />
+    )),
+  );
+}
+
+const dustColors = ['#d6cbb6', '#b7aa94', '#ece4d3'];
+
+/** Out quickly, then it hangs in the air and sinks a little. */
+function Dust({ speck, since }: { speck: Speck; since: SharedValue<number> }) {
+  const { x, y, toX, toY, size, shade, wait, lasts } = speck;
+  const style = useAnimatedStyle(() => {
+    const share = since.get() < 0 ? 1 : Math.max(0, Math.min(1, (since.get() - wait) / lasts));
+    const out = 1 - (1 - share) ** 3;
+    return {
+      opacity: share <= 0 || share >= 1 ? 0 : Math.min(1, share * 6, (1 - share) * 2.2),
+      transform: [{ translateX: x + (toX - x) * out }, { translateY: y + (toY - y) * out + 12 * share * share }],
+    };
+  });
+  return (
+    <Moving.View
+      style={[
+        { position: 'absolute', left: -size / 2, top: -size / 2, width: size, height: size, backgroundColor: dustColors[shade] },
+        style,
+      ]}
+    />
+  );
+}
+
+/** The days since something, worked out once so it can't change while the case moves. */
+export function useDaysSince(instant: string | null): number | null {
+  const [days] = useState(() => (instant === null ? null : Math.max(0, (Date.now() - Date.parse(instant)) / 864e5)));
+  return days;
+}
+
+const styles = StyleSheet.create({
+  middle: { position: 'absolute', width: 0, height: 0 },
+  rim: { borderColor: '#4b4954' },
+  shine: { flex: 1, borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.19)' },
+  notch: { backgroundColor: '#0c0b0e', borderWidth: 1.5, borderColor: '#2b2a31' },
+  ridge: { flex: 1, borderWidth: 2, borderColor: 'rgba(255, 255, 255, 0.08)' },
+  across: { position: 'absolute', left: 0, right: 0 },
+  down: { position: 'absolute', top: 0, bottom: 0 },
+  light: { backgroundColor: 'rgba(255, 255, 255, 0.17)' },
+  shade: { backgroundColor: 'rgba(0, 0, 0, 0.36)' },
+  dark: { backgroundColor: '#000000' },
+  fromTop: { transformOrigin: 'top' },
+  clip: { position: 'absolute', backgroundColor: '#4b4954', borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.15)' },
+});

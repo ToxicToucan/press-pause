@@ -32,6 +32,7 @@ import { buzz, isStill } from '@/state/feel';
 import { useCoverGlow } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';
+import { boxColors } from '@/theme/box-colors';
 
 import { AppText } from './app-text';
 import { Board, boardFront, Divider, underBox, useWood } from './bookcase/board';
@@ -79,20 +80,20 @@ function SpinePicture({ code }: { code: string }) {
 
 /** What the bookcase has to know about a game. */
 export function useLooks(game: Game): BoxLooks {
-  const { covers, status, colors } = useTheme();
+  const { covers, status, colors, dark } = useTheme();
   const glows = useCoverGlow();
   return useMemo(
     () => ({
       id: game.id,
       title: game.title,
       facts: [game.platform && shortPlatform(game.platform), game.releaseYear ? String(game.releaseYear) : null],
-      colors: covers[coverFor(game).palette],
+      colors: boxColors(photoIdOf(game.cover) ? game.coverColors : null, covers[coverFor(game).palette], dark),
       rim: glows && game.playState !== 'notStarted' ? status[game.playState].fill : colors.line,
       picture: <Picture game={game} />,
       spine: photoIdOf(game.spine) && <SpinePicture code={game.spine!} />,
       foot: game.rating && <CoverRating rating={game.rating} />,
     }),
-    [game, covers, status, colors, glows],
+    [game, covers, status, colors, dark, glows],
   );
 }
 

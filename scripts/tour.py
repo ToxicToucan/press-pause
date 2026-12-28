@@ -2859,11 +2859,23 @@ def bookcase():
     time.sleep(1)
     assert pose().get(now) != stood, "the arrow did not turn the chosen game"
     look_at_the_back("Lantern Hollow (sample)")
+    opened_at = middle(expect("Open Lantern Hollow (sample)"))
     tap("Open Lantern Hollow (sample)")
-    time.sleep(1)
+    for at in range(4):
+        shot(f"27-bookcase-opens-{at}")
+    time.sleep(1.5)
     assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
-    link("", "Show, ")
-    assert not find("Put it back"), "the box is still up close behind the game"
+    shot("27-bookcase-inside")
+    # Back is where Open was, and there can be another one in the strip that holds the clock.
+    backs = [middle(frame) for name, frame in elements() if name == "Back"]
+    print("open at", opened_at, "back at", backs)
+    ui("tap", *max(backs, key=lambda spot: spot[1]))
+    for at in range(4):
+        shot(f"27-bookcase-shuts-{at}")
+    assert wait_for("Put it back", 5), "the case did not shut to its back"
+    expect("Open Lantern Hollow (sample)")
+    shot("27-bookcase-shut")
+    put_it_back()
     ui("swipe", "--duration", 0.4, 372, 560, 372, 200)
     time.sleep(1)
     shot("27-bookcase-further")

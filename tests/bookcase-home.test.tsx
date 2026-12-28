@@ -63,6 +63,37 @@ it('brings the back of a box up close with a tap, where it can be played, change
   await fireEvent.press(await box('Tidewatch'));
   await fireEvent.press(await screen.findByRole('button', { name: 'Open Tidewatch' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  // Back shuts the case again, and its back is still up close.
+  await fireEvent.press(await screen.findByRole('button', { name: 'Back' }));
+  await settle();
+  await waitFor(() => expect(app.getPathname()).toBe('/'));
+  expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
+  expect(screen.queryByTestId('opening-case', { includeHiddenElements: true })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Put it back' }));
+  await waitFor(() => expect(screen.queryByTestId('up-close')).toBeNull());
+  await act(async () => app.unmount());
+});
+
+it('takes a quick note on the back of a box, and Undo takes it out again', async () => {
+  const [id] = await twoGames();
+  const notes = async () => {
+    const journal = await open();
+    const found = (await journal.entries.list(id)).map(({ text }) => text);
+    await journal.close();
+    return found;
+  };
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.press(await box('Tidewatch'));
+  await settle();
+  await fireEvent.changeText(await screen.findByLabelText('Quick note'), 'The bell is hollow');
+  await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+  await settle();
+  await waitFor(async () => expect(await notes()).toEqual(['The bell is hollow']));
+  expect(await screen.findByText('Note saved')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await settle();
+  await waitFor(async () => expect(await notes()).toEqual([]));
+  expect(screen.getByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
   await act(async () => app.unmount());
 });
 

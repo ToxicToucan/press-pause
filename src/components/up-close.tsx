@@ -1,16 +1,23 @@
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
-import Moving from 'react-native-reanimated';
+import Moving, { useSharedValue } from 'react-native-reanimated';
 
 import { boxSize, turned } from '@/domain/bookcase';
 import type { Game } from '@/domain/game';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
+import { useReadCover } from '@/state/page-colors';
+import { ThemeContext, useTheme } from '@/theme';
+import { boxTheme } from '@/theme/box-colors';
 import { useScreenInsets } from '@/theme/layout';
 
 import { BoxBack } from './bookcase/back';
+import { GameCase } from './bookcase/game-case';
 import { UpCloseBox, type Point } from './bookcase/moving-box';
+import type { CasedBack } from './bookcase/opening-case';
+import { keepOpenSpot } from './case-back';
 import { useLooks } from './game-bookshelf';
 import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from './game-drag';
@@ -23,8 +30,6 @@ const edge = 5;
 /** With the room around it. */
 const openHeight = 78;
 const largest = { width: 940, height: 1000 };
-/** The page of the game covers this one by then. */
-const pageOpens = 600;
 
 const middleOf = ({ x, y, width, height }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
@@ -36,6 +41,8 @@ type Out = {
   home: Point | false | null;
   /** One tap so far. It leaves its place already, and a second tap would turn it there instead. */
   waits: boolean;
+  /** Its case opens, is open behind the page of the game, or shuts again. */
+  casing: 'opens' | 'away' | 'shuts' | null;
 };
 
 /** The shelf it is on by now, because its back can change that. */
@@ -82,21 +89,32 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
     return x > page.x && x < page.x + page.width && y > page.y && y < page.y + page.height && { x, y };
   };
   const back = (one: Out): Out => (one.home === null ? { ...one, home: homeOf(one) } : one);
+  const goes = (id: string, casing: Out['casing']) =>
+    setOut((now) => now.map((one) => (one.id === id ? { ...one, casing } : one)));
+  // Back from the page of the game, the case shuts, and its back is up close as before.
+  useFocusEffect(
+    useCallback(() => {
+      setOut((now) =>
+        now.some(({ casing }) => casing === 'away')
+          ? now.map((one) => (one.casing === 'away' ? { ...one, casing: isStill() ? null : 'shuts' } : one))
+          : now,
+      );
+    }, []),
+  );
   const bring = (id: string, shelf: ShelfId, waits: boolean) =>
     setOut((now) => {
       const before = now.find((one) => one.id === id);
       // Another one that is out goes back meanwhile.
       const others = now.filter((one) => one.id !== id).map(back);
-      return [...others, { id, shelf: before?.shelf ?? shelf, home: null, waits }];
+      return [...others, { id, shelf: before?.shelf ?? shelf, home: null, waits, casing: null }];
     });
   const goIn = (id: string) => {
-    openGame(id);
-    // Not before the other page is there, or it would be seen going.
-    setTimeout(() => drop(id), pageOpens);
+    goes(id, 'away');
+    openGame(id, 'box');
   };
   return {
     isOpen: out.length > 0,
-    putBack: () => setOut(out.map(back)),
+    putBack: () => setOut(out.filter(({ casing }) => !casing).map(back)),
     tap: ({ id }: Game, shelf: ShelfId): boolean => {
       const isOne = taps.tap(
         `${shelf}/${id}`,
@@ -120,8 +138,14 @@ export function useUpClose({ dragger, games, onTurn, ...props }: Props) {
             dragger={dragger}
             game={game}
             out={one}
-            onClose={() => setOut(out.map((other) => (other.id === one.id ? back(other) : other)))}
-            onOpen={() => goIn(one.id)}
+            onClose={() => !one.casing && setOut(out.map((other) => (other.id === one.id ? back(other) : other)))}
+            onOpen={(spot) => {
+              keepOpenSpot(spot);
+              if (isStill()) goIn(one.id);
+              else goes(one.id, 'opens');
+            }}
+            onOpened={() => goIn(one.id)}
+            onShut={() => goes(one.id, null)}
             onGone={() => drop(one.id)}
           />
         )
@@ -134,20 +158,28 @@ type OneProps = Omit<Props, 'games' | 'onTurn'> & {
   game: Game;
   out: Out;
   onClose: () => void;
-  onOpen: () => void;
+  /** With where the button is in the window. */
+  onOpen: (spot: Rect | null) => void;
+  onOpened: () => void;
+  onShut: () => void;
   onGone: () => void;
 };
 
-function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, onGone }: OneProps) {
+function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, onOpened, onShut, onGone }: OneProps) {
   const { id } = game;
   const looks = useLooks(game);
+  // The colors of a photo are read once and kept with it.
+  useReadCover(game, true);
+  const theme = useTheme();
+  const backTheme = useMemo(() => boxTheme(theme, looks.colors), [theme, looks.colors]);
   const size = useMemo(() => boxSize(width), [width]);
   const insets = useScreenInsets();
   const window = useWindowDimensions();
   const view = useRef<ViewInstance>(null);
   const [page, setPage] = useState(() => dragger.pageRect() ?? { x: 0, y: 0, ...window });
   const shelf = shelfOf(out, game);
-  const { home, waits } = out;
+  const { home, waits, casing } = out;
+  const cased = useSharedValue<CasedBack>(null);
   const pose = poseOn(shelf, id);
   const [start] = useState(() => {
     const rect = dragger.placeOf(shelf, id);
@@ -187,12 +219,18 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
   }, []);
   const isBack = home !== null;
   // A message with Undo stands above the large button.
-  useRaisedUndo(isBack || waits ? 0 : openHeight);
+  useRaisedUndo(isBack || waits || casing ? 0 : openHeight);
+  const [x, y] = [
+    insets.left + (page.width - insets.left - insets.right - near.width) / 2,
+    insets.top + (page.height - insets.top - insets.bottom - near.height) / 2,
+  ];
   return (
     <View
       ref={view}
       testID="up-close"
       pointerEvents={isBack || waits ? 'none' : 'auto'}
+      // A second tap on Open does nothing, and neither does the page behind it.
+      onStartShouldSetResponderCapture={() => casing !== null}
       accessibilityViewIsModal={!isBack && !waits}
       accessibilityElementsHidden={waits}
       importantForAccessibility={waits ? 'no-hide-descendants' : 'auto'}
@@ -208,25 +246,39 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
         pose={pose}
         start={start}
         waits={waits}
-        page={{
-          ...near,
-          x: insets.left + (page.width - insets.left - insets.right - near.width) / 2,
-          y: insets.top + (page.height - insets.top - insets.bottom - near.height) / 2,
-        }}
+        page={{ ...near, x, y }}
+        cased={cased}
+        behind={
+          casing && (
+            <GameCase
+              game={game}
+              looks={looks}
+              near={near}
+              page={page}
+              shift={{ x: page.width / 2 - x - near.width / 2, y: page.height / 2 - y - near.height / 2 }}
+              goal={casing === 'shuts' ? 'shuts' : 'opens'}
+              back={cased}
+              onOpened={onOpened}
+              onShut={onShut}
+            />
+          )
+        }
         home={home && { x: home.x - page.x, y: home.y - page.y }}
         onHome={land}
         shade={(dark) => (
           <Moving.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000000' }, dark]} />
         )}>
         {isDrawn ? (
-          <BoxBack
-            game={game}
-            colors={looks.colors}
-            width={near.width}
-            onClose={onClose}
-            onMore={() => onMenu(game)}
-            onOpen={onOpen}
-          />
+          <ThemeContext value={backTheme}>
+            <BoxBack
+              game={game}
+              colors={looks.colors}
+              width={near.width}
+              onClose={onClose}
+              onMore={() => onMenu(game)}
+              onOpen={onOpen}
+            />
+          </ThemeContext>
         ) : (
           <View style={{ flex: 1, backgroundColor: looks.colors[3] }} />
         )}
