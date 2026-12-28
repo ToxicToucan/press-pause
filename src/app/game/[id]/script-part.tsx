@@ -10,23 +10,28 @@ import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { backTo, openTab } from '@/components/world-links';
-import { partIdeas, type ScriptPart } from '@/domain/script';
+import { partIdeas, type Script, type ScriptPart } from '@/domain/script';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, useScript } from '@/state/journal-provider';
 
-/** The name of a part of a script. Without `part` it adds one. */
+/** The name of a part of a script, or of the script with `script`. Without either it adds a part. */
 export default function ScriptPartScreen() {
-  const { id, part: which } = useLocalSearchParams<{ id: string; part?: string }>();
+  const { id, part: which, script: named } = useLocalSearchParams<{
+    id: string;
+    part?: string;
+    script?: string;
+  }>();
   const game = useGame(id);
-  const page = useScript(id);
-  const draft = useDraft<string>(`script-part/${id}/${which ?? 'new'}`);
+  const page = useScript(id, which);
+  const draft = useDraft<string>(named ? `script-name/${named}` : `script-part/${id}/${which ?? 'new'}`);
   const close = () => backTo(() => openTab(id, 'script'));
   if (!game || !page || draft.saved === undefined) return <Screen />;
   const part = page.script?.parts.find((one) => one.id === which);
-  if (!page.script || (which && !part)) {
+  const script = page.scripts.find((one) => one.id === named);
+  if (!page.script || (which && !part) || (named && !script)) {
     return (
       <FormScreen title={game.title} onCancel={close}>
-        <Gone text="This part is no longer here." />
+        <Gone text={named ? 'This script is no longer here.' : 'This part is no longer here.'} />
       </FormScreen>
     );
   }
@@ -35,8 +40,9 @@ export default function ScriptPartScreen() {
       gameId={id}
       heading={game.title}
       part={part}
-      ideas={part ? [] : partIdeas(page.script)}
-      start={draft.saved ?? part?.title ?? ''}
+      script={script}
+      ideas={part || script ? [] : partIdeas(page.script)}
+      start={draft.saved ?? part?.title ?? script?.name ?? ''}
       draft={draft}
       onClose={close}
     />
@@ -47,13 +53,15 @@ type Props = {
   gameId: string;
   heading: string;
   part: ScriptPart | undefined;
+  /** The script to rename, or none for one of its parts. */
+  script: Script | undefined;
   ideas: string[];
   start: string;
   draft: ReturnType<typeof useDraft<string>>;
   onClose: () => void;
 };
 
-function PartForm({ gameId, heading, part, ideas, start, draft, onClose }: Props) {
+function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose }: Props) {
   const { scripts } = useJournal();
   const { saving, problem, run, clearProblem } = useSave();
   const [title, setTitle] = useState(start);
@@ -64,7 +72,8 @@ function PartForm({ gameId, heading, part, ideas, start, draft, onClose }: Props
   };
   const save = () =>
     void run(async () => {
-      if (part) await scripts.renamePart(part.id, title);
+      if (script) await scripts.rename(script.id, title);
+      else if (part) await scripts.renamePart(part.id, title);
       else await scripts.addPart(gameId, title);
       await draft.clear();
       onClose();
@@ -78,10 +87,10 @@ function PartForm({ gameId, heading, part, ideas, start, draft, onClose }: Props
         onClose();
       }}
       save={{ problem, disabled, onPress: save }}>
-      <Panel main label={part ? 'Rename part' : 'New part'}>
+      <Panel main label={script ? 'Rename script' : part ? 'Rename part' : 'New part'}>
         <Field
-          label="What is this part called?"
-          placeholder="Music, Bosses, My favorite moment"
+          label={script ? 'What is this script called?' : 'What is this part called?'}
+          placeholder={script ? 'Review, Why the lamps matter' : 'Music, Bosses, My favorite moment'}
           autoCorrect
           autoCapitalize="sentences"
           maxLength={60}

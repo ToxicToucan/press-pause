@@ -1,3 +1,5 @@
+import { strToU8 } from 'fflate';
+
 import { picturesOf } from '@/domain/game';
 import { growDrawing } from '@/domain/canvas';
 import { shutDoors, withLabel } from '@/domain/map-words';
@@ -515,11 +517,13 @@ export class Player {
       const { scripts, pages, settings } = this.journal;
       const { pick, any, some, roll } = this.dice_;
       const { id: gameId } = await this.game();
-      const { script, notes } = await scripts.find(gameId);
-      if (!script) {
+      const { script, scripts: all, notes } = await scripts.find(gameId);
+      if (!script || roll() < 0.1) {
         await scripts.start(gameId, pick([...mainKinds, ...moreKinds, 'blank']));
         return settings.set('scripts', 'on');
       }
+      if (all.length > 1 && roll() < 0.3) return scripts.open(pick(all).id);
+      if (roll() < 0.05) return scripts.rename(script.id, this.word());
       const part = any(script.parts);
       const act = pick(['write', 'add', 'order', 'rename', 'drop', 'delete'] as const);
       if (act === 'add') await scripts.addPart(gameId, this.word());
@@ -711,6 +715,33 @@ export class Player {
       await shelves.arrange(own.id, some(ids));
       await collections.arrange(some(all.map(({ id }) => id)));
     },
+    /** One game through its own menu. */
+    changeState: async () => {
+      const { games } = this.journal;
+      const { id, playState } = await this.game();
+      const next = this.dice_.pick(['playing', 'beaten', 'beaten', 'dropped'] as const);
+      if (next === playState) return;
+      await games.setStatus(id, { playState: next });
+      this.undo = () => games.undoState(id, playState);
+    },
+    /** A list with a game that is there and one that isn't. */
+    bringIn: async () => {
+      const { games, spreadsheet } = this.journal;
+      const { pick } = this.dice_;
+      const { title } = await this.game();
+      const isFull = (await games.list()).length >= 6;
+      const lines = [title, isFull ? title : this.word()].map((name) =>
+        [
+          name,
+          pick(['Beaten', 'Playing', '']),
+          pick(['', '2025-03-14']),
+          pick(['', '12']),
+          pick(['', 'Cozy']),
+        ].join(),
+      );
+      const file = strToU8(['Title,Status,Finished on,Hours played,Collections', ...lines].join('\n'));
+      this.undo = await spreadsheet.apply(await spreadsheet.preview(file, false));
+    },
     hide: async () => {
       const { id: gameId } = await this.game();
       const { journal } = this;
@@ -797,8 +828,22 @@ export class Player {
     const name = this.dice_.pick(Object.keys(this.acts));
     this.done.push(name);
     this.wait();
+    const { games, playTime } = this.journal;
+    // Without a game, most of these add one first. Deleting one stops its timer, and Undo doesn't start it.
+    const isTest =
+      undoesAll.has(name) &&
+      this.dice_.roll() < 0.3 &&
+      (await games.list()).length > 0 &&
+      !(await playTime.running());
+    const before = isTest && inAnyOrder(await see(this.journal));
+    const old = this.undo;
     try {
       await this.acts[name]();
+      if (before && this.undo && this.undo !== old) {
+        await this.undo();
+        this.undo = null;
+        expect({ [name]: inAnyOrder(await see(this.journal)) }).toEqual({ [name]: before });
+      }
     } catch (error) {
       // The app shows these to the player.
       if (error instanceof ValidationError) return;
@@ -806,6 +851,32 @@ export class Player {
     }
   }
 }
+
+/** Undoing one of these at once has to leave everything as it was. Others start a playthrough or clear fog. */
+const undoesAll = new Set([
+  'arrange',
+  'bringIn',
+  'changeState',
+  'collect',
+  'correctMonths',
+  'file',
+  'many',
+  'movePlace',
+  'spine',
+  'writeControls',
+]);
+
+/** A collection has no order of its own, and undoing a change of play state is one more change. */
+const inAnyOrder = (value: unknown) =>
+  JSON.parse(
+    JSON.stringify(value, (key, inner) =>
+      key === 'stateChangedAt'
+        ? undefined
+        : key === 'gameIds' || key === 'collectionIds'
+          ? [...(inner as string[])].sort()
+          : inner,
+    ),
+  ) as unknown;
 
 /** Without what a delete and an undo are allowed to change, which is when it was. */
 const withoutTimes = (value: unknown) =>

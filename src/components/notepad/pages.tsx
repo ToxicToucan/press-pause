@@ -294,10 +294,17 @@ function OneNotesPage({ notes, gameTitle, tabs, records: _, ...props }: InGame &
 
 /** One part of a script: what to say, how long that takes, and the notes to use in it. */
 function PartPage({ id, ...props }: InGame & { id: string }) {
-  const page = useScript(props.gameId);
+  const page = useScript(props.gameId, id);
   const choices = useScriptChoices();
+  const { scripts } = useJournal();
+  const part = page?.script?.parts.find((one) => one.id === id);
+  const scriptId = part && page!.scripts.length > 1 ? page!.script!.id : null;
+  // A part can be opened from search or a link, and the folders and the tab then show the script it is in.
+  useEffect(() => {
+    // Only what shows depends on it, and the next tap says it again.
+    if (scriptId) scripts.open(scriptId).catch(() => undefined);
+  }, [id, scriptId, scripts]);
   if (!page || !choices) return <PageTop path="" corner={props.corner} />;
-  const part = page.script?.parts.find((one) => one.id === id);
   if (!part) return <GonePage {...props} />;
   return <OnePart {...props} key={id} part={part} page={page} speed={choices.speed} />;
 }
@@ -313,7 +320,7 @@ function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props 
   return (
     <PageFrame
       {...props}
-      path={`${gameTitle} > Script`}
+      path={`${gameTitle} > ${page.scripts.length > 1 ? page.script!.name : 'Script'}`}
       title={title}
       titleNote={(now) => {
         if (!now.trim()) return 'Empty';
@@ -475,10 +482,10 @@ function LinkedFrom({
 }: Pick<InGame, 'gameId' | 'records' | 'onOpen'> & { page: PageRef }) {
   const notes = useNotes(gameId);
   const isOn = useScripts();
-  const script = useScript(gameId)?.script;
+  const scripts = useScript(gameId)?.scripts;
   const from = useMemo(
-    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? '', isOn ? script?.parts : undefined),
-    [ofKind, ofId, records, notes, isOn, script],
+    () => linkedFrom({ kind: ofKind, id: ofId }, records, notes ?? '', isOn ? scripts?.flatMap(({ parts }) => parts) : undefined),
+    [ofKind, ofId, records, notes, isOn, scripts],
   );
   if (from.length === 0) return null;
   return (

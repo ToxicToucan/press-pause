@@ -968,6 +968,26 @@ export const migrations: readonly string[] = [
   `,
 
   `
+  -- A game can have several scripts. The one with the highest number was opened last, and is the one that shows.
+  DROP INDEX one_script_per_game;
+  ALTER TABLE scripts ADD COLUMN name TEXT NOT NULL DEFAULT 'Script' CHECK (length(trim(name)) > 0);
+  ALTER TABLE scripts ADD COLUMN opened INTEGER NOT NULL DEFAULT 0;
+  CREATE INDEX scripts_by_game ON scripts (game_id);
+  UPDATE scripts SET name = CASE kind
+    WHEN 'review' THEN 'Review'
+    WHEN 'essay' THEN 'Video essay'
+    WHEN 'points' THEN 'Talking points'
+    WHEN 'quick' THEN 'Quick review'
+    WHEN 'retro' THEN 'Old game today'
+    WHEN 'story' THEN 'Story and theories'
+    WHEN 'journey' THEN 'My playthrough'
+    WHEN 'versus' THEN 'Two games compared'
+    WHEN 'top' THEN 'Top five'
+    ELSE 'Script'
+  END;
+  `,
+
+  `
   -- 1 for a game that lies beside the stack before it instead of on it, and starts one of its own.
   ALTER TABLE placements ADD COLUMN apart INTEGER;
   `,

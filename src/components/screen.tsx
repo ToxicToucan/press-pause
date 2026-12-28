@@ -58,7 +58,10 @@ export function Screen({
   const [bodyTop, setBodyTop] = useState(0);
   const [tabsTop, setTabsTop] = useState(0);
   const [pastTabs, setPastTabs] = useState(false);
-  const pinned = Boolean(tabs) && pastTabs;
+  // A finger can be on the pinned copy while the page goes back to the top, so it stays until that is over.
+  const [staysPinned, setStaysPinned] = useState(false);
+  const pinned = Boolean(tabs) && (pastTabs || staysPinned);
+  if (staysPinned !== (pinned && Boolean(locked))) setStaysPinned(pinned && Boolean(locked));
   const own = useRef<ScrollViewInstance>(null);
   const page = scroller ?? own;
   const offset = useRef(0);

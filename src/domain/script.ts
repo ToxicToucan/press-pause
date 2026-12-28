@@ -165,13 +165,24 @@ export function hintFor(title: string, kind: ScriptKind): string {
 
 const longestTitle = 60;
 
-export function parsePartTitle(typed: string): string {
+function parseName(typed: string, what: string): string {
   const title = typed.replace(/\s+/g, ' ').trim();
-  if (!title) throw new ValidationError('Give the part a name.');
+  if (!title) throw new ValidationError(`Give the ${what} a name.`);
   if (Array.from(title).length > longestTitle) {
     throw new ValidationError(`Keep the name under ${longestTitle} characters.`);
   }
   return title;
+}
+
+export const parsePartTitle = (typed: string) => parseName(typed, 'part');
+export const parseScriptName = (typed: string) => parseName(typed, 'script');
+
+/** What a new script is called: what it started as, with a number when there is one like it. */
+export function nameForNew(kind: ScriptKind, taken: string[]): string {
+  const { label } = scriptKinds[kind];
+  let name = label;
+  for (let number = 2; taken.some((one) => sameTitle(one, name)); number += 1) name = `${label} ${number}`;
+  return name;
 }
 
 /** Names worth offering for another part: first those its own outline has, then the usual ones. */
@@ -189,7 +200,7 @@ export type ScriptPart = {
   text: string;
 };
 
-export type Script = { id: string; kind: ScriptKind; parts: ScriptPart[] };
+export type Script = { id: string; kind: ScriptKind; name: string; parts: ScriptPart[] };
 
 /** What a script can take from the journal. `game` is the one review of the whole game. */
 export const noteSources = ['entry', 'person', 'place', 'session', 'review', 'photo', 'game'] as const;
@@ -222,8 +233,16 @@ export type ScriptNote = {
   canOpen: boolean;
 };
 
-/** All of it for one game. `script` is null until one is started, and notes can wait before that. */
-export type ScriptPage = { script: Script | null; notes: ScriptNote[] };
+/**
+ * One script of a game. `script` is null until one is started, and notes can wait before that. The notes
+ * are those in its parts and those that wait, which all scripts of the game share.
+ */
+export type ScriptPage = {
+  script: Script | null;
+  notes: ScriptNote[];
+  /** Every script of the game, the oldest first. */
+  scripts: Script[];
+};
 
 /** How fast the player talks, in words a minute. */
 export const talkSpeeds = {
@@ -327,11 +346,12 @@ type Sharing = { gameTitle: string; speed: TalkSpeed; leavesOut: SharePart[] };
 
 /** The script as one file. What is hidden has to be out of `notes` already, unless the player asked for it. */
 export function scriptDocument(
-  { script, notes }: ScriptPage,
+  { script, notes }: Pick<ScriptPage, 'script' | 'notes'>,
   { gameTitle, speed, leavesOut }: Sharing,
 ): SharedDocument {
   const kind = script?.kind ?? 'blank';
-  const { label, isPoints } = scriptKinds[kind];
+  const { isPoints } = scriptKinds[kind];
+  const label = script?.name ?? scriptKinds[kind].label;
   const has = (part: SharePart) => !leavesOut.includes(part);
   const visible = notes.filter(({ isHidden }) => !isHidden);
   const sections: DocumentSection[] = [];
