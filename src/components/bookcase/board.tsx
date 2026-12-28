@@ -1,7 +1,7 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { borderWidth, space, useTheme } from '@/theme';
+import { borderWidth, useTheme } from '@/theme';
 import { woodOf, type Wood } from '@/theme/wood';
 
 import { AppText } from '../app-text';

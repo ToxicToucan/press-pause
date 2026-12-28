@@ -58,8 +58,35 @@ function MovingSide({
   );
 }
 
-const Sides = ({ stance, ...box }: { size: BoxSize; looks: BoxLooks; stance: SharedValue<Stance> }) =>
-  sides.map((side) => <MovingSide key={side} side={side} stance={stance} {...box} />);
+/**
+ * iOS draws only what moved again, and leaves out the soft edge of a tilted side, so faint lines stayed
+ * behind the box. This is a little larger, moves along, and is as good as invisible, so they go with it.
+ */
+function Around({ size }: { size: BoxSize }) {
+  const wide = (size.width + size.height) * 1.1;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: -wide / 2,
+        top: -wide / 2,
+        width: wide,
+        height: wide,
+        backgroundColor: 'rgba(0, 0, 0, 0.004)',
+      }}
+    />
+  );
+}
+
+const Sides = ({ stance, ...box }: { size: BoxSize; looks: BoxLooks; stance: SharedValue<Stance> }) => (
+  <>
+    <Around size={box.size} />
+    {sides.map((side) => (
+      <MovingSide key={side} side={side} stance={stance} {...box} />
+    ))}
+  </>
+);
 
 /** A box that turns from one pose to the next with a little hop, and says when it stands. */
 export function TurningBox({

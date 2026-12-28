@@ -2737,6 +2737,8 @@ def bookcases():
     shot("28-back-in-all")
     now = heads()
     print("shelves before and after:", was, now)
+    # What is off the screen can still have its old place, and a heading that stuck to the top has its own.
+    was, now = ([(name, at) for name, at in found if 200 < at[1] < 645] for found in (was, now))
     assert was and now and dict(was).keys() & dict(now).keys(), "it did not go back to the same spot"
     for name in dict(was).keys() & dict(now).keys():
         assert abs(dict(was)[name][1] - dict(now)[name][1]) <= 6, f"{name} moved"
