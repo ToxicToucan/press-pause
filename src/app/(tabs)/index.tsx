@@ -70,8 +70,8 @@ import {
   type LibrarySort,
 } from "@/domain/library";
 import { anyGame, candidates, pickSources } from "@/domain/pick";
+import { useClosedBoxes, useSetClosed } from "@/state/closed-boxes";
 import {
-  useClosedBoxes,
   useCollections,
   useCoverGlow,
   useGames,
@@ -85,6 +85,7 @@ import {
   useRunningGame,
 } from "@/state/journal-provider";
 import { look } from "@/state/one-at-a-time";
+import { useReadyPhotos } from "@/state/photos";
 import { space, useStyles, useTheme, type Theme } from "@/theme";
 import { maxContentWidth, useLayout, useScreenInsets } from "@/theme/layout";
 import { gapFor, rowGap, shelfFor } from "@/theme/shelf";
@@ -108,6 +109,8 @@ function toRows(games: Game[], columns: number): Game[][] {
 const pinnedShelf = "library.pinned.open";
 /** Between covers while several are being picked. */
 const pickGap = 16;
+/** Covers that are in sight when a shelf opens, on an open iPhone Duo too. */
+const seenFirst = 8;
 /** Holding does nothing then. */
 const notHeld = { onMenu: () => undefined, onHold: () => undefined, moves: [] };
 /** Now playing, shut to its title bar or taken off the page. Both are in `closedBoxes`. */
@@ -153,6 +156,7 @@ export default function HomeScreen() {
   const theme = useTheme();
   const collections = useCollections();
   const closed = useClosedBoxes();
+  const putAway = useSetClosed();
   const insets = useScreenInsets();
   const covered = useCovered();
   const styles = useStyles(makeStyles);
@@ -188,6 +192,14 @@ export default function HomeScreen() {
       setHeldId(id);
     },
   });
+  useReadyPhotos(
+    shelfOrder
+      .filter((state) => closed?.includes(`library.${state}`))
+      .flatMap((state) =>
+        shown.filter(({ playState }) => playState === state).slice(0, seenFirst),
+      )
+      .map(({ cover }) => cover),
+  );
   const dragger = useGameDragger();
   const { isHeld, isMoving } = useDragging(dragger);
   if (
@@ -208,14 +220,6 @@ export default function HomeScreen() {
   const collectionId = collectionOf(filter);
   const isShared = ({ title }: Game) =>
     games.filter((game) => game.title === title).length > 1;
-  const toggleShelf = (id: string) =>
-    void settings.set(
-      "closedBoxes",
-      (closed.includes(id)
-        ? closed.filter((other) => other !== id)
-        : [...closed, id]
-      ).join(),
-    );
   const isList = view === "list";
   const pickColumns = Math.max(
     2,
@@ -314,18 +318,12 @@ export default function HomeScreen() {
     );
   };
   const playing = nowPlaying(games, running?.gameId, open, picked);
-  /** Reads what is saved first, because Undo can come after something else was shut. */
-  const putAway = async (id: string, away: boolean) => {
-    const saved = ((await settings.get("closedBoxes")) ?? "")
-      .split(",")
-      .filter(Boolean);
-    await settings.set(
-      "closedBoxes",
-      [...saved.filter((other) => other !== id), ...(away ? [id] : [])].join(),
-    );
-  };
   const attempt = (save: () => Promise<unknown>, then?: () => void) =>
     void save().then(then, () => offer("That didn't save", save, "Try again"));
+  const toggleShelf = (id: string) => {
+    const isIn = !closed.includes(id);
+    attempt(() => putAway(id, isIn));
+  };
   // Only the shelves stay while games are being picked, so every game is there once.
   const isFront = isWhole && !isPicking;
   // Pausing doesn't end a session, so the name stays until I'm done.

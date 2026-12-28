@@ -1,4 +1,4 @@
-import type { Database } from './database';
+import type { Database, Sql } from './database';
 
 type SettingKey =
   | 'theme'
@@ -48,6 +48,14 @@ type SettingKey =
   | 'sampleVersion';
 
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {
+  const save = (key: SettingKey, value: string) => (sql: Sql) =>
+    sql.run(
+      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      key,
+      value,
+      now().toISOString(),
+    );
   return {
     get: (key: SettingKey): Promise<string | null> =>
       db.read(async (sql) => {
@@ -55,16 +63,10 @@ export function createSettingsRepository(db: Database, { now }: { now: () => Dat
         return row?.value ?? null;
       }),
 
-    set: (key: SettingKey, value: string): Promise<void> =>
-      db.transaction((sql) =>
-        sql.run(
-          `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
-           ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
-          key,
-          value,
-          now().toISOString(),
-        ),
-      ),
+    set: (key: SettingKey, value: string): Promise<void> => db.transaction(save(key, value)),
+
+    /** Tells no screen, for what is already shown everywhere it matters. */
+    setQuietly: (key: SettingKey, value: string): Promise<void> => db.quietTransaction(save(key, value)),
   };
 }
 

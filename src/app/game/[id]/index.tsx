@@ -57,7 +57,7 @@ import { isFindGroup } from '@/domain/finds';
 import { textDocument } from '@/domain/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
 import {
-  useClosedBoxes,
+ 
   useRecapOpen,
   useCollections,
   useControls,
@@ -73,6 +73,7 @@ import {
   useRuns,
   useSections,
 } from '@/state/journal-provider';
+import { useClosedBoxes } from '@/state/closed-boxes';
 import { isStill } from '@/state/feel';
 import { keepLastTab } from '@/state/last-tab';
 import { wholeGame } from '@/domain/photo';
