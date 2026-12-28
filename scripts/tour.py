@@ -663,11 +663,26 @@ def jump_in_sound(name):
 
 
 def download(name, seconds):
-    tap(f"Download {name}")
+    """Gets a voice. After a failure it says why and tries once more, as a player would: what arrived is kept."""
     begun = time.time()
-    if not wait_for(f"Remove {name}", seconds):
-        where_it_waits()
-        expect(f"Remove {name}", 1)
+    for _ in range(2):
+        tap(f"Download {name}")
+        end, page = time.time() + seconds, []
+        while time.time() < end:
+            page = [said for said, _ in elements()]
+            if any(re.search(rf"^Remove {name}|didn.t finish|couldn.t get it ready", said) for said in page):
+                break
+            time.sleep(1)
+        if any(said.startswith(f"Remove {name}") for said in page):
+            break
+        print(f"  {name}, after {time.time() - begun:.0f} s:", [said for said in page if re.search("MB of|GB of|finish|ready", said)])
+        log = ("--last", "15m", "--style", "compact", "--predicate")
+        print(simctl("spawn", "log", "show", *log, 'subsystem == "com.facebook.react.log"', timeout=120)[-2500:])
+        print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))), run("df", "-h", "/"), flush=True)
+        if not find(f"Download {name}"):
+            where_it_waits()
+            break
+    expect(f"Remove {name}", 1)
     print(f"  {name} was there after {time.time() - begun:.0f} s", flush=True)
 
 
@@ -708,14 +723,19 @@ def better_voices():
     timed["Pocket"] = time_voice("Pocket")
     print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))))
     tap("Remove Pocket")
-    # Far slower than the others here, so the phone's voice may step in for it. Its own page waits longer.
-    download("Qwen3", 600)
-    shot("23-qwen")
-    timed["Qwen3"] = time_voice("Qwen3", 400)
-    tap("Remove Qwen3")
-    expect("Download Qwen3")
     assert all(spoke.values()), f"some never spoke: {spoke}"
     assert all(timed.values()), f"some could not be timed: {timed}"
+
+
+def largest_voice():
+    """Qwen3, far slower than the others here, so Listen may use the phone's voice instead. Its own page waits longer."""
+    link("voice", "Better voices")
+    download("Qwen3", 600)
+    shot("23-qwen")
+    timed = time_voice("Qwen3", 400)
+    tap("Remove Qwen3")
+    expect("Download Qwen3")
+    assert timed, "Qwen3 could not be timed"
 
 
 def listening():
@@ -2853,6 +2873,7 @@ check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
 check("Better voices", better_voices)
+check("Largest voice", largest_voice)
 check("Listen", listening)
 check("Reading a note", reading_a_note)
 check("Filing a find", filing_a_find)

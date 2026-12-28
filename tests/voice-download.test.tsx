@@ -222,7 +222,7 @@ it('says so when the download breaks, and never uses a damaged voice', async () 
   mockInstall.mockRejectedValueOnce(new Error('no room'));
   await press('Phonon, 96 MB');
   await act(async () => finishDownload(voicePacks.phonon.sha256));
-  expect(await screen.findByText(/didn't finish/)).toBeTruthy();
+  expect(await screen.findByText(/couldn't get it ready/)).toBeTruthy();
   expect(mockDisk.size).toBe(0);
 
   await press('Phonon, 96 MB');
@@ -537,7 +537,7 @@ describe('a voice of many files', () => {
     mockPrepare.mockRejectedValueOnce(new Error('no memory'));
     const view = await renderRouter('./src/app', { initialUrl: '/voice' });
     await press('Download Pocket, 270 MB');
-    expect(await screen.findByText(/didn't finish/)).toBeTruthy();
+    expect(await screen.findByText(/couldn't get it ready/)).toBeTruthy();
     expect(onPhone()).toEqual([]);
 
     let reached = 0;

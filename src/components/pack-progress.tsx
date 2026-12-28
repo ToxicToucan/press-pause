@@ -1,8 +1,20 @@
 import { megabytes, voicePacks, type PackId } from '@/domain/voice-packs';
-import { usePackState } from '@/state/voice-files';
+import { usePackState, type PackState } from '@/state/voice-files';
 
 import { AppText } from './app-text';
 import { ProgressBar } from './progress-bar';
+
+/** Says what went wrong, and what can be done about it. */
+export function PackProblem({ state }: { state: PackState }) {
+  if (state.kind !== 'failed') return null;
+  return (
+    <AppText tone="danger" accessibilityLiveRegion="polite">
+      {state.at === 'opening'
+        ? "It arrived, but your phone couldn't get it ready. Close other apps and try again, or pick another voice."
+        : "The download didn't finish. Check your connection and the space on your phone, then try again."}
+    </AppText>
+  );
+}
 
 /** How far a voice is on its way to the phone. */
 export function PackProgress({ id }: { id: PackId }) {

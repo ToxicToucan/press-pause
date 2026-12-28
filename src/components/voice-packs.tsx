@@ -13,7 +13,7 @@ import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { PackProgress } from './pack-progress';
+import { PackProblem, PackProgress } from './pack-progress';
 import { Panel } from './panel';
 import { SampleRow, VoiceRow } from './voice-row';
 
@@ -150,12 +150,12 @@ function Pack({ id, isSuggested, voiceId, onPick }: Props & { id: PackId; isSugg
           onPress={() => stopDownload(id)}
         />
       )}
-      {(state.kind === 'failed' || failed) && (
+      {failed ? (
         <AppText tone="danger" accessibilityLiveRegion="polite">
-          {failed
-            ? "That didn't work. Try again."
-            : "The download didn't finish. Check your connection and the space on your phone, then try again."}
+          That didn&apos;t work. Try again.
         </AppText>
+      ) : (
+        <PackProblem state={state} />
       )}
       {(state.kind === 'absent' || state.kind === 'failed') && (
         <>

@@ -19,7 +19,8 @@ export type PackState =
   | { kind: 'loading'; fraction: number }
   /** It has arrived, and the phone gets it ready to use. */
   | { kind: 'preparing' }
-  | { kind: 'failed' }
+  /** `opening` when it arrived whole, but the phone couldn't get it ready. */
+  | { kind: 'failed'; at: 'download' | 'opening' }
   | { kind: 'ready' };
 
 /**
@@ -166,7 +167,8 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
     } catch {
       // What is left is in the cache, so iOS clears it.
     }
-    setState(id, { kind: stop.signal.aborted ? 'absent' : 'failed' });
+    const at = stateOf(id).kind === 'preparing' ? 'opening' : 'download';
+    setState(id, stop.signal.aborted ? { kind: 'absent' } : { kind: 'failed', at });
     return false;
   } finally {
     stops.delete(id);

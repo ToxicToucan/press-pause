@@ -9,7 +9,7 @@ import { space } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { PackProgress } from './pack-progress';
+import { PackProblem, PackProgress } from './pack-progress';
 import { Panel } from './panel';
 
 /** Two are enough for a first question. The page with all voices has the others. */
@@ -34,14 +34,11 @@ export function VoiceOffer() {
       </Panel>
     );
   }
+  const broken = offeredPacks.find((id) => states[id].kind === 'failed');
   return (
     <Panel main label="Want a better voice?">
       <AppText>Your phone&apos;s own voice can sound flat. You can download a better one for free.</AppText>
-      {offeredPacks.some((id) => states[id].kind === 'failed') && (
-        <AppText tone="danger" accessibilityLiveRegion="polite">
-          The download didn&apos;t finish. Check your connection and the space on your phone, then try again.
-        </AppText>
-      )}
+      {broken && <PackProblem state={states[broken]} />}
       {firstPacks.map((id, at) => {
         const { label, about, bytes } = voicePacks[id];
         return (
