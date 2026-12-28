@@ -311,6 +311,17 @@ def check(name, body):
         launch()
 
 
+def bookcase_speed():
+    for look in ("today", "mixed", "cover", "spine"):
+        for many in (100, 1000):
+            simctl("terminate", bundle)
+            launch()
+            link(f"shelf-test?look={look}&n={many}", "Measur")
+            expect(f"Measured {look} {many}", 40)
+            print([name for name, _ in elements() if name.startswith("Measured")], flush=True)
+            shot(f"bookcase-{look}-{many}")
+
+
 def launch():
     simctl("launch", bundle, check=True, timeout=180)
     time.sleep(3)
@@ -2861,6 +2872,7 @@ if failures:
     check("Home, once more", home)
 if failures:
     sys.exit("::error::The app did not show the made-up journal, so nothing else was tried.")
+check("Bookcase speed", bookcase_speed)
 check("Icon", icon)
 check("Picking a photo", picking_a_photo)
 check("Pasting", pasting)
