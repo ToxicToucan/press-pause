@@ -127,7 +127,9 @@ it('asks which game, listens, and files it in the tab that is tapped after', asy
 it('starts from the menu of a game, and saves a plain note without a kind', async () => {
   const [{ id }] = await fill(twoGames);
   await go('/');
-  await fireEvent(await screen.findByRole('button', { name: /^Lantern Hollow/ }), 'longPress');
+  await fireEvent(await screen.findByRole('button', { name: /^Lantern Hollow/ }), 'accessibilityAction', {
+    nativeEvent: { actionName: 'menu' },
+  });
   await press('Voice memo for Lantern Hollow');
   await listening();
   await say('The bridge is out.');

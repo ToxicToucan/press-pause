@@ -268,7 +268,7 @@ it('drags, opens a shut folder it waits over, and opens the menu when the finger
 
   dragger.bin.setTarget(view(700, 70));
   dragger.lift(thought, 'a');
-  dragger.move(at(50, 730));
+  dragger.move(at(150, 730));
   dragger.release();
   expect(binned).toHaveBeenCalledTimes(1);
   expect(drops).toHaveLength(1);
