@@ -62,16 +62,18 @@ it('flips a game to its folder and back, and writes a note there', async () => {
   expect(await screen.findByRole('button', { name: /^Tidewatch/, expanded: true })).toBeTruthy();
   await press(/^Notes/);
   await press('Add Note, in Notes');
-  // The microphone and the checkmark are at the two ends of the bar, as in every other text box.
+  // The way back to the app and the arrow for the keys are at the two ends, where they stay while the rest slides.
   const bar = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
-  expect(bar.slice(bar.indexOf('Talk instead of typing'), bar.indexOf('Close the keyboard') + 1)).toEqual([
+  expect(bar.slice(bar.indexOf('App mode'), bar.indexOf('Close the keyboard') + 1)).toEqual([
+    'App mode',
     'Talk instead of typing',
+    'Listen to what you wrote',
+    'Undo',
     'Heading',
     'Bold',
     'Box to tick',
     'List',
     'Link to something in this game',
-    'Undo',
     'Close the keyboard',
   ]);
   await fireEvent.changeText(await box(), '# The bell');

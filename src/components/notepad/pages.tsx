@@ -59,13 +59,22 @@ import { usePartMoves } from '../script-tab';
 import { useUndo } from '../undo';
 import { namePart } from '../world-links';
 import { PageFrame, PageTop, type PageProps } from './frame';
+import { boxFolder, type LentBox } from './lent';
 import type { Opened } from './opened';
 import { useNamedActions } from './page-menus';
 import type { Store } from './page-text';
+import { useTargets } from './targets';
+
+type OpenProps = PageProps & {
+  opened: Opened;
+  /** The text box this was opened from. */
+  box: LentBox | null;
+};
 
 /** Whatever is open. Each kind of page keeps its words somewhere else. */
-export function OpenPage({ opened, ...props }: PageProps & { opened: Opened }) {
+export function OpenPage({ opened, box, ...props }: OpenProps) {
   const { gameId, page } = opened;
+  if (box && isBox(opened, box)) return <BoxPage {...props} box={box} />;
   if (!page) return <NewPage {...props} gameId={gameId} folder={opened.folder} start={opened.start} />;
   if (page.kind === 'thought') return <ThoughtPage {...props} id={page.id} />;
   return gameId === null ? null : <GamePage {...props} gameId={gameId} page={page} />;
@@ -366,6 +375,40 @@ function ThoughtPage({ id, ...props }: PageProps & { id: string }) {
   );
 }
 
+/** The box has the newest words, also of a page that is in the journal already. */
+const isBox = ({ gameId, page, ...rest }: Opened, box: LentBox) =>
+  gameId === box.gameId &&
+  (page ? page.kind === box.page?.kind && page.id === box.page.id : !box.page && rest.folder === boxFolder);
+
+/** The words of a text box in the app. Its form is still open underneath, and has them after every letter. */
+function BoxPage({ box, ...props }: PageProps & { box: LentBox }) {
+  const { gameId, label, isCode, savesItself } = box;
+  const game = useGame(gameId ?? '');
+  const targets = useTargets(gameId);
+  const [first] = useState({ text: box.text, at: Math.min(box.selection.start, box.text.length) });
+  const store: Store = { write: async (text) => box.write(text), settle: async () => undefined };
+  return (
+    <PageFrame
+      {...props}
+      gameId={gameId}
+      path={game ? `${game.title} > ${label}` : label}
+      text={first.text}
+      store={store}
+      read={(text) => readTexts([['text', null, text, isCode]])}
+      targets={targets}
+      isCode={isCode}
+      canWrite
+      startsWriting
+      startsAt={first.at}
+      onCursor={(selection) => {
+        // eslint-disable-next-line react-hooks/immutability -- it belongs to the box, not to this page
+        box.selection = selection;
+      }}
+      isForm={!savesItself}
+    />
+  );
+}
+
 type NewProps = PageProps & { gameId: string | null; folder: string; start: string };
 
 /** A note that isn't in the journal until it says something. Until then it is a draft. */
@@ -373,13 +416,7 @@ function NewPage(props: NewProps) {
   const { gameId, folder, start, corner } = props;
   const game = useGame(gameId ?? '');
   const tabs = useOwnTabs(gameId ?? '');
-  const entries = useEntries(gameId ?? '');
-  const people = usePeople(gameId ?? '');
-  const places = usePlaces(gameId ?? '');
-  const targets = useMemo(
-    () => (entries && people && places ? targetsOf({ entries, people, places }) : null),
-    [entries, people, places],
-  );
+  const targets = useTargets(gameId);
   const draft = useDraft<string>(`notepad/new/${gameId ?? ''}/${folder}`);
   // What a link asked for is a page of its own, whatever was left here before.
   const [first, setFirst] = useState<string>();

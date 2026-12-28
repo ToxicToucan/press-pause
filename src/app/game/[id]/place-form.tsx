@@ -9,6 +9,7 @@ import { HiddenGate } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { backTo, openPlaces } from '@/components/world-links';
+import type { PageRef } from '@/domain/notepad';
 import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/place';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, usePlaces, useRevealed } from '@/state/journal-provider';
@@ -44,6 +45,7 @@ export default function PlaceFormScreen() {
   return (
     <PlaceForm
       heading={game.title}
+      page={place ? { kind: 'place', id: place.id } : undefined}
       isNew={!place}
       start={{ ...start, ...draft.saved }}
       parents={Object.fromEntries(parents)}
@@ -63,6 +65,8 @@ export default function PlaceFormScreen() {
 
 type Props = {
   heading: string;
+  /** Its page in Notepad mode, once it is saved. */
+  page?: PageRef;
   isNew: boolean;
   start: PlaceDetails;
   parents: Record<string, string>;
@@ -71,7 +75,7 @@ type Props = {
   onSave: (details: PlaceDetails) => Promise<void>;
 };
 
-function PlaceForm({ heading, isNew, start, parents, onDraft, onCancel, onSave }: Props) {
+function PlaceForm({ heading, page, isNew, start, parents, onDraft, onCancel, onSave }: Props) {
   const [details, setDetails] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
   function change(part: Partial<PlaceDetails>) {
@@ -108,6 +112,7 @@ function PlaceForm({ heading, isNew, start, parents, onDraft, onCancel, onSave }
           autoCapitalize="sentences"
           lines={4}
           fills
+          page={page}
           value={details.notes ?? ''}
           onChangeText={(notes) => change({ notes })}
         />

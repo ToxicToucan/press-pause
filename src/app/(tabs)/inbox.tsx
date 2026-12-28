@@ -1,19 +1,12 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  useWindowDimensions,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { useCallback, useState } from 'react';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { goalWords, GoalFields, nameFor, newDraft, readGoal, type EntryDraft } from '@/components/entry-form';
 import { Field } from '@/components/field';
-import { FilingRows, toFiling, type Filing } from '@/components/filing-rows';
+import { FilingPicks, FilingRows, toFiling, type Filing } from '@/components/filing-rows';
 import { Problem, useSave } from '@/components/form-screen';
 import { LinkRow } from '@/components/link-row';
 import { Panel } from '@/components/panel';
@@ -30,8 +23,6 @@ import { fileAs, filedIn } from '@/domain/memo';
 import { useDraft } from '@/state/drafts';
 import { useGames, useInbox, useJournal } from '@/state/journal-provider';
 import type { Thought } from '@/storage/inbox';
-import { space } from '@/theme';
-import { useScreenInsets } from '@/theme/layout';
 
 type NoteDraft = Filing & {
   text: string;
@@ -66,28 +57,6 @@ const openPage = (note: NoteDraft): Page =>
 /** An untouched page follows the session that is on. */
 const noteOn = ({ note, isTouched, savedDuring }: Page, inSession: string | null): NoteDraft =>
   !isTouched && inSession && inSession !== savedDuring ? { ...blank, gameId: inSession } : note;
-
-/** How much of the screen the keys take, or null while they are down. */
-function useKeys() {
-  const [height, setHeight] = useState<number | null>(null);
-  useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
-      setHeight(endCoordinates.height),
-    );
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(null));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, []);
-  return height;
-}
-
-/** With less than this above the keys, Save goes beside Note and To-do. */
-const roomyHeight = 420;
-
-/** Two lines to write on, and the row of buttons under them. */
-const leastBox = 110;
 
 /** A note pad for everything. Saying which game it belongs to can wait. */
 export default function NotesScreen() {
@@ -140,24 +109,14 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
   // Only a to-do of a game has steps or a count. Anywhere else they are saved as words, so none are lost.
   const spare = isTodo ? '' : goalWords(todo);
 
-  const keys = useKeys();
-  const { height, fontScale } = useWindowDimensions();
-  const { top } = useScreenInsets();
-  const [windowHeight, setWindowHeight] = useState(0);
-  const [boxHeight, setBoxHeight] = useState(0);
-  const scroller = useRef<ScrollViewInstance>(null);
-  // A to-do can be longer than what the keys leave, so its page scrolls like any other form.
-  const fits = keys !== null && !isTodo;
-  useEffect(() => {
-    if (fits) scroller.current?.scrollTo({ y: 0, animated: false });
-  }, [fits]);
-
   function change(part: Partial<NoteDraft>) {
     const next = { ...draft, ...part };
     setPage({ note: next, isTouched: true });
     clearProblem();
     onDraft(next);
   }
+
+  const pickFiling = (part: Partial<Filing>) => change({ ...part, picked: true });
 
   const save = () =>
     run(async () => {
@@ -191,60 +150,52 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
 
   const name = isTodo ? nameFor(todo) : null;
   const isEmpty = !draft.text.trim() && !name && !spare;
-  const saveButton = <Button label="Save" disabled={saving || isEmpty} onPress={() => void save()} />;
-  // The box takes what the rest leaves, so Save stays above the keys. Where even that is too little,
-  // nothing is squeezed and the page scrolls.
-  const above = fits ? height - keys - top - space.md - space.sm : null;
-  const others = windowHeight - boxHeight;
-  const isTight = above !== null && above < roomyHeight * fontScale && game !== undefined;
+  const disabled = saving || isEmpty;
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      enabled={isTodo}>
-      <Screen scroller={scroller}>
-        {!fits && <AppText variant="screenTitle">{mainTabs.inbox}</AppText>}
-        <View
-          style={!fits && { flexGrow: 1 }}
-          onLayout={({ nativeEvent }) => setWindowHeight(nativeEvent.layout.height)}>
-          <Panel main label="Write it down">
-            <View
-              style={!fits && { flexGrow: 1 }}
-              onLayout={({ nativeEvent }) => setBoxHeight(nativeEvent.layout.height)}>
-              <Field
-                label="Note"
-                hideLabel
-                autoCorrect
-                autoCapitalize="sentences"
-                lines={isTodo || keys !== null ? 3 : 7}
-                height={above === null ? undefined : Math.max(leastBox * fontScale, above - others)}
-                fills
-                gameId={filing.gameId ?? undefined}
-                placeholder={name ? `“${name}” if you leave this empty` : 'Anything. A game can wait.'}
-                value={draft.text}
-                onChangeText={(text) => change({ text })}
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen>
+        <AppText variant="screenTitle">{mainTabs.inbox}</AppText>
+        <Panel main label="Write it down">
+          <Field
+            label="Note"
+            hideLabel
+            autoCorrect
+            autoCapitalize="sentences"
+            lines={isTodo ? 3 : 7}
+            fills
+            gameId={filing.gameId ?? undefined}
+            placeholder={name ? `“${name}” if you leave this empty` : 'Anything. A game can wait.'}
+            value={draft.text}
+            onChangeText={(text) => change({ text })}
+            row={(shrink) => (
+              <FilingPicks
+                filing={filing}
+                onChange={pickFiling}
+                save={{
+                  disabled,
+                  onPress: () => {
+                    // The message with Undo is on the page.
+                    shrink();
+                    void save();
+                  },
+                }}
               />
-            </View>
-            <FilingRows
-              key={visit}
-              filing={filing}
-              onChange={(part) => change({ ...part, picked: true })}
-              beside={isTight && saveButton}
-            />
-            {isTodo && (
-              <GoalFields draft={todo} change={(part) => change({ goal: { ...draft.goal, ...part } })} />
             )}
-            {spare !== '' && (
-              <AppText variant="small">
-                {`${todo.hasSteps ? 'Your steps' : 'What you count'} will be saved as text. ${
-                  game ? 'Pick To-do' : 'Pick a game and To-do'
-                } to tick ${todo.hasSteps ? 'them' : 'it'} off.`}
-              </AppText>
-            )}
-            <Problem text={problem} />
-            {!isTight && saveButton}
-          </Panel>
-        </View>
+          />
+          <FilingRows key={visit} filing={filing} onChange={pickFiling} />
+          {isTodo && (
+            <GoalFields draft={todo} change={(part) => change({ goal: { ...draft.goal, ...part } })} />
+          )}
+          {spare !== '' && (
+            <AppText variant="small">
+              {`${todo.hasSteps ? 'Your steps' : 'What you count'} will be saved as text. ${
+                game ? 'Pick To-do' : 'Pick a game and To-do'
+              } to tick ${todo.hasSteps ? 'them' : 'it'} off.`}
+            </AppText>
+          )}
+          <Problem text={problem} />
+          <Button label="Save" disabled={disabled} onPress={() => void save()} />
+        </Panel>
         {thoughts.length > 0 && (
           <Panel label="No game yet" note={String(thoughts.length)}>
             <View>
@@ -259,8 +210,6 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
             </View>
           </Panel>
         )}
-        {/* What is below can still be scrolled to. */}
-        {fits && <View style={{ height: keys }} />}
       </Screen>
     </KeyboardAvoidingView>
   );

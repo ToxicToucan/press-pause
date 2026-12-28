@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { strToU8, unzipSync, strFromU8, zipSync } from 'fflate';
 
 import { blankEntry } from '@/domain/entry';
-import { gamesSheet, originalSheet } from '@/domain/spreadsheet';
+import { gamesSheet, originalSheet, wasPlayed } from '@/domain/spreadsheet';
 import { longestCell, readWorkbook, writeWorkbook, type Sheet } from '@/domain/xlsx';
 import { openJournal, type Journal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
@@ -275,6 +275,88 @@ it.each([
   const { added } = await preview(file);
   expect(added[0].values).toMatchObject({ title: 'Fire, Walk', review: 'He said "hi"\r\nand left' });
   if (added[1]) expect(added[1].values.title).toBe('Poké’s');
+});
+
+it('reads a list of Steam games, from our own file or another program', async () => {
+  await journal.games.add({ title: 'Tidewatch III' });
+  const ours = await preview(
+    csv(
+      '\uFEFF"Title","Platform","Store","Format","Ownership","Hours played"',
+      '"Tidewatch™ III","PC","Steam","Digital","Owned","12.6"',
+      '"Ash Lantern","PC","Steam","Digital","Owned","0.1"',
+      '"Pokéfarm 日本","PC","Steam","Digital","Owned",""',
+    ),
+  );
+  expect(ours).toMatchObject({
+    problems: [],
+    unused: [],
+    changed: [{ title: 'Tidewatch III' }],
+  });
+  expect(ours.notes).toEqual([expect.stringContaining('come in as Tried it')]);
+  expect(ours.added.map((game) => [game.values.title, game.values.playState, wasPlayed(game)])).toEqual([
+    ['Ash Lantern', 'started', true],
+    ['Pokéfarm 日本', undefined, false],
+  ]);
+  const other = await preview(
+    csv(
+      'appid,name,playtime_forever,genres,release_date',
+      '10,Mossgate®,754,"Indie, Action","12 Mar, 2021"',
+      '20,Fernway,0,Indie,',
+    ),
+  );
+  expect(other.added[0].values).toEqual({
+    title: 'Mossgate',
+    platform: 'PC',
+    store: 'Steam',
+    format: 'digital',
+    ownership: 'owned',
+    hours: 12.6,
+    genre: 'action',
+    releaseYear: 2021,
+    playState: 'started',
+  });
+  await journal.spreadsheet.apply(other);
+  expect(await byTitle('Mossgate')).toMatchObject({
+    playMinutes: 756,
+    playState: 'started',
+  });
+  // Coming back with the same list adds nothing.
+  expect(await preview(csv('appid,name,playtime_forever', '10,Mossgate®,754', '20,Fernway,0'))).toMatchObject(
+    { ...nothing, same: 2 },
+  );
+});
+
+it('reads the list our Playnite export makes', async () => {
+  const { added, problems, notes } = await preview(
+    csv(
+      '"Title","Platform","Store","Status","Hours played","Stars","Favorite","Release year"',
+      '"Later","Sony PlayStation 2",,"Plan to Play","","5/100","","2001"',
+      '"Never",,,"Not Played","","","",',
+      '"Old Cart",,,"Played","0.1","","",',
+      '"Tidewatch","PC","Steam","Beaten","12.5","87/100","Yes","2021"',
+    ),
+  );
+  expect({
+    problems,
+    notes: notes.filter((note) => !note.startsWith('Scores')),
+  }).toEqual({ problems: [], notes: [] });
+  expect(added.map(({ values }) => values)).toMatchObject([
+    {
+      platform: 'Sony PlayStation 2',
+      playState: 'notStarted',
+      wantsToPlay: true,
+      rating: { score: 5 },
+    },
+    { playState: 'notStarted' },
+    { playState: 'started', hours: 0.1 },
+    {
+      playState: 'beaten',
+      store: 'Steam',
+      rating: { score: 87 },
+      favorite: true,
+      releaseYear: 2021,
+    },
+  ]);
 });
 
 it('works out which way round a list writes its days', async () => {

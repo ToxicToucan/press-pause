@@ -15,7 +15,7 @@ import { IconButton } from '../icon-button';
 import { openUrl } from '../links-in-text';
 import { MarkdownText, type MarkdownTaps } from '../markdown';
 import { Menu, type MenuItem } from '../menu';
-import { NoteEditor, type Editor } from '../note-editor';
+import { NoteEditor, useRaiseKeys, type Editor } from '../note-editor';
 import { Passages, ReadingHelp, useReading } from '../reading';
 import { ShareAs, withoutHidden } from '../share-as';
 import { usePageBottom } from '../undo';
@@ -35,6 +35,8 @@ export type PageControls = {
 export type PageProps = {
   /** Ends the row at the top: the way back to the app, and the folders where they have no place. */
   corner: ReactNode;
+  /** The same way back, for the bar over the keys. */
+  onApp: () => void;
   onControls: (controls: PageControls | null) => void;
   /** Follows a link. The page it is on is one step back. */
   onOpen: (next: Opened) => void;
@@ -69,6 +71,11 @@ type Props = PageProps & {
   canWrite: boolean;
   /** A new page opens with the keys up. */
   startsWriting?: boolean;
+  /** Where the cursor is then. The end, unless it says. */
+  startsAt?: number;
+  onCursor?: (cursor: Selection) => void;
+  /** The words are a form's, which has a Save button. */
+  isForm?: boolean;
   /** What the three dots offer next to Share, or what they do instead. */
   menu?: MenuItem[];
   /** What Share makes a file of. Null when it is hidden, and left out where `onMore` has Share. */
@@ -86,7 +93,7 @@ type Props = PageProps & {
 type TopProps = {
   path: string;
   corner: ReactNode;
-  state?: 'saved' | 'failed' | null;
+  state?: 'saved' | 'failed' | 'form' | null;
   onBack?: (() => void) | null;
   children?: ReactNode;
 };
@@ -109,7 +116,7 @@ export const PageTop = ({ path, corner, state, onBack, children }: TopProps) => 
       </View>
       {state && (
         <AppText variant="small" tone={state === 'failed' ? 'danger' : undefined} numberOfLines={1}>
-          {state === 'failed' ? 'Not saved' : 'Saved'}
+          {state === 'saved' ? 'Saved' : state === 'form' ? 'Save it in the app' : 'Not saved'}
         </AppText>
       )}
     </View>
@@ -121,6 +128,7 @@ export const PageTop = ({ path, corner, state, onBack, children }: TopProps) => 
 /** A page: the words, drawn, until a tap in them starts typing there. */
 export function PageFrame({
   corner,
+  onApp,
   onControls,
   onOpen,
   onBack,
@@ -137,6 +145,9 @@ export function PageFrame({
   isCode,
   canWrite,
   startsWriting = false,
+  startsAt = saved.length,
+  onCursor,
+  isForm,
   menu = [],
   file,
   leavesOut,
@@ -147,19 +158,28 @@ export function PageFrame({
 }: Props) {
   const bottom = usePageBottom();
   const { text, state, isWriting, setIsWriting, write, finish } = usePageText(saved, store, startsWriting);
-  const [cursor, setCursor] = useState<Selection>({ start: saved.length, end: saved.length });
+  const [cursor, setCursor] = useState<Selection>({
+    start: startsAt,
+    end: startsAt,
+  });
   const [menuIsOpen, setMenuIsOpen] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const editor = useRef<Editor>(null);
+  const raiseKeys = useRaiseKeys();
   // Reading all of it again at every letter would hold up the next one.
   const words = isWriting ? nothingToRead : read(text);
   const reading = useReading(words);
   const { reader } = reading;
 
+  const moveCursor = (next: Selection) => {
+    setCursor(next);
+    onCursor?.(next);
+  };
   const startAt = (at: number) => {
     if (!canWrite) return;
+    raiseKeys(isCode ? null : text.slice(0, at));
     reader.stop();
-    setCursor({ start: at, end: at });
+    moveCursor({ start: at, end: at });
     setIsWriting(true);
   };
   const canListen = !isWriting && words.statements.length > 0 && reader.state !== 'unavailable';
@@ -204,7 +224,7 @@ export function PageFrame({
 
   return (
     <View style={styles.fill}>
-      <PageTop path={path} corner={corner} state={state} onBack={onBack}>
+      <PageTop path={path} corner={isWriting ? null : corner} state={isForm ? 'form' : state} onBack={onBack}>
         {(items.length > 0 || onMore) && (
           <IconButton
             icon="dots"
@@ -234,8 +254,10 @@ export function PageFrame({
               startAt={Math.min(cursor.start, text.length)}
               label={title ?? 'Note'}
               isPlain={isCode}
+              capitalizes={!isCode}
+              hint={hint}
               onChange={(next, selection) => {
-                setCursor(selection);
+                moveCursor(selection);
                 write(next);
               }}
               onTick={(from) => {
@@ -248,13 +270,23 @@ export function PageFrame({
               }}
             />
           </View>
-          <FormatBar
-            editor={editor}
-            text={text}
-            selection={cursor}
-            targets={targets ?? []}
-            gameId={gameId ?? undefined}
-          />
+          <View style={styles.bar}>
+            <FormatBar
+              editor={editor}
+              text={text}
+              selection={cursor}
+              targets={targets ?? []}
+              gameId={gameId ?? undefined}
+              writes={isCode ? 'code' : 'page'}
+              flip={{
+                icon: 'app',
+                label: 'App mode',
+                hint: 'Goes back to the app',
+                onPress: onApp,
+              }}
+              isTyping
+            />
+          </View>
         </>
       ) : (
         <ScrollView style={styles.fill} contentContainerStyle={[styles.page, { paddingBottom: bottom }]}>
@@ -317,13 +349,30 @@ export function PageFrame({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingBottom: space.sm,
+  },
   // Beside the button that started it, and it stays while the page scrolls.
-  reading: { width: '100%', maxWidth: maxReadingWidth, alignSelf: 'center', paddingVertical: space.sm },
-  path: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md },
+  reading: {
+    width: '100%',
+    maxWidth: maxReadingWidth,
+    alignSelf: 'center',
+    paddingVertical: space.sm,
+  },
+  path: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space.md,
+  },
   where: { flexDirection: 'row', flexShrink: 1 },
   game: { flexShrink: 1 },
   folder: { flexShrink: 0 },
+  // From side to side, as in the app.
+  bar: { marginHorizontal: -space.lg },
   writing: {
     paddingTop: space.sm,
     width: '100%',

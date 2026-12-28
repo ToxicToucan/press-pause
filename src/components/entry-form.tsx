@@ -33,7 +33,7 @@ import { space, useTheme } from '@/theme';
 import { AppText } from './app-text';
 import { Button } from './button';
 import { Chip, Chips } from './chip';
-import { CategoryChips } from './category-chips';
+import { categoriesFor, CategoryChips } from './category-chips';
 import { Choices } from './choices';
 import type { WriteParams } from './entries';
 import { Field } from './field';
@@ -52,6 +52,7 @@ import { PhotoList } from './photo-list';
 import { PlaceField } from './place-field';
 import { buttonRow } from './session-button';
 import { Glyph, WriteChoice } from './write-choice';
+import { WritingRow } from './writing-row';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */
 export type EntryDraft = Omit<EntryDetails, 'counter' | 'reminders'> & {
@@ -324,6 +325,9 @@ export function EntryForm(props: Props) {
     filedAs === 'character'
       ? 'person'
       : filedAs || draft.tabId || (kind === 'discovery' && groupOfType(draft.discoveryType)) || 'misc';
+  const hasCategory = kind !== 'todo' && !entry?.parentId;
+  // Only something new can become a place or a character.
+  const canBeNamed = !entry && isPlain(draft);
   function pickCategory(id: string) {
     if (id === category) return;
     const isOwn = ownTabs.some((tab) => tab.id === id);
@@ -357,15 +361,36 @@ export function EntryForm(props: Props) {
           fills
           value={draft.text}
           onChangeText={(text) => change({ text })}
+          writes={isCode ? 'code' : 'page'}
+          page={entry && !entry.parentId ? { kind: 'entry', id: entry.id } : undefined}
+          row={(shrink) => (
+            <WritingRow
+              title={gameTitle}
+              picks={
+                hasCategory
+                  ? [
+                      {
+                        label: 'Kind',
+                        value: category,
+                        options: categoriesFor(ownTabs, canBeNamed),
+                        onPick: pickCategory,
+                      },
+                    ]
+                  : []
+              }
+              save={{
+                disabled: saving || empty,
+                onPress: () => {
+                  // What Save says is on the page.
+                  shrink();
+                  void save(false);
+                },
+              }}
+            />
+          )}
         />
-        {kind !== 'todo' && !entry?.parentId && (
-          <CategoryChips
-            value={category}
-            own={ownTabs}
-            // Only something new can become a place or a character.
-            canBeNamed={!entry && isPlain(draft)}
-            onChange={pickCategory}
-          />
+        {hasCategory && (
+          <CategoryChips value={category} own={ownTabs} canBeNamed={canBeNamed} onChange={pickCategory} />
         )}
         {filedAs === undefined && category === 'code' && (
           <Field

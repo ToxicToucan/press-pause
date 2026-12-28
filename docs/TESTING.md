@@ -310,15 +310,27 @@ Needs our own build. Expo Go has no microphone buttons.
 14. Say a long memo and tap Character. Your words are under More about it, and it listens for the name. A memo of a few words becomes the name.
 15. Tap the microphone on a game's page, and on the bar at the bottom while a session is on.
 
-### M3-94, a checkmark that closes the keyboard
+### M3-94, an arrow that closes the keyboard
 
-1. Open a game's Notes tab and type in Game notes. The microphone is bottom left and a checkmark is bottom right. The checkmark slides up from under the edge once the keyboard is there. It never falls down, also in Quick add and Notepad mode.
-2. Tap the checkmark. The keyboard goes away, the words stay, and the checkmark is gone.
-3. Type more than fits. The words scroll and never go under the two buttons.
-4. Do the same in + Note, and under Notes on the main menu.
-5. On Send to a friend, type a message. The microphone is at the left of the box and the checkmark at the right.
-6. Type a game's title, then a number such as hours played. The keyboard has Done.
-7. With VoiceOver, the checkmark says "Close the keyboard".
+1. On Send to a friend, type a message. The microphone is at the left of the box and an arrow at the right. The arrow slides up from under the edge once the keyboard is there. It never falls down.
+2. Tap the arrow. The keyboard goes away, the words stay, and the arrow is gone.
+3. Type a game's title, then a number such as hours played. The keyboard has Done.
+4. With VoiceOver, the arrow says "Close the keyboard".
+
+### M3-100, large text boxes open over the page
+
+1. Open a game's Notes tab and tap in Game notes. The box slides up from its place. A strip of the page stays in sight above it, and the bar sits right on the keys.
+2. Type, then swipe the bar sideways. Notepad stays at its left end and the arrow at its right end. Try Undo, H, B, a box and a list.
+3. Tap the arrow in the bar. Only the keyboard goes, and the bar moves to the end of the screen, clear of the line there. Tap in the words: the keyboard is back and the cursor is where you tapped.
+4. Type more than fits, scroll through it and select a few words. The box never comes down by itself.
+5. Tap the small arrow on top. The box slides down into its place with your words in it. Open it again and tap the strip of the page instead.
+6. Tap the speaker. It reads what you wrote, and the bar has back, pause, forward and Stop. Select one sentence and tap it again: it reads only that.
+7. Tap the microphone and talk. Then type a word: it stops listening.
+8. In Quick add, type half a sentence and tap Notepad in the bar. The same words are there with the cursor in the same spot, and the keyboard stays up on the way there and back. Write more and tap App mode. You are back in Quick add with all of it, and nothing was saved yet.
+9. In Quick add, pick a game and a kind in the row on top, and save there.
+10. Do the same in + Note, + To-do and a character, which slide up themselves.
+11. On an iPhone Duo, fold and unfold it while writing. No word is lost, and Back in the strip still works after the box is down.
+12. Turn on Reduce Motion. The box is just there. With VoiceOver, the arrow on top says "Back to the page", and nothing of the page behind is read out.
 
 ### M2-63, better voices for Listen
 
@@ -440,6 +452,16 @@ Save a full backup first.
 7. Import a list of games from somewhere else, as .xlsx or .csv. Choose the same file again: nothing is added twice.
 8. Pick a photo instead. The app says it can't read it, and nothing changes.
 
+### M3-103, games from Steam and Playnite
+
+Save a full backup first. `docs/IMPORT.md` has the steps for both tools.
+
+1. On the PC, run the Steam tool with a wrong key. It says so and closes nicely. Then run it with your own.
+2. Export from Playnite. The list opens in Excel with the right letters in names such as Pokémon.
+3. Open the list on the iPhone and tap Played. Only those games have a tick. Find one by name and tick it too.
+4. Tap Bring these games in. Note how long it takes. Scroll Home and its shelves: nothing stutters.
+5. Tap Undo. All of them are gone again.
+
 ### M3-35, the relationship board
 
 1. Open a game with at least three characters, go to Characters and tap Connect them on a board, then Everyone.
@@ -551,7 +573,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Drag a game to another shelf. Its status changes, with Undo. States without games show at the end of the page while you drag. Holding near the top or bottom scrolls.
 7. In Up next, tap Reorder. Hold a game until it grows and drag it: the others slide aside. Held still, it opens the game's menu.
 8. Hold a game and keep still. Its menu opens. A quick swipe over covers still scrolls.
-9. In Quick add the page reaches down to the end of the screen. Tap it: the keys come up and Save stays above them, with the phone closed and open. Write more lines than fit, and the line you write stays in sight. Pick a game with the keys up: its row, Note and To-do, and the categories each have their own room, and with the phone closed Save is beside To-do.
+9. In Quick add the page reaches down to the end of the screen. Tap it: the box slides up, and the game, the kind and Save are in one row above the words, with the phone closed and open. Write more lines than fit, and the line you write stays in sight.
 
 ### Options in four boxes
 
@@ -630,8 +652,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 1. On a game's page, tap the square at the top right. The folders of that game open. Tap Notes, then + Note.
 2. Type `# Plan`, a new line, and `Take the **lamp** to [[`. The heading is large and lamp is bold at once, and the signs only show on the line you are on. Characters, places and notes of the game are offered above the keys. Tap one.
-3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time. The microphone stays at the left end of the bar and the checkmark at the right, and iOS changes none of your words.
-4. Tap the checkmark. The page is formatted. Tick a box, tap the link, and go back with the arrow, or with Back in the strip on a closed iPhone Duo. Tap in the middle of a sentence: typing starts there.
+3. On a new line tap the box button and write two things. Each new line gets a box. Undo takes back one step at a time. App mode stays at the left end of the bar and the arrow at the right, the rest slides sideways, and iOS changes none of your words.
+4. Tap the arrow. The page is formatted. Tick a box, tap the link, and go back with the arrow, or with Back in the strip on a closed iPhone Duo. Tap in the middle of a sentence: typing starts there.
 5. Close the app from the app switcher in the middle of a word and open it again. The words are there.
 6. Tap the square in the same corner. You are back in the same game, and the note is on its Notes tab, with the same formatting when you open it.
 7. Rename something a note links to. The link has the new name and still works.
@@ -720,6 +742,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Tapping the stars still gives whole and half ones, and clears them.
 7. Ratings you gave before the update are the same as they were.
 8. In Options, Look and feel, turn on Ratings in % on covers. Covers on Home and in your year now show a star and a number such as 87%. The game's page still has stars.
+9. Add a game you beat years ago. Under its title, tap Beaten, type a rating such as 8.7/10 and tap Save at the top. Both are on its page, and Finished on is empty.
 
 ### Home as a list, and text that slides
 

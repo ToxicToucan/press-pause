@@ -16,6 +16,7 @@ import {
   linkBeingTyped,
   looks,
   looksOf,
+  startsSentence,
   type EditAction,
 } from '@/domain/markdown-edit';
 
@@ -258,5 +259,14 @@ describe('typing Markdown', () => {
     const task = '- [ ] **';
     expect(looksOf(task, { start: 6, end: 6 })).toEqual(looksOf(task, { start: 7, end: 7 }));
     expect(looksOf('* **', { start: 2, end: 2 })).toEqual(looksOf('* **', { start: 3, end: 3 }));
+  });
+
+  test('knows when the keyboard starts with a capital', () => {
+    for (const words of ['', 'Old mill\n', 'Open at night. ', 'Who has it? ', 'It is shut!\n\n']) {
+      expect(startsSentence(words)).toBe(true);
+    }
+    for (const words of ['Old mill', 'Old mill ', 'Go to 3.5', 'It is shut.']) {
+      expect(startsSentence(words)).toBe(false);
+    }
   });
 });

@@ -21,9 +21,9 @@ export type Unfolded = ReadonlySet<string>;
 export const noGame = 'no-game';
 export const archived = 'archived';
 
-/** Notepad mode with the folder of a game open, or with all of them. */
-export const openNotepad = (game?: string, tab?: string) =>
-  router.push({ pathname: '/notepad', params: { game, tab } });
+/** Notepad mode with the folder of a game open, or with all of them. `box` is a text box from `lend`. */
+export const openNotepad = (game?: string, tab?: string, box?: string) =>
+  router.push({ pathname: '/notepad', params: { game, tab, box } });
 
 /** What every folder is given. */
 export type TreeControls = {

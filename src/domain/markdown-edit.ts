@@ -87,6 +87,11 @@ function around(text: string, { start, end }: Selection, open: string, close: st
   };
 }
 
+/** Whether the keyboard shows capitals for the next letter, with these words before it. */
+export function startsSentence(before: string): boolean {
+  return /(^|\n|[.!?]\s)\s*$/.test(before);
+}
+
 export function applyAction(text: string, selection: Selection, action: EditAction): Edit {
   switch (action) {
     case 'heading':

@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
+# Downloaded on its own from GitHub, which gives the file as it is stored.
+tools/steam/*.cmd -text

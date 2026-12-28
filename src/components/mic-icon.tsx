@@ -14,12 +14,19 @@ export const MicIcon = ({ color, on }: { color: string; on?: boolean }) => (
   </Svg>
 );
 
-/** A checkmark, for done typing. Sharpest at 20 by 16. */
-export const DoneIcon = ({ color }: { color: string }) => (
+/** Puts the keyboard away. Sharpest at 20 by 16. */
+export const DownIcon = ({ color }: { color: string }) => (
   <Svg width={20} height={16} viewBox="0 0 10 8">
     <Path
       fill={color}
-      d="M1 3h1v2h-1zM2 4h1v2h-1zM3 5h1v2h-1zM4 4h1v2h-1zM5 3h1v2h-1zM6 2h1v2h-1zM7 1h1v2h-1zM8 0h1v2h-1z"
+      d="M1 1h1v2h-1zM2 2h1v2h-1zM3 3h1v2h-1zM4 4h2v2h-2zM6 3h1v2h-1zM7 2h1v2h-1zM8 1h1v2h-1z"
     />
+  </Svg>
+);
+
+/** Slides a box back into its page. Flatter and wider, so it isn't taken for the other one. */
+export const ShrinkIcon = ({ color }: { color: string }) => (
+  <Svg width={28} height={8} viewBox="0 0 14 4">
+    <Path fill={color} d="M0 0h3v1h-3zM1 1h4v1h-4zM3 2h8v1h-8zM5 3h4v1h-4zM9 1h4v1h-4zM11 0h3v1h-3z" />
   </Svg>
 );
