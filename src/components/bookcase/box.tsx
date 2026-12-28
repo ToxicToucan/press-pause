@@ -88,7 +88,7 @@ export function SideArt({
     <View
       style={[
         styles.side,
-        { borderColor: looks.isLit ? '#ffffff' : rim, backgroundColor: back },
+        { borderColor: looks.isLit ? selectedRim : rim, backgroundColor: back },
         glows && { boxShadow: looks.isLit ? selectedGlow : `0 0 13px 1px ${looks.glow}` },
       ]}>
       {side === 'front' && !isPlain && (
@@ -158,8 +158,9 @@ export const RestingBox = memo(function RestingBox({
   );
 });
 
-/** Brighter than the glow of any state. */
-const selectedGlow = '0 0 0 2px #ffffff, 0 0 16px 6px #ffffff';
+/** Soft, because nothing else glows. Mitch found a brighter one too much, and only a line too little. */
+const selectedRim = '#dedede';
+const selectedGlow = '0 0 14px 3px rgba(255, 255, 255, 0.55)';
 
 const factsHeight = 18;
 
