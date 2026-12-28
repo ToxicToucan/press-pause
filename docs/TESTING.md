@@ -705,6 +705,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 7. Tap New collection under Collections. The page has your games ticked. Save, and you are back with the same games picked.
 8. Repeat in the list without covers, with large text, with VoiceOver, and fold the phone while picking.
 9. Hold one game and tap Collections. Tick one, take the tick off another, and Save. Undo puts both back. On the game's page, Collections are in the Status box without tapping More lists.
+10. In Options, open Collections. Hold one and drag it to another place, then use the arrows. Open one and pick an emoji. The order and the emoji are the same on a game's page and in the menu of a held game. Drop one in the bin, and Undo brings it back with its emoji and place.
 
 ### Easy to reach
 

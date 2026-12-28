@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
+import { plainCollection } from '@/components/collection-mark';
+import { EmojiField } from '@/components/emoji-field';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
@@ -15,6 +17,8 @@ import type { Collection } from '@/domain/collection';
 import type { Game } from '@/domain/game';
 import { sortGames } from '@/domain/library';
 import { useCollections, useGames, useJournal } from '@/state/journal-provider';
+
+const suggestions = Array.from('🎮⭐❤☕🌙👻👥👾🏆🔥💎🎯🧩📖🎵🏠🚀⚔🐉🍄🎣👑💰📷');
 
 /** Edits a collection, or makes a new one that starts with `games` in it. */
 export default function CollectionScreen() {
@@ -39,13 +43,15 @@ function CollectionForm({ collection, games, start }: Props) {
   const { collections } = useJournal();
   const offerUndo = useUndo();
   const [name, setName] = useState(collection?.name ?? '');
+  /** Stays empty until one is picked, so opening an older collection changes nothing. */
+  const [emoji, setEmoji] = useState(collection?.emoji ?? null);
   const [picked, setPicked] = useState(start);
   const { saving, problem, run, clearProblem } = useSave();
   const close = () => backTo(() => router.replace('/collections'));
 
   const save = () =>
     run(async () => {
-      const id = await collections.save(collection?.id ?? null, { name, gameIds: picked });
+      const id = await collections.save(collection?.id ?? null, { name, emoji, gameIds: picked });
       offerUndo(
         `Saved ${name.trim()}`,
         async () => {
@@ -73,6 +79,12 @@ function CollectionForm({ collection, games, start }: Props) {
             setName(text);
             clearProblem();
           }}
+        />
+        <EmojiField
+          label="Emoji"
+          value={emoji ?? plainCollection}
+          suggestions={suggestions}
+          onChange={setEmoji}
         />
         <Problem text={problem} />
         <Button label="Save" disabled={saving || !name.trim()} onPress={save} />
