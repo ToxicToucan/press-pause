@@ -49,13 +49,24 @@ public final class MoreVoicesModule: Module {
     }
   }
 
+  /// Core ML puts what matters in the error under the error. Nothing in it comes from the journal.
+  private static func reason(for error: Error) -> String {
+    var reasons: [String] = []
+    var next: NSError? = error as NSError
+    while let one = next, reasons.count < 3 {
+      reasons.append("\(one.localizedDescription) (\(one.domain) \(one.code))")
+      next = one.userInfo[NSUnderlyingErrorKey] as? NSError
+    }
+    return reasons.joined(separator: " ")
+  }
+
   private func start(_ promise: Promise, _ work: @escaping () async throws -> Data?) {
     Task.detached(priority: .userInitiated) {
       do {
         let sound = try await work()
         promise.resolve(sound.map { $0 as Any })
       } catch {
-        promise.reject("ERR_VOICE", error.localizedDescription)
+        promise.reject("ERR_VOICE", Self.reason(for: error))
       }
     }
   }

@@ -20,7 +20,7 @@ export type PackState =
   /** It has arrived, and the phone gets it ready to use. */
   | { kind: 'preparing' }
   /** `opening` when it arrived whole, but the phone couldn't get it ready. */
-  | { kind: 'failed'; at: 'download' | 'opening' }
+  | { kind: 'failed'; at: 'download' | 'opening'; reason: string }
   | { kind: 'ready' };
 
 /**
@@ -158,8 +158,8 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
     return true;
   } catch (error) {
     // Only what went wrong with the file. Nothing of the journal is in it.
-    if (!stop.signal.aborted)
-      console.warn('Getting a voice:', error instanceof Error ? error.message : error);
+    const reason = error instanceof Error ? error.message : String(error);
+    if (!stop.signal.aborted) console.warn('Getting a voice:', reason);
     try {
       const part = newPart();
       if (part.exists) part.delete();
@@ -168,7 +168,7 @@ export async function downloadVoice(id: PackId): Promise<boolean> {
       // What is left is in the cache, so iOS clears it.
     }
     const at = stateOf(id).kind === 'preparing' ? 'opening' : 'download';
-    setState(id, stop.signal.aborted ? { kind: 'absent' } : { kind: 'failed', at });
+    setState(id, stop.signal.aborted ? { kind: 'absent' } : { kind: 'failed', at, reason });
     return false;
   } finally {
     stops.delete(id);

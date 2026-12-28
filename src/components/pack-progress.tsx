@@ -10,7 +10,7 @@ export function PackProblem({ state }: { state: PackState }) {
   return (
     <AppText tone="danger" accessibilityLiveRegion="polite">
       {state.at === 'opening'
-        ? "It arrived, but your phone couldn't get it ready. Check the space on your phone, close other apps and try again, or pick another voice."
+        ? `It arrived, but your phone couldn't get it ready. Check the space on your phone, close other apps and try again, or pick another voice. The reason: ${state.reason}`
         : "The download didn't finish. Check your connection and the space on your phone, then try again."}
     </AppText>
   );

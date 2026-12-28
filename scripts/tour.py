@@ -676,8 +676,6 @@ def download(name, seconds):
         if any(said.startswith(f"Remove {name}") for said in page):
             break
         print(f"  {name}, after {time.time() - begun:.0f} s:", [said for said in page if re.search("MB of|GB of|finish|ready", said)])
-        log = ("--last", "15m", "--style", "compact", "--predicate")
-        print(simctl("spawn", "log", "show", *log, 'subsystem == "com.facebook.react.log"', timeout=120)[-2500:])
         print(run("du", "-sk", *map(str, app_folder().glob("Library/Caches/voices/*"))), run("df", "-h", "/"), flush=True)
         if not find(f"Download {name}"):
             where_it_waits()

@@ -537,7 +537,7 @@ describe('a voice of many files', () => {
     mockPrepare.mockRejectedValueOnce(new Error('no memory'));
     const view = await renderRouter('./src/app', { initialUrl: '/voice' });
     await press('Download Pocket, 270 MB');
-    expect(await screen.findByText(/couldn't get it ready/)).toBeTruthy();
+    expect(await screen.findByText(/couldn't get it ready.*The reason: no memory/)).toBeTruthy();
     expect(onPhone()).toEqual([]);
 
     let reached = 0;
