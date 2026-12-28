@@ -267,11 +267,11 @@ export const turned: Record<Pose, Pose> = { cover: 'spine', spine: 'lying', lyin
 export const posesOfShelf: Record<Pose, string> = { cover: 'Covers', spine: 'Spines', lying: 'Stacks' };
 
 /**
- * How fast the page moves along while a box is held at its edge, in points for each step. The box has to
+ * How fast the page, or a shelf to the side, moves along while a box is held at its edge, in points for each step. The box has to
  * touch the edge, not only be near it, as with an icon on the Home Screen. Further out is faster.
  */
-export function edgePull(box: { top: number; bottom: number }, page: { top: number; bottom: number }): number {
-  const over = box.top < page.top ? box.top - page.top : box.bottom > page.bottom ? box.bottom - page.bottom : 0;
+export function edgePull(box: { start: number; end: number }, page: { start: number; end: number }): number {
+  const over = box.start < page.start ? box.start - page.start : box.end > page.end ? box.end - page.end : 0;
   if (over === 0) return 0;
   return Math.sign(over) * Math.min(12, 2 + Math.abs(over) / 7);
 }

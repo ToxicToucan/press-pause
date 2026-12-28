@@ -85,9 +85,9 @@ it('turns a whole shelf the way its button says', () => {
 });
 
 it('moves the page only once the box touches its edge', () => {
-  const page = { top: 100, bottom: 700 };
-  expect(edgePull({ top: 101, bottom: 220 }, page)).toBe(0);
-  expect(edgePull({ top: 95, bottom: 215 }, page)).toBeLessThan(0);
-  expect(edgePull({ top: 40, bottom: 160 }, page)).toBeLessThan(edgePull({ top: 95, bottom: 215 }, page));
-  expect(edgePull({ top: 600, bottom: 720 }, page)).toBeGreaterThan(0);
+  const page = { start: 100, end: 700 };
+  expect(edgePull({ start: 101, end: 220 }, page)).toBe(0);
+  expect(edgePull({ start: 95, end: 215 }, page)).toBeLessThan(0);
+  expect(edgePull({ start: 40, end: 160 }, page)).toBeLessThan(edgePull({ start: 95, end: 215 }, page));
+  expect(edgePull({ start: 600, end: 720 }, page)).toBeGreaterThan(0);
 });

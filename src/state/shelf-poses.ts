@@ -4,6 +4,7 @@ import type { LibraryFilter } from '@/domain/library';
 import { onShelf, type Pose } from '@/domain/shelf';
 
 import { useJournal, usePlacements } from './journal-provider';
+import { buzz } from './feel';
 import { play } from './sounds';
 
 /** How the games on each shelf stand, and turning them. Shows at once, before it is saved. */
@@ -23,6 +24,7 @@ export function useShelfPoses(onFailed: (again: () => void) => void) {
   const turn = (shelf: LibraryFilter, ids: string[], pose: Pose) => {
     const keys = ids.map((id) => `${shelf}/${id}`);
     change(keys, pose);
+    buzz('pick');
     play('turn');
     shelves.turn(shelf, ids, pose).then(
       // By then the screen has read it again.

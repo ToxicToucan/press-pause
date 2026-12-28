@@ -255,6 +255,7 @@ export class GameDragger {
     // On a shut shelf there is no place to land on, so it fades there.
     if (!to || isStill()) {
       if (!waits) return this.stop();
+      buzz('tick');
       play('drop');
       return this.land();
     }
@@ -313,7 +314,7 @@ export class GameDragger {
       const { y } = this.middle(held.rect);
       const half = held.box.size.height / 2;
       const page = { top: this.host?.top?.() ?? near.top, bottom: window.height - near.bottom / 2 };
-      const pull = edgePull({ top: y - half, bottom: y + half }, page);
+      const pull = edgePull({ start: y - half, end: y + half }, { start: page.top, end: page.bottom });
       // One that was picked up there first has to go further out.
       const went = this.finger.y - this.start.y;
       return pull < 0 === went < 0 && Math.abs(went) > meant ? pull : 0;
@@ -323,15 +324,34 @@ export class GameDragger {
     return isUp ? -scrollStep : isDown ? scrollStep : 0;
   }
 
+  /** The same to the sides, for the shelf under it. */
+  private pullAcross(row: Rect): number {
+    const { held } = this.state;
+    if (held?.box && held.rect) {
+      const { x } = this.middle(held.rect);
+      const half = held.rect.width / 2;
+      const pull = edgePull({ start: x - half, end: x + half }, { start: row.x, end: row.x + row.width });
+      const went = this.finger.x - this.start.x;
+      return pull < 0 === went < 0 && Math.abs(went) > meant ? pull : 0;
+    }
+    const { x } = this.finger;
+    return x < row.x + near.side ? -scrollStep : x > row.x + row.width - near.side ? scrollStep : 0;
+  }
+  /** A gap opened, or closed again. */
+  private slide() {
+    buzz('pick');
+    play('slide');
+  }
+
   private tick() {
     if (this.bin.get().isOver) return;
-    const { x, y } = this.finger;
+    const { y } = this.finger;
     const down = this.pull();
     if (down) this.host?.scrollBy(down);
     const { over } = this.state;
     const row = over && rectOf(this.areas.get(`row/${over.shelf}`)?.view);
     if (row && y >= row.y && y <= row.y + row.height) {
-      const across = x < row.x + near.side ? -scrollStep : x > row.x + row.width - near.side ? scrollStep : 0;
+      const across = this.pullAcross(row);
       if (across) this.shelves.get(over.shelf)?.(across);
     }
     this.look();
@@ -381,7 +401,7 @@ export class GameDragger {
     };
     if (spot) add(shelf, makeCardRoom(there, id, spot));
     if (shelf !== held.from) add(held.from, makeCardRoom(this.framesOf(held.from), id, null));
-    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) play('slide');
+    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) this.slide();
     this.set({ ...this.state, over: { shelf, spot }, room });
   }
 
@@ -401,7 +421,7 @@ export class GameDragger {
     };
     if (plan) add(shelf, plan.shifts);
     if (shelf !== from) add(from, this.planners.get(from)?.leave(game.id) ?? {});
-    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) play('slide');
+    if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) this.slide();
     this.set({ ...this.state, over: { shelf, spot: plan?.spot ?? null, seat: plan?.seat }, room });
   }
 }

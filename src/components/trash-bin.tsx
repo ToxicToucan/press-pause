@@ -78,6 +78,7 @@ export class Bin {
     const { shown, isOver } = this.state;
     this.close();
     if (!shown || !isOver) return false;
+    buzz('tick');
     play('toss');
     shown.onDrop();
     return true;
