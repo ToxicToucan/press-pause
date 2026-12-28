@@ -6,106 +6,141 @@ import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { SwitchRow } from '@/components/switch-row';
 import { appInfo } from '@/config/app-info';
 import { toFileName } from '@/domain/obsidian';
+import { sayVault } from '@/domain/vault-words';
 import { useJournal } from '@/state/journal-provider';
-import { canPickVault, saveToVault, shareAsZip, type VaultResult } from '@/state/obsidian-files';
+import { shareAsZip } from '@/state/obsidian-files';
+import { canKeepVault, checkVault, turnVaultOff, turnVaultOn, useVault } from '@/state/vault';
 
 /** Mitch asked for the app's name here. It is only a folder name, and nothing finds its files by it. */
 const folder = toFileName(appInfo.name);
 
-type Place = 'vault' | 'zip';
-type Message = { place: Place; text: string; problem?: boolean };
+type Message = { text: string; problem?: boolean };
 
-const files = (count: number) => (count === 1 ? '1 note' : `${count} notes`);
+/** iOS often says the same when the player closes the picker and when a sideloaded app may not have the folder. */
+const nothingCame = {
+  cancelled:
+    'No folder came, so nothing was changed. If you did tap Open, iOS kept the folder to itself. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
+  blocked:
+    'iOS kept the folder to itself, so nothing was changed. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
+};
 
-function describe({ games, written, kept, copied, vault, isVault }: VaultResult): string {
-  return [
-    written === 0
-      ? 'Everything there was up to date already.'
-      : `Done. ${games === 1 ? '1 game is' : `${games} games are`} in "${vault}".`,
-    kept > 0 && `${files(kept)} you changed in Obsidian stayed as you left ${kept === 1 ? 'it' : 'them'}.`,
-    copied > 0 &&
-      `${files(copied)} changed here and in Obsidian. Yours ${copied === 1 ? 'is' : 'are'} next to the new one, with "(my changes)" in the name.`,
-    !isVault &&
-      `Obsidian hasn't used "${vault}" as a vault yet. If the notes don't show up, pick a folder under Obsidian, in On My iPhone or iCloud Drive. An iPhone only opens those.`,
-  ]
-    .filter(Boolean)
-    .join(' ');
+/** Does one thing at a time, and says what came of it. */
+function useWork(failed: string) {
+  const [message, setMessage] = useState<Message | null>(null);
+  const [isWorking, setIsWorking] = useState(false);
+  const busy = useRef(false);
+  async function run(action: () => Promise<Message | null>) {
+    if (busy.current) return;
+    busy.current = true;
+    setIsWorking(true);
+    setMessage(null);
+    try {
+      setMessage(await action());
+    } catch {
+      setMessage({ text: failed, problem: true });
+    } finally {
+      busy.current = false;
+      setIsWorking(false);
+    }
+  }
+  return { message, isWorking, run };
 }
 
-/** iOS says the same when the player closes the picker and when a sideloaded app may not have the folder. */
-const nothingCame =
-  'Nothing was saved. If you did tap Open, iOS kept the folder to itself, which happens to sideloaded apps. Make a ZIP below instead.';
+const Said = ({ message }: { message: Message | null }) =>
+  message && (
+    <AppText tone={message.problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
+      {message.text}
+    </AppText>
+  );
+
+function KeepNotes() {
+  const journal = useJournal();
+  const vault = useVault();
+  const { message, isWorking, run } = useWork("That didn't work. Your notes are safe in the app. Try again.");
+  const isOn = vault.is !== 'off';
+  const pick = () =>
+    run(async () => {
+      const problem = await turnVaultOn(journal);
+      return problem && { text: nothingCame[problem], problem: true };
+    });
+  const turn = (on: boolean) => {
+    if (on) return void pick();
+    void run(async () => {
+      const { isUpToDate } = await turnVaultOff(journal);
+      return {
+        text: isUpToDate
+          ? 'Off. All your notes are in the app, and the files stay in your vault.'
+          : 'Off. Your notes are in the app. Not every file in the folder could be read, so some of what you wrote in Obsidian lately may only be in its files. They stay there.',
+      };
+    });
+  };
+  const status = sayVault(vault);
+  return (
+    <Panel main label="Keep notes in Obsidian">
+      <SwitchRow
+        label="Keep notes in Obsidian"
+        hint="Asks for your vault first."
+        on={isOn}
+        waits
+        onChange={turn}
+      />
+      <Said message={message} />
+      {isOn && !isWorking && (
+        <AppText tone={status.isProblem ? 'danger' : undefined} accessibilityLiveRegion="polite">
+          {status.text}
+        </AppText>
+      )}
+      {isWorking && <AppText accessibilityLiveRegion="polite">Working on it…</AppText>}
+      {!isOn && !message && (
+        <>
+          <AppText>
+            {`Your notes become files in a folder called ${folder} in your vault. Write in the app or in Obsidian, and the other one catches up when you open this app. New games get their own folder.`}
+          </AppText>
+          <AppText>Pick your vault, under Obsidian in On My iPhone or iCloud Drive.</AppText>
+        </>
+      )}
+      {status.button && (
+        <Button
+          label={status.button}
+          kind={status.isProblem ? undefined : 'quiet'}
+          disabled={isWorking || vault.is === 'working'}
+          onPress={() => {
+            if (vault.is === 'lost') return void pick();
+            void run(async () => {
+              await checkVault(journal, { startsOver: vault.is === 'gone' });
+              return null;
+            });
+          }}
+        />
+      )}
+      <AppText variant="small">
+        The app always keeps a copy of its own. A note that changed in both places is kept twice, and a file
+        that goes missing never deletes a note here. To-dos, maps and play time stay in the app, and Obsidian
+        shows them to read.
+      </AppText>
+    </Panel>
+  );
+}
 
 export default function ObsidianScreen() {
   const journal = useJournal();
-  const [message, setMessage] = useState<Message | null>(null);
-  const [working, setWorking] = useState<Place | null>(null);
-  const busy = useRef(false);
-
-  async function run(place: Place, action: () => Promise<string | null>) {
-    if (busy.current) return;
-    busy.current = true;
-    setWorking(place);
-    setMessage(null);
-    try {
-      const text = await action();
-      setMessage(text === null ? null : { place, text });
-    } catch {
-      setMessage({
-        place,
-        text: "That didn't finish. Your journal is fine. Try again, and check that there is room left.",
-        problem: true,
-      });
-    } finally {
-      busy.current = false;
-      setWorking(null);
-    }
-  }
-
-  const messageIn = (place: Place) =>
-    message?.place === place && (
-      <AppText tone={message.problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
-        {message.text}
-      </AppText>
-    );
-
+  const { message, isWorking, run } = useWork(
+    "That didn't finish. Your journal is fine. Try again, and check that there is room left.",
+  );
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
-      <AppText variant="screenTitle">Export to Obsidian</AppText>
-
-      {canPickVault && (
-        <Panel main label="Put it in your vault">
-          {messageIn('vault')}
-          <AppText>
-            {`Adds a folder called ${folder} to your Obsidian vault. Every game, character, place and note becomes a page, and they link to each other.`}
-          </AppText>
-          <AppText>
-            Pick your vault, under Obsidian in On My iPhone or iCloud Drive. Pick the Obsidian folder itself
-            and this becomes a vault of its own.
-          </AppText>
-          <Button
-            label={working === 'vault' ? 'Writing notes…' : 'Choose your vault'}
-            disabled={working !== null}
-            onPress={() =>
-              run('vault', async () => {
-                const result = await saveToVault(journal, folder);
-                return result ? describe(result) : nothingCame;
-              })
-            }
-          />
-          <AppText variant="small">
-            Do this again whenever you like, and the folder catches up. Notes you changed in Obsidian are
-            never overwritten. What you write there doesn&apos;t come back into this app.
-          </AppText>
-        </Panel>
-      )}
-
-      <Panel main={!canPickVault} label={canPickVault ? 'Or as a ZIP' : 'As a ZIP'}>
-        {messageIn('zip')}
-        <AppText>{`Makes a ZIP with the same ${folder} folder.`}</AppText>
+      <AppText variant="screenTitle">Obsidian</AppText>
+      {canKeepVault && <KeepNotes />}
+      <Panel main={!canKeepVault} label="A copy as a ZIP">
+        <Said message={message} />
+        <AppText>
+          Every game, character, place and note as a page that Obsidian can read. What you change in this copy
+          doesn&apos;t come back into the app.
+        </AppText>
         <AppText>
           On this iPhone, tap Save to Files and pick your vault or the Obsidian folder. Then open the Files
           app and tap the ZIP to unpack it.
@@ -114,11 +149,11 @@ export default function ObsidianScreen() {
           On a computer, unpack it first. Then put the folder in your vault, or open it as a vault.
         </AppText>
         <Button
-          label={working === 'zip' ? 'Making the ZIP…' : 'Make a ZIP'}
+          label={isWorking ? 'Making the ZIP…' : 'Make a ZIP'}
           kind="quiet"
-          disabled={working !== null}
+          disabled={isWorking}
           onPress={() =>
-            run('zip', async () => {
+            run(async () => {
               await shareAsZip(journal, folder);
               return null;
             })
@@ -129,7 +164,6 @@ export default function ObsidianScreen() {
           your changes on a computer, and makes a second folder on an iPhone.
         </AppText>
       </Panel>
-
       <Panel label="What's in it">
         <AppText>
           Your notes, photos and maps. Whatever you hid or deleted stays out. For a game with several

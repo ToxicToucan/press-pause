@@ -28,7 +28,7 @@ const appPages = [
   { path: '/photos', label: 'Photos', words: 'pictures images space storage' },
   { path: '/backup', label: 'Backup and restore', words: 'save copy file export import' },
   { path: '/spreadsheet', label: 'Excel', words: 'spreadsheet export import steam playnite library' },
-  { path: '/obsidian', label: 'Export to Obsidian', words: 'markdown notes files' },
+  { path: '/obsidian', label: 'Obsidian', words: 'export markdown notes files vault sync folder' },
   { path: '/deleted', label: 'Deleted', words: 'trash bin restore undo bring back' },
   { path: '/report', label: 'Report a problem', words: 'bug help contact feedback' },
   { path: '/about', label: 'About', words: 'version credits license' },

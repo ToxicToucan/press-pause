@@ -12,7 +12,7 @@ import { shownPart } from './scripts';
 import { followRename } from './text-links';
 
 /** The one column that each kind of page writes in. */
-const columns = {
+export const columns = {
   entry: { table: 'entries', column: 'text', id: 'id' },
   person: { table: 'people', column: 'notes', id: 'id' },
   place: { table: 'places', column: 'notes', id: 'id' },

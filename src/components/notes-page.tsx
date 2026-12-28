@@ -4,8 +4,9 @@ import type { ScrollViewInstance } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/boxes';
 import { general } from '@/domain/finds';
-import { gameNotes } from '@/domain/notepad';
+import { gameNotes, pageKey } from '@/domain/notepad';
 import { useBoxOrder, useJournal, useRuns } from '@/state/journal-provider';
+import { noteLetter, useArrivals } from '@/state/vault';
 
 import { AppText } from './app-text';
 import { useArranging } from './arrange';
@@ -36,10 +37,12 @@ function useNotepad(gameId: string, isOpen: boolean): Notepad {
   /** The newest writing is the one that counts, whichever answer comes last. */
   const latest = useRef(0);
 
-  // Notepad mode can have changed them meanwhile.
+  const arrivals = useArrivals(pageKey({ kind: 'notes', id: gameId }));
+
+  // Notepad mode or Obsidian can have changed them meanwhile.
   useFocusEffect(
     useCallback(() => {
-      if (!isOpen) return;
+      if (!isOpen || arrivals < 0) return;
       let stopped = false;
       // Reads wait for the writes before them, so this always finds the last letter.
       games.findNotes(gameId).then(
@@ -49,10 +52,11 @@ function useNotepad(gameId: string, isOpen: boolean): Notepad {
       return () => {
         stopped = true;
       };
-    }, [games, gameId, isOpen]),
+    }, [games, gameId, isOpen, arrivals]),
   );
 
   function write(next: string) {
+    noteLetter();
     setText(next);
     const turn = ++latest.current;
     games.setNotes(gameId, next).then(

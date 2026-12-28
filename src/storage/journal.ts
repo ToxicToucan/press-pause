@@ -8,6 +8,7 @@ import { cleanUpPhotos, createGameRepository, type GameRepository, type RecordTo
 import { createGoingRepository, type GoingRepository } from './goings';
 import { createHiddenRepository, type HiddenRepository } from './hidden';
 import { createInboxRepository, type InboxRepository } from './inbox';
+import { createKeptFileRepository, type KeptFileRepository } from './kept-files';
 import { createLinkRepository, type LinkRepository } from './links';
 import { createConnectionRepository, type ConnectionRepository } from './connections';
 import { createManyRepository, type ManyRepository } from './many';
@@ -61,10 +62,13 @@ export type Journal = {
   spreadsheet: SpreadsheetRepository;
   search: SearchRepository;
   pages: PageRepository;
+  keptFiles: KeptFileRepository;
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
   onChange: Database['onChange'];
+  /** Goes up with everything that is saved, also what no screen hears of. */
+  edition: () => number;
   close: () => Promise<void>;
 };
 
@@ -125,10 +129,12 @@ export async function openJournal(
     spreadsheet: createSpreadsheetRepository(db, tools),
     search: createSearchRepository(db),
     pages: createPageRepository(db, tools, { entries, inbox }),
+    keptFiles: createKeptFileRepository(db, tools, { entries, people, places, inbox }),
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
+    edition: () => db.edition,
     close: () => db.close(),
   };
 }

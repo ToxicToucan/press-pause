@@ -170,7 +170,7 @@ export default function MoreScreen() {
                 about="Export and import, also from Steam"
                 onPress={() => router.push('/spreadsheet')}
               />
-              <LinkRow label="Export to Obsidian" onPress={() => router.push('/obsidian')} />
+              <LinkRow label="Obsidian" onPress={() => router.push('/obsidian')} />
               {deleted && deleted.length > 0 && (
                 <LinkRow
                   label="Deleted"

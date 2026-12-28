@@ -11,6 +11,7 @@ import {
   folderOf,
   gameNotes,
   linkedFrom,
+  pageKey,
   targetsOf,
   type PageRef,
   type Records,
@@ -42,6 +43,7 @@ import {
   useScriptChoices,
   useScripts,
 } from '@/state/journal-provider';
+import { holdPage } from '@/state/vault';
 import type { WrittenPage } from '@/storage/pages';
 import { space } from '@/theme';
 
@@ -124,6 +126,7 @@ function GonePage({ corner, onGone }: Pick<PageProps, 'corner' | 'onGone'>) {
 function useRowStore({ kind, id }: WrittenPage, onEmptied?: (before: string) => Promise<unknown>): Store {
   const { pages } = useJournal();
   return {
+    page: pageKey({ kind, id }),
     write: (text) => pages.write({ kind, id }, text),
     settle: async (text, before) => {
       if (before !== null && onEmptied && !text.trim()) {
@@ -386,6 +389,9 @@ function BoxPage({ box, ...props }: PageProps & { box: LentBox }) {
   const game = useGame(gameId ?? '');
   const targets = useTargets(gameId);
   const [first] = useState({ text: box.text, at: Math.min(box.selection.start, box.text.length) });
+  // Its form has the words, so nothing may change them underneath.
+  const key = box.page && pageKey(box.page);
+  useEffect(() => (key ? holdPage(key) : undefined), [key]);
   const store: Store = { write: async (text) => box.write(text), settle: async () => undefined };
   return (
     <PageFrame

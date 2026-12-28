@@ -966,6 +966,26 @@ export const migrations: readonly string[] = [
   -- A picture for the back of its box in the bookcase, written like games.cover. Empty means its name.
   ALTER TABLE games ADD COLUMN spine TEXT;
   `,
+
+  `
+  -- The files of a folder that is written in on both sides, as they were when both sides last said the same.
+  -- It is saved with the notes, so an older journal knows that a newer file isn't its own.
+  CREATE TABLE kept_files (
+    -- Such as 'entry/' and its ID.
+    page TEXT PRIMARY KEY NOT NULL,
+    path TEXT NOT NULL,
+    -- Marks from src/domain/vault-page.ts, never the words. NULL for a page without words that come back.
+    text_mark TEXT,
+    words_mark TEXT NOT NULL,
+    block_mark TEXT NOT NULL,
+    name_mark TEXT NOT NULL,
+    -- Everything the app put in it. NULL means that it has to be compared again.
+    made_mark TEXT,
+    -- To see without reading it that a file is the same. NULL means that it has to be read.
+    size INTEGER,
+    modified REAL
+  ) STRICT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

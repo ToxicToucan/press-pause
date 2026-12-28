@@ -121,7 +121,7 @@ function codeAt(text: string, at: number) {
 /** Where the second half of a pair is, such as the last two stars around bold words. */
 function closing(text: string, sign: string, from: number, to: number): number | null {
   const letter = sign[0];
-  for (let at = from; at < to;) {
+  for (let at = from; at < to; ) {
     if (text[at] !== letter) {
       at = Math.max(at + 1, skipFrom(text, at) ?? 0);
       continue;
@@ -339,10 +339,13 @@ export function linksIn(text: string): string[] {
 const linkParts = /(!?)\[\[([^[\]|\n#^]+)([^[\]|\n]*)(?:\|([^[\]\n]+))?\]\]/g;
 
 /** The text with each link written another way, or left alone where `write` gives null. */
-export const rewriteLinks = (text: string, write: (name: string, label: string) => string | null): string =>
+export const rewriteLinks = (
+  text: string,
+  write: (name: string, label: string, part: string) => string | null,
+): string =>
   text.includes('[[')
-    ? text.replace(linkParts, (all, mark: string, name: string, _part, label?: string) =>
-        mark ? all : (write(name.trim(), (label ?? name).trim()) ?? all),
+    ? text.replace(linkParts, (all, mark: string, name: string, part: string, label?: string) =>
+        mark ? all : (write(name.trim(), (label ?? name).trim(), part) ?? all),
       )
     : text;
 
