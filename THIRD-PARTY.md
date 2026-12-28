@@ -23,8 +23,6 @@
 
 - **FluidAudio**, copyright FluidInference, from [FluidInference/FluidAudio](https://github.com/FluidInference/FluidAudio). Apache License 2.0. Only its part for Pocket TTS is in the app, and `pods/PocketVoice.podspec` says what was changed.
 
-- **Argmax OSS**, copyright 2024 argmax, inc., from [argmaxinc/argmax-oss-swift](https://github.com/argmaxinc/argmax-oss-swift). MIT License, below. Its parts ArgmaxCore and TTSKit run Qwen3. Inside is some of swift-transformers, copyright 2022 Hugging Face SAS, Apache License 2.0.
-
 ## Voices in Listen
 
 These come with the app, in `assets/voices`. `scripts/voice-data.py` made them.
@@ -39,7 +37,6 @@ The player can download these from Hugging Face or GitHub. They are not in this 
 - **Kokoro-82M** 1.0, by hexgrad, converted by the sherpa-onnx project. Apache License 2.0.
 - **Phonon 31M** for English, by Gradium, with eight of its speakers. Apache License 2.0. Its larger sizes are not for commercial use, so they are not used.
 - **Pocket TTS**, by Kyutai, converted to Core ML by FluidInference. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its voices Vera, Charles, Paul and Eve are from the CSTR VCTK Corpus of the University of Edinburgh, CC BY 4.0. Caro, Peter and Bill are CC0. Its voices Cosette and Jean are not for commercial use, so they are never fetched.
-- **Qwen3-TTS** 0.6B CustomVoice, by Alibaba Cloud, converted to Core ML by Argmax, with its speakers Ryan and Aiden. Apache License 2.0.
 - **Kitten TTS Micro** 0.8, by KittenML, converted by the sherpa-onnx project. Apache License 2.0. No longer offered, and still used by those who have it.
 
 The Apache License 2.0 is in [assets/voices/APACHE-2.0.txt](assets/voices/APACHE-2.0.txt).

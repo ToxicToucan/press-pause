@@ -94,7 +94,7 @@ function loadStyle(id: SpeakerId): Promise<Float32Array> {
 /** One voice at a time, because each takes a lot of memory. */
 let loaded: { path: string; session: Promise<Ort.InferenceSession> } | null = null;
 /** A voice that reads by itself. Each keeps its own memory. */
-let reading: 'phonon' | 'pocket' | 'qwen' | null = null;
+let reading: 'phonon' | 'pocket' | null = null;
 /** Work waits its turn, so a voice is never removed from memory while it talks. */
 let turn: Promise<unknown> = Promise.resolve();
 const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
@@ -159,8 +159,7 @@ async function during<T>(part: string, work: Promise<T>): Promise<T> {
 
 /** For voices that read the words by themselves. Null when it was stopped on the way. */
 async function sayByItself({ packId, path, speaker, text }: Line, isWanted: () => boolean) {
-  if (packId !== 'phonon' && packId !== 'pocket' && packId !== 'qwen')
-    throw new Error('This voice needs its words spelled out.');
+  if (packId !== 'phonon' && packId !== 'pocket') throw new Error('This voice needs its words spelled out.');
   const engine = packId === 'phonon' ? phonon : moreVoices;
   if (!engine) throw new Error('This phone can’t run the voice.');
   if (reading !== packId) await unload();

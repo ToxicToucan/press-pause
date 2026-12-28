@@ -7,7 +7,7 @@ import { moreVoices, type CoreVoice } from './more-voices';
 import { phonon } from './phonon';
 import { canSpeak, openWords } from './voice-engine';
 
-const isCoreVoice = (id: PackId): id is CoreVoice => id === 'pocket' || id === 'qwen';
+const isCoreVoice = (id: PackId): id is CoreVoice => id === 'pocket';
 const canRun = (id: PackId) =>
   isCoreVoice(id) ? moreVoices !== null : id === 'phonon' ? phonon !== null : canSpeak;
 /** The voices a player can get here. Expo Go and the browser have none. */

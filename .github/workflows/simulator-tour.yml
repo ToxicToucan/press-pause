@@ -82,7 +82,7 @@ jobs:
         run: TOUR_JOURNAL="$RUNNER_TEMP/journal.db" npx jest --testMatch '<rootDir>/scripts/tour-journal.ts'
       - name: Tap through the app
         env:
-          TOUR_ONLY: ${{ inputs.only || (github.event.label.name == 'voice-tour' && 'Home,Better voices,Largest voice,Listen') || '' }}
+          TOUR_ONLY: ${{ inputs.only || (github.event.label.name == 'voice-tour' && 'Home,Better voices,Listen') || '' }}
           TOUR_DEVICE: ${{ github.event.label.name == 'voice-tour' && 'iPhone 17' || inputs.device }}
         run: python3 -u scripts/tour.py simulator-app/*.app "$RUNNER_TEMP/journal.db"
       # So the screens can be checked from the log, without downloading the artifact.

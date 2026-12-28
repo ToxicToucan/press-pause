@@ -61,7 +61,6 @@ final class Voices: @unchecked Sendable {
     guard #available(iOS 18.0, *) else { throw VoiceProblem("This voice needs iOS 18.") }
     switch engine {
     case "pocket": return Pocket.self
-    case "qwen": return Qwen.self
     default: throw VoiceProblem("There is no voice called \(engine).")
     }
   }

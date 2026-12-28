@@ -5,7 +5,7 @@ import saved from './voice-packs.json';
  * Voices the player can download for Listen. Each address names one exact version of the file,
  * and the size and SHA-256 show that all of it arrived. Voice IDs are saved, so they never change.
  */
-export type PackId = 'phonon' | 'kokoro' | 'pocket' | 'qwen' | 'kitten';
+export type PackId = 'phonon' | 'kokoro' | 'pocket' | 'kitten';
 export type KokoroSpeaker = 'heart' | 'michael' | 'emma' | 'isabella' | 'george' | 'fable';
 export type PhononSpeaker = 'zoey' | 'easton' | 'bryony' | 'imogen' | 'maeve' | 'hugh' | 'spencer' | 'edwin';
 export type PocketSpeaker = 'caro' | 'vera' | 'peter' | 'charles' | 'paul' | 'eve' | 'bill';

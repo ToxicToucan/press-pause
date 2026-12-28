@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
-/** These voices run on Core ML, each through a library of its own. */
-export type CoreVoice = 'pocket' | 'qwen';
+/** Voices that run on Core ML, each through a library of its own. */
+export type CoreVoice = 'pocket';
 
 declare class MoreVoices extends NativeModule {
   isSupported(): boolean;

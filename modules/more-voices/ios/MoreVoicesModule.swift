@@ -1,6 +1,6 @@
 import ExpoModulesCore
 
-/// Pocket and Qwen3, two voices that run on Apple's Core ML. The app downloads and checks their files,
+/// Voices that run on Apple's Core ML, now only Pocket. The app downloads and checks their files,
 /// and asks for one thing at a time. The calls have a queue and the work has tasks of its own, because Expo
 /// runs the calls of all modules one after another: these take seconds, and iOS's list of voices can take
 /// minutes.

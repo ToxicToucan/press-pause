@@ -25,8 +25,6 @@ const samples: Partial<Record<SpeakerId, number>> = {
   paul: require('@/assets/voices/samples/pocket-paul.m4a'),
   peter: require('@/assets/voices/samples/pocket-peter.m4a'),
   vera: require('@/assets/voices/samples/pocket-vera.m4a'),
-  aiden: require('@/assets/voices/samples/qwen-aiden.m4a'),
-  ryan: require('@/assets/voices/samples/qwen-ryan.m4a'),
 };
 
 let playing: AudioPlayer | null = null;

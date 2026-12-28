@@ -725,17 +725,6 @@ def better_voices():
     assert all(timed.values()), f"some could not be timed: {timed}"
 
 
-def largest_voice():
-    """Qwen3, far slower than the others here, so Listen may use the phone's voice instead. Its own page waits longer."""
-    link("voice", "Better voices")
-    download("Qwen3", 600)
-    shot("23-qwen")
-    timed = time_voice("Qwen3", 400)
-    tap("Remove Qwen3")
-    expect("Download Qwen3")
-    assert timed, "Qwen3 could not be timed"
-
-
 def listening():
     link("game/id-1/listen?play=yes", "Full recap")
     if find("Not now"):  # The question about a better voice, if it was not answered yet.
@@ -2871,7 +2860,6 @@ check("Lookup", looking_a_game_up)
 check("Timer", timer)
 check("A whole session", a_whole_session)
 check("Better voices", better_voices)
-check("Largest voice", largest_voice)
 check("Listen", listening)
 check("Reading a note", reading_a_note)
 check("Filing a find", filing_a_find)

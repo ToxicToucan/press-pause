@@ -82,7 +82,6 @@ voices = [
         "Caro, Peter and Bill from volunteers of LibriVox, CC0",
         by,
     ),
-    item("Qwen3-TTS 0.6B", "Alibaba Cloud, converted to Core ML by Argmax, Apache License 2.0", apache),
     item("Kitten TTS Micro 0.8", "KittenML, Apache License 2.0", apache),
     item("sherpa-onnx", "converted Kokoro and Kitten TTS, Apache License 2.0", apache),
 ]
@@ -105,8 +104,6 @@ packages = [
     item("SQLite", "Public domain"),
     item("ONNX Runtime", "Copyright Microsoft Corporation, MIT", mit),
     item("FluidAudio", "FluidInference, its part for Pocket TTS, Apache License 2.0", apache),
-    item("Argmax OSS", "Copyright 2024 argmax, inc., MIT", mit),
-    item("swift-transformers", "Copyright 2022 Hugging Face SAS, changed by Argmax, Apache License 2.0", apache),
 ]
 for name in sorted(names):
     folder = modules / name

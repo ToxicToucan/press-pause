@@ -201,7 +201,7 @@ it('asks first, and "Not now" plays the phone’s voice right away and never ask
   expect(mockDownload).not.toHaveBeenCalled();
 
   // The first question stays small. The page with all voices has the others.
-  expect(screen.queryByRole('button', { name: /^(Pocket|Qwen3)/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Pocket/ })).toBeNull();
   expect(await button('Hear the voices first')).toBeTruthy();
   await press('Not now');
   await waitFor(() => expect(speak).toHaveBeenCalledTimes(1));
