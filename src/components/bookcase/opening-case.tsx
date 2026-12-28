@@ -27,6 +27,7 @@ import {
   sheetOf,
   shutCase,
   stepCase,
+  untilClick,
   type CaseShape,
   type CaseState,
   type Felt,
@@ -35,6 +36,7 @@ import {
   type Speck,
 } from '@/domain/opening-case';
 import { buzz } from '@/state/feel';
+import { play } from '@/state/sounds';
 
 import { isWeb } from './box';
 
@@ -46,6 +48,9 @@ const pageComes = 0.86;
 
 /** Where the back of the box is while the case moves, from the middle of the page it lies on. Null when it is at rest. */
 export type CasedBack = { matrix: Matrix; opacity: number } | null;
+
+/** The click in each recording comes this many ms after its start. Measure it again for a new one. */
+const clickIn = { unlatch: 65, latch: 70 };
 
 const feels: Record<Felt, Parameters<typeof buzz>[0] | null> = {
   none: null,
@@ -86,7 +91,7 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
   const specks = useMemo(() => dustOf(dust, shape), [dust, shape]);
   const state = useSharedValue<CaseState>(goal === 'opens' ? begins(shutCase) : openCase);
   const placed = useDerivedValue(() => placeCase(shape, state.get()));
-  const told = useSharedValue({ beat: 0, isOpen: false, isShut: false });
+  const told = useSharedValue({ beat: 0, isOpen: false, isShut: false, heard: 'none' });
   /** Since the click, in ms on a clock. */
   const since = useSharedValue(-1);
   useEffect(() => {
@@ -110,6 +115,12 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
         if (now.felt === 'clicks') since.set(0);
         scheduleOnRN(feel, now.felt);
       }
+    }
+    const until = untilClick(now);
+    const sound = now.phase === 'opens' ? 'unlatch' : 'latch';
+    if (until !== null && until <= clickIn[sound] && said.heard !== sound) {
+      said.heard = sound;
+      scheduleOnRN(play, sound);
     }
     if (!said.isOpen && now.phase !== 'shuts' && now.grown > pageComes) {
       said.isOpen = true;

@@ -12,6 +12,7 @@ import {
   sheetOf,
   shutCase,
   stepCase,
+  untilClick,
   type CaseState,
 } from '@/domain/opening-case';
 import { hasCartridges } from '@/domain/platform';
@@ -122,4 +123,14 @@ it('keeps words readable on the back of any box', () => {
         for (const [words, under] of pairs) expect(contrast(words, under)).toBeGreaterThan(4.3);
       }
     }
+});
+
+it('knows when it will click, so the sound can start before that', () => {
+  for (const [start, felt, end] of [
+    [begins(shutCase), 'clicks', 'open'],
+    [closes(openCase), 'shuts', 'rests'],
+  ] as const) {
+    expect(Math.abs(untilClick(start)! - run(start, end).felt[felt])).toBeLessThan(12);
+  }
+  expect(untilClick(openCase)).toBeNull();
 });

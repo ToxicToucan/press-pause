@@ -40,6 +40,16 @@ export const soundFiles: Record<SoundKind, number[]> = {
   shut: shuts,
   page: opens,
   away: shuts,
+  unlatch: [
+    require('@/assets/sounds/unlatch-1.wav'),
+    require('@/assets/sounds/unlatch-2.wav'),
+    require('@/assets/sounds/unlatch-3.wav'),
+  ],
+  latch: [
+    require('@/assets/sounds/latch-1.wav'),
+    require('@/assets/sounds/latch-2.wav'),
+    require('@/assets/sounds/latch-3.wav'),
+  ],
   file: [require('@/assets/sounds/file-1.wav'), require('@/assets/sounds/file-2.wav')],
   tick: [
     require('@/assets/sounds/tick-1.wav'),

@@ -19,6 +19,9 @@ export const soundCounts = {
   /** A page slides in over another one. */
   page: 3,
   away: 3,
+  /** The case of a game clicks open, and shut. The owner may record their own case for these later. */
+  unlatch: 3,
+  latch: 3,
   /** What was written is saved. */
   file: 2,
   /** A to-do is ticked. */

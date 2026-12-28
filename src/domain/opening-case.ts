@@ -135,6 +135,14 @@ const passes = (before: CaseState, now: CaseState, at: number) => {
   return before.time <= at && now.time > at;
 };
 
+/** When the page is in the booklet, and when the lid comes down and meets the other half. */
+const shutsAt = (from: CaseState['from']) => {
+  'worklet';
+  const sinks = 230 * from.grown;
+  const falls = 480 * Math.min(1, from.lid / 180) ** 0.6;
+  return { sinks, falls, starts: sinks * 0.55, ends: sinks * 0.55 + falls };
+};
+
 /**
  * One short step, of `seconds` on a clock. Opening: it moves away and turns, the lid gives a little, and
  * after a pause it clicks, hops and swings open. Shutting: the page sinks into the booklet, the lid comes
@@ -190,10 +198,7 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
 
   if (now.phase === 'shuts') {
     const { from } = now;
-    const sinks = 230 * from.grown;
-    const falls = 480 * Math.min(1, from.lid / 180) ** 0.6;
-    const starts = sinks * 0.55;
-    const ends = starts + falls;
+    const { sinks, falls, starts, ends } = shutsAt(from);
     now.grown = from.grown * (1 - ease(time / Math.max(1, sinks)));
     // It still moves when the halves meet, so nothing seems to wait before the click.
     const down = clamp((time - starts) / Math.max(1, falls), 0, 1);
@@ -211,6 +216,13 @@ export function stepCase(before: CaseState, seconds: number): CaseState {
   if ((now.turn < 0.002 && Math.abs(speed.turn) < 0.1) || time > 900)
     Object.assign(now, { phase: 'rests', time: 0, turn: 0, lid: 0, hop: 0, knock: 0 });
   return now;
+}
+
+/** How long until it clicks open or shut, in ms on a clock, so its sound can start a little before. Null when no click comes. */
+export function untilClick({ phase, time, from }: CaseState): number | null {
+  'worklet';
+  if (phase === 'opens') return (clicksAt - time) * pace;
+  return phase === 'shuts' ? (shutsAt(from).ends - time) * pace : null;
 }
 
 export type Part = 'booklet' | 'lid' | 'spine';
