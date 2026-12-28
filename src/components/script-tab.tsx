@@ -24,36 +24,60 @@ import { space, useStyles, type Theme } from '@/theme';
 import { AppText } from './app-text';
 import { Slot } from './arrange';
 import { Button } from './button';
+import { Chip, SideChips } from './chip';
 import { Problem, useSave } from './form-screen';
 import { LinkRow } from './link-row';
 import { Menu, type MenuItem } from './menu';
 import { useLines } from './page-scroll';
 import { Panel } from './panel';
+import { usePickedFirst } from './picked-first';
 import { ProgressBar } from './progress-bar';
 import { ListenButton } from './read-aloud';
 import { SavedForScript } from './script-notes';
 import { useUndo } from './undo';
-import { namePart, openPart, openRead, shareScript } from './world-links';
+import { namePart, nameScript, openPart, openRead, shareScript, startScript } from './world-links';
 
-/** The script of a game: its parts, how long it is, and what waits to be used. */
+/** A script of a game: its parts, how long it is, and what waits to be used. More than one have a row of names. */
 export function ScriptTab({ gameId }: { gameId: string }) {
   const page = useScript(gameId);
   const choices = useScriptChoices();
   if (!page || !choices) return null;
   return (
     <>
+      {page.script && page.scripts.length > 1 && <Names scripts={page.scripts} open={page.script.id} />}
       {page.script ? (
-        <Parts gameId={gameId} script={page.script} notes={page.notes} choices={choices} />
+        // Another script is another list, and nothing held in one may stay held in the next.
+        <Parts key={page.script.id} gameId={gameId} script={page.script} notes={page.notes} choices={choices} />
       ) : (
-        <Start gameId={gameId} />
+        <StartScript gameId={gameId} />
       )}
       <SavedForScript gameId={gameId} page={page} />
-      {page.script && <DeleteScript script={page.script} />}
+      {page.script && (
+        <ScriptButtons gameId={gameId} script={page.script} hasMore={page.scripts.length > 1} />
+      )}
     </>
   );
 }
 
-function Start({ gameId }: { gameId: string }) {
+/** Goes from one script to another. The one that was open first stays where it is. */
+function Names({ scripts, open }: { scripts: Script[]; open: string }) {
+  const { scripts: saved } = useJournal();
+  const offer = useUndo();
+  const inOrder = usePickedFirst([open]);
+  const show = (id: string) => {
+    saved.open(id).catch(() => offer("That didn't save", () => saved.open(id), 'Try again'));
+  };
+  return (
+    <SideChips accessibilityRole="radiogroup">
+      {inOrder(scripts).map(({ id, name }) => (
+        <Chip key={id} role="radio" label={name} selected={id === open} onPress={() => show(id)} />
+      ))}
+    </SideChips>
+  );
+}
+
+/** What a script can start from. */
+export function StartScript({ gameId, onStarted }: { gameId: string; onStarted?: () => void }) {
   const { scripts } = useJournal();
   const { saving, problem, run } = useSave();
   const [showsMore, setShowsMore] = useState(false);
@@ -68,7 +92,11 @@ function Start({ gameId }: { gameId: string }) {
             label={kind === 'blank' ? 'Blank' : scriptKinds[kind].label}
             about={describeOutline(kind)}
             onPress={() => {
-              if (!saving) void run(async () => void (await scripts.start(gameId, kind)));
+              if (saving) return;
+              void run(async () => {
+                await scripts.start(gameId, kind);
+                onStarted?.();
+              });
             }}
           />
         ))}
@@ -80,24 +108,43 @@ function Start({ gameId }: { gameId: string }) {
   );
 }
 
-function DeleteScript({ script }: { script: Script }) {
+type ButtonsProps = { gameId: string; script: Script; hasMore: boolean };
+
+/** Its name only matters once there is another one beside it. */
+function ScriptButtons({ gameId, script, hasMore }: ButtonsProps) {
   const { scripts } = useJournal();
   const offerUndo = useUndo();
   const { saving, problem, run } = useSave();
+  const said = hasMore ? `Deleted ${script.name}` : 'Deleted the script';
+  const remove = (
+    <Button
+      label="Delete script"
+      kind="quiet"
+      disabled={saving}
+      onPress={() =>
+        void run(async () => {
+          await scripts.remove(script.id);
+          offerUndo(`${said}. What you saved for it stays`, () => scripts.restore(script.id));
+        })
+      }
+    />
+  );
   return (
     <>
       <Problem text={problem} />
-      <Button
-        label="Delete script"
-        kind="quiet"
-        disabled={saving}
-        onPress={() =>
-          void run(async () => {
-            await scripts.remove(script.id);
-            offerUndo('Deleted the script. What you saved for it stays', () => scripts.restore(script.id));
-          })
-        }
-      />
+      <View style={row.buttons}>
+        <View style={row.half}>
+          <Button label="New script" kind="quiet" onPress={() => startScript(gameId)} />
+        </View>
+        <View style={row.half}>
+          {hasMore ? (
+            <Button label="Rename script" kind="quiet" onPress={() => nameScript(gameId, script.id)} />
+          ) : (
+            remove
+          )}
+        </View>
+      </View>
+      {hasMore && remove}
     </>
   );
 }
@@ -146,7 +193,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     (id) => ({ label: 'Remove', onDrop: () => remove(partOf(id)) }),
   );
   const seconds = secondsOf(script, speed);
-  const { label, isPoints } = scriptKinds[script.kind];
+  const { isPoints } = scriptKinds[script.kind];
   const size = sizeOfAll(script, speed);
   const goal = !isPoints && length ? length * 60 : null;
   const isEmpty = parts.every(({ text }) => !text.trim());
@@ -164,7 +211,7 @@ function Parts({ gameId, script, notes, choices: { speed, length } }: PartsProps
     ];
   };
   return (
-    <Panel main fills label={label} note={goal ? `${size} of ${clockOf(goal)}` : size}>
+    <Panel main fills label={script.name} note={goal ? `${size} of ${clockOf(goal)}` : size}>
       {goal && <ProgressBar fraction={Math.min(1, seconds / goal)} />}
       <View style={row.buttons}>
         {!isEmpty && (

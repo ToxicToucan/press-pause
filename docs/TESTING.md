@@ -676,7 +676,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Tap Listen, then Share. Send the file as a PDF and as Markdown. Something you hid isn't in it until you tick Hidden spoilers, and that is off again next time.
 7. Read a part aloud against a clock. If the time is off, change How fast you talk.
 8. Delete the script and start another from Talking points. Write a few short lines: it counts points and shows no time. Look at More outlines too.
-9. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
+9. Tap New script and start a second one. Both names are above the parts now. Go between them, rename one, and delete one with Undo.
+10. Turn Write scripts off: the tab is gone. Turn it on again: everything is still there.
 
 ### Timeline
 

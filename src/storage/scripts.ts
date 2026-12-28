@@ -6,7 +6,9 @@ import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
 import { titleOf } from '@/domain/markdown';
 import { thoughtKinds } from '@/domain/review';
 import {
+  nameForNew,
   parsePartTitle,
+  parseScriptName,
   partTitles,
   toScriptKind,
   type NoteSource,
@@ -26,15 +28,9 @@ export const shownPart = `script_parts.deleted_at IS NULL
   AND script_parts.script_id IN (SELECT id FROM scripts WHERE deleted_at IS NULL)
   AND EXISTS (SELECT 1 FROM settings WHERE key = 'scripts' AND value = 'on')`;
 
-/** A game has one script, so an older one can't come back beside it. */
-export async function checkNoScript(sql: Sql, id: string): Promise<void> {
-  const other = await sql.first(
-    `SELECT 1 FROM scripts AS other JOIN scripts AS mine ON mine.id = ?
-     WHERE other.deleted_at IS NULL AND other.game_id = mine.game_id AND other.id <> mine.id`,
-    id,
-  );
-  if (other) throw new ValidationError('This game has another script now. Delete that one first.');
-}
+/** The number of the script of a game that was opened last. */
+const lastOpened = (gameId: string) =>
+  `(SELECT coalesce(max(other.opened), 0) FROM scripts AS other WHERE other.game_id = ${gameId})`;
 
 type SourceRow = Record<string, string | null> & { id: string };
 
@@ -157,14 +153,24 @@ const tellers: Record<
 
 type NoteRow = { id: string; part_id: string | null; source: NoteSource; source_id: string; is_used: number };
 
-/** `isWhole` is only for a file the player wants the hidden parts in. */
-async function readNotes(sql: Sql, gameId: string, isWhole: boolean): Promise<ScriptNote[]> {
+/**
+ * What is in the parts of this script and what waits for one. `isWhole` is only for a file the player
+ * wants the hidden parts in.
+ */
+async function readNotes(
+  sql: Sql,
+  gameId: string,
+  scriptId: string | null,
+  isWhole: boolean,
+): Promise<ScriptNote[]> {
   const rows = await sql.all<NoteRow>(
     `SELECT script_notes.id, parts.id AS part_id, source, source_id, is_used FROM script_notes
      LEFT JOIN script_parts AS parts ON parts.id = script_notes.part_id AND parts.deleted_at IS NULL
        AND parts.script_id IN (SELECT id FROM scripts WHERE deleted_at IS NULL)
-     WHERE script_notes.game_id = ? ORDER BY script_notes.created_at, script_notes.id`,
+     WHERE script_notes.game_id = ? AND (parts.id IS NULL OR parts.script_id = ?)
+     ORDER BY script_notes.created_at, script_notes.id`,
     gameId,
+    scriptId,
   );
   if (rows.length === 0) return [];
   const hider = await readHider(sql, gameId);
@@ -235,29 +241,51 @@ async function readNotes(sql: Sql, gameId: string, isWhole: boolean): Promise<Sc
   });
 }
 
-async function readScript(sql: Sql, gameId: string): Promise<Script | null> {
-  const row = await sql.first<{ id: string; kind: string }>(
-    'SELECT id, kind FROM scripts WHERE game_id = ? AND deleted_at IS NULL',
+/** Every script of a game, the oldest first. */
+async function readScripts(sql: Sql, gameId: string): Promise<(Script & { opened: number })[]> {
+  const rows = await sql.all<{ id: string; kind: string; name: string; opened: number }>(
+    `SELECT id, kind, name, opened FROM scripts WHERE game_id = ? AND deleted_at IS NULL
+     ORDER BY created_at, id`,
     gameId,
   );
-  if (!row) return null;
-  const parts = await sql.all<{ id: string; title: string; text: string | null }>(
-    `SELECT id, title, text FROM script_parts WHERE script_id = ? AND deleted_at IS NULL
+  if (rows.length === 0) return [];
+  const parts = await sql.all<{ id: string; script_id: string; title: string; text: string | null }>(
+    `SELECT id, script_id, title, text FROM script_parts WHERE game_id = ? AND deleted_at IS NULL
      ORDER BY position, created_at, id`,
-    row.id,
+    gameId,
   );
-  return {
-    id: row.id,
+  return rows.map((row) => ({
+    ...row,
     kind: toScriptKind(row.kind),
-    parts: parts.map((part) => ({ ...part, text: part.text ?? '' })),
-  };
+    parts: parts
+      .filter((part) => part.script_id === row.id)
+      .map(({ id, title, text }) => ({ id, title, text: text ?? '' })),
+  }));
+}
+
+/** The script with this part in it, or else the one that was opened last. */
+async function readPage(
+  sql: Sql,
+  gameId: string,
+  partId: string | undefined,
+  isWhole: boolean,
+): Promise<ScriptPage> {
+  const all = await readScripts(sql, gameId);
+  const last = all.reduce<(typeof all)[number] | null>(
+    (best, one) => (best && best.opened >= one.opened ? best : one),
+    null,
+  );
+  const scripts = all.map(({ opened: _, ...script }): Script => script);
+  const holds = scripts.find(({ parts }) => partId && parts.some(({ id }) => id === partId));
+  const script = holds ?? scripts.find(({ id }) => id === last?.id) ?? null;
+  return { script, scripts, notes: await readNotes(sql, gameId, script?.id ?? null, isWhole) };
 }
 
 export type NoteRef = Pick<ScriptNote, 'source' | 'sourceId'>;
 /** Everything Undo needs to put a note back. */
 export type TakenNote = { id: string; row: Record<string, string | number | null> };
 
-/** Scripts for videos. A game has one at most, and links to what the player wants to use in it. */
+/** Scripts for videos, and links to what the player wants to use in them. */
 export function createScriptRepository(db: Database, { now, newId }: RecordTools) {
   const touch = (sql: Sql, table: 'scripts' | 'script_parts' | 'script_notes', set: string, id: string) => {
     const at = now().toISOString();
@@ -293,33 +321,55 @@ export function createScriptRepository(db: Database, { now, newId }: RecordTools
   };
 
   return {
-    find: (gameId: string): Promise<ScriptPage> =>
-      db.read(async (sql) => ({
-        script: await readScript(sql, gameId),
-        notes: await readNotes(sql, gameId, false),
-      })),
+    /** The script with `partId` in it, or without one the script that was opened last. */
+    find: (gameId: string, partId?: string): Promise<ScriptPage> =>
+      db.read((sql) => readPage(sql, gameId, partId, false)),
 
     /** With the hidden parts too. Only for a file, when the player asks for them. */
     findWhole: (gameId: string): Promise<ScriptPage> =>
-      db.read(async (sql) => ({
-        script: await readScript(sql, gameId),
-        notes: await readNotes(sql, gameId, true),
-      })),
+      db.read((sql) => readPage(sql, gameId, undefined, true)),
 
+    /** Every script with its own notes, for an export. What waits comes only with the first. */
+    findAll: (gameId: string): Promise<{ script: Script; notes: ScriptNote[] }[]> =>
+      db.read(async (sql) => {
+        const all = [];
+        for (const { opened: _, ...script } of await readScripts(sql, gameId)) {
+          const notes = await readNotes(sql, gameId, script.id, false);
+          all.push({ script, notes: all.length === 0 ? notes : notes.filter(({ partId }) => partId) });
+        }
+        return all;
+      }),
+
+    /** Starts one and opens it. Another script of the game stays as it is. */
     start: (gameId: string, kind: ScriptKind): Promise<string> =>
       db.transaction(async (sql) => {
-        if (await readScript(sql, gameId)) throw new ValidationError('This game has a script already.');
+        const taken = (await readScripts(sql, gameId)).map(({ name }) => name);
         const id = newId();
-        const at = now().toISOString();
         await sql.run(
-          'INSERT INTO scripts (id, game_id, kind, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)',
+          `INSERT INTO scripts (id, game_id, kind, name, opened, created_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ${lastOpened('?2')} + 1, ?5, ?5)`,
           id,
           gameId,
           kind,
-          at,
+          nameForNew(kind, taken),
+          now().toISOString(),
         );
         for (const title of partTitles(kind)) await addPart(sql, gameId, id, title);
         return id;
+      }),
+    /** Shows this one on the Script tab from now on. */
+    open: (id: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        await sql.run(`UPDATE scripts SET opened = ${lastOpened('scripts.game_id')} + 1 WHERE id = ?`, id);
+      }),
+    rename: (id: string, name: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        await sql.run(
+          'UPDATE scripts SET name = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          parseScriptName(name),
+          now().toISOString(),
+          id,
+        );
       }),
 
     remove: (id: string): Promise<void> =>
@@ -328,13 +378,12 @@ export function createScriptRepository(db: Database, { now, newId }: RecordTools
       }),
     restore: (id: string): Promise<void> =>
       db.transaction(async (sql) => {
-        await checkNoScript(sql, id);
         await touch(sql, 'scripts', 'deleted_at = NULL', id);
       }),
 
     addPart: (gameId: string, title: string): Promise<string> =>
       db.transaction(async (sql) => {
-        const script = await readScript(sql, gameId);
+        const { script } = await readPage(sql, gameId, undefined, false);
         if (!script) throw new ValidationError('This script is no longer here.');
         return addPart(sql, gameId, script.id, title);
       }),
@@ -366,7 +415,7 @@ export function createScriptRepository(db: Database, { now, newId }: RecordTools
     addNotes: (gameId: string, partId: string | null, refs: NoteRef[]): Promise<void> =>
       db.transaction(async (sql) => {
         await mustHavePart(sql, gameId, partId);
-        const saved = await readNotes(sql, gameId, false);
+        const { notes: saved } = await readPage(sql, gameId, partId ?? undefined, false);
         const start = now().getTime();
         for (const [index, { source, sourceId }] of refs.entries()) {
           // One after the other, so they stay in the order they were picked in.

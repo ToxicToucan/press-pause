@@ -261,6 +261,7 @@ const filledIn: Partial<Record<Table, string[]>> = {
   plays: ['sitting_id'],
   photos: ['playthrough_id'],
   links: ['playthrough_id'],
+  scripts: ['name'],
 };
 
 type Both = { now: Row[]; then: Row[]; columns: string[]; later: string[] };

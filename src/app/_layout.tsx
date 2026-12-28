@@ -187,6 +187,7 @@ function Navigation() {
               <Stack.Screen name="game/[id]/copy" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/runs" />
               <Stack.Screen name="game/[id]/share" />
+              <Stack.Screen name="game/[id]/script-new" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/script-part" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/script-add" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/script-share" />

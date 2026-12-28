@@ -517,11 +517,13 @@ export class Player {
       const { scripts, pages, settings } = this.journal;
       const { pick, any, some, roll } = this.dice_;
       const { id: gameId } = await this.game();
-      const { script, notes } = await scripts.find(gameId);
-      if (!script) {
+      const { script, scripts: all, notes } = await scripts.find(gameId);
+      if (!script || roll() < 0.1) {
         await scripts.start(gameId, pick([...mainKinds, ...moreKinds, 'blank']));
         return settings.set('scripts', 'on');
       }
+      if (all.length > 1 && roll() < 0.3) return scripts.open(pick(all).id);
+      if (roll() < 0.05) return scripts.rename(script.id, this.word());
       const part = any(script.parts);
       const act = pick(['write', 'add', 'order', 'rename', 'drop', 'delete'] as const);
       if (act === 'add') await scripts.addPart(gameId, this.word());
