@@ -2788,7 +2788,6 @@ def bookcase():
     link("", "Show, ")
     look_at_the_back("Lantern Hollow (sample)")
     shot("27-bookcase-back")
-    assert find("Let's play!") or find("Press Pause") or find("Unpause"), "there is no play button on the back"
     put_it_back()
     assert not find("Put it back"), "it did not go back"
     expect("Show, ")

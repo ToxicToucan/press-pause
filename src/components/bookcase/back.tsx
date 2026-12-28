@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { describeDay } from '@/domain/dates';
@@ -12,7 +12,6 @@ import { shortPlatform } from '@/domain/platform';
 import { buildRecap, didIn } from '@/domain/recap';
 import { starsOf } from '@/domain/score';
 import { describeShortTime } from '@/domain/session';
-import { isStill } from '@/state/feel';
 import { useEntries, useGoings, useJournal, usePhotos, usePinned, useSessions } from '@/state/journal-provider';
 import { alsoInAlbum } from '@/state/photo-album';
 import { pickPhoto, usePhoto } from '@/state/photos';
@@ -24,10 +23,8 @@ import { Button } from '../button';
 import { Chip } from '../chip';
 import { Cover } from '../cover';
 import { CroppedPhoto } from '../cropped-photo';
-import { useMovement } from '../feel';
 import { Problem, useSave } from '../form-screen';
 import { IconButton } from '../icon-button';
-import { buttonRow, SessionButtons } from '../session-button';
 import { SmallStars, useSayRating } from '../stars';
 import { StatusTag } from '../status-tag';
 import { useMarkChange, useStatusChange } from '../status-menu';
@@ -71,30 +68,6 @@ function Shot({ code, words, at }: { code: string; words: string | null; at: num
   );
 }
 
-/** Light runs over the plastic once, as the back comes round. */
-function Glint({ width }: { width: number }) {
-  const across = useMovement(0);
-  useEffect(() => {
-    if (isStill()) return;
-    const run = Animated.timing(across, {
-      toValue: 1,
-      delay: 170,
-      duration: 520,
-      easing: Easing.inOut(Easing.quad),
-      useNativeDriver: true,
-    });
-    run.start();
-    return () => run.stop();
-  }, [across]);
-  const translateX = across.interpolate({ inputRange: [0, 1], outputRange: [-width * 0.4, width * 1.3] });
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.glint, { width: width * 0.2, transform: [{ translateX }, { skewX: '-18deg' }] }]}
-    />
-  );
-}
-
 type Props = {
   game: Game;
   colors: BoxLooks['colors'];
@@ -106,7 +79,7 @@ type Props = {
 
 /**
  * The back of a game's box, held up close: pictures, where the player left off, how far along it is and
- * the small print. Everything on it is the player's own. Let's play! is at the top, and the button at the bottom goes into the game.
+ * the small print. Everything on it is the player's own. The button at the bottom goes into the game.
  */
 export function BoxBack({ game, colors: [paper, bright, light, dark], width, onClose, onMore, onOpen }: Props) {
   const { id, title } = game;
@@ -288,9 +261,6 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
           </AppText>
           <IconButton icon="close" label="Put it back" onPress={onClose} />
         </View>
-        <View style={[buttonRow, styles.play]}>
-          <SessionButtons small game={game} />
-        </View>
         <ScrollView contentContainerStyle={styles.read} showsVerticalScrollIndicator={false}>
           {quote && (
             <AppText numberOfLines={3} style={[styles.quote, { color: ink }]}>
@@ -330,7 +300,6 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
           </AppText>
         </View>
       </View>
-      <Glint width={width} />
     </View>
   );
 }
@@ -360,7 +329,6 @@ const styles = StyleSheet.create({
   },
   words: { flex: 1 },
   // As high as its buttons, so nothing moves when they come. The badge of the timer sticks out.
-  play: { minHeight: 56, paddingHorizontal: 10, paddingTop: 12 },
   read: { flexGrow: 1, gap: space.md, padding: 10, paddingTop: 12 },
   quote: { textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 18 },
@@ -382,5 +350,4 @@ const styles = StyleSheet.create({
   fact: { minWidth: '33%', paddingRight: space.sm },
   bars: { backgroundColor: '#ffffff', padding: 5, borderWidth, borderColor: '#141210' },
   foot: { padding: 10, paddingTop: 8 },
-  glint: { position: 'absolute', left: 0, top: '-10%', bottom: '-10%', backgroundColor: 'rgba(255, 255, 255, 0.16)' },
 });

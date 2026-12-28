@@ -229,7 +229,7 @@ export default function HomeScreen() {
     width: bookWidth,
     poseOn: (shelf, id) => poses?.of(shelf)(id) ?? 'cover',
     onTurn: (shelf, id, to) => poses?.turn(shelf, [id], to),
-    onMenu: menu.openBesidePlay,
+    onMenu: menu.open,
   });
   if (
     !games ||

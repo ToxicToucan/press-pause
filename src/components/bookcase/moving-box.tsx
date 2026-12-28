@@ -1,5 +1,5 @@
 import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
   useFrameCallback,
@@ -462,6 +462,14 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
       transform: [isWeb ? { matrix3d: matrix } : { matrix }],
     } as unknown as ViewStyle;
   });
+  // A faint, soft light that goes with the turn. It is gone once the back is there.
+  const light = useAnimatedStyle(() => {
+    const turnedBy = Math.max(0, Math.min(1, (stance.get().yaw - 90) / 85));
+    return {
+      opacity: 4 * turnedBy * (1 - turnedBy),
+      transform: [{ translateX: page.width * (turnedBy * 1.1 - 0.35) }, { skewX: '-14deg' }],
+    };
+  });
   return (
     <>
       {shade(dark as ViewStyle)}
@@ -483,6 +491,24 @@ export function UpCloseBox({ looks, size, pose, start, page, home, onHome, shade
               back,
             ]}>
             {children}
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+              <Moving.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: page.width * 0.4 }, light]}>
+                {/* Each one lies in the one before it, which makes its sides soft. */}
+                {[0, 14, 28].map((side) => (
+                  <View
+                    key={side}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      left: `${side}%`,
+                      right: `${side}%`,
+                      backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                    }}
+                  />
+                ))}
+              </Moving.View>
+            </View>
           </Moving.View>
         </View>
       </Moving.View>

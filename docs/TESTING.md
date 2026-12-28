@@ -763,7 +763,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### The bookcase on Home
 
 1. Open Home. Your games stand in a bookcase, and each shelf's name is a card under the board above it.
-2. Tap a game. Its box comes off the shelf, turns around and comes up close: where you left off, its state, and the small print. Let's play! is at the top. Tap the X: it goes back.
+2. Tap a game. Its box comes off the shelf, turns around and comes up close: where you left off, its state, and the small print. Tap the X: it goes back.
 3. Tap a game twice, quickly. It turns on its shelf: its spine, then lying down, then its cover. Keep tapping and it keeps turning, and its back never comes up. Lay two beside each other flat, and they stack. Then tap Select and tick a few: a round arrow comes up, and turns all of them.
 4. Drag the top game of the last stack to the right of it. It starts a new stack, also after you close the app.
 5. Tap Spines on a shelf. All of it turns, and the button says Stacks. Close the app and open it again: everything stands as you left it.
