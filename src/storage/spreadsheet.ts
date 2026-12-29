@@ -8,6 +8,7 @@ import { placeIdsOf, withoutHiddenText, type Entry } from '@/domain/journal/entr
 import type { Game } from '@/domain/games/game';
 import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
 import { addressOf, linkKinds, nameOfLink } from '@/domain/journal/link';
+import { pdfIn } from '@/domain/journal/link-address';
 import { personKinds } from '@/domain/world/person';
 import { placeChain, placePath, placeTree } from '@/domain/world/place';
 import { toMinutes, totalLength } from '@/domain/sessions/play-time';
@@ -204,7 +205,12 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       (!link.placeId || placeOf(link.placeId) !== null) &&
       (!link.entryId || open.some((entry) => entry.id === link.entryId));
     if (link.hidden.length === 0 && isAboutShown) {
-      rows.Links.push([game, nameOfLink(link), link.kind && linkKinds[link.kind], addressOf(link)]);
+      rows.Links.push([
+        game,
+        nameOfLink(link),
+        link.kind && linkKinds[link.kind],
+        pdfIn(link.url) ? null : addressOf(link),
+      ]);
     }
   }
 }

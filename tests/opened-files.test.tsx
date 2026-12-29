@@ -90,6 +90,7 @@ it('finds the page for a file, and leaves every other address alone', () => {
     'public.json',
     'org.openxmlformats.spreadsheetml.sheet',
     'public.comma-separated-values-text',
+    'com.adobe.pdf',
   ]);
 });
 

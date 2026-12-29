@@ -350,6 +350,9 @@ export default function BackupScreen() {
             <Row label="Last file made" value={lastBackup ? describeDay(lastBackup) : 'None yet'} />
           )}
           <AppText variant="small">
+            PDFs of manuals and guides are not in it. Keep those files somewhere too.
+          </AppText>
+          <AppText variant="small">
             {`This one is for you. It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too, and anyone who has the file can read it. It isn't sent anywhere unless you choose where.`}
           </AppText>
         </Panel>

@@ -1,7 +1,7 @@
 /** A box held up in front of the shelves, which a finger can turn and open. */
 
 import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
   useFrameCallback,
@@ -65,6 +65,7 @@ type Props = PropsWithChildren<{
   heldUp: HeldUp;
   /** Its lid was open, so what is in it has to be drawn. */
   hasInside: boolean;
+  manual: CaseManual | null;
   /** Where its back ends up. */
   page: { x: number; y: number; width: number; height: number };
   /** On its way back: the middle of its place, or false when that is out of sight. */
@@ -146,8 +147,24 @@ function Tray({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom: num
 /** Lower than this a booklet has small letters. */
 const shortBox = 100;
 
-/** The inside of the lid, with the booklet in it. */
-function InsideLid({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom: number }) {
+/** The game's manual in its case. `cover` is its first page, when it is a PDF. */
+export type CaseManual = { cover: string | null };
+
+/** The room of the booklet in the lid, as a part of the lid. */
+export const bookletPart = { width: 0.84, height: 0.86 };
+
+/** The inside of the lid, with the booklet in it: the manual, or a leaflet without one. */
+function InsideLid({
+  looks,
+  size,
+  zoom,
+  manual,
+}: {
+  looks: BoxLooks;
+  size: BoxSize;
+  zoom: number;
+  manual: CaseManual | null;
+}) {
   const letters = useLetters();
   const [line, small] = [size.height / zoom < shortBox ? 12 : 17, 12];
   // About eleven letters fit on a line. The slogan gets what the edges, the title and the gap leave.
@@ -156,6 +173,28 @@ function InsideLid({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom
   );
   const wall = frontOf(looks.joke)?.shell ?? looks.colors[3];
   const still = { accessible: false, maxFontSizeMultiplier: 1 } as const;
+  if (manual) {
+    return (
+      <View style={[styles.fill, { padding: 6 * zoom, backgroundColor: wall }]}>
+        <View style={[styles.fill, styles.booklet]}>
+          {manual.cover ? (
+            <Image source={{ uri: manual.cover }} resizeMode="cover" style={styles.fill} />
+          ) : (
+            <>
+              <View style={styles.art}>{looks.picture}</View>
+              <View style={{ padding: 4 * zoom }}>
+                <AppText {...still} variant="small" numberOfLines={1} style={[styles.ink, letters(line)]}>
+                  Manual
+                </AppText>
+              </View>
+            </>
+          )}
+          {/* Its fold, on the side where it is held together. */}
+          <View style={[styles.fold, { width: 2 * zoom }]} />
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={[styles.fill, { padding: 6 * zoom, backgroundColor: wall }]}>
       <View style={[styles.fill, styles.booklet, { padding: 5 * zoom, gap: 4 * zoom }]}>
@@ -196,6 +235,7 @@ export function UpCloseBox({
   grip,
   heldUp,
   hasInside,
+  manual,
   page,
   home,
   onHome,
@@ -419,7 +459,7 @@ export function UpCloseBox({
               </Piece>
               {hasInside && (
                 <Piece part="inside" {...piece}>
-                  <InsideLid looks={looks} size={size} zoom={zoom} />
+                  <InsideLid looks={looks} size={size} zoom={zoom} manual={manual} />
                 </Piece>
               )}
             </BoxZoom>
@@ -461,5 +501,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   tray: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a191e' },
   booklet: { overflow: 'hidden', backgroundColor: '#e9e3d2' },
+  art: { flex: 1, overflow: 'hidden' },
+  fold: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.25)' },
   ink: { color: '#26221c' },
 });

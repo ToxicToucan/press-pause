@@ -11,6 +11,7 @@ are never kept, because the logs and files of a public repository are public.
 """
 
 import base64
+import hashlib
 import json
 import os
 import plistlib
@@ -389,13 +390,15 @@ def home():
 
 def an_older_journal():
     """The update a player gets: a journal from build 163, where a goal belonged to one session."""
-    # Takes migrations 36 to 38 back out by hand, so whatever a later one adds has to be taken out here as well.
+    # Takes every migration from 36 on back out by hand, so whatever a later one adds has to be taken out here as well.
     counted = "SELECT (SELECT COUNT(*) FROM games) AS games, (SELECT COUNT(*) FROM entries) AS entries, (SELECT COUNT(*) FROM collection_games) AS filed"
     before = journal(counted)
     simctl("terminate", bundle)
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
+            ALTER TABLE links DROP COLUMN is_manual;
+            ALTER TABLE links DROP COLUMN place;
             DROP TABLE kept_versions;
             DROP TABLE sync_rows;
             DROP TABLE sync_state;
@@ -3329,6 +3332,86 @@ def bookcases():
         assert abs(dict(was)[name][1] - dict(now)[name][1]) <= 6, f"{name} moved"
 
 
+def a_made_up_pdf(pages):
+    """The smallest PDF with a line of words on each page."""
+    parts = ["<< /Type /Catalog /Pages 2 0 R >>", f"<< /Type /Pages /Count {pages} /Kids [{' '.join(f'{4 + 2 * at} 0 R' for at in range(pages))}] >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    for at in range(pages):
+        words = f"BT /F1 28 Tf 40 520 Td (Lantern Hollow, page {at + 1}) Tj ET" + (" BT /F1 20 Tf 40 300 Td (The windmill turns at night) Tj ET" if at in (4, 6) else "")
+        parts.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 600] /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * at} 0 R >>")
+        parts.append(f"<< /Length {len(words)} >>\nstream\n{words}\nendstream")
+    file, starts = "%PDF-1.4\n", []
+    for number, part in enumerate(parts, 1):
+        starts.append(len(file))
+        file += f"{number} 0 obj\n{part}\nendobj\n"
+    table = "".join(f"{at:010} 00000 n \n" for at in starts)
+    return (file + f"xref\n0 {len(parts) + 1}\n0000000000 65535 f \n{table}trailer << /Size {len(parts) + 1} /Root 1 0 R >>\nstartxref\n{len(file)}\n%%EOF\n").encode()
+
+
+def manual_as_pdf():
+    """A PDF of nine pages is read, moved about in, searched, and goes on where it was. Its first page lies in the case."""
+    made = a_made_up_pdf(9)
+    name = hashlib.sha256(made).hexdigest()
+    simctl("terminate", bundle)
+    folder = app_folder() / "Documents/guides"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.pdf").write_bytes(made)
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        at = "2099-01-01T10:00:00.000Z"
+        db.execute("INSERT INTO links (id, game_id, kind, is_manual, url, label, created_at, updated_at) VALUES ('tour-manual', 'id-1', 'guide', 1, ?, 'Tour manual', ?, ?)", (f"pdf:{name}", at, at))
+
+    def place():
+        kept = journal("SELECT place FROM links WHERE id = 'tour-manual'")[0]["place"]
+        print("kept", kept)
+        return json.loads(kept) if kept else {}
+
+    try:
+        launch()
+        link("game/id-1/guide?link=tour-manual", "Page 1 of 9")
+        time.sleep(2)
+        shot("38-pdf")
+        ui("swipe", "--duration", 0.4, 200, 560, 200, 200)
+        ui("swipe", "--duration", 0.4, 200, 560, 200, 200)
+        time.sleep(3)
+        shot("38-pdf-scrolled")
+        assert not find("Page 1 of 9"), "the pages did not scroll"
+        tap("Larger")
+        shot("38-pdf-larger")
+        tap("Smaller")
+        tap("Find a word")
+        ui("text", "windmill")
+        ui("key", 40)
+        expect("1 of 2")
+        tap("Next one")
+        expect("2 of 2")
+        time.sleep(1)
+        shot("38-pdf-found")
+        tap("Close")
+        page = next(name for name, _ in elements() if re.match(r"Page \d of 9", name))
+        time.sleep(6)
+        kept = place()
+        assert f"Page {kept.get('page')} of 9" == page, f"it shows {page}"
+        simctl("terminate", bundle)
+        launch()
+        link("game/id-1/guide?link=tour-manual", page)
+        time.sleep(2)
+        shot("38-pdf-again")
+        link("game/id-1", "Journal")
+        scroll_to("Full page, Tour manual", 10)
+        shot("38-pdf-box")
+        link("", "Show, ")
+        ui("tap", *clear_of_heading("Lantern Hollow (sample), "))
+        shot("38-pdf-held")
+        tap("Manual")
+        time.sleep(3)
+        shot("38-pdf-from-the-case")
+        expect(page)
+    finally:
+        simctl("terminate", bundle)
+        with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+            db.execute("DELETE FROM links WHERE id = 'tour-manual'")
+        launch()
+
+
 def console_boxes():
     """A cardboard box, a cartridge's box, a jewel case, the case of a DVD and a small box, side by side, turned and opened. The journal is put back after."""
     file = app_folder() / "Documents/SQLite/journal.db"
@@ -3779,6 +3862,7 @@ check("Current game", current_game)
 check("Bookcases", bookcases)
 check("Bookcase stays", bookcase_stays)
 check("Console boxes", console_boxes)
+check("Manual as a PDF", manual_as_pdf)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)

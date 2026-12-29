@@ -127,6 +127,7 @@ async function pagesOf(journal: Journal, id: string): Promise<string[]> {
     ...(await each(connections, (connection) => `connection?connection=${connection}`)),
     ...(await each(achievements, (achievement) => `achievement-form?achievement=${achievement}`)),
     ...(await each(links, (link) => `link?link=${link}`)),
+    ...(await each(links, (link) => `guide?link=${link}`)),
   ]
     .map((page) => `/game/${id}${page.startsWith('?') || !page ? page : `/${page}`}`)
     .concat(

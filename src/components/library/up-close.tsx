@@ -2,13 +2,15 @@
 
 import { useFocusEffect } from 'expo-router';
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Moving, { useSharedValue } from 'react-native-reanimated';
 
 import type { Game } from '@/domain/games/game';
+import { manualOf } from '@/domain/journal/link';
 import { boxMatrix, lidMatrix, roomSeen, type BoxSize } from '@/domain/shelves/bookcase';
 import type { Pose } from '@/domain/shelves/shelf';
 import { buzz, isStill } from '@/state/feel';
+import { useLinks } from '@/state/records';
 import { play } from '@/state/sounds';
 import { useConsoleJokes } from '@/state/preferences';
 import { useReadCover } from '@/state/page-colors';
@@ -17,6 +19,7 @@ import { boxTheme } from '@/theme/box-colors';
 import { useScreenInsets } from '@/theme/layout';
 
 import { BoxBack } from '@/components/bookcase/back';
+import { GrowingBooklet } from '@/components/bookcase/growing-booklet';
 import { GameCase } from '@/components/bookcase/game-case';
 import { HeldUpControls, type AboutBin } from '@/components/bookcase/held-up';
 import type { PlayFrom } from '@/components/bookcase/console-play';
@@ -24,6 +27,8 @@ import type { Point } from '@/components/bookcase/moving-box';
 import type { CasedBack } from '@/components/bookcase/opening-case';
 import { sizeOfBox } from '@/components/bookcase/packaging';
 import { atRest, restYaw, UpCloseBox, type Grip } from '@/components/bookcase/up-close-box';
+import { useGuideCover } from '@/components/guides/guide-cover';
+import { openGuide, writeGuide } from '@/components/guides/ways';
 import { useLooks } from './game-bookshelf';
 import { GameAhead } from '@/components/game/game-ahead';
 import { openGame } from './game-card';
@@ -349,6 +354,18 @@ function UpClose({
       },
     };
   };
+  // The booklet in the lid: the game's manual, which opens where the player stopped.
+  const manual = manualOf(useLinks(id) ?? []);
+  const cover = useGuideCover(wasOpen ? manual : undefined);
+  const [booklet, setBooklet] = useState<{ from: Rect; goesBack: boolean } | null>(null);
+  // Back from reading, it goes into the lid again.
+  useFocusEffect(useCallback(() => setBooklet((now) => now && { ...now, goesBack: true }), []));
+  const takeBooklet = (from: Rect) => {
+    if (!manual) return writeGuide({ id, kind: 'manual' });
+    if (isStill()) return openGuide(id, manual.id, 'box');
+    play('page');
+    setBooklet({ from, goesBack: false });
+  };
   const turning = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Put back or turned again meanwhile, it isn't played any more.
   useEffect(() => {
@@ -394,6 +411,7 @@ function UpClose({
         grip={grip}
         heldUp={heldUp}
         hasInside={wasOpen}
+        manual={manual ? { cover } : null}
         page={{ ...near, x, y }}
         cased={cased}
         behind={
@@ -472,8 +490,24 @@ function UpClose({
             letGo();
             onView('back');
           }}
+          onBooklet={takeBooklet}
+          hasManual={manual !== undefined}
           onClose={onClose}
         />
+      )}
+      {booklet && (
+        <GrowingBooklet
+          from={booklet.from}
+          page={page}
+          goesBack={booklet.goesBack}
+          onOut={() => manual && openGuide(id, manual.id, 'box')}
+          onBack={() => setBooklet(null)}>
+          {cover ? (
+            <Image source={{ uri: cover }} resizeMode="contain" style={StyleSheet.absoluteFill} />
+          ) : (
+            looks.picture
+          )}
+        </GrowingBooklet>
       )}
     </View>
   );

@@ -1091,6 +1091,13 @@ export const migrations: readonly string[] = [
     value TEXT NOT NULL
   ) STRICT;
   `,
+
+  `
+  -- A manual is a guide that lies in the case of its game. A PDF has pdf: and the SHA-256 of its file as url.
+  ALTER TABLE links ADD COLUMN is_manual INTEGER NOT NULL DEFAULT 0 CHECK (is_manual IN (0, 1));
+  -- Where the player stopped reading, as in src/domain/journal/reading-place.ts.
+  ALTER TABLE links ADD COLUMN place TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

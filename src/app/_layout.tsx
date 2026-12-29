@@ -203,6 +203,18 @@ function Navigation() {
               <Stack.Screen name="game/[id]/tabs" />
               <Stack.Screen name="game/[id]/person-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/link" options={{ presentation: 'modal' }} />
+              {/* Only from the edge, because a finger turns the pages there. */}
+              <Stack.Screen
+                name="game/[id]/guide"
+                options={({ route }) => ({
+                  fullScreenGestureEnabled: false,
+                  // The booklet in the case already grew to the whole page.
+                  ...((route.params as { from?: string } | undefined)?.from === 'box' && {
+                    animation: 'fade',
+                    animationDuration: 160,
+                  }),
+                })}
+              />
               <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/hide" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/web-search" options={{ presentation: 'modal' }} />

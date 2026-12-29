@@ -154,9 +154,9 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
     for (const { id } of links) {
       const copy = newId();
       await sql.run(
-        `INSERT INTO links (id, game_id, playthrough_id, kind, url, label, language, start, is_main,
+        `INSERT INTO links (id, game_id, playthrough_id, kind, is_manual, url, label, language, start, is_main,
            created_at, updated_at)
-         SELECT ?1, game_id, ?2, kind, url, label, language, start, is_main, created_at, ?3
+         SELECT ?1, game_id, ?2, kind, is_manual, url, label, language, start, is_main, created_at, ?3
          FROM links WHERE id = ?4`,
         copy,
         to,

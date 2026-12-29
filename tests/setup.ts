@@ -5,3 +5,10 @@ jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync
 const { Dimensions } = jest.requireActual<typeof import('react-native')>('react-native');
 const { width, height } = Dimensions.get('window');
 Dimensions.set({ window: { width, height, scale: 2, fontScale: 1 } });
+
+// Websites need the phone. A test finds this by its name and answers for it with `onMessage`.
+jest.mock('react-native-webview', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { WebView: (props: object) => createElement(View, { testID: 'website', ...props }) };
+});
