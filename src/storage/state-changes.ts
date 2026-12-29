@@ -27,7 +27,7 @@ type Change = {
   was: PlayState | null;
   state: PlayState;
   source: Exclude<StateSource, 'before'>;
-  /** The day it put in Finished on by itself. */
+  /** The day it put in Finished on by itself, or nothing (`''`) when it took one away. */
   filledDay?: string | null;
   /** The current one when left out. */
   playthroughId?: string;
@@ -111,10 +111,9 @@ export async function dropChange(
   if (newest?.was !== was || newest.state !== state) return null;
   await sql.run('DELETE FROM finishes WHERE change_id = ?', newest.id);
   await sql.run('DELETE FROM state_changes WHERE id = ?', newest.id);
-  // Only a slip empties the day, on the day it was filled in.
-  const last = was === 'beaten' ? await newestChange(sql, gameId) : null;
-  const isSlip = last?.state === 'beaten' && last.filled === today(new Date(newest.at));
-  return { filled: newest.filled, emptied: isSlip ? last.filled : null };
+  // The day itself is with the change to Beaten, which filled it in.
+  const last = newest.filled === '' ? await newestChange(sql, gameId) : null;
+  return { filled: newest.filled, emptied: last?.filled || null };
 }
 
 /**
