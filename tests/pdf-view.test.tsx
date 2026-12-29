@@ -78,7 +78,9 @@ it('opens at the place, goes to a page, and finds a word', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Find a word' }));
   await fireEvent.changeText(screen.getByLabelText('Find a word'), 'lan');
   // The last letters of quick typing are only in the box when Search is tapped.
-  await fireEvent(screen.getByLabelText('Find a word'), 'submitEditing', { nativeEvent: { text: 'lantern ' } });
+  await fireEvent(screen.getByLabelText('Find a word'), 'submitEditing', {
+    nativeEvent: { text: 'lantern ' },
+  });
   await act(async () => screen.getByTestId('PdfPages').props.onFind({ nativeEvent: { at: 2, of: 5 } }));
   expect(screen.getByText('2 of 5')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Next one' }));
