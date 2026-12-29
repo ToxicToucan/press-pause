@@ -15,7 +15,7 @@ const appPages = [
     label: 'Layout for new games',
     words: 'settings simple full story detective completionist collector boxes tabs page start template',
   },
-  { path: '/shelves', label: 'Shelves', words: 'settings bookcase covers spines stacks simple no home genre names' },
+  { path: '/shelves', label: 'Shelves', words: 'settings bookcase covers spines stacks simple no home genre names joke console logo box' },
   { path: '/timer', label: 'Timer', words: 'settings clock session island widget lock screen' },
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
   { path: '/voice', label: "Listen's voice", words: 'settings read aloud speed sound names' },

@@ -13,7 +13,8 @@ import { Panel } from '@/components/panel';
 import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { backTo } from '@/components/world-links';
-import { spineShape } from '@/domain/bookcase';
+import { sizeOfBox } from '@/components/bookcase/packaging';
+import { sideSize } from '@/domain/bookcase';
 import type { GamePictures } from '@/domain/game';
 import {
   moveCrop,
@@ -24,7 +25,7 @@ import {
   type Crop,
   type Fitting,
 } from '@/domain/picture';
-import { useGame, useJournal, usePeople } from '@/state/journal-provider';
+import { useConsoleJokes, useGame, useJournal, usePeople } from '@/state/journal-provider';
 import { turnPhoto, usePhoto } from '@/state/photos';
 import { space } from '@/theme';
 import { useLayout } from '@/theme/layout';
@@ -45,6 +46,7 @@ export default function CropScreen() {
     person: personId,
   } = useLocalSearchParams<{ id: string; use: keyof GamePictures | 'portrait'; person?: string }>();
   const { games, people: journal } = useJournal();
+  const jokes = useConsoleJokes();
   const people = usePeople(id);
   const game = useGame(id);
   const { twoPane } = useLayout();
@@ -74,7 +76,7 @@ export default function CropScreen() {
     : use === 'portrait'
       ? { width: 1, height: 1 }
       : use === 'spine'
-        ? spineShape
+        ? sideSize('spine', sizeOfBox(game, 100, jokes))
         : { width: coverWidth, height: coverHeight };
   const isWhole = use === 'cover' && showsWhole(saved, size, saved.crop, chosen ?? saved.fitting);
   const photo = { ...saved, crop: changed ?? saved.crop, fitting: isWhole ? ('fit' as const) : null };

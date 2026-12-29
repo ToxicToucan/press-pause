@@ -196,7 +196,7 @@ it('buzzes lightly for each step of moving a box, and slides a shelf once the bo
   dragger.addShelf('playing', across);
   dragger.addPlanner('playing', {
     plan: (_: unknown, __: unknown, { x }: { x: number }) => ({
-      seats: [{ x: x > 300 ? 300 : 100, level: 0 }],
+      seats: [{ x: x > 300 ? 300 : 100, level: 0, up: 0 }],
       apart: false,
       spot: { id: 'b', side: 'after' },
       shifts: { b: { x: 20, y: 0 } },
@@ -256,7 +256,7 @@ it('takes every selected box along as soon as the finger moves, and lands them o
   dragger.addArea('beaten', 'row', view(0, 500));
   const landed: string[] = [];
   dragger.addPlanner('beaten', {
-    plan: (held) => ({ seats: held.map((_, index) => ({ x: index * 100, level: 0 })), spot: null, shifts: {}, apart: false }),
+    plan: (held) => ({ seats: held.map((_, index) => ({ x: index * 100, level: 0, up: 0 })), spot: null, shifts: {}, apart: false }),
     leave: () => ({}),
     poseOf: () => 'cover',
     onLift: jest.fn(),
@@ -385,7 +385,7 @@ it('slides a shelf back and forth without having to pick the box up again', () =
   const steps: number[] = [];
   dragger.addShelf('playing', (by) => steps.push(by));
   const plan = jest.fn((_: unknown, __: unknown, { x }: { x: number }) => ({
-    seats: [{ x: x > 240 ? 300 : 100, level: 0 }], apart: false, spot: { id: 'b', side: x > 240 ? 'after' : 'before' }, shifts: {},
+    seats: [{ x: x > 240 ? 300 : 100, level: 0, up: 0 }], apart: false, spot: { id: 'b', side: x > 240 ? 'after' : 'before' }, shifts: {},
   }));
   dragger.addPlanner('playing', { plan, leave: () => ({}), poseOf: () => 'cover', onLift: jest.fn(), still: jest.fn(), spotOf: () => null, onLand: jest.fn() } as unknown as Parameters<GameDragger['addPlanner']>[1]);
   const slid = () => {

@@ -143,6 +143,8 @@ export function roomOf({ width, height, depth }: BoxSize, pose: Pose) {
 
 /** How many lying ones make one stack. */
 export const stackSize = 3;
+/** How much longer than the one under it a lying box can be. */
+const overhang = 6;
 /** Fewer than this need no dividers. */
 export const leastDivided = 6;
 const dividerWidth = 30;
@@ -154,6 +156,8 @@ export type Shelved = {
   part?: string;
   /** Lies beside the stack before it, and starts one of its own. */
   apart?: boolean;
+  /** Where it isn't as large as the others. */
+  size?: BoxSize;
 };
 
 /** What takes a place on a shelf: a box, a stack of lying ones, or a divider with a name on it. */
@@ -161,6 +165,8 @@ export type Slot = {
   key: string;
   /** From the bottom up. Empty for a divider. */
   ids: string[];
+  /** How high each of them lies above the board. */
+  ups: number[];
   pose: Pose;
   divider?: string;
   at: number;
@@ -172,8 +178,8 @@ export type Slot = {
 };
 /** How far a book leans. */
 export const leanDegrees = 6;
-/** The middle of a box from the start of the shelf, and how many lie under it. */
-export type Seat = { x: number; level: number };
+/** The middle of a box from the start of the shelf, how many lie under it, and how high they are together. */
+export type Seat = { x: number; level: number; up: number };
 
 export const unparted = (items: readonly Shelved[]) => items.map((item) => ({ ...item, part: undefined }));
 
@@ -194,7 +200,7 @@ export function inParts<T extends Shelved>(items: readonly T[], other = 'Other')
 
 /**
  * Where everything on a shelf goes, so a list knows it without drawing any of it. Only the last
- * spine leans, and covers always stand straight, so it stays tidy.
+ * spine leans, and covers always stand straight, so it stays tidy. A large box never lies on a smaller one.
  */
 export function toSlots(items: readonly Shelved[], size: BoxSize): { slots: Slot[]; end: number } {
   const slots: Slot[] = [];
@@ -203,26 +209,34 @@ export function toSlots(items: readonly Shelved[], size: BoxSize): { slots: Slot
     slots.push({ ...slot, at });
     at += slot.wide + slot.gap;
   };
-  items.forEach(({ id, pose, part, apart }, index) => {
+  /** The box on top of the last stack. */
+  let top = size;
+  items.forEach(({ id, pose, part, apart, size: own = size }, index) => {
     const starts = part !== undefined && part !== items[index - 1]?.part;
     if (starts)
-      add({ key: `part:${part}`, ids: [], pose: 'spine', divider: part, wide: dividerWidth, gap: 10 });
+      add({ key: `part:${part}`, ids: [], ups: [], pose: 'spine', divider: part, wide: dividerWidth, gap: 10 });
     const last = slots.at(-1);
-    if (pose === 'lying' && !apart && last?.pose === 'lying' && last.ids.length < stackSize)
-      return void last.ids.push(id);
+    const fits = last?.pose === 'lying' && last.ids.length < stackSize && own.height <= top.height + overhang;
+    if (pose === 'lying' && !apart && last && fits) {
+      last.ups.push(last.ups[last.ups.length - 1] + top.depth);
+      last.ids.push(id);
+      top = own;
+      return;
+    }
     const next = items[index + 1];
     const leans = !next && pose === 'spine' && last?.pose === 'spine' && !last.divider;
-    if (leans) at += Math.round(size.height * Math.sin(leanDegrees * rad));
+    if (leans) at += Math.round(own.height * Math.sin(leanDegrees * rad));
     const touches = pose === 'spine' && next?.pose === 'spine' && next.part === part;
-    add({ key: id, ids: [id], pose, wide: roomOf(size, pose).wide, gap: touches ? 2 : 20, leans });
+    add({ key: id, ids: [id], ups: [0], pose, wide: roomOf(own, pose).wide, gap: touches ? 2 : 20, leans });
+    top = own;
   });
   return { slots, end: at };
 }
 
 export function seatsOf(slots: readonly Slot[]): Map<string, Seat> {
   const seats = new Map<string, Seat>();
-  for (const { ids, at, wide } of slots)
-    ids.forEach((id, level) => seats.set(id, { x: at + wide / 2, level }));
+  for (const { ids, ups, at, wide } of slots)
+    ids.forEach((id, level) => seats.set(id, { x: at + wide / 2, level, up: ups[level] }));
   return seats;
 }
 
@@ -242,6 +256,7 @@ type Planning = {
   items: readonly Shelved[];
   /** Everything in the hand, in the order it will stand in. */
   held: readonly Shelved[];
+  /** Of one that says nothing about its own. */
   size: BoxSize;
   divided: boolean;
 };
@@ -249,12 +264,12 @@ type Planning = {
 const arranged = (items: readonly Shelved[], { size, divided }: Planning) =>
   seatsOf(toSlots(divided ? inParts(items) : unparted(items), size).slots);
 
-const between = (before: Map<string, Seat>, after: Map<string, Seat>, depth: number) => {
+const between = (before: Map<string, Seat>, after: Map<string, Seat>) => {
   const shifts: Record<string, Shift> = {};
   for (const [id, from] of before) {
     const to = after.get(id);
     if (!to) continue;
-    const by = { x: to.x - from.x, y: (from.level - to.level) * depth };
+    const by = { x: to.x - from.x, y: from.up - to.up };
     if (by.x || by.y) shifts[id] = by;
   }
   return shifts;
@@ -274,7 +289,7 @@ export function planDrop(planning: Planning, x: number): Plan {
     planning.held.length === 1 &&
     planning.held[0].pose === 'lying' &&
     before !== undefined &&
-    x > before[1].x + size.height / 2 &&
+    x > before[1].x + (others.find(({ id }) => id === before[0])?.size ?? size).height / 2 &&
     others.some(({ id, pose }) => id === before[0] && pose === 'lying');
   const held = planning.held.map((one) => ({ ...one, apart: beside }));
   let next: Shelved[] = held;
@@ -292,16 +307,16 @@ export function planDrop(planning: Planning, x: number): Plan {
   const stays = new Map([...arranged(items, planning)].filter(([id]) => seats.has(id)));
   return {
     spot,
-    shifts: between(stays, after, size.depth),
-    seats: held.map(({ id }) => after.get(id) ?? { x: 0, level: 0 }),
+    shifts: between(stays, after),
+    seats: held.map(({ id }) => after.get(id) ?? { x: 0, level: 0, up: 0 }),
     apart: beside,
   };
 }
 
 /** The others close up when some are held over another shelf. */
 export function planLeave(planning: Planning): Record<string, Shift> {
-  const { items, held, size } = planning;
-  return between(arranged(items, planning), arranged(without(items, held), planning), size.depth);
+  const { items, held } = planning;
+  return between(arranged(items, planning), arranged(without(items, held), planning));
 }
 
 /** What the button on a shelf turns all of it to: the pose after the one they all have, or covers. */
