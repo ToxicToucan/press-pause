@@ -9,8 +9,9 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
 import { useTurn } from '@/components/use-turn';
+import { hasConsoleJokes } from '@/config/console-names';
 import { shelfLooks, type ShelfLook } from '@/domain/bookcase';
-import { useJournal, useShelfStyle } from '@/state/journal-provider';
+import { useConsoleJokes, useJournal, useShelfStyle } from '@/state/journal-provider';
 
 const about: Record<ShelfLook, string> = {
   shelves: 'Games stand in a bookcase. Tap one to see its back, tap it twice to turn it, hold it to move it.',
@@ -22,6 +23,7 @@ export default function ShelvesScreen() {
   const { settings } = useJournal();
   const style = useShelfStyle();
   const turn = useTurn();
+  const jokes = useConsoleJokes();
   const [failed, setFailed] = useState(false);
   if (!style) return <Screen />;
   const { look, hasSections, hasNames } = style;
@@ -62,6 +64,14 @@ export default function ShelvesScreen() {
             on={hasNames}
             onChange={(on) => turn('shelfNames', on)}
           />
+          {hasConsoleJokes && (
+            <SwitchRow
+              label="Joke names for consoles"
+              hint="Made-up names and logos on the boxes. The real system still shows on each cover and back. Off shows only real names."
+              on={jokes}
+              onChange={(on) => turn('consoleJokes', on)}
+            />
+          )}
           <AppText variant="small">
             A spine can have a picture of your own. Open the game, tap the three dots, then Change picture.
           </AppText>

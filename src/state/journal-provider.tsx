@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { hasConsoleJokes } from '@/config/console-names';
 import { toShelfLook } from '@/domain/bookcase';
 import type { PageColors } from '@/domain/game';
 import { toLeftOut } from '@/domain/friend-picture';
@@ -570,6 +571,14 @@ const savedShelfGlow = async (journal: Journal) => (await journal.settings.get('
 
 /** The same in the bookcase, where only a selected game glows until the player turns this on. */
 export const useShelfGlow = () => useKept(savedShelfGlow);
+
+const savedConsoleJokes = async (journal: Journal) => (await journal.settings.get('consoleJokes')) !== 'off';
+
+/** Whether boxes have the made-up names and logos for consoles. */
+export function useConsoleJokes(): boolean {
+  const isOn = useKept(savedConsoleJokes);
+  return hasConsoleJokes && isOn === true;
+}
 
 const savedShelves = async ({ settings }: Journal) => {
   const [look, sections, names] = await Promise.all([

@@ -16,6 +16,7 @@ type SettingKey =
   | 'noteBoxes'
   | 'coverGlow'
   | 'shelfGlow'
+  | 'consoleJokes'
   | 'shelfLook'
   | 'shelfSections'
   | 'shelfNames'
