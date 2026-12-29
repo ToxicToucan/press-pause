@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { mostPasted, stepsFrom } from '@/domain/step-list';
@@ -46,7 +47,9 @@ it('reads a list however it is written, and leaves the words alone', () => {
 it('pastes a list as steps after the ones that are there, and takes all of it back', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const { id } = await journal.games.add({ title: 'Lantern Hollow' });
-  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/write?kind=todo&shape=checklist` });
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await screen.findByRole('button', { name: '+ To-do' });
+  await act(async () => router.push(`/game/${id}/write?kind=todo&shape=checklist`));
   const press = async (name: string) =>
     fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
   await fireEvent.changeText(await screen.findByLabelText('To-do text'), 'Find the gems');
@@ -62,9 +65,10 @@ it('pastes a list as steps after the ones that are there, and takes all of it ba
   await press('Paste a list');
   expect((await screen.findByLabelText('Step 3')).props.value).toBe('Blue');
   await press('Save');
-  const saved = async () => (await journal.entries.list(id)).find(({ parentId }) => !parentId);
-  await waitFor(async () => expect(await saved()).toBeTruthy());
-  expect((await saved())!.steps.map(({ text }) => text)).toEqual(['Ask Mara', 'Red', 'Blue']);
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+  await screen.findAllByText('Find the gems');
   await act(async () => app.unmount());
+  const todo = (await journal.entries.list(id)).find(({ parentId }) => !parentId);
+  expect(todo?.steps.map(({ text }) => text)).toEqual(['Ask Mara', 'Red', 'Blue']);
   await journal.close();
 });
