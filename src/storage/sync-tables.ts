@@ -30,7 +30,7 @@ const rating = ['score', 'score_as'];
 
 /** Anything not named here is put together value by value. */
 const ownRules: Partial<Record<Table, MergeRules>> = {
-  games: { words: ['title', 'official_title'] },
+  games: { words: ['title', 'official_title', 'description'] },
   library_entries: {
     together: [rating],
     words: ['notes', 'controls', 'review'],

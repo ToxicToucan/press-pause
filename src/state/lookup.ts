@@ -1,6 +1,7 @@
 /** Asks the lookup server about a game, and only when the player taps for it. */
 
 import { appInfo } from '@/config/app-info';
+import type { Game } from '@/domain/games/game';
 import { parseAnswer, type FoundGame } from '@/domain/games/lookup';
 import type { Journal } from '@/storage/journal';
 
@@ -43,4 +44,24 @@ export async function keepFound({ games, links }: Journal, gameId: string, found
   // The player may have picked one while it was loading.
   const game = await games.find(gameId);
   if (game && !game.cover) await games.setPhoto(gameId, 'cover', photo);
+}
+
+/** `unsure` means that the player has to pick which game it is first. */
+export type Description = 'saved' | 'none' | 'unsure';
+
+/** The number of a game in the lookup, the same for all of its regions. */
+const wholeId = (id: string) => id.split('@')[0];
+
+/** Fills in what a game is about, for one that was looked up before there were descriptions. Never guesses. */
+export async function getDescription(
+  { games }: Journal,
+  { id, title, officialTitle, lookupId }: Game,
+): Promise<Description> {
+  if (!lookupId) return 'unsure';
+  const found = await findGames(officialTitle ?? title);
+  const same =
+    found.find((one) => one.id === lookupId) ?? found.find((one) => wholeId(one.id) === wholeId(lookupId));
+  if (!same) return 'unsure';
+  await games.fillAbout(id, same);
+  return same.description ? 'saved' : 'none';
 }

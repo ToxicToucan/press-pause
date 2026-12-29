@@ -19,6 +19,7 @@ import { CollectionMark } from '@/components/library/collection-mark';
 import { ControlsBox } from '@/components/session/controls-box';
 import { Cover } from '@/components/pictures/cover';
 import { EntryList } from '@/components/journal/entry-list';
+import { AboutGame } from '@/components/game/about-game';
 import { Fact } from '@/components/ui/fact';
 import { FindsTab } from '@/components/journal/finds-tab';
 import { GameBackdrop } from '@/components/game/game-backdrop';
@@ -305,6 +306,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     ['Platform', game.platform],
     ['Genre', game.genre && genres[game.genre]],
     ['Released', game.releaseYear && String(game.releaseYear)],
+    ['Developer', game.developer],
+    ['Publisher', game.publisher],
+    ['Players', game.players],
     ['Region', game.region],
     ['Official title', game.officialTitle],
     ['Your copy', game.ownership && ownerships[game.ownership]],
@@ -475,6 +479,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
             <AddTime gameId={id} />
           </View>
         </View>
+        <AboutGame game={game} />
         {copies && copies.length > 1 && (
           <View>
             <AppText variant="small">Other copies</AppText>

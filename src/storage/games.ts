@@ -7,6 +7,7 @@ import {
   ownerships,
   pageColors,
   parseCopy,
+  parseDescription,
   parseGameDetails,
   playStates,
   priorities,
@@ -15,6 +16,7 @@ import {
   type Format,
   type Game,
   type GameDetails,
+  type GameInput,
   type GameStatus,
   type Genre,
   type Ownership,
@@ -70,6 +72,9 @@ type GameRow = CopyRow & {
   title: string;
   official_title: string | null;
   genre: string | null;
+  developer: string | null;
+  publisher: string | null;
+  players: string | null;
   cover: string | null;
   banner: string | null;
   spine: string | null;
@@ -126,6 +131,9 @@ const toGame = (row: GameRow): Game => ({
   title: row.title,
   officialTitle: row.official_title,
   genre: row.genre && row.genre in genres ? (row.genre as Genre) : null,
+  developer: row.developer,
+  publisher: row.publisher,
+  players: row.players,
   cover: row.cover,
   banner: row.banner,
   spine: row.spine,
@@ -185,7 +193,8 @@ const firstEdition = `(
 )`;
 
 const selectGames = `
-  SELECT games.id, games.kind, games.title, games.official_title, games.genre, games.cover, games.banner, games.spine, games.lookup_id,
+  SELECT games.id, games.kind, games.title, games.official_title, games.genre, games.developer, games.publisher, games.players,
+    games.cover, games.banner, games.spine, games.lookup_id,
     games.created_at,
     max(games.updated_at, entries.updated_at) AS updated_at,
     editions.platform, editions.region, editions.release_year, editions.ownership,
@@ -375,20 +384,22 @@ export function gameWriter(tools: RecordTools) {
   }
 
   /** Without a `look` the game gets the layout for new games. */
-  async function add(
-    sql: Sql,
-    input: Partial<GameDetails> & { title: string },
-    look?: GameLook,
-  ): Promise<Game> {
+  async function add(sql: Sql, input: GameInput, look?: GameLook): Promise<Game> {
     const details = parseGameDetails(input);
     const at = now().toISOString();
     const id = newId();
     await sql.run(
-      'INSERT INTO games (id, title, official_title, genre, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      `INSERT INTO games
+         (id, title, official_title, genre, developer, publisher, players, description, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       details.title,
       details.officialTitle,
       details.genre,
+      details.developer,
+      details.publisher,
+      details.players,
+      parseDescription(input.description ?? null),
       at,
       at,
     );
@@ -405,18 +416,26 @@ export function gameWriter(tools: RecordTools) {
   }
 
   /** Changes a game's details and its first copy. */
-  async function edit(sql: Sql, id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> {
+  async function edit(sql: Sql, id: string, input: GameInput): Promise<Game> {
     const details = parseGameDetails(input);
     const at = now().toISOString();
     await mustRead(sql, id);
     await sql.run(
-      `UPDATE games SET title = ?, official_title = ?, genre = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
+      `UPDATE games SET title = ?, official_title = ?, genre = ?, developer = ?, publisher = ?, players = ?,
+         updated_at = ?, version = version + 1
+       WHERE id = ?`,
       details.title,
       details.officialTitle,
       details.genre,
+      details.developer,
+      details.publisher,
+      details.players,
       at,
       id,
     );
+    if (input.description !== undefined) {
+      await sql.run('UPDATE games SET description = ? WHERE id = ?', parseDescription(input.description), id);
+    }
     const first = await sql.first<{ id: string }>(
       `SELECT ${firstEdition} AS id FROM games WHERE games.id = ?`,
       id,
@@ -573,7 +592,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
      * as Beaten was finished before, so Finished on stays empty.
      */
     add: (
-      input: Partial<GameDetails> & { title: string },
+      input: GameInput,
       status?: Partial<Pick<GameStatus, 'playState' | 'rating'>>,
       look?: GameLook,
     ): Promise<Game> =>
@@ -582,8 +601,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         return status ? setStatus(sql, game.id, status) : game;
       }),
 
-    edit: (id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> =>
-      db.transaction((sql) => edit(sql, id, input)),
+    edit: (id: string, input: GameInput): Promise<Game> => db.transaction((sql) => edit(sql, id, input)),
 
     /** Codes from src/domain/pictures/picture.ts, or null for what the app picks. Changes only what is given. */
     setPictures: (id: string, change: Partial<GamePictures>): Promise<void> =>
@@ -674,6 +692,36 @@ export function createGameRepository(db: Database, tools: RecordTools) {
         sql.run(
           'UPDATE library_entries SET notes = ?, updated_at = ?, version = version + 1 WHERE game_id = ?',
           notes || null,
+          now().toISOString(),
+          id,
+        ),
+      ),
+
+    /** What the game is about. Empty when nothing is written. */
+    findDescription: (id: string): Promise<string> =>
+      db.read(async (sql) => {
+        const row = await sql.first<{ description: string | null }>(
+          'SELECT description FROM games WHERE id = ?',
+          id,
+        );
+        return row?.description ?? '';
+      }),
+
+    /** Adds what the lookup knows. What is there already stays. */
+    fillAbout: (
+      id: string,
+      about: Pick<Game, 'developer' | 'publisher' | 'players'> & { description: string | null },
+    ): Promise<void> =>
+      db.transaction((sql) =>
+        sql.run(
+          `UPDATE games SET description = coalesce(description, ?), developer = coalesce(developer, ?),
+             publisher = coalesce(publisher, ?), players = coalesce(players, ?),
+             updated_at = ?, version = version + 1
+           WHERE id = ?`,
+          about.description,
+          about.developer,
+          about.publisher,
+          about.players,
           now().toISOString(),
           id,
         ),

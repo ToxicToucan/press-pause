@@ -1,6 +1,13 @@
 /** Reads the answer of the lookup server. Anything odd in it is left out. */
 
-import { genres, type Game, type Genre } from './game';
+import {
+  genres,
+  maxCompanyLength,
+  maxDescriptionLength,
+  maxDetailLength,
+  type Game,
+  type Genre,
+} from './game';
 
 /** One game from the lookup server. `docs/GAME-LOOKUP.md` on the server's side has the format. */
 export type FoundGame = {
@@ -15,6 +22,11 @@ export type FoundGame = {
   /** Each platform once, with its earliest year. */
   releases: { platform: string; year: number | null }[];
   genre: Genre | null;
+  /** What it is about. The server leaves out what would give the story away. */
+  description: string | null;
+  developer: string | null;
+  publisher: string | null;
+  players: string | null;
   cover: { small: string; large: string } | null;
   wiki: string | null;
 };
@@ -24,6 +36,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const toText = (value: unknown, limit: number) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, limit) : null;
+
+/** Both names when they fit, or else the first. */
+function toCompanies(value: unknown): string | null {
+  const names = (Array.isArray(value) ? value : []).flatMap((name) => toText(name, maxCompanyLength) ?? []);
+  const all = names.join(', ');
+  return (all.length <= maxCompanyLength ? all : names[0]) || null;
+}
 
 const toYear = (value: unknown) =>
   Number.isInteger(value) && Number(value) >= 1950 && Number(value) <= 2100 ? Number(value) : null;
@@ -61,6 +80,10 @@ function toFoundGame(value: unknown): FoundGame | null {
     year: toYear(value.year),
     releases,
     genre: typeof value.genre === 'string' && value.genre in genres ? (value.genre as Genre) : null,
+    description: toText(value.description, maxDescriptionLength),
+    developer: toCompanies(value.developers),
+    publisher: toCompanies(value.publishers),
+    players: toText(value.players, maxDetailLength),
     cover: small && large ? { small, large } : null,
     wiki: toWebAddress(isRecord(value.links) ? value.links.wiki : null),
   };
@@ -80,6 +103,27 @@ export const describeFound = ({ region, year, releases }: FoundGame) =>
 export const describeOtherTitle = ({ alsoCalled }: FoundGame) =>
   alsoCalled &&
   (alsoCalled.region ? `${alsoCalled.title} in ${alsoCalled.region}` : `Also called ${alsoCalled.title}`);
+
+/** The facts from the lookup that a player can also write. */
+export const aboutOf = ({ description, developer, publisher, players }: FoundGame) => ({
+  description: description ?? '',
+  developer: developer ?? '',
+  publisher: publisher ?? '',
+  players: players ?? '',
+});
+export type About = ReturnType<typeof aboutOf>;
+
+/**
+ * Fills in what is empty and what an earlier pick filled in, so what the player wrote always stays.
+ * `before` is what that earlier pick said.
+ */
+export function fillAbout(now: About, found: About, before?: About): About {
+  const next = { ...now };
+  for (const key of Object.keys(now) as (keyof About)[]) {
+    if (!now[key].trim() || now[key] === before?.[key]) next[key] = found[key];
+  }
+  return next;
+}
 
 /** The words to put in the form. A game that already has a name keeps it, and so does a title the player typed. */
 export function fillIn(found: FoundGame, game?: Pick<Game, 'title'>) {

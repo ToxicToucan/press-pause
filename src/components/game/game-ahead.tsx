@@ -6,6 +6,7 @@ import {
   useCollections,
   useControls,
   useCopies,
+  useDescription,
   useGame,
   useGoings,
   useRuns,
@@ -25,6 +26,7 @@ export function GameAhead({ id }: { id: string }) {
   useGoings(id);
   useControls(id);
   useCopies(id);
+  useDescription(id);
   useRuns(id);
   useCollections();
   useGameStart();
