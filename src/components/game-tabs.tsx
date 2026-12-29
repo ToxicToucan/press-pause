@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Fragment, useEffect, useRef, type ComponentProps, type RefObject } from 'react';
+import { Fragment, use, useEffect, useRef, type ComponentProps, type RefObject } from 'react';
 import {
   Animated,
   Pressable,
@@ -44,6 +44,7 @@ import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
 import { AppText } from './app-text';
 import { Slot, useArranging, type TapAway } from './arrange';
+import { HasCaseBack } from './case-back';
 import { useHeld } from './feel';
 import { PixelEmoji } from './pixel-emoji';
 import { StripBack, StripEnd } from './strip-back';
@@ -218,6 +219,7 @@ export function TabColumn({ onBack, ...props }: Props & { onBack: () => void }) 
   const insets = useScreenInsets();
   const { rail } = useLayout();
   const top = useClockHeight();
+  const isBackBelow = use(HasCaseBack);
   const side = rail ?? 'right';
   const edge = side === 'right' ? 'left' : 'right';
   const line = useTabLine(edge);
@@ -276,7 +278,7 @@ export function TabColumn({ onBack, ...props }: Props & { onBack: () => void }) 
         // Where Back is, so it never scrolls out of sight.
         <StripEnd {...done} onPress={arranger.stop} />
       ) : (
-        <StripBack onPress={onBack} />
+        !isBackBelow && <StripBack onPress={onBack} />
       )}
     </View>
   );
@@ -290,10 +292,11 @@ export function TabRow({ onBack, ...props }: Props & { onBack?: () => void }) {
   const moves = useTabMoves(props, { scroller, areaRef: area }, true);
   const { arranger } = moves;
   const line = useTabLine('bottom');
+  const isBackBelow = use(HasCaseBack);
   const { isOn } = arranger;
   return (
     <View ref={area} style={styles.beside}>
-      {onBack && (
+      {onBack && !isBackBelow && (
         <>
           <View style={line}>
             <ActionBox icon="back" label="Back" accessibilityLabel="Back" onPress={onBack} />
