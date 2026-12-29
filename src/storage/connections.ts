@@ -104,7 +104,12 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
   ];
 
   async function saveEntries(sql: Sql, id: string, playthroughId: string, wanted: string[]) {
-    await sql.run('DELETE FROM connection_entries WHERE connection_id = ?', id);
+    // What was deleted keeps its link, so restoring it brings that back too.
+    await sql.run(
+      `DELETE FROM connection_entries WHERE connection_id = ?
+       AND entry_id IN (SELECT id FROM entries WHERE deleted_at IS NULL)`,
+      id,
+    );
     for (const entryId of wanted) {
       const entry = await sql.first(
         'SELECT 1 FROM entries WHERE id = ? AND playthrough_id = ?',
@@ -112,7 +117,7 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
         playthroughId,
       );
       if (!entry) throw new ValidationError('A note picked here is no longer in this game.');
-      await sql.run('INSERT INTO connection_entries (connection_id, entry_id) VALUES (?, ?)', id, entryId);
+      await sql.run('INSERT OR IGNORE INTO connection_entries (connection_id, entry_id) VALUES (?, ?)', id, entryId);
     }
   }
 

@@ -209,6 +209,21 @@ it('deletes a map to Deleted, and for good with its pins and picture', async () 
   expect(await journal.places.list((await journal.games.list())[0].id)).toHaveLength(1);
 });
 
+it('has one marker, also when an older map comes back', async () => {
+  const { journal, gameId, mapId, list } = await withMap();
+  const other = await journal.maps.add(gameId, 'Cellar', sheet);
+  for (const bringBack of [journal.maps.restore, (id: string) => journal.trash.restore('map', id)]) {
+    await journal.maps.setHere(mapId, { x: 0.25, y: 0.5 });
+    await journal.maps.remove(mapId);
+    await bringBack(mapId);
+    expect((await list()).map(({ here }) => here)).toEqual([{ x: 0.25, y: 0.5 }, null]);
+    await journal.maps.remove(mapId);
+    await journal.maps.setHere(other, { x: 0.75, y: 0.5 });
+    await bringBack(mapId);
+    expect((await list()).map(({ here }) => here)).toEqual([null, { x: 0.75, y: 0.5 }]);
+  }
+});
+
 it('erases a game that has maps', async () => {
   const { journal, gameId, mapId, door } = await withMap();
   await journal.maps.addPin(mapId, { x: 0.25, y: 0.5 }, { kind: 'entry', id: door.id });

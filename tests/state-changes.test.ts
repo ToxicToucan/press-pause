@@ -166,7 +166,7 @@ it('keeps playthroughs apart, and switching between them is no change', async ()
 });
 
 it('starts from the newest change that an older journal or backup still knows', async () => {
-  const at = "'2026-12-01T12:00:00.000Z'";
+  const at = "'2026-12-01T10:00:00.000Z'";
   const old = openNodeDriver(path());
   await old.exec(`${migrations.slice(0, 24).join('\n')} PRAGMA user_version = 24;`);
   for (const [id, state] of [

@@ -64,6 +64,21 @@ describe('places', () => {
     await journal.close();
   });
 
+  it('can change a place whose outer place is deleted, and puts it back inside on restore', async () => {
+    const { journal, gameId } = await withGame();
+    const { placeId } = await journal.entries.add({ gameId, kind: 'note', text: 'Dusty', place: 'Mill > Attic' });
+    const attic = (await journal.places.list(gameId)).find(({ id }) => id === placeId)!;
+    await journal.places.remove(attic.parentId!);
+    await journal.places.edit(gameId, attic.id, { name: 'Loft', parentId: attic.parentId, notes: 'Dark' });
+    await journal.places.restore(attic.parentId!);
+    expect((await journal.places.list(gameId)).find(({ id }) => id === placeId)).toMatchObject({
+      name: 'Loft',
+      parentId: attic.parentId,
+      notes: 'Dark',
+    });
+    await journal.close();
+  });
+
   it('keeps what was written when a place is deleted, and links it again on restore', async () => {
     const { journal, gameId } = await withGame();
     const { id, placeId } = await journal.entries.add({ gameId, kind: 'note', text: 'Dusty', place: 'Mill' });

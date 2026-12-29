@@ -9,6 +9,7 @@ import { trashKinds, type TrashItem, type TrashKind } from '@/domain/trash';
 import type { Database, Sql } from './database';
 import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
 import { readHider } from './hidden';
+import { dropOldMarker } from './maps';
 
 const tableOf: Record<TrashKind, string> = {
   game: 'games',
@@ -414,6 +415,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
             id,
           );
         }
+        if (kind === 'map') await dropOldMarker(sql, id);
         if (kind === 'tab') {
           const twin = await sql.first(
             `SELECT 1 FROM own_tabs AS other JOIN own_tabs AS mine ON mine.id = ?

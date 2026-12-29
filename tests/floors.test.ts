@@ -1,5 +1,5 @@
 import { growDrawing, growFog } from '@/domain/canvas';
-import { emptyDrawing, gridOf, roomBetween, type Drawing } from '@/domain/drawing';
+import { emptyDrawing, floorCells, gridOf, roomBetween, type Drawing } from '@/domain/drawing';
 import {
   changedFloors,
   floorAt,
@@ -107,6 +107,10 @@ it('has fog of its own on each floor, and never tells what is under it', () => {
   expect(inReach(hidden, middle, null)!.shapes.some(({ kind }) => kind === 'stamp')).toBe(false);
   expect(mapOn(hidden, 2).drawing!.shapes).toHaveLength(2);
   expect(isExplored(mapOn(hidden, 2).fog, middle)).toBe(false);
+  // The same while nothing of floor 2 is explored yet.
+  const fresh = mapOn(map({ drawing: secret, fog: one }), null);
+  expect(fresh.drawing!.shapes.filter(({ floor }) => floor === 2).flatMap(floorCells)).toEqual([]);
+  expect(fresh.drawing!.shapes.some(({ kind }) => kind === 'stamp')).toBe(false);
 });
 
 it('finds the top floor with a room at a spot', () => {
