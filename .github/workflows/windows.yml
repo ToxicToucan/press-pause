@@ -65,6 +65,7 @@ jobs:
             desktop/target
           key: windows-app-${{ hashFiles('desktop/Cargo.lock') }}
       - run: npm run build
+      - run: cargo test --release --locked -p press-pause
       - run: cargo build --locked -p play-watch --examples
       # Programs run as administrator here, and WebView2 then takes its settings only from this place.
       - name: Let the test look inside the app

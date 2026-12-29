@@ -183,7 +183,7 @@ const mainPages = [
     '/sections',
     '/layouts',
   ],
-  ...['/look', '/timer', '/album', '/scripts', '/lock', '/about'],
+  ...['/look', '/timer', '/album', '/scripts', '/lock', '/about', '/keys'],
   ...['/colors', '/voice', '/voice-memos', '/report', '/add-game', '/privacy', '/credits'],
 ];
 

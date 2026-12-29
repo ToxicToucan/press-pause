@@ -1,5 +1,6 @@
 /** A warning when what is being written can't be saved. */
 
+import { thisDevice } from '@/config/desktop';
 import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
@@ -9,7 +10,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Panel } from './panel';
 
-const words = 'Your phone isn’t saving what you type';
+const words = `Your ${thisDevice} isn’t saving what you type`;
 
 /** Says so before the player leaves, because closing the app now would lose it. */
 export function DraftTrouble() {

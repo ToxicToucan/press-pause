@@ -1,5 +1,6 @@
 import {
   describeWatch,
+  programOf,
   usualRules,
   type PlayPhase,
   type PlayStatus,
@@ -36,15 +37,23 @@ function pretendPc(leftOver: { journalId: string; at: number } | null = null) {
     settings: async () => pc.settings,
     save: async (settings) => void (pc.settings = settings),
     leftOver: async () => leftOver,
+    play: async () => undefined,
+    pick: async ({ journalId, name }) => {
+      const games = { ...pc.settings.games, [key]: { name, isGame: true, rules: usualRules, journalId } };
+      pc.settings = { ...pc.settings, games };
+      return true;
+    },
   };
   return { pc, watch };
 }
 
 let journal: Journal;
 let said: { message: string; label: string; undo: () => Promise<unknown> }[];
+let shown: string[];
 let clock: number;
 beforeEach(async () => {
   said = [];
+  shown = [];
   clock = 0;
   journal = await openJournal(openNodeDriver(path()), {
     ...fakeTools(),
@@ -59,7 +68,12 @@ afterEach(async () => {
 
 function begin(leftOver?: { journalId: string; at: number }) {
   const { pc, watch } = pretendPc(leftOver);
-  const follower = followPlay(journal, watch, (message, undo, label) => said.push({ message, undo, label }));
+  const follower = followPlay(
+    journal,
+    watch,
+    (message, undo, label) => said.push({ message, undo, label }),
+    (id) => shown.push(id),
+  );
   /** Everything heard so far is done. */
   const settle = async () => {
     for (let turn = 0; turn < 3; turn++) await follower.change((settings) => settings);
@@ -142,6 +156,33 @@ it('adds a game that is new, once', async () => {
   // It was no game after all.
   await said[0].undo();
   expect(pc.settings.games[key].isGame).toBe(false);
+});
+
+it('brings up the page of the game once each time it opens, unless that is off', async () => {
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { follower, hear, minuteOf } = begin();
+  await hear(0, { is: 'playing', since: minuteOf(0) });
+  await hear(2, { is: 'paused', since: minuteOf(1), why: 'still' });
+  await hear(3, { is: 'playing', since: minuteOf(3) });
+  expect(shown).toEqual([id]);
+  await hear(4, null, { closed: { key, journalId: id, endedAt: minuteOf(4) } });
+  await hear(5, { is: 'playing', since: minuteOf(5) });
+  expect(shown).toEqual([id, id]);
+  await hear(6, null, { closed: { key, journalId: id, endedAt: minuteOf(6) } });
+  await follower.change((settings) => ({ ...settings, opens: false }));
+  await hear(7, { is: 'playing', since: minuteOf(7) });
+  expect(shown).toHaveLength(2);
+});
+
+it('knows the program of a game once it was played or picked, and not of one that is no game', async () => {
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { follower } = begin();
+  await follower.change((settings) => settings);
+  expect(programOf(follower.read().settings!, id)).toBeNull();
+  await follower.pick({ journalId: id, name: 'Lantern Hollow' });
+  expect(programOf(follower.read().settings!, id)).toBe(key);
+  await follower.notAGame(key);
+  expect(programOf(follower.read().settings!, id)).toBeNull();
 });
 
 it('follows the buttons in the journal', async () => {

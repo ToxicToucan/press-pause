@@ -3,6 +3,7 @@
  * is in home-moves.tsx, and the top of the page in home-header.tsx.
  */
 
+import { useHandling } from '@/components/touch/handling';
 import { router, useNavigation, useScrollToTop } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
@@ -200,6 +201,20 @@ export default function HomeScreen() {
       .flatMap(({ cover, spine }) => [cover, spine]),
   );
   const dragger = useGameDragger();
+  const touches = useHandling({
+    onTouchStart: (event) => {
+      const at = where(event);
+      besideGames.current = dragger.isTouched || at.y < (rectOf(listStart.current)?.y ?? 0) ? null : at;
+    },
+    onTouchMove: (event) => {
+      const [from, at] = [besideGames.current, where(event)];
+      if (from && Math.hypot(at.x - from.x, at.y - from.y) > 8) besideGames.current = null;
+    },
+    // A tap on the empty shelf. Scrolling keeps the chosen one.
+    onTouchEnd: () => {
+      if (chosen && besideGames.current) choose(null);
+    },
+  });
   const { isHeld, isMoving } = useDragging(dragger);
   const heldGame = useSyncExternalStore(dragger.subscribe, () => {
     const { held, isMoving: moves, isLanding } = dragger.get();
@@ -839,21 +854,7 @@ export default function HomeScreen() {
         onStand?.id,
       ].join()}
       style={styles.fill}>
-      <View
-        onTouchStart={(event) => {
-          const at = where(event);
-          besideGames.current = dragger.isTouched || at.y < (rectOf(listStart.current)?.y ?? 0) ? null : at;
-        }}
-        onTouchMove={(event) => {
-          const [from, at] = [besideGames.current, where(event)];
-          if (from && Math.hypot(at.x - from.x, at.y - from.y) > 8) besideGames.current = null;
-        }}
-        // A tap on the empty shelf. Scrolling keeps the chosen one.
-        onTouchEnd={() => {
-          if (chosen && besideGames.current) choose(null);
-        }}
-        style={[styles.fill, { paddingTop: insets.top + space.md }]}
-        {...coveredBy(full)}>
+      <View {...touches} style={[styles.fill, { paddingTop: insets.top + space.md }]} {...coveredBy(full)}>
         <HomeHeader
           games={games}
           shown={shown}

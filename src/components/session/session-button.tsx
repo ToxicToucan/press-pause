@@ -8,6 +8,7 @@ import { describeBreak } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
+import { usePcGame } from '@/state/pc-games';
 import type { Goals } from '@/storage/entries';
 import { space } from '@/theme';
 
@@ -90,6 +91,7 @@ type Props = { game: Pick<Game, 'id' | 'title'>; small?: boolean; memo?: boolean
 /**
  * Start session until one is on. Then the same button is the timer: tap it anywhere to pause and
  * unpause, or hold it to correct the time. I'm done sits beside it, and with `memo` the microphone.
+ * On a PC that knows its program, Start session is Play, which starts the game too.
  * VoiceOver says what a tap does and which session it is. Without a clock there is only I'm done.
  */
 export function SessionButtons({ game: { id, title }, small, memo }: Props) {
@@ -97,18 +99,32 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
   const { pause, resume } = usePauseSession();
   const endSession = useEndSession();
   const start = useStartSession();
-  const [failed, setFailed] = useState(false);
+  const onPc = usePcGame(id);
+  const [failed, setFailed] = useState<'save' | 'play' | null>(null);
   // With large text they go under each other, so the words stay on one line. The microphone still fits.
   const large = useWindowDimensions().fontScale > 1.2;
   if (!session) return null;
 
   const attempt = (save: Promise<unknown>) => {
     buzz('tick');
-    setFailed(false);
-    save.catch(() => setFailed(true));
+    setFailed(null);
+    save.catch(() => setFailed('save'));
   };
   const { state, clock } = session;
-  const main = {
+  /** The watch starts the session when the game is there, unless that is off. */
+  const playOnPc = () => {
+    if (!onPc) return;
+    buzz('tick');
+    setFailed(null);
+    onPc.play().then(
+      () => {
+        if (!onPc.startsSession) attempt(state === 'paused' ? resume(id) : start(id));
+      },
+      () => setFailed('play'),
+    );
+  };
+  const canPlay = Boolean(onPc?.file) && !onPc?.isOpen && (state === 'none' || state === 'paused');
+  const usual = {
     none: {
       label: sessionWords.start,
       about: `${sessionWords.start}. Start a session of ${title}`,
@@ -131,6 +147,14 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
     },
     untimed: null,
   }[state];
+  const main =
+    canPlay && usual
+      ? {
+          label: state === 'none' ? 'Play' : `Play  ${clock}`,
+          about: `Play ${title}. Starts the game on this PC`,
+          press: playOnPc,
+        }
+      : usual;
   return (
     <>
       {main && (
@@ -169,7 +193,9 @@ export function SessionButtons({ game: { id, title }, small, memo }: Props) {
       {memo && <MemoButton game={id} title={title} />}
       {failed && (
         <AppText variant="small" tone="danger" accessibilityLiveRegion="polite" style={styles.problem}>
-          That didn&apos;t save. Try again.
+          {failed === 'play'
+            ? "The game didn't start. Pick its program again in Details."
+            : "That didn't save. Try again."}
         </AppText>
       )}
     </>

@@ -19,7 +19,7 @@ import type { Pose } from '@/domain/shelves/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
 import type { BoxLooks } from '@/components/bookcase/box';
-import { stayMs } from '@/components/touch/feel';
+import { stayTime } from '@/components/touch/feel';
 import { rectOf, type Rect } from '@/components/ui/rect';
 import { Bin, type Binning } from '@/components/touch/trash-bin';
 
@@ -364,7 +364,7 @@ export class GameDragger {
     this.set({ ...nothing, held: { game, from, rect, box, all, mates: mates.slice(0, mostMates), pops } });
     if (box && rect) this.planners.get(from)?.onLift(rect.x + rect.width / 2);
     // A box in the hand stays there. Its menu is on its back.
-    if (!box) this.stay = setTimeout(() => this.keepHolding(), stayMs);
+    if (!box) this.stay = setTimeout(() => this.keepHolding(), stayTime());
   }
   /** With a tap of another finger, while it is carried: its cover, its spine, and lying down. */
   turnHeld = () => {
