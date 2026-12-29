@@ -16,12 +16,10 @@ import { AppText } from '../app-text';
 import { Button } from '../button';
 import { IconButton } from '../icon-button';
 import { goIcon, TagIcon } from '../status-tag';
+import { sameSpot, twiceMs } from '../two-taps';
 import type { Point } from './moving-box';
 import { asideFor, restYaw, type Grip, type HeldUp } from './up-close-box';
 
-/** Two taps within this time are one thing: the first one to its back, and later ones into the game. */
-export const twiceMs = 380;
-const sameSpot = 56;
 /** A finger that went this far turns the box, and is no tap any more. */
 const turnsAt = 7;
 const longTapMs = 500;

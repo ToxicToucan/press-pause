@@ -3001,6 +3001,59 @@ def bookcases():
         assert abs(dict(was)[name][1] - dict(now)[name][1]) <= 6, f"{name} moved"
 
 
+def console_boxes():
+    """A cardboard box, a cartridge's box, a jewel case, the case of a DVD and a small box, side by side, turned and opened. The journal is put back after."""
+    file = app_folder() / "Documents/SQLite/journal.db"
+    kept = Path(tempfile.mkdtemp()) / "journal.db"
+    simctl("terminate", bundle)
+    with sqlite3.connect(file) as db, sqlite3.connect(kept) as copy:
+        db.backup(copy)
+    systems = {
+        "Tidewatch": ("Nintendo Entertainment System", 1988),
+        "Night Ferry": ("Sega Genesis", 1992),
+        "Copper Moon": ("PlayStation", 1998),
+        "Glass Orchard": ("PlayStation 2", 2003),
+        "Paper Harbor": ("Game Boy", 1991),
+    }
+    with sqlite3.connect(file) as db:
+        db.execute("UPDATE library_entries SET play_state = 'dropped'")
+        for title, (system, year) in systems.items():
+            changed = db.execute("UPDATE editions SET platform = ?, release_year = ? WHERE game_id = (SELECT id FROM games WHERE title = ?)", (system, year, title)).rowcount
+            assert changed == 1, f"{title} has {changed} copies"
+        db.execute("UPDATE library_entries SET play_state = 'playing' WHERE game_id IN (SELECT id FROM games WHERE title IN (?, ?, ?, ?, ?))", tuple(systems))
+        db.execute("DELETE FROM placements")
+    keep_settings({"closedBoxes": "home.now.hidden", "yearPutAway": time.strftime("%Y"), "librarySort": None})
+    try:
+        launch()
+        link("", "Show, ")
+        time.sleep(2)
+        shot("29-consoles-covers")
+        tap("Spines on Playing")
+        time.sleep(1.5)
+        shot("29-consoles-spines")
+        tap("Stacks on Playing")
+        time.sleep(1.5)
+        shot("29-consoles-stacks")
+        tap("Covers on Playing")
+        time.sleep(1.5)
+        for title, (system, _) in systems.items():
+            name = system.lower().replace(" ", "-")
+            look_at_the_back(title)
+            shot(f"29-{name}-back")
+            with filmed(f"29-{name}-opens"):
+                tap(f"Open {title}")
+                time.sleep(3)
+            assert not find("Show, ") and not find("Put it back"), f"{title} did not open"
+            ui("tap", *middle(expect("Back")))
+            assert wait_for("Put it back", 6), f"{title} did not shut to its back"
+        put_it_back()
+    finally:
+        simctl("terminate", bundle)
+        with sqlite3.connect(kept) as copy, sqlite3.connect(file) as db:
+            copy.backup(db)
+        launch()
+
+
 def sounds():
     """Whether iOS takes every sound file. Nobody can hear them here."""
     simctl("terminate", bundle)
@@ -3383,6 +3436,7 @@ check("Dragging a game", dragging_a_game)
 check("Bookcase", bookcase)
 check("Bookcases", bookcases)
 check("Bookcase stays", bookcase_stays)
+check("Console boxes", console_boxes)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)

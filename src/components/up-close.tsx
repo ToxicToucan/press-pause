@@ -15,7 +15,7 @@ import { useScreenInsets } from '@/theme/layout';
 
 import { BoxBack } from './bookcase/back';
 import { GameCase } from './bookcase/game-case';
-import { HeldUpControls, twiceMs, type AboutBin } from './bookcase/held-up';
+import { HeldUpControls, type AboutBin } from './bookcase/held-up';
 import type { Point } from './bookcase/moving-box';
 import type { CasedBack } from './bookcase/opening-case';
 import { sizeOfBox } from './bookcase/packaging';
@@ -25,6 +25,7 @@ import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from './game-drag';
 import { rectOf, type Rect } from './rect';
 import type { Binning } from './trash-bin';
+import { twiceMs } from './two-taps';
 import { useRaisedUndo } from './undo';
 
 /** Around the box when it is up close. */
