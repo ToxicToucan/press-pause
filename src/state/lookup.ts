@@ -5,6 +5,7 @@ import { parseAnswer, type FoundGame } from '@/domain/games/lookup';
 import type { Journal } from '@/storage/journal';
 
 import { downloadPhoto } from '@/state/pictures/photos';
+import { askWeb } from './web-answer';
 
 /** Off until there is a server to ask. */
 export const hasLookup = appInfo.lookupUrl !== '';
@@ -16,11 +17,8 @@ export async function findGames(words: string): Promise<FoundGame[]> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), patience);
   try {
-    const answer = await fetch(`${appInfo.lookupUrl}/v1/games?q=${encodeURIComponent(words)}`, {
-      signal: stop.signal,
-    });
-    if (!answer.ok) throw new Error(`The lookup answered ${answer.status}.`);
-    return parseAnswer(await answer.json());
+    const address = `${appInfo.lookupUrl}/v1/games?q=${encodeURIComponent(words)}`;
+    return parseAnswer(await askWeb(address, stop.signal));
   } finally {
     clearTimeout(timer);
   }

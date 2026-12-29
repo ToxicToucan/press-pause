@@ -28,7 +28,7 @@ type CopyFiles = {
   path: (name: string) => string;
   open: (name: string) => Promise<SqlDriver>;
   /** Fine when it isn't there. */
-  remove: (name: string) => void;
+  remove: (name: string) => void | Promise<void>;
 };
 
 type Tools = Pick<RecordTools, 'now' | 'digest'>;
@@ -142,7 +142,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
       // Gives the room of the photos back to the phone.
       if (gone?.rows) await sql.exec('VACUUM');
     });
-    ids.forEach((id) => files.remove(fileOf(id)));
+    for (const id of ids) await files.remove(fileOf(id));
   }
 
   /** The number of the next copy, or null when nothing has changed since the last one. */
@@ -183,7 +183,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
     if (!next) return false;
     const { id, signature, twin } = next;
     // Left by a try that didn't finish.
-    files.remove(fileOf(id));
+    await files.remove(fileOf(id));
     const driver = await files.open(fileOf(id));
     try {
       const db = new Database(driver);
@@ -239,7 +239,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
       await db.close();
     } catch (error) {
       await driver.close().catch(() => undefined);
-      files.remove(fileOf(id));
+      await files.remove(fileOf(id));
       throw error;
     }
     const others = (await list()).filter((copy) => copy.id !== twin);
@@ -262,7 +262,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
     read: ({ id, madeAt }: Pick<JournalCopy, 'id' | 'madeAt'>): Promise<string> =>
       inTurn(async () => {
         const working = 'reading.db';
-        files.remove(working);
+        await files.remove(working);
         const source = await files.open(fileOf(id));
         try {
           await source.run('VACUUM INTO ?', [files.path(working)]);
@@ -288,7 +288,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
           }).create();
         } finally {
           await db.close();
-          files.remove(working);
+          await files.remove(working);
         }
       }),
     clear: () => inTurn(async () => drop((await list()).map(({ id }) => id))),

@@ -3,11 +3,14 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod files;
+mod journal;
 mod timer;
+mod vault;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 const WINDOW: &str = "main";
@@ -23,15 +26,40 @@ fn show(app: &AppHandle) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             timer::play_settings,
             timer::save_play_settings,
             timer::hold,
-            timer::left_over
+            timer::left_over,
+            journal::journal_open,
+            journal::journal_exec,
+            journal::journal_run,
+            journal::journal_all,
+            journal::journal_close,
+            journal::journal_folder,
+            journal::copy_remove,
+            files::safety_stage,
+            files::safety_list,
+            files::safety_promote,
+            files::safety_drop,
+            files::safety_read,
+            files::save_file,
+            files::look_up,
+            vault::vault_pick,
+            vault::vault_open,
+            vault::vault_forget,
+            vault::vault_list,
+            vault::vault_read,
+            vault::vault_size,
+            vault::vault_write,
+            vault::vault_remove
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&folder)?;
+            app.manage(journal::Journals::new(folder.clone()));
+            app.manage(vault::Vault::default());
             app.manage(timer::Shared::open(folder));
 
             let name = app.package_info().name.clone();
@@ -39,8 +67,13 @@ fn main() {
                 .title(&name)
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(380.0, 560.0)
-                // The journal is stored under this address. Another one would start an empty journal.
+                // Some of what a browser can do, such as the microphone, needs a safe address.
                 .use_https_scheme(true)
+                .on_page_load(|window, page| {
+                    if page.event() == PageLoadEvent::Started {
+                        window.state::<journal::Journals>().close_all();
+                    }
+                })
                 // Pages about a game open in the player's own browser.
                 .on_new_window(|url, _| {
                     open_in_browser(url.as_str());

@@ -143,7 +143,8 @@ export default function BackupScreen() {
         const before = await settings.get('lastBackup');
         try {
           await settings.set('lastBackup', new Date().toISOString());
-          await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+          const isMade = await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+          if (!isMade) await settings.set('lastBackup', before ?? '');
         } catch (error) {
           await settings.set('lastBackup', before ?? '');
           throw error;
@@ -258,7 +259,7 @@ export default function BackupScreen() {
       'restore',
       async () => {
         await backup.settle(safetyCopies);
-        dropSafetyCopy();
+        await dropSafetyCopy();
         setHasEarlier(false);
         return null;
       },
