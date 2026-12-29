@@ -37,6 +37,12 @@ it('moves a session by minutes, saves that, and can undo it', async () => {
   expect(await screen.findByRole('button', { name: '20 min played' })).toBeTruthy();
   expect(await minutes()).toBe(20);
   await act(async () => app.unmount());
+
+  // Once the session is over, it says when that was too.
+  await journal.playTime.end(id);
+  const later = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  expect(await screen.findByRole('button', { name: '20 min · last played today' })).toBeTruthy();
+  await act(async () => later.unmount());
   await journal.close();
 });
 

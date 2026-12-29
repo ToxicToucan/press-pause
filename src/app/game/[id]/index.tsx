@@ -608,7 +608,11 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               <View style={styles.top}>
                 <View style={styles.title}>
                   <AppText variant="screenTitle">{game.title}</AppText>
-                  <TotalTime gameId={id} tone={hasBanner ? undefined : 'onBackground'} />
+                  <TotalTime
+                    gameId={id}
+                    last={game.lastPlayedAt}
+                    tone={hasBanner ? undefined : 'onBackground'}
+                  />
                   {game.archivedAt && (
                     // Muted text would be hard to read on the backdrop.
                     <AppText variant="small" tone="onBackground">

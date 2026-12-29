@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { describeDay } from '@/domain/dates';
 import {
   describeClock,
   isForgotten,
@@ -85,19 +86,32 @@ export function StateIcon({ state }: { state: Exclude<SessionState, 'none' | 'un
 }
 
 /** All the time in a game, as a quiet line under its title. Tap it to correct the time. */
-export function TotalTime({ gameId, tone }: { gameId: string; tone?: 'onBackground' }) {
+export function TotalTime({
+  gameId,
+  last,
+  tone,
+}: {
+  gameId: string;
+  /** When it was played last, which says nothing new during a session. */
+  last?: string | null;
+  tone?: 'onBackground';
+}) {
   const session = useSessionClock(gameId);
   if (!session?.hasTime) return null;
+  const words =
+    last && session.state === 'none'
+      ? `${session.total} · last played ${describeDay(last).toLowerCase()}`
+      : `${session.total} played`;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${session.total} played`}
+      accessibilityLabel={words}
       accessibilityHint="Opens it to change the time"
       // One line of text is low for a finger.
       hitSlop={{ top: 8, bottom: 16, right: 16 }}
       onPress={() => openTime(gameId)}
       style={({ pressed }) => [styles.total, pressed && styles.pressed]}>
-      <AppText variant="small" tone={tone}>{`${session.total} played`}</AppText>
+      <AppText variant="small" tone={tone}>{words}</AppText>
     </Pressable>
   );
 }
