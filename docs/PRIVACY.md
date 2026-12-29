@@ -42,3 +42,20 @@ Last changed on December 29, 2026.
 ## Questions
 
 Write to presspausejournal@gmail.com, or open an issue at https://github.com/ToxicToucan/press-pause/issues. Issues are public, so leave your notes out of those.
+
+## On Android
+
+An Android version is being made. All of the above is true there too, except for these lines, which replace the ones about the iPhone. There is no Photos album, no Obsidian folder that keeps up, and no other voices to download.
+
+- Everything you write, every photo and every hour stays on this phone, unless you send it somewhere or turn something on that does. There is no account, and nobody else can read it, including the people who made this app.
+- If your phone backs up its apps to your Google account, the journal can be part of that backup, under your own Google settings.
+- The app also keeps up to five copies of your journal on this phone, in case something goes wrong. Options, Backup shows them and can delete them.
+- The notification with the session timer and the Home Screen widget get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.
+- What you share with the app from other apps stays on this phone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.
+- A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name and your place in it.
+- A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you save a page as a PDF, or make notes of it, this phone does that by itself and sends the page nowhere.
+- Microphone: only while you talk instead of typing. Your words are typed up on the phone, and no recording is kept.
+- Camera: only to take a picture for a game, a character or a map.
+- Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.
+- Fingerprint or face: only if you turn on the lock in Options. The phone does the check and tells the app yes or no, so the app never sees your finger or face. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.
+- What you delete goes to Deleted in Options, and Delete forever erases it from the journal. The copies the app keeps can still have it until newer ones take their place or you delete them in Backup. Deleting the app erases the whole journal from the phone.

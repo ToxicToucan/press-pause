@@ -59,11 +59,16 @@ const ownTouches = {
 };
 
 /** Over everything, also over a page that slid up itself. The browser has no such window. */
-function OverPages({ children }: PropsWithChildren) {
+function OverPages({ onBack, children }: PropsWithChildren<{ onBack: () => void }>) {
   return Platform.OS === 'ios' ? (
     <FullWindowOverlay>{children}</FullWindowOverlay>
   ) : (
-    <Modal transparent animationType="none">
+    <Modal
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onBack}>
       {children}
     </Modal>
   );
@@ -169,7 +174,7 @@ export function WritingSheet({
   }));
 
   return (
-    <OverPages>
+    <OverPages onBack={onShrink}>
       <View
         {...ownTouches}
         style={StyleSheet.absoluteFill}

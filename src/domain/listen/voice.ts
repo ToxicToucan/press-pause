@@ -122,5 +122,21 @@ export const voicesFor = (voices: PhoneVoice[], language: string): PhoneVoice[] 
       (a, b) =>
         Number(isNovelty(a)) - Number(isNovelty(b)) ||
         Number(b.better) - Number(a.better) ||
-        a.name.localeCompare(b.name),
+        a.name.localeCompare(b.name, undefined, { numeric: true }),
     );
+
+/**
+ * Android's voices are called things such as "en-us-x-iob-local", so they get a number instead. Those that send
+ * the words to Google are left out, because the app says that nothing is sent.
+ */
+export function androidVoices(voices: PhoneVoice[]): PhoneVoice[] {
+  const seen = new Map<string, number>();
+  return voices
+    .filter(({ id }) => !/network/i.test(id))
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .map((voice) => {
+      const number = (seen.get(voice.language) ?? 0) + 1;
+      seen.set(voice.language, number);
+      return { ...voice, name: `Voice ${number}`, better: false };
+    });
+}

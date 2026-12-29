@@ -134,6 +134,9 @@ md = (repo / 'docs/PRIVACY.md').read_text()
 if not json.loads((repo / 'app.json').read_text())['expo']['extra']['syncUrl']:
     md = re.sub(r'^- Sync is .*\n', '', md, flags=re.M)
 
+# The site is about the iPhone app, until there is one for Android to download.
+md = re.sub(r'^## On Android\n.*?(?=^## |\Z)', '', md, flags=re.M | re.S)
+
 
 def inline(x):
     x = html.escape(x, quote=False)

@@ -1,0 +1,4 @@
+<resources>
+  <string name="glance_widget_name">Current game</string>
+  <string name="glance_widget_about">The game you\'re playing and what\'s next.</string>
+</resources>

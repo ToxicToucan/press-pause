@@ -32,7 +32,7 @@ export function AboveKeys({ style, children }: PropsWithChildren<{ style?: Style
       style={[{ flex: 1 }, style]}
       onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
       keyboardVerticalOffset={isSheet && height ? Math.max(0, window.height - height) : 0}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       {children}
     </KeyboardAvoidingView>
   );

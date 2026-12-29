@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -240,7 +241,7 @@ export default function SpreadsheetScreen() {
             You see what would change first.
           </AppText>
           <Button label="Choose a spreadsheet" kind="quiet" disabled={working} onPress={choose} />
-          {!isDesktop && <AppText variant="small">{otherWay('spreadsheet')}</AppText>}
+          {!isDesktop && !isAndroid && <AppText variant="small">{otherWay('spreadsheet')}</AppText>}
           <LinkRow
             label="From Steam or Playnite"
             about="How to make a list of your games on a PC"

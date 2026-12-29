@@ -5,6 +5,7 @@ import { openURL } from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { isAndroid, phoneName } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -40,62 +41,72 @@ export default function VoiceMemosScreen() {
       <AppText variant="screenTitle">Voice memos</AppText>
       <Panel main label="Say it, and it's filed">
         <AppText>
-          Talk, then tap what kind it is. Your iPhone types it up by itself, so it works offline. No recording
-          is kept, only the words.
+          Talk, then tap what kind it is. Your {phoneName} types it up by itself, so it works offline. No
+          recording is kept, only the words.
         </AppText>
         <Button label="Start a voice memo" onPress={() => router.push('/memo')} />
       </Panel>
-      <Panel label="Make a shortcut">
-        <AppText variant="small">What kind of memo?</AppText>
-        <Chips accessibilityRole="radiogroup">
-          <Chip
-            role="radio"
-            label="Ask me"
-            selected={!kind}
-            onPress={() => {
-              setKind(undefined);
-              setNote(null);
-            }}
-          />
-          {memoKindIds
-            .filter((id) => id !== 'misc')
-            .map((id) => (
-              <Chip
-                key={id}
-                role="radio"
-                label={memoKinds[id]}
-                selected={kind === id}
-                onPress={() => {
-                  setKind(id);
-                  setNote(null);
-                }}
-              />
-            ))}
-        </Chips>
-        <AppText selectable>{link}</AppText>
-        <Button
-          label="Copy the link"
-          kind="quiet"
-          onPress={() => attempt(setStringAsync(link), 'Copied.', "That didn't copy. Hold the link instead.")}
-        />
-        {steps.map((step, index) => (
-          <AppText key={step}>{`${index + 1}. ${step}`}</AppText>
-        ))}
-        <Button
-          label="Open Shortcuts"
-          kind="quiet"
-          onPress={() => attempt(openURL(newShortcut), null, 'Shortcuts isn’t on this phone.')}
-        />
-        {note && (
-          <AppText variant="small" accessibilityLiveRegion="polite">
-            {note}
+      {isAndroid ? (
+        <Panel label="From the Home Screen">
+          <AppText>
+            Hold the app&apos;s icon and tap Voice memo. Drag that out to give it an icon of its own.
           </AppText>
-        )}
-        <AppText variant="small">
-          The game with its timer on is picked for you. Otherwise it asks which one. For a kind picked here,
-          talking is all that’s left. You can make as many shortcuts as you like.
-        </AppText>
-      </Panel>
+        </Panel>
+      ) : (
+        <Panel label="Make a shortcut">
+          <AppText variant="small">What kind of memo?</AppText>
+          <Chips accessibilityRole="radiogroup">
+            <Chip
+              role="radio"
+              label="Ask me"
+              selected={!kind}
+              onPress={() => {
+                setKind(undefined);
+                setNote(null);
+              }}
+            />
+            {memoKindIds
+              .filter((id) => id !== 'misc')
+              .map((id) => (
+                <Chip
+                  key={id}
+                  role="radio"
+                  label={memoKinds[id]}
+                  selected={kind === id}
+                  onPress={() => {
+                    setKind(id);
+                    setNote(null);
+                  }}
+                />
+              ))}
+          </Chips>
+          <AppText selectable>{link}</AppText>
+          <Button
+            label="Copy the link"
+            kind="quiet"
+            onPress={() =>
+              attempt(setStringAsync(link), 'Copied.', "That didn't copy. Hold the link instead.")
+            }
+          />
+          {steps.map((step, index) => (
+            <AppText key={step}>{`${index + 1}. ${step}`}</AppText>
+          ))}
+          <Button
+            label="Open Shortcuts"
+            kind="quiet"
+            onPress={() => attempt(openURL(newShortcut), null, 'Shortcuts isn’t on this phone.')}
+          />
+          {note && (
+            <AppText variant="small" accessibilityLiveRegion="polite">
+              {note}
+            </AppText>
+          )}
+          <AppText variant="small">
+            The game with its timer on is picked for you. Otherwise it asks which one. For a kind picked here,
+            talking is all that’s left. You can make as many shortcuts as you like.
+          </AppText>
+        </Panel>
+      )}
     </Screen>
   );
 }

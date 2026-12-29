@@ -4,6 +4,7 @@ import { isDesktop } from '@/config/desktop';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { phoneName } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { CaseSounds } from '@/components/options/case-sounds';
@@ -112,7 +113,7 @@ export default function LookScreen() {
         />
         <AppText variant="small">
           Cloth, cards, wood and leather when you move, open and save things, and a pencil for a tick. In
-          silent mode the iPhone plays none.
+          silent mode the {phoneName} plays none.
         </AppText>
         {sounds && <CaseSounds picked={caseSound} />}
       </Panel>

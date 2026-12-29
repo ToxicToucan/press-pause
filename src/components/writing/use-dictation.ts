@@ -3,6 +3,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
+import { isAndroid, phoneName } from '@/config/phone';
 import { appInfo } from '@/config/app-info';
 import { namesToHear, placeWords } from '@/domain/writing/dictation';
 import { whenUnlocked } from '@/state/app-lock';
@@ -22,8 +23,10 @@ async function namesIn(journal: Journal, gameId: string | undefined): Promise<st
 }
 
 const explain: Record<DictationProblem, string> = {
-  denied: `${appInfo.name} can't use the microphone. You can allow it in the iPhone's Settings.`,
-  unavailable: "Your iPhone can't type up speech right now. You can still type.",
+  denied: `${appInfo.name} can't use the microphone. You can allow it in the ${phoneName}'s Settings.`,
+  unavailable: isAndroid
+    ? "This phone can't type up speech without sending it away. The microphone on your keyboard may work."
+    : "Your iPhone can't type up speech right now. You can still type.",
   interrupted: 'Something else needed the microphone. Tap it to go on.',
   silence: "I didn't hear anything. Tap the microphone to try again.",
 };

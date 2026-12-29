@@ -97,7 +97,8 @@ export function PdfFinder({ found, onFind, onStep, onClose }: FinderProps) {
         returnKeyType="search"
         value={typed}
         onChangeText={setTyped}
-        onSubmitEditing={() => onFind(typed.trim())}
+        // The box itself knows the whole word. What was typed quickly may not have arrived here yet.
+        onSubmitEditing={({ nativeEvent }) => onFind((nativeEvent?.text ?? typed).trim())}
       />
       <View style={styles.row}>
         {found && found.of > 0 && (

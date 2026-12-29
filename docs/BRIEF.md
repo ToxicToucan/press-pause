@@ -763,7 +763,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-125
   - **Build** — A Guides box for each game: a PDF, a website or a YouTube video, marked as manual or guide. A drop-down picks the kind, a window shows the one being read, and More has the others. Each opens inside the app where the player stopped, in the box or on the whole page. A PDF can come from another app. The manual lies in the opened case. A PDF scrolls, gets larger and finds words. On an open iPhone Duo it fills the left side, or the whole screen when held upright, where a tap anywhere brings the controls.
   - **Verify** — On the iPhone, add a PDF, scroll through it, find a word and open and turn the Duo, read far down a long guide and come back after closing the app, play a YouTube guide, share a PDF from Files, and take the manual out of the case.
-  - **Evidence** — 2026-12-29 · Jest · Places, kinds, backup, hiding, deleting, the box, the page, the form and the case. tests/guides.test.ts, tests/guides-screen.test.tsx, tests/pdf-view.test.tsx · Chromium · The script that finds a place again, on a long page, one that loads in pieces, one that scrolls inside itself, and one single text · iPhone Duo simulator, shut · A PDF scrolls, gets larger, finds a word and opens again on the same page, and a website comes back to the same spot · Left: a real iPhone, an open iPhone Duo, and the manual taken out of the case on any iPhone
+  - **Evidence** — 2026-12-29 · Jest · Places, kinds, backup, hiding, deleting, the box, the page, the form and the case. tests/guides.test.ts, tests/guides-screen.test.tsx, tests/pdf-view.test.tsx · Chromium · The script that finds a place again, on a long page, one that loads in pieces, one that scrolls inside itself, and one single text · iPhone Duo simulator, shut · A PDF scrolls, gets larger, finds a word and opens again on the same page, a website comes back to the same spot, and the manual comes out of the case and goes back in · Left: a real iPhone and an open iPhone Duo
 
 - [~] **M3-135 · A website saved as a PDF**
   - **Needs** — M3-127
@@ -965,7 +965,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M2-33
   - **Build** — Reuse portable code. Test Android navigation, permissions, voice, file access, signing, device storage and current store testing requirements.
   - **Verify** — Restore an iPhone fixture on Android and back. Record platform-specific exceptions and physical device results before publishing.
-  - **Evidence** — Pending
+  - **Evidence** — Built and checked on an Android 15 emulator on 2026-12-29 with `scripts/android-tour.py`: writing, Back, the keyboard, Markdown, the timer's notification, the lock, the widget, sharing in, dragging games, about 20 pages and a folding screen. `docs/code/android.md` lists what differs from the iPhone. Open: a real phone, a backup from the iPhone and back, talking instead of typing, and a signing key for Google Play.
 
 - [ ] **M5-54 · Windows, macOS and optional Linux clients**
   - **Needs** — M1-24, M2-33
