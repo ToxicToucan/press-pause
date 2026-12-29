@@ -1534,6 +1534,7 @@ def notepad():
 
 def notepad_folders():
     """A swipe shows the folders instead of leaving, and a page in them is held for its menu or dragged."""
+    link("game/id-1", "Choose tabs")  # App mode goes back to what was under it.
     link("notepad?game=id-1&tab=notes", "New note")
     if find("Close the folders"):  # A closed iPhone Duo starts with them over the page.
         ui("swipe", "--duration", 0.3, 280, 330, 60, 335)
