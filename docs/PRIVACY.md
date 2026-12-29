@@ -1,6 +1,6 @@
 # Privacy
 
-Press Pause is a game journal for iPhone, and an Android version is being made. This page says what it does with what you write. The app shows the same text under Options, Lock and privacy.
+Press Pause is a game journal for iPhone. This page says what it does with what you write. The app shows the same text under Options, Lock and privacy.
 
 Last changed on December 29, 2026.
 
@@ -45,7 +45,7 @@ Write to presspausejournal@gmail.com, or open an issue at https://github.com/Tox
 
 ## On Android
 
-All of the above is true there too, except for these lines, which replace the ones about the iPhone. There is no Photos album, no Obsidian folder that keeps up, and no other voices to download.
+An Android version is being made. All of the above is true there too, except for these lines, which replace the ones about the iPhone. There is no Photos album, no Obsidian folder that keeps up, and no other voices to download.
 
 - Everything you write, every photo and every hour stays on this phone, unless you send it somewhere or turn something on that does. There is no account, and nobody else can read it, including the people who made this app.
 - If your phone backs up its apps to your Google account, the journal can be part of that backup, under your own Google settings.
