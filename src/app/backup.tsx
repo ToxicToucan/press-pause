@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { AutoCopiesBox } from '@/components/auto-copies-box';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
 import { Panel } from '@/components/panel';
+import { PopUp } from '@/components/pop-up';
 import { Row } from '@/components/row';
 import { Screen } from '@/components/screen';
 import { ShareAs } from '@/components/share-as';
@@ -37,6 +39,13 @@ const today = () => {
     .map((part) => String(part).padStart(2, '0'))
     .join('-');
 };
+
+/** Nothing in the journal would go or change, such as in an app that was just installed. */
+const onlyAdds = ({ goes, getsOlder, getsNewer, showsAgain, hidesAgain, hasDrafts }: BackupPreview) =>
+  !goes && !getsOlder && !getsNewer && !showsAgain && !hidesAgain && !hasDrafts;
+
+/** The backup of a page that was left before its button was tapped, for "Go back to it". */
+let leftBehind: string | null = null;
 
 /** What restoring would do to the journal as it is now. */
 function Changes({ preview }: { preview: BackupPreview }) {
@@ -72,7 +81,7 @@ function Changes({ preview }: { preview: BackupPreview }) {
           You have something half written. It stays with the copy of your journal, and comes back with it.
         </AppText>
       )}
-      {(!isSame || preview.hasDrafts) && (
+      {!onlyAdds(preview) && (
         <AppText variant="small">Your journal as it is now stays on this phone as a copy.</AppText>
       )}
     </>
@@ -80,6 +89,13 @@ function Changes({ preview }: { preview: BackupPreview }) {
 }
 
 const things = (count: number) => (count === 1 ? '1 thing' : `${count} things`);
+
+/** `isWorking` can take a while with many photos. */
+function waitingWords(preview: BackupPreview, isWorking: boolean) {
+  if (isWorking) return 'Restoring. Keep the app open.';
+  if (preview.isSame) return 'You have all of this already.';
+  return 'Nothing is restored yet. Tap the button to do it.';
+}
 
 export default function BackupScreen() {
   const journal = useJournal();
@@ -96,6 +112,7 @@ export default function BackupScreen() {
   const [working, setWorking] = useState(false);
   /** The page was opened with a file, from Files or a share sheet. */
   const [cameIn, setCameIn] = useState(false);
+  const [isDone, setIsDone] = useState(false);
   const busy = useRef(false);
 
   async function run(where: Place, action: () => Promise<Message | null>, failure: string) {
@@ -103,6 +120,7 @@ export default function BackupScreen() {
     busy.current = true;
     setWorking(true);
     setMessage(null);
+    setIsDone(false);
     setPlace(where);
     try {
       setMessage(await action());
@@ -159,9 +177,13 @@ export default function BackupScreen() {
       async () => {
         const before = await replace(text, safetyCopies);
         setChosen(null);
+        setIsDone(true);
         setHasEarlier(true);
-        offerUndo('Restored the backup', () => replace(before));
-        return { text: 'Done. Your journal is now the one from the backup.' };
+        offerUndo('Restored the backup', async () => {
+          await replace(before);
+          setIsDone(false);
+        });
+        return null;
       },
       "The backup wasn't restored. Your journal hasn't changed.",
     );
@@ -191,6 +213,30 @@ export default function BackupScreen() {
       "That file couldn't be opened. Your journal hasn't changed.",
     );
   });
+
+  const takeUp = useEffectEvent(async () => {
+    const text = leftBehind;
+    if (text === null) return;
+    leftBehind = null;
+    await chooseCopy(async () => text);
+  });
+  // Home looks as if the backup was empty when its button was missed, so say what happened.
+  const leave = useEffectEvent(() => {
+    if (!chosen || chosen.preview.isSame || working) return;
+    const { text } = chosen;
+    offerUndo(
+      'The backup isn’t restored yet',
+      async () => {
+        leftBehind = text;
+        router.push('/backup');
+      },
+      'Go back to it',
+    );
+  });
+  useEffect(() => {
+    void Promise.resolve().then(() => takeUp());
+    return () => leave();
+  }, []);
 
   const chooseEarlier = () =>
     run(
@@ -227,85 +273,116 @@ export default function BackupScreen() {
   const restoring = (
     <Panel label="Restore">
       {messageIn('restore')}
-      {chosen ? (
-        <>
-          <AppText>The file is whole. Nothing has changed yet.</AppText>
-          <Row label="Made" value={describeDay(chosen.preview.createdAt)} />
-          <Row label="Games" value={String(chosen.preview.games)} />
-          <Row label="Notes and to-dos" value={String(chosen.preview.entries)} />
-          <Row label="Stopping points" value={String(chosen.preview.sessions)} />
-          <Row label="Photos" value={String(chosen.preview.photos)} />
-          <Changes preview={chosen.preview} />
-          <Button label="Replace my journal" disabled={working} onPress={() => restore(chosen.text)} />
-          <Button label="Cancel" kind="quiet" disabled={working} onPress={() => setChosen(null)} />
-        </>
-      ) : (
-        <>
-          <AppText>Pick a backup file. You see what&apos;s in it before anything changes.</AppText>
-          <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={choose} />
-          <AppText variant="small">{otherWay('backup')}</AppText>
-        </>
-      )}
+      <AppText>Pick a backup file. You see what&apos;s in it before anything changes.</AppText>
+      <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={choose} />
+      <AppText variant="small">{otherWay('backup')}</AppText>
     </Panel>
   );
 
+  const close = () => {
+    if (!working) setChosen(null);
+  };
+  const popUp = chosen ? (
+    <PopUp
+      title="Restore this backup?"
+      onCancel={close}
+      buttons={
+        <>
+          {messageIn('restore') || (
+            <AppText accessibilityLiveRegion="polite">{waitingWords(chosen.preview, working)}</AppText>
+          )}
+          <Button
+            label={onlyAdds(chosen.preview) ? 'Restore this backup' : 'Replace my journal'}
+            disabled={working}
+            onPress={() => restore(chosen.text)}
+          />
+          <Button label="Cancel" kind="quiet" disabled={working} onPress={close} />
+        </>
+      }>
+      <AppText>The file is whole. This is what is in it.</AppText>
+      <Row label="Made" value={describeDay(chosen.preview.createdAt)} />
+      <Row label="Games" value={String(chosen.preview.games)} />
+      <Row label="Notes and to-dos" value={String(chosen.preview.entries)} />
+      <Row label="Stopping points" value={String(chosen.preview.sessions)} />
+      <Row label="Photos" value={String(chosen.preview.photos)} />
+      <Changes preview={chosen.preview} />
+    </PopUp>
+  ) : isDone ? (
+    <PopUp
+      title="Backup restored"
+      onCancel={() => setIsDone(false)}
+      buttons={
+        <>
+          <Button label="Go to Home" onPress={() => router.dismissTo('/')} />
+          <Button label="Stay here" kind="quiet" onPress={() => setIsDone(false)} />
+        </>
+      }>
+      <AppText>Done. Your journal is now the one from the backup.</AppText>
+    </PopUp>
+  ) : null;
+
   return (
-    <Screen>
-      {isSharing && (
-        <ShareAs
-          document={async () => textDocument(await readableCopy(journal), { name: `journal-${today()}` })}
-          onClose={() => setIsSharing(false)}
-        />
-      )}
-      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
-      <AppText variant="screenTitle">Backup and restore</AppText>
-
-      {/* A file that was opened with the app is what the player came for. */}
-      {cameIn && restoring}
-      <Panel main label="Save a copy">
-        {messageIn('save')}
-        <AppText>
-          Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as
-          iCloud Drive or your PC.
-        </AppText>
-        <Button label="Save backup file" disabled={working} onPress={save} />
-        {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}
-        {lastBackup !== undefined && (
-          <Row label="Last file made" value={lastBackup ? describeDay(lastBackup) : 'None yet'} />
+    <View style={styles.page}>
+      <Screen>
+        {isSharing && (
+          <ShareAs
+            document={async () => textDocument(await readableCopy(journal), { name: `journal-${today()}` })}
+            onClose={() => setIsSharing(false)}
+          />
         )}
-        <AppText variant="small">
-          {`This one is for you. It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too, and anyone who has the file can read it. It isn't sent anywhere unless you choose where.`}
-        </AppText>
-      </Panel>
+        <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
+        <AppText variant="screenTitle">Backup and restore</AppText>
 
-      <Panel label="Share your notes">
-        <AppText>
-          A PDF, text or Markdown file anyone can read, with your notes, characters, places and links. It
-          leaves out photos and whatever you hid or deleted. It can&apos;t be restored from.
-        </AppText>
-        <Button
-          label="Make a readable copy"
-          kind="quiet"
-          disabled={working}
-          onPress={() => setIsSharing(true)}
-        />
-        <AppText variant="small">
-          For a single game, tap ... at the top of its page, then Share notes. A single note has Share at its
-          top.
-        </AppText>
-      </Panel>
-
-      {!cameIn && restoring}
-
-      {!chosen && <AutoCopiesBox disabled={working} onPick={chooseCopy} />}
-
-      {hasEarlier && !chosen && (
-        <Panel label="Before the last restore">
-          <AppText>The journal you replaced is still on this phone, in case you want it back.</AppText>
-          <Button label="Look at it" kind="quiet" disabled={working} onPress={chooseEarlier} />
-          <Button label="Delete that copy" kind="quiet" disabled={working} onPress={dropEarlier} />
+        {/* A file that was opened with the app is what the player came for. */}
+        {cameIn && restoring}
+        <Panel main label="Save a copy">
+          {messageIn('save')}
+          <AppText>
+            Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as
+            iCloud Drive or your PC.
+          </AppText>
+          <Button label="Save backup file" disabled={working} onPress={save} />
+          {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}
+          {lastBackup !== undefined && (
+            <Row label="Last file made" value={lastBackup ? describeDay(lastBackup) : 'None yet'} />
+          )}
+          <AppText variant="small">
+            {`This one is for you. It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too, and anyone who has the file can read it. It isn't sent anywhere unless you choose where.`}
+          </AppText>
         </Panel>
-      )}
-    </Screen>
+
+        <Panel label="Share your notes">
+          <AppText>
+            A PDF, text or Markdown file anyone can read, with your notes, characters, places and links. It
+            leaves out photos and whatever you hid or deleted. It can&apos;t be restored from.
+          </AppText>
+          <Button
+            label="Make a readable copy"
+            kind="quiet"
+            disabled={working}
+            onPress={() => setIsSharing(true)}
+          />
+          <AppText variant="small">
+            For a single game, tap ... at the top of its page, then Share notes. A single note has Share at its
+            top.
+          </AppText>
+        </Panel>
+
+        {!cameIn && restoring}
+
+        <AutoCopiesBox disabled={working} onPick={chooseCopy} />
+
+        {hasEarlier && (
+          <Panel label="Before the last restore">
+            <AppText>The journal you replaced is still on this phone, in case you want it back.</AppText>
+            <Button label="Look at it" kind="quiet" disabled={working} onPress={chooseEarlier} />
+            <Button label="Delete that copy" kind="quiet" disabled={working} onPress={dropEarlier} />
+          </Panel>
+        )}
+      </Screen>
+      {popUp}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({ page: { flex: 1 } });
