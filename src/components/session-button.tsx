@@ -32,9 +32,9 @@ export const openGoals = (id: string) => router.push({ pathname: '/game/[id]/goa
 export function useStartSession() {
   const { games, playTime } = useJournal();
   const offer = useUndo();
-  return async (id: string, goals?: Goals): Promise<boolean> => {
+  return async (id: string, goals?: Goals, draft?: string): Promise<boolean> => {
     const game = await games.find(id);
-    const result = await playTime.start(id, goals);
+    const result = await playTime.start(id, goals, draft);
     if (!result.started) {
       openTime(result.forgotten.gameId);
       return false;

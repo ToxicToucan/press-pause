@@ -90,10 +90,9 @@ export default function StartScreen() {
       onDraft={draft.keep}
       button={isOpen ? 'Save goals' : sessionWords.start}
       onSave={async (goals) => {
-        if (isOpen) await journal.setGoals(id, goals);
+        if (isOpen) await draft.save((key) => journal.setGoals(id, goals, key));
         // The goals stay here until the time of the other game is right.
-        else if (!(await start(id, goals))) return;
-        await draft.clear();
+        else if (!(await draft.save((key) => start(id, goals, key)))) return;
         close();
       }}>
       {(goals, button) => (

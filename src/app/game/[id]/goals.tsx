@@ -29,8 +29,7 @@ export default function GoalsScreen() {
       onDraft={draft.keep}
       button="Save goals"
       onSave={async (goals) => {
-        await journal.setGoals(id, goals);
-        await draft.clear();
+        await draft.save((key) => journal.setGoals(id, goals, key));
         close();
       }}>
       {(goals, button) => (

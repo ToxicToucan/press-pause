@@ -110,7 +110,8 @@ const toEntry = (row: EntryRow): Entry => ({
   parentId: row.parent_id,
   optional: row.optional === 1,
   position: row.position,
-  goalAt: row.goal_at,
+  // One that was filed as a note keeps the day, for Undo, and isn't a goal meanwhile.
+  goalAt: row.kind === 'todo' ? row.goal_at : null,
   sourceId: row.source_id,
   doneAt: row.done_at,
   createdAt: row.created_at,
@@ -629,8 +630,11 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
   return {
     /** For starting a session with other goals than there were. */
     setGoalsIn,
-    setGoals: (gameId: string, goals: Goals): Promise<void> =>
-      db.transaction((sql) => setGoalsIn(sql, gameId, goals)),
+    setGoals: (gameId: string, goals: Goals, draft?: string): Promise<void> =>
+      db.transaction(async (sql) => {
+        await setGoalsIn(sql, gameId, goals);
+        if (draft) await retireDraft(sql, draft);
+      }),
     /** `at` puts one back in its place among the goals. */
     setGoal: (id: string, isGoal: boolean, at: string | null = null): Promise<void> =>
       db.transaction((sql) => markGoal(sql, id, isGoal ? (at ?? now().toISOString()) : null)),
