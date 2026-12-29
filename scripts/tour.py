@@ -283,8 +283,9 @@ def filmed(name):
 
 def link(path, label):
     """Opens a page by its address. iOS asks first, at least once."""
-    simctl("openurl", f"gamejournal://{path}")
     for _ in range(4):
+        # Again each time, because a tap below can have led somewhere else.
+        simctl("openurl", f"gamejournal://{path}")
         time.sleep(1.5)
         on = elements()
         if path == "" and find("Put it back", on):
