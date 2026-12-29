@@ -29,7 +29,7 @@ const inOrder = (...texts: string[]) => {
 it('says what a discovery needs, and leaves its clues inside', async () => {
   await show('?tab=mystery');
   expect(await screen.findByText('Ready to try. Needs: Bronze door handle')).toBeTruthy();
-  expect(screen.getByText(/2 clues/)).toBeTruthy();
+  expect(screen.getByText(/3 clues/)).toBeTruthy();
   expect(screen.queryByText(/^Theory: /)).toBeNull();
 });
 

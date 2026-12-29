@@ -47,7 +47,8 @@ it('opens from Recap, filters, turns around and opens what is tapped', async () 
   await press('Timeline');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/timeline`));
   await waitFor(() => expect(titles()).toEqual(['Note 3. General', 'Note 2. General', 'Note 1. General']));
-  await press('New first');
+  await press('View');
+  await fireEvent.press(screen.getByRole('radio', { name: 'List, oldest first' }));
   await waitFor(() => expect(titles()).toEqual(['Note 1. General', 'Note 2. General', 'Note 3. General']));
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Sessions' }));
@@ -113,7 +114,8 @@ it('remembers the order', async () => {
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}/timeline` });
   await waitFor(() => expect(titles()[0]).toBe('Note 1. General'));
-  expect(screen.getByRole('button', { name: 'Old first' })).toBeTruthy();
+  await press('View');
+  expect(screen.getByRole('radio', { name: 'List, oldest first' })).toBeChecked();
 });
 
 it('draws a long history bit by bit, and the strip steps through the days', async () => {
@@ -127,4 +129,40 @@ it('draws a long history bit by bit, and the strip steps through the days', asyn
     fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } }),
   );
   expect(screen.getByLabelText('Days').props.accessibilityValue.text).not.toBe(before);
+});
+
+it('runs sideways, remembers it, and goes back to the list at a day', async () => {
+  const id = await start(3);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/timeline` });
+  await waitFor(() => expect(titles()).toHaveLength(3));
+  await press('View');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Sideways' }));
+  const layOut = async () =>
+    act(async () =>
+      fireEvent(await screen.findByTestId('sideways'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 800, height: 500 } },
+      }),
+    );
+  await layOut();
+  // First to last, whatever the order of the list is.
+  await waitFor(() => expect(titles()).toEqual(['Note 1. General', 'Note 2. General', 'Note 3. General']));
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Notes' }));
+  await layOut();
+  await waitFor(() => expect(titles()).toHaveLength(3));
+  await press(/Mar 16.*Shows the whole day/);
+  await waitFor(() => expect(titles()[0]).toBe('Note 3. General'));
+  await press('View');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Sideways' }));
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'The story' }));
+  await screen.findByText(/Nothing here yet/);
+  await press('+ Event');
+  await fireEvent.changeText(await screen.findByLabelText('What happened?'), 'The flood');
+  await fireEvent.changeText(screen.getByLabelText('When, in the game'), 'Year 988');
+  await press('Save');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/timeline`));
+  await layOut();
+  await press('Year 988. The flood');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/read`));
 });

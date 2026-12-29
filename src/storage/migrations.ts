@@ -1130,6 +1130,16 @@ export const migrations: readonly string[] = [
   -- Where the player stopped reading, as in src/domain/journal/reading-place.ts.
   ALTER TABLE links ADD COLUMN place TEXT;
   `,
+
+  `
+  -- Other names for an item or a place, as a list in JSON like those of people.
+  ALTER TABLE entries ADD COLUMN aliases TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE places ADD COLUMN aliases TEXT NOT NULL DEFAULT '[]';
+  -- The slot or file the player saved in, in their own words.
+  ALTER TABLE sessions ADD COLUMN save_slot TEXT;
+  -- A picture of what the buttons do. It belongs to the game, like the text of the controls, so it has no playthrough.
+  ALTER TABLE photos ADD COLUMN is_controls INTEGER NOT NULL DEFAULT 0 CHECK (is_controls IN (0, 1));
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

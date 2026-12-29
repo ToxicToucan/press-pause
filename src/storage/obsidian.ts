@@ -32,7 +32,7 @@ import {
   wikiLink,
   type Property,
 } from '@/domain/files/obsidian';
-import { photosAbout, wholeGame } from '@/domain/pictures/photo';
+import { aboutControls, photosAbout, wholeGame } from '@/domain/pictures/photo';
 import { photoIdOf } from '@/domain/pictures/picture';
 import { placeChain, placeTree } from '@/domain/world/place';
 import { runTitle } from '@/domain/games/playthrough';
@@ -477,7 +477,7 @@ async function writeGame(
       {
         type: 'place',
         game: gameLink,
-        aliases: [fullName(place.id, place.name)].filter(isText),
+        aliases: [fullName(place.id, place.name), ...place.aliases].filter(isText),
         inside: linkTo(place.parentId),
       },
       headingOf(place.id, place.name),
@@ -504,6 +504,7 @@ async function writeGame(
       {
         type: 'note',
         game: gameLink,
+        aliases: entry.aliases,
         kind: entry.discoveryType && discoveryTypes[entry.discoveryType],
         tab: tabOf(entry),
         solved: canSolve(entry) ? Boolean(entry.doneAt) : null,
@@ -572,6 +573,7 @@ async function writeGame(
           return [
             `## ${[day(session.playedAt), session.minutes ? describePlayTime(session.minutes) : null].filter(isText).join(' · ')}`,
             session.place && `**Where:** ${words(session.place)}`,
+            session.saveSlot && `**Save:** ${words(session.saveSlot)}`,
             session.doing && `**Doing:** ${words(session.doing)}`,
             session.accomplished && `**Got done:** ${words(session.accomplished)}`,
             session.notes && words(session.notes),
@@ -686,6 +688,11 @@ async function writeGame(
     section(
       'Controls',
       linesOf(controls).map((control) => `- ${control}`),
+    ),
+    section(
+      'Photos of the controls',
+      photosOf(aboutControls, 'Controls').map((parts) => parts.join('\n')),
+      '\n\n',
     ),
     goingTo && section(goingLabel, [goingTo]),
     section('To do', sorted.todos.map(line)),

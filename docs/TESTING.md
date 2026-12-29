@@ -689,12 +689,14 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. Open Recap on a game you have played for a while and tap Timeline. It is also behind the three dots on the game's page.
 2. Put a finger on the strip and slide. The page goes along, a label names the day, and the phone buzzes a little at each one. Go up and down a bit while sliding: the page doesn't scroll away or go back.
 3. Scroll the page by hand. The frame on the strip follows.
-4. Tap Milestones, then All. You are still at about the same day. Turn the order around with the button at the top, leave and come back: it stayed.
+4. Tap Milestones, then All. You are still at about the same day. Turn the order around with View at the top, leave and come back: it stayed.
 5. Tap a note, a session and a photo. Each opens to read, and Back returns to the same spot.
 6. On an open iPhone Duo, fold it halfway down the page. The strip still points at the day you see.
 7. Tap The story, then + Event. Write three events with Year 988, Year 1012 and Year 990. The last one should land in the middle.
 8. Hold an event and drag it, then drag one to the bin and tap Undo. Hold one without moving for its menu.
 9. Tap an event to read it, and Edit to move it with After or give it a real day. It should then be in What you did.
+10. Tap View, then Sideways. Slide the line with a finger. The frame on the strip follows, and a finger on the strip moves the line. Tap a round sign: the list opens at that day.
+11. Tap The story while it runs sideways. Tap an event to read it, and hold one for its menu. Fold an open iPhone Duo: the line stays at about the same place.
 
 ### Sharing notes as files
 
@@ -882,6 +884,20 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 8. Open a guide website on the whole page, tap the three dots and Save as a PDF. It goes down the page, comes back, and the message opens the PDF. Turn on airplane mode and open it from the box.
 9. On the same page, tap Make notes and to-dos. Pick Note for one part and To-do with steps for another, leave out a line, and tap Add. Both are in the journal, and Undo takes them back.
 10. With VoiceOver, go through the box, the page of a PDF and the parts of a website.
+
+### Small helps beside the game
+
+1. In Quick add, tap + Photo and Camera. Take one, close the app before saving, and open it again. The photo is still there. Save stays gray until a game is picked.
+2. Write a new note in a game and add two photos, one pasted. Tap Cancel, then Go back to it. Both are there. Save, and the note has them.
+3. Open a photo and tap it. Zoom with two fingers, drag, double tap, and use the buttons. Turn the phone, and open and close the Duo.
+4. Add a photo to Controls. It shows in the Controls box and on Welcome back, also in another playthrough. Tap it to read it.
+5. In Options, Timer, turn on Keep the screen on while playing. Start a session and leave the phone alone for longer than it takes to lock. It stays on. Pause, and it goes dark as usual.
+6. Write a mystery that needs "After I beat the priest" and a to-do "Beat the priest". Finish the to-do. The message says it may help. Tap it: Try it here lists the mystery.
+7. Say the name of an item a note needs in a voice memo, and pick Item. The message says the same.
+8. End a session, open the session notes and tap + Which save. The recap has it, and the next session asks for it by itself.
+9. Draw on a map and put a One-way arrow. Tap it again to turn it. Turn the map: the arrow still points the same way on it.
+10. Give a place another name, and find it by that in Search and while picking a place.
+11. Pin a note. Welcome back has it under Pinned.
 
 ### Home as a list, and text that slides
 

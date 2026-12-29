@@ -109,6 +109,7 @@ const cluePrompts: Record<ClueKind, string> = {
   fact: 'What you know for sure',
   clue: 'What you saw or heard',
   theory: 'What you think is going on',
+  tried: 'What you did that didn’t work',
 };
 
 const styles = StyleSheet.create({

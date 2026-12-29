@@ -5,6 +5,7 @@
 
 import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
 import { siteOf } from '@/domain/journal/link';
+import { readList } from '@/domain/world/person';
 import { placePath, type Place } from '@/domain/world/place';
 import type { SearchRecord } from '@/domain/journal/search';
 
@@ -25,6 +26,7 @@ const inPlay = (table: string) => `
 const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
   entry: {
     title: 'text',
+    aliases: 'text',
     original_text: 'text',
     details: 'details',
     needs: 'needs',
@@ -50,6 +52,7 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
     doing: 'doing',
     accomplished: 'accomplished',
     notes: 'notes',
+    save_slot: 'saveSlot',
   },
   map: { title: 'name', text: 'name', needs: 'name' },
   connection: { title: 'label', notes: 'notes' },
@@ -65,18 +68,20 @@ const mapWords = (what: 'text' | 'needs') =>
 /** Reads everything that can be found, one kind after another, without its hidden parts. */
 async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   const hider = await readHider(sql);
-  const found = await sql.all<Omit<Place, 'hidden'>>(
-    `SELECT places.id, places.game_id AS gameId, places.name, places.parent_id AS parentId, places.notes,
+  const found = await sql.all<Omit<Place, 'hidden' | 'aliases'> & { aliases: string }>(
+    `SELECT places.id, places.game_id AS gameId, places.name, places.aliases, places.parent_id AS parentId, places.notes,
        places.created_at AS createdAt, places.updated_at AS updatedAt
      FROM places ${inPlay('places')}`,
   );
-  const places = found.map((place) => hider('place', { ...place, hidden: [] }));
+  const places = found.map((place) =>
+    hider('place', { ...place, aliases: readList(place.aliases), hidden: [] }),
+  );
   const records: SearchRecord[] = places.map((place) => ({
     kind: 'place',
     id: place.id,
     gameId: place.gameId,
     title: placePath(place.id, places) ?? place.name,
-    texts: [place.notes],
+    texts: [...place.aliases, place.notes],
     at: place.updatedAt,
   }));
 
@@ -90,6 +95,8 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     for (const row of await sql.all<Texts>(query)) {
       const id = row.id!;
       if (kind === 'connection' && isQuiet(row)) continue;
+      if (kind === 'photo' && ['picture', 'description'].some((part) => hider.hides('photo', id, part)))
+        continue;
       delete row.from_id;
       delete row.to_id;
       if (row.list && hider.hides('entry', row.list, 'steps')) continue;
@@ -134,7 +141,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   await add(
     'entry',
     `SELECT entries.id, entries.game_id, entries.text AS title, entries.updated_at AS at, entries.place_id,
-       entries.original_text, entries.details, entries.needs, entries.solution,
+       entries.original_text, entries.aliases, entries.details, entries.needs, entries.solution,
        (SELECT group_concat(json_extract(value, '$.text'), ' ') FROM json_each(entries.clues)) AS clues, entries.kind AS what, entries.parent_id AS list, ${label('entry', 'entries')}
      FROM entries ${inPlay('entries')} AND NOT EXISTS (
        SELECT 1 FROM entries AS list WHERE list.id = entries.parent_id AND list.deleted_at IS NOT NULL
@@ -150,7 +157,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   await add(
     'session',
     `SELECT sessions.id, sessions.game_id, NULL AS title, ${label('session', 'sessions')}, sessions.played_at AS at, sessions.place, sessions.next_step, sessions.doing, sessions.accomplished,
-       sessions.notes
+       sessions.notes, sessions.save_slot
      FROM sessions ${inPlay('sessions')}`,
   );
   await add(
@@ -175,6 +182,14 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
     `SELECT achievements.id, achievements.game_id, achievements.title, ${label('achievement', 'achievements')},
        achievements.updated_at AS at, achievements.notes
      FROM achievements ${inPlay('achievements')}`,
+  );
+  // Only those with words. Without them there is nothing to find one by.
+  await add(
+    'photo',
+    `SELECT photos.id, photos.game_id, photos.description AS title,
+       photos.updated_at AS at
+     FROM photos JOIN games ON games.id = photos.game_id AND games.deleted_at IS NULL
+     WHERE photos.deleted_at IS NULL AND photos.description IS NOT NULL AND ${inCurrentRun('photos')}`,
   );
   await add(
     'event',

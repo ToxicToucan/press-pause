@@ -78,7 +78,7 @@ import { useJournal } from '@/state/journal-context';
 import { useRecapOpen, useGameList, useGamePicture, useGameStart, useSections } from '@/state/preferences';
 import {
   useCollections,
-  useControls,
+  useHasControls,
   useCopies,
   useEntries,
   useGame,
@@ -245,7 +245,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const [pastBanner, setPastBanner] = useState(false);
   const closed = useClosedBoxes();
   const recapOpen = useRecapOpen();
-  const controls = useControls(id);
+  const hasControls = useHasControls(id);
   const maps = useMaps(id);
   const places = usePlaces(id);
   // What the Recap is made of, or it comes in later and pushes the rest of the page down.
@@ -273,7 +273,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     !start ||
     !shared ||
     !closed ||
-    controls === undefined ||
+    hasControls === undefined ||
     !maps ||
     !places ||
     (game && (!shownTabs || recap.includes(undefined)))
@@ -353,7 +353,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const isArranging = arranger.isOn && !arranger.isOnce;
   const arrangement = game.sections === null ? shared : toSections(game.sections);
   // Controls has no box until there are some.
-  const there = arrangement.filter(({ id: part }) => part !== 'controls' || controls !== '');
+  const there = arrangement.filter(({ id: part }) => part !== 'controls' || hasControls);
   const hidden = there.filter(({ shown }) => !shown).map((section) => section.id);
   const visible = there
     .filter(({ shown }) => shown || showHidden || isArranging)

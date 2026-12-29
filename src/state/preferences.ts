@@ -249,6 +249,11 @@ const savedTimed = async (journal: Journal) => (await journal.settings.get('time
 /** Whether sessions are timed. */
 export const useTimed = () => useKept(savedTimed);
 
+const savedStaysOn = async (journal: Journal) => (await journal.settings.get('screenStaysOn')) === 'on';
+
+/** Whether the screen stays on while the timer runs. */
+export const useScreenStaysOn = () => useKept(savedStaysOn);
+
 const savedOutside = async ({ settings }: Journal) => ({
   island: (await settings.get('islandTimer')) !== 'off',
   named: (await settings.get('namedWhenLocked')) === 'on',
@@ -262,10 +267,13 @@ const savedGameList = async (journal: Journal) => (await journal.settings.get('g
 /** Whether the library shows next to an open game, where there is room. */
 export const useGameList = () => useKept(savedGameList);
 
-const newestFirst = async (journal: Journal) => (await journal.settings.get('timelineOrder')) !== 'oldest';
+const savedTimeline = async ({ settings }: Journal) => ({
+  isNewest: (await settings.get('timelineOrder')) !== 'oldest',
+  isSideways: (await settings.get('timelineView')) === 'sideways',
+});
 
-/** Whether a timeline starts with the last day. */
-export const useNewestFirst = () => useKept(newestFirst);
+/** Whether a timeline starts with the last day, and whether it runs from left to right. */
+export const useTimelineLook = () => useKept(savedTimeline);
 
 const savedScripts = async (journal: Journal) => (await journal.settings.get('scripts')) === 'on';
 

@@ -17,6 +17,7 @@ type SessionRow = {
   next_step: string | null;
   accomplished: string | null;
   notes: string | null;
+  save_slot: string | null;
   played_at: string;
   minutes: number | null;
   created_at: string;
@@ -38,6 +39,7 @@ const toSession = (row: SessionRow): Session => ({
   nextTodoId: row.next_todo,
   accomplished: row.accomplished,
   notes: row.notes,
+  saveSlot: row.save_slot,
   playedAt: row.played_at,
   minutes: row.minutes,
   createdAt: row.created_at,
@@ -63,7 +65,8 @@ const isSameText = (saved: SessionRow, words: Omit<SessionDetails, 'playedAt' | 
   saved.next_step === words.nextStep &&
   saved.next_todo === (words.nextTodoId ?? null) &&
   saved.accomplished === words.accomplished &&
-  saved.notes === words.notes;
+  saved.notes === words.notes &&
+  saved.save_slot === (words.saveSlot ?? null);
 
 /** Everything the app can do with stopping points. */
 export function createSessionRepository(db: Database, tools: RecordTools) {
@@ -166,7 +169,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
         );
         if (!saved) return 'unsaved';
         const tidy = (text: string | null) => text?.trim() || null;
-        const { place, doing, nextStep, nextTodoId, accomplished, notes } = words;
+        const { place, doing, nextStep, nextTodoId, accomplished, notes, saveSlot = null } = words;
         return isSameText(saved, {
           place: tidy(place),
           doing: tidy(doing),
@@ -174,6 +177,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           nextTodoId,
           accomplished: tidy(accomplished),
           notes: tidy(notes),
+          saveSlot: tidy(saveSlot),
         })
           ? 'saved'
           : 'changed';
@@ -200,9 +204,9 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
         const at = now().toISOString();
         await sql.run(
           `INSERT INTO sessions
-             (id, game_id, playthrough_id, place, doing, next_step, accomplished, notes, played_at,
-              minutes, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (id, game_id, playthrough_id, place, doing, next_step, accomplished, notes, save_slot,
+              played_at, minutes, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           id,
           input.gameId,
           playthrough.id,
@@ -211,6 +215,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           details.nextStep,
           details.accomplished,
           details.notes,
+          details.saveSlot ?? null,
           details.playedAt,
           details.minutes,
           at,
@@ -228,7 +233,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
         await mustRead(sql, id);
         if (draft) await retireDraft(sql, draft);
         await sql.run(
-          `UPDATE sessions SET place = ?, doing = ?, next_step = ?, accomplished = ?, notes = ?,
+          `UPDATE sessions SET place = ?, doing = ?, next_step = ?, accomplished = ?, notes = ?, save_slot = ?,
              played_at = ?, minutes = ?, updated_at = ?, version = version + 1
            WHERE id = ?`,
           details.place,
@@ -236,6 +241,7 @@ export function createSessionRepository(db: Database, tools: RecordTools) {
           details.nextStep,
           details.accomplished,
           details.notes,
+          details.saveSlot ?? null,
           details.playedAt,
           details.minutes,
           now().toISOString(),

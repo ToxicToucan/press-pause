@@ -31,7 +31,7 @@ import {
 import { Glyph } from '@/components/journal/write-choice';
 
 /** Opens the page of what a line is about. */
-function openMoment(id: string, link: TimelineLink) {
+export function openMoment(id: string, link: TimelineLink) {
   switch (link.kind) {
     case 'places':
       return openPlaces(id);
