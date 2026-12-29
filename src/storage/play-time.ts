@@ -260,10 +260,14 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         return { started: true, paused: other && { gameId: otherId, title } };
       }),
 
-    pause: (gameId: string): Promise<void> =>
+    /** `since` is for a timer that finds out later that playing had ended. */
+    pause: (gameId: string, since?: Date): Promise<void> =>
       db.transaction(async (sql) => {
         const other = await runningGame(sql);
-        if (other?.gameId === gameId) await end(sql, other.id, now().toISOString());
+        if (other?.gameId !== gameId) return;
+        const at = now().toISOString();
+        const ended = since?.toISOString() ?? at;
+        await end(sql, other.id, [ended < other.startedAt ? other.startedAt : ended, at].sort()[0]);
       }),
 
     /**

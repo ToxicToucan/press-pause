@@ -74,7 +74,11 @@ mod windows_game {
     }
 
     fn shade(kind: &str, frame: i32, x: i32, y: i32) -> u8 {
-        let noise = |n: i32| ((n as u32).wrapping_mul(2_654_435_761) >> 21) as u8;
+        let noise = |n: i32| {
+            let mut n = (n as u32).wrapping_mul(2_654_435_761).wrapping_add(12_345);
+            n ^= n >> 13;
+            (n.wrapping_mul(1_274_126_177) >> 16) as u8
+        };
         match kind {
             // A camera that flies over something new all the time.
             "scene" => noise((x + frame / 3) * 31 + y * 977),

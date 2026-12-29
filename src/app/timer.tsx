@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
+import { PcTimerPanels } from '@/components/pc-timer';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
@@ -39,6 +40,7 @@ export default function TimerScreen() {
             : 'Start session starts a clock, and I’m done stops it.'}
         </AppText>
       </Panel>
+      {timed && <PcTimerPanels />}
       {glance && timed && (
         <Panel label="Outside the app">
           <View>

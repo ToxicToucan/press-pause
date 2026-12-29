@@ -23,6 +23,7 @@ import { ErrorScreen } from '@/components/error-screen';
 import { NeedsGame } from '@/components/missing-game';
 import { InPageColors } from '@/components/page-colors';
 import { AboveSessionBar } from '@/components/session-bar';
+import { PlayWatcher } from '@/components/pc-timer';
 import { ShareOpener } from '@/components/share-opener';
 import { ShownSessionProvider } from '@/components/shown-session';
 import { StripBackPage } from '@/components/strip-back';
@@ -255,6 +256,7 @@ function Navigation() {
               <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
             </Stack>
             <ShareOpener />
+            <PlayWatcher />
             <TourCard at="top" />
           </UndoProvider>
         </ShownSessionProvider>
