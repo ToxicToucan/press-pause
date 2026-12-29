@@ -751,19 +751,19 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-125
   - **Build** — A Guides box for each game: a PDF, a website or a YouTube video, marked as manual or guide. A drop-down picks the kind, a window shows the one being read, and More has the others. Each opens inside the app where the player stopped, in the box or on the whole page. A PDF can come from another app. The manual lies in the opened case. A PDF scrolls, gets larger and finds words. On an open iPhone Duo it fills the left side, or the whole screen when held upright, where a tap anywhere brings the controls.
   - **Verify** — On the iPhone, add a PDF, scroll through it, find a word and open and turn the Duo, read far down a long guide and come back after closing the app, play a YouTube guide, share a PDF from Files, and take the manual out of the case.
-  - **Evidence** — 2026-12-29 · Jest · Places, kinds, backup, hiding, deleting, the box, the page, the form and the case. tests/guides.test.ts, tests/guides-screen.test.tsx, tests/pdf-view.test.tsx · Chromium · The script that finds a place again, on a long page, one that loads in pieces, one that scrolls inside itself, and one single text · Left: a real iPhone, and the PDF pages on any Apple device
+  - **Evidence** — 2026-12-29 · Jest · Places, kinds, backup, hiding, deleting, the box, the page, the form and the case. tests/guides.test.ts, tests/guides-screen.test.tsx, tests/pdf-view.test.tsx · Chromium · The script that finds a place again, on a long page, one that loads in pieces, one that scrolls inside itself, and one single text · iPhone Duo simulator, shut · A PDF scrolls, gets larger, finds a word and opens again on the same page, and a website comes back to the same spot · Left: a real iPhone, an open iPhone Duo, and the manual taken out of the case on any iPhone
 
 - [~] **M3-135 · A website saved as a PDF**
   - **Needs** — M3-127
   - **Build** — A guide's website becomes a PDF in the app, for reading without internet. The whole page loads first, and the PDF is a guide of its own beside the website.
   - **Verify** — On the iPhone, save a long guide with pictures, turn on airplane mode and read it. Save a page that asks for cookies.
-  - **Evidence** — 2026-12-29 · Jest · The menu, waiting for the page, the new guide and Undo. tests/guides-screen.test.tsx · Left: a real iPhone
+  - **Evidence** — 2026-12-29 · Jest · The menu, waiting for the page, the new guide and Undo. tests/guides-screen.test.tsx · iPhone Duo simulator · A made-up guide became a PDF of 13 pages with words that can be found · Left: a real iPhone
 
 - [~] **M3-132 · Notes and to-dos from a website**
   - **Needs** — M3-127
   - **Build** — The app reads the headings, lists and paragraphs of a guide's website and shows them part by part. The player picks what becomes a note, a to-do with steps or a to-do for each line, and leaves lines out. Nothing is saved before that, and the page isn't sent anywhere.
   - **Verify** — On the iPhone, make notes and to-dos of a wiki page, of a long guide and of one that is only text. Close the app while picking and go on.
-  - **Evidence** — 2026-12-29 · Jest · Parts, long texts, what is made, Undo, and a page that says something it shouldn't. tests/guide-parts.test.ts, tests/guides-screen.test.tsx · Chromium · Reading a page with lists, tables, plain text and parts that load late · Left: a real iPhone
+  - **Evidence** — 2026-12-29 · Jest · Parts, long texts, what is made, Undo, and a page that says something it shouldn't. tests/guide-parts.test.ts, tests/guides-screen.test.tsx · Chromium · Reading a page with lists, tables, plain text and parts that load late · iPhone Duo simulator · A note and a to-do from a made-up guide · Left: a real iPhone
 
 - [~] **M3-130 · What a game is about, on the back of its box**
   - **Needs** — M3-125

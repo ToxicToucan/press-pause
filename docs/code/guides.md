@@ -12,6 +12,7 @@
 - For the place, only a number worked out from the words at the top of the screen is kept, never the words. With it go which of the same ones it is, how far into it, and how far down the page, for when the words have changed.
 - Long pages load in pieces. The script goes to the end until its spot is there, for up to 15 seconds, and holds it a moment while pictures and ads push it down. A touch stops it.
 - A page can send the app anything. `toPlace` checks it, the address comes from iOS, and a place on another site doesn't count.
+- The page lies on white, whatever the theme is. A site that names no color counts on that, and on Midnight its black words couldn't be read.
 - The page shows as the site made it, with its ads. Links into other apps stay shut.
 
 ## A website as a PDF, or as notes and to-dos

@@ -3441,10 +3441,18 @@ def manual_as_pdf():
         link("", "Search your journal")
         ui("tap", *clear_of_heading("Lantern Hollow (sample), "))
         shot("38-pdf-held")
-        tap("Manual")
-        time.sleep(3)
+        ui("tap", *middle(expect("Box of Lantern Hollow (sample)")))
+        expect("Manual")
+        time.sleep(1.5)
+        shot("38-pdf-in-the-case")
+        with filmed("38-pdf-booklet"):
+            tap("Manual")
+            time.sleep(3)
         shot("38-pdf-from-the-case")
         expect(page)
+        tap("Back")
+        expect("Box of Lantern Hollow (sample)")
+        shot("38-pdf-back-in-the-case")
     finally:
         simctl("terminate", bundle)
         with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
