@@ -103,9 +103,9 @@ const onPage = String.raw`(wants, most) => {
     scroller.scrollTop = start;
     setTimeout(() => {
       try {
-        tell({ ready: wants, title: tidy(document.title), lines: wants === 'notes' ? read() : [] });
+        tell({ ready: wants, url: location.href, title: tidy(document.title), lines: wants === 'notes' ? read() : [] });
       } catch {
-        tell({ ready: wants, title: '', lines: [] });
+        tell({ ready: wants, url: location.href, title: '', lines: [] });
       }
     }, 300);
   };

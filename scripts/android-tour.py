@@ -115,7 +115,14 @@ def bring(label, seconds=10):
 
 
 def tap(label, seconds=10):
-    x, y = middle(bring(label, seconds))
+    box = bring(label, seconds)
+    # A page that just opened can still move, and then the tap would land on something else.
+    for _ in range(5):
+        time.sleep(0.3)
+        if (now := find(label)) in (box, None):
+            break
+        box = now
+    x, y = middle(box)
     shell(f"input tap {x} {y}")
     time.sleep(1.2)
 
@@ -487,7 +494,7 @@ def pdf_in_the_app():
 
 def guides():
     """A website keeps its place and becomes a PDF, a video shows, and a PDF opens in the app."""
-    long_page = "https://www.gnu.org/licenses/gpl-3.0.html"
+    long_page = "https://en.m.wikipedia.org/wiki/Strategy_guide"
     name = "ab" * 32
     with tempfile.TemporaryDirectory() as folder:
         journal = Path(folder) / "journal.db"
@@ -531,7 +538,7 @@ def guides():
             place = db.execute("SELECT place FROM links WHERE id = 'tour-site'").fetchone()[0]
         db.close()
         print("    place kept:", place, flush=True)
-        if not place:
+        if not place or long_page not in place or '"share":0,' in place:
             raise AssertionError("the place in the website was not kept")
         open_page("game/id-1/guide?link=tour-site", 8)
         screen("62-site-again")

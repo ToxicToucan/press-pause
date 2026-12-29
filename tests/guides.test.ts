@@ -15,6 +15,7 @@ import {
 import { pdfAddressOf, pdfIn, youtubeVideoIn } from '@/domain/journal/link-address';
 import {
   describePlace,
+  addressOfSender,
   isOnSameSite,
   parsePlace,
   toPlace,
@@ -93,6 +94,14 @@ it('only takes a real place from a website', () => {
   expect(parsePlace(writePlace({ place: site, at: 7 }))).toEqual({ place: site, at: 7 });
   expect(isOnSameSite('https://www.example.com/a', 'https://m.example.com/b')).toBe(true);
   expect(isOnSameSite('https://example.com', 'https://ads.other.com')).toBe(false);
+  // Android knows only the site a message came from. An iPhone knows the page, and then nothing else counts.
+  const page = 'https://example.com/guide?part=2';
+  expect(addressOfSender('https://example.com', page)).toBe(page);
+  expect(addressOfSender('https://example.com/', page)).toBe('https://example.com/');
+  expect(addressOfSender('https://example.com', 'https://example.com.other.com/a')).toBe(
+    'https://example.com',
+  );
+  expect(addressOfSender('https://example.com', undefined)).toBe('https://example.com');
   expect([
     describePlace(site),
     describePlace({ in: 'pdf', page: 12, of: 40 }),

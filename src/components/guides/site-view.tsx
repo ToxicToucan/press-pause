@@ -4,7 +4,7 @@ import { useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
-import { isOnSameSite, toPlace, type SitePlace } from '@/domain/journal/reading-place';
+import { addressOfSender, isOnSameSite, toPlace, type SitePlace } from '@/domain/journal/reading-place';
 import { ValidationError } from '@/domain/basics/errors';
 import { toPageLines, type PageLine } from '@/domain/journal/guide-parts';
 import { useTheme } from '@/theme';
@@ -70,20 +70,21 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
     if (said && typeof said === 'object' && ('looks' in said || 'found' in said)) {
       return setIsLooking('looks' in said);
     }
+    const address = addressOfSender(nativeEvent.url, (said as { url?: unknown } | null)?.url);
     // While it goes down the page by itself, that isn't where the player reads.
     if (asked.current) {
       const { ready, title, lines } = (said ?? {}) as { ready?: unknown; title?: unknown; lines?: unknown };
       if (ready !== asked.current.wants) return;
       return asked.current.give({
-        address: nativeEvent.url,
+        address,
         title: typeof title === 'string' ? title.slice(0, 200) : '',
         lines: toPageLines(lines) ?? [],
       });
     }
-    // The page can say anything, so its address comes from iOS and the rest is checked.
+    // The page can say anything, so the site it is on comes from the phone and the rest is checked.
     const place = toPlace(said);
-    if (place?.in !== 'site' || !isOnSameSite(link.url, nativeEvent.url)) return;
-    last.current = { ...place, url: nativeEvent.url };
+    if (place?.in !== 'site' || !isOnSameSite(link.url, address)) return;
+    last.current = { ...place, url: address };
     onPlace(last.current);
   }
   const openAgain = () => {
