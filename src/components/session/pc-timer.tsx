@@ -1,5 +1,6 @@
 /** The part of the Timer page that only the PC version has, and what keeps the timer in step with the game that runs. */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { router, usePathname } from 'expo-router';
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -13,6 +14,7 @@ import {
 import { describePlayTime } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
 import { followPlay, playWatch, type Follower } from '@/state/play-watch';
+import { mainPages } from '@/config/main-tabs';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
@@ -21,6 +23,8 @@ import { Dropdown } from '@/components/ui/dropdown';
 import { Panel } from '@/components/page/panel';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useUndo } from '@/components/ui/undo';
+
+const isTyping = () => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '');
 
 let follower: Follower | null = null;
 const waiting = new Set<() => void>();
@@ -37,9 +41,17 @@ const onFollower = (tell: () => void) => {
 export function PlayWatcher() {
   const journal = useJournal();
   const offer = useUndo();
+  const path = usePathname();
+  /** Its notes are there on a second screen. Never while the player is in the middle of something. */
+  const show = useEffectEvent((id: string) => {
+    const page = `/game/${id}` as const;
+    if (path === page) return;
+    if (mainPages.includes(path) && !isTyping()) router.push(page);
+    else if (/^\/game\/[^/]+$/.test(path) && !isTyping()) router.replace(page);
+  });
   useEffect(() => {
     if (!playWatch) return;
-    const next = followPlay(journal, playWatch, offer);
+    const next = followPlay(journal, playWatch, offer, (id) => show(id));
     setFollower(next);
     return () => {
       next.stop();
@@ -81,6 +93,14 @@ function Panels({ follower: { subscribe, read, change, notAGame, giveBack } }: {
             on={settings.isOn}
             onChange={(isOn) => void change((all) => ({ ...all, isOn }))}
           />
+          {settings.isOn && (
+            <SwitchRow
+              label="Open its page when I start playing"
+              hint="So your notes are ready, such as on a second screen. The game stays in front."
+              on={settings.opens !== false}
+              onChange={(opens) => void change((all) => ({ ...all, opens }))}
+            />
+          )}
           {settings.isOn && (
             <SwitchRow
               label="Start together with the game"

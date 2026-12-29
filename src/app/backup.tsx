@@ -344,7 +344,7 @@ export default function BackupScreen() {
           {messageIn('save')}
           <AppText>
             Puts your games, notes and stopping points in one file. Keep it somewhere off this {thisDevice},
-            such as iCloud Drive or your PC.
+            such as {isDesktop ? 'OneDrive or a USB stick' : 'iCloud Drive or your PC'}.
           </AppText>
           <Button label="Save backup file" disabled={working} onPress={save} />
           {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}

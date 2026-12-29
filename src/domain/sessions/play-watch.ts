@@ -46,6 +46,8 @@ export type WatchSettings = {
   isOn: boolean;
   /** Whether the timer starts together with a game. */
   starts: boolean;
+  /** Whether the page of the game comes up when it starts. Older settings don't say. */
+  opens?: boolean;
   games: Record<string, GameChoice>;
 };
 

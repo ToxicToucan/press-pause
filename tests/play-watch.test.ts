@@ -42,9 +42,11 @@ function pretendPc(leftOver: { journalId: string; at: number } | null = null) {
 
 let journal: Journal;
 let said: { message: string; label: string; undo: () => Promise<unknown> }[];
+let shown: string[];
 let clock: number;
 beforeEach(async () => {
   said = [];
+  shown = [];
   clock = 0;
   journal = await openJournal(openNodeDriver(path()), {
     ...fakeTools(),
@@ -59,7 +61,12 @@ afterEach(async () => {
 
 function begin(leftOver?: { journalId: string; at: number }) {
   const { pc, watch } = pretendPc(leftOver);
-  const follower = followPlay(journal, watch, (message, undo, label) => said.push({ message, undo, label }));
+  const follower = followPlay(
+    journal,
+    watch,
+    (message, undo, label) => said.push({ message, undo, label }),
+    (id) => shown.push(id),
+  );
   /** Everything heard so far is done. */
   const settle = async () => {
     for (let turn = 0; turn < 3; turn++) await follower.change((settings) => settings);
@@ -142,6 +149,22 @@ it('adds a game that is new, once', async () => {
   // It was no game after all.
   await said[0].undo();
   expect(pc.settings.games[key].isGame).toBe(false);
+});
+
+it('brings up the page of the game once each time it opens, unless that is off', async () => {
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { follower, hear, minuteOf } = begin();
+  await hear(0, { is: 'playing', since: minuteOf(0) });
+  await hear(2, { is: 'paused', since: minuteOf(1), why: 'still' });
+  await hear(3, { is: 'playing', since: minuteOf(3) });
+  expect(shown).toEqual([id]);
+  await hear(4, null, { closed: { key, journalId: id, endedAt: minuteOf(4) } });
+  await hear(5, { is: 'playing', since: minuteOf(5) });
+  expect(shown).toEqual([id, id]);
+  await hear(6, null, { closed: { key, journalId: id, endedAt: minuteOf(6) } });
+  await follower.change((settings) => ({ ...settings, opens: false }));
+  await hear(7, { is: 'playing', since: minuteOf(7) });
+  expect(shown).toHaveLength(2);
 });
 
 it('follows the buttons in the journal', async () => {

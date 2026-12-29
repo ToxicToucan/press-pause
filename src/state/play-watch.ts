@@ -56,8 +56,9 @@ export type Follower = ReturnType<typeof followPlay>;
 /**
  * Keeps the journal's own timer in step with the game that runs. The journal stays the one that counts:
  * this only does what the buttons on a game's page do, and Press Pause there holds the watch too.
+ * `show` brings up the page of a game that just opened.
  */
-export function followPlay(journal: Journal, watch: PlayWatch, say: Say) {
+export function followPlay(journal: Journal, watch: PlayWatch, say: Say, show?: (id: string) => void) {
   const { games, playTime } = journal;
   let watched: Watched = { status: null, settings: null, leftOut: [] };
   const listeners = new Set<() => void>();
@@ -144,6 +145,7 @@ export function followPlay(journal: Journal, watch: PlayWatch, say: Say) {
       const { id, title } = await find(game);
       open = { key: game.key, id, title, timer: null };
       tell({ leftOut: [] });
+      if (watched.settings?.opens !== false) show?.(id);
     }
     const { id, title, timer } = open;
     if (phase.is === 'playing') {
