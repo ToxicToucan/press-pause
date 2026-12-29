@@ -33,6 +33,7 @@
     "expo-web-browser": "~58.1.0",
     "fflate": "^0.8.4",
     "jpeg-js": "^0.4.4",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -70,7 +71,7 @@
     "lint": "expo lint",
     "test": "jest",
     "check": "prettier --check . && npm run typecheck && npm run lint && npm run test",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package && node scripts/pdf-reader.mjs"
   },
   "private": true,
   "license": "SEE LICENSE IN LICENSE.md",

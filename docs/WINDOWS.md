@@ -20,11 +20,13 @@ Everything is in `%LOCALAPPDATA%\com.toxictoucan.gamejournal.desktop`.
 | `journal.db` | The journal, a SQLite file. `src/storage/desktop-driver.ts` asks `journal.rs` for each step. A browser's own storage can be cleared by the browser, so it isn't used. |
 | `copies` | The copies of each day, the same as on the phone. |
 | `before-restore.json` | The journal from before the last restore. |
+| `guides` | The PDFs of manuals and guides, named by what is in them. See [guides.md](code/guides.md). |
 | `obsidian-folder.txt`, `games-on-this-pc.json` | Paths of this PC. They often have a person's name in them, so they are never in the journal. |
 
 - Each time the page loads, `journal.rs` closes what was open, so half a save is undone and never stays locked.
 - The page can only ask for plain file names in these folders. `files.rs` opens the window of Windows that asks where a file goes, and only there may a file land anywhere else.
 - `look_up` in `files.rs` reaches the lookup server and the covers of IGDB, and nothing else.
+- The website of a guide lies in the window as a page of its own. It can't ask the program for anything.
 - What a PC does differently is in files with `.web` in their name, and `isDesktop` and `thisDevice` in `src/config/desktop.ts` tell a page where it is.
 
 ## Mouse and keyboard

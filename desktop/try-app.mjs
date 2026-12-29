@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -94,6 +95,44 @@ const goTo = async (page, name) => {
   }, name);
   await wait(1500);
 };
+
+/** A PDF of a few pages, made by hand. */
+function pretendPdf(pages) {
+  const parts = ['<</Type/Catalog/Pages 2 0 R>>', '', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  const kids = [];
+  for (let page = 1; page <= pages; page++) {
+    const words = `BT /F1 32 Tf 60 700 Td (Page ${page} of the manual) Tj ET`;
+    kids.push(`${parts.length + 1} 0 R`);
+    parts.push(
+      `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>>>/Contents ${parts.length + 2} 0 R>>`,
+      `<</Length ${words.length}>>stream\n${words}\nendstream`,
+    );
+  }
+  parts[1] = `<</Type/Pages/Count ${pages}/Kids[${kids.join(' ')}]>>`;
+  let file = '%PDF-1.4\n';
+  const at = parts.map((part, index) => {
+    const start = file.length;
+    file += `${index + 1} 0 obj\n${part}\nendobj\n`;
+    return start;
+  });
+  const list = at.map((start) => `${String(start).padStart(10, '0')} 00000 n \n`).join('');
+  return `${file}xref\n0 ${parts.length + 1}\n0000000000 65535 f \n${list}trailer<</Size ${parts.length + 1}/Root 1 0 R>>\nstartxref\n${file.length}\n%%EOF`;
+}
+
+/** A long made-up guide, as a website on this machine. */
+const site = 'http://127.0.0.1:8123';
+const long = 'Follow the wall until the lantern goes out, then wait for the bell. '.repeat(6);
+createServer((_, answer) => {
+  answer.setHeader('Content-Type', 'text/html');
+  const parts = Array.from(
+    { length: 60 },
+    (_, part) =>
+      `<h2 id="part-${part}">Part ${part}</h2><p>${part}. ${long}</p><ul><li>Light lamp ${part}</li></ul>`,
+  );
+  answer.end(
+    `<!DOCTYPE html><title>Pretend walkthrough</title><h1>Pretend walkthrough</h1>${parts.join('')}`,
+  );
+}).listen(8123, '127.0.0.1');
 
 let { child, browser, page } = await open();
 page.on('console', (message) => message.type() === 'error' && console.log('page:', message.text()));
@@ -212,6 +251,139 @@ try {
 
   await goTo(page, '/keys');
   await page.screenshot({ path: join(shots, '8-keys.png') });
+
+  console.log('step: a manual as a PDF');
+  const gamePage = `/game/${during.game.journalId}`;
+  const manual = join(process.env.TEMP, 'TryApp', 'manual.pdf');
+  writeFileSync(manual, pretendPdf(5));
+  await goTo(page, `${gamePage}/link?kind=manual`);
+  const [pdfChooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Pick a PDF' }).last().click(),
+  ]);
+  await pdfChooser.setFiles(manual);
+  await page.getByText('Picked', { exact: true }).last().waitFor({ timeout: 10_000 });
+  await page.keyboard.press('Control+s');
+  await wait(2500);
+  console.log('guides:', readdirSync(join(data, 'guides')).join(', '));
+  assert.equal(readdirSync(join(data, 'guides')).length, 1);
+  await goTo(page, gamePage);
+  const openFull = () =>
+    page
+      .getByRole('button', { name: /^Full page, / })
+      .last()
+      .click();
+  await openFull();
+  await page.getByRole('button', { name: 'Page 1 of 5' }).last().waitFor({ timeout: 15_000 });
+  await page
+    .getByLabel('Pages of the PDF')
+    .last()
+    .evaluate((box) => box.scrollTo(0, box.scrollHeight * 0.5));
+  await page.getByRole('button', { name: 'Page 3 of 5' }).last().waitFor({ timeout: 5000 });
+  await wait(1000);
+  await page.screenshot({ path: join(shots, '10-pdf.png') });
+
+  console.log('step: a website inside the window');
+  await goTo(page, `${gamePage}/link?kind=guide`);
+  await page.getByLabel('Link', { exact: true }).last().fill(`${site}/walkthrough`);
+  await page.keyboard.press('Control+s');
+  await wait(2500);
+  await goTo(page, gamePage);
+  await page
+    .getByRole('button', { name: /^More \(1\)/ })
+    .last()
+    .click();
+  await page
+    .getByRole('button', { name: /^127\.0\.0\.1/ })
+    .last()
+    .click();
+  await openFull();
+  /** The website is a page of its own beside the journal's. */
+  const theSite = async () => {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const found = browser
+        .contexts()[0]
+        .pages()
+        .find((one) => one.url().startsWith(site));
+      if (found) return found;
+      await wait(500);
+    }
+    throw new Error('The website did not open.');
+  };
+  let guide = await theSite();
+  await wait(3000);
+  screenshot('11-site.png');
+  const seen = await guide.evaluate(async () => ({
+    size: [innerWidth, innerHeight],
+    refused: await window.__TAURI_INTERNALS__.invoke('journal_folder').then(
+      (answer) => `it answered ${answer}`,
+      (error) => `refused: ${error}`,
+    ),
+  }));
+  console.log('the website:', JSON.stringify(seen));
+  assert.match(seen.refused, /^refused/, 'a website can not ask for the journal');
+  await guide.evaluate(() => scrollTo(0, document.getElementById('part-30').offsetTop + 5));
+  await wait(6000);
+  await page
+    .getByRole('button', { name: /^More for / })
+    .last()
+    .click();
+  await wait(1000);
+  screenshot('12-menu.png');
+  await page.getByRole('button', { name: 'Save as a PDF' }).last().click();
+  await page.getByText('Saved as a PDF').first().waitFor({ timeout: 40_000 });
+  await wait(500);
+  screenshot('13-saved.png');
+  assert.equal(readdirSync(join(data, 'guides')).length, 2);
+  await page
+    .getByRole('button', { name: /^More for / })
+    .last()
+    .click();
+  await page.getByRole('button', { name: 'Make notes and to-dos' }).last().click();
+  await page.getByText('Part 30').first().waitFor({ timeout: 40_000 });
+  await wait(1500);
+  await page.screenshot({ path: join(shots, '14-notes.png') });
+  assert.ok(
+    !browser
+      .contexts()[0]
+      .pages()
+      .some((one) => one.url().startsWith(site)),
+    'it closes with its page',
+  );
+  await goTo(page, gamePage);
+  await page
+    .getByText(/% down the page/)
+    .first()
+    .waitFor({ timeout: 5000 });
+  await openFull();
+  guide = await theSite();
+  await wait(5000);
+  const back = await guide.evaluate(() => scrollY - document.getElementById('part-30').offsetTop);
+  console.log('back at the same spot, off by', back);
+  assert.ok(Math.abs(back) < 40);
+
+  console.log('step: a video, which needs YouTube, so it only tells');
+  await goTo(page, `${gamePage}/link?kind=guide`);
+  await page.getByLabel('Link', { exact: true }).last().fill('https://www.youtube.com/watch?v=M7lc1UVf-VE');
+  await page.keyboard.press('Control+s');
+  await wait(2500);
+  await goTo(page, gamePage);
+  await page
+    .getByRole('button', { name: /^More \(/ })
+    .last()
+    .click();
+  await page
+    .getByRole('button', { name: /YouTube/i })
+    .last()
+    .click();
+  await openFull();
+  await wait(9000);
+  screenshot('15-video.png');
+  const player = page.frames().find((frame) => frame.url().includes('youtube.com/embed'));
+  console.log(
+    'YouTube says:',
+    await player?.evaluate(() => document.body.innerText.slice(0, 300)).catch(String),
+  );
 } catch (error) {
   await page.screenshot({ path: join(shots, 'failed.png') }).catch(() => undefined);
   screenshot('failed-desktop.png');

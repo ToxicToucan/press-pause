@@ -49,3 +49,6 @@ desktop/try-app/
 
 # Website, all in one file to look at
 website/preview/
+
+# Copied from a package by scripts/pdf-reader.mjs.
+/public/pdf/
