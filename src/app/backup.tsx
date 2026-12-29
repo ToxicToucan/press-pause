@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { AutoCopiesBox } from '@/components/options/auto-copies-box';
 import { BackLink } from '@/components/tabs/back-link';
@@ -100,6 +101,11 @@ function waitingWords(preview: BackupPreview, isWorking: boolean) {
   if (preview.isSame) return 'You have all of this already.';
   return 'Nothing is restored yet. Tap the button to do it.';
 }
+
+/** Where a backup is safe when the device is lost. */
+const elsewhere = isDesktop
+  ? 'OneDrive or a USB stick'
+  : `${isAndroid ? 'Google Drive' : 'iCloud Drive'} or your PC`;
 
 export default function BackupScreen() {
   const journal = useJournal();
@@ -280,7 +286,7 @@ export default function BackupScreen() {
       {messageIn('restore')}
       <AppText>Pick a backup file. You see what&apos;s in it before anything changes.</AppText>
       <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={choose} />
-      {!isDesktop && <AppText variant="small">{otherWay('backup')}</AppText>}
+      {!isDesktop && !isAndroid && <AppText variant="small">{otherWay('backup')}</AppText>}
     </Panel>
   );
 
@@ -344,7 +350,7 @@ export default function BackupScreen() {
           {messageIn('save')}
           <AppText>
             Puts your games, notes and stopping points in one file. Keep it somewhere off this {thisDevice},
-            such as {isDesktop ? 'OneDrive or a USB stick' : 'iCloud Drive or your PC'}.
+            such as {elsewhere}.
           </AppText>
           <Button label="Save backup file" disabled={working} onPress={save} />
           {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}

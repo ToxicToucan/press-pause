@@ -34,6 +34,8 @@ async function piecesOf(page: PDFPageProxy): Promise<PdfPiece[]> {
   });
 }
 
+export const canFind = true;
+
 export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, onTouch, ref }: PagesProps) {
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const [width, setWidth] = useState(0);

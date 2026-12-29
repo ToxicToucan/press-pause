@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import credits from '@/assets/credits.json';
-import { privacy, privacyFor } from '@/domain/app/privacy';
+import { onAndroid, privacy, privacyFor } from '@/domain/app/privacy';
 
 import app from '../app.json';
 import { dependencies } from '../package.json';
@@ -12,6 +12,17 @@ it('says the same about privacy in the app and on the web', () => {
     expect(page).toContain(`## ${title}\n`);
     for (const line of lines) expect(page).toContain(`- ${line}\n`);
   }
+});
+
+it('says what is different on Android, in the app and on the web', () => {
+  const page = readFileSync('docs/PRIVACY.md', 'utf8').split('## On Android')[1];
+  const all = privacy.flatMap(({ lines }) => lines);
+  for (const [start, line] of Object.entries(onAndroid)) {
+    expect(all.filter((one) => one.startsWith(start))).toHaveLength(1);
+    if (line) expect(page).toContain(`- ${line}\n`);
+  }
+  const shown = privacyFor({ hasLookup: true, canSync: true, isAndroid: true }).flatMap(({ lines }) => lines);
+  expect(shown.join()).not.toMatch(/iPhone|Apple|iCloud|Face ID|Island/);
 });
 
 it('leaves only the lookup or the sync out of the privacy page of a build without it', () => {

@@ -1,0 +1,10 @@
+<!-- The sign from pause-mark.tsx, 14 by 16 pixels with room around it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="20"
+  android:viewportHeight="20">
+  <group android:translateX="3" android:translateY="2">
+    <path android:fillColor="#ffffff" android:pathData="M0,0 h6 v16 h-1 v-1 h-1 v-1 h-2 v1 h-1 v1 h-1 z M8,0 h6 v16 h-1 v-1 h-1 v-1 h-2 v1 h-1 v1 h-1 z" />
+  </group>
+</vector>

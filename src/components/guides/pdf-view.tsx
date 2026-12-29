@@ -14,7 +14,7 @@ import { readingRoomFor, usePageSize, useScreenInsets } from '@/theme/layout';
 
 import type { GuideViewProps } from './guide-view';
 import { NoGuide } from './no-guide';
-import { Pages, type PagesAsk } from './pdf-pages';
+import { canFind, Pages, type PagesAsk } from './pdf-pages';
 import { PdfFinder, PdfTools } from './pdf-tools';
 import { ReadingFrame } from './reading-frame';
 
@@ -99,7 +99,7 @@ function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
       at={at}
       onGo={(page) => tell((pdf) => pdf.go(page))}
       onZoom={(isIn) => tell((pdf) => pdf.zoom(isIn))}
-      onFind={isWhole && !finds ? () => setFinds(true) : undefined}
+      onFind={canFind && isWhole && !finds ? () => setFinds(true) : undefined}
     />
   );
   const finder = finds && (

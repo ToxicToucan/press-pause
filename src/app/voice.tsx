@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -37,10 +38,12 @@ import { space } from '@/theme';
 /** Made up, so trying a voice never says anything from the journal. */
 const sample = 'You stopped in Lantern Hollow. Next: ask the ferryman about the moon symbol.';
 
-/** Where voices are added. The iPhone's Settings are the usual ones, and Windows has them under Time & language. */
+/** Where voices are added. */
 const voiceSettings = isDesktop
   ? 'Windows Settings, under Time & language, Speech'
-  : "the iPhone's Settings, under Accessibility, Read & Speak, Voices";
+  : isAndroid
+    ? "the phone's Settings, under Text-to-speech output"
+    : "the iPhone's Settings, under Accessibility, Read & Speak, Voices";
 
 export default function VoiceScreen() {
   const choice = useVoiceChoice();

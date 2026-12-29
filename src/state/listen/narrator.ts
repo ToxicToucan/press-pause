@@ -8,9 +8,11 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import type { Statement } from '@/domain/listen/narration';
 import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
 import {
+  androidVoices,
   toSpeech,
   usualLanguage,
   voiceSpeeds,
@@ -38,8 +40,8 @@ type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 const isOnDevice = (voice: Speech.Voice) => (voice as { localService?: boolean }).localService !== false;
 
 /** Voices live on the phone, so nothing is sent anywhere. */
-const phoneVoices = async (): Promise<PhoneVoice[]> =>
-  (await Speech.getAvailableVoicesAsync())
+const phoneVoices = async (): Promise<PhoneVoice[]> => {
+  const voices = (await Speech.getAvailableVoicesAsync())
     .filter(isOnDevice)
     .map(({ identifier, name, language, quality }) => ({
       id: identifier,
@@ -48,6 +50,8 @@ const phoneVoices = async (): Promise<PhoneVoice[]> =>
       // expo-speech calls Premium voices ordinary ones, but their names give them away.
       better: quality === Speech.VoiceQuality.Enhanced || identifier.startsWith('com.apple.voice.premium'),
     }));
+  return isAndroid ? androidVoices(voices) : voices;
+};
 
 /** Undefined while they load. Empty when the phone has none. */
 export function usePhoneVoices(): PhoneVoice[] | undefined {
@@ -107,7 +111,7 @@ function sayOnPhone(words: string, options: Speech.SpeechOptions, events: Events
     ...options,
     ...events,
     // Only Apple's rate isn't a plain multiple.
-    rate: isDesktop ? voiceSpeeds[speedNow].times : voiceSpeeds[speedNow].phoneRate,
+    rate: isDesktop || isAndroid ? voiceSpeeds[speedNow].times : voiceSpeeds[speedNow].phoneRate,
     onBoundary: ({ charIndex }: { charIndex: number }) => {
       if (mine !== phoneLine) return;
       phoneAt = start + charIndex;
@@ -133,7 +137,9 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
   // One that was removed from the phone would fail, so the phone picks another.
   const voice =
     voices?.find(({ id }) => id === voiceId) ??
-    (isDesktop ? (voices?.find(({ language }) => language === usualLanguage) ?? voices?.[0]) : undefined);
+    // Android would pick one for the phone's own language, and maybe one that uses the internet.
+    (isDesktop || isAndroid ? voices?.find(({ language }) => language === usualLanguage) : undefined) ??
+    (isDesktop ? voices?.[0] : undefined);
   const options = { language: voice?.language ?? usualLanguage, voice: voice?.id };
   return {
     say: (text, events = {}, next, from = 0) => {

@@ -29,6 +29,7 @@ import Moving from 'react-native-reanimated';
 
 import { dropSpot, makeRoom, type DropSpot, type Frame, type Shift } from '@/domain/basics/boxes';
 import { buzz, isStill } from '@/state/feel';
+import { useBackKey } from '@/components/tabs/back-key';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
@@ -427,6 +428,7 @@ export function TapAwayView({
   children,
 }: PropsWithChildren<{ away: TapAway | null; style: ViewStyle }>) {
   const start = useRef<Point>({ x: 0, y: 0 });
+  useBackKey(() => away?.end(), away !== null);
   return (
     <View
       style={style}

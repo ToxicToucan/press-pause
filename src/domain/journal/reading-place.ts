@@ -62,10 +62,23 @@ export function parsePlace(saved: string | null): KeptPlace | null {
   }
 }
 
+/**
+ * The address of the page that sent something. An iPhone says it whole. Android says only the site, so there the
+ * page's own word counts for the rest, as long as it is on that site.
+ */
+export const addressOfSender = (known: string, said: unknown): string =>
+  typeof said === 'string' &&
+  said.length <= 2000 &&
+  !/^https?:\/\/[^/]*\//i.test(known) &&
+  said.startsWith(`${known}/`)
+    ? said
+    : known;
+
 /** An ad or a link to another site isn't the guide, so nothing there counts as the place. */
 export const isOnSameSite = (guide: string, now: string): boolean => {
   try {
-    const [one, other] = [siteOf(guide), siteOf(now)];
+    // Wikipedia sends en.m.wikipedia.org on to en.wikipedia.org.
+    const [one, other] = [guide, now].map((url) => siteOf(url).replace('.m.', '.'));
     return one === other || one.endsWith(`.${other}`) || other.endsWith(`.${one}`);
   } catch {
     return false;

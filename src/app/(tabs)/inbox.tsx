@@ -178,7 +178,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
   const disabled = saving || isEmpty || needsGame;
   useShortcut('save', isFocused && !disabled ? () => void save() : null);
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <Screen>
         <View style={styles.head}>
           <AppText variant="screenTitle" style={styles.title}>

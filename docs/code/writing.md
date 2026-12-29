@@ -54,7 +54,7 @@ What the player writes is Markdown, kept as typed. `src/domain/writing/markdown.
 
 ## The text box that formats
 
-`modules/note-editor` is the text box that formats while typing, in Swift, because React Native's own can't. JavaScript decides the looks in `looksOf` (`src/domain/writing/markdown-edit.ts`) and the box only draws them, each answer with the version of the text it is for. It is missing in Expo Go, tests and the browser, where `NoteEditor` is a plain box.
+`modules/note-editor` is the text box that formats while typing, in Swift and in Kotlin, because React Native's own can't. JavaScript decides the looks in `looksOf` (`src/domain/writing/markdown-edit.ts`) and the box only draws them, each answer with the version of the text it is for. It is missing in Expo Go, tests and the browser, where `NoteEditor` is a plain box.
 
 Never change letters or looks under a word that is being typed, or the keyboard loses track of it: that is why bold stays bold after a space (`withoutFlashing`). After a change there, run the simulator checks "Notepad", "Notes page" and "Closing the keyboard".
 

@@ -24,7 +24,7 @@ Beside `src`:
 
 | Folder | What is in it |
 |---|---|
-| `modules` | Swift code, for what only the iPhone can do. The app has to work without each of them |
+| `modules` | Swift code, for what only the iPhone can do, and Kotlin beside it for Android. The app has to work without each of them |
 | `plugins` | Changes the Xcode project while the app is built, so it includes the widget, the share sheet and the voices |
 | `server` | The small web service that looks games up |
 | `sync` | The small web service that brings the journal to the player's other devices. [SYNC.md](SYNC.md) explains it |
