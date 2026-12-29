@@ -2084,11 +2084,12 @@ def restoring_from_files():
     time.sleep(3)
     shot("35-opened")
     expect("The file is whole", 30)
-    expect("Replace my journal")
+    # It is the journal that is open now, so nothing would go.
+    expect("Restore this backup")
     left = list((app_folder() / "Documents/Inbox").glob("*"))
     assert not left, f"the copy from iOS was left behind: {left}"
     kept = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]
-    tap("Replace my journal")
+    tap("Restore this backup")
     expect("Done. Your journal is now", 60)
     shot("35-restored")
     now = [journal(f"SELECT count(*) AS n FROM {table}")[0]["n"] for table in ("games", "entries", "pictures")]

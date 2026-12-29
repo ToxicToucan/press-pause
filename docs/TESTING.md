@@ -208,7 +208,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 ### M1-69
 
 1. In Options, open Backup and restore, tap Save backup file and put it in Files.
-2. Add a game, then restore that file. The page lists what is in it first. The added game is gone.
+2. Add a game, then restore that file. A pop-up lists what is in it, with the buttons always in sight. Tap Back without restoring: a message says the backup isn't restored yet, and Go back to it leads there again. Then restore it. The pop-up says it is done and leads to Home, and the added game is gone.
 3. Tap Undo. The added game is back.
 4. Pick some other file, such as a photo. The app says it isn't a backup and nothing changes.
 

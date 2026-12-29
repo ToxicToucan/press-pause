@@ -163,7 +163,7 @@ it('shows a backup and an Excel file that were opened with the app, before anyth
 
   await renderRouter('./src/app', { initialUrl: '/backup?opened=my%20backup.json' });
   expect(await screen.findByText('Comes back: 1 game.')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Replace my journal' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Restore this backup' })).toBeTruthy();
   expect(existsSync(inbox('my backup.json'))).toBe(false);
   await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.getByText(/tap Share and pick/)).toBeTruthy();
@@ -181,7 +181,7 @@ it('shows a backup and an Excel file that were opened with the app, before anyth
   await other.close();
   const itself = pageForFile(`file://${outside.replaceAll(' ', '%20')}`);
   await renderRouter('./src/app', { initialUrl: itself ?? '' });
-  expect(await screen.findByRole('button', { name: 'Replace my journal' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Restore this backup' })).toBeTruthy();
   expect(existsSync(outside)).toBe(true);
   rmSync(outside);
   await screen.unmount();
@@ -192,6 +192,32 @@ it('shows a backup and an Excel file that were opened with the app, before anyth
   expect(await screen.findByText("That file couldn't be opened. Your journal hasn't changed.")).toBeTruthy();
   expect(readFileSync(inbox('x'), 'utf8')).toBe('mine');
   rmSync(inbox('x'));
+  await screen.unmount();
+});
+
+it('says so when a backup is left before it was restored, and leads back to it', async () => {
+  const old = await openJournal(openNodeDriver(otherPath()), fakeTools());
+  await old.games.add({ title: 'Glass Orchard' });
+  writeFileSync(inbox('mine.json'), await old.backup.create());
+  await old.close();
+  mockOpen.mockImplementation(async () => openNodeDriver(path()));
+
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByRole('button', { name: 'Add a game' });
+  await act(async () => router.push('/backup?opened=mine.json'));
+  await screen.findByText('Nothing is restored yet. Tap the button to do it.');
+  // Nothing can go in an empty journal, so there is nothing to warn about.
+  expect(screen.queryByText(/stays on this phone as a copy/)).toBeNull();
+  await act(async () => router.back());
+  await screen.findByText('The backup isn’t restored yet');
+  await fireEvent.press(screen.getByRole('button', { name: 'Go back to it' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Restore this backup' }));
+  await screen.findByText('Done. Your journal is now the one from the backup.');
+  await fireEvent.press(screen.getByRole('button', { name: 'Go to Home' }));
+  await waitFor(() => expect(app.getPathname()).toBe('/'));
+  expect((await screen.findAllByText('Glass Orchard')).length).toBeGreaterThan(0);
+  expect(screen.queryByText('The backup isn’t restored yet')).toBeNull();
+  rmSync(join(tmpdir(), 'documents-before-restore.json'));
   await screen.unmount();
 });
 
