@@ -11,6 +11,7 @@ import { useStyles, type Theme } from '@/theme';
 import { Ink } from './ink';
 import { PencilView } from './pencil-view';
 import { useHand, type Tip } from './use-hand';
+import { useWheel } from './use-wheel';
 
 type Props = {
   sketch: Sketch;
@@ -33,6 +34,8 @@ export function SketchSheet(props: Props) {
   const area = useRef<ViewInstance>(null);
   const corner = useRef({ x: 0, y: 0 });
   const hand = useHand({ view, onView, fingersDraw, tip, onPencil, corner: () => corner.current });
+
+  useWheel(area, view, onView);
 
   function measure({ nativeEvent: { layout } }: LayoutChangeEvent) {
     const { width, height } = layout;

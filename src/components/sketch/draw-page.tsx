@@ -17,6 +17,7 @@ import {
 import { normalView, wholeSheet, type SheetView } from '@/domain/sketch/view';
 import { useJournal } from '@/state/journal-context';
 import { holdPage } from '@/state/open-pages';
+import { useShortcut } from '@/state/shortcuts';
 import type { SketchPlace } from '@/storage/sketches';
 import { space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
@@ -108,6 +109,8 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
     // Stays open when the last line isn't in the journal, and says why.
     if (await sketch.settled()) onClose();
   };
+  useShortcut('back', () => void close());
+  useShortcut('undo', sketch.undo ? () => sketch.undo?.() : null);
   const remove = async () => {
     await sketch.settled();
     const gone = its.current;
