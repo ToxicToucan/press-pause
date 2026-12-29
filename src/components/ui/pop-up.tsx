@@ -9,6 +9,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { Arrive } from '@/components/touch/feel';
 import { PageEnd } from '@/components/page/page-end';
 import { Panel } from '@/components/page/panel';
+import { useBackKey } from '@/components/tabs/back-key';
 
 type Props = {
   title: string;
@@ -27,6 +28,7 @@ const around = 120;
  */
 export function PopUp({ title, children, buttons, onCancel }: Props) {
   const insets = useScreenInsets();
+  useBackKey(onCancel);
   const [height, setHeight] = useState(0);
   const [below, setBelow] = useState(0);
   const room = height - insets.top - insets.bottom - below - around;

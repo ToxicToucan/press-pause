@@ -1,6 +1,6 @@
 /**
  * The Back button at the end of that strip. What opens over a page says so with `useStripBack`, and
- * Back closes it first.
+ * Back closes it first. Android's own Back does the same.
  */
 
 import {
@@ -19,6 +19,7 @@ import { StyleSheet, View } from 'react-native';
 import { space } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
+import { useBackKey } from './back-key';
 import { ActionBox, useTabLine } from './tab-box';
 
 type Press = () => void;
@@ -35,7 +36,9 @@ function useWaysBack() {
     setWays((now) => [...now, way]);
     return () => setWays((now) => now.filter((one) => one !== way));
   }, []);
-  return { back: ways.at(-1)?.press ?? null, add };
+  const last = ways.at(-1);
+  useBackKey(() => last?.press(), last !== undefined);
+  return { back: last?.press ?? null, add };
 }
 
 type SetTabBack = (tab: string, back: Press | null) => void;

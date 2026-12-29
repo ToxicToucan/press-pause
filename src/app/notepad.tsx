@@ -301,7 +301,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   // Where the switch is on Home too.
   const rowTop = insets.top + space.md;
   return (
-    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <TreeDragArea dragger={dragger} style={styles.fill}>
         <View
           {...swipe.handlers}

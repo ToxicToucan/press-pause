@@ -1,4 +1,4 @@
-/** Connects the app to the Face ID lock. */
+/** Connects the app to the lock: Face ID on the iPhone, a fingerprint, face or PIN on Android. */
 
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -12,7 +12,7 @@ declare class AppLock extends NativeModule<{
 }> {
   isOn(): boolean;
   isLocked(): boolean;
-  asksFor(): 'Face ID' | 'Touch ID' | 'passcode' | 'none';
+  asksFor(): 'Face ID' | 'Touch ID' | 'passcode' | `your ${'fingerprint' | 'face' | 'screen lock'}` | 'none';
   dress(look: Record<string, string>): void;
   setOn(isOn: boolean, reason: string): Promise<LockAnswer>;
 }

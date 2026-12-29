@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,11 @@ import { space } from '@/theme';
 
 /** Made up, so trying a voice never says anything from the journal. */
 const sample = 'You stopped in Lantern Hollow. Next: ask the ferryman about the moon symbol.';
+
+/** Where the phone keeps its voices. */
+const voicePlace = isAndroid
+  ? 'phone’s Settings, under Text-to-speech output.'
+  : 'iPhone’s Settings, under Accessibility, Read & Speak, Voices.';
 
 export default function VoiceScreen() {
   const choice = useVoiceChoice();
@@ -80,13 +86,13 @@ export default function VoiceScreen() {
         ) : voices.length === 0 ? (
           <AppText>
             This phone has no voices right now, so Listen shows the words instead. You can add one in the
-            iPhone&apos;s Settings, under Accessibility, Read &amp; Speak, Voices.
+            {voicePlace}
           </AppText>
         ) : (
           <>
             <AppText variant="small">
               Tap one to hear it. These are the voices on your phone. You can add better ones in the
-              iPhone&apos;s Settings, under Accessibility, Read &amp; Speak, Voices.
+              {voicePlace}
             </AppText>
             {choice.voiceId && !current && !isDownloaded && (
               <AppText>

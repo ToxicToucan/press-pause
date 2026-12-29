@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Panel } from '@/components/page/panel';
@@ -46,7 +47,7 @@ export default function TimerScreen() {
         <Panel label="Outside the app">
           <View>
             <SwitchRow
-              label="Session timer in the Island"
+              label={isAndroid ? 'Session timer in a notification' : 'Session timer in the Island'}
               hint="It shows on the Lock Screen too."
               on={outside?.island}
               onChange={(on) => turn('islandTimer', on)}
@@ -71,7 +72,8 @@ export default function TimerScreen() {
         <Panel label="Widget">
           <AppText>
             {glance.canShare()
-              ? 'There is a widget with your current game and what’s next. Hold an empty spot on the Home Screen, tap Edit, then Add Widget.'
+              ? 'There is a widget with your current game and what’s next. Hold an empty spot on the Home Screen, tap ' +
+                (isAndroid ? 'Widgets, then find this app.' : 'Edit, then Add Widget.')
               : 'The Home Screen widget can’t show your game here, because of the way this copy of the app was signed.'}
           </AppText>
         </Panel>

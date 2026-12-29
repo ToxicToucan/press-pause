@@ -161,7 +161,7 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) 
   const isEmpty = !draft.text.trim() && !name && !spare;
   const disabled = saving || isEmpty;
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <Screen>
         <View style={styles.head}>
           <AppText variant="screenTitle" style={styles.title}>

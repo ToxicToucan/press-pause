@@ -7,6 +7,7 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import type { Statement } from '@/domain/listen/narration';
 import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
 import {
@@ -100,7 +101,8 @@ function sayOnPhone(words: string, options: Speech.SpeechOptions, events: Events
   Speech.speak(words.slice(start), {
     ...options,
     ...events,
-    rate: voiceSpeeds[speedNow].phoneRate,
+    // Only Apple's rate isn't a plain multiple.
+    rate: isAndroid ? voiceSpeeds[speedNow].times : voiceSpeeds[speedNow].phoneRate,
     onBoundary: ({ charIndex }: { charIndex: number }) => {
       if (mine !== phoneLine) return;
       phoneAt = start + charIndex;

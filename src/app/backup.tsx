@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { AutoCopiesBox } from '@/components/options/auto-copies-box';
 import { BackLink } from '@/components/tabs/back-link';
@@ -278,7 +279,7 @@ export default function BackupScreen() {
       {messageIn('restore')}
       <AppText>Pick a backup file. You see what&apos;s in it before anything changes.</AppText>
       <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={choose} />
-      <AppText variant="small">{otherWay('backup')}</AppText>
+      {!isAndroid && <AppText variant="small">{otherWay('backup')}</AppText>}
     </Panel>
   );
 
@@ -342,7 +343,7 @@ export default function BackupScreen() {
           {messageIn('save')}
           <AppText>
             Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as
-            iCloud Drive or your PC.
+            {isAndroid ? 'Google Drive' : 'iCloud Drive'} or your PC.
           </AppText>
           <Button label="Save backup file" disabled={working} onPress={save} />
           {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}

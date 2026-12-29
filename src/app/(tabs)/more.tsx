@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BoxPage } from '@/components/page/box-page';
 import { Button } from '@/components/ui/button';
@@ -96,7 +97,11 @@ export default function MoreScreen() {
               />
               <LinkRow
                 label={glance ? 'Timer and widget' : 'Timer'}
-                about={glance ? 'Session clock, Island, Lock Screen' : 'Session clock'}
+                about={
+                  glance
+                    ? `Session clock, ${isAndroid ? 'notification' : 'Island'}, Lock Screen`
+                    : 'Session clock'
+                }
                 value={timed === undefined ? undefined : timed ? 'On' : 'Off'}
                 onPress={() => router.push('/timer')}
               />

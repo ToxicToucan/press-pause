@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
+import { isAndroid } from '@/config/phone';
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
@@ -144,8 +145,9 @@ export default function ObsidianScreen() {
           doesn&apos;t come back into the app.
         </AppText>
         <AppText>
-          On this iPhone, tap Save to Files and pick your vault or the Obsidian folder. Then open the Files
-          app and tap the ZIP to unpack it.
+          {isAndroid
+            ? 'On this phone, save it to a folder. Then open it in your files app, unpack it, and open the folder as a vault in Obsidian.'
+            : 'On this iPhone, tap Save to Files and pick your vault or the Obsidian folder. Then open the Files app and tap the ZIP to unpack it.'}
         </AppText>
         <AppText>
           On a computer, unpack it first. Then put the folder in your vault, or open it as a vault.
@@ -163,7 +165,7 @@ export default function ObsidianScreen() {
         />
         <AppText variant="small">
           A ZIP doesn&apos;t know what you changed in Obsidian. Unpacking a newer one over the folder replaces
-          your changes on a computer, and makes a second folder on an iPhone.
+          your changes on a computer, and can make a second folder on {isAndroid ? 'a phone' : 'an iPhone'}.
         </AppText>
       </Panel>
       <Panel label="What's in it">

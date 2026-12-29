@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { phoneName } from '@/config/phone';
 import { photosAbout, type GamePhoto, type PhotoOwner } from '@/domain/pictures/photo';
 import { photoCode, type Photo } from '@/domain/pictures/picture';
 import { Held } from '@/components/touch/feel';
@@ -144,7 +145,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
       {ticked && (
         <>
           <AppText variant="small">
-            They go to Deleted, where you can bring them back. Your iPhone&apos;s Photos app is not touched.
+            They go to Deleted, where you can bring them back. The photos on your {phoneName} are not touched.
           </AppText>
           <View style={styles.row}>
             <View style={styles.way}>

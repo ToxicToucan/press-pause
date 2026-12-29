@@ -45,11 +45,45 @@ export const privacy: { title: string; lines: string[] }[] = [
   },
 ];
 
+/** What Android says in place of the line that starts with these words. Null where it has nothing like it. */
+export const onAndroid: Record<string, string | null> = {
+  'Everything you write,':
+    'Everything you write, every photo and every hour stays on this phone. There is no account, and nobody else can read it, including the people who made this app.',
+  'If you back up':
+    'If your phone backs up its apps to your Google account, the journal can be part of that backup, under your own Google settings.',
+  'The app also keeps up to five':
+    'The app also keeps up to five copies of your journal on this phone, in case something goes wrong. Options, Backup shows them and can delete them.',
+  'The session timer in the Island':
+    'The notification with the session timer and the Home Screen widget get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.',
+  'If you turn on the Photos album': null,
+  'What you share with the app':
+    'What you share with the app from other apps stays on this phone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.',
+  'If you turn on Keep notes': null,
+  'A better voice for Listen': null,
+  'Microphone and speech':
+    'Microphone: only while you talk instead of typing. Your words are typed up on the phone, and no recording is kept.',
+  'Camera:': 'Camera: only to take a picture for a game, a character or a map.',
+  'Photos: you pick':
+    'Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.',
+  'Face ID or Touch ID':
+    "Fingerprint or face: only if you turn on the lock in Options. The phone does the check and tells the app yes or no, so the app never sees your finger or face. The lock keeps people out of the app. It doesn't protect a backup file you saved or sent.",
+  'What you delete goes':
+    'What you delete goes to Deleted in Options, and Delete forever erases it from the journal. The copies the app keeps can still have it until newer ones take their place or you delete them in Backup. Deleting the app erases the whole journal from the phone.',
+};
+
+const inAndroidWords = (line: string): string[] => {
+  const start = Object.keys(onAndroid).find((words) => line.startsWith(words));
+  const said = start === undefined ? line : onAndroid[start];
+  return said === null ? [] : [said];
+};
+
 /** What is true of this build. One without the game lookup has no Look it up to explain. */
-export function privacyFor(hasLookup: boolean): typeof privacy {
-  if (hasLookup) return privacy;
+export function privacyFor(hasLookup: boolean, android = false): typeof privacy {
+  if (hasLookup && !android) return privacy;
   return privacy.map((part) => ({
     ...part,
-    lines: part.lines.filter((line) => !line.startsWith('Look it up')),
+    lines: part.lines
+      .filter((line) => hasLookup || !line.startsWith('Look it up'))
+      .flatMap((line) => (android ? inAndroidWords(line) : [line])),
   }));
 }
