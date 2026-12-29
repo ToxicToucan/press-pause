@@ -66,6 +66,7 @@ const settings = {
   scriptLength: 'everywhere',
   scriptLeavesOut: 'everywhere',
   timelineOrder: 'everywhere',
+  timelineView: 'everywhere',
   player: 'everywhere',
   playerLook: 'everywhere',
   /** When the last backup file was made. The file has it too, so it still matches the journal. */
