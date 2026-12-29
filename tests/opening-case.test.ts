@@ -44,14 +44,15 @@ const corner = (m: readonly number[], x: number, y: number) => {
   return [(m[0] * x + m[4] * y + m[12]) / far, (m[1] * x + m[5] * y + m[13]) / far].map(Math.round);
 };
 
-it('waits before it clicks, opens all the way, and shuts about as fast', () => {
+it('waits before it clicks, opens all the way, and shuts quicker than that', () => {
   const opening = run(begins(shutCase), 'open');
   expect(opening.now).toMatchObject({ lid: 180, grown: 1, turn: 1 });
   expect(opening.felt.clicks - opening.felt.gives).toBeGreaterThan(250);
   const shutting = run(closes(openCase), 'rests');
   expect(shutting.now).toMatchObject({ lid: 0, grown: 0, turn: 0 });
   expect(shutting.felt.shuts).toBeGreaterThan(0);
-  expect(Math.abs(opening.ms - shutting.ms)).toBeLessThan(opening.ms / 2);
+  expect(shutting.felt.shuts).toBeLessThan(500);
+  expect(shutting.ms).toBeLessThan(800);
 });
 
 it('never waits on the way shut', () => {
