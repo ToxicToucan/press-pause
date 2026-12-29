@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { isStill } from '@/state/feel';
 import { borderWidth, space, useTheme } from '@/theme';
@@ -7,8 +7,9 @@ import { borderWidth, space, useTheme } from '@/theme';
 import { AppText } from '../app-text';
 import { CollectionMark } from '../collection-mark';
 import { useMovement } from '../feel';
-import { useNameDrop } from '../game-drag';
+import { useNameDrop, useNamesSlide } from '../game-drag';
 import { filterMark } from '../status-tag';
+import { useSteadyScroll } from '../steady-scroll';
 import { TabGlyph } from '../tab-box';
 import { useWood } from './board';
 
@@ -33,6 +34,9 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
   const { colors } = useTheme();
   const wood = useWood();
   const row = useRef<ScrollViewInstance>(null);
+  const frame = useRef<ViewInstance>(null);
+  const scrolled = useSteadyScroll('x');
+  const long = useRef(0);
   const [room, setRoom] = useState(0);
   const [places, setPlaces] = useState<ReadonlyMap<string, { x: number; width: number }>>(new Map());
   const place = places.get(here);
@@ -40,14 +44,27 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
   useEffect(() => {
     if (place && room) row.current?.scrollTo({ x: Math.max(0, place.x - (room - place.width) / 2), animated: true });
   }, [place, room]);
+  useNamesSlide(
+    () => frame.current,
+    (distance) => {
+      const [was, last] = [scrolled.current, Math.max(0, long.current - room)];
+      const by = Math.min(last, Math.max(0, was + distance)) - was;
+      if (Math.abs(by) < 1) return false;
+      row.current?.scrollTo({ x: scrolled.by(by), animated: false });
+      return true;
+    },
+  );
   return (
-    <View style={[styles.frame, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
+    <View ref={frame} collapsable={false} style={[styles.frame, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
       <ScrollView
         ref={row}
         horizontal
         style={styles.names}
         showsHorizontalScrollIndicator={false}
         scrollsToTop={false}
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) => scrolled.seen(nativeEvent)}
+        onContentSizeChange={(width) => (long.current = width)}
         accessibilityRole="tablist"
         onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}
         contentContainerStyle={{ paddingLeft: sides.paddingLeft - space.lg, paddingRight: sides.paddingRight - space.lg }}>

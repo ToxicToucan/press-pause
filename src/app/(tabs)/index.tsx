@@ -775,9 +775,10 @@ export default function HomeScreen() {
     },
     manyToBin,
     nameFor: (some: Game[], id: string) => {
-      const inside = new Set(id === 'all' ? [] : filterGames(games, id as LibraryFilter).map((game) => game.id));
-      if (id === 'all' || some.every((game) => inside.has(game.id))) return null;
-      return bookcases.find((one) => one.id === id)?.name ?? null;
+      const name = bookcases.find((one) => one.id === id)?.name;
+      if (id === 'all' || id === filter || !name) return null;
+      const inside = new Set(filterGames(games, id as LibraryFilter).map((game) => game.id));
+      return { label: name, isIn: some.every((game) => inside.has(game.id)) };
     },
     onNamed: (some: Game[], id: string) => {
       const name = bookcases.find((one) => one.id === id)?.name ?? '';

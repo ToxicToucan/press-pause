@@ -532,7 +532,7 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
     ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
   const dragger = new GameDragger();
   const [onDrop, onNamed, scrollBy] = [jest.fn(), jest.fn(), jest.fn()];
-  const nameFor = (_: unknown, id: string) => (id === 'in:rpg' ? 'RPGs' : null);
+  const nameFor = (_: unknown, id: string) => (id === 'all' ? null : { label: 'RPGs', isIn: id === 'in:has' });
   dragger.serve({ onDrop, onNamed, nameFor, onStay: jest.fn(), canPlace: () => true, scrollBy, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
   const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
   const game = { id: 'a', playState: 'playing' } as GameDrop['game'];
@@ -546,7 +546,7 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
     dragger.move(at(x, y));
   };
   carry(120, 120);
-  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', takes: false });
+  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', isIn: false, takes: false });
   dragger.release();
   expect(onNamed).not.toHaveBeenCalled();
   dragger.stop();
@@ -557,6 +557,29 @@ it('adds a game to a collection whose name it is held over, and leaves it where 
   expect(scrollBy).not.toHaveBeenCalled();
   dragger.release();
   expect(onNamed).toHaveBeenCalledWith([game], 'in:rpg');
+  dragger.stop();
+
+  // At the end of the row the names slide by, and one counts only once they rest.
+  let more = 3;
+  dragger.addNamesRow({ view: () => view(0, 100, 200, 44), slide: () => more-- > 0 });
+  carry(170, 120);
+  jest.advanceTimersByTime(40);
+  expect(dragger.get().named).toBeNull();
+  jest.advanceTimersByTime(700);
+  expect(more).toBeLessThan(0);
+  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', isIn: false, takes: true });
+  dragger.stop();
+  dragger.addNamesRow(null);
+
+  // One that has it already says so, and the page stays where it is.
+  dragger.addName('in:has', view(180, 100, 90, 44));
+  onNamed.mockClear();
+  carry(200, 120);
+  jest.advanceTimersByTime(700);
+  expect(dragger.get().named).toEqual({ id: 'in:has', label: 'RPGs', isIn: true, takes: false });
+  expect(scrollBy).not.toHaveBeenCalled();
+  dragger.release();
+  expect(onNamed).not.toHaveBeenCalled();
   dragger.stop();
 
   // The one it came from has nothing to offer.
