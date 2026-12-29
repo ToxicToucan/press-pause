@@ -9,6 +9,7 @@ import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
+const mockCopy = jest.fn(async (_: string) => true);
 jest.mock('@/storage/expo-driver', () => ({
   openExpoDriver: () => mockOpen(),
 }));
@@ -18,6 +19,8 @@ jest.mock('expo-crypto', () => ({
 jest.mock('@/state/share-document', () => ({
   shareDocument: jest.fn(async () => undefined),
 }));
+
+jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
 
 const share = jest.mocked(shareDocument);
 const press = async (name: string | RegExp) =>
@@ -58,6 +61,21 @@ it('shares a note as each kind of file, and offers to try again', async () => {
   await press('PDF');
   await press('Try again');
   await waitFor(() => expect(share).toHaveBeenCalledTimes(5));
+  await act(async () => app.unmount());
+});
+
+it('copies the words without their signs, and says so', async () => {
+  const app = await start(async (journal, gameId) => {
+    const { id } = await journal.entries.add({ gameId, kind: 'note', text: 'The **bell** rings' });
+    return `/game/${gameId}/read?entry=${id}`;
+  });
+  mockCopy.mockResolvedValueOnce(false);
+  await press('Share');
+  await press('Copy the words');
+  await press('Try again');
+  await screen.findByText(/^Copied/);
+  expect(mockCopy).toHaveBeenLastCalledWith('The bell rings');
+  expect(share).not.toHaveBeenCalled();
   await act(async () => app.unmount());
 });
 
