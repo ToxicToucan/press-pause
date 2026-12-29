@@ -285,19 +285,14 @@ def markdown():
     screen("23-markdown-list-ended")
 
 
-def is_playing():
-    return f"pkg={app}" in shell("dumpsys notification --noredact | grep NotificationRecord")
-
-
 def session():
     open_page("game/id-1", 4)
     tap("Start session")
     # A page with a running clock is never still, so uiautomator can't read it from here on.
     time.sleep(2)
     screen("24-session")
-    if not is_playing():
-        # The page still moved when it was tapped.
-        tap("Start session")
+    if find("Allow"):  # It asks once, when the first session starts.
+        tap("Allow")
     shell("cmd statusbar expand-notifications")
     time.sleep(1.5)
     screen("25-notification")
