@@ -24,7 +24,8 @@ import { personDocument } from '@/domain/writing/document';
 import { namesOf, personKinds, type Person } from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
 import { factsOf, nothingToRead, readPerson } from '@/domain/writing/reading';
-import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 import { space } from '@/theme';
 
 export default function PersonScreen() {

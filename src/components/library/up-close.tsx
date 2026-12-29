@@ -8,7 +8,7 @@ import { boxMatrix, lidMatrix, roomSeen, type BoxSize } from '@/domain/shelves/b
 import type { Pose } from '@/domain/shelves/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
-import { useConsoleJokes } from '@/state/journal-provider';
+import { useConsoleJokes } from '@/state/preferences';
 import { useReadCover } from '@/state/page-colors';
 import { ThemeContext, useTheme } from '@/theme';
 import { boxTheme } from '@/theme/box-colors';

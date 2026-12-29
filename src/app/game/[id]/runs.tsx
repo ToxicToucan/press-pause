@@ -18,7 +18,8 @@ import { formatDate, today } from '@/domain/basics/dates';
 import { playStates } from '@/domain/games/game';
 import { runTitle, type Run } from '@/domain/games/playthrough';
 import { describePlayTime } from '@/domain/sessions/session';
-import { useGame, useJournal, useRuns } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useRuns } from '@/state/records';
 
 const describe = ({ isCurrent, playState, playMinutes, startedAt }: Run) =>
   [

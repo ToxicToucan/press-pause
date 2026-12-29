@@ -13,18 +13,8 @@ import { readSession, readTexts } from '@/domain/writing/reading';
 import { thoughtKinds } from '@/domain/games/review';
 import { readScript } from '@/domain/writing/script';
 import { nothingNew } from '@/domain/sessions/session';
-import {
-  useAchievements,
-  useConnections,
-  useEntries,
-  useGame,
-  useJournal,
-  useNotes,
-  usePeople,
-  useScript,
-  useSessions,
-  useThoughts,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useAchievements, useConnections, useEntries, useGame, useNotes, usePeople, useScript, useSessions, useThoughts } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 import { writeAchievement } from '@/components/journal/achievements';

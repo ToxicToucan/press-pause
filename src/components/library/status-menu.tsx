@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { playStates, type Game, type PlayState } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { countFinished } from '@/domain/app/player';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

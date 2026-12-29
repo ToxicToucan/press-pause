@@ -8,7 +8,7 @@ import type { Pin, PinTarget } from '@/domain/maps/map';
 import { titleOf } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
 import { isInside, placePath, type Place } from '@/domain/world/place';
-import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, usePeople, usePlaces } from '@/state/records';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { useTheme } from '@/theme';

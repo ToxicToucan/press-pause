@@ -18,7 +18,9 @@ import {
   type ScriptPart,
 } from '@/domain/writing/script';
 import { buzz } from '@/state/feel';
-import { useJournal, useScript, useScriptChoices } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useScriptChoices } from '@/state/preferences';
+import { useScript } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

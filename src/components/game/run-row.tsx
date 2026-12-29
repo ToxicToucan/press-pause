@@ -1,5 +1,5 @@
 import { runTitle } from '@/domain/games/playthrough';
-import { useRuns } from '@/state/journal-provider';
+import { useRuns } from '@/state/records';
 
 import { LinkRow } from '@/components/ui/link-row';
 import { openRuns } from '@/components/journal/world-links';

@@ -12,7 +12,7 @@ import { openListen, SessionRows, writeStop } from '@/components/session/session
 import { describeDay } from '@/domain/basics/dates';
 import { openTimeline, updateGoing } from '@/components/journal/world-links';
 import { buildRecap } from '@/domain/sessions/recap';
-import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/journal-provider';
+import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
 
 export default function RecapScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -39,7 +39,7 @@ import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { fileCharacter, filePlace, type Filed } from '@/state/filing';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 
 type MemoParams = { game?: string; kind?: string };

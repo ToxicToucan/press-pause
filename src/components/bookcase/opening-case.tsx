@@ -42,7 +42,7 @@ import {
 } from '@/domain/shelves/opening-case';
 import { caseSounds } from '@/domain/app/sounds';
 import { buzz } from '@/state/feel';
-import { useCaseSound } from '@/state/journal-provider';
+import { useCaseSound } from '@/state/preferences';
 import { play } from '@/state/sounds';
 
 import { isWeb } from './box';

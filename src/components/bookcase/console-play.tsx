@@ -5,7 +5,7 @@ import Moving, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 're
 
 import type { Game } from '@/domain/games/game';
 import { isStill } from '@/state/feel';
-import { useConsoleJokes } from '@/state/journal-provider';
+import { useConsoleJokes } from '@/state/preferences';
 import { useTheme } from '@/theme';
 
 import { useLooks } from '@/components/library/game-bookshelf';

@@ -30,18 +30,8 @@ import type { Person } from '@/domain/world/person';
 import { buildRecap, didSections, type Recap } from '@/domain/sessions/recap';
 import { describePlayTime, type Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
-import {
-  useControls,
-  useEntries,
-  useGame,
-  useGoings,
-  useJournal,
-  useMaps,
-  usePeople,
-  usePlaces,
-  usePlayTime,
-  useSessions,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useControls, useEntries, useGame, useGoings, useMaps, usePeople, usePlaces, usePlayTime, useSessions } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useScreenInsets } from '@/theme/layout';
 

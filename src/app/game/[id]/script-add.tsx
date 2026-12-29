@@ -21,18 +21,8 @@ import { photoCode } from '@/domain/pictures/picture';
 import { placePath } from '@/domain/world/place';
 import { thoughtKinds } from '@/domain/games/review';
 import { isUneventful, sessionTexts } from '@/domain/sessions/session';
-import {
-  useEntries,
-  useGame,
-  useJournal,
-  useOwnTabs,
-  usePeople,
-  usePhotos,
-  usePlaces,
-  useScript,
-  useSessions,
-  useThoughts,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, useOwnTabs, usePeople, usePhotos, usePlaces, useScript, useSessions, useThoughts } from '@/state/records';
 import type { NoteRef } from '@/storage/scripts';
 
 const groups = {

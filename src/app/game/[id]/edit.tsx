@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { GameForm } from '@/components/game/game-form';
 import { Screen } from '@/components/page/screen';
-import { useGame, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame } from '@/state/records';
 import { keepFound } from '@/state/lookup';
 
 export default function EditGameScreen() {

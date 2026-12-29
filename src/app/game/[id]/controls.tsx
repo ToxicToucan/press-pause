@@ -10,7 +10,8 @@ import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
 import { backTo } from '@/components/journal/world-links';
 import { useDraft } from '@/state/drafts';
-import { useControls, useGame, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useControls, useGame } from '@/state/records';
 
 /** What the buttons of a game do, in the player's own words. */
 export default function ControlsScreen() {

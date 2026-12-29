@@ -8,7 +8,7 @@ import type { Game } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { caseSounds } from '@/domain/app/sounds';
 import { buzz, isStill } from '@/state/feel';
-import { useCaseSound } from '@/state/journal-provider';
+import { useCaseSound } from '@/state/preferences';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useTheme } from '@/theme';
 

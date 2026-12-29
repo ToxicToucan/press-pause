@@ -2,13 +2,8 @@ import { useState } from 'react';
 
 import type { Game } from '@/domain/games/game';
 import { filterGames, findGames, isLargeLibrary, nowPlaying, sortGames } from '@/domain/games/library';
-import {
-  useGames,
-  useNowPicked,
-  useOpenSessions,
-  useOwnTabs,
-  useRunningGame,
-} from '@/state/journal-provider';
+import { useNowPicked } from '@/state/preferences';
+import { useGames, useOpenSessions, useOwnTabs, useRunningGame } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { CategoryChips, categoriesFor, categoryIds } from './category-chips';

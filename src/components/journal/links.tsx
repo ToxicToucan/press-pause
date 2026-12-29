@@ -15,7 +15,7 @@ import {
 } from '@/domain/journal/link';
 import type { Game } from '@/domain/games/game';
 import { linesOf } from '@/domain/journal/controls';
-import { useControls, useLinks } from '@/state/journal-provider';
+import { useControls, useLinks } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

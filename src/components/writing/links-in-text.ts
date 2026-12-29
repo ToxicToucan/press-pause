@@ -3,7 +3,7 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';
 
 import { findTarget, targetsOf, type Target } from '@/domain/writing/notepad';
-import { useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, usePeople, usePlaces } from '@/state/records';
 
 import type { MarkdownTaps } from './markdown';
 import { openPerson, openPlace, openRead } from '@/components/journal/world-links';

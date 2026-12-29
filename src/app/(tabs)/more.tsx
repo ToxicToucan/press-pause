@@ -22,18 +22,9 @@ import { canDictate } from '@/state/dictation';
 import { glance } from '@/state/glance';
 import { canUseAlbum } from '@/state/photo-album';
 import { canShareIn } from '@/state/share-files';
-import {
-  useGames,
-  useJournal,
-  useLastBackup,
-  usePhotoAlbum,
-  usePhotoRoom,
-  useSampleGame,
-  useSavedTheme,
-  useScripts,
-  useTimed,
-  useTrash,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { usePhotoAlbum, useSavedTheme, useScripts, useTimed } from '@/state/preferences';
+import { useGames, useLastBackup, usePhotoRoom, useSampleGame, useTrash } from '@/state/records';
 import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
 

@@ -4,7 +4,8 @@ import { textDocument } from '@/domain/writing/document';
 import type { Game } from '@/domain/games/game';
 import { titleOf } from '@/domain/writing/markdown';
 import { inFolder, samePage, type PageRef, type TreePage } from '@/domain/writing/notepad';
-import { useInbox, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useInbox } from '@/state/records';
 import type { Thought } from '@/storage/inbox';
 
 import { MoveMenu, useGiveGame } from '@/components/journal/move-menu';

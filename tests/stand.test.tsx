@@ -12,7 +12,7 @@ import { intoAt, intoMs, planInto } from '@/domain/shelves/into-console';
 import { pathsOf } from '@/domain/basics/pixels';
 import { layStand, monitorOf, pieceOf, wirePaths } from '@/domain/shelves/stand';
 
-jest.mock('@/state/journal-provider', () => ({ useCaseSound: () => 'soft' }));
+jest.mock('@/state/preferences', () => ({ useCaseSound: () => 'soft' }));
 
 const ids = readdirSync('assets/consoles').map((file) => file.replace('.json', '').replace('-', ' '));
 const all = ids.map((id) => consoleArtOf(id === 'pc' ? 'PC' : id, true)!);

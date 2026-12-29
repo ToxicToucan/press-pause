@@ -22,7 +22,8 @@ import { placeDocument } from '@/domain/writing/document';
 import { placeIdsOf } from '@/domain/journal/entry';
 import { isInside, placeChain, placePath } from '@/domain/world/place';
 import { nothingToRead, readPlace } from '@/domain/writing/reading';
-import { useEntries, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 
 export default function PlaceScreen() {
   const { id, place: placeId } = useLocalSearchParams<{ id: string; place: string }>();

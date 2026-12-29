@@ -6,7 +6,8 @@ import { groupOf } from '@/domain/journal/finds';
 import { toWords } from '@/domain/writing/markdown';
 import { doors, stateOf } from '@/domain/maps/stamps';
 import { doorSpot, noteSpot, triesFor, type TrySpot } from '@/domain/journal/try-here';
-import { useJournal, useMaps, useNotHere } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useMaps, useNotHere } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

@@ -13,7 +13,8 @@ import { useMore } from '@/components/ui/use-more';
 import { backTo } from '@/components/journal/world-links';
 import { fold } from '@/domain/world/person';
 import { describeGameYear } from '@/domain/games/year';
-import { useGames, useJournal, usePlayedYears } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGames, usePlayedYears } from '@/state/records';
 
 /** Picks a game that was played in a year. One that isn't in the journal yet needs only a title. */
 export default function YearAddScreen() {

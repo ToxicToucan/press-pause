@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
 import type { OwnTab } from '@/domain/games/own-tab';
-import { useEntries, usePeople } from '@/state/journal-provider';
+import { useEntries, usePeople } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';

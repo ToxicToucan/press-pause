@@ -28,7 +28,7 @@ import { titleOf } from '@/domain/writing/markdown';
 import { placePath, placeTree } from '@/domain/world/place';
 import type { OwnTab } from '@/domain/games/own-tab';
 import { stepsFrom } from '@/domain/journal/step-list';
-import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/records';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { space, useTheme } from '@/theme';

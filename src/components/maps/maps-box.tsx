@@ -4,7 +4,7 @@ import { Animated, Pressable, View } from 'react-native';
 import type { GameMap, PinTarget } from '@/domain/maps/map';
 import { floorOf, floorsOn, nameFloor } from '@/domain/maps/floors';
 import { pinsOn } from '@/domain/maps/map';
-import { useMaps, usePlaces } from '@/state/journal-provider';
+import { useMaps, usePlaces } from '@/state/records';
 import { keepLastMap, lastFloor, lastMap } from '@/state/last-map';
 
 import { AppText } from '@/components/ui/app-text';

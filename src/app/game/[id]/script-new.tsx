@@ -5,7 +5,7 @@ import { FormScreen } from '@/components/page/form-screen';
 import { Screen } from '@/components/page/screen';
 import { StartScript } from '@/components/scripts/script-tab';
 import { backTo, openTab } from '@/components/journal/world-links';
-import { useGame } from '@/state/journal-provider';
+import { useGame } from '@/state/records';
 
 /** Another script for a game that has one. */
 export default function ScriptNewScreen() {

@@ -1,6 +1,7 @@
 import type { Game } from '@/domain/games/game';
 import { filterGames, sortGames } from '@/domain/games/library';
-import { useGames, useOpenSessions, useRunningGame, useTimed } from '@/state/journal-provider';
+import { useTimed } from '@/state/preferences';
+import { useGames, useOpenSessions, useRunningGame } from '@/state/records';
 
 import { Button } from '@/components/ui/button';
 import { GameList } from '@/components/library/game-list';

@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 
-import { useJournal, useSampleGame } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useSampleGame } from '@/state/records';
 import { renewSampleGame } from '@/storage/sample';
 import { space } from '@/theme';
 

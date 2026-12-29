@@ -9,7 +9,8 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { useUndo } from '@/components/ui/undo';
 import { useTurn } from '@/components/ui/use-turn';
 import { scriptLengths, talkSpeeds, type TalkSpeed } from '@/domain/writing/script';
-import { useJournal, useScriptChoices, useScripts } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useScriptChoices, useScripts } from '@/state/preferences';
 
 /** The Script tab on or off, and what its times go by. */
 export default function ScriptsScreen() {

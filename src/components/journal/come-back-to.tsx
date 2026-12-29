@@ -7,7 +7,7 @@ import type { GameMap } from '@/domain/maps/map';
 import type { Person } from '@/domain/world/person';
 import { doors, stateOf } from '@/domain/maps/stamps';
 import { mayOpen, maySolve } from '@/domain/journal/try-here';
-import { useNotHere } from '@/state/journal-provider';
+import { useNotHere } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { DoorIcon } from '@/components/maps/door-icon';

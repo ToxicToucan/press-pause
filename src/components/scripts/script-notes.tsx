@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { photoCode } from '@/domain/pictures/picture';
 import { describeUse, notesOf, type ScriptNote, type ScriptPage } from '@/domain/writing/script';
-import { useJournal, useScript, useScripts } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useScripts } from '@/state/preferences';
+import { useScript } from '@/state/records';
 import type { NoteRef } from '@/storage/scripts';
 import { space, useStyles, type Theme } from '@/theme';
 

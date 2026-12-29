@@ -6,7 +6,8 @@ import { Screen } from '@/components/page/screen';
 import { useCancel } from '@/components/page/use-cancel';
 import { goingOf } from '@/domain/sessions/going';
 import { useDraft } from '@/state/drafts';
-import { useEntries, useGame, useGoings, useJournal, useSessions } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, useGoings, useSessions } from '@/state/records';
 
 /** What the player wants to do next in a game: picked from its to-dos, or written here. */
 export default function GoalsScreen() {

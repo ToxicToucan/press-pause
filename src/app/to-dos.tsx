@@ -18,13 +18,8 @@ import { playStates, type Game } from "@/domain/games/game";
 import { nowPlaying } from "@/domain/games/library";
 import { firstTodos, groupTodos } from "@/domain/journal/todos";
 import { isStill } from "@/state/feel";
-import {
-  useGames,
-  useNowPicked,
-  useOpenSessions,
-  useRunningGame,
-  useTodos,
-} from "@/state/journal-provider";
+import { useNowPicked } from "@/state/preferences";
+import { useGames, useOpenSessions, useRunningGame, useTodos } from "@/state/records";
 
 /** More boxes than this would make it one long list after all. */
 const gamesAtFirst = 6;

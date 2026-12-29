@@ -15,7 +15,8 @@ import { applyLayout, type GameLook, type LayoutChoice } from '@/domain/games/la
 import { likelyDuplicates } from '@/domain/games/library';
 import { fillIn, type FoundGame } from '@/domain/games/lookup';
 import { parseRating, type Rating } from '@/domain/games/score';
-import { useGames, useLayouts } from '@/state/journal-provider';
+import { useLayouts } from '@/state/preferences';
+import { useGames } from '@/state/records';
 import { hasLookup } from '@/state/lookup';
 import { space, useStyles, type Theme } from '@/theme';
 

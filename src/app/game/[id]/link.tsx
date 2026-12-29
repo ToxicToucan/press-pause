@@ -26,7 +26,8 @@ import {
   type LinkKind,
 } from '@/domain/journal/link';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useLinks, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useLinks, useRevealed } from '@/state/records';
 
 type Draft = {
   kind: LinkKind;

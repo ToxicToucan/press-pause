@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { caseSounds, type CaseSound } from '@/domain/app/sounds';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { play } from '@/state/sounds';
 
 import { AppText } from '@/components/ui/app-text';

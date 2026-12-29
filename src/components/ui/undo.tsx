@@ -12,7 +12,7 @@ import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mainPages } from '@/config/main-tabs';
-import { useRunningGame } from '@/state/journal-provider';
+import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 

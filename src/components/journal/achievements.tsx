@@ -9,7 +9,8 @@ import type { Game } from '@/domain/games/game';
 import { toWords } from '@/domain/writing/markdown';
 import { toTabChoices } from '@/domain/games/tabs';
 import { buzz } from '@/state/feel';
-import { useAchievements, useEntries, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useAchievements, useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useLargeText } from '@/theme/layout';
 

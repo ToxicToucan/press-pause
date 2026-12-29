@@ -4,7 +4,8 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { describeStep, nextStep, stepAfterSession, tourWords, type TourStep } from '@/domain/app/tour';
-import { useJournal, useSampleGame } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useSampleGame } from '@/state/records';
 import { addSampleGame } from '@/storage/sample';
 import { space } from '@/theme';
 

@@ -22,7 +22,7 @@ import { describeSharedIn, kindOfLink, type SharedIn } from '@/domain/files/shar
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import type { Filed } from '@/state/filing';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { alsoInAlbum } from '@/state/photo-album';
 import { mapSide, readSharedPicture } from '@/state/photos';
 import { dropShared, putBack, useSharedIn } from '@/state/share-box';

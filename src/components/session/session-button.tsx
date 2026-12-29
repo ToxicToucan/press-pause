@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { describeBreak } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
 import { buzz } from '@/state/feel';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import type { Goals } from '@/storage/entries';
 import { space } from '@/theme';
 

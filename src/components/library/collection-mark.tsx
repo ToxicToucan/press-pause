@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { collectionOf, type LibraryFilter } from '@/domain/games/library';
-import { useCollections } from '@/state/journal-provider';
+import { useCollections } from '@/state/records';
 import { borderWidth, useTheme } from '@/theme';
 
 import { PixelEmoji } from '@/components/ui/pixel-emoji';

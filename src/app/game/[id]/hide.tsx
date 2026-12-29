@@ -12,7 +12,8 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { backTo } from '@/components/journal/world-links';
 import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
-import { useGame, useHidden, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useHidden } from '@/state/records';
 import type { SavedHidden } from '@/storage/hidden';
 
 /** With this few, picking them is as quick as a choice before it. */

@@ -10,21 +10,7 @@ import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
 import { useTurn } from '@/components/ui/use-turn';
 import { shelfLooks } from '@/domain/shelves/bookcase';
-import {
-  gamePictures,
-  useBuzz,
-  useSoundsOn,
-  useCaseSound,
-  useCoverGlow,
-  useShelfGlow,
-  useCoverPercent,
-  useEasyText,
-  useGamePicture,
-  usePlayerOn,
-  useSavedTheme,
-  useShelfStyle,
-  useTrashBinOn,
-} from '@/state/journal-provider';
+import { gamePictures, useBuzz, useSoundsOn, useCaseSound, useCoverGlow, useShelfGlow, useCoverPercent, useEasyText, useGamePicture, usePlayerOn, useSavedTheme, useShelfStyle, useTrashBinOn } from '@/state/preferences';
 import { choiceName } from '@/theme';
 
 /** How the app looks and feels. */

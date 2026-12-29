@@ -1,6 +1,6 @@
 import { tidyAll } from '@/domain/maps/tidy';
 import { readSheet, sheetFor, type GameMap } from '@/domain/maps/map';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 
 import { LayerChips } from './layer-chips';
 import { useGround } from './map-view';

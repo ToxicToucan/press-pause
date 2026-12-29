@@ -16,7 +16,8 @@ import { backTo } from '@/components/journal/world-links';
 import type { Collection } from '@/domain/games/collection';
 import type { Game } from '@/domain/games/game';
 import { sortGames } from '@/domain/games/library';
-import { useCollections, useGames, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useCollections, useGames } from '@/state/records';
 
 const suggestions = Array.from('🎮⭐❤☕🌙👻👥👾🏆🔥💎🎯🧩📖🎵🏠🚀⚔🐉🍄🎣👑💰📷');
 

@@ -2,7 +2,7 @@ import { Pressable } from 'react-native';
 
 import { describeConnection, touches, type Connection } from '@/domain/world/connection';
 import type { Person } from '@/domain/world/person';
-import { useBoard, useConnections, usePeople } from '@/state/journal-provider';
+import { useBoard, useConnections, usePeople } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { BoardPeek, showCards } from './board-view';

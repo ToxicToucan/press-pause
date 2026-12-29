@@ -4,7 +4,7 @@ import Svg, { G, Rect } from 'react-native-svg';
 import { buzz } from '@/state/feel';
 import { describePercent, describeStars, starsOf, type Rating } from '@/domain/games/score';
 import { readableOnBlack } from '@/domain/app/glance';
-import { useCoverPercent } from '@/state/journal-provider';
+import { useCoverPercent } from '@/state/preferences';
 import { borderWidth, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

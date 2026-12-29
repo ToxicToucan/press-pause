@@ -22,7 +22,8 @@ import {
 import type { PlayTime } from '@/domain/sessions/play-time';
 import { describePlayTime, parsePlayTime, toTimeFields } from '@/domain/sessions/session';
 import { buzz } from '@/state/feel';
-import { useGame, useJournal, usePlayTime } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePlayTime } from '@/state/records';
 import { space } from '@/theme';
 
 export default function TimeScreen() {

@@ -14,7 +14,8 @@ import { describeDay } from '@/domain/basics/dates';
 import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
 import { trashKinds, type TrashItem } from '@/domain/journal/trash';
-import { useJournal, useTrash } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useTrash } from '@/state/records';
 import { space } from '@/theme';
 
 const shownAtFirst = 20;

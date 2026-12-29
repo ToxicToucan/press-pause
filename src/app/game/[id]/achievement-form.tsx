@@ -25,7 +25,8 @@ import { readDay } from '@/domain/basics/day-words';
 import type { Entry } from '@/domain/journal/entry';
 import { titleOf } from '@/domain/writing/markdown';
 import { useDraft } from '@/state/drafts';
-import { useAchievements, useEntries, useGame, useJournal, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useAchievements, useEntries, useGame, useRevealed } from '@/state/records';
 
 const suggestions = Array.from('🏆⭐👑💎🔥⚔🛡💀🎯🗝🗺👻');
 

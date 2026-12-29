@@ -5,7 +5,8 @@ import type { Game } from '@/domain/games/game';
 import { didLabel, goingLabel, goingOf, wordsOfGoing } from '@/domain/sessions/going';
 import { didIn, latestSession } from '@/domain/sessions/recap';
 import { buzz } from '@/state/feel';
-import { useEntries, useGoings, useJournal, useSessions } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGoings, useSessions } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 import { useLargeText, useLayout } from '@/theme/layout';
 

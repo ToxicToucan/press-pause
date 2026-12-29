@@ -1,4 +1,4 @@
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 
 import { useUndo } from './undo';
 

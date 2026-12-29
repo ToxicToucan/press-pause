@@ -10,7 +10,8 @@ import { openTime } from '@/components/session/timer';
 import { useUndo } from '@/components/ui/undo';
 import { useTurn } from '@/components/ui/use-turn';
 import { glance } from '@/state/glance';
-import { useJournal, useOutside, useTimed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useOutside, useTimed } from '@/state/preferences';
 
 /** The clock of a session, and what shows of it outside the app. */
 export default function TimerScreen() {

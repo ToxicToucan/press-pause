@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/games/game';
-import { useEntries, usePeople } from '@/state/journal-provider';
+import { useEntries, usePeople } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

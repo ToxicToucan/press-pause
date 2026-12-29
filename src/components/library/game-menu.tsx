@@ -4,7 +4,8 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import type { Game } from '@/domain/games/game';
 import { canDictate } from '@/state/dictation';
-import { useCollections, useJournal, useOpenSessions } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useCollections, useOpenSessions } from '@/state/records';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

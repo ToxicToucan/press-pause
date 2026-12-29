@@ -11,7 +11,8 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { useTurn } from '@/components/ui/use-turn';
 import { hasConsoleJokes } from '@/config/console-names';
 import { shelfLooks, type ShelfLook } from '@/domain/shelves/bookcase';
-import { useConsoleJokes, useJournal, useShelfStyle } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useConsoleJokes, useShelfStyle } from '@/state/preferences';
 
 const about: Record<ShelfLook, string> = {
   shelves: 'Games stand in a bookcase. Tap one to see its back, tap it twice to turn it, hold it to move it.',

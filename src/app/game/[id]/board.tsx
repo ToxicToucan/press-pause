@@ -43,14 +43,8 @@ import { toWords } from '@/domain/writing/markdown';
 import { personKinds, type Person } from '@/domain/world/person';
 import type { Size } from '@/domain/pictures/picture';
 import { recordStep, useBoardHistory } from '@/state/board-history';
-import {
-  useBoard,
-  useConnections,
-  useEntries,
-  useGame,
-  useJournal,
-  usePeople,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useBoard, useConnections, useEntries, useGame, usePeople } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
 

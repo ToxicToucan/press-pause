@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/games/game';
 import type { Size } from '@/domain/pictures/picture';
-import type { GamePicture } from '@/state/journal-provider';
+import type { GamePicture } from '@/state/preferences';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
 import { BannerPicture } from './game-banner';

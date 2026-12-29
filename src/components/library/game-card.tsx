@@ -12,7 +12,7 @@ import { stateOf } from "@/domain/games/kinds";
 import { shortPlatform } from "@/domain/games/platform";
 import { describeStars, starsOf } from "@/domain/games/score";
 import { describePlayTime } from "@/domain/sessions/session";
-import { useCoverGlow } from "@/state/journal-provider";
+import { useCoverGlow } from "@/state/preferences";
 import { borderWidth, space, useStyles, useTheme, type Theme } from "@/theme";
 import { useLargeText } from "@/theme/layout";
 

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { linesOf } from '@/domain/journal/controls';
-import { useControls } from '@/state/journal-provider';
+import { useControls } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

@@ -15,7 +15,8 @@ import { backTo } from '@/components/journal/world-links';
 import { picturesOf } from '@/domain/games/game';
 import type { GamePhoto } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
-import { useGame, useJournal, usePeople, usePhotos, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePeople, usePhotos, useRevealed } from '@/state/records';
 import { usePhoto } from '@/state/photos';
 
 export default function PhotoScreen() {

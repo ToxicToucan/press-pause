@@ -28,14 +28,9 @@ import {
   monthsWithGames,
   type PlayedYears,
 } from '@/domain/games/year';
-import {
-  useGames,
-  useJournal,
-  usePlayedDays,
-  usePlayedYears,
-  useSampleGame,
-  useYearChoices,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useYearChoices } from '@/state/preferences';
+import { useGames, usePlayedDays, usePlayedYears, useSampleGame } from '@/state/records';
 import { space } from '@/theme';
 
 /** The year to start on: this one, or the newest with games in it. Null when there is none. */

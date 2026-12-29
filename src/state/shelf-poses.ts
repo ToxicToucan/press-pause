@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { LibraryFilter } from '@/domain/games/library';
 import { onShelf, type Pose } from '@/domain/shelves/shelf';
 
-import { useJournal, usePlacements } from './journal-provider';
+import { useJournal } from './journal-context';
+import { usePlacements } from './records';
 import { buzz } from './feel';
 import { play } from './sounds';
 

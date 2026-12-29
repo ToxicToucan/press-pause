@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { describeYear, yearToLookBackOn } from '@/domain/games/year';
-import { useJournal, usePlayedYears, useYearChoices } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useYearChoices } from '@/state/preferences';
+import { usePlayedYears } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText, InsideWindow } from '@/components/ui/app-text';

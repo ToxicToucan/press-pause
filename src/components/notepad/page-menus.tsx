@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { SharedDocument } from '@/domain/writing/document';
 import type { HideableKind } from '@/domain/journal/hidden';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 
 import { chooseHidden } from '@/components/journal/hidden';
 import { Menu, type MenuItem } from '@/components/ui/menu';

@@ -14,7 +14,8 @@ import { backTo, openPeople } from '@/components/journal/world-links';
 import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 
 /** Other names are one line each while typing. */
 type PersonDraft = Omit<PersonDetails, 'aliases'> & { aliases: string; place: string | null };

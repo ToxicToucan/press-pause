@@ -25,7 +25,8 @@ import {
 } from '@/state/backup-files';
 import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
 import { useDraftKeeper } from '@/state/drafts';
-import { useHiddenCount, useJournal, useLastBackup } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useHiddenCount, useLastBackup } from '@/state/records';
 import type { BackupPreview, SafetyCopies } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable';
 

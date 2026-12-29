@@ -12,7 +12,7 @@ import {
 } from '@/components/read/others';
 import { Screen } from '@/components/page/screen';
 import type { ReadParams } from '@/components/journal/world-links';
-import { useGame } from '@/state/journal-provider';
+import { useGame } from '@/state/records';
 
 /** One thing the player wrote, whole, with Listen and Edit at the top. See `openRead`. */
 export default function ReadScreen() {

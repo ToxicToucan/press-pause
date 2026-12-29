@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { findPlatforms, isSamePlatform, platformGroups, platformsOn } from '@/domain/games/platform';
 import { buzz } from '@/state/feel';
-import { useGames } from '@/state/journal-provider';
+import { useGames } from '@/state/records';
 import { space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

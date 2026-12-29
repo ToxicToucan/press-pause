@@ -11,7 +11,8 @@ import { useCancel } from '@/components/page/use-cancel';
 import { backTo } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { useDraft } from '@/state/drafts';
-import { useInbox, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useInbox } from '@/state/records';
 import { play } from '@/state/sounds';
 
 /** Changes the words of a note that has no game yet. */

@@ -23,15 +23,8 @@ import { fold, namesOf } from '@/domain/world/person';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
 import { keepDropped } from '@/state/last-map';
-import {
-  useEntries,
-  useGame,
-  useJournal,
-  useMaps,
-  usePeople,
-  usePlaces,
-  useRevealed,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, useMaps, usePeople, usePlaces, useRevealed } from '@/state/records';
 import { space } from '@/theme';
 
 type Kind = 'place' | 'person' | FindGroup;

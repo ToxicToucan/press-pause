@@ -24,7 +24,8 @@ import {
   type VoiceChoice,
 } from '@/domain/listen/voice';
 import { downloadedVoice } from '@/domain/listen/voice-packs';
-import { useJournal, useVoiceChoice } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useVoiceChoice } from '@/state/preferences';
 import { sayOnce, stopTalking, usePhoneVoices } from '@/state/narrator';
 import { stopSample } from '@/state/voice-samples';
 import { canDownloadVoices, useReadyPacks } from '@/state/voice-files';

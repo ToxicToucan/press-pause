@@ -13,19 +13,9 @@ import { nothingNew, toTimeFields } from '@/domain/sessions/session';
 import { happenedSince } from '@/domain/sessions/this-session';
 import { rememberQuestions, toQuestions } from '@/domain/sessions/session-questions';
 import { useDraft } from '@/state/drafts';
-import {
-  useEntries,
-  useGame,
-  useGoings,
-  useJournal,
-  usePlayTime,
-  useRevealed,
-  useSession,
-  useSessionQuestions,
-  useSessions,
-  useSittingMinutes,
-  useTimed,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useSessionQuestions, useTimed } from '@/state/preferences';
+import { useEntries, useGame, useGoings, usePlayTime, useRevealed, useSession, useSessions, useSittingMinutes } from '@/state/records';
 
 /** Whether a draft from last time was saved after all. Undefined while looking. */
 function useRecognized(draft: SessionDraft | null | undefined) {

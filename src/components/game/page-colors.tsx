@@ -3,7 +3,9 @@ import { useEffect, useMemo, type PropsWithChildren } from 'react';
 
 import { pageColors, type Game, type PageColors } from '@/domain/games/game';
 import { photoIdOf } from '@/domain/pictures/picture';
-import { useGame, useJournal, usePageColors } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { usePageColors } from '@/state/preferences';
+import { useGame } from '@/state/records';
 import { useReadCover } from '@/state/page-colors';
 import { ThemeContext, useTheme, type Theme } from '@/theme';
 import { coverPalette, readCover, toCoverColors, type CoverColors } from '@/theme/cover-colors';

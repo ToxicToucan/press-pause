@@ -23,7 +23,9 @@ import {
 } from '@/domain/pictures/friend-picture';
 import { fileName } from '@/domain/games/game';
 import { useDraft } from '@/state/drafts';
-import { useAchievements, useFriendLeftOut, useGame, useJournal, useRuns } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useFriendLeftOut } from '@/state/preferences';
+import { useAchievements, useGame, useRuns } from '@/state/records';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';
 

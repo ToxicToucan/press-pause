@@ -3,7 +3,8 @@ import { TopTabs } from "expo-router/js-top-tabs";
 import { Fragment, type ComponentProps } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
-import { useLastGame, usePlayerOn } from "@/state/journal-provider";
+import { usePlayerOn } from "@/state/preferences";
+import { useLastGame } from "@/state/records";
 import { lastTab } from "@/state/last-tab";
 import { space, useStyles, type Theme } from "@/theme";
 import {

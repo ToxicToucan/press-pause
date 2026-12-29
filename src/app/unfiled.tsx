@@ -13,7 +13,8 @@ import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { textDocument } from '@/domain/writing/document';
 import { nothingToRead, readTexts } from '@/domain/writing/reading';
-import { useInbox, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useInbox } from '@/state/records';
 
 /** A note that has no game yet: read it, hear it, change it, or give it a game. */
 export default function UnfiledScreen() {

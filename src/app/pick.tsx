@@ -23,7 +23,8 @@ import {
   type PickSource,
 } from '@/domain/games/pick';
 import { buzz } from '@/state/feel';
-import { useGames, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGames } from '@/state/records';
 import { space } from '@/theme';
 
 /** Picks a game by chance, from the ones the player still wants to get to. */

@@ -25,15 +25,8 @@ import {
 import { personKinds } from '@/domain/world/person';
 import type { Place } from '@/domain/world/place';
 import type { Script } from '@/domain/writing/script';
-import {
-  useEntries,
-  useJournal,
-  useMaps,
-  usePageCounts,
-  usePeople,
-  usePlaces,
-  useScript,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useMaps, usePageCounts, usePeople, usePlaces, useScript } from '@/state/records';
 import type { TakeBack } from '@/storage/many';
 import { space, useTheme } from '@/theme';
 

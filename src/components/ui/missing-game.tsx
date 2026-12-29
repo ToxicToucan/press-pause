@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { mainTabs } from '@/config/main-tabs';
-import { useGame } from '@/state/journal-provider';
+import { useGame } from '@/state/records';
 
 import { AppText } from './app-text';
 import { Button } from './button';

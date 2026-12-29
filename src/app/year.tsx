@@ -17,7 +17,9 @@ import { addUp } from '@/domain/games/numbers';
 import { describePlayTime } from '@/domain/sessions/session';
 import { countGames, lookBack, monthName } from '@/domain/games/year';
 import { describeYearPicture, yearPicture } from '@/domain/pictures/year-picture';
-import { useJournal, usePlayedDays, usePlayedYears, useYearLeftOut } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useYearLeftOut } from '@/state/preferences';
+import { usePlayedDays, usePlayedYears } from '@/state/records';
 
 /** A look back at one year, with a picture of it to share. The player picks what is on the picture. */
 export default function YearScreen() {

@@ -5,7 +5,9 @@ import type { ScrollViewInstance } from 'react-native';
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/basics/boxes';
 import { general } from '@/domain/journal/finds';
 import { gameNotes, pageKey } from '@/domain/writing/notepad';
-import { useBoxOrder, useJournal, useRuns } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useBoxOrder } from '@/state/preferences';
+import { useRuns } from '@/state/records';
 import { noteLetter, useArrivals } from '@/state/vault';
 
 import { AppText } from '@/components/ui/app-text';

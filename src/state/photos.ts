@@ -18,7 +18,7 @@ import {
 
 import type { Journal } from '@/storage/journal';
 
-import { useJournal } from './journal-provider';
+import { useJournal } from './journal-context';
 import { setOrigin } from './photo-album';
 
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */

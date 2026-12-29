@@ -33,14 +33,8 @@ import { UndoProvider } from '@/components/ui/undo';
 import { NewerJournalError } from '@/domain/basics/errors';
 import { useLockColors } from '@/state/app-lock';
 import { useFeel } from '@/state/feel';
-import {
-  JournalProvider,
-  useBuzz,
-  useEasyText,
-  useSavedTheme,
-  useSoundsOn,
-  useTrashBinOn,
-} from '@/state/journal-provider';
+import { JournalProvider } from '@/state/journal-provider';
+import { useBuzz, useEasyText, useSavedTheme, useSoundsOn, useTrashBinOn } from '@/state/preferences';
 import { useSounds } from '@/state/sounds';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 

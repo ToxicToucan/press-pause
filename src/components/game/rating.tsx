@@ -6,7 +6,7 @@ import type { Game, GameStatus } from '@/domain/games/game';
 import { toWords } from '@/domain/writing/markdown';
 import { thoughtKinds } from '@/domain/games/review';
 import { describeStars } from '@/domain/games/score';
-import { useEntries, useThoughts } from '@/state/journal-provider';
+import { useEntries, useThoughts } from '@/state/records';
 import { space } from '@/theme';
 
 import { AchievementsLine } from '@/components/journal/achievements';

@@ -5,7 +5,7 @@ import { StyleSheet, View, type ViewInstance } from 'react-native';
 import { describeDay } from '@/domain/basics/dates';
 import type { Game } from '@/domain/games/game';
 import { layStand, monitor, monitorOf, type StandLayout } from '@/domain/shelves/stand';
-import { useConsoleJokes } from '@/state/journal-provider';
+import { useConsoleJokes } from '@/state/preferences';
 import { space, useTheme } from '@/theme';
 
 import { Button } from '@/components/ui/button';

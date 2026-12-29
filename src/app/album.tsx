@@ -11,7 +11,7 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { useTurn } from '@/components/ui/use-turn';
 import { appInfo } from '@/config/app-info';
 import { hasLookup } from '@/state/lookup';
-import { usePhotoAlbum } from '@/state/journal-provider';
+import { usePhotoAlbum } from '@/state/preferences';
 import { askForAlbum, canReachAlbum } from '@/state/photo-album';
 
 /** Whether pictures go to an album in the iPhone's Photos too. */

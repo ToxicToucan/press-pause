@@ -18,7 +18,7 @@ import { describeDay } from '@/domain/basics/dates';
 import { findPages } from '@/domain/app/app-pages';
 import { pageKey } from '@/domain/writing/notepad';
 import { lately, search, type RecordKind, type SearchHit } from '@/domain/journal/search';
-import { useGames, useSearchRecords } from '@/state/journal-provider';
+import { useGames, useSearchRecords } from '@/state/records';
 
 const sections: [RecordKind, string][] = [
   ['game', 'Games'],

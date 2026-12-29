@@ -17,7 +17,8 @@ import { useMore } from '@/components/ui/use-more';
 import { openMap, openPerson, openRuns } from '@/components/journal/world-links';
 import { describeSize, type StoredPicture } from '@/domain/pictures/photo';
 import { photoCode } from '@/domain/pictures/picture';
-import { useJournal, useStoredPictures } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useStoredPictures } from '@/state/records';
 import { space } from '@/theme';
 
 const shownAtFirst = 30;

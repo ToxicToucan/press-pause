@@ -20,7 +20,8 @@ import { placePath } from '@/domain/world/place';
 import { triesFor } from '@/domain/journal/try-here';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
-import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntry, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();

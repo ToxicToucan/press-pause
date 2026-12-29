@@ -22,7 +22,8 @@ import {
   workedOutMonths,
   type PlayedData,
 } from '@/domain/games/year';
-import { useGame, useJournal, usePlayedData } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePlayedData } from '@/state/records';
 import { space } from '@/theme';
 
 /** Video games at home are about this old. */

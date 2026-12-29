@@ -9,7 +9,8 @@ import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { backTo } from '@/components/journal/world-links';
 import { parseReleaseYear, type Copy } from '@/domain/games/game';
-import { useCopies, useGame, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useCopies, useGame } from '@/state/records';
 
 export default function CopyScreen() {
   const { id, copy: copyId } = useLocalSearchParams<{ id: string; copy?: string }>();

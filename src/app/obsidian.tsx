@@ -10,7 +10,7 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { appInfo } from '@/config/app-info';
 import { toFileName } from '@/domain/files/obsidian';
 import { sayVault } from '@/domain/files/vault-words';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { shareAsZip } from '@/state/obsidian-files';
 import { canKeepVault, checkVault, turnVaultOff, turnVaultOn, useVault } from '@/state/vault';
 

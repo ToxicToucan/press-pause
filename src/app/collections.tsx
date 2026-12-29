@@ -19,7 +19,8 @@ import { placeId } from '@/domain/basics/boxes';
 import type { Collection } from '@/domain/games/collection';
 import { moveBy } from '@/domain/games/library';
 import { buzz } from '@/state/feel';
-import { useCollections, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useCollections } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 const open = (id: string) => router.push({ pathname: '/collection', params: { id } });

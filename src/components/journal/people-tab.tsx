@@ -12,7 +12,7 @@ import { Thumbnail } from '@/components/pictures/photo-list';
 import { openBoard, openPerson, writePerson } from './world-links';
 import { namesOf, searchPeople } from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
-import { useBoard, useEntries, usePeople, usePlaces } from '@/state/journal-provider';
+import { useBoard, useEntries, usePeople, usePlaces } from '@/state/records';
 
 const filters = { all: 'All', person: 'People', group: 'Groups' } as const;
 /** With this few, everyone is in view and there is nothing to search. */

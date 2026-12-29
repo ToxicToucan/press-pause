@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { findGroups, general, groupOf, type FindGroup } from '@/domain/journal/finds';
 import { toWords } from '@/domain/writing/markdown';
 import { fold } from '@/domain/world/person';
-import { useEntries, usePeople } from '@/state/journal-provider';
+import { useEntries, usePeople } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';

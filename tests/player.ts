@@ -924,7 +924,7 @@ const withoutTimes = (value: unknown) =>
     JSON.stringify(value, (key, inner) => (key === 'updatedAt' || key === 'at' ? undefined : inner)),
   ) as unknown;
 
-export const kindsOfList = {
+const kindsOfList = {
   entry: 'entries',
   person: 'people',
   place: 'places',

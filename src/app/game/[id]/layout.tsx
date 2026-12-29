@@ -22,7 +22,9 @@ import {
   longestLayoutName,
   type LayoutChoice,
 } from '@/domain/games/layouts';
-import { useGame, useJournal, useLayouts, useOwnTabs } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useLayouts } from '@/state/preferences';
+import { useGame, useOwnTabs } from '@/state/records';
 import { dropLayout, keepLayout } from '@/state/own-layouts';
 
 /** The layout of one game: pick another one, or keep what the player made of it. */

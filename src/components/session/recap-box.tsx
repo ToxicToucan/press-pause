@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { toWords } from '@/domain/writing/markdown';
 import { goingLabel, wordsOfGoing } from '@/domain/sessions/going';
 import { buildRecap, didIn, didSections } from '@/domain/sessions/recap';
-import { useEntries, useGoings, useJournal, useRecapOpen, useSessions } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useRecapOpen } from '@/state/preferences';
+import { useEntries, useGoings, useSessions } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

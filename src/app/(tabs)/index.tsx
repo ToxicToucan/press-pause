@@ -85,18 +85,9 @@ import type { Pose } from '@/domain/shelves/shelf';
 import { anyGame, candidates, pickSources } from '@/domain/games/pick';
 import { countGames } from '@/domain/games/year';
 import { useClosedBoxes, useSetClosed } from '@/state/closed-boxes';
-import {
-  useCollections,
-  useCoverGlow,
-  useJournal,
-  useLibraryView,
-  useNowPicked,
-  useOpenSessions,
-  usePinned,
-  useRunningGame,
-  useShelfStyle,
-  useShelvedGames,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useCoverGlow, useLibraryView, useNowPicked, useShelfStyle } from '@/state/preferences';
+import { useCollections, useOpenSessions, usePinned, useRunningGame, useShelvedGames } from '@/state/records';
 import { buzz } from '@/state/feel';
 import { look } from '@/state/one-at-a-time';
 import { useReadyPhotos } from '@/state/photos';

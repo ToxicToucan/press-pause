@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 
 import type { Game } from '@/domain/games/game';
-import { gamePictures, useGamePicture, useJournal, type GamePicture } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { gamePictures, useGamePicture, type GamePicture } from '@/state/preferences';
 
 import { AppText } from '@/components/ui/app-text';
 import { Chip, Chips } from '@/components/ui/chip';

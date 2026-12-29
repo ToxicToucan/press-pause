@@ -6,7 +6,7 @@ import type { Entry } from '@/domain/journal/entry';
 import { goingLabel, nextOf } from '@/domain/sessions/going';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { describePlayTime, type Session } from '@/domain/sessions/session';
-import { useEntries } from '@/state/journal-provider';
+import { useEntries } from '@/state/records';
 import { space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

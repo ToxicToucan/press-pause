@@ -65,25 +65,9 @@ import {
 import { isFindGroup } from '@/domain/journal/finds';
 import { textDocument } from '@/domain/writing/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/games/game';
-import {
-  useRecapOpen,
-  useCollections,
-  useControls,
-  useCopies,
-  useEntries,
-  useGame,
-  useGameList,
-  useGamePicture,
-  useGameStart,
-  useGames,
-  useGoings,
-  useJournal,
-  useMaps,
-  usePlaces,
-  useRuns,
-  useSections,
-  useSessions,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useRecapOpen, useGameList, useGamePicture, useGameStart, useSections } from '@/state/preferences';
+import { useCollections, useControls, useCopies, useEntries, useGame, useGames, useGoings, useMaps, usePlaces, useRuns, useSessions } from '@/state/records';
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { isStill } from '@/state/feel';
 import { keepLastTab } from '@/state/last-tab';

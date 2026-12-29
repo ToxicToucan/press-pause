@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { fromParts, moveBox, movesFor, placeBox, toParts, type Part } from '@/domain/basics/boxes';
 import { useClosedBoxes } from '@/state/closed-boxes';
-import { useBoxOrder, useJournal, type BoxOrder } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useBoxOrder, type BoxOrder } from '@/state/preferences';
 import { space, useTheme } from '@/theme';
 import { useLayout } from '@/theme/layout';
 

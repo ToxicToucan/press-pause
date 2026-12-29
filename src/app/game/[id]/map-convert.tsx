@@ -28,7 +28,8 @@ import {
   type Survey,
 } from '@/domain/maps/map-reader';
 import { inSteps } from '@/domain/basics/steps';
-import { useGame, useJournal, useMaps } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useMaps } from '@/state/records';
 import { readPixels } from '@/state/map-pixels';
 import { space } from '@/theme';
 import { usePageSize } from '@/theme/layout';

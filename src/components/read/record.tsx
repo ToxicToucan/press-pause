@@ -5,7 +5,7 @@ import { readingDocument, type SharedDocument } from '@/domain/writing/document'
 import type { Game } from '@/domain/games/game';
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
 import { nothingToRead, type Reading } from '@/domain/writing/reading';
-import { useRevealed } from '@/state/journal-provider';
+import { useRevealed } from '@/state/records';
 
 import { Button } from '@/components/ui/button';
 import { Problem, useSave } from '@/components/page/form-screen';

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { goalsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
 import { toWords } from '@/domain/writing/markdown';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

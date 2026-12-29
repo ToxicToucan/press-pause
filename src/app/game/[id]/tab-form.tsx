@@ -13,7 +13,8 @@ import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { backTo } from '@/components/journal/world-links';
 import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
-import { useGame, useJournal, useOwnTabs, useTabIdeas } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useOwnTabs, useTabIdeas } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 const suggestions = Array.from('🗝⚔🛡💀🏆🗺💎🔥⭐❤👾🧙🐉🎵🌙💣🔮🧭🧪👻💰🔨🏹📖🎣🍄🕷👑🎯📷🐟🍳');

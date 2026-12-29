@@ -25,7 +25,8 @@ import {
   type Look,
 } from '@/domain/app/player';
 import { buzz } from '@/state/feel';
-import { useJournal, usePlayerRecord } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { usePlayerRecord } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 type Option = { id: string; name: string; level?: number };

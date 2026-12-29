@@ -5,7 +5,8 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { pathsOf } from '@/domain/basics/pixels';
 import { levelFor, type Look } from '@/domain/app/player';
 import { across, down, inInks, paint, withRim, type Pose } from '@/domain/app/player-art';
-import { usePlayerOn, usePlayerRecord } from '@/state/journal-provider';
+import { usePlayerOn } from '@/state/preferences';
+import { usePlayerRecord } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 /** Whole pixels for each dot keep the edges sharp. */

@@ -6,7 +6,8 @@ import { describeDay } from '@/domain/basics/dates';
 import type { Entry } from '@/domain/journal/entry';
 import { didLabel, goingLabel, type Going } from '@/domain/sessions/going';
 import { didSections, type RecapLine, type RecapSection } from '@/domain/sessions/recap';
-import { useEntries, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

@@ -28,7 +28,8 @@ import type { Game } from '@/domain/games/game';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
 import { buzz } from '@/state/feel';
-import { useGame, useJournal, useOwnTabs } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useOwnTabs } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText, InsideWindow } from '@/components/ui/app-text';

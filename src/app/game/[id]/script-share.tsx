@@ -13,7 +13,9 @@ import { Screen } from '@/components/page/screen';
 import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 import { backTo, openTab } from '@/components/journal/world-links';
 import { notesOf, scriptDocument, scriptKinds, shareParts, sizeOfAll, type SharePart } from '@/domain/writing/script';
-import { useGame, useJournal, useScript, useScriptChoices } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useScriptChoices } from '@/state/preferences';
+import { useGame, useScript } from '@/state/records';
 
 const count = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`;
 

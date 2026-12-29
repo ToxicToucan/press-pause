@@ -2,7 +2,7 @@ import { use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { DraftRepository } from '@/storage/drafts';
 
-import { JournalContext, useJournal } from './journal-provider';
+import { JournalContext, useJournal } from './journal-context';
 
 type Waiting = { value: unknown } | 'clear';
 

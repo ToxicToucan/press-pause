@@ -1,4 +1,4 @@
-import { useOpenSessions } from '@/state/journal-provider';
+import { useOpenSessions } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';

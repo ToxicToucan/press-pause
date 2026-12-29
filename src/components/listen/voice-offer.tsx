@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { megabytes, voicePacks } from '@/domain/listen/voice-packs';
 import { getVoice } from '@/state/get-voice';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { offeredPacks, stopDownload, usePackStates } from '@/state/voice-files';
 import { space } from '@/theme';
 

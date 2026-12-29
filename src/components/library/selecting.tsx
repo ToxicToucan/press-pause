@@ -7,7 +7,7 @@ import type { Collection } from '@/domain/games/collection';
 import { playStates, type Game, type PlayState } from '@/domain/games/game';
 import { countGames } from '@/domain/games/year';
 import { buzz } from '@/state/feel';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import type { ManyChange, TakeBack } from '@/storage/many';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 

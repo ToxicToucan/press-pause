@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { layerOf } from '@/domain/maps/drawing';
 import { mapLayers, readSheet, type GameMap, type MapLayer, type OffLayer } from '@/domain/maps/map';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

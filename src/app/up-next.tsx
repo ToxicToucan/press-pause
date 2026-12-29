@@ -22,7 +22,8 @@ import { placeId } from '@/domain/basics/boxes';
 import type { Game } from '@/domain/games/game';
 import { filterGames, findGames, isLargeLibrary, moveBy, sortGames, upNext } from '@/domain/games/library';
 import { buzz } from '@/state/feel';
-import { useGames, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGames } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 const shownAtFirst = 8;

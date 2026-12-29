@@ -28,7 +28,9 @@ import {
   type TimelineFilter,
 } from '@/domain/games/timeline';
 import { buzz } from '@/state/feel';
-import { useGame, useJournal, useNewestFirst, useTimeline } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useNewestFirst } from '@/state/preferences';
+import { useGame, useTimeline } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 

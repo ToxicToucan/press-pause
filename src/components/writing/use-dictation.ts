@@ -5,7 +5,7 @@ import { appInfo } from '@/config/app-info';
 import { namesToHear, placeWords } from '@/domain/writing/dictation';
 import { whenUnlocked } from '@/state/app-lock';
 import { dictate, type Dictation, type DictationProblem } from '@/state/dictation';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import type { Journal } from '@/storage/journal';
 
 /** The game's own names first, because they are what a phone gets wrong. */

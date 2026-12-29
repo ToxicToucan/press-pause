@@ -25,7 +25,9 @@ import {
   type Crop,
   type Fitting,
 } from '@/domain/pictures/picture';
-import { useConsoleJokes, useGame, useJournal, usePeople } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useConsoleJokes } from '@/state/preferences';
+import { useGame, usePeople } from '@/state/records';
 import { turnPhoto, usePhoto } from '@/state/photos';
 import { space } from '@/theme';
 import { useLayout } from '@/theme/layout';

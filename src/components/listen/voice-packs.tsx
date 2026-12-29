@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { downloadedVoice, megabytes, toVoiceId, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import { voiceSpeeds } from '@/domain/listen/voice';
 import { getVoice } from '@/state/get-voice';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 import { stopTalking } from '@/state/narrator';
 import { offeredPacks, removeVoice, stopDownload, usePackState } from '@/state/voice-files';
 import { playSample, stopSample } from '@/state/voice-samples';

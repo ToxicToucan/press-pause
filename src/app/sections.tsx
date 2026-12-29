@@ -24,7 +24,9 @@ import {
   type PageView,
   type Section,
 } from '@/domain/games/sections';
-import { useGame, useJournal, useLayouts, useSections } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useLayouts, useSections } from '@/state/preferences';
+import { useGame } from '@/state/records';
 import { space } from '@/theme';
 
 /** What a game's page shows and in what order: for one game when it is given, otherwise for all. */

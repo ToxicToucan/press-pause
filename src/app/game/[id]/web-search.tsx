@@ -11,7 +11,7 @@ import { Screen } from '@/components/page/screen';
 import { backTo } from '@/components/journal/world-links';
 import { webSearch } from '@/domain/journal/link';
 import { wordsToSearch } from '@/domain/writing/note-search';
-import { useEntries, useGame } from '@/state/journal-provider';
+import { useEntries, useGame } from '@/state/records';
 
 /**
  * Looks something from a note up on the web. What the player wrote leaves the app here, so the words show

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { blankPerson, findPerson, searchPeople } from '@/domain/world/person';
-import { useJournal, usePeople } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { usePeople } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

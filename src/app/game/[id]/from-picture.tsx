@@ -41,7 +41,8 @@ import {
   type ScreenLine,
 } from '@/domain/pictures/screen-text';
 import { useDraft } from '@/state/drafts';
-import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, usePeople, usePlaces } from '@/state/records';
 import { dropRead, pasteToRead, pickToRead } from '@/state/photos';
 import { canReadScreens, readScreen } from '@/state/read-screen';
 import { space, useTheme } from '@/theme';

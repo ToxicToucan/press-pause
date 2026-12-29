@@ -4,7 +4,8 @@ import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'reac
 import type { Game } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';
 import { filterGames, sortGames } from '@/domain/games/library';
-import { useJournal, useLibraryOrder, useLibrarySort } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useLibraryOrder, useLibrarySort } from '@/state/preferences';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets, type Beside } from '@/theme/layout';
 

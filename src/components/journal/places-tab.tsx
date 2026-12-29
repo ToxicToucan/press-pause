@@ -15,7 +15,7 @@ import { placeIdsOf } from '@/domain/journal/entry';
 import { canSolve } from '@/domain/journal/finds';
 import { fold } from '@/domain/world/person';
 import { isInside, placePath, placeTree } from '@/domain/world/place';
-import { useEntries, useMaps, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useMaps, usePeople, usePlaces } from '@/state/records';
 
 /** With fewer, all of them are in sight. */
 const searchFrom = 8;

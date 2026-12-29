@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { Game } from '@/domain/games/game';
 import { folderLabel } from '@/domain/writing/notepad';
 import { fileAs, filedIn } from '@/domain/writing/memo';
-import { useGames, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGames } from '@/state/records';
 import type { Thought } from '@/storage/inbox';
 
 import { Button } from '@/components/ui/button';

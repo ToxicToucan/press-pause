@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 
 import { isForgotten, runningPlay } from '@/domain/sessions/play-time';
 import { buzz } from '@/state/feel';
-import { useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
 
 /**
  * Stops the game's timer, then offers a note about where the player is. A timer

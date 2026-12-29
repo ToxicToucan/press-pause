@@ -1,18 +1,6 @@
 import { useClosedBoxes } from '@/state/closed-boxes';
-import {
-  useCollections,
-  useControls,
-  useCopies,
-  useGame,
-  useGameList,
-  useGamePicture,
-  useGameStart,
-  useGoings,
-  useRecapOpen,
-  useRuns,
-  useSections,
-  useSessions,
-} from '@/state/journal-provider';
+import { useGameList, useGamePicture, useGameStart, useRecapOpen, useSections } from '@/state/preferences';
+import { useCollections, useControls, useCopies, useGame, useGoings, useRuns, useSessions } from '@/state/records';
 
 import { useGameTabs } from './game-tabs';
 

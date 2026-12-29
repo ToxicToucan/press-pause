@@ -7,7 +7,8 @@ import { LayoutChoices } from '@/components/game/layout-choices';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { useJournal, useLayouts } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useLayouts } from '@/state/preferences';
 import { dropLayout } from '@/state/own-layouts';
 
 /** The layout new games start with. The ones that are there already stay as they are. */

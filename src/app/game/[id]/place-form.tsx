@@ -13,7 +13,8 @@ import { backTo, openPlaces } from '@/components/journal/world-links';
 import type { PageRef } from '@/domain/writing/notepad';
 import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, usePlaces, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePlaces, useRevealed } from '@/state/records';
 
 export default function PlaceFormScreen() {
   const params = useLocalSearchParams<{ id: string; place?: string; parent?: string }>();

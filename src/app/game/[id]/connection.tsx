@@ -33,14 +33,8 @@ import { titleOf } from '@/domain/writing/markdown';
 import { searchPeople, type Person } from '@/domain/world/person';
 import { recordStep } from '@/state/board-history';
 import { useDraft } from '@/state/drafts';
-import {
-  useConnections,
-  useEntries,
-  useGame,
-  useJournal,
-  usePeople,
-  useRevealed,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useConnections, useEntries, useGame, usePeople, useRevealed } from '@/state/records';
 import { space } from '@/theme';
 
 type Params = { id: string; connection?: string; from?: string; to?: string; board?: string };

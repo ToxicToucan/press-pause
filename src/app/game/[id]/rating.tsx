@@ -25,7 +25,8 @@ import {
 } from '@/domain/games/review';
 import type { Rating } from '@/domain/games/score';
 import { useDraft } from '@/state/drafts';
-import { useGame, useGames, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useGames } from '@/state/records';
 import { space } from '@/theme';
 
 type Draft = {

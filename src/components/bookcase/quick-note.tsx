@@ -5,7 +5,8 @@ import { blankEntry, withoutHiddenText } from '@/domain/journal/entry';
 import { toWords } from '@/domain/writing/markdown';
 import { fileAs } from '@/domain/writing/memo';
 import { useDraft } from '@/state/drafts';
-import { useEntries, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries } from '@/state/records';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useTheme } from '@/theme';
 

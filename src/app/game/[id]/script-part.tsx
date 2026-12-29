@@ -13,7 +13,8 @@ import { useCancel } from '@/components/page/use-cancel';
 import { backTo, openTab } from '@/components/journal/world-links';
 import { partIdeas, type Script, type ScriptPart } from '@/domain/writing/script';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useScript } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useScript } from '@/state/records';
 
 /** The name of a part of a script, or of the script with `script`. Without either it adds a part. */
 export default function ScriptPartScreen() {

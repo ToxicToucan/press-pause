@@ -12,15 +12,9 @@ import { Screen } from '@/components/page/screen';
 import { VoiceOffer } from '@/components/listen/voice-offer';
 import { openSource } from '@/components/session/recap';
 import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/listen/narration';
-import {
-  useEntries,
-  useGame,
-  useGoings,
-  useJournal,
-  useListenMode,
-  usePlaces,
-  useSessions,
-} from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useListenMode } from '@/state/preferences';
+import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
 import { listenControls } from '@/state/lock-screen';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 

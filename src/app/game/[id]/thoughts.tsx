@@ -18,7 +18,8 @@ import { today } from '@/domain/basics/dates';
 import { readDay } from '@/domain/basics/day-words';
 import { thoughtKinds, type GameThought, type ThoughtDetails, type ThoughtKind } from '@/domain/games/review';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useThoughts } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useThoughts } from '@/state/records';
 import { space } from '@/theme';
 
 /** What the player thinks of a game right now. Each one is kept next to the others. */

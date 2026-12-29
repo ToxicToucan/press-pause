@@ -12,7 +12,9 @@ import { Screen } from '@/components/page/screen';
 import { useTurn } from '@/components/ui/use-turn';
 import { mainTabs } from '@/config/main-tabs';
 import { badges, countFinished, describeNext, headStart, levelFor } from '@/domain/app/player';
-import { useJournal, usePlayerOn, usePlayerRecord } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { usePlayerOn } from '@/state/preferences';
+import { usePlayerRecord } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 /** The pixel player at home, with their level and badges. */

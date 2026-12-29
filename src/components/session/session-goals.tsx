@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { describeCount } from '@/domain/journal/counter';
 import { checklistOf, describeChecklist, goalsOf, type Entry } from '@/domain/journal/entry';
 import { toWords } from '@/domain/writing/markdown';
-import { useEntries, usePlayTime } from '@/state/journal-provider';
+import { useEntries, usePlayTime } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';

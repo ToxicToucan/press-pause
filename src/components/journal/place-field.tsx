@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { placePath, placeTree } from '@/domain/world/place';
-import { usePlaces } from '@/state/journal-provider';
+import { usePlaces } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

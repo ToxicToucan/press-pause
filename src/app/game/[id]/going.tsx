@@ -17,7 +17,8 @@ import { goingOf, isSameGoing, nowhere, type GoingDetails } from '@/domain/sessi
 import { didIn, latestSession } from '@/domain/sessions/recap';
 import type { Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
-import { useEntries, useGame, useGoings, useJournal, useSessions } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, useGoings, useSessions } from '@/state/records';
 
 /** `going` is null until the player changes it. The id is made once, so nothing is added twice. */
 type Draft = { id: string; did: string; going: GoingDetails | null };

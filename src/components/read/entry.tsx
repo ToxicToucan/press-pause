@@ -12,7 +12,7 @@ import { wordsToSearch } from '@/domain/writing/note-search';
 import type { Person } from '@/domain/world/person';
 import { placePath, type Place } from '@/domain/world/place';
 import { readEntry } from '@/domain/writing/reading';
-import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
+import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';

@@ -12,7 +12,8 @@ import {
   type Rating,
   type Scale,
 } from '@/domain/games/score';
-import { useJournal, useRatingScale } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useRatingScale } from '@/state/preferences';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

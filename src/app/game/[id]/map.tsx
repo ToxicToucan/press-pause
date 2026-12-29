@@ -95,7 +95,8 @@ import {
   type Spot,
 } from '@/domain/maps/map';
 import { buzz } from '@/state/feel';
-import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useMaps, useRevealed } from '@/state/records';
 import { keepLastFloor, keepLastMap, lastFloor, takeDropped } from '@/state/last-map';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';

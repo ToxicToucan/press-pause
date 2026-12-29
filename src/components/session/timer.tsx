@@ -12,7 +12,8 @@ import {
   totalLength,
 } from '@/domain/sessions/play-time';
 import { describePlayTime } from '@/domain/sessions/session';
-import { usePlayTime, useTimed } from '@/state/journal-provider';
+import { useTimed } from '@/state/preferences';
+import { usePlayTime } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

@@ -14,7 +14,8 @@ import { gridOn } from '@/domain/maps/canvas';
 import { readSpot, type GameMap, type Spot } from '@/domain/maps/map';
 import { doorAt, labelAt, longestLabel, withLabel, withNeeds } from '@/domain/maps/map-words';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useMaps, useRevealed } from '@/state/records';
 
 type Params = { id: string; map: string; at?: string; door?: string };
 

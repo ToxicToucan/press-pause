@@ -12,7 +12,8 @@ import { Panes } from '@/components/page/panes';
 import { Screen } from '@/components/page/screen';
 import { backTo, openBoard, openPeople, writeConnection, writePerson } from '@/components/journal/world-links';
 import { recordStep } from '@/state/board-history';
-import { useBoard, useConnections, useJournal, usePeople } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useBoard, useConnections, usePeople } from '@/state/records';
 
 /** Everything the board does, without a board: who is on it, and what they are to each other. */
 export default function ConnectionsScreen() {

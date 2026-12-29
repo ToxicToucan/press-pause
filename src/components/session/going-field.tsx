@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { sortEntries, type Entry } from '@/domain/journal/entry';
 import type { GoingDetails } from '@/domain/sessions/going';
 import { toWords } from '@/domain/writing/markdown';
-import { useEntries } from '@/state/journal-provider';
+import { useEntries } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';

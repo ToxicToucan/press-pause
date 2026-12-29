@@ -15,7 +15,8 @@ import { Screen } from '@/components/page/screen';
 import { backTo } from '@/components/journal/world-links';
 import { plainLook } from '@/domain/games/layouts';
 import { fromTabChoices, isTab, tabs, toTabChoices, turnTab, type TabChoices } from '@/domain/games/tabs';
-import { useGame, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame } from '@/state/records';
 import { useTheme } from '@/theme';
 
 /** The player's own tabs for one game, and which of the built-in ones are on. */
