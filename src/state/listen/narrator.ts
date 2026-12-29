@@ -3,6 +3,7 @@
  * line it is on, and of pausing and jumping.
  */
 
+import { isDesktop } from '@/config/desktop';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -35,15 +36,20 @@ import { within } from '@/state/within';
 
 type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
+/** Some voices of a browser send the text away to be read. An iPhone has none of those, and says nothing about it. */
+const isOnDevice = (voice: Speech.Voice) => (voice as { localService?: boolean }).localService !== false;
+
 /** Voices live on the phone, so nothing is sent anywhere. */
 const phoneVoices = async (): Promise<PhoneVoice[]> => {
-  const voices = (await Speech.getAvailableVoicesAsync()).map(({ identifier, name, language, quality }) => ({
-    id: identifier,
-    name,
-    language,
-    // expo-speech calls Premium voices ordinary ones, but their names give them away.
-    better: quality === Speech.VoiceQuality.Enhanced || identifier.startsWith('com.apple.voice.premium'),
-  }));
+  const voices = (await Speech.getAvailableVoicesAsync())
+    .filter(isOnDevice)
+    .map(({ identifier, name, language, quality }) => ({
+      id: identifier,
+      name,
+      language,
+      // expo-speech calls Premium voices ordinary ones, but their names give them away.
+      better: quality === Speech.VoiceQuality.Enhanced || identifier.startsWith('com.apple.voice.premium'),
+    }));
   return isAndroid ? androidVoices(voices) : voices;
 };
 
@@ -105,7 +111,7 @@ function sayOnPhone(words: string, options: Speech.SpeechOptions, events: Events
     ...options,
     ...events,
     // Only Apple's rate isn't a plain multiple.
-    rate: isAndroid ? voiceSpeeds[speedNow].times : voiceSpeeds[speedNow].phoneRate,
+    rate: isDesktop || isAndroid ? voiceSpeeds[speedNow].times : voiceSpeeds[speedNow].phoneRate,
     onBoundary: ({ charIndex }: { charIndex: number }) => {
       if (mine !== phoneLine) return;
       phoneAt = start + charIndex;
@@ -126,11 +132,14 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
   // When the list is late, the phone picks the voice.
   const voices = downloaded ? null : await within(10, 'The list of voices', phoneVoices()).catch(() => null);
   if (voices?.length === 0) return null;
+  // Left to choose, a PC may take one that sends the text away.
+  if (isDesktop && !voices) return null;
   // One that was removed from the phone would fail, so the phone picks another.
   const voice =
     voices?.find(({ id }) => id === voiceId) ??
     // Android would pick one for the phone's own language, and maybe one that uses the internet.
-    (isAndroid ? voices?.find(({ language }) => language === usualLanguage) : undefined);
+    (isDesktop || isAndroid ? voices?.find(({ language }) => language === usualLanguage) : undefined) ??
+    (isDesktop ? voices?.[0] : undefined);
   const options = { language: voice?.language ?? usualLanguage, voice: voice?.id };
   return {
     say: (text, events = {}, next, from = 0) => {

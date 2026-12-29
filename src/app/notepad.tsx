@@ -1,6 +1,6 @@
 /** Notepad mode: folders beside a page. */
 
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { Tree } from '@/components/notepad/tree';
 import { TreeDragArea, TreeDragger } from '@/components/notepad/tree-drag';
 import type { Game } from '@/domain/games/game';
 import { inGame, isNoteFolder, pageKey, toPageRef } from '@/domain/writing/notepad';
+import { useShortcut } from '@/state/shortcuts';
 import { useJournal } from '@/state/journal-context';
 import { useJournalQuery } from '@/state/journal-query';
 import { useGames } from '@/state/records';
@@ -212,6 +213,8 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
       }
     : null;
   const leave = () => (router.canGoBack() && !box ? router.back() : flip());
+
+  useShortcut('back', useIsFocused() ? (backToPage ?? leave) : null);
 
   const pageProps: PageProps = {
     corner: (

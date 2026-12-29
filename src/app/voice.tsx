@@ -1,5 +1,6 @@
 /** Picks the voice for Listen. */
 
+import { isDesktop, thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -37,10 +38,12 @@ import { space } from '@/theme';
 /** Made up, so trying a voice never says anything from the journal. */
 const sample = 'You stopped in Lantern Hollow. Next: ask the ferryman about the moon symbol.';
 
-/** Where the phone keeps its voices. */
-const voicePlace = isAndroid
-  ? 'phone’s Settings, under Text-to-speech output.'
-  : 'iPhone’s Settings, under Accessibility, Read & Speak, Voices.';
+/** Where voices are added. */
+const voiceSettings = isDesktop
+  ? 'Windows Settings, under Time & language, Speech'
+  : isAndroid
+    ? "the phone's Settings, under Text-to-speech output"
+    : "the iPhone's Settings, under Accessibility, Read & Speak, Voices";
 
 export default function VoiceScreen() {
   const choice = useVoiceChoice();
@@ -80,23 +83,23 @@ export default function VoiceScreen() {
         />
       </Panel>
       {canDownloadVoices && <VoicePacks voiceId={choice.voiceId} onPick={pickVoice} />}
-      <Panel label={canDownloadVoices ? "Your phone's voices" : 'Voice'}>
+      <Panel label={canDownloadVoices ? `Your ${thisDevice}'s voices` : 'Voice'}>
         {!listed ? (
-          <AppText accessibilityLiveRegion="polite">Getting your phone&apos;s voices…</AppText>
+          <AppText accessibilityLiveRegion="polite">Getting your {thisDevice}&apos;s voices…</AppText>
         ) : voices.length === 0 ? (
           <AppText>
-            This phone has no voices right now, so Listen shows the words instead. You can add one in the{' '}
-            {voicePlace}
+            This {thisDevice} has no voices right now, so Listen shows the words instead. You can add one in{' '}
+            {voiceSettings}.
           </AppText>
         ) : (
           <>
             <AppText variant="small">
-              Tap one to hear it. These are the voices on your phone. You can add better ones in the{' '}
-              {voicePlace}
+              Tap one to hear it. These are the voices on your {thisDevice}. You can add
+              {isDesktop ? ' more' : ' better ones'} in {voiceSettings}.
             </AppText>
             {choice.voiceId && !current && !isDownloaded && (
               <AppText>
-                The voice you picked isn&apos;t on this phone, so the phone picks one for now.
+                The voice you picked isn&apos;t on this {thisDevice}, so the {thisDevice} picks one for now.
               </AppText>
             )}
             {accents.length > 1 && (
@@ -104,7 +107,7 @@ export default function VoiceScreen() {
             )}
             <View accessibilityRole="radiogroup">
               <VoiceRow
-                name="Phone's choice"
+                name={isDesktop ? "The PC's choice" : "Phone's choice"}
                 about="American English"
                 selected={!current && !isDownloaded}
                 onPress={() => pickVoice(null)}

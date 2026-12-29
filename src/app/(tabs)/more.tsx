@@ -17,6 +17,7 @@ import { NewSample } from '@/components/tour/sample-row';
 import { useStartTour } from '@/components/tour/tour';
 import { useUndo } from '@/components/ui/undo';
 import { appInfo } from '@/config/app-info';
+import { isDesktop } from '@/config/desktop';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { describeSize } from '@/domain/pictures/photo';
@@ -105,7 +106,7 @@ export default function MoreScreen() {
             <View>
               <LinkRow
                 label="Look and feel"
-                about="Colors, text, buzz, sounds"
+                about={isDesktop ? 'Colors, text, sounds' : 'Colors, text, buzz, sounds'}
                 value={choice && choiceName(choice)}
                 onPress={() => router.push('/look')}
               />
@@ -227,6 +228,13 @@ export default function MoreScreen() {
                 about="A short tour with a made-up game"
                 onPress={() => void startTour()}
               />
+              {isDesktop && (
+                <LinkRow
+                  label="Mouse and keyboard"
+                  about="Shortcuts, and what a right click does"
+                  onPress={() => router.push('/keys')}
+                />
+              )}
               <LinkRow label="Report a problem" onPress={() => router.push('/report')} />
               <LinkRow
                 label="About"

@@ -1,5 +1,6 @@
 /** Making a backup, and restoring one. */
 
+import { isDesktop, thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -86,7 +87,7 @@ function Changes({ preview }: { preview: BackupPreview }) {
         </AppText>
       )}
       {!onlyAdds(preview) && (
-        <AppText variant="small">Your journal as it is now stays on this phone as a copy.</AppText>
+        <AppText variant="small">{`Your journal as it is now stays on this ${thisDevice} as a copy.`}</AppText>
       )}
     </>
   );
@@ -100,6 +101,11 @@ function waitingWords(preview: BackupPreview, isWorking: boolean) {
   if (preview.isSame) return 'You have all of this already.';
   return 'Nothing is restored yet. Tap the button to do it.';
 }
+
+/** Where a backup is safe when the device is lost. */
+const elsewhere = isDesktop
+  ? 'OneDrive or a USB stick'
+  : `${isAndroid ? 'Google Drive' : 'iCloud Drive'} or your PC`;
 
 export default function BackupScreen() {
   const journal = useJournal();
@@ -144,7 +150,8 @@ export default function BackupScreen() {
         const before = await settings.get('lastBackup');
         try {
           await settings.set('lastBackup', new Date().toISOString());
-          await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+          const isMade = await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+          if (!isMade) await settings.set('lastBackup', before ?? '');
         } catch (error) {
           await settings.set('lastBackup', before ?? '');
           throw error;
@@ -259,7 +266,7 @@ export default function BackupScreen() {
       'restore',
       async () => {
         await backup.settle(safetyCopies);
-        dropSafetyCopy();
+        await dropSafetyCopy();
         setHasEarlier(false);
         return null;
       },
@@ -279,7 +286,7 @@ export default function BackupScreen() {
       {messageIn('restore')}
       <AppText>Pick a backup file. You see what&apos;s in it before anything changes.</AppText>
       <Button label="Choose a backup file" kind="quiet" disabled={working} onPress={choose} />
-      {!isAndroid && <AppText variant="small">{otherWay('backup')}</AppText>}
+      {!isDesktop && !isAndroid && <AppText variant="small">{otherWay('backup')}</AppText>}
     </Panel>
   );
 
@@ -342,8 +349,8 @@ export default function BackupScreen() {
         <Panel main label="Save a copy">
           {messageIn('save')}
           <AppText>
-            Puts your games, notes and stopping points in one file. Keep it somewhere off this phone, such as{' '}
-            {isAndroid ? 'Google Drive' : 'iCloud Drive'} or your PC.
+            Puts your games, notes and stopping points in one file. Keep it somewhere off this {thisDevice},
+            such as {elsewhere}.
           </AppText>
           <Button label="Save backup file" disabled={working} onPress={save} />
           {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}
@@ -378,7 +385,7 @@ export default function BackupScreen() {
 
         {hasEarlier && (
           <Panel label="Before the last restore">
-            <AppText>The journal you replaced is still on this phone, in case you want it back.</AppText>
+            <AppText>{`The journal you replaced is still on this ${thisDevice}, in case you want it back.`}</AppText>
             <Button label="Look at it" kind="quiet" disabled={working} onPress={chooseEarlier} />
             <Button label="Delete that copy" kind="quiet" disabled={working} onPress={dropEarlier} />
           </Panel>

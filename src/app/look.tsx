@@ -1,5 +1,6 @@
 /** Look and feel. */
 
+import { isDesktop } from '@/config/desktop';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -96,12 +97,14 @@ export default function LookScreen() {
         </AppText>
       </Panel>
       <Panel label="Feel">
-        <SwitchRow
-          label="Buzz on taps and holds"
-          hint="A light tap from the phone when you hold or tick something."
-          on={buzz}
-          onChange={(on) => turn('buzz', on)}
-        />
+        {!isDesktop && (
+          <SwitchRow
+            label="Buzz on taps and holds"
+            hint="A light tap from the phone when you hold or tick something."
+            on={buzz}
+            onChange={(on) => turn('buzz', on)}
+          />
+        )}
         <SwitchRow
           label="Small sounds"
           hint="Cloth, cards, wood and leather when you move, open and save things, and a pencil for a tick."

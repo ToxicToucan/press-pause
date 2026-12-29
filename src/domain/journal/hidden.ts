@@ -1,6 +1,7 @@
 /** Which parts of a thing can be hidden, and what shows in their place. */
 
 import { blankAchievement, type Achievement } from './achievement';
+import { blankEvent, type GameEvent } from './event';
 import type { Connection } from '@/domain/world/connection';
 import type { Entry } from './entry';
 import { ValidationError } from '@/domain/basics/errors';
@@ -58,6 +59,7 @@ export const hideableParts = {
     entries: 'What shows it',
   },
   achievement: { title: 'Name', icon: 'Icon', notes: 'Notes', entry: 'The to-do it goes with' },
+  event: { title: 'What happened', icon: 'Icon', date: 'When it was in the story', notes: 'Notes' },
   link: { url: 'The address', label: 'The name' },
 } as const satisfies Record<string, Record<string, string>>;
 
@@ -72,6 +74,7 @@ export type HideableRecords = {
   map: GameMap;
   connection: Connection;
   achievement: Achievement;
+  event: GameEvent;
   link: Link;
 };
 
@@ -108,6 +111,7 @@ const fallback = {
   map: 'Hidden map',
   connection: 'Hidden connection',
   achievement: 'Hidden achievement',
+  event: 'Hidden event',
   link: 'Hidden link',
 };
 
@@ -213,6 +217,14 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...(hides('icon') && { icon: blankAchievement.icon }),
     ...(hides('notes') && { notes: null }),
     ...(hides('entry') && { entryId: null }),
+  }),
+  // A real day says nothing about the story, and the timeline couldn't show it without one.
+  event: (event, hides, label) => ({
+    ...event,
+    ...(hides('title') && { title: nameWhenHidden('event', label) }),
+    ...(hides('icon') && { icon: blankEvent.icon }),
+    ...(hides('date') && { storyDate: null }),
+    ...(hides('notes') && { notes: null }),
   }),
   link: (link, hides, label) => ({
     ...link,

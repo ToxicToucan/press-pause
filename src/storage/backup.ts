@@ -213,6 +213,7 @@ const compared = {
   photos: ['photo', 'photos'],
   maps: ['map', 'maps'],
   achievements: ['achievement', 'achievements'],
+  events: ['event on a timeline', 'events on timelines'],
   reviews: ['set of thoughts', 'sets of thoughts'],
   script_parts: ['part of a script', 'parts of scripts'],
   links: ['link', 'links'],
@@ -231,6 +232,7 @@ const gameDetails = ['game’s rating, progress or controls', 'games’ ratings,
 const small: Partial<Record<Table, string[]>> = {
   entries: ['position'],
   script_parts: ['position'],
+  events: ['position'],
   collections: ['position'],
   library_entries: [
     'sections',
@@ -504,11 +506,11 @@ export type SafetyCopies = {
   /** Writes a new one next to the one that is there, checks it, and gives its name. */
   stage: (text: string) => Promise<string>;
   /** The names of those that were staged and are still waiting. */
-  staged: () => string[];
+  staged: () => string[] | Promise<string[]>;
   /** Puts a staged one in the place of the earlier one. */
   promote: (name: string) => Promise<void>;
   /** Fine when it isn't there. */
-  drop: (name: string) => void;
+  drop: (name: string) => void | Promise<void>;
 };
 
 /** Making a backup, checking one, restoring it and undoing that. */
@@ -522,10 +524,10 @@ export function createBackupRepository(db: Database, tools: BackupTools) {
     const row = await db.read((sql) =>
       sql.first<{ body: string }>('SELECT body FROM drafts WHERE key = ?', copyKey),
     );
-    for (const name of copies.staged()) {
+    for (const name of await copies.staged()) {
       if (name === row?.body) await copies.promote(name);
       // That restore didn't go through, so the journal itself still has everything in it.
-      else copies.drop(name);
+      else await copies.drop(name);
     }
     if (row) await db.quietTransaction((sql) => sql.run('DELETE FROM drafts WHERE key = ?', copyKey));
   }

@@ -13,13 +13,14 @@ import {
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
 import { Button } from '@/components/ui/button';
-import { Chip, SideChips } from '@/components/ui/chip';
+import { Chip, Chips, SideChips } from '@/components/ui/chip';
 import { MissingGame } from '@/components/ui/missing-game';
 import { Screen } from '@/components/page/screen';
 import { Day } from '@/components/game/timeline-day';
+import { StoryTimeline } from '@/components/game/story-timeline';
 import { TimelineStrip } from '@/components/game/timeline-strip';
 import { useUndo } from '@/components/ui/undo';
-import { backTo } from '@/components/journal/world-links';
+import { backTo, writeEvent } from '@/components/journal/world-links';
 import {
   breakBetween,
   breaksIn,
@@ -29,10 +30,11 @@ import {
   timelineFilters,
   type TimelineFilter,
 } from '@/domain/games/timeline';
+import { storyOf } from '@/domain/journal/event';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
 import { useNewestFirst } from '@/state/preferences';
-import { useGame, useTimeline } from '@/state/records';
+import { useEvents, useGame, useTimeline } from '@/state/records';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
@@ -53,15 +55,20 @@ const nothing: Record<TimelineFilter, string> = {
   milestone: 'No milestones yet.',
 };
 
-/** The whole life of a game in the journal: its sessions, notes and milestones, day by day. */
+/**
+ * The whole life of a game in the journal: its sessions, notes and milestones, day by day. Beside it is
+ * the story of the game itself, which only has what the player wrote.
+ */
 export default function TimelineScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, view } = useLocalSearchParams<{ id: string; view?: 'story' }>();
+  const isStory = view === 'story';
   const styles = useStyles(makeStyles);
   const { settings } = useJournal();
   const offer = useUndo();
   const insets = useScreenInsets();
   const game = useGame(id);
   const days = useTimeline(id);
+  const events = useEvents(id);
   const saved = useNewestFirst();
   // Turns at once, without waiting for the save.
   const [turned, setTurned] = useState<boolean | null>(null);
@@ -114,7 +121,7 @@ export default function TimelineScreen() {
   }, [count, total]);
 
   if (game === null || days === null) return <MissingGame />;
-  if (!game || !days || saved === undefined) return <Screen />;
+  if (!game || !days || !events || saved === undefined) return <Screen />;
 
   // A filter or a deleted note can take away the day the page was at.
   const at = ordered.some(({ day }) => day === current) ? current : (ordered[0]?.day ?? null);
@@ -155,6 +162,17 @@ export default function TimelineScreen() {
       next = day;
     }
     if (next !== at) setCurrent(next);
+  };
+
+  const story = storyOf(events);
+  /** The other timeline, from its top. */
+  const show = (next: 'story' | undefined) => {
+    wanted.current = null;
+    places.current.clear();
+    setCurrent(null);
+    setCount(atFirst);
+    scroller.current?.scrollTo({ y: 0, animated: false });
+    router.setParams({ view: next });
   };
 
   const bar = () => (
@@ -212,34 +230,69 @@ export default function TimelineScreen() {
                 <AppText variant="small">{game.title}</AppText>
               </View>
               <Button
-                label={isNewest ? 'Newest first' : 'Oldest first'}
-                accessibilityHint="Turns the order around"
+                label="+ Event"
                 kind="quiet"
                 small
-                onPress={flip}
+                onPress={() => writeEvent(id, isStory ? { story: 'yes' } : {})}
               />
+            </View>
+            <View style={styles.views}>
+              <Chips accessibilityRole="radiogroup">
+                <Chip
+                  role="radio"
+                  label="What you did"
+                  selected={!isStory}
+                  onPress={() => isStory && show(undefined)}
+                />
+                <Chip
+                  role="radio"
+                  label="The story"
+                  selected={isStory}
+                  onPress={() => !isStory && show('story')}
+                />
+              </Chips>
+              {!isStory && (
+                <Button
+                  label={isNewest ? 'New first' : 'Old first'}
+                  accessibilityHint="Turns the order around"
+                  kind="quiet"
+                  small
+                  onPress={flip}
+                />
+              )}
             </View>
           </>
         }
-        tabs={bar}>
-        <View
-          key={`${filter}/${isNewest}`}
-          onLayout={({ nativeEvent }) => {
-            listTop.current = nativeEvent.layout.y;
-          }}>
-          {total === 0 && <AppText>{nothing[filter]}</AppText>}
-          {ordered.slice(0, count).map((day, index) => (
-            <Day
-              key={day.day}
-              gameId={id}
-              day={day}
-              gap={index === 0 ? null : breakBetween(breaks, ordered[index - 1].day, day.day)}
-              isCurrent={day.day === at}
-              isFirst={index === 0}
-              onPlace={onPlace}
-            />
-          ))}
-        </View>
+        tabs={isStory ? undefined : bar}>
+        {isStory ? (
+          story.length > 0 ? (
+            <StoryTimeline gameId={id} story={story} />
+          ) : (
+            <AppText>
+              Nothing here yet. Tap + Event and write what happened in the game, such as “Year 988, the great
+              flood”.
+            </AppText>
+          )
+        ) : (
+          <View
+            key={`${filter}/${isNewest}`}
+            onLayout={({ nativeEvent }) => {
+              listTop.current = nativeEvent.layout.y;
+            }}>
+            {total === 0 && <AppText>{nothing[filter]}</AppText>}
+            {ordered.slice(0, count).map((day, index) => (
+              <Day
+                key={day.day}
+                gameId={id}
+                day={day}
+                gap={index === 0 ? null : breakBetween(breaks, ordered[index - 1].day, day.day)}
+                isCurrent={day.day === at}
+                isFirst={index === 0}
+                onPlace={onPlace}
+              />
+            ))}
+          </View>
+        )}
       </Screen>
     </>
   );
@@ -248,6 +301,13 @@ export default function TimelineScreen() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space.md },
+    views: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: space.sm,
+    },
     title: { flexGrow: 1, flexShrink: 1 },
     bar: {
       gap: 10,

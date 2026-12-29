@@ -39,6 +39,7 @@ export const tables = [
   'maps',
   'pins',
   'achievements',
+  'events',
   'reviews',
   'scripts',
   'script_parts',
@@ -140,6 +141,7 @@ export const tableOfHidden: Record<string, Table> = {
   map: 'maps',
   connection: 'connections',
   achievement: 'achievements',
+  event: 'events',
   link: 'links',
 };
 

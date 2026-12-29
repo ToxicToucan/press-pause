@@ -1,5 +1,6 @@
 /** A pin, and what it stands for. */
 
+import { useHandling } from '@/components/touch/handling';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -244,44 +245,47 @@ export function PinButton(props: ButtonProps) {
   };
   const size = selected ? large : plain;
   const extra = Math.max(0, (touch - size) / 2);
+  const touches = useHandling({
+    onTouchStart: (event: GestureResponderEvent) => {
+      drag.current = { isLifted: false, from: where(event), by: { x: 0, y: 0 } };
+    },
+    onTouchMove: (event: GestureResponderEvent) => {
+      const { isLifted: isHeld, from } = drag.current;
+      const to = where(event);
+      // Before it is lifted, the drag starts from wherever the finger is.
+      if (!isHeld) return void (drag.current.from = to);
+      drag.current.by = { x: to.x - from.x, y: to.y - from.y };
+      offset.setValue(drag.current.by);
+      // A finger that holds still hasn't moved anything yet.
+      const { x: right, y: down } = drag.current.by;
+      if (bin?.get().shown || Math.hypot(right, down) >= steady) {
+        bin?.follow(to, { label: 'Take off', onDrop: onTakeOff });
+      }
+    },
+    onTouchEnd: () => {
+      const { isLifted: isHeld, by } = drag.current;
+      if (!isHeld) return;
+      letGo();
+      // It waits on the bin until it is off the map.
+      landing.current = setTimeout(settle, longestSave);
+      if (bin?.drop()) return;
+      if (Math.hypot(by.x, by.y) < steady) {
+        settle();
+        return onPress();
+      }
+      buzz('tick');
+      play('drop');
+      onMove(by);
+    },
+    onTouchCancel: () => {
+      letGo();
+      bin?.close();
+      settle();
+    },
+  });
   return (
     <Animated.View
-      onTouchStart={(event: GestureResponderEvent) => {
-        drag.current = { isLifted: false, from: where(event), by: { x: 0, y: 0 } };
-      }}
-      onTouchMove={(event: GestureResponderEvent) => {
-        const { isLifted: isHeld, from } = drag.current;
-        const to = where(event);
-        // Before it is lifted, the drag starts from wherever the finger is.
-        if (!isHeld) return void (drag.current.from = to);
-        drag.current.by = { x: to.x - from.x, y: to.y - from.y };
-        offset.setValue(drag.current.by);
-        // A finger that holds still hasn't moved anything yet.
-        const { x: right, y: down } = drag.current.by;
-        if (bin?.get().shown || Math.hypot(right, down) >= steady) {
-          bin?.follow(to, { label: 'Take off', onDrop: onTakeOff });
-        }
-      }}
-      onTouchEnd={() => {
-        const { isLifted: isHeld, by } = drag.current;
-        if (!isHeld) return;
-        letGo();
-        // It waits on the bin until it is off the map.
-        landing.current = setTimeout(settle, longestSave);
-        if (bin?.drop()) return;
-        if (Math.hypot(by.x, by.y) < steady) {
-          settle();
-          return onPress();
-        }
-        buzz('tick');
-        play('drop');
-        onMove(by);
-      }}
-      onTouchCancel={() => {
-        letGo();
-        bin?.close();
-        settle();
-      }}
+      {...touches}
       style={[
         styles.pin,
         { left: x - size / 2, top: y - size - tail, transform: offset.getTranslateTransform() },

@@ -7,6 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';
 
+import { isDesktop } from '@/config/desktop';
 import type { Selection } from '@/domain/writing/markdown-edit';
 import { isAndroid } from '@/config/phone';
 import { pageKey, type PageRef } from '@/domain/writing/notepad';
@@ -354,6 +355,8 @@ function PageField({
           onFocus={(event) => {
             rest.onFocus?.(event);
             clearTimeout(opening.current);
+            // No keyboard covers the box on a PC, so it stays where it is.
+            if (isDesktop) return;
             opening.current = setTimeout(() => open(), cursorMs);
           }}
           style={[

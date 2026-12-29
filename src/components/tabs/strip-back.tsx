@@ -3,6 +3,7 @@
  * Back closes it first. Android's own Back does the same.
  */
 
+import { router, useIsFocused, usePathname } from 'expo-router';
 import {
   createContext,
   use,
@@ -16,6 +17,8 @@ import {
 } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { tabPaths } from '@/config/main-tabs';
+import { useShortcut } from '@/state/shortcuts';
 import { space } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
@@ -56,6 +59,9 @@ export function TabBacks({ children }: PropsWithChildren) {
 export function TabBackPage({ tab, children }: PropsWithChildren<{ tab: string }>) {
   const { back, add } = useWaysBack();
   const set = use(TabBacksContext)?.set;
+  const isHere = usePathname() === tabPaths[tab as keyof typeof tabPaths];
+  const goHome = tab === 'index' ? null : () => router.navigate('/');
+  useShortcut('back', isHere ? (back ?? goHome) : null);
   useLayoutEffect(() => {
     set?.(tab, back);
   }, [set, tab, back]);
@@ -69,6 +75,12 @@ export const useTabBack = (tab: string) => use(TabBacksContext)?.backs[tab] ?? n
 export const StripBack = ({ onPress }: { onPress: () => void }) => (
   <StripEnd icon="back" label="Back" accessibilityLabel="Back" onPress={onPress} />
 );
+
+/** For a page that draws its own Back: the key for it on a PC. */
+export function BackKey({ onPress }: { onPress: () => void }) {
+  useShortcut('back', useIsFocused() ? onPress : null);
+  return null;
+}
 
 /** The one button at the end of the strip. It is in the same spot on every page. */
 export function StripEnd(
@@ -86,6 +98,7 @@ export function StripEnd(
 /** Around a page whose way back is also in the strip, where there is one. */
 export function StripBackPage({ children }: PropsWithChildren) {
   const { back, add } = useWaysBack();
+  useShortcut('back', useIsFocused() ? back : null);
   const { rail, inClockStrip } = useLayout();
   const top = useClockHeight();
   const insets = useScreenInsets();

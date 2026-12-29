@@ -1,5 +1,6 @@
 /** Notes for Obsidian. */
 
+import { isDesktop } from '@/config/desktop';
 import { router } from 'expo-router';
 
 import { isAndroid } from '@/config/phone';
@@ -22,8 +23,9 @@ const folder = toFileName(appInfo.name);
 
 /** iOS often says the same when the player closes the picker and when a sideloaded app may not have the folder. */
 const nothingCame = {
-  cancelled:
-    'No folder came, so nothing was changed. If you did tap Open, iOS kept the folder to itself. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
+  cancelled: isDesktop
+    ? 'No folder was picked, so nothing was changed.'
+    : 'No folder came, so nothing was changed. If you did tap Open, iOS kept the folder to itself. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
   blocked:
     'iOS kept the folder to itself, so nothing was changed. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
 };
@@ -71,7 +73,11 @@ function KeepNotes() {
           <AppText>
             {`Your notes become files in a folder called ${folder} in your vault. Write in the app or in Obsidian, and the other one catches up when you open this app. New games get their own folder.`}
           </AppText>
-          <AppText>Pick your vault, under Obsidian in On My iPhone or iCloud Drive.</AppText>
+          {isDesktop ? (
+            <AppText>Pick the folder of your vault.</AppText>
+          ) : (
+            <AppText>Pick your vault, under Obsidian in On My iPhone or iCloud Drive.</AppText>
+          )}
         </>
       )}
       {status.button && (
@@ -113,13 +119,16 @@ export default function ObsidianScreen() {
           Every game, character, place and note as a page that Obsidian can read. What you change in this copy
           doesn&apos;t come back into the app.
         </AppText>
+        {!isDesktop && (
+          <AppText>
+            {isAndroid
+              ? 'On this phone, save it to a folder. Then open it in your files app, unpack it, and open the folder as a vault in Obsidian.'
+              : 'On this iPhone, tap Save to Files and pick your vault or the Obsidian folder. Then open the Files app and tap the ZIP to unpack it.'}
+          </AppText>
+        )}
         <AppText>
-          {isAndroid
-            ? 'On this phone, save it to a folder. Then open it in your files app, unpack it, and open the folder as a vault in Obsidian.'
-            : 'On this iPhone, tap Save to Files and pick your vault or the Obsidian folder. Then open the Files app and tap the ZIP to unpack it.'}
-        </AppText>
-        <AppText>
-          On a computer, unpack it first. Then put the folder in your vault, or open it as a vault.
+          {isDesktop ? 'Unpack' : 'On a computer, unpack'} it first. Then put the folder in your vault, or
+          open it as a vault.
         </AppText>
         <Button
           label={isWorking ? 'Making the ZIP…' : 'Make a ZIP'}
