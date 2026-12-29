@@ -2915,6 +2915,59 @@ def bookcase():
     shot("27-shelves-page")
 
 
+def bookcase_stays():
+    """A box that was up close goes back, and the shelves are where they were. They used to end up at the top."""
+    title = "Lantern Hollow (sample)"
+    row = lambda: journal("SELECT play_state FROM library_entries WHERE game_id = 'id-1'")[0]["play_state"]
+    link("", "Show, ")
+    put_year_away()
+    was = row()
+    clear_of_heading(f"{title}, ")
+    # Further down, so there is a way back to the top.
+    ui("swipe", "--duration", 0.6, 372, 420, 372, 340)
+    time.sleep(1.5)
+
+    def stays(how, leave):
+        x, y = middle(expect(f"{title}, "))
+        ui("tap", x, y)
+        assert wait_for("Put it back", 5), "its back did not come up"
+        time.sleep(1)
+        leave()
+        time.sleep(1.5)
+        if find("Put it back"):
+            put_it_back()
+            time.sleep(1)
+        at = find(f"{title}, ")
+        shot(f"29-stays-{how}")
+        print(how, "before", y, "after", at and middle(at)[1])
+        return at is not None and abs(middle(at)[1] - y) <= 4
+
+    def new_state(name):
+        tap("Status, ")
+        time.sleep(1)
+        tap(name)
+        time.sleep(1.5)
+
+    home = lambda: ui("tap", *middle(expect("Home")))
+    results = {
+        "close": stays("close", put_it_back),
+        "tab": stays("tab", home),
+        "clock": stays("clock", lambda: ui("tap", 200, 8)),
+        "strip": stays("strip", lambda: ui("tap", 30, 14)),
+    }
+    # Its shelf changes, so it stands somewhere else. The page must not go to the top for that.
+    x, y = middle(expect(f"{title}, "))
+    ui("tap", x, y)
+    assert wait_for("Put it back", 5), "its back did not come up"
+    new_state("Dropped")
+    shot("29-stays-changed")
+    put_it_back()
+    time.sleep(1)
+    shot("29-stays-moved")
+    print("state", was, "to", row(), [(n, middle(f)) for n, f in elements() if n.endswith((" game", " games")) and ", " in n], find("Show, "))
+    assert all(results.values()), f"the shelves moved: {results}"
+
+
 def bookcases():
     """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
     trash_bin(True)
@@ -3329,6 +3382,7 @@ check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
 check("Bookcase", bookcase)
 check("Bookcases", bookcases)
+check("Bookcase stays", bookcase_stays)
 # On a slow Mac a game can stay in the bin, so what needs all of them comes first.
 check("A game in the bin", a_game_in_the_bin)
 check("Selecting games", selecting_games)
