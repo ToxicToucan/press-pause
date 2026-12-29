@@ -739,7 +739,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-124
   - **Build** — Files sorted into folders by subject, the largest ones split, no two files that need each other, a comment on every file, a map in docs/CODE.md, one formatter, and faster reading of the library. Nothing looks or works differently.
   - **Verify** — Drag a game, open its box and play it on the iPhone, and look at Home with many photo covers.
-  - **Evidence** — 2026-12-29 · Jest · Layers and circles, the upgrade to journal format 37, all tests, and 100 rounds of random use. tests/structure.test.ts, tests/upgrade.test.ts, tests/random-player.test.ts · Before and after compared in a browser, 35 pages, no pixel different · Left: a real iPhone
+  - **Evidence** — 2026-12-29 · Jest · Layers and circles, the upgrade to journal format 37, all tests, and 100 rounds of random use. tests/structure.test.ts, tests/upgrade.test.ts, tests/random-player.test.ts · Before and after compared in a browser, 17 pages, no pixel different · Left: a real iPhone
 
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
