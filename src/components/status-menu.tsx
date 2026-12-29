@@ -98,7 +98,7 @@ export function useMarkChange() {
 export function useStatusChange() {
   const { games, player, settings } = useJournal();
   const offerUndo = useUndo();
-  /** `also` is what changed together with it: words for the message, and how to take it back. */
+  /** `also` is what changed together with it: words for the message, and how to take it back, before the play state. */
   return async (
     { id, title, playState: before, finishedOn }: Game,
     playState: PlayState,
@@ -112,8 +112,8 @@ export function useStatusChange() {
     const day = after.finishedOn !== null && after.finishedOn !== finishedOn ? ' today' : '';
     const message = `${title}: ${stateOf(after)}${day}${also ? `. ${also.words}` : ''}`;
     const undo = async () => {
-      await games.undoState(id, before);
       await also?.undo();
+      await games.undoState(id, before);
     };
     const now = finished && (await player.read());
     // One from before it was added is a quiet head start, and one that was finished already adds nothing.

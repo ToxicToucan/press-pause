@@ -1,3 +1,4 @@
+import { Database } from '@/storage/database';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { GameDragger } from '@/components/game-drag';
@@ -386,6 +387,7 @@ it('says so when a game dropped on another shelf changes the sort, and Undo take
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await box('Tidewatch');
+  const told = jest.spyOn(Database.prototype, 'transaction');
   await act(async () =>
     serve.mock.lastCall![0].onDrop({
       game,
@@ -395,6 +397,8 @@ it('says so when a game dropped on another shelf changes the sort, and Undo take
     }),
   );
   expect(await screen.findByText(/^Tidewatch: Beaten.*Sort is Custom now/)).toBeTruthy();
+  // Screens hear of the order and the play state together, or the shelves jump in between.
+  expect(told).toHaveBeenCalledTimes(1);
   await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
   await settle();
   await act(async () => app.unmount());

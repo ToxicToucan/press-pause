@@ -142,6 +142,8 @@ export function useJournal(): Journal {
 type Known = {
   /** The last answers. A save empties it, so what is in it is never out of date. */
   answers: Map<unknown, unknown>;
+  /** The same, kept through a save, for how things look. */
+  last: Map<unknown, unknown>;
   /** What is being read right now. */
   asked: Map<unknown, Promise<unknown>>;
 };
@@ -150,7 +152,7 @@ const knownOf = new WeakMap<Journal, Known>();
 function knownOfJournal(journal: Journal): Known {
   let known = knownOf.get(journal);
   if (!known) {
-    const fresh: Known = { answers: new Map(), asked: new Map() };
+    const fresh: Known = { answers: new Map(), last: new Map(), asked: new Map() };
     journal.onChange(() => {
       fresh.answers.clear();
       fresh.asked.clear();
@@ -167,7 +169,7 @@ function knownOfJournal(journal: Journal): Known {
  */
 function ask<T>(journal: Journal, query: (journal: Journal) => Promise<T>, key: unknown): Promise<T> {
   if (key === undefined) return query(journal);
-  const { answers, asked } = knownOfJournal(journal);
+  const { answers, last, asked } = knownOfJournal(journal);
   const already = asked.get(key);
   if (already) return already as Promise<T>;
   const answer: Promise<T> = query(journal).then(
@@ -176,6 +178,7 @@ function ask<T>(journal: Journal, query: (journal: Journal) => Promise<T>, key: 
       if (asked.get(key) === answer) {
         asked.delete(key);
         answers.set(key, value);
+        last.set(key, value);
       }
       return value;
     },
@@ -193,12 +196,18 @@ function ask<T>(journal: Journal, query: (journal: Journal) => Promise<T>, key: 
  * A failed read is thrown to the nearest error screen. Memoize `query`.
  * With a `key`, the answer is there at once on the next page that asks. Leave the key out when
  * the answer depends on the time, on what is hidden, or on something saved with `quietTransaction`.
+ * With `staysShown`, what mounts right after a save starts with the answer from before it.
  */
-export function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?: unknown): T | undefined {
+export function useJournalQuery<T>(
+  query: (journal: Journal) => Promise<T>,
+  key?: unknown,
+  staysShown = false,
+): T | undefined {
   const journal = useJournal();
   const [state, setState] = useState<{ query: unknown; value?: T; error?: unknown } | undefined>(() => {
-    const { answers } = knownOfJournal(journal);
-    return key !== undefined && answers.has(key) ? { query, value: answers.get(key) as T } : undefined;
+    const { answers, last } = knownOfJournal(journal);
+    const known = staysShown ? last : answers;
+    return key !== undefined && known.has(key) ? { query, value: known.get(key) as T } : undefined;
   });
 
   useEffect(() => {
@@ -236,6 +245,8 @@ export function useJournalQuery<T>(query: (journal: Journal) => Promise<T>, key?
 
 /** For a query that never changes, which is its own key. */
 const useKept = <T,>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query);
+/** The same for how things look, or a box that gets a new place on its shelf changes its looks for a moment. */
+const useLooksOf = <T,>(query: (journal: Journal) => Promise<T>) => useJournalQuery(query, query, true);
 
 const listGames = (journal: Journal) => journal.games.list();
 
@@ -432,7 +443,7 @@ export const useSavedTheme = () => useKept(savedTheme);
 const savedEasyText = async (journal: Journal) => (await journal.settings.get('easyText')) === 'on';
 
 /** Whether notes and lists use the plainer font. */
-export const useEasyText = () => useKept(savedEasyText);
+export const useEasyText = () => useLooksOf(savedEasyText);
 
 /** Covers, or a plain list. */
 export type LibraryView = 'covers' | 'list';
@@ -451,6 +462,18 @@ const savedLibraryOrder = async (journal: Journal) =>
 
 /** The IDs of the games in the player's own order, for the sort called Custom. */
 export const useLibraryOrder = () => useKept(savedLibraryOrder);
+
+const readShelved = async (journal: Journal) => {
+  const [games, sort, order] = await Promise.all([
+    ask(journal, listGames, listGames),
+    ask(journal, savedLibrarySort, savedLibrarySort),
+    ask(journal, savedLibraryOrder, savedLibraryOrder),
+  ]);
+  return { games, sort, order };
+};
+
+/** The games and how they are sorted, always from the same moment. One after the other, a dropped game would be in a wrong place first. */
+export const useShelvedGames = () => useKept(readShelved);
 
 /** How a game's picture shows on its page. */
 export const gamePictures = { banner: 'Banner', backdrop: 'Backdrop', both: 'Both' } as const;
@@ -478,7 +501,7 @@ const savedScale = async (journal: Journal): Promise<Scale> => {
 };
 
 /** What the player last typed a rating in. */
-export const useRatingScale = () => useKept(savedScale);
+export const useRatingScale = () => useLooksOf(savedScale);
 
 const savedPageColors = async (journal: Journal): Promise<PageColors> =>
   (await journal.settings.get('pageColors')) === 'cover' ? 'cover' : 'theme';
@@ -558,18 +581,18 @@ export const useSessionQuestions = () => useKept(savedSessionQuestions);
 const savedCoverGlow = async (journal: Journal) => (await journal.settings.get('coverGlow')) !== 'off';
 
 /** Whether covers in the Library glow in the color of their play state. */
-export const useCoverGlow = () => useKept(savedCoverGlow);
+export const useCoverGlow = () => useLooksOf(savedCoverGlow);
 
 const savedShelfGlow = async (journal: Journal) => (await journal.settings.get('shelfGlow')) === 'on';
 
 /** The same in the bookcase, where only a selected game glows until the player turns this on. */
-export const useShelfGlow = () => useKept(savedShelfGlow);
+export const useShelfGlow = () => useLooksOf(savedShelfGlow);
 
 const savedConsoleJokes = async (journal: Journal) => (await journal.settings.get('consoleJokes')) !== 'off';
 
 /** Whether boxes have the made-up names and logos for consoles. */
 export function useConsoleJokes(): boolean {
-  const isOn = useKept(savedConsoleJokes);
+  const isOn = useLooksOf(savedConsoleJokes);
   return hasConsoleJokes && isOn === true;
 }
 
@@ -583,7 +606,7 @@ const savedShelves = async ({ settings }: Journal) => {
 };
 
 /** How the shelves on Home look, whether genres divide them, and whether titles are on their boards. */
-export const useShelfStyle = () => useKept(savedShelves);
+export const useShelfStyle = () => useLooksOf(savedShelves);
 
 const listPlacements = (journal: Journal) => journal.shelves.list();
 
@@ -593,7 +616,7 @@ export const usePlacements = () => useKept(listPlacements);
 const savedCoverPercent = async (journal: Journal) => (await journal.settings.get('coverPercent')) === 'on';
 
 /** Whether covers show a rating as a percentage. Everywhere else it is stars. */
-export const useCoverPercent = () => useKept(savedCoverPercent) ?? false;
+export const useCoverPercent = () => useLooksOf(savedCoverPercent) ?? false;
 
 const savedPlayerOn = async (journal: Journal) => (await journal.settings.get('player')) !== 'off';
 

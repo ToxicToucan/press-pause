@@ -87,16 +87,14 @@ import { useClosedBoxes, useSetClosed } from '@/state/closed-boxes';
 import {
   useCollections,
   useCoverGlow,
-  useGames,
   useJournal,
-  useLibraryOrder,
-  useLibrarySort,
   useLibraryView,
   useNowPicked,
   useOpenSessions,
   usePinned,
   useRunningGame,
   useShelfStyle,
+  useShelvedGames,
 } from '@/state/journal-provider';
 import { buzz } from '@/state/feel';
 import { look } from '@/state/one-at-a-time';
@@ -170,14 +168,12 @@ function Welcome() {
 /** The game being played, then every game on a shelf. */
 export default function HomeScreen() {
   const { settings, games: journal, collections: lists, many } = useJournal();
-  const games = useGames();
+  const { games, sort, order } = useShelvedGames() ?? {};
   const running = useRunningGame();
   const open = useOpenSessions();
   const picked = useNowPicked();
   const pinned = usePinned();
   const view = useLibraryView();
-  const sort = useLibrarySort();
-  const order = useLibraryOrder();
   const changeStatus = useStatusChange();
   const glow = useCoverGlow();
   const theme = useTheme();
@@ -600,14 +596,14 @@ export default function HomeScreen() {
     const next = placeId(before, id, spot);
     return { next, isSame: next.join() === before.join() };
   };
-  const saveOrder = async (ids: string[], by: LibrarySort) => {
-    await settings.set('libraryOrder', ids.join());
-    if (by !== sort) await settings.set('librarySort', by);
+  // Screens hear only of the last save, or the shelves would show what is halfway in between.
+  const saveOrder = async (ids: string[], next: LibrarySort, isLast: boolean) => {
+    if (next !== sort) await settings.setQuietly('librarySort', next);
+    await settings[isLast ? 'set' : 'setQuietly']('libraryOrder', ids.join());
   };
-  const undoOrder = async () => {
-    // The other way around, everything would show in an order nobody asked for in between.
-    await settings.set('librarySort', sort);
-    await settings.set('libraryOrder', order.join());
+  const undoOrder = async (isLast = true) => {
+    await settings.setQuietly('librarySort', sort);
+    await settings[isLast ? 'set' : 'setQuietly']('libraryOrder', order.join());
   };
   /** Lays a game beside a stack, or on it again. Gives how to take that back, or null when it lies so already. */
   const lay = (shelf: ShelfId, id: string, isApart = false) => {
@@ -666,7 +662,7 @@ export default function HomeScreen() {
         return;
       }
       attempt(
-        () => saveOrder(move.next, 'custom'),
+        () => saveOrder(move.next, 'custom', true),
         () =>
           offer(sort === 'custom' ? `Moved ${title}` : `Moved ${title}. Sort is Custom now`, async () => {
             await undoLay();
@@ -677,10 +673,10 @@ export default function HomeScreen() {
     }
     if (to === 'all') return;
     attempt(async () => {
-      if (move) await saveOrder(move.next, 'custom');
+      if (move) await saveOrder(move.next, 'custom', false);
       // It stays where it was put, so the games aren't sorted by themselves any more.
       const isNew = move && sort !== 'custom';
-      await changeStatus(game, to, isNew ? { words: 'Sort is Custom now', undo: undoOrder } : undefined);
+      await changeStatus(game, to, isNew ? { words: 'Sort is Custom now', undo: () => undoOrder(false) } : undefined);
     });
   };
   /** The selected games that were dragged together. They stand side by side, and one Undo takes all of it back. */
@@ -710,12 +706,12 @@ export default function HomeScreen() {
     const next = spot && placeIds(before, ids, spot);
     const changes = some.some(({ playState }) => playState !== to);
     attempt(async () => {
-      if (next) await saveOrder(next, 'custom');
+      if (next) await saveOrder(next, 'custom', !changes);
       const takeBack = changes ? await many.change(ids, { playState: to }) : null;
       const words = changes ? `${count}: ${playStates[to]}` : `Moved ${count}`;
       offer(next && sort !== 'custom' ? `${words}. Sort is Custom now` : words, async () => {
+        if (next) await undoOrder(!takeBack);
         await takeBack?.();
-        if (next) await undoOrder();
       });
     });
   };
