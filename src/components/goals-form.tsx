@@ -14,7 +14,18 @@ import { Problem, useSave } from './form-screen';
 import { Panel } from './panel';
 
 /** To-dos that are ticked, new ones, and what is still in the box. */
-export type GoalPlan = Goals & { typed: string };
+export type GoalPlan = Goals & {
+  typed: string;
+  /** What the goals were when this was begun. */
+  known?: string[];
+};
+
+/** What was half picked, with the goals that came or went since. Saving would undo those otherwise. */
+export function pickUp(saved: GoalPlan, now: string[]): GoalPlan {
+  const { picked, known = now } = saved;
+  const added = now.filter((id) => !known.includes(id) && !picked.includes(id));
+  return { ...saved, picked: [...picked.filter((id) => now.includes(id) || !known.includes(id)), ...added] };
+}
 
 const shownAtFirst = 6;
 
@@ -39,7 +50,9 @@ type Props = {
 export function GoalsForm({ label, about, entries, goingTo, saved, onDraft, onSave, children, ...props }: Props) {
   const { saving, problem, run, clearProblem } = useSave();
   const [before] = useState(() => goalsOf(entries).map(({ id }) => id));
-  const [plan, setPlan] = useState<GoalPlan>(saved ?? { picked: before, added: [], typed: '' });
+  const [plan, setPlan] = useState<GoalPlan>(() =>
+    saved ? pickUp(saved, before) : { picked: before, added: [], typed: '' },
+  );
   const [showAll, setShowAll] = useState(false);
   const { picked, added, typed } = plan;
   const rank = ({ id }: Entry) => (before.includes(id) ? before.indexOf(id) : before.length + (id === goingTo ? 0 : 1));
@@ -47,7 +60,7 @@ export function GoalsForm({ label, about, entries, goingTo, saved, onDraft, onSa
   const todos = sortEntries(entries).todos.sort((a, b) => rank(a) - rank(b));
 
   function change(part: Partial<GoalPlan>) {
-    const next = { ...plan, ...part };
+    const next = { ...plan, ...part, known: before };
     setPlan(next);
     clearProblem();
     onDraft(next);
