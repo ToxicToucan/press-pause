@@ -35,7 +35,9 @@ import {
   type Placed,
   type Speck,
 } from '@/domain/opening-case';
+import { caseSounds } from '@/domain/sounds';
 import { buzz } from '@/state/feel';
+import { useCaseSound } from '@/state/journal-provider';
 import { play } from '@/state/sounds';
 
 import { isWeb } from './box';
@@ -48,9 +50,6 @@ const pageComes = 0.86;
 
 /** Where the back of the box is while the case moves, from the middle of the page it lies on. Null when it is at rest. */
 export type CasedBack = { matrix: Matrix; opacity: number } | null;
-
-/** The click in each recording comes this many ms after its start. Measure it again for a new one. */
-const clickIn = { unlatch: 65, latch: 70 };
 
 const feels: Record<Felt, Parameters<typeof buzz>[0] | null> = {
   none: null,
@@ -101,6 +100,7 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
     const kind = feels[felt];
     if (kind) buzz(kind);
   };
+  const { opens, shuts, clickIn } = caseSounds[useCaseSound() ?? 'soft'];
   useFrameCallback(({ timeSincePreviousFrame }) => {
     let now = state.get();
     const said = { ...told.get() };
@@ -117,8 +117,9 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
       }
     }
     const until = untilClick(now);
-    const sound = now.phase === 'opens' ? 'unlatch' : 'latch';
-    if (until !== null && until <= clickIn[sound] && said.heard !== sound) {
+    const isOpening = now.phase === 'opens';
+    const sound = isOpening ? opens : shuts;
+    if (until !== null && until <= (isOpening ? clickIn.opens : clickIn.shuts) && said.heard !== sound) {
       said.heard = sound;
       scheduleOnRN(play, sound);
     }

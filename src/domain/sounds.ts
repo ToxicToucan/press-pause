@@ -19,15 +19,37 @@ export const soundCounts = {
   /** A page slides in over another one. */
   page: 3,
   away: 3,
-  /** The case of a game clicks open, and shut. The owner may record their own case for these later. */
+  /** The case of a game clicks open, and shut. `caseSounds` has the two others the player can pick. */
   unlatch: 3,
   latch: 3,
+  unlatchPlain: 3,
+  latchPlain: 3,
+  unlatchDeep: 3,
+  latchDeep: 3,
   /** What was written is saved. */
   file: 2,
   /** A to-do is ticked. */
   tick: 3,
 };
 export type SoundKind = keyof typeof soundCounts;
+
+/**
+ * What a case sounds like. The numbers say how many ms after the start of a recording its click comes, so
+ * measure them again for a new one. Opening has two clicks in the owner's recordings: the lid gives, and
+ * 300 ms later it opens.
+ */
+export const caseSounds = {
+  soft: { name: 'Soft', opens: 'unlatch', shuts: 'latch', clickIn: { opens: 353, shuts: 118 } },
+  plain: { name: 'Crisp', opens: 'unlatchPlain', shuts: 'latchPlain', clickIn: { opens: 346, shuts: 101 } },
+  deep: { name: 'Deep', opens: 'unlatchDeep', shuts: 'latchDeep', clickIn: { opens: 65, shuts: 70 } },
+} as const satisfies Record<
+  string,
+  { name: string; opens: SoundKind; shuts: SoundKind; clickIn: { opens: number; shuts: number } }
+>;
+export type CaseSound = keyof typeof caseSounds;
+
+export const toCaseSound = (saved: string | null): CaseSound =>
+  saved !== null && Object.hasOwn(caseSounds, saved) ? (saved as CaseSound) : 'soft';
 
 /** Milliseconds before the same kind may be heard again. A finger can make a lot of room in a second. */
 const rests: Partial<Record<SoundKind, number>> = { slide: 110 };

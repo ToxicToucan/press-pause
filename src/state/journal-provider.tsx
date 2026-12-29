@@ -22,6 +22,7 @@ import { toListenMode } from '@/domain/narration';
 import { toSayAs, toVoiceSpeed, type VoiceChoice } from '@/domain/voice';
 import { isScale, type Scale } from '@/domain/score';
 import { toSections } from '@/domain/sections';
+import { toCaseSound } from '@/domain/sounds';
 import { toYears } from '@/domain/year';
 import { autoCopies } from './auto-copies';
 import { safetyCopies } from './backup-files';
@@ -616,6 +617,11 @@ const savedSounds = async (journal: Journal) => (await journal.settings.get('sou
 
 /** Whether handling things makes a soft sound. */
 export const useSoundsOn = () => useKept(savedSounds);
+
+const savedCaseSound = async (journal: Journal) => toCaseSound(await journal.settings.get('caseSound'));
+
+/** Which recording the case of a game opens and shuts with. */
+export const useCaseSound = () => useKept(savedCaseSound);
 
 const savedTimed = async (journal: Journal) => (await journal.settings.get('timer')) !== 'off';
 

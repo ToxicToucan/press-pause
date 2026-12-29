@@ -11,7 +11,7 @@ const shuts = [
   require('@/assets/sounds/shut-3.wav'),
 ];
 
-/** As many as `soundCounts` says. scripts/sounds.py made toss and tick, and the rest are in THIRD-PARTY.md. */
+/** As many as `soundCounts` says. scripts/sounds.py made toss and tick, the owner recorded unlatch, latch and the Plain ones, and the rest are in THIRD-PARTY.md. */
 export const soundFiles: Record<SoundKind, number[]> = {
   lift: [
     require('@/assets/sounds/lift-1.wav'),
@@ -49,6 +49,26 @@ export const soundFiles: Record<SoundKind, number[]> = {
     require('@/assets/sounds/latch-1.wav'),
     require('@/assets/sounds/latch-2.wav'),
     require('@/assets/sounds/latch-3.wav'),
+  ],
+  unlatchPlain: [
+    require('@/assets/sounds/unlatchPlain-1.wav'),
+    require('@/assets/sounds/unlatchPlain-2.wav'),
+    require('@/assets/sounds/unlatchPlain-3.wav'),
+  ],
+  latchPlain: [
+    require('@/assets/sounds/latchPlain-1.wav'),
+    require('@/assets/sounds/latchPlain-2.wav'),
+    require('@/assets/sounds/latchPlain-3.wav'),
+  ],
+  unlatchDeep: [
+    require('@/assets/sounds/unlatchDeep-1.wav'),
+    require('@/assets/sounds/unlatchDeep-2.wav'),
+    require('@/assets/sounds/unlatchDeep-3.wav'),
+  ],
+  latchDeep: [
+    require('@/assets/sounds/latchDeep-1.wav'),
+    require('@/assets/sounds/latchDeep-2.wav'),
+    require('@/assets/sounds/latchDeep-3.wav'),
   ],
   file: [require('@/assets/sounds/file-1.wav'), require('@/assets/sounds/file-2.wav')],
   tick: [
