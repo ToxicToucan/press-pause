@@ -11,6 +11,7 @@ import { isAndroid } from '@/config/phone';
 import type { Statement } from '@/domain/listen/narration';
 import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
 import {
+  androidVoices,
   toSpeech,
   usualLanguage,
   voiceSpeeds,
@@ -35,14 +36,16 @@ import { within } from '@/state/within';
 type NarratorState = 'idle' | 'playing' | 'paused' | 'finished' | 'unavailable';
 
 /** Voices live on the phone, so nothing is sent anywhere. */
-const phoneVoices = async (): Promise<PhoneVoice[]> =>
-  (await Speech.getAvailableVoicesAsync()).map(({ identifier, name, language, quality }) => ({
+const phoneVoices = async (): Promise<PhoneVoice[]> => {
+  const voices = (await Speech.getAvailableVoicesAsync()).map(({ identifier, name, language, quality }) => ({
     id: identifier,
     name,
     language,
     // expo-speech calls Premium voices ordinary ones, but their names give them away.
     better: quality === Speech.VoiceQuality.Enhanced || identifier.startsWith('com.apple.voice.premium'),
   }));
+  return isAndroid ? androidVoices(voices) : voices;
+};
 
 /** Undefined while they load. Empty when the phone has none. */
 export function usePhoneVoices(): PhoneVoice[] | undefined {
@@ -124,7 +127,10 @@ async function speaker({ voiceId, speed, sayAs }: VoiceChoice): Promise<Speaker 
   const voices = downloaded ? null : await within(10, 'The list of voices', phoneVoices()).catch(() => null);
   if (voices?.length === 0) return null;
   // One that was removed from the phone would fail, so the phone picks another.
-  const voice = voices?.find(({ id }) => id === voiceId);
+  const voice =
+    voices?.find(({ id }) => id === voiceId) ??
+    // Android would pick one for the phone's own language, and maybe one that uses the internet.
+    (isAndroid ? voices?.find(({ language }) => language === usualLanguage) : undefined);
   const options = { language: voice?.language ?? usualLanguage, voice: voice?.id };
   return {
     say: (text, events = {}, next, from = 0) => {

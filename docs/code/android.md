@@ -14,7 +14,7 @@ Read this before changing anything that is only for Android, or before adding a 
 | Small sounds, sharing into the app, Markdown while typing | The same |
 | Shortcuts for a voice memo | Voice memo in the menu of the app's icon |
 | Back in the strip or on the page | Android's own Back too, with `useBackKey` |
-| Phonon, Kokoro and Pocket for Listen | Only the phone's own voices |
+| Phonon, Kokoro and Pocket for Listen | Only the phone's own voices. Those that need the internet are left out, because the words would go to Google |
 | Names from a picture | Missing |
 | The vault switch for Obsidian | Missing. The ZIP is there |
 | Photos album | Missing |

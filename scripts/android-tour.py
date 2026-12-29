@@ -97,16 +97,21 @@ def swipe(x1, y1, x2, y2, ms=400):
     time.sleep(0.8)
 
 
-def tap(label, seconds=10):
-    expect(label, seconds)
+def bring(label, seconds=10):
+    """Scrolls until it is well on the screen, and gives its box."""
+    wait_for(label, seconds)
     width, height = size()
     for _ in range(15):
         box = find(label)
-        if box and 0.06 * height < middle(box)[1] < 0.9 * height:
-            break
-        up = not box or middle(box)[1] >= 0.9 * height
+        if box and 0.06 * height < middle(box)[1] < 0.85 * height:
+            return box
+        up = not box or middle(box)[1] >= 0.85 * height
         swipe(12, height * (6 if up else 4) // 10, 12, height * (4 if up else 6) // 10)
-    x, y = middle(box or expect(label))
+    return expect(label, 1)
+
+
+def tap(label, seconds=10):
+    x, y = middle(bring(label, seconds))
     shell(f"input tap {x} {y}")
     time.sleep(1.2)
 
@@ -195,7 +200,7 @@ def home():
 
 def held_up():
     open_page("", 5)
-    tap("Glass Orchard")
+    tap("Glass Orchard", 3)
     time.sleep(1)
     screen("05-held-up")
     back()
@@ -220,13 +225,15 @@ def writing_a_note():
     open_page("game/id-1/write", 4)
     screen("09-note-form")
     print("     keys are up:", keys_are_up())
+    print(shell("dumpsys input_method | grep -E 'mInputShown|mCurMethodId|HardKeyboard|mImeWindowVis' | head"))
+    print(shell("dumpsys window InputMethod | grep -E 'mFrame|isVisible|frame=' | head"))
     type_words("Weird door")
     screen("10-note-typed")
     if keys_are_up():
         back()
     screen("11-note-keys-gone")
     tap("Save")
-    expect("Weird door")
+    bring("Weird door", 3)
     screen("12-note-saved")
 
 
@@ -243,6 +250,7 @@ def quick_add():
     back()
     screen("17-quick-add-back-twice")
     assert is_in_front(), "two times Back left the app"
+    assert find("Write it down"), "two times Back did not close the box"
 
 
 def notepad():
@@ -335,11 +343,7 @@ def sharing_in():
 
 def dragging():
     open_page("", 5)
-    x, y = middle(expect("Glass Orchard"))
-    width, height = size()
-    if y > height * 0.85:
-        swipe(12, height * 7 // 10, 12, height * 3 // 10)
-        x, y = middle(expect("Glass Orchard"))
+    x, y = middle(bring("Glass Orchard", 3))
     shell(f"input motionevent DOWN {x} {y}")
     time.sleep(0.6)
     screen("19-lifted")

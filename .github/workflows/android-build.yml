@@ -113,6 +113,7 @@ jobs:
           echo no | "$tools/avdmanager" create avd --name phone --package "$image" --device pixel_7
           export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.config/.android/avd}"
           [ -d "$ANDROID_AVD_HOME" ] || export ANDROID_AVD_HOME="$HOME/.android/avd"
+          sed -i '/^hw.keyboard/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
           echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &

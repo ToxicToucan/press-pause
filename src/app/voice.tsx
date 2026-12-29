@@ -85,13 +85,13 @@ export default function VoiceScreen() {
           <AppText accessibilityLiveRegion="polite">Getting your phone&apos;s voices…</AppText>
         ) : voices.length === 0 ? (
           <AppText>
-            This phone has no voices right now, so Listen shows the words instead. You can add one in the
+            This phone has no voices right now, so Listen shows the words instead. You can add one in the{' '}
             {voicePlace}
           </AppText>
         ) : (
           <>
             <AppText variant="small">
-              Tap one to hear it. These are the voices on your phone. You can add better ones in the
+              Tap one to hear it. These are the voices on your phone. You can add better ones in the{' '}
               {voicePlace}
             </AppText>
             {choice.voiceId && !current && !isDownloaded && (
