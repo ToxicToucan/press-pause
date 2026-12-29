@@ -14,6 +14,8 @@ import { dropSoon } from './shared-file';
 declare class PdfPages extends NativeModule {
   /** Draws the first page as a small picture. */
   cover(file: string, to: string): Promise<void>;
+  /** Writes the website that is open under this address as a PDF. */
+  savePage(address: string, title: string, to: string): Promise<void>;
 }
 /** From modules/pdf-pages. Null where the app was built without it, such as Expo Go. */
 const pages = requireOptionalNativeModule<PdfPages>('PdfPages');
@@ -39,6 +41,21 @@ export async function addPdf(from: string): Promise<string> {
     half.rename(`${sha256}.pdf`);
   }
   return pdfAddressOf(sha256);
+}
+
+/** Whether this build of the app can make a PDF of a website. */
+export const canSaveSites = pages !== null;
+
+/** Makes a PDF of the website that is open, keeps it like any other and gives its address for a link. */
+export async function saveSite(address: string, title: string): Promise<string> {
+  if (!pages) throw new ValidationError('This build of the app can’t save websites.');
+  const file = new File(Paths.cache, `site-${Date.now()}.pdf`);
+  try {
+    await pages.savePage(address, title, file.uri);
+    return await addPdf(file.uri);
+  } finally {
+    if (file.exists) file.delete();
+  }
 }
 
 /** Null when the player closes the picker. */

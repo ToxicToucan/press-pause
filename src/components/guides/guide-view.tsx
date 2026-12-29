@@ -1,6 +1,6 @@
 /** One guide while it is read: a PDF, a website or a video. It fills the room it gets. */
 
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 
 import type { ReadingPlace } from '@/domain/journal/reading-place';
 import { mediumOf, type Link } from '@/domain/journal/link';
@@ -8,7 +8,7 @@ import { mediumOf, type Link } from '@/domain/journal/link';
 import { PdfView } from './pdf-view';
 import { newestPlace, usePlaceKeeper } from './place-keeper';
 import { ReadingFrame } from './reading-frame';
-import { SiteView } from './site-view';
+import { SiteView, type SiteTools } from './site-view';
 import { useOutside } from './outside';
 import { VideoView } from './video-view';
 
@@ -20,12 +20,14 @@ export type GuideViewProps = {
   onOutside: () => void;
   /** What is on top of it on the whole page. Left out in the small window. */
   header?: ReactNode;
+  /** Only a website has them. */
+  tools?: Ref<SiteTools>;
 };
 
-type Props = { link: Link; startsOver?: boolean; header?: ReactNode };
+type Props = { link: Link; startsOver?: boolean } & Pick<GuideViewProps, 'header' | 'tools'>;
 
 /** Give it the id of the link as its `key`. */
-export function GuideView({ link: saved, startsOver, header }: Props) {
+export function GuideView({ link: saved, startsOver, header, tools }: Props) {
   const keep = usePlaceKeeper(saved);
   const [start] = useState(() => (startsOver ? null : newestPlace(saved)));
   const link = { ...saved, place: start };
@@ -35,7 +37,7 @@ export function GuideView({ link: saved, startsOver, header }: Props) {
   if (medium === 'pdf') return <PdfView {...props} />;
   return (
     <ReadingFrame header={header}>
-      {medium === 'video' ? <VideoView {...props} /> : <SiteView {...props} />}
+      {medium === 'video' ? <VideoView {...props} /> : <SiteView {...props} tools={tools} />}
     </ReadingFrame>
   );
 }

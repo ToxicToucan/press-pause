@@ -215,6 +215,7 @@ function Navigation() {
                   }),
                 })}
               />
+              <Stack.Screen name="game/[id]/guide-notes" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/photo" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/hide" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/web-search" options={{ presentation: 'modal' }} />

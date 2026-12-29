@@ -68,3 +68,9 @@ export async function dropPdfs(sha256s: readonly string[]): Promise<void> {
     shown.delete(pdfAddressOf(sha256));
   }
 }
+
+/** A browser can't look into the website of someone else, so there it can't be saved. */
+export const canSaveSites = false;
+export async function saveSite(_address: string, _title: string): Promise<string> {
+  throw new Error('Not in a browser.');
+}

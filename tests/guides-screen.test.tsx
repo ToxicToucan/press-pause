@@ -15,12 +15,15 @@ jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }))
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockPdf = `pdf:${'cd'.repeat(32)}`;
 const mockDrop = jest.fn();
+const mockSave = jest.fn(async (..._asked: unknown[]) => mockPdf);
 jest.mock('@/state/files/guide-files', () => ({
   addPdf: async () => mockPdf,
   pickPdf: async () => ({ url: mockPdf, name: 'Lantern manual' }),
   findPdf: async () => null,
   coverOfPdf: async () => null,
   sharePdf: jest.fn(),
+  canSaveSites: true,
+  saveSite: (...asked: unknown[]) => mockSave(...asked),
   dropPdfs: (...asked: unknown[]) => Promise.resolve(mockDrop(...asked)),
 }));
 const mockShared = { now: [] as object[] };
@@ -94,6 +97,70 @@ it('reads a guide in its window and on the whole page, and keeps the place', asy
     { ...place, url: 'https://guides.example.com/lantern', share: 0.6 },
     null,
   ]);
+  await act(async () => app.unmount());
+});
+
+it('saves a website as a PDF, which is a guide of its own', async () => {
+  const id = await aGame(guide('guide', 'https://guides.example.com/lantern', 'Puzzles'));
+  const [{ id: link }] = await linksOf(id);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/guide?link=${link}` });
+  await press('More for Puzzles');
+  await press('Save as a PDF');
+  await screen.findByText('Loading the whole page to save it...');
+  // Going down the page isn't reading.
+  await says({ in: 'site', url: 'https://x.example', mark: 5, nth: 0, within: 0.5, share: 0.9 });
+  await says({ ready: 'file', title: 'Lantern', lines: [] }, 'https://guides.example.com/lantern?page=2');
+  await screen.findByText(/^Saved as a PDF/);
+  expect(mockSave).toHaveBeenCalledWith('https://guides.example.com/lantern?page=2', 'Puzzles');
+  expect(await linksOf(id)).toMatchObject([
+    { label: 'Puzzles', place: null },
+    { label: 'Puzzles, saved', url: mockPdf, kind: 'guide' },
+  ]);
+  await press('Undo');
+  await waitFor(() => expect(screen.queryByText(/^Saved as a PDF/)).toBeNull());
+  expect(await linksOf(id)).toHaveLength(1);
+  await act(async () => app.unmount());
+});
+
+it('makes notes and to-dos of a website, only what was picked', async () => {
+  const id = await aGame(guide('guide', 'https://guides.example.com/lantern', 'Puzzles'));
+  const [{ id: link }] = await linksOf(id);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/guide?link=${link}` });
+  await press('More for Puzzles');
+  await press('Make notes and to-dos');
+  await screen.findByText('Loading the whole page to read it...');
+  await says({
+    ready: 'notes',
+    title: 'Lantern',
+    lines: [
+      { as: 'head', text: 'The mine' },
+      { as: 'step', text: 'Take the key' },
+      { as: 'step', text: 'Skip this ad' },
+      { as: 'head', text: 'Tower' },
+      { as: 'words', text: 'It turns at night.' },
+    ],
+  });
+  await screen.findByText('Nothing picked yet');
+  const pick = async (name: string) => fireEvent.press(await screen.findByRole('radio', { name }));
+  await press(/^The mine, 2 lines/);
+  await pick('To-do with steps');
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Skip this ad' }));
+  await press(/^Tower, 1 line/);
+  await pick('Note');
+  await press('Add 1 note and 1 to-do');
+  await screen.findByText('Added 1 note and 1 to-do');
+  const entries = () => withJournal((journal) => journal.entries.list(id));
+  const all = await entries();
+  expect(all.filter(({ parentId }) => !parentId)).toMatchObject([
+    { kind: 'todo', text: 'The mine', goalAt: expect.any(String), steps: [{ text: 'Take the key' }] },
+    {
+      kind: 'note',
+      text: 'Tower\n\nIt turns at night.\n\nFrom [Puzzles](https://guides.example.com/lantern)',
+    },
+  ]);
+  await press('Undo');
+  await waitFor(() => expect(screen.queryByText('Added 1 note and 1 to-do')).toBeNull());
+  expect((await entries()).filter(({ parentId }) => !parentId)).toEqual([]);
   await act(async () => app.unmount());
 });
 

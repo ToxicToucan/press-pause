@@ -1,6 +1,7 @@
 import ExpoModulesCore
 import PDFKit
 import UIKit
+import WebKit
 
 /// Shows the PDFs of manuals and guides with iOS's own PDFKit.
 public final class PdfPagesModule: Module {
@@ -15,6 +16,26 @@ public final class PdfPagesModule: Module {
       let picture = page.thumbnail(of: CGSize(width: 480, height: 640), for: .cropBox)
       try picture.jpegData(compressionQuality: 0.8)?.write(to: to, options: .atomic)
     }
+
+    /// Writes the website that is open as a PDF, the way iOS prints one. Its words stay words.
+    AsyncFunction("savePage") { (address: String, title: String, to: URL) in
+      guard let page = Self.openPage(address) else {
+        throw Exception(name: "PageGone", description: "That website isn't open.")
+      }
+      let paper = GuidePaper()
+      paper.addPrintFormatter(page.viewPrintFormatter(), startingAtPageAt: 0)
+      let count = paper.numberOfPages
+      guard count > 0 else {
+        throw Exception(name: "PageEmpty", description: "That website has nothing to print.")
+      }
+      UIGraphicsBeginPDFContextToFile(to.path, paper.paperRect, [kCGPDFContextTitle as String: title])
+      paper.prepare(forDrawingPages: NSRange(location: 0, length: count))
+      for number in 0..<count {
+        UIGraphicsBeginPDFPage()
+        paper.drawPage(at: number, in: paper.paperRect)
+      }
+      UIGraphicsEndPDFContext()
+    }.runOnQueue(.main)
 
     View(PdfPagesView.self) {
       Events("onPlace", "onFail", "onFind", "onTouch")
@@ -49,6 +70,26 @@ public final class PdfPagesModule: Module {
       }
     }
   }
+}
+
+extension PdfPagesModule {
+  /// The website on the screen with this address. The app shows one at a time.
+  fileprivate static func openPage(_ address: String) -> WKWebView? {
+    var views: [UIView] = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+    while let view = views.popLast() {
+      if let page = view as? WKWebView, page.url?.absoluteString == address { return page }
+      views.append(contentsOf: view.subviews)
+    }
+    return nil
+  }
+}
+
+/// Paper of about the width of a phone, so the words are large enough to read on one.
+private final class GuidePaper: UIPrintPageRenderer {
+  override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 420, height: 595) }
+  override var printableRect: CGRect { paperRect.insetBy(dx: 22, dy: 28) }
 }
 
 /// All pages under each other. iOS does the scrolling, pinching and double taps itself.

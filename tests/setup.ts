@@ -8,7 +8,13 @@ Dimensions.set({ window: { width, height, scale: 2, fontScale: 1 } });
 
 // Websites need the phone. A test finds this by its name and answers for it with `onMessage`.
 jest.mock('react-native-webview', () => {
-  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { createElement, useImperativeHandle } = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { WebView: (props: object) => createElement(View, { testID: 'website', ...props }) };
+  return {
+    WebView: function Website({ ref, ...props }: { ref?: never }) {
+      // Nothing runs on it, so a test answers for the page.
+      useImperativeHandle(ref, () => ({ injectJavaScript: () => undefined }));
+      return createElement(View, { testID: 'website', ...props });
+    },
+  };
 });

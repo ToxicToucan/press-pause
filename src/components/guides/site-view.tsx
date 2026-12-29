@@ -1,27 +1,63 @@
 /** The website of a guide, inside the app. It shows as the site made it, and comes back to the same spot. */
 
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { isOnSameSite, toPlace, type SitePlace } from '@/domain/journal/reading-place';
+import { ValidationError } from '@/domain/basics/errors';
+import { toPageLines, type PageLine } from '@/domain/journal/guide-parts';
 import { useTheme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { NoGuide } from './no-guide';
 import type { GuideViewProps } from './guide-view';
+import { loadForMs, readScript, type PageWish } from './read-script';
 import { siteScript } from './site-script';
 
 /** What a page may open. Links into other apps stay shut, because ads use them to leave the guide. */
 const canOpen = (url: string) => /^(https?:|about:blank|about:srcdoc)/i.test(url);
 
-export function SiteView({ link, onPlace, onOutside }: GuideViewProps) {
+/** The page that is open, once all of it has loaded. */
+export type OpenSite = { address: string; title: string; lines: PageLine[] };
+/** What the page around the website can ask it for. */
+export type SiteTools = { ready: (wants: PageWish) => Promise<OpenSite> };
+type Asked = { wants: PageWish; give: (site: OpenSite) => void; stop: () => void };
+
+/** Whether the app can look into the website. */
+export const canReadSites = true;
+
+const noAnswer = 'The website didn’t answer. Wait until it has loaded, and try again.';
+
+export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
   const { colors } = useTheme();
   const [start, setStart] = useState(() => (link.place?.in === 'site' ? link.place : null));
   const [failed, setFailed] = useState(false);
   const [isLooking, setIsLooking] = useState(false);
   const [turn, setTurn] = useState(0);
   const last = useRef<SitePlace | null>(null);
+  const page = useRef<WebView<object>>(null);
+  const asked = useRef<Asked | null>(null);
+  const [wants, setWants] = useState<PageWish | null>(null);
+  useImperativeHandle(tools, () => ({
+    ready: async (wish) => {
+      if (asked.current || !page.current) throw new ValidationError(noAnswer);
+      setWants(wish);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await new Promise<OpenSite>((give, refuse) => {
+          const stop = () => refuse(new ValidationError(noAnswer));
+          asked.current = { wants: wish, give, stop };
+          timer = setTimeout(stop, loadForMs + 8000);
+          page.current?.injectJavaScript(readScript(wish));
+        });
+      } finally {
+        clearTimeout(timer);
+        asked.current = null;
+        setWants(null);
+      }
+    },
+  }));
   if (failed) return <NoGuide words="That page didn’t open." onOutside={onOutside} />;
 
   function hear({ nativeEvent }: WebViewMessageEvent) {
@@ -34,6 +70,16 @@ export function SiteView({ link, onPlace, onOutside }: GuideViewProps) {
     if (said && typeof said === 'object' && ('looks' in said || 'found' in said)) {
       return setIsLooking('looks' in said);
     }
+    // While it goes down the page by itself, that isn't where the player reads.
+    if (asked.current) {
+      const { ready, title, lines } = (said ?? {}) as { ready?: unknown; title?: unknown; lines?: unknown };
+      if (ready !== asked.current.wants) return;
+      return asked.current.give({
+        address: nativeEvent.url,
+        title: typeof title === 'string' ? title.slice(0, 200) : '',
+        lines: toPageLines(lines) ?? [],
+      });
+    }
     // The page can say anything, so its address comes from iOS and the rest is checked.
     const place = toPlace(said);
     if (place?.in !== 'site' || !isOnSameSite(link.url, nativeEvent.url)) return;
@@ -44,6 +90,7 @@ export function SiteView({ link, onPlace, onOutside }: GuideViewProps) {
     <View style={styles.fill}>
       <WebView
         key={turn}
+        ref={page}
         source={{ uri: start?.url ?? link.url }}
         style={{ backgroundColor: colors.background }}
         // Anything that isn't in the list would open another app, so everything is, and `canOpen` decides.
@@ -59,14 +106,17 @@ export function SiteView({ link, onPlace, onOutside }: GuideViewProps) {
         onError={() => setFailed(true)}
         // iOS lets go of a page when memory runs low, and the screen would stay white.
         onContentProcessDidTerminate={() => {
+          asked.current?.stop();
           setStart(last.current ?? start);
           setTurn(turn + 1);
         }}
       />
-      {isLooking && (
+      {(isLooking || wants) && (
         <View pointerEvents="none" style={[styles.note, { backgroundColor: colors.surface }]}>
           <AppText variant="small" accessibilityLiveRegion="polite">
-            Finding your place. A touch stops it.
+            {wants
+              ? `Loading the whole page to ${wants === 'file' ? 'save' : 'read'} it...`
+              : 'Finding your place. A touch stops it.'}
           </AppText>
         </View>
       )}
