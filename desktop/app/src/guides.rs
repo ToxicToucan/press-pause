@@ -67,7 +67,8 @@ pub fn guide_drop(journals: State<Journals>, sha256: &str) -> Said<()> {
     remove(&file_of(&journals, sha256)?)
 }
 
-/// The website that is open. Each gets a label of its own, because the last one may still be closing.
+/// The website that is open. Each gets a label of its own, which its page in the journal has to name. So a
+/// page that lies under another one never moves or closes the website of that one.
 #[derive(Default)]
 pub struct Site {
     label: Mutex<Option<String>>,
@@ -107,11 +108,12 @@ fn may_open(url: &Url) -> bool {
     }
 }
 
-fn open_one(app: &AppHandle, site: &Site) -> Said<Webview> {
-    let label = site.label.lock().map_err(say)?.clone();
-    label
-        .and_then(|label| app.get_webview(&label))
-        .ok_or("No website is open.".into())
+fn open_one(app: &AppHandle, site: &Site, label: &str) -> Said<Webview> {
+    if site.label.lock().map_err(say)?.as_deref() != Some(label) {
+        return Err("That website is closed.".into());
+    }
+    app.get_webview(label)
+        .ok_or("That website is closed.".into())
 }
 
 pub fn close(app: &AppHandle) {
@@ -122,7 +124,8 @@ pub fn close(app: &AppHandle) {
     }
 }
 
-/// `script` runs on each page of the website once it has loaded.
+/// Opens a website in place of the last one and gives its label. `script` runs on each of its pages once it has
+/// loaded.
 #[tauri::command(async)]
 pub fn site_open(
     app: AppHandle,
@@ -130,7 +133,7 @@ pub fn site_open(
     url: Url,
     script: String,
     spot: Spot,
-) -> Said<()> {
+) -> Said<String> {
     if !may_open(&url) {
         return Err("That isn't a website.".into());
     }
@@ -166,14 +169,14 @@ pub fn site_open(
         .ok_or("The window is closed.")?;
     let Rect { position, size } = spot.rect();
     window.add_child(page, position, size).map_err(say)?;
-    *site.label.lock().map_err(say)? = Some(label);
-    Ok(())
+    *site.label.lock().map_err(say)? = Some(label.clone());
+    Ok(label)
 }
 
 /// Moves it, or takes it out of sight while something of the app lies there.
 #[tauri::command(async)]
-pub fn site_place(app: AppHandle, site: State<Site>, spot: Option<Spot>) -> Said<()> {
-    let page = open_one(&app, &site)?;
+pub fn site_place(app: AppHandle, site: State<Site>, label: &str, spot: Option<Spot>) -> Said<()> {
+    let page = open_one(&app, &site, label)?;
     match spot {
         Some(spot) => {
             page.set_bounds(spot.rect()).map_err(say)?;
@@ -185,8 +188,8 @@ pub fn site_place(app: AppHandle, site: State<Site>, spot: Option<Spot>) -> Said
 
 /// Runs something of ours on the page, such as what reads it for notes.
 #[tauri::command(async)]
-pub fn site_run(app: AppHandle, site: State<Site>, script: String) -> Said<()> {
-    open_one(&app, &site)?.eval(script).map_err(say)
+pub fn site_run(app: AppHandle, site: State<Site>, label: &str, script: String) -> Said<()> {
+    open_one(&app, &site, label)?.eval(script).map_err(say)
 }
 
 const HEAR: &str =
@@ -195,9 +198,9 @@ const LONGEST: usize = 4_000_000;
 
 /// What the website said since the last time, and where it is, as JSON. `null` when it doesn't answer.
 #[tauri::command(async)]
-pub fn site_hear(app: AppHandle, site: State<Site>) -> Said<String> {
+pub fn site_hear(app: AppHandle, site: State<Site>, label: &str) -> Said<String> {
     let (tell, hear) = channel();
-    open_one(&app, &site)?
+    open_one(&app, &site, label)?
         .eval_with_callback(HEAR, move |answer| {
             let _ = tell.send(answer);
         })
@@ -213,14 +216,17 @@ pub fn site_hear(app: AppHandle, site: State<Site>) -> Said<String> {
 }
 
 #[tauri::command(async)]
-pub fn site_close(app: AppHandle) {
-    close(&app);
+pub fn site_close(app: AppHandle, site: State<Site>, label: &str) {
+    if open_one(&app, &site, label).is_ok() {
+        close(&app);
+    }
 }
 
 /// Keeps the website that is open as a PDF and gives its name. The browser of Windows prints it.
 #[tauri::command(async)]
 pub fn site_save(app: AppHandle, site: State<Site>, journals: State<Journals>) -> Said<String> {
-    let page = open_one(&app, &site)?;
+    let label = site.label.lock().map_err(say)?.clone().unwrap_or_default();
+    let page = open_one(&app, &site, &label)?;
     let folder = journals.folder().join("guides");
     fs::create_dir_all(&folder).map_err(say)?;
     let file = folder.join("printing.part");

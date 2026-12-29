@@ -80,11 +80,14 @@ function spotOf(box: HTMLElement): Spot | null {
 
 function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
   const { colors } = useTheme();
-  const [start] = useState(() => (link.place?.in === 'site' ? link.place : null));
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const asked = useRef<Asked | null>(null);
+  /** The name the program gave the website. Null until it is open. */
+  const label = useRef<string | null>(null);
+  /** Where the player is. When the website of another page took its turn, this one opens there again. */
+  const place = useRef(link.place?.in === 'site' ? link.place : null);
   /** The newest one, for a listener that stays the same. */
   const tell = useRef(onPlace);
   useEffect(() => {
@@ -93,7 +96,7 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
 
   useImperativeHandle(tools, () => ({
     ready: async (wish) => {
-      if (asked.current) throw new ValidationError(noAnswer);
+      if (asked.current || !label.current) throw new ValidationError(noAnswer);
       setNote(`Loading the whole page to ${wish === 'file' ? 'save' : 'read'} it...`);
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -101,7 +104,7 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
           const stop = () => refuse(new ValidationError(noAnswer));
           asked.current = { wants: wish, give };
           timer = setTimeout(stop, loadForMs + 8000);
-          desktop!.ask('site_run', { script: readScript(wish) }).catch(stop);
+          desktop!.ask('site_run', { label: label.current, script: readScript(wish) }).catch(stop);
         });
       } finally {
         clearTimeout(timer);
@@ -114,7 +117,7 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
   useEffect(() => {
     const { ask } = desktop!;
     let isGone = false;
-    let isOpen = false;
+    let isOpening = false;
     let last = '';
 
     function hear(address: string, words: string) {
@@ -138,51 +141,62 @@ function SiteOnPc({ link, onPlace, onOutside, tools }: GuideViewProps) {
         });
       }
       // The page can say anything, so its address comes from the browser and the rest is checked.
-      const place = toPlace(said);
-      if (place?.in === 'site' && isOnSameSite(link.url, address)) tell.current({ ...place, url: address });
+      const now = toPlace(said);
+      if (now?.in !== 'site' || !isOnSameSite(link.url, address)) return;
+      place.current = { ...now, url: address };
+      tell.current(place.current);
     }
-    async function listen() {
-      while (!isGone) {
+    async function listen(site: string) {
+      while (!isGone && label.current === site) {
         await new Promise((done) => setTimeout(done, hearEveryMs));
-        if (isGone) return;
-        const heard = JSON.parse(await ask<string>('site_hear').catch(() => 'null')) as Heard;
+        const heard = JSON.parse(
+          await ask<string>('site_hear', { label: site }).catch(() => 'null'),
+        ) as Heard;
         if (isGone || !heard) continue;
         // What the browser of Windows shows when there is no page.
         if (heard.url.startsWith('chrome-error:')) return setFailed(true);
         for (const words of Array.isArray(heard.said) ? heard.said : []) hear(heard.url, String(words));
       }
     }
-    async function open() {
-      const spot = box.current && spotOf(box.current);
-      // Another page may still be sliding away over it.
-      if (!spot) return;
-      isOpen = true;
+    async function open(spot: Spot) {
+      isOpening = true;
       last = JSON.stringify(spot);
+      const from = place.current;
       try {
-        await ask('site_open', { url: start?.url ?? link.url, script: siteScript(start), spot });
-        if (isGone) return void ask('site_close');
-        void listen();
+        const url = from?.url ?? link.url;
+        const site = await ask<string>('site_open', { url, script: siteScript(from), spot });
+        if (isGone) return void ask('site_close', { label: site });
+        label.current = site;
+        void listen(site);
       } catch {
         if (!isGone) setFailed(true);
+      } finally {
+        isOpening = false;
       }
     }
     const look = setInterval(() => {
-      if (!isOpen) return void open();
+      if (isOpening) return;
       const spot = box.current && spotOf(box.current);
+      if (!label.current) {
+        // Another page may still be sliding away over it.
+        if (spot) void open(spot);
+        return;
+      }
       const now = JSON.stringify(spot);
       if (now === last) return;
       last = now;
-      ask('site_place', { spot }).catch(() => {
-        // It is still opening, so the next look tries again.
-        last = '';
+      ask('site_place', { label: label.current, spot }).catch(() => {
+        // Another website took its turn, so this one opens anew when it is seen again.
+        label.current = null;
       });
     }, lookEveryMs);
     return () => {
       isGone = true;
       clearInterval(look);
-      void ask('site_close');
+      if (label.current) void ask('site_close', { label: label.current });
+      label.current = null;
     };
-  }, [link.url, start]);
+  }, [link.url]);
 
   if (failed) return <NoGuide words="That page didn’t open." onOutside={onOutside} />;
   return (
