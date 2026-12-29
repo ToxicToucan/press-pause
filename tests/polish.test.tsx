@@ -95,3 +95,46 @@ it('hides all of a note with one tap, and shows the parts only to who wants to p
   expect((await journal.hidden.find('entry', id))!.parts).toContain('text');
   await journal.close();
 });
+
+it('brings a form back with what was typed after Cancel, and says nothing when nothing was', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  const press = async (name: string) =>
+    fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
+  const back = () => waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
+
+  await press('+ To-do');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/write`));
+  await press('Cancel');
+  await back();
+  expect(screen.queryByText('Not saved')).toBeNull();
+
+  await press('+ To-do');
+  const words = (await screen.findAllByLabelText('To-do text')).at(-1)!;
+  await fireEvent.changeText(words, 'Bring gold to the ferryman');
+  await press('Cancel');
+  await back();
+  await screen.findByText('Not saved');
+  await press('Go back to it');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/write`));
+  expect(app.getSearchParams().kind).toBe('todo');
+  await screen.findByDisplayValue('Bring gold to the ferryman');
+  await press('Save');
+  await back();
+  await screen.findByText('Bring gold to the ferryman');
+
+  // Without a tap on the message, a new form is empty.
+  await press('+ To-do');
+  await fireEvent.changeText(
+    (await screen.findAllByLabelText('To-do text')).at(-1)!,
+    'Never mind',
+  );
+  await press('Cancel');
+  await back();
+  await press('+ To-do');
+  await screen.findAllByLabelText('To-do text');
+  expect(screen.queryByDisplayValue('Never mind')).toBeNull();
+  await act(async () => app.unmount());
+});

@@ -11,6 +11,7 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Rate } from '@/components/rate';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import { readDay } from '@/domain/day-words';
 import { parsePercent, parseReview } from '@/domain/game';
@@ -44,6 +45,7 @@ export default function RatingScreen() {
   const all = useGames();
   const draft = useDraft<Draft>(`rating/${id}`);
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const cancel = useCancel(draft, close);
   if (!game || !all || draft.saved === undefined) return <Screen />;
 
   const text = (value: number | null) => (value === null ? '' : String(value));
@@ -71,10 +73,7 @@ export default function RatingScreen() {
         }),
       }}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async ({ story, overall, review, hidesProgress, finishedOn, parts }) => {
         await games.setStatus(id, {
           story: parsePercent(story),

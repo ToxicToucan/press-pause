@@ -7,6 +7,7 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { useDraft } from '@/state/drafts';
@@ -19,14 +20,12 @@ export default function UnfiledFormScreen() {
   const { inbox } = useJournal();
   const notes = useInbox();
   const draft = useDraft<string>(`unfiled/${id}`);
-  const close = () => {
-    void draft.clear();
-    backTo(() => router.replace('/inbox'));
-  };
+  const close = () => backTo(() => router.replace('/inbox'));
+  const cancel = useCancel(draft, close);
   if (!notes || draft.saved === undefined) return <Screen />;
   const note = notes.find((item) => item.id === id);
   return (
-    <FormScreen title={mainTabs.inbox} onCancel={close}>
+    <FormScreen title={mainTabs.inbox} onCancel={cancel}>
       {note ? (
         <WordsForm
           id={note.id}
@@ -35,6 +34,7 @@ export default function UnfiledFormScreen() {
           onSave={async (text) => {
             await inbox.edit(note.id, text);
             play('file');
+            await draft.clear();
             close();
           }}
         />

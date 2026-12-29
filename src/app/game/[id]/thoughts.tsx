@@ -12,6 +12,7 @@ import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import { today } from '@/domain/dates';
 import { readDay } from '@/domain/day-words';
@@ -32,6 +33,7 @@ export default function ThoughtsScreen() {
   const draft = useDraft<ThoughtDetails>(`thoughts/${id}/${thoughtId ?? 'new'}`);
   const offerUndo = useUndo();
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const cancel = useCancel(draft, close);
   if (!game || !thoughts || draft.saved === undefined) return <Screen />;
 
   const saved = thoughts.find((one) => one.id === thoughtId) ?? null;
@@ -56,10 +58,7 @@ export default function ThoughtsScreen() {
         ...draft.saved,
       }}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (written) => {
         const input = { ...written, day: readDay(written.day) ?? today() };
         if (saved) await reviews.edit(saved.id, input);

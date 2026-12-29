@@ -10,6 +10,7 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { describeWhen } from '@/components/session-list';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import type { Entry } from '@/domain/entry';
 import type { Game } from '@/domain/game';
 import { goingOf, isSameGoing, nowhere, type GoingDetails } from '@/domain/going';
@@ -67,6 +68,7 @@ function GoingForm({ game, session, start, draft, ...props }: Props) {
   const next = typed.going ?? now;
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id: gameId } });
+  const cancel = useCancel(draft, close);
 
   function change(part: Partial<Draft>) {
     const changed = { ...typed, ...part };
@@ -114,10 +116,7 @@ function GoingForm({ game, session, start, draft, ...props }: Props) {
   return (
     <FormScreen
       title={title}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       save={{ problem, disabled: saving, onPress: save }}>
       <Panel label="What did you do?" note="If you like">
         {before ? <AppText variant="small">{`${describeWhen(session)}: ${before}`}</AppText> : null}

@@ -9,6 +9,7 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Gone } from '@/components/missing-game';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo, openTab } from '@/components/world-links';
 import { partIdeas, type Script, type ScriptPart } from '@/domain/script';
 import { useDraft } from '@/state/drafts';
@@ -64,6 +65,7 @@ type Props = {
 function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose }: Props) {
   const { scripts } = useJournal();
   const { saving, problem, run, clearProblem } = useSave();
+  const cancel = useCancel(draft, onClose);
   const [title, setTitle] = useState(start);
   const change = (next: string) => {
     setTitle(next);
@@ -82,10 +84,7 @@ function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose 
   return (
     <FormScreen
       title={heading}
-      onCancel={() => {
-        void draft.clear();
-        onClose();
-      }}
+      onCancel={cancel}
       save={{ problem, disabled, onPress: save }}>
       <Panel main label={script ? 'Rename script' : part ? 'Rename part' : 'New part'}>
         <Field

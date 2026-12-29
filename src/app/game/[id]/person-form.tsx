@@ -9,6 +9,7 @@ import { HiddenGate } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { PlaceField } from '@/components/place-field';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo, openPeople } from '@/components/world-links';
 import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/person';
 import { placePath } from '@/domain/place';
@@ -29,6 +30,7 @@ export default function PersonFormScreen() {
   const { record: person } = revealed;
   const draft = useDraft<PersonDraft>(['person', id, personId].filter(Boolean).join('/'));
   const close = () => backTo(() => openPeople(id));
+  const cancel = useCancel(draft, close);
   if (!game || !people || !places || draft.saved === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -47,10 +49,7 @@ export default function PersonFormScreen() {
       start={{ ...start, ...draft.saved }}
       groups={people.filter(({ kind, id: groupId }) => kind === 'group' && groupId !== personId)}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (written) => {
         const input = { ...written, aliases: written.aliases.split('\n') };
         await (person ? journal.edit(id, person.id, input) : journal.add(id, input));

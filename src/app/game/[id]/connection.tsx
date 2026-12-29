@@ -13,6 +13,7 @@ import { PickField } from '@/components/pick-field';
 import { Screen } from '@/components/screen';
 import { SwitchRow } from '@/components/switch-row';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { backTo, openConnections } from '@/components/world-links';
 import {
   blankConnection,
@@ -59,6 +60,7 @@ export default function ConnectionScreen() {
   const offerUndo: typeof showUndo = (...undo) => !board && showUndo(...undo);
   const draft = useDraft<ConnectionDetails>(['connection', id, connectionId ?? `${from}+${to}`].join('/'));
   const close = () => backTo(() => openConnections(id));
+  const cancel = useCancel(draft, close);
   if (!game || !people || !entries || !all || draft.saved === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -84,10 +86,7 @@ export default function ConnectionScreen() {
       entries={entries}
       others={all.filter((other) => other.id !== connectionId)}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (written) => {
         if (connection) {
           const before = await journal.edit(connection.id, written);

@@ -7,6 +7,7 @@ import { Screen } from '@/components/screen';
 import { SessionForm, toDraft, type SessionDraft } from '@/components/session-form';
 import { SessionGoals } from '@/components/session-goals';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { goingOf, wordsOfGoing } from '@/domain/going';
 import { nothingNew, toTimeFields } from '@/domain/session';
 import { rememberQuestions, toQuestions } from '@/domain/session-questions';
@@ -72,6 +73,7 @@ export default function StopScreen() {
   const offerUndo = useUndo();
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const cancel = useCancel(draft, close);
 
   if (!entries || !all || !goings || remembered === undefined || timed === undefined) return <Screen />;
   if (!game || session === undefined || draft.saved === undefined || sitting === undefined) return <Screen />;
@@ -111,8 +113,10 @@ export default function StopScreen() {
       draft={kept ?? (session ? toDraft(session) : empty())}
       onDraft={draft.keep}
       onCancel={() => {
+        // The session has a message of its own then.
+        if (ended !== 'running') return cancel();
         void draft.clear();
-        if (ended === 'running') offerUndo('Paused the session', () => playTime.start(id), 'Keep playing');
+        offerUndo('Paused the session', () => playTime.start(id), 'Keep playing');
         close();
       }}
       onSkip={

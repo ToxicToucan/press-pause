@@ -212,6 +212,12 @@ export function useDraft<T>(key: string) {
     () => ({
       keep: (value: T) => keeper.keep(key, value),
       clear: () => keeper.clear(key),
+      /** Takes the draft away, and gives a way to put it back. Null when nothing was typed. */
+      drop: async (): Promise<(() => Promise<void>) | null> => {
+        const kept = await keeper.get<T>(key, new AbortController().signal);
+        void keeper.clear(key);
+        return kept === null || kept === '' ? null : () => keeper.keep(key, kept);
+      },
       /** `work` gets the key, and takes the draft away together with what it saves. */
       save: <Result>(work: (key: string) => Promise<Result>) => keeper.save(key, () => work(key)),
     }),

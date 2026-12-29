@@ -8,6 +8,7 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { HiddenGate } from '@/components/hidden';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo, openPlaces } from '@/components/world-links';
 import type { PageRef } from '@/domain/notepad';
 import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/place';
@@ -29,6 +30,7 @@ export default function PlaceFormScreen() {
     ['place', id, placeId ?? (parent && `new/inside/${parent}`)].filter(Boolean).join('/'),
   );
   const close = () => backTo(() => openPlaces(id));
+  const cancel = useCancel(draft, close);
   if (!game || !places || draft.saved === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -50,10 +52,7 @@ export default function PlaceFormScreen() {
       start={{ ...start, ...draft.saved }}
       parents={Object.fromEntries(parents)}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (details) => {
         await (place ? journal.edit(id, place.id, details) : journal.add(id, details));
         await draft.clear();

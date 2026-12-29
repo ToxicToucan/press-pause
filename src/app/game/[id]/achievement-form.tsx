@@ -13,6 +13,7 @@ import { Panel } from '@/components/panel';
 import { PickField } from '@/components/pick-field';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import {
   blankAchievement,
@@ -45,6 +46,7 @@ export default function AchievementFormScreen() {
   const draft = useDraft<Draft>(['achievement', id, which].filter(Boolean).join('/'));
   const openList = () => router.dismissTo({ pathname: '/game/[id]', params: { id, tab: 'achievement' } });
   const close = () => backTo(openList);
+  const cancel = useCancel(draft, close);
   if (!game || !achievements || !entries || draft.saved === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -68,10 +70,7 @@ export default function AchievementFormScreen() {
       start={{ title, icon, notes, entryId, earnedOn: earnedOn ?? '', ...draft.saved }}
       entries={entries}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (written) => {
         const input = { ...written, earnedOn: readDay(written.earnedOn) };
         if (achievement) await journal.edit(achievement.id, input);
