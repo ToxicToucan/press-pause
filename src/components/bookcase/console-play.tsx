@@ -235,7 +235,8 @@ function FromGlass({ game, glass, page, goal, onThere }: { game: Game; glass: Re
   const there = useEffectEvent(onThere);
   useEffect(() => {
     size.set(withTiming(goal === 'opens' ? 1 : 0, { duration: growMs, easing: goal === 'opens' ? Easing.out(Easing.cubic) : Easing.in(Easing.quad) }));
-    const timer = setTimeout(there, growMs + 16);
+    // The real page takes a moment to be drawn, so it begins on the way, or a dark page waits for it.
+    const timer = setTimeout(there, goal === 'opens' ? growMs / 2 : growMs + 16);
     return () => clearTimeout(timer);
   }, [goal, size]);
   const [x, y] = [glass.x - page.x, glass.y - page.y];
@@ -252,7 +253,7 @@ function FromGlass({ game, glass, page, goal, onThere }: { game: Game; glass: Re
     };
   });
   // It is the cover on the glass first.
-  const fades = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - size.get() * 1.4) }));
+  const fades = useAnimatedStyle(() => ({ opacity: 1 - size.get() ** 3 }));
   return (
     <View testID="from-glass" onStartShouldSetResponder={() => true} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={StyleSheet.absoluteFill}>
       <Moving.View style={[styles.page, { width: page.width, height: page.height, backgroundColor: colors.background }, grows]}>
