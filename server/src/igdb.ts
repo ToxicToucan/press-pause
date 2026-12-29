@@ -18,7 +18,11 @@ export type IgdbGame = IgdbMatch & {
   release_dates?: { platform?: number; y?: number; release_region?: number }[];
   websites?: { type?: number; url?: string }[];
   summary?: string;
-  involved_companies?: { company?: { name?: string }; developer?: boolean; publisher?: boolean }[];
+  involved_companies?: {
+    company?: { name?: string; start_date?: number };
+    developer?: boolean;
+    publisher?: boolean;
+  }[];
   game_modes?: number[];
   multiplayer_modes?: {
     offlinemax?: number;
@@ -81,7 +85,7 @@ export const detailsQuery = (ids: number[]) =>
   'game_localizations.name,game_localizations.region.name,game_localizations.cover.image_id,first_release_date,cover.image_id,genres,themes,platforms.name,' +
   'release_dates.platform,release_dates.y,release_dates.release_region,websites.type,websites.url,' +
   // Never `storyline`: it tells the whole plot.
-  'summary,involved_companies.company.name,involved_companies.developer,involved_companies.publisher,game_modes,' +
+  'summary,involved_companies.company.name,involved_companies.company.start_date,involved_companies.developer,involved_companies.publisher,game_modes,' +
   'multiplayer_modes.offlinemax,multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax; ' +
   `where id = (${ids.join(',')}); limit ${ids.length};`;
 
@@ -262,7 +266,32 @@ function companies(game: IgdbGame, role: 'developer' | 'publisher'): string[] {
   const names = (game.involved_companies ?? []).flatMap((one) =>
     one[role] && one.company?.name ? [one.company.name.trim()] : [],
   );
-  return [...new Set(names)].slice(0, mostCompanies);
+  return [...new Set(names)];
+}
+
+const yearOf = (seconds: number) => new Date(seconds * 1000).getUTCFullYear();
+
+/**
+ * The first publisher first. IGDB lists them in any order and doesn't say who was first, so this goes
+ * by three signs: a company that began after the game came out can't be it, one that also made the
+ * game often is, and so is one the summary names. Otherwise IGDB's order stays.
+ */
+function publishers(game: IgdbGame): string[] {
+  const makers = companies(game, 'developer');
+  const release = game.first_release_date;
+  const tooYoung = new Set(
+    (game.involved_companies ?? []).flatMap(({ company }) =>
+      company?.name &&
+      company.start_date !== undefined &&
+      release !== undefined &&
+      yearOf(company.start_date) > yearOf(release)
+        ? [company.name.trim()]
+        : [],
+    ),
+  );
+  const rank = (name: string) =>
+    tooYoung.has(name) ? 3 : makers.includes(name) ? 0 : game.summary?.includes(name) ? 1 : 2;
+  return companies(game, 'publisher').sort((a, b) => rank(a) - rank(b));
 }
 
 /** How many can play. IGDB often says only that it is more than one. */
@@ -319,8 +348,8 @@ export function toFoundGame(game: IgdbGame, typed = ''): FoundGame {
     }),
     genre: pickGenre(game.genres, game.themes),
     description: toDescription(game.summary),
-    developers: companies(game, 'developer'),
-    publishers: companies(game, 'publisher'),
+    developers: companies(game, 'developer').slice(0, mostCompanies),
+    publishers: publishers(game).slice(0, mostCompanies),
     players: countPlayers(game),
     cover: toCover(game.cover?.image_id),
     links: {
