@@ -127,7 +127,7 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
             { left: (standWidth - caseWidth) / 2, bottom: boxUp, width: caseWidth, height: box * 0.86, borderColor: colors.line },
           ]}>
           <AppText {...still} style={{ color: colors.onBackground, textAlign: 'center' }}>
-            Drag a game here, or tap to pick one
+            Drop a game here, or tap
           </AppText>
         </Pressable>
       )}

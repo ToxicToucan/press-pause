@@ -91,7 +91,7 @@ export async function endSitting(sql: Sql, gameId: string, now: Date, kept?: Kep
     `INSERT INTO sitting_goals (sitting_id, entry_id)
      SELECT sittings.id, entries.id FROM sittings
      JOIN entries ON entries.playthrough_id = sittings.playthrough_id AND entries.game_id = sittings.game_id
-     WHERE sittings.game_id = ? AND sittings.ended_at IS NULL AND entries.goal_at IS NOT NULL
+     WHERE sittings.game_id = ? AND sittings.ended_at IS NULL AND entries.goal_at IS NOT NULL AND entries.kind = 'todo'
        AND entries.deleted_at IS NULL AND (entries.done_at IS NULL OR entries.done_at >= sittings.started_at)
      ORDER BY entries.goal_at, entries.created_at
      ON CONFLICT DO NOTHING`,
@@ -148,7 +148,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
     (await sql.first<{ value: string }>("SELECT value FROM settings WHERE key = 'timer'"))?.value !== 'off';
 
   /** Opens a session unless one is open. `goals` replace the ones there were. Returns its id. */
-  const open = async (sql: Sql, gameId: string, goals?: Goals): Promise<string> => {
+  const open = async (sql: Sql, gameId: string, goals?: Goals, draft?: string): Promise<string> => {
     const playthrough = await ensurePlaythrough(sql, gameId, tools);
     let id = (await openSitting(sql, gameId))?.id;
     if (!id) {
@@ -166,6 +166,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
       );
     }
     if (goals) await entries.setGoalsIn(sql, gameId, goals);
+    if (draft) await retireDraft(sql, draft);
     return id;
   };
 
@@ -228,12 +229,12 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
      * at a time, so this pauses the other and leaves its session open. A player
      * who turned the timer off only gets the session.
      */
-    start: (gameId: string, goals?: Goals): Promise<StartResult> =>
+    start: (gameId: string, goals?: Goals, draft?: string): Promise<StartResult> =>
       db.transaction(async (sql) => {
         const at = now();
         const other = await runningGame(sql);
         if (other?.gameId === gameId) {
-          await open(sql, gameId, goals);
+          await open(sql, gameId, goals, draft);
           return { started: true, paused: null };
         }
         const { gameId: otherId, title } = other ?? { gameId: '', title: '' };
@@ -241,7 +242,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
           return { started: false, forgotten: { gameId: otherId, title } };
         }
         if (other) await end(sql, other.id, at.toISOString());
-        const sittingId = await open(sql, gameId, goals);
+        const sittingId = await open(sql, gameId, goals, draft);
         if (await isTimed(sql)) await insert(sql, { gameId, sittingId }, at.toISOString(), null);
         const isNew = await sql.first(
           "SELECT 1 FROM library_entries WHERE game_id = ? AND play_state = 'notStarted'",
