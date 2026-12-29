@@ -398,7 +398,6 @@ def an_older_journal():
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
-            DROP TABLE events;
             ALTER TABLE entries DROP COLUMN aliases;
             ALTER TABLE places DROP COLUMN aliases;
             ALTER TABLE sessions DROP COLUMN save_slot;
@@ -409,6 +408,7 @@ def an_older_journal():
             ALTER TABLE games DROP COLUMN developer;
             ALTER TABLE games DROP COLUMN publisher;
             ALTER TABLE games DROP COLUMN players;
+            DROP TABLE events;
             DROP TABLE kept_versions;
             DROP TABLE sync_rows;
             DROP TABLE sync_state;
