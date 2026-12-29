@@ -78,7 +78,9 @@ The box on Home (`year-on-home.tsx`) shows from December 26 through January, unt
 
 ## The timeline
 
-The timeline of a game (`/game/[id]/timeline`) stores nothing. `src/storage/timeline.ts` gathers what screens may show of the open playthrough, `src/domain/games/timeline.ts` turns it into days and decides what counts as a milestone, and `timeline-strip.tsx` is the strip a finger slides along. A new kind of record that has a day gets a line in `toTimeline`. Only the order is saved (`timelineOrder` in settings).
+What you did, the first of the two timelines of a game (`/game/[id]/timeline`), stores nothing. `src/storage/timeline.ts` gathers what screens may show of the open playthrough, `src/domain/games/timeline.ts` turns it into days and decides what counts as a milestone, and `timeline-strip.tsx` is the strip a finger slides along. A new kind of record that has a day gets a line in `toTimeline`. Only the order is saved (`timelineOrder` in settings).
+
+The player's own events are rows in `events`, in `src/storage/events.ts`. One with a `day` is a milestone in What you did. One without is in The story, the second timeline (`story-timeline.tsx`), where `position` is the player's order and `story_date` is any words. Those are never sorted by the app: `placeInStory` in `src/domain/journal/event.ts` only suggests a place for a new one, by the numbers in dates written the same way. It has two kinds because Mitch asked for a timeline creator with dates and didn't say which.
 
 `Screen` draws `tabs` twice, so what both copies show has to live in the page, and the pinned one stays while the page is `locked`.
 

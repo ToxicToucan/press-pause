@@ -47,7 +47,7 @@ it('opens from Recap, filters, turns around and opens what is tapped', async () 
   await press('Timeline');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/timeline`));
   await waitFor(() => expect(titles()).toEqual(['Note 3. General', 'Note 2. General', 'Note 1. General']));
-  await press('Newest first');
+  await press('New first');
   await waitFor(() => expect(titles()).toEqual(['Note 1. General', 'Note 2. General', 'Note 3. General']));
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Sessions' }));
@@ -55,6 +55,50 @@ it('opens from Recap, filters, turns around and opens what is tapped', async () 
   expect(screen.getByRole('button', { name: /Got into the castle/ })).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'All' }));
   await press('Note 2. General');
+  await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/read`));
+});
+
+it('takes events of the player on both timelines, and keeps the story in order', async () => {
+  const id = await start(1);
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${id}/timeline` });
+  const events = () =>
+    screen
+      .queryAllByRole('button', { name: /flood|war|calm/ })
+      .map(({ props }) => props.accessibilityLabel as string);
+  const write = async (what: string, when?: string) => {
+    await press('+ Event');
+    await fireEvent.changeText(await screen.findByLabelText('What happened?'), what);
+    if (when) await fireEvent.changeText(screen.getByLabelText('When, in the game'), when);
+    await press('Save');
+    await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/timeline`));
+  };
+  await screen.findByRole('radio', { name: 'What you did' });
+  await write('A calm day');
+  await waitFor(() => expect(events()).toEqual([expect.stringContaining('A calm day')]));
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'The story' }));
+  await screen.findByText(/Nothing here yet/);
+  await write('The flood', 'Year 988');
+  await write('The war', 'Year 1012');
+  await write('The calm', 'Year 990');
+  await waitFor(() =>
+    expect(events()).toEqual(['Year 988. The flood', 'Year 990. The calm', 'Year 1012. The war']),
+  );
+  expect(app.getSearchParams()).toMatchObject({ view: 'story' });
+
+  const calm = screen.getByRole('button', { name: 'Year 990. The calm' });
+  await act(async () => fireEvent(calm, 'accessibilityAction', { nativeEvent: { actionName: 'Move up' } }));
+  await waitFor(() => expect(events()[0]).toBe('Year 990. The calm'));
+  await act(async () =>
+    fireEvent(screen.getByRole('button', { name: 'Year 990. The calm' }), 'accessibilityAction', {
+      nativeEvent: { actionName: 'Delete' },
+    }),
+  );
+  await waitFor(() => expect(events()).toHaveLength(2));
+  await press('Undo');
+  await waitFor(() => expect(events()[0]).toBe('Year 990. The calm'));
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Year 988. The flood' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/read`));
 });
 
@@ -69,7 +113,7 @@ it('remembers the order', async () => {
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}/timeline` });
   await waitFor(() => expect(titles()[0]).toBe('Note 1. General'));
-  expect(screen.getByRole('button', { name: 'Oldest first' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Old first' })).toBeTruthy();
 });
 
 it('draws a long history bit by bit, and the strip steps through the days', async () => {

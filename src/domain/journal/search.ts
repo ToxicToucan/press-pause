@@ -11,6 +11,8 @@ export type RecordKind =
   | 'map'
   | 'connection'
   | 'achievement'
+  /** On a timeline. */
+  | 'event'
   | 'review'
   /** One part of a script. */
   | 'script'

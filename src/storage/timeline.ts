@@ -78,6 +78,7 @@ export async function timelineOf(journal: Journal, gameId: string): Promise<Time
     photos,
     maps,
     achievements,
+    events,
     thoughts,
     ownTabs,
     { changes, loose },
@@ -90,12 +91,13 @@ export async function timelineOf(journal: Journal, gameId: string): Promise<Time
     journal.photos.list(gameId),
     journal.maps.list(gameId),
     journal.achievements.list(gameId),
+    journal.events.list(gameId),
     journal.reviews.list(gameId),
     journal.ownTabs.list(gameId),
     journal.timeline.read(gameId),
   ]);
   return toTimeline({
     ...{ game, runs, entries, sessions, people, places, photos, maps, achievements, thoughts, ownTabs },
-    ...{ changes, loose },
+    ...{ events, changes, loose },
   });
 }

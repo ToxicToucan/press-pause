@@ -50,6 +50,40 @@ function openMoment(id: string, link: TimelineLink) {
   }
 }
 
+type OnLineProps = {
+  /** When it was. Left out under something of the same time. */
+  name?: string;
+  side?: ReactNode;
+  isFirst: boolean;
+  /** Fills the square on the line. */
+  isCurrent?: boolean;
+  children: ReactNode;
+};
+
+/** One time on the line that runs down a timeline, and what happened then. */
+export function OnLine({ name, side, isFirst, isCurrent, children }: OnLineProps) {
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={[styles.day, name === undefined && styles.goesOn]}>
+      <View style={[styles.line, isFirst && styles.starts]} />
+      {name !== undefined && (
+        <>
+          <View style={[styles.knot, isCurrent && styles.current]} />
+          <View style={styles.head}>
+            <AppText variant="label" style={styles.name}>
+              {name}
+            </AppText>
+            {side}
+          </View>
+        </>
+      )}
+      <InsideWindow value={true}>
+        <View style={styles.rows}>{children}</View>
+      </InsideWindow>
+    </View>
+  );
+}
+
 type Props = {
   gameId: string;
   day: TimelineDay;
@@ -79,34 +113,26 @@ export const Day = memo(function Day({ gameId, day, gap, isCurrent, isFirst, onP
           <AppText variant="small">{gap}</AppText>
         </View>
       )}
-      <View style={styles.day}>
-        <View style={[styles.line, isFirst && !gap && styles.starts]} />
-        <View style={[styles.knot, isCurrent && styles.current]} />
-        <View style={styles.head}>
-          <AppText variant="label" style={styles.name}>
-            {nameDay(day.day)}
-          </AppText>
-          {day.minutes > 0 && <AppText variant="small">{describePlayTime(day.minutes)}</AppText>}
-        </View>
-        <InsideWindow value={true}>
-          <View style={styles.rows}>
-            {shown.map((moment) => (
-              <MomentRow key={moment.id} gameId={gameId} moment={moment} />
-            ))}
-            {more > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Show ${more} more notes of ${nameDay(day.day)}`}
-                onPress={() => setIsOpen(true)}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                <AppText variant="control" tone="link">
-                  {more} more notes
-                </AppText>
-              </Pressable>
-            )}
-          </View>
-        </InsideWindow>
-      </View>
+      <OnLine
+        name={nameDay(day.day)}
+        side={day.minutes > 0 && <AppText variant="small">{describePlayTime(day.minutes)}</AppText>}
+        isFirst={isFirst && !gap}
+        isCurrent={isCurrent}>
+        {shown.map((moment) => (
+          <MomentRow key={moment.id} gameId={gameId} moment={moment} />
+        ))}
+        {more > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Show ${more} more notes of ${nameDay(day.day)}`}
+            onPress={() => setIsOpen(true)}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+            <AppText variant="control" tone="link">
+              {more} more notes
+            </AppText>
+          </Pressable>
+        )}
+      </OnLine>
     </View>
   );
 });
@@ -119,7 +145,15 @@ function MomentRow({ gameId, moment }: { gameId: string; moment: Moment }) {
     case 'photos':
       return <PhotoRow gameId={gameId} photos={moment.photos} />;
     case 'milestone':
-      return <Milestone gameId={gameId} moment={moment} />;
+      return (
+        <Plate
+          title={moment.title}
+          about={moment.about}
+          mark={moment.mark}
+          label={sayMoment(moment)}
+          onPress={moment.link && (() => openMoment(gameId, moment.link!))}
+        />
+      );
     case 'session':
       return (
         <Row gameId={gameId} moment={moment}>
@@ -158,16 +192,15 @@ function MomentRow({ gameId, moment }: { gameId: string; moment: Moment }) {
   }
 }
 
-type RowProps = { gameId: string; moment: Moment; color?: string; children: ReactNode };
+type RowProps = { gameId: string; moment: Moment; children: ReactNode };
 
 /** What has no page of its own is only there to read. */
-function Row({ gameId, moment, color, children }: RowProps) {
+function Row({ gameId, moment, children }: RowProps) {
   const styles = useStyles(makeStyles);
   const { link } = moment;
-  const look = [styles.row, color !== undefined && [styles.milestone, { backgroundColor: color }]];
   if (!link) {
     return (
-      <View accessible accessibilityLabel={sayMoment(moment)} style={look}>
+      <View accessible accessibilityLabel={sayMoment(moment)} style={styles.row}>
         {children}
       </View>
     );
@@ -177,35 +210,64 @@ function Row({ gameId, moment, color, children }: RowProps) {
       accessibilityRole="button"
       accessibilityLabel={sayMoment(moment)}
       onPress={() => openMoment(gameId, link)}
-      style={({ pressed }) => [look, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {children}
     </Pressable>
   );
 }
 
-/** Something large, such as beating the game. */
-function Milestone({ gameId, moment }: { gameId: string; moment: Extract<Moment, { kind: 'milestone' }> }) {
+type PlateProps = {
+  title: string;
+  about: string | null;
+  mark: Parameters<typeof useMarkColors>[0];
+  /** What VoiceOver says. */
+  label: string;
+  /** Null for what has no page of its own. */
+  onPress: (() => void) | null;
+  onHold?: () => void;
+  /** What VoiceOver can do with it. */
+  actions?: { label: string; onPress: () => void }[];
+};
+
+/** Something large, such as beating the game or an event of the player's own. */
+export function Plate({ title, about, mark, label, onPress, onHold, actions = [] }: PlateProps) {
   const styles = useStyles(makeStyles);
-  const { fill, ink } = useMarkColors(moment.mark);
+  const { fill, ink } = useMarkColors(mark);
   return (
     <View>
       {/* Reaches out to the line, so milestones stand out while the page flies by. */}
       <View style={styles.branch} />
-      <Row gameId={gameId} moment={moment} color={fill}>
+      <Pressable
+        accessible
+        accessibilityRole={onPress ? 'button' : 'text'}
+        accessibilityLabel={label}
+        accessibilityActions={actions.map((action) => ({ name: action.label, label: action.label }))}
+        onAccessibilityAction={({ nativeEvent }) =>
+          actions.find((action) => action.label === nativeEvent.actionName)?.onPress()
+        }
+        disabled={!onPress}
+        onPress={onPress ?? undefined}
+        onLongPress={onHold}
+        style={({ pressed }) => [
+          styles.row,
+          styles.milestone,
+          { backgroundColor: fill },
+          pressed && styles.pressed,
+        ]}>
         <View style={[styles.said, styles.middle]}>
-          <MarkIcon mark={moment.mark} color={ink} size={22} />
+          <MarkIcon mark={mark} color={ink} size={22} />
           <View style={styles.words}>
             <AppText variant="label" accessibilityRole="text" style={{ color: ink }}>
-              {moment.title}
+              {title}
             </AppText>
-            {moment.about && (
-              <AppText variant="small" style={{ color: ink }}>
-                {moment.about}
+            {about && (
+              <AppText variant="small" numberOfLines={3} style={{ color: ink }}>
+                {about}
               </AppText>
             )}
           </View>
         </View>
-      </Row>
+      </Pressable>
     </View>
   );
 }
@@ -258,6 +320,7 @@ const headTop = 18;
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     day: { paddingLeft: gutter, paddingTop: headTop },
+    goesOn: { paddingTop: 0 },
     line: {
       position: 'absolute',
       left: lineLeft,

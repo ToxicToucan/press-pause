@@ -39,6 +39,7 @@ const sections: [RecordKind, string][] = [
   ['map', 'Maps'],
   ['connection', 'Connections'],
   ['achievement', 'Achievements'],
+  ['event', 'Events'],
   ['review', 'Thoughts'],
   ['script', 'Scripts'],
   ['session', 'Stopping points'],
@@ -80,6 +81,7 @@ function open({ kind, id, gameId, texts }: SearchHit) {
   else if (kind === 'map') openMap(gameId, id);
   else if (kind === 'connection') openRead({ id: gameId, connection: id });
   else if (kind === 'achievement') openRead({ id: gameId, achievement: id });
+  else if (kind === 'event') openRead({ id: gameId, event: id });
   else if (kind === 'review') openRead({ id: gameId, thought: id });
   else if (kind === 'script') openPart(gameId, id);
   else if (kind === 'session') openRead({ id: gameId, session: id });
