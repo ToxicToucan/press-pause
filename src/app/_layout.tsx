@@ -28,6 +28,7 @@ import { SheetContext } from '@/components/writing/above-keys';
 import { ErrorScreen } from '@/components/ui/error-screen';
 import { NeedsGame } from '@/components/ui/missing-game';
 import { InPageColors } from '@/components/game/page-colors';
+import { PlayWatcher } from '@/components/session/pc-timer';
 import { AboveSessionBar } from '@/components/session/session-bar';
 import { ShareOpener } from '@/components/sharing/share-opener';
 import { SyncNews } from '@/components/sync/sync-news';
@@ -259,6 +260,7 @@ function Navigation() {
             </Stack>
             <ShareOpener />
             {canSync && <SyncNews />}
+            <PlayWatcher />
             <TourCard at="top" />
           </UndoProvider>
         </ShownSessionProvider>

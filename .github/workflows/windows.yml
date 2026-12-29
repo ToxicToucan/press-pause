@@ -1,0 +1,108 @@
+name: Windows
+
+# The timer for games on a PC is tried on a real Windows machine whenever it changes. The windows-app
+# label, or a start by hand, builds the whole app too. Not a required check, because the iPhone app
+# doesn't wait for it.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ['desktop/**', '.github/workflows/windows.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  timer:
+    name: Windows timer
+    if: github.event.action != 'labeled'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p play-watch
+      - run: cargo build --locked -p play-watch --examples
+      - name: Watch a pretend game
+        run: target/debug/examples/try-watch.exe target/debug/examples/pretend-game.exe
+
+  app:
+    name: Windows app
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'windows-app'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: .
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: windows-app-${{ hashFiles('desktop/Cargo.lock') }}
+      - run: npm run build
+      - run: cargo build --locked -p play-watch --examples
+      # Programs run as administrator here, and WebView2 then takes its settings only from this place.
+      - name: Let the test look inside the app
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          Set-ItemProperty -Path $key -Name 'press-pause.exe' -Value '--remote-debugging-port=9222'
+      - name: Play a pretend game beside the app
+        run: npm run try -- target/release/press-pause.exe target/debug/examples/pretend-game.exe
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: windows-app
+          path: |
+            desktop/target/release/bundle/nsis/*.exe
+            desktop/try-app
+          retention-days: 3
+
+  # As for the iPhone builds: a draft release, which only people who can write to the repo see.
+  publish:
+    name: Windows app in a draft release
+    needs: app
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.app.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: windows-app
+      - run: |
+          (cd try-app && zip -qr ../screens.zip .) || true
+          mapfile -t files < <(find . -name '*.exe'; find . -name screens.zip)
+          gh release create "windows-${{ github.run_number }}-${{ github.run_attempt }}" "${files[@]}" \
+            --draft --prerelease --title "Windows app ${{ github.run_number }}" \
+            --notes "A first try of the PC version. It has a journal of its own."

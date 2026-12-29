@@ -11,6 +11,7 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { openTime } from '@/components/session/timer';
 import { useUndo } from '@/components/ui/undo';
 import { useTurn } from '@/components/ui/use-turn';
+import { PcTimerPanels } from '@/components/session/pc-timer';
 import { glance } from '@/state/glance';
 import { useJournal } from '@/state/journal-context';
 import { useOutside, useTimed } from '@/state/preferences';
@@ -42,6 +43,7 @@ export default function TimerScreen() {
             : 'Start session starts a clock, and I’m done stops it.'}
         </AppText>
       </Panel>
+      {timed && <PcTimerPanels />}
       {glance && timed && (
         <Panel label="Outside the app">
           <View>

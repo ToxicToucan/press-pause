@@ -15,7 +15,7 @@ Put a game down for months, open the journal, and know what to do next in your o
 | M2, first public iPhone release | 9, plus 3 after launch and M3-36, maps with pins | Listen and voice capture work and the release checks pass |
 | M3, deeper journal | 14 | Boards, maps, replays and Siri ship one at a time |
 | M4, optional connections | 12 | Outside services are added one at a time, each with permission |
-| M5, expansion | 8 | Android, desktop, sync and paid features are each justified first |
+| M5, expansion | 10 | Android, desktop, sync and paid features are each justified first |
 
 ## First build: M0
 
