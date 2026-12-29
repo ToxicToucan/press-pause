@@ -52,6 +52,14 @@ export function gridOf({ width, height }: Size): Grid {
   return { across: count(width), down: count(height) };
 }
 
+/** What the player wrote on it, one below the other. */
+export const wordsOn = (drawing: Drawing | null): string =>
+  (drawing?.shapes ?? [])
+    .flatMap((shape) =>
+      shape.kind === 'label' ? shape.text : shape.kind === 'stamp' && shape.needs ? shape.needs : [],
+    )
+    .join('\n');
+
 export const emptyDrawing = (size: Size): Drawing => ({ ...gridOf(size), shapes: [] });
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;

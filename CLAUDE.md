@@ -20,6 +20,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `npm start` serves the app to Expo Go on the iPhone. Mitch double-clicks `start-windows.cmd` instead.
 - `npm run web` opens a browser preview. It is for quick checks and never counts as an iPhone test.
 - `.github/workflows/iphone-build.yml` makes the unsigned IPA Mitch sideloads. It runs only by hand or from a `build-ipa` or `simulator-check` label, so it never builds without being asked. Mac runners are free while the repo is public. `publish-ipa` then puts the newest build in a draft release, which only people with write access see, and needs no Mac. Mitch decides what goes on the public Releases page. The `app-store` task signs and uploads to App Store Connect, only from `main` and never for review. Its key is in the `app-store` environment on GitHub, which no other job may use. `docs/APP-STORE.md` has the setup.
+- `.github/workflows/windows.yml` tries the PC timer on a real Windows machine when `desktop` changes. The `windows-app` label also builds the installer and tries it, for a draft release.
 - `.github/workflows/simulator-tour.yml` taps through the app on an iPhone Duo simulator with `scripts/tour.py`, and prints its screens in the log. Start it with the `simulator-tour` label. Add a check there when a feature needs something only iOS has. It never counts as a check on Mitch's iPhone.
 - `.github/workflows/android-build.yml` does the same for Android, with the labels `android-check` and `build-apk`. The iPhone comes first: nothing for Android may change it.
 - Never change `bundleIdentifier` in `app.json`. An app with a new ID starts with an empty journal.
@@ -35,6 +36,8 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `src/domain` rules with no React or database in them.
 - `src/storage` SQLite. Every write goes through `Database.transaction`. Add a new migration at the end of the list and never edit one that has shipped.
 - `server` is the small web service that looks games up in IGDB. It has its own packages and `npm run check`. `docs/GAME-LOOKUP.md` has its answer format, limits and setup. The app must work without it.
+- `sync` is another small web service, for the journal on several devices. It keeps locked boxes and can't read them. It is off while `syncUrl` in `app.json` is empty. `docs/SYNC.md` has the design and setup.
+- `desktop` is the Windows app: the same journal in a window, and a timer that watches games. Read `docs/WINDOWS.md` before touching it, `play-watch.ts` or `pc-timer.tsx`.
 - `src/state` connects screens to the journal and refreshes them after each save. `records.ts` has the hooks for records and `preferences.ts` those for settings.
 
 ## Decisions so far
@@ -53,6 +56,7 @@ Decisions about one part of the app are on a page of their own. **Read the page 
 | [pictures-and-maps.md](docs/code/pictures-and-maps.md) | Changing photos, covers, maps, reading a picture, or the board of who knows who |
 | [listen.md](docs/code/listen.md) | Changing anything that is read aloud |
 | [files.md](docs/code/files.md) | Changing how the journal leaves the app or comes back |
+| [SYNC.md](docs/SYNC.md) | Changing the sync, accounts or profiles, or **adding a table, a column, a setting or a migration** |
 | [iphone.md](docs/code/iphone.md) | Changing the widget, the lock, the share sheet, the lookup server, or what the app says about privacy |
 | [android.md](docs/code/android.md) | Changing what is only for Android, or adding a module in Swift |
 

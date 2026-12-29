@@ -21,6 +21,9 @@ const leftOut: Record<string, string> = {
   drafts: 'only half-written forms',
   finishes: 'finishing a made-up game doesn’t count',
   kept_files: 'they are about a folder outside the app',
+  kept_versions: 'they need two devices',
+  sync_rows: 'they are only about this device',
+  sync_state: 'they are only about this device',
   badges: 'they are the player’s own',
 };
 

@@ -86,47 +86,47 @@
     {
      "name": "ahash 0.8.12",
      "license": "Tom Kaitchuck, MIT OR Apache-2.0",
-     "text": 48
+     "text": 49
     },
     {
      "name": "aho-corasick 1.1.4",
      "license": "Andrew Gallant, Unlicense OR MIT",
-     "text": 49
+     "text": 50
     },
     {
      "name": "base64 0.13.1",
      "license": "Alice Maz, Marshall Pierce, MIT/Apache-2.0",
-     "text": 50
+     "text": 51
     },
     {
      "name": "base64 0.22.1",
      "license": "Marshall Pierce, MIT OR Apache-2.0",
-     "text": 50
+     "text": 51
     },
     {
      "name": "base64 0.23.1",
      "license": "Marshall Pierce, MIT OR Apache-2.0",
-     "text": 51
+     "text": 52
     },
     {
      "name": "bit-set 0.8.0",
      "license": "Alexis Beingessner, Apache-2.0 OR MIT",
-     "text": 52
+     "text": 53
     },
     {
      "name": "bit-vec 0.8.0",
      "license": "Alexis Beingessner, Apache-2.0 OR MIT",
-     "text": 52
+     "text": 53
     },
     {
      "name": "bitflags 1.3.2",
      "license": "The Rust Project Developers, MIT/Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "bitflags 2.11.1",
      "license": "The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "block2 0.6.2",
@@ -136,57 +136,57 @@
     {
      "name": "byteorder 1.5.0",
      "license": "Andrew Gallant, Unlicense OR MIT",
-     "text": 49
+     "text": 50
     },
     {
      "name": "bytes 1.11.1",
      "license": "Carl Lerche, Sean McArthur, MIT",
-     "text": 54
+     "text": 55
     },
     {
      "name": "cfg-if 1.0.4",
      "license": "Alex Crichton, MIT OR Apache-2.0",
-     "text": 55
+     "text": 56
     },
     {
      "name": "compact_str 0.9.0",
      "license": "Parker Timmerman, MIT",
-     "text": 56
+     "text": 57
     },
     {
      "name": "const-str 1.1.0",
      "license": "Nugine, MIT",
-     "text": 57
+     "text": 58
     },
     {
      "name": "crossbeam-deque 0.8.6",
      "license": "MIT OR Apache-2.0",
-     "text": 58
+     "text": 59
     },
     {
      "name": "crossbeam-epoch 0.9.18",
      "license": "MIT OR Apache-2.0",
-     "text": 58
+     "text": 59
     },
     {
      "name": "crossbeam-utils 0.8.21",
      "license": "MIT OR Apache-2.0",
-     "text": 58
+     "text": 59
     },
     {
      "name": "daachorse 1.0.1",
      "license": "Koichi Akabe, Shunsuke Kanda, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "dary_heap 0.3.9",
      "license": "Han Mertens, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "derive_builder 0.20.2",
      "license": "Colin Kiegel, Pascal Hertleif, Jan-Erik Rediger, Ted Driggs, MIT OR Apache-2.0",
-     "text": 60
+     "text": 61
     },
     {
      "name": "dispatch2 0.3.1",
@@ -196,17 +196,17 @@
     {
      "name": "dyn-stack 0.13.2",
      "license": "sarah, MIT",
-     "text": 61
+     "text": 62
     },
     {
      "name": "ebur128 0.1.10",
      "license": "Sebastian Dröge, MIT",
-     "text": 62
+     "text": 63
     },
     {
      "name": "equivalent 1.0.2",
      "license": "Apache-2.0 OR MIT",
-     "text": 63
+     "text": 64
     },
     {
      "name": "esaxx-rs 0.1.10",
@@ -216,107 +216,107 @@
     {
      "name": "fancy-regex 0.17.0",
      "license": "Raph Levien, Robin Stocker, Keith Hall, MIT",
-     "text": 64
+     "text": 65
     },
     {
      "name": "getrandom 0.2.17",
      "license": "The Rand Project Developers, MIT OR Apache-2.0",
-     "text": 65
+     "text": 66
     },
     {
      "name": "getrandom 0.3.4",
      "license": "The Rand Project Developers, MIT OR Apache-2.0",
-     "text": 66
+     "text": 67
     },
     {
      "name": "getrandom 0.4.2",
      "license": "The Rand Project Developers, MIT OR Apache-2.0",
-     "text": 67
+     "text": 68
     },
     {
      "name": "graphon 0.10.2",
      "license": "MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "half 2.7.1",
      "license": "Kathryn Long, MIT OR Apache-2.0",
-     "text": 68
+     "text": 69
     },
     {
      "name": "hashbrown 0.16.1",
      "license": "Amanieu d'Antras, MIT OR Apache-2.0",
-     "text": 69
+     "text": 70
     },
     {
      "name": "hashbrown 0.17.0",
      "license": "Amanieu d'Antras, MIT OR Apache-2.0",
-     "text": 69
+     "text": 70
     },
     {
      "name": "itertools 0.14.0",
      "license": "bluss, MIT OR Apache-2.0",
-     "text": 70
+     "text": 71
     },
     {
      "name": "itoa 1.0.18",
      "license": "David Tolnay, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "KleidiAI (Apache-2.0)",
      "license": "Arm Limited, Apache-2.0",
-     "text": 71
+     "text": 72
     },
     {
      "name": "libc 0.2.186",
      "license": "The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 72
+     "text": 73
     },
     {
      "name": "libm 0.2.16",
      "license": "Alex Crichton, Amanieu d'Antras, Jorge Aparicio, Trevor Gross, MIT",
-     "text": 73
+     "text": 74
     },
     {
      "name": "log 0.4.29",
      "license": "The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "memchr 2.8.0",
      "license": "Andrew Gallant, bluss, Unlicense OR MIT",
-     "text": 49
+     "text": 50
     },
     {
      "name": "memmap2 0.9.10",
      "license": "Dan Burkert, Yevhenii Reizner, The Contributors, MIT OR Apache-2.0",
-     "text": 74
+     "text": 75
     },
     {
      "name": "monostate 0.1.18",
      "license": "David Tolnay, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "nom 7.1.3",
      "license": "contact@geoffroycouprie.com, MIT",
-     "text": 75
+     "text": 76
     },
     {
      "name": "num-integer 0.1.46",
      "license": "The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "num-traits 0.2.19",
      "license": "The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "num_cpus 1.17.0",
      "license": "Sean McArthur, MIT OR Apache-2.0",
-     "text": 76
+     "text": 77
     },
     {
      "name": "objc2 0.6.4",
@@ -356,82 +356,82 @@
     {
      "name": "once_cell 1.21.4",
      "license": "Aleksey Kladov, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "ppv-lite86 0.2.21",
      "license": "The CryptoCorrosion Contributors, MIT OR Apache-2.0",
-     "text": 77
+     "text": 78
     },
     {
      "name": "primal-check 0.3.4",
      "license": "Huon Wilson, MIT OR Apache-2.0",
-     "text": 78
+     "text": 79
     },
     {
      "name": "prost 0.13.5",
      "license": "Dan Burkert, Lucio Franco, Casper Meijn, Tokio Contributors, Apache-2.0",
-     "text": 79
+     "text": 80
     },
     {
      "name": "ptts 0.10.2",
      "license": "MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "ptts-ffi 0.10.2",
      "license": "MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "quote 1.0.45",
      "license": "David Tolnay, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "rand 0.10.2",
      "license": "The Rand Project Developers, The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 80
+     "text": 81
     },
     {
      "name": "rand 0.9.4",
      "license": "The Rand Project Developers, The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 80
+     "text": 81
     },
     {
      "name": "rand_chacha 0.9.0",
      "license": "The Rand Project Developers, The Rust Project Developers, The CryptoCorrosion Contributors, MIT OR Apache-2.0",
-     "text": 80
+     "text": 81
     },
     {
      "name": "rand_core 0.10.1",
      "license": "The Rand Project Developers, MIT OR Apache-2.0",
-     "text": 81
+     "text": 82
     },
     {
      "name": "rand_core 0.9.5",
      "license": "The Rand Project Developers, The Rust Project Developers, MIT OR Apache-2.0",
-     "text": 80
+     "text": 81
     },
     {
      "name": "rand_distr 0.5.1",
      "license": "The Rand Project Developers, MIT OR Apache-2.0",
-     "text": 82
+     "text": 83
     },
     {
      "name": "rayon 1.12.0",
      "license": "MIT OR Apache-2.0",
-     "text": 83
+     "text": 84
     },
     {
      "name": "rayon-cond 0.4.0",
      "license": "Josh Stone, Apache-2.0/MIT",
-     "text": 84
+     "text": 85
     },
     {
      "name": "rayon-core 1.13.0",
      "license": "MIT OR Apache-2.0",
-     "text": 83
+     "text": 84
     },
     {
      "name": "realfft 3.5.0",
@@ -441,27 +441,27 @@
     {
      "name": "regex 1.12.3",
      "license": "The Rust Project Developers, Andrew Gallant, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "regex-automata 0.4.14",
      "license": "The Rust Project Developers, Andrew Gallant, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "regex-syntax 0.8.10",
      "license": "The Rust Project Developers, Andrew Gallant, MIT OR Apache-2.0",
-     "text": 53
+     "text": 54
     },
     {
      "name": "rubato 0.15.0",
      "license": "HEnquist, MIT",
-     "text": 85
+     "text": 86
     },
     {
      "name": "rustfft 6.4.1",
      "license": "Allen Welkie, Elliott Mahler, MIT OR Apache-2.0",
-     "text": 86
+     "text": 87
     },
     {
      "name": "safetensors 0.7.0",
@@ -471,22 +471,22 @@
     {
      "name": "serde 1.0.228",
      "license": "Erick Tryzelaar, David Tolnay, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "serde_core 1.0.228",
      "license": "Erick Tryzelaar, David Tolnay, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "serde_json 1.0.149",
      "license": "Erick Tryzelaar, David Tolnay, MIT OR Apache-2.0",
-     "text": 59
+     "text": 60
     },
     {
      "name": "smallvec 1.15.1",
      "license": "The Servo Project Developers, MIT OR Apache-2.0",
-     "text": 87
+     "text": 88
     },
     {
      "name": "spm_precompiled 0.1.4",
@@ -496,17 +496,17 @@
     {
      "name": "strength_reduce 0.2.4",
      "license": "Elliott Mahler, MIT OR Apache-2.0",
-     "text": 86
+     "text": 87
     },
     {
      "name": "sysctl 0.6.0",
      "license": "Johannes Lundberg, Ivan Temchenko, Fabian Freyer, MIT",
-     "text": 88
+     "text": 89
     },
     {
      "name": "time 0.3.47",
      "license": "Jacob Pratt, Time contributors, MIT OR Apache-2.0",
-     "text": 89
+     "text": 90
     },
     {
      "name": "tokenizers 0.23.1",
@@ -516,47 +516,47 @@
     {
      "name": "tracing 0.1.44",
      "license": "Eliza Weisman, Tokio Contributors, MIT",
-     "text": 90
+     "text": 91
     },
     {
      "name": "tracing-core 0.1.36",
      "license": "Tokio Contributors, MIT",
-     "text": 90
+     "text": 91
     },
     {
      "name": "transpose 0.2.3",
      "license": "Elliott Mahler, MIT OR Apache-2.0",
-     "text": 91
+     "text": 92
     },
     {
      "name": "try-lock 0.2.5",
      "license": "Sean McArthur, MIT",
-     "text": 92
+     "text": 93
     },
     {
      "name": "unicode-normalization-alignments 0.1.12",
      "license": "Anthony MOI, MIT/Apache-2.0",
-     "text": 93
+     "text": 94
     },
     {
      "name": "unicode-segmentation 1.13.2",
      "license": "kwantam, Manish Goregaokar, MIT OR Apache-2.0",
-     "text": 93
+     "text": 94
     },
     {
      "name": "unicode_categories 0.1.1",
      "license": "Sean Gillespie, MIT OR Apache-2.0",
-     "text": 94
+     "text": 95
     },
     {
      "name": "url 2.5.8",
      "license": "The rust-url developers, MIT OR Apache-2.0",
-     "text": 95
+     "text": 96
     },
     {
      "name": "uuid 1.23.1",
      "license": "Ashley Mannix, Dylan DPC, Hunar Roop Kahlon, Apache-2.0 OR MIT",
-     "text": 96
+     "text": 97
     },
     {
      "name": "xn 0.2.16",
@@ -566,52 +566,52 @@
     {
      "name": "xn-gemm 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "xn-gemm-c32 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "xn-gemm-c64 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "xn-gemm-common 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "xn-gemm-f16 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "xn-gemm-f32 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "xn-gemm-f64 0.20.2",
      "license": "sarah, MIT",
-     "text": 97
+     "text": 98
     },
     {
      "name": "yoke 0.8.2",
      "license": "Manish Goregaokar, Unicode-3.0",
-     "text": 98
+     "text": 99
     },
     {
      "name": "zerocopy 0.8.48",
      "license": "Joshua Liebow-Feeser, Jack Wrenn, BSD-2-Clause OR Apache-2.0 OR MIT",
-     "text": 99
+     "text": 100
     },
     {
      "name": "zmij 1.0.21",
      "license": "David Tolnay, MIT",
-     "text": 59
+     "text": 60
     }
    ]
   },
@@ -676,7 +676,7 @@
     {
      "name": "await-lock",
      "license": "MIT",
-     "text": 18
+     "text": 19
     },
     {
      "name": "@babel/runtime",
@@ -686,7 +686,7 @@
     {
      "name": "base64-js",
      "license": "MIT",
-     "text": 19
+     "text": 20
     },
     {
      "name": "Boost",
@@ -821,7 +821,7 @@
     {
      "name": "expo-speech-recognition",
      "license": "MIT",
-     "text": 20
+     "text": 21
     },
     {
      "name": "expo-splash-screen",
@@ -876,12 +876,12 @@
     {
      "name": "fflate",
      "license": "MIT",
-     "text": 21
+     "text": 22
     },
     {
      "name": "flow-enums-runtime",
      "license": "MIT",
-     "text": 22
+     "text": 23
     },
     {
      "name": "FluidAudio",
@@ -911,27 +911,12 @@
     {
      "name": "invariant",
      "license": "MIT",
-     "text": 23
+     "text": 24
     },
     {
      "name": "jpeg-js",
      "license": "BSD-3-Clause",
-     "text": 24
-    },
-    {
-     "name": "memoize-one",
-     "license": "MIT",
      "text": 25
-    },
-    {
-     "name": "nanoid",
-     "license": "MIT",
-     "text": 26
-    },
-    {
-     "name": "nullthrows",
-     "license": "MIT",
-     "text": 27
     },
     {
      "name": "kokoro-coreml",
@@ -939,99 +924,119 @@
      "text": 1
     },
     {
-     "name": "promise",
+     "name": "memoize-one",
+     "license": "MIT",
+     "text": 26
+    },
+    {
+     "name": "nanoid",
+     "license": "MIT",
+     "text": 27
+    },
+    {
+     "name": "@noble/hashes",
+     "license": "MIT",
+     "text": 16
+    },
+    {
+     "name": "nullthrows",
      "license": "MIT",
      "text": 28
     },
     {
+     "name": "promise",
+     "license": "MIT",
+     "text": 29
+    },
+    {
      "name": "@radix-ui/react-compose-refs",
      "license": "MIT",
-     "text": 16
+     "text": 17
     },
     {
      "name": "@radix-ui/react-slot",
      "license": "MIT",
-     "text": 16
+     "text": 17
     },
     {
      "name": "@radix-ui/utils",
      "license": "MIT",
-     "text": 16
+     "text": 17
     },
     {
      "name": "react",
      "license": "MIT",
-     "text": 29
+     "text": 30
     },
     {
      "name": "react-dom",
      "license": "MIT",
-     "text": 29
+     "text": 30
     },
     {
      "name": "react-fast-compare",
      "license": "MIT",
-     "text": 30
+     "text": 31
     },
     {
      "name": "react-freeze",
      "license": "MIT",
-     "text": 31
+     "text": 32
     },
     {
      "name": "react-native",
      "license": "MIT",
-     "text": 29
+     "text": 30
     },
     {
      "name": "react-native-gesture-handler",
      "license": "MIT",
-     "text": 32
+     "text": 33
     },
     {
      "name": "react-native-is-edge-to-edge",
      "license": "MIT",
-     "text": 33
+     "text": 34
     },
     {
      "name": "react-native-pager-view",
      "license": "MIT",
-     "text": 34
+     "text": 35
     },
     {
      "name": "react-native-reanimated",
      "license": "MIT",
-     "text": 32
+     "text": 33
     },
     {
      "name": "react-native-safe-area-context",
      "license": "MIT",
-     "text": 35
+     "text": 36
     },
     {
      "name": "react-native-screens",
      "license": "MIT",
-     "text": 36
+     "text": 37
     },
     {
      "name": "react-native-svg",
      "license": "MIT",
-     "text": 37
+     "text": 38
     },
     {
      "name": "react-native-tab-view",
      "license": "MIT",
-     "text": 38
+     "text": 39
     },
     {
      "name": "react-native-web",
      "license": "MIT",
-     "text": 39
+     "text": 40
     },
     {
      "name": "react-native-worklets",
      "license": "MIT",
-     "text": 40
+     "text": 41
     },
     {
      "name": "@react-native/asset-utils",
@@ -1056,17 +1061,17 @@
     {
      "name": "regenerator-runtime",
      "license": "MIT",
-     "text": 41
+     "text": 42
     },
     {
      "name": "scheduler",
      "license": "MIT",
-     "text": 29
+     "text": 30
     },
     {
      "name": "semver",
      "license": "ISC",
-     "text": 42
+     "text": 43
     },
     {
      "name": "SocketRocket",
@@ -1080,7 +1085,7 @@
     {
      "name": "stacktrace-parser",
      "license": "MIT",
-     "text": 43
+     "text": 44
     },
     {
      "name": "standard-navigation",
@@ -1090,27 +1095,27 @@
     {
      "name": "@ungap/structured-clone",
      "license": "ISC",
-     "text": 17
+     "text": 18
     },
     {
      "name": "use-latest-callback",
      "license": "MIT",
-     "text": 44
+     "text": 45
     },
     {
      "name": "warn-once",
      "license": "MIT",
-     "text": 45
+     "text": 46
     },
     {
      "name": "whatwg-fetch",
      "license": "MIT",
-     "text": 46
+     "text": 47
     },
     {
      "name": "whatwg-url-minimum",
      "license": "MIT",
-     "text": 47
+     "text": 48
     }
    ]
   }
@@ -1132,6 +1137,7 @@
   "MIT License\n\nCopyright (c) 2014-present Sebastian McKenzie and other contributors\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n\"Software\"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
   "MIT License\n\nCopyright (c) 2020 Expo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
   "The MIT License (MIT)\n\nCopyright (c) 2015-present 650 Industries, Inc. (aka Expo)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "The MIT License (MIT)\n\nCopyright (c) 2022 Paul Miller (https://paulmillr.com)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the “Software”), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.",
   "MIT License\n\nCopyright (c) 2022 WorkOS\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
   "ISC License\n\nCopyright (c) 2021, Andrea Giammarchi, @WebReflection\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted, provided that the above\ncopyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY\nAND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM\nLOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE\nOR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR\nPERFORMANCE OF THIS SOFTWARE.",
   "The MIT License (MIT)\n\nCopyright (c) 2015-present James Ide\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",

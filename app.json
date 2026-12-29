@@ -131,6 +131,7 @@
     "extra": {
       "tagline": "Pick up where you left off.",
       "lookupUrl": "https://press-pause-lookup.presspausejournal.workers.dev",
+      "syncUrl": "",
       "reportEmail": "presspausejournal@gmail.com"
     }
   }

@@ -16,6 +16,7 @@ const reasons: Record<CopyReason, string> = {
   day: 'Daily copy',
   update: 'Before an app update',
   asked: 'Made by you',
+  sync: 'Before syncing',
 };
 
 const clock = (instant: string) =>

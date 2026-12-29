@@ -1,0 +1,14 @@
+{
+  "name": "press-pause-windows",
+  "private": true,
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "scripts": {
+    "journal": "cd .. && npx expo export --platform web --output-dir desktop/dist",
+    "build": "npm run journal && tauri build",
+    "try": "node try-app.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "playwright-core": "^1.57.0"
+  }
+}

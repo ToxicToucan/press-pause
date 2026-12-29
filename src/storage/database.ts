@@ -71,20 +71,25 @@ export class Database {
 
   /** A transaction that tells no one, for data no screen lists. */
   quietTransaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
-    return this.enqueue(async () => {
-      await this.driver.exec('BEGIN IMMEDIATE');
+    return this.enqueue(() => this.inTransaction(work));
+  }
+
+  /**
+   * A transaction in which records may point at nothing for a while, for putting two journals together.
+   * SQLite only lets that be switched outside a transaction, so nothing else may run in between.
+   * `isLoud` says whether anything on the screen can have changed.
+   */
+  async rebuild<T>(work: (sql: Sql) => Promise<T>, isLoud: (result: T) => boolean): Promise<T> {
+    const result = await this.enqueue(async () => {
+      await this.driver.exec('PRAGMA foreign_keys = OFF');
       try {
-        const value = await work(this.sql);
-        await this.driver.exec('COMMIT');
-        this.edition++;
-        return value;
-      } catch (error) {
-        // SQLite may already have rolled back, for example on a full disk.
-        // The first error is the one worth reporting.
-        await this.driver.exec('ROLLBACK').catch(() => undefined);
-        throw error;
+        return await this.inTransaction(work);
+      } finally {
+        await this.driver.exec('PRAGMA foreign_keys = ON');
       }
     });
+    if (isLoud(result)) this.listeners.forEach((listener) => listener());
+    return result;
   }
 
   /** Called after each successful transaction. Returns an unsubscribe function. */
@@ -97,6 +102,22 @@ export class Database {
 
   close(): Promise<void> {
     return this.enqueue(() => this.driver.close());
+  }
+
+  /** All of `work`, or nothing. */
+  private async inTransaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
+    await this.driver.exec('BEGIN IMMEDIATE');
+    try {
+      const value = await work(this.sql);
+      await this.driver.exec('COMMIT');
+      this.edition++;
+      return value;
+    } catch (error) {
+      // SQLite may already have rolled back, for example on a full disk.
+      // The first error is the one worth reporting.
+      await this.driver.exec('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {

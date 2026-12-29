@@ -1,6 +1,12 @@
+const jestExpo = require('jest-expo/ios/jest-preset');
+
 module.exports = {
   preset: 'jest-expo/ios',
   testMatch: ['<rootDir>/tests/**/*.test.{ts,tsx}'],
+  // Published only as modules, which Jest can't read by itself.
+  transformIgnorePatterns: jestExpo.transformIgnorePatterns.map((one) =>
+    one.replace('(.pnpm|', '(.pnpm|@noble|'),
+  ),
   setupFiles: ['<rootDir>/tests/setup.ts'],
   // The first run compiles every screen inside the first app test, which can pass 5 seconds.
   testTimeout: 60_000,

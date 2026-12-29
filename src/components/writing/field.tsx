@@ -11,7 +11,7 @@ import type { Selection } from '@/domain/writing/markdown-edit';
 import { isAndroid } from '@/config/phone';
 import { pageKey, type PageRef } from '@/domain/writing/notepad';
 import { canDictate } from '@/state/dictation';
-import { holdPage } from '@/state/files/vault';
+import { holdPage } from '@/state/open-pages';
 import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { useAboveKeys } from './above-keys';
@@ -288,7 +288,7 @@ function PageField({
   };
   const shrink = () => setSheet((now) => now && { ...now, from: place(), isLeaving: true });
 
-  // The box over the page has words of its own, so nothing from Obsidian may come in under it.
+  // The box over the page has words of its own, so nothing from elsewhere may come in under it.
   const written = sheet && page ? pageKey(page) : null;
   useEffect(() => (written ? holdPage(written) : undefined), [written]);
 

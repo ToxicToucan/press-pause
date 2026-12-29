@@ -149,7 +149,8 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
       playthroughId,
     );
     if (found) return found.id;
-    const id = newId();
+    // The same on every device, for the same reason as the first playthrough.
+    const id = `board-${playthroughId}`;
     const at = now().toISOString();
     await sql.run(
       'INSERT INTO boards (id, game_id, playthrough_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',

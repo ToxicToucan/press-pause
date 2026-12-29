@@ -46,7 +46,7 @@ it('shows the level, and dresses the player with what is unlocked', async () => 
   await screen.findByLabelText('First finish, earned. Finish a game');
   await screen.findByLabelText('Case closed, not earned yet. Solve 10 mysteries');
 
-  await press('Change look');
+  await press('Change name and look');
   const knight = await screen.findByRole('radio', { name: 'Knight, comes with level 5' });
   expect(knight).toBeDisabled();
   await press('Wizard', 'radio');
@@ -54,7 +54,7 @@ it('shows the level, and dresses the player with what is unlocked', async () => 
   // Picking a hat takes the whole outfit off.
   await press('Beanie', 'radio');
   await press('Save');
-  await screen.findByRole('button', { name: 'Change look' });
+  await screen.findByRole('button', { name: 'Change name and look' });
   const journal = await open();
   const { look, earned } = await journal.player.read();
   await journal.close();

@@ -12,6 +12,10 @@ A backup lists the `flaws` its journal already had, so the player's own backup i
 
 The app also keeps five copies on the phone, in `src/storage/copies.ts`: one a day when something changed, and one before a new journal format. A copy is an SQLite file with the tables as they were, so it needs no change for a new table. Photos sit once in `copies/index.db` for all of them, because they never change after they are saved. Never write over `pictures.data`.
 
+## Sync
+
+[SYNC.md](../SYNC.md) has all of it. A restored backup stops the sync until the player says which journal counts.
+
 ## Opening files
 
 The iPhone's file picker gives a sideloaded app nothing after Open. So backups and Excel files also open from the Files app with Share: `CFBundleDocumentTypes` in `app.json`, then `+native-intent.ts` and `src/state/files/opened-files.ts`, which deletes only the copies iOS makes in the app's Inbox folder. Sometimes iOS gives the address of the file itself, and that one is only read. Never make the picker the only way in.
@@ -26,7 +30,7 @@ Links are relative, so the folder works inside a vault and as a vault. An iPhone
 
 With that switch on, the journal stays the source and the vault is a second place to write. `keepInVault` in `src/storage/vault.ts` first takes in what changed there and then writes what the app has. `kept_files` holds marks of what both sides last agreed on, never the words. `vault-page.ts` knows the file: `journal-id` in the properties says which page it is, the player's words stand as typed, and what the app adds is between two `%% app` lines and never read back.
 
-Nothing written may be lost: a page changed on both sides is kept twice, and a file that is missing, empty, broken or still in iCloud never deletes or empties a note. A page open in a form waits (`holdPage`, drafts), and one that shows its own words reads them again through `useArrivals`. So a new page that saves by itself calls `noteLetter`, and gets both. `src/state/files/vault.ts` says when it runs, and `modules/vault-folder` opens the folder.
+Nothing written may be lost: a page changed on both sides is kept twice, and a file that is missing, empty, broken or still in iCloud never deletes or empties a note. A page open in a form waits (`holdPage` in `src/state/open-pages.ts`, drafts), and one that shows its own words reads them again through `useArrivals`. So a new page that saves by itself calls `noteLetter`, and gets both. `src/state/files/vault.ts` says when it runs, and `modules/vault-folder` opens the folder.
 
 It is missing in Expo Go, the browser and tests. After a change run `SEEDS=100 npx jest tests/random-vault` and the simulator check "Obsidian".
 

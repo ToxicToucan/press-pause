@@ -44,7 +44,7 @@ import {
   useRevealed,
   useScript,
 } from '@/state/records';
-import { holdPage } from '@/state/files/vault';
+import { holdPage } from '@/state/open-pages';
 import type { WrittenPage } from '@/storage/pages';
 import { space } from '@/theme';
 
