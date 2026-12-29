@@ -41,6 +41,21 @@
         "usesNonExemptEncryption": false
       }
     },
+    "android": {
+      "package": "com.toxictoucan.gamejournal",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon.png",
+        "monochromeImage": "./assets/images/android-icon-mono.png",
+        "backgroundColor": "#15151c"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+      ]
+    },
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png"

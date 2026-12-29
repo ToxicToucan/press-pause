@@ -1,0 +1,159 @@
+name: Android build
+
+# Nothing here runs on an ordinary push. Add a label with the same name to a pull request, or pick a
+# task in the Actions tab:
+#   android-check  builds the app for an emulator, taps through it and prints its screens in the log
+#   build-apk      builds the file a phone can install and puts it in a draft release.
+#                  Only people who can write to the repo see a draft.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [android-check, build-apk]
+        default: android-check
+      only:
+        description: For android-check, names of checks from android-tour.py, with commas between. Empty runs them all.
+        default: ''
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}-${{ inputs.task || github.event.label.name }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  TASK: ${{ inputs.task || github.event.label.name }}
+
+jobs:
+  app:
+    if: inputs.task || github.event.label.name == 'android-check' || github.event.label.name == 'build-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('package-lock.json') }}
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Create the Android project
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('app.json'));c.expo.android.versionCode=Number(process.env.BUILD_NUMBER);fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          CI=1 npx expo prebuild --platform android
+      - name: Build
+        env:
+          NODE_ENV: production
+          # A phone has the first kind of processor, the emulator on GitHub the second.
+          PROCESSOR: ${{ (inputs.task || github.event.label.name) == 'build-apk' && 'arm64-v8a' || 'x86_64' }}
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease --console=plain --build-cache "-PreactNativeArchitectures=$PROCESSOR" \
+            -Dorg.gradle.jvmargs='-Xmx6g -XX:MaxMetaspaceSize=1g'
+          cd ..
+          mkdir apk
+          version=$(node -p "require('./app.json').expo.version")
+          cp android/app/build/outputs/apk/release/app-release.apk "apk/PressPause-$version-${{ github.run_number }}-android.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging apk/*.apk | grep -E "^(package|minSdk|targetSdk|uses-permission|native-code)"
+          "$tools/apksigner" verify --print-certs apk/*.apk | grep SHA-256
+          ls -lh apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apk
+          path: apk/*.apk
+          retention-days: 3
+
+  tour:
+    needs: app
+    if: inputs.task == 'android-check' || github.event.label.name == 'android-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - uses: actions/download-artifact@v6
+        with:
+          name: apk
+          path: apk
+      - name: Write the made-up journal
+        run: TOUR_JOURNAL="$RUNNER_TEMP/journal.db" npx jest --testMatch '<rootDir>/scripts/tour-journal.ts'
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-35;google_apis;x86_64'
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$image" >/dev/null
+          echo no | "$tools/avdmanager" create avd --name phone --package "$image" --device pixel_7
+          export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.config/.android/avd}"
+          [ -d "$ANDROID_AVD_HOME" ] || export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo 'hw.keyboard=no' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          timeout 300 bash -c 'until [ "$('"$ANDROID_HOME"'/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
+      - name: Tap through the app
+        env:
+          TOUR_ONLY: ${{ inputs.only }}
+        run: |
+          pip install --quiet pillow
+          python3 -u scripts/android-tour.py apk/*.apk "$RUNNER_TEMP/journal.db"
+      # So the screens can be checked from the log, without downloading the artifact.
+      - name: Print small copies of the screens
+        if: always()
+        run: |
+          for file in android-screens/*.jpg; do
+            echo "screen-start $(basename "$file" .jpg)"
+            base64 -w 1000 "$file"
+            echo "screen-end"
+          done
+
+  # In a job of its own, so nothing from npm runs where a release can be made.
+  release:
+    needs: app
+    if: inputs.task == 'build-apk' || github.event.label.name == 'build-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: apk
+          path: apk
+      - run: |
+          file=$(ls apk/*.apk)
+          gh release create "android-build.${{ github.run_number }}" "$file" --draft --prerelease \
+            --title "Android test build ${{ github.run_number }}" \
+            --notes "Test build from commit ${{ github.event.pull_request.head.sha || github.sha }}. Deleting the app deletes its journal, so save a backup first."
+          echo "::notice title=Release::Draft for Android build ${{ github.run_number }}"

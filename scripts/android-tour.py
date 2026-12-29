@@ -1,0 +1,320 @@
+"""Taps through the built app on an Android emulator and checks what happens.
+
+    python3 scripts/android-tour.py path/to/PressPause.apk journal.db
+
+TOUR_ONLY="Home,Back" leaves out every other check. It needs an emulator that is running and that
+allows adb root, which .github/workflows/android-build.yml starts. Screens go to android-screens.
+"""
+
+import io
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image
+
+apk, seed = Path(sys.argv[1]), Path(sys.argv[2])
+app = "com.toxictoucan.gamejournal"
+out = Path("android-screens")
+out.mkdir(exist_ok=True)
+only = [name.strip() for name in os.environ.get("TOUR_ONLY", "").split(",") if name.strip()]
+failures: list[str] = []
+
+
+def adb(*command, timeout=60, binary=False):
+    try:
+        done = subprocess.run(["adb", *map(str, command)], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print("timed out:", *command[:6], flush=True)
+        return b"" if binary else ""
+    if done.returncode and not binary:
+        print("failed:", *command[:6], done.stderr.decode()[-300:].strip(), flush=True)
+    return done.stdout if binary else done.stdout.decode(errors="replace")
+
+
+def shell(command, **options):
+    return adb("shell", command, **options)
+
+
+def elements():
+    """What TalkBack would find on the screen, as (words, left, top, right, bottom)."""
+    for _ in range(4):
+        said = adb("exec-out", "uiautomator dump /dev/tty 2>/dev/null", timeout=30)
+        if "<hierarchy" in said:
+            break
+        time.sleep(0.5)
+    else:
+        return []
+    found = []
+    for node in ET.fromstring(said[said.index("<hierarchy") : said.rindex(">") + 1].split("UI hier")[0]).iter("node"):
+        words = node.get("content-desc") or node.get("text") or node.get("hint")
+        if words:
+            found.append((words, *map(int, re.findall(r"\d+", node.get("bounds")))))
+    return found
+
+
+def find(label):
+    on = elements()
+    for matches in (str.__eq__, str.startswith, str.__contains__):
+        hits = [box for words, *box in on if matches(words, label)]
+        if hits:
+            return hits[-1]
+    return None
+
+
+def wait_for(label, seconds=10):
+    end = time.time() + seconds
+    while True:
+        if box := find(label):
+            return box
+        if time.time() > end:
+            return None
+        time.sleep(0.4)
+
+
+def expect(label, seconds=10):
+    box = wait_for(label, seconds)
+    if not box:
+        raise AssertionError(f"“{label}” never showed. On screen: {[words for words, *_ in elements()][:40]}")
+    return box
+
+
+def size():
+    return tuple(map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1]))
+
+
+def middle(box):
+    left, top, right, bottom = box
+    return (left + right) // 2, (top + bottom) // 2
+
+
+def swipe(x1, y1, x2, y2, ms=400):
+    shell(f"input swipe {x1} {y1} {x2} {y2} {ms}")
+    time.sleep(0.8)
+
+
+def tap(label, seconds=10):
+    expect(label, seconds)
+    width, height = size()
+    for _ in range(15):
+        box = find(label)
+        if box and 0.06 * height < middle(box)[1] < 0.9 * height:
+            break
+        up = not box or middle(box)[1] >= 0.9 * height
+        swipe(12, height * (6 if up else 4) // 10, 12, height * (4 if up else 6) // 10)
+    x, y = middle(box or expect(label))
+    shell(f"input tap {x} {y}")
+    time.sleep(1.2)
+
+
+def back():
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1.2)
+
+
+def keys_are_up():
+    return "mInputShown=true" in shell("dumpsys input_method")
+
+
+def type_words(words):
+    shell("input text " + words.replace(" ", "%s"))
+    time.sleep(0.8)
+
+
+def screen(name):
+    picture = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", binary=True))).convert("RGB")
+    picture.thumbnail((1000, 1000))
+    picture.save(out / f"{name}.jpg", quality=68)
+
+
+def open_page(path, waits=2.5):
+    shell(f"am start -W -a android.intent.action.VIEW -d 'gamejournal://{path}' {app}")
+    time.sleep(waits)
+
+
+def stop():
+    shell(f"am force-stop {app}")
+
+
+def put_journal():
+    """Starts with the made-up journal, whatever a check before did to it."""
+    stop()
+    folder = f"/data/data/{app}/files/SQLite"
+    shell(f"mkdir -p {folder} && rm -f {folder}/*")
+    adb("push", seed, f"{folder}/journal.db")
+    shell(f"chown -R $(stat -c %u:%g /data/data/{app}) /data/data/{app}/files && restorecon -R /data/data/{app}/files")
+
+
+def is_running():
+    return bool(shell(f"pidof {app}").strip())
+
+
+def check(name, run):
+    if only and name not in only:
+        return
+    shell("logcat -c")
+    try:
+        put_journal()
+        run()
+        if not is_running():
+            raise AssertionError("the app closed by itself")
+        print(f"ok      {name}", flush=True)
+    except Exception as problem:  # noqa: BLE001, one that fails does not stop the rest
+        failures.append(name)
+        print(f"FAILED  {name}: {problem}", flush=True)
+        screen(f"failed-{name.lower().replace(' ', '-')}")
+    finally:
+        shell("wm size reset")
+        shell("wm density reset")
+        log = shell("logcat -d -v brief AndroidRuntime:E ReactNativeJS:W DEBUG:F '*:S'")
+        lines = [line for line in log.splitlines() if line.strip() and not line.startswith("-----")]
+        for line in dict.fromkeys(lines[:60]):
+            print("    ", line[:300], flush=True)
+
+
+def first_start():
+    shell(f"pm clear {app}")
+    shell(f"monkey -p {app} -c android.intent.category.LAUNCHER 1")
+    time.sleep(6)
+    screen("01-first-start")
+
+
+def home():
+    open_page("", 5)
+    screen("02-home")
+    width, height = size()
+    swipe(12, height * 7 // 10, 12, height * 3 // 10)
+    screen("03-home-lower")
+    swipe(12, height * 7 // 10, 12, height * 3 // 10)
+    screen("04-home-lowest")
+
+
+def held_up():
+    open_page("", 5)
+    tap("Glass Orchard")
+    time.sleep(1)
+    screen("05-held-up")
+    back()
+    assert is_in_front(), "Back left the app while a box was held up"
+    screen("06-put-back")
+
+
+def is_in_front():
+    return app in shell("dumpsys activity activities | grep -m1 topResumedActivity")
+
+
+def game_page():
+    open_page("game/id-1", 4)
+    screen("07-game")
+    width, height = size()
+    for turn in range(2):
+        swipe(12, height * 8 // 10, 12, height * 2 // 10)
+        screen(f"08-game-{turn}")
+
+
+def writing_a_note():
+    open_page("game/id-1/write", 4)
+    screen("09-note-form")
+    print("     keys are up:", keys_are_up())
+    type_words("Weird door")
+    screen("10-note-typed")
+    if keys_are_up():
+        back()
+    screen("11-note-keys-gone")
+    tap("Save")
+    expect("Weird door")
+    screen("12-note-saved")
+
+
+def quick_add():
+    open_page("inbox", 4)
+    screen("13-quick-add")
+    print("     on screen:", [words for words, *_ in elements()][:40])
+    tap("Note")
+    screen("14-quick-add-open")
+    type_words("Second key")
+    screen("15-quick-add-typed")
+    back()
+    screen("16-quick-add-back-once")
+    back()
+    screen("17-quick-add-back-twice")
+    assert is_in_front(), "two times Back left the app"
+
+
+def notepad():
+    open_page("notepad", 4)
+    screen("18-notepad")
+
+
+def dragging():
+    open_page("", 5)
+    x, y = middle(expect("Glass Orchard"))
+    width, height = size()
+    if y > height * 0.85:
+        swipe(12, height * 7 // 10, 12, height * 3 // 10)
+        x, y = middle(expect("Glass Orchard"))
+    shell(f"input motionevent DOWN {x} {y}")
+    time.sleep(0.6)
+    screen("19-lifted")
+    for step in range(1, 6):
+        shell(f"input motionevent MOVE {x + step * 20} {y - step * 40}")
+    time.sleep(0.3)
+    screen("20-dragged")
+    shell(f"input motionevent UP {x + 100} {y - 200}")
+    time.sleep(1.5)
+    screen("21-dropped")
+
+
+pages = [
+    ("more", "options"), ("look", "look"), ("timer", "timer"), ("lock", "lock"), ("voice", "voice"),
+    ("backup", "backup"), ("obsidian", "obsidian"), ("spreadsheet", "spreadsheet"), ("voice-memos", "voice-memos"),
+    ("player", "player"), ("numbers", "numbers"), ("game/id-1/timeline", "timeline"), ("game/id-1/board", "board"),
+    ("game/id-1/start", "welcome-back"), ("game/id-1/listen", "listen"), ("search", "search"), ("add-game", "add-game"),
+    ("privacy", "privacy"), ("about", "about"), ("game/id-1/share", "share"),
+]
+
+
+def every_page():
+    for path, name in pages:
+        open_page(path, 2.5)
+        screen(f"30-{name}")
+        if find("Something went wrong"):
+            raise AssertionError(f"{path} stopped working")
+        if not is_running():
+            raise AssertionError(f"{path} closed the app")
+
+
+def wide():
+    """About the size of a folding phone that is open."""
+    shell("wm size 2076x2152")
+    shell("wm density 390")
+    open_page("", 6)
+    screen("50-open-home")
+    open_page("game/id-1", 4)
+    screen("51-open-game")
+
+
+adb("root")
+adb("wait-for-device")
+time.sleep(3)
+adb("install", "-r", apk, timeout=300)
+shell(f"pm grant {app} android.permission.POST_NOTIFICATIONS")
+shell("settings put secure show_ime_with_hard_keyboard 1")
+
+check("First start", first_start)
+check("Home", home)
+check("Held up", held_up)
+check("Game page", game_page)
+check("Writing a note", writing_a_note)
+check("Quick add", quick_add)
+check("Notepad", notepad)
+check("Dragging", dragging)
+check("Every page", every_page)
+check("Wide", wide)
+
+print(f"{len(failures)} failed: {', '.join(failures)}" if failures else "All fine", flush=True)
+sys.exit(1 if failures else 0)
