@@ -2,15 +2,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem } from '@/components/form-screen';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { backTo } from '@/components/world-links';
-import { webSearch } from '@/domain/link';
-import { wordsToSearch } from '@/domain/note-search';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem } from '@/components/page/form-screen';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { backTo } from '@/components/journal/world-links';
+import { webSearch } from '@/domain/journal/link';
+import { wordsToSearch } from '@/domain/writing/note-search';
 import { useEntries, useGame } from '@/state/journal-provider';
 
 /**

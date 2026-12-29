@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import type { PageRef } from '@/domain/notepad';
+import type { PageRef } from '@/domain/writing/notepad';
 
 /** What is open in Notepad mode: a page, or a note that is only now being written. */
 export type Opened = {

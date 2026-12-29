@@ -17,13 +17,13 @@ import {
   type BoxSize,
   type Matrix,
   type Stance,
-} from '@/domain/bookcase';
-import { boxKinds, type BoxKind } from '@/domain/box-kinds';
-import { atOneDepth } from '@/domain/opening-case';
-import type { Pose } from '@/domain/shelf';
+} from '@/domain/shelves/bookcase';
+import { boxKinds, type BoxKind } from '@/domain/shelves/box-kinds';
+import { atOneDepth } from '@/domain/shelves/opening-case';
+import type { Pose } from '@/domain/shelves/shelf';
 import { isStill } from '@/state/feel';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 import { isWeb, SideArt, type BoxLooks } from './box';
 import { frontOf } from './fronts';
 import { Inside } from './insides';

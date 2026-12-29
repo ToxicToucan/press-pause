@@ -1,10 +1,10 @@
-import { clueKinds, toClues } from '@/domain/clues';
-import { formatDate, today } from '@/domain/dates';
-import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
-import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
-import { titleOf } from '@/domain/markdown';
-import { thoughtKinds } from '@/domain/review';
+import { clueKinds, toClues } from '@/domain/journal/clues';
+import { formatDate, today } from '@/domain/basics/dates';
+import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry';
+import { ValidationError } from '@/domain/basics/errors';
+import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
+import { titleOf } from '@/domain/writing/markdown';
+import { thoughtKinds } from '@/domain/games/review';
 import {
   nameForNew,
   parsePartTitle,
@@ -17,7 +17,7 @@ import {
   type ScriptKind,
   type ScriptNote,
   type ScriptPage,
-} from '@/domain/script';
+} from '@/domain/writing/script';
 
 import type { Database, Sql } from './database';
 import { notInDeletedRun, type RecordTools } from './games';
@@ -51,7 +51,7 @@ const queries: Record<Exclude<NoteSource, 'game'>, string> = {
 };
 
 type Told = Pick<ScriptNote, 'title' | 'about' | 'texts' | 'isHidden'> & { pictureId?: string | null };
-/** Whether a part may show, by its name in src/domain/hidden.ts. */
+/** Whether a part may show, by its name in src/domain/journal/hidden.ts. */
 type Shows = (part: string) => boolean;
 
 const written = (texts: (NoteText | null | false)[]): NoteText[] =>

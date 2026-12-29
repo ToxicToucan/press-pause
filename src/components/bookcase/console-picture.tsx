@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { burnPaths, consolePaths, type ConsoleArt } from '@/domain/console-art';
+import { burnPaths, consolePaths, type ConsoleArt } from '@/domain/shelves/console-art';
 import { isStill } from '@/state/feel';
 
 /** One whole pixel of the screen, or more, for each dot keeps the edges sharp. */

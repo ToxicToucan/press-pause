@@ -7,17 +7,17 @@ import {
   toDraft,
   type EntryDraft,
   type FiledAs,
-} from '@/components/entry-form';
-import { HiddenGate } from '@/components/hidden';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import { openRead } from '@/components/world-links';
-import { describeReached, shorten, type WriteParams } from '@/components/entries';
-import type { Entry, EntryDetails } from '@/domain/entry';
-import { isFindGroup } from '@/domain/finds';
-import { placePath } from '@/domain/place';
-import { triesFor } from '@/domain/try-here';
+} from '@/components/journal/entry-form';
+import { HiddenGate } from '@/components/journal/hidden';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import { openRead } from '@/components/journal/world-links';
+import { describeReached, shorten, type WriteParams } from '@/components/journal/entries';
+import type { Entry, EntryDetails } from '@/domain/journal/entry';
+import { isFindGroup } from '@/domain/journal/finds';
+import { placePath } from '@/domain/world/place';
+import { triesFor } from '@/domain/journal/try-here';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/state/filing';
 import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';

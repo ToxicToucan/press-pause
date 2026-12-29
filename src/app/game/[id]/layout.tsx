@@ -2,18 +2,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Field } from '@/components/field';
-import { Problem, useSave } from '@/components/form-screen';
-import { LayoutChoices } from '@/components/layout-choices';
-import { MissingGame } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { LayoutChoices } from '@/components/game/layout-choices';
+import { MissingGame } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
 import {
   applyLayout,
   isLayoutNameTaken,
@@ -21,7 +21,7 @@ import {
   layoutOf,
   longestLayoutName,
   type LayoutChoice,
-} from '@/domain/layouts';
+} from '@/domain/games/layouts';
 import { useGame, useJournal, useLayouts, useOwnTabs } from '@/state/journal-provider';
 import { dropLayout, keepLayout } from '@/state/own-layouts';
 

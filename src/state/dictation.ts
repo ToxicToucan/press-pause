@@ -1,7 +1,7 @@
 import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
-import { hear, nothingHeard, pickLanguage, wordsOf } from '@/domain/dictation';
+import { hear, nothingHeard, pickLanguage, wordsOf } from '@/domain/writing/dictation';
 
 import { microphone } from './microphone';
 

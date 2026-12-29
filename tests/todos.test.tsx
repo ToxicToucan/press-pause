@@ -7,10 +7,10 @@ import {
   waitFor,
 } from "expo-router/testing-library";
 
-import { findPages } from "@/domain/app-pages";
-import { blankEntry } from "@/domain/entry";
-import type { PlayState } from "@/domain/game";
-import { firstTodos, groupTodos, splitTodos } from "@/domain/todos";
+import { findPages } from "@/domain/app/app-pages";
+import { blankEntry } from "@/domain/journal/entry";
+import type { PlayState } from "@/domain/games/game";
+import { firstTodos, groupTodos, splitTodos } from "@/domain/journal/todos";
 import { openJournal, type Journal } from "@/storage/journal";
 
 import { fakeTools, useTemporaryJournalPath } from "./helpers";

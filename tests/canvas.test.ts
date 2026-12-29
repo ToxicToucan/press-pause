@@ -6,10 +6,10 @@ import {
   roomNeeded,
   sizeOn,
   writeCanvas,
-} from '@/domain/canvas';
-import { emptyDrawing, floorCells, roomBetween } from '@/domain/drawing';
-import { isExplored, fullFog, rubFog } from '@/domain/fog';
-import { fit, placeMap, sheet, sheetSize } from '@/domain/map';
+} from '@/domain/maps/canvas';
+import { emptyDrawing, floorCells, roomBetween } from '@/domain/maps/drawing';
+import { isExplored, fullFog, rubFog } from '@/domain/maps/fog';
+import { fit, placeMap, sheet, sheetSize } from '@/domain/maps/map';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

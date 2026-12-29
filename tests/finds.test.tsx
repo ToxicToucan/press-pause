@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry, discoveryTypes, sortEntries, type DiscoveryType } from '@/domain/entry';
-import { canSolve, findGroupIds, findGroups, groupOf, isFact } from '@/domain/finds';
+import { blankEntry, discoveryTypes, sortEntries, type DiscoveryType } from '@/domain/journal/entry';
+import { canSolve, findGroupIds, findGroups, groupOf, isFact } from '@/domain/journal/finds';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

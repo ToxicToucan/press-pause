@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { Holds } from '@/domain/box-kinds';
+import type { Holds } from '@/domain/shelves/box-kinds';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 
 type Props = {
   holds: Holds;

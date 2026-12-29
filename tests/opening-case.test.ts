@@ -17,8 +17,8 @@ import {
   stepCase,
   untilClick,
   type CaseState,
-} from '@/domain/opening-case';
-import { boxKindOf, boxKinds } from '@/domain/box-kinds';
+} from '@/domain/shelves/opening-case';
+import { boxKindOf, boxKinds } from '@/domain/shelves/box-kinds';
 import { themes, type Theme } from '@/theme';
 import { boxColors, boxTheme } from '@/theme/box-colors';
 import { contrast } from '@/theme/cover-colors';

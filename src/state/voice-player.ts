@@ -1,10 +1,10 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 
-import { canReadAloud } from '@/domain/read-aloud';
-import { usualLetterSeconds } from '@/domain/skip';
-import { downloadedVoice } from '@/domain/voice-packs';
-import { cutWav } from '@/domain/wav';
+import { canReadAloud } from '@/domain/listen/read-aloud';
+import { usualLetterSeconds } from '@/domain/listen/skip';
+import { downloadedVoice } from '@/domain/listen/voice-packs';
+import { cutWav } from '@/domain/basics/wav';
 
 import { makeSound, restVoice } from './voice-engine';
 import { voiceFile } from './voice-files';

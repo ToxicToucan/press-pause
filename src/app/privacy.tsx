@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { privacyFor } from '@/domain/privacy';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { privacyFor } from '@/domain/app/privacy';
 import { hasLookup } from '@/state/lookup';
 
 export default function PrivacyScreen() {

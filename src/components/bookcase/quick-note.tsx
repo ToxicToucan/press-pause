@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { blankEntry, withoutHiddenText } from '@/domain/entry';
-import { toWords } from '@/domain/markdown';
-import { fileAs } from '@/domain/memo';
+import { blankEntry, withoutHiddenText } from '@/domain/journal/entry';
+import { toWords } from '@/domain/writing/markdown';
+import { fileAs } from '@/domain/writing/memo';
 import { useDraft } from '@/state/drafts';
 import { useEntries, useJournal } from '@/state/journal-provider';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { Button } from '../button';
-import { Field } from '../field';
-import { Problem, useSave } from '../form-screen';
-import { useUndo } from '../undo';
-import { openRead } from '../world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { useUndo } from '@/components/ui/undo';
+import { openRead } from '@/components/journal/world-links';
 
 type Props = {
   gameId: string;

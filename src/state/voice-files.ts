@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 
-import { packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/voice-packs';
+import { packIds, voicePacks, type PackId, type VoiceFile } from '@/domain/listen/voice-packs';
 
 import { moreVoices, type CoreVoice } from './more-voices';
 import { phonon } from './phonon';

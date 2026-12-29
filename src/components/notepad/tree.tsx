@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FlatList, StyleSheet, View, type FlatListInstance } from 'react-native';
 
-import { personDocument, placeDocument } from '@/domain/document';
-import type { Entry } from '@/domain/entry';
-import type { Filing } from '@/domain/finds';
-import type { Game } from '@/domain/game';
-import type { GameMap } from '@/domain/map';
+import { personDocument, placeDocument } from '@/domain/writing/document';
+import type { Entry } from '@/domain/journal/entry';
+import type { Filing } from '@/domain/journal/finds';
+import type { Game } from '@/domain/games/game';
+import type { GameMap } from '@/domain/maps/map';
 import {
   folderLabel,
   folderOf,
@@ -21,10 +21,10 @@ import {
   type Folder,
   type PageRef,
   type Records,
-} from '@/domain/notepad';
-import { personKinds } from '@/domain/person';
-import type { Place } from '@/domain/place';
-import type { Script } from '@/domain/script';
+} from '@/domain/writing/notepad';
+import { personKinds } from '@/domain/world/person';
+import type { Place } from '@/domain/world/place';
+import type { Script } from '@/domain/writing/script';
 import {
   useEntries,
   useJournal,
@@ -37,16 +37,16 @@ import {
 import type { TakeBack } from '@/storage/many';
 import { space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { shorten, useEntryActions } from '../entries';
-import { useGameMenu } from '../game-menu';
-import { useGameTabs, type GameTabs } from '../game-tabs';
-import { MapMenu } from '../map-menu';
-import type { MenuItem } from '../menu';
-import { usePartMoves } from '../script-tab';
-import type { Binning } from '../trash-bin';
-import { useCovered, useUndo } from '../undo';
-import { namePart, openMap, openTab, writeMap, writePerson, writePlace } from '../world-links';
+import { AppText } from '@/components/ui/app-text';
+import { shorten, useEntryActions } from '@/components/journal/entries';
+import { useGameMenu } from '@/components/library/game-menu';
+import { useGameTabs, type GameTabs } from '@/components/game/game-tabs';
+import { MapMenu } from '@/components/maps/map-menu';
+import type { MenuItem } from '@/components/ui/menu';
+import { usePartMoves } from '@/components/scripts/script-tab';
+import type { Binning } from '@/components/touch/trash-bin';
+import { useCovered, useUndo } from '@/components/ui/undo';
+import { namePart, openMap, openTab, writeMap, writePerson, writePlace } from '@/components/journal/world-links';
 import { archived, type TreeControls } from './opened';
 import { useHeldMenu, useNamedActions } from './page-menus';
 import { useTreeDragger, useTreeSource } from './tree-drag';

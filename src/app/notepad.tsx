@@ -2,9 +2,9 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { IconButton } from '@/components/icon-button';
-import { useRaiseKeys } from '@/components/note-editor';
+import { AppText } from '@/components/ui/app-text';
+import { IconButton } from '@/components/ui/icon-button';
+import { useRaiseKeys } from '@/components/writing/note-editor';
 import { Bars } from '@/components/notepad/bars';
 import { Drawer, useFolderSwipe } from '@/components/notepad/drawer';
 import { PageTop, type PageControls, type PageProps } from '@/components/notepad/frame';
@@ -13,8 +13,8 @@ import { noGame, type Opened, type Unfolded } from '@/components/notepad/opened'
 import { OpenPage } from '@/components/notepad/pages';
 import { Tree } from '@/components/notepad/tree';
 import { TreeDragArea, TreeDragger } from '@/components/notepad/tree-drag';
-import type { Game } from '@/domain/game';
-import { inGame, isNoteFolder, pageKey, toPageRef } from '@/domain/notepad';
+import type { Game } from '@/domain/games/game';
+import { inGame, isNoteFolder, pageKey, toPageRef } from '@/domain/writing/notepad';
 import { useGames, useJournal, useJournalQuery } from '@/state/journal-provider';
 import { lastTab } from '@/state/last-tab';
 import type { Journal } from '@/storage/journal';

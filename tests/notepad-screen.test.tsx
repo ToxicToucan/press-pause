@@ -4,7 +4,7 @@ import * as Speech from 'expo-speech';
 import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankPerson } from '@/domain/person';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

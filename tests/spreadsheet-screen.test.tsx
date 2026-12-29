@@ -1,7 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { strToU8 } from 'fflate';
 
-import { readWorkbook } from '@/domain/xlsx';
+import { readWorkbook } from '@/domain/files/xlsx';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

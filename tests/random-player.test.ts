@@ -1,4 +1,4 @@
-import { readWorkbook } from '@/domain/xlsx';
+import { readWorkbook } from '@/domain/files/xlsx';
 import { readGlance } from '@/state/glance';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';

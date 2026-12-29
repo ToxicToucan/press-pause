@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import type { ConsoleJoke } from '@/domain/console-names';
+import type { ConsoleJoke } from '@/domain/shelves/console-names';
 
 import baked from '../../../assets/console-logos.json';
 import type { BoxLooks } from './box';

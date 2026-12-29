@@ -2,14 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Chip, Chips } from '@/components/chip';
-import { LinkRow } from '@/components/link-row';
-import { PagePreview } from '@/components/page-preview';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { pageViews, viewOf } from '@/domain/sections';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Chip, Chips } from '@/components/ui/chip';
+import { LinkRow } from '@/components/ui/link-row';
+import { PagePreview } from '@/components/game/page-preview';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { pageViews, viewOf } from '@/domain/games/sections';
 import {
   gamePictures,
   gameStarts,

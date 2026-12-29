@@ -4,8 +4,8 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
 import { TreeDragger, type TreeSource } from '@/components/notepad/tree-drag';
-import { turnBin } from '@/components/trash-bin';
-import { openNotes, sortEntries } from '@/domain/entry';
+import { turnBin } from '@/components/touch/trash-bin';
+import { openNotes, sortEntries } from '@/domain/journal/entry';
 import {
   foldersOf,
   inFolder,
@@ -16,8 +16,8 @@ import {
   type Landing,
   type PageKind,
   type TreeLine,
-} from '@/domain/notepad';
-import { blankPerson } from '@/domain/person';
+} from '@/domain/writing/notepad';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

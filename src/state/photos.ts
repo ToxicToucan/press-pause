@@ -5,7 +5,7 @@ import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsy
 import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 
-import { ValidationError } from '@/domain/errors';
+import { ValidationError } from '@/domain/basics/errors';
 import {
   cropOf,
   fittingOf,
@@ -14,7 +14,7 @@ import {
   type Fitting,
   type Photo,
   type Size,
-} from '@/domain/picture';
+} from '@/domain/pictures/picture';
 
 import type { Journal } from '@/storage/journal';
 

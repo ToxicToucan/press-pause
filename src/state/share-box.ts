@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { toParcel, toSharedIn, type Parcel, type SharedIn } from '@/domain/shared-in';
+import { toParcel, toSharedIn, type Parcel, type SharedIn } from '@/domain/files/shared-in';
 
 import { readParcels, setParcelDone } from './share-files';
 

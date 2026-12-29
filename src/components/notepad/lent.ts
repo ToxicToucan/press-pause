@@ -1,5 +1,5 @@
-import type { PageRef } from '@/domain/notepad';
-import type { Selection } from '@/domain/markdown-edit';
+import type { PageRef } from '@/domain/writing/notepad';
+import type { Selection } from '@/domain/writing/markdown-edit';
 
 /**
  * A text box of the app that is being written in Notepad mode. Its form stays open underneath and keeps the

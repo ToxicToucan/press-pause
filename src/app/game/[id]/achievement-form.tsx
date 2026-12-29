@@ -1,29 +1,29 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { DayField } from '@/components/day-field';
-import { EmojiField } from '@/components/emoji-field';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { HiddenGate, HideButton } from '@/components/hidden';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { PickField } from '@/components/pick-field';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { DayField } from '@/components/writing/day-field';
+import { EmojiField } from '@/components/writing/emoji-field';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { PickField } from '@/components/writing/pick-field';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo } from '@/components/journal/world-links';
 import {
   blankAchievement,
   longestTitle,
   type Achievement,
   type AchievementDetails,
-} from '@/domain/achievement';
-import { readDay } from '@/domain/day-words';
-import type { Entry } from '@/domain/entry';
-import { titleOf } from '@/domain/markdown';
+} from '@/domain/journal/achievement';
+import { readDay } from '@/domain/basics/day-words';
+import type { Entry } from '@/domain/journal/entry';
+import { titleOf } from '@/domain/writing/markdown';
 import { useDraft } from '@/state/drafts';
 import { useAchievements, useEntries, useGame, useJournal, useRevealed } from '@/state/journal-provider';
 

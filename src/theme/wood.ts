@@ -1,4 +1,4 @@
-import type { PlayState } from '@/domain/game';
+import type { PlayState } from '@/domain/games/game';
 
 import type { Theme } from './theme';
 

@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { Animated, StyleSheet, Text } from 'react-native';
 
-import { MakesRoom } from '@/components/feel';
+import { MakesRoom } from '@/components/touch/feel';
 
 // iOS ignores a style that drops a transform it has animated, so a dropped tab stayed in its old gap.
 it('puts things back by moving them, and never by dropping the transform', async () => {

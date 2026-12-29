@@ -1,8 +1,8 @@
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
-import { linesOf } from '@/domain/controls';
-import { describeBreak, describeDay } from '@/domain/dates';
-import { blankPerson } from '@/domain/person';
+import { linesOf } from '@/domain/journal/controls';
+import { describeBreak, describeDay } from '@/domain/basics/dates';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 

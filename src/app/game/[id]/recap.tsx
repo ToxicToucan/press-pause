@@ -1,17 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Panel } from '@/components/panel';
-import { ListenButton } from '@/components/read-aloud';
-import { RecapLines } from '@/components/recap';
-import { Screen } from '@/components/screen';
-import { openListen, SessionRows, writeStop } from '@/components/session-list';
-import { describeDay } from '@/domain/dates';
-import { openTimeline, updateGoing } from '@/components/world-links';
-import { buildRecap } from '@/domain/recap';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+import { ListenButton } from '@/components/listen/read-aloud';
+import { RecapLines } from '@/components/session/recap';
+import { Screen } from '@/components/page/screen';
+import { openListen, SessionRows, writeStop } from '@/components/session/session-list';
+import { describeDay } from '@/domain/basics/dates';
+import { openTimeline, updateGoing } from '@/components/journal/world-links';
+import { buildRecap } from '@/domain/sessions/recap';
 import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/journal-provider';
 
 export default function RecapScreen() {

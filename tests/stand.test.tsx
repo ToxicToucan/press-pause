@@ -5,12 +5,12 @@ import type { BoxLooks } from '@/components/bookcase/box';
 import { IntoConsole } from '@/components/bookcase/into-console';
 import { packagingOf } from '@/components/bookcase/packaging';
 import { Stand } from '@/components/bookcase/stand';
-import { boxSize } from '@/domain/bookcase';
-import { burnPaths, consoleArtOf, consolePaths } from '@/domain/console-art';
-import { artIdOf, consoleJoke } from '@/domain/console-names';
-import { intoAt, intoMs, planInto } from '@/domain/into-console';
-import { pathsOf } from '@/domain/pixels';
-import { layStand, monitorOf, pieceOf, wirePaths } from '@/domain/stand';
+import { boxSize } from '@/domain/shelves/bookcase';
+import { burnPaths, consoleArtOf, consolePaths } from '@/domain/shelves/console-art';
+import { artIdOf, consoleJoke } from '@/domain/shelves/console-names';
+import { intoAt, intoMs, planInto } from '@/domain/shelves/into-console';
+import { pathsOf } from '@/domain/basics/pixels';
+import { layStand, monitorOf, pieceOf, wirePaths } from '@/domain/shelves/stand';
 
 jest.mock('@/state/journal-provider', () => ({ useCaseSound: () => 'soft' }));
 

@@ -2,8 +2,8 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import type { Statement } from '@/domain/narration';
-import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/skip';
+import type { Statement } from '@/domain/listen/narration';
+import { jump, letterSeconds, skipSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
 import {
   toSpeech,
   usualLanguage,
@@ -11,7 +11,7 @@ import {
   type PhoneVoice,
   type VoiceChoice,
   type VoiceSpeed,
-} from '@/domain/voice';
+} from '@/domain/listen/voice';
 
 import { listenControls, lockScreenTitles, type ListenCommand, type LockScreenTitle } from './lock-screen';
 import {

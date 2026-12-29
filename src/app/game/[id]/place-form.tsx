@@ -1,17 +1,17 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Button } from '@/components/button';
-import { Choices } from '@/components/choices';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { HiddenGate } from '@/components/hidden';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { backTo, openPlaces } from '@/components/world-links';
-import type { PageRef } from '@/domain/notepad';
-import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/place';
+import { Button } from '@/components/ui/button';
+import { Choices } from '@/components/ui/choices';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { HiddenGate } from '@/components/journal/hidden';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo, openPlaces } from '@/components/journal/world-links';
+import type { PageRef } from '@/domain/writing/notepad';
+import { isInside, placePath, placeTree, type PlaceDetails } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, usePlaces, useRevealed } from '@/state/journal-provider';
 

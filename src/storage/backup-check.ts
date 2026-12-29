@@ -1,5 +1,5 @@
-import { readSheet } from '@/domain/map';
-import { photoIdOf } from '@/domain/picture';
+import { readSheet } from '@/domain/maps/map';
+import { photoIdOf } from '@/domain/pictures/picture';
 
 import type { SqlValue } from './database';
 import { migrations } from './migrations';

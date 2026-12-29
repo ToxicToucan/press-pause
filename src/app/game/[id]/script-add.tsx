@@ -2,25 +2,25 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Chip, SideChips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Thumbnail } from '@/components/photo-list';
-import { Screen } from '@/components/screen';
-import { useMore } from '@/components/use-more';
-import { backTo, openTab } from '@/components/world-links';
-import { describeDay, formatDate } from '@/domain/dates';
-import { nameOfKind } from '@/domain/finds';
-import { titleOf, toWords } from '@/domain/markdown';
-import { fold, personKinds } from '@/domain/person';
-import { photoCode } from '@/domain/picture';
-import { placePath } from '@/domain/place';
-import { thoughtKinds } from '@/domain/review';
-import { isUneventful, sessionTexts } from '@/domain/session';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Chip, SideChips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Thumbnail } from '@/components/pictures/photo-list';
+import { Screen } from '@/components/page/screen';
+import { useMore } from '@/components/ui/use-more';
+import { backTo, openTab } from '@/components/journal/world-links';
+import { describeDay, formatDate } from '@/domain/basics/dates';
+import { nameOfKind } from '@/domain/journal/finds';
+import { titleOf, toWords } from '@/domain/writing/markdown';
+import { fold, personKinds } from '@/domain/world/person';
+import { photoCode } from '@/domain/pictures/picture';
+import { placePath } from '@/domain/world/place';
+import { thoughtKinds } from '@/domain/games/review';
+import { isUneventful, sessionTexts } from '@/domain/sessions/session';
 import {
   useEntries,
   useGame,

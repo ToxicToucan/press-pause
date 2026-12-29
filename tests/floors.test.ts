@@ -1,5 +1,5 @@
-import { growDrawing, growFog } from '@/domain/canvas';
-import { emptyDrawing, floorCells, gridOf, roomBetween, type Drawing } from '@/domain/drawing';
+import { growDrawing, growFog } from '@/domain/maps/canvas';
+import { emptyDrawing, floorCells, gridOf, roomBetween, type Drawing } from '@/domain/maps/drawing';
 import {
   changedFloors,
   floorAt,
@@ -11,12 +11,12 @@ import {
   onFloor,
   putFloor,
   withFloor,
-} from '@/domain/floors';
-import { covered, isExplored, readFog, rubFog, writeFog } from '@/domain/fog';
-import { readSpot, sheet, sheetSize, writeSpot, type GameMap } from '@/domain/map';
-import { doorAt, withLabel } from '@/domain/map-words';
-import { linkFloors, setDoor, stairsOn, stampAt, withStamp, type Stamp } from '@/domain/stamps';
-import { tidyAll } from '@/domain/tidy';
+} from '@/domain/maps/floors';
+import { covered, isExplored, readFog, rubFog, writeFog } from '@/domain/maps/fog';
+import { readSpot, sheet, sheetSize, writeSpot, type GameMap } from '@/domain/maps/map';
+import { doorAt, withLabel } from '@/domain/maps/map-words';
+import { linkFloors, setDoor, stairsOn, stampAt, withStamp, type Stamp } from '@/domain/maps/stamps';
+import { tidyAll } from '@/domain/maps/tidy';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

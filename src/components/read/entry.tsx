@@ -1,33 +1,33 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { stages } from '@/domain/clues';
-import { linkedElsewhere } from '@/domain/try-here';
-import { describeDay } from '@/domain/dates';
-import { isAbout, isFrom, type Entry, type Step } from '@/domain/entry';
-import { entryDocument } from '@/domain/document';
-import { nameOfKind } from '@/domain/finds';
-import { titleOf, toWords } from '@/domain/markdown';
-import { wordsToSearch } from '@/domain/note-search';
-import type { Person } from '@/domain/person';
-import { placePath, type Place } from '@/domain/place';
-import { readEntry } from '@/domain/reading';
+import { stages } from '@/domain/journal/clues';
+import { linkedElsewhere } from '@/domain/journal/try-here';
+import { describeDay } from '@/domain/basics/dates';
+import { isAbout, isFrom, type Entry, type Step } from '@/domain/journal/entry';
+import { entryDocument } from '@/domain/writing/document';
+import { nameOfKind } from '@/domain/journal/finds';
+import { titleOf, toWords } from '@/domain/writing/markdown';
+import { wordsToSearch } from '@/domain/writing/note-search';
+import type { Person } from '@/domain/world/person';
+import { placePath, type Place } from '@/domain/world/place';
+import { readEntry } from '@/domain/writing/reading';
 import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 
-import { AppText } from '../app-text';
-import { Button } from '../button';
-import { Check } from '../check-row';
-import { doneWord, EntryTools, useEntryActions, writeEntry } from '../entries';
-import { Fact } from '../fact';
-import { HideButton } from '../hidden';
-import { LinkRow } from '../link-row';
-import { LinksAbout } from '../links';
-import { OnTheMap } from '../maps-box';
-import { Panel } from '../panel';
-import { TryHere, useTries } from '../try-here';
-import { PhotoList } from '../photo-list';
-import { Passages } from '../reading';
-import { openPerson, openPlace, openRead } from '../world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Check } from '@/components/ui/check-row';
+import { doneWord, EntryTools, useEntryActions, writeEntry } from '@/components/journal/entries';
+import { Fact } from '@/components/ui/fact';
+import { HideButton } from '@/components/journal/hidden';
+import { LinkRow } from '@/components/ui/link-row';
+import { LinksAbout } from '@/components/journal/links';
+import { OnTheMap } from '@/components/maps/maps-box';
+import { Panel } from '@/components/page/panel';
+import { TryHere, useTries } from '@/components/journal/try-here';
+import { PhotoList } from '@/components/pictures/photo-list';
+import { Passages } from './reading';
+import { openPerson, openPlace, openRead } from '@/components/journal/world-links';
 import { ReadRecord, type ReadProps } from './record';
 
 /** A note or a to-do, with everything it is linked to. */

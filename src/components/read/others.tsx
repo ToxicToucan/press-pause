@@ -1,18 +1,18 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { progressOf, type Achievement } from '@/domain/achievement';
-import { describeConnection, type Connection } from '@/domain/connection';
-import { formatDate, today } from '@/domain/dates';
-import { readingDocument } from '@/domain/document';
-import { withoutHiddenText } from '@/domain/entry';
-import { staysInApp } from '@/domain/hidden';
-import { toWords } from '@/domain/markdown';
-import { gameNotes } from '@/domain/notepad';
-import { readSession, readTexts } from '@/domain/reading';
-import { thoughtKinds } from '@/domain/review';
-import { readScript } from '@/domain/script';
-import { nothingNew } from '@/domain/session';
+import { progressOf, type Achievement } from '@/domain/journal/achievement';
+import { describeConnection, type Connection } from '@/domain/world/connection';
+import { formatDate, today } from '@/domain/basics/dates';
+import { readingDocument } from '@/domain/writing/document';
+import { withoutHiddenText } from '@/domain/journal/entry';
+import { staysInApp } from '@/domain/journal/hidden';
+import { toWords } from '@/domain/writing/markdown';
+import { gameNotes } from '@/domain/writing/notepad';
+import { readSession, readTexts } from '@/domain/writing/reading';
+import { thoughtKinds } from '@/domain/games/review';
+import { readScript } from '@/domain/writing/script';
+import { nothingNew } from '@/domain/sessions/session';
 import {
   useAchievements,
   useConnections,
@@ -27,18 +27,18 @@ import {
 } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
 
-import { writeAchievement } from '../achievements';
-import { AppText } from '../app-text';
-import { Button } from '../button';
-import { endsOf } from '../connections';
-import { Problem, useSave } from '../form-screen';
-import { HideButton } from '../hidden';
-import { LinkRow } from '../link-row';
-import { Panel } from '../panel';
-import { PixelEmoji } from '../pixel-emoji';
-import { Passages } from '../reading';
-import { describeWhen, writeStop } from '../session-list';
-import { useUndo } from '../undo';
+import { writeAchievement } from '@/components/journal/achievements';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { endsOf } from '@/components/people-board/connections';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { HideButton } from '@/components/journal/hidden';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { PixelEmoji } from '@/components/ui/pixel-emoji';
+import { Passages } from './reading';
+import { describeWhen, writeStop } from '@/components/session/session-list';
+import { useUndo } from '@/components/ui/undo';
 import {
   backTo,
   openPerson,
@@ -47,7 +47,7 @@ import {
   openTab,
   writeConnection,
   writeThought,
-} from '../world-links';
+} from '@/components/journal/world-links';
 import { DeleteButton, gameDocument, ReadRecord, ReadText, type ReadProps } from './record';
 
 const byId = <T extends { id: string }>(list: T[] | undefined, id: string) =>

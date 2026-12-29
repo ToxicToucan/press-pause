@@ -1,5 +1,5 @@
-import { NewerJournalError, ValidationError } from '@/domain/errors';
-import { toParts } from '@/domain/hidden';
+import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
+import { toParts } from '@/domain/journal/hidden';
 
 import {
   firstSchema,

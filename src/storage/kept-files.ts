@@ -1,10 +1,10 @@
-import { blankEntry, parseEntryText } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
-import { titleOf } from '@/domain/markdown';
-import type { PageRef } from '@/domain/notepad';
-import { blankPerson } from '@/domain/person';
-import { sameName } from '@/domain/place';
-import { tidy } from '@/domain/vault-page';
+import { blankEntry, parseEntryText } from '@/domain/journal/entry';
+import { ValidationError } from '@/domain/basics/errors';
+import { titleOf } from '@/domain/writing/markdown';
+import type { PageRef } from '@/domain/writing/notepad';
+import { blankPerson } from '@/domain/world/person';
+import { sameName } from '@/domain/world/place';
+import { tidy } from '@/domain/files/vault-page';
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';

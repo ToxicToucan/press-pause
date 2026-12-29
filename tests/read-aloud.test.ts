@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 
-import { britishDictionary } from '@/domain/british';
-import { letterSounds } from '@/domain/letter-sounds';
-import { canReadAloud, numberWords, readAloud, spellNumbers, type Dictionary } from '@/domain/read-aloud';
-import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/voice-packs';
-import { toVoiceNumbers, writeWord } from '@/domain/voice-sounds';
-import { toWav } from '@/domain/wav';
+import { britishDictionary } from '@/domain/listen/british';
+import { letterSounds } from '@/domain/listen/letter-sounds';
+import { canReadAloud, numberWords, readAloud, spellNumbers, type Dictionary } from '@/domain/listen/read-aloud';
+import { downloadedVoice, packIds, toVoiceId, voicePacks } from '@/domain/listen/voice-packs';
+import { toVoiceNumbers, writeWord } from '@/domain/listen/voice-sounds';
+import { toWav } from '@/domain/basics/wav';
 
 // The real files that ship in the app.
 const words = readFileSync('assets/voices/words.txt', 'utf8');

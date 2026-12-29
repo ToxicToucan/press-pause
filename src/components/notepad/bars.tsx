@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { space, useStyles, type Theme } from '@/theme';
 import { useClockHeight, useLayout, useScreenInsets } from '@/theme/layout';
 
-import { StripBack } from '../strip-back';
-import { TabBox, tabGap, useTabLine } from '../tab-box';
+import { StripBack } from '@/components/tabs/strip-back';
+import { TabBox, tabGap, useTabLine } from '@/components/tabs/tab-box';
 import type { PageControls } from './frame';
 
 type Props = {

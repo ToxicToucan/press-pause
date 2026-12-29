@@ -1,6 +1,6 @@
-import { toMarkdownFile } from '@/domain/document';
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
+import { toMarkdownFile } from '@/domain/writing/document';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
 import {
   clockOf,
   hintFor,
@@ -19,7 +19,7 @@ import {
   type NoteSource,
   type ScriptKind,
   type SharePart,
-} from '@/domain/script';
+} from '@/domain/writing/script';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
 import { readableCopy } from '@/storage/readable';

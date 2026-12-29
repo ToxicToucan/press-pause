@@ -1,4 +1,4 @@
-import { canLinkTo, renameLinks, sameName, titleOf } from '@/domain/markdown';
+import { canLinkTo, renameLinks, sameName, titleOf } from '@/domain/writing/markdown';
 
 import type { Sql } from './database';
 

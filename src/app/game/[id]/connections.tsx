@@ -1,16 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { ConnectionRows } from '@/components/connections';
-import { Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Panes } from '@/components/panes';
-import { Screen } from '@/components/screen';
-import { backTo, openBoard, openPeople, writeConnection, writePerson } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { ConnectionRows } from '@/components/people-board/connections';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Panes } from '@/components/page/panes';
+import { Screen } from '@/components/page/screen';
+import { backTo, openBoard, openPeople, writeConnection, writePerson } from '@/components/journal/world-links';
 import { recordStep } from '@/state/board-history';
 import { useBoard, useConnections, useJournal, usePeople } from '@/state/journal-provider';
 

@@ -1,7 +1,7 @@
-import { describeClue, stages, whatItNeeds } from '@/domain/clues';
-import { linesOf } from '@/domain/controls';
-import { describeConnection } from '@/domain/connection';
-import { describeCount } from '@/domain/counter';
+import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
+import { linesOf } from '@/domain/journal/controls';
+import { describeConnection } from '@/domain/world/connection';
+import { describeCount } from '@/domain/journal/counter';
 import {
   discoveryTypes,
   openNotes,
@@ -9,18 +9,18 @@ import {
   sortEntries,
   withoutHiddenText,
   type Entry,
-} from '@/domain/entry';
-import { canSolve } from '@/domain/finds';
-import type { Game } from '@/domain/game';
-import { stateOf } from '@/domain/kinds';
-import { goingOf, nextOf, wordsOfGoing } from '@/domain/going';
-import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
-import { readMarkdown, toWords, wordsBetween } from '@/domain/markdown';
-import { placeChain, placePath, placeTree } from '@/domain/place';
-import { runTitle } from '@/domain/playthrough';
-import { thoughtKinds } from '@/domain/review';
-import { writeStars } from '@/domain/score';
-import { describePlayTime } from '@/domain/session';
+} from '@/domain/journal/entry';
+import { canSolve } from '@/domain/journal/finds';
+import type { Game } from '@/domain/games/game';
+import { stateOf } from '@/domain/games/kinds';
+import { goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
+import { addressOf, nameOfLink, type LinkOwner } from '@/domain/journal/link';
+import { readMarkdown, toWords, wordsBetween } from '@/domain/writing/markdown';
+import { placeChain, placePath, placeTree } from '@/domain/world/place';
+import { runTitle } from '@/domain/games/playthrough';
+import { thoughtKinds } from '@/domain/games/review';
+import { writeStars } from '@/domain/games/score';
+import { describePlayTime } from '@/domain/sessions/session';
 
 import type { Journal } from './journal';
 

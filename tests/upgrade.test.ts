@@ -1,6 +1,6 @@
-import { cropOf, photoIdOf } from '@/domain/picture';
-import { goalsOf } from '@/domain/entry';
-import { sittingPlays } from '@/domain/play-time';
+import { cropOf, photoIdOf } from '@/domain/pictures/picture';
+import { goalsOf } from '@/domain/journal/entry';
+import { sittingPlays } from '@/domain/sessions/play-time';
 import { openJournal } from '@/storage/journal';
 import { latestSchemaVersion, migrations } from '@/storage/migrations';
 

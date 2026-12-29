@@ -5,7 +5,7 @@ import {
   type Board,
   type BoardSpot,
   type BoardView,
-} from '@/domain/board';
+} from '@/domain/world/board';
 import {
   parseConnection,
   toCertainty,
@@ -14,8 +14,8 @@ import {
   touches,
   type Connection,
   type ConnectionDetails,
-} from '@/domain/connection';
-import { ValidationError } from '@/domain/errors';
+} from '@/domain/world/connection';
+import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

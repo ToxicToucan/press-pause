@@ -1,4 +1,4 @@
-import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/link';
+import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/journal/link';
 
 import type { Database, Sql } from './database';
 import { currentRunOf, inCurrentRun, type RecordTools } from './games';

@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Line } from '@/components/line';
-import { LinkRow } from '@/components/link-row';
-import { LockSwitch } from '@/components/lock-switch';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Line } from '@/components/ui/line';
+import { LinkRow } from '@/components/ui/link-row';
+import { LockSwitch } from '@/components/options/lock-switch';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
 import { appLock } from '@/state/app-lock';
 
 /** Who can open the journal, and where it is kept. */

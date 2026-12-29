@@ -1,5 +1,5 @@
-import { hear, namesToHear, nothingHeard, pickLanguage, placeWords, wordsOf } from '@/domain/dictation';
-import { fileAs, isMemoKind, memoKindIds, memoKindsFor, memoLink } from '@/domain/memo';
+import { hear, namesToHear, nothingHeard, pickLanguage, placeWords, wordsOf } from '@/domain/writing/dictation';
+import { fileAs, isMemoKind, memoKindIds, memoKindsFor, memoLink } from '@/domain/writing/memo';
 
 const atEnd = (text: string) => ({ start: text.length, end: text.length });
 

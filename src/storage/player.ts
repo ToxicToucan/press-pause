@@ -1,4 +1,4 @@
-import { badges, toLook, type BadgeFacts, type Finished, type PlayerRecord } from '@/domain/player';
+import { badges, toLook, type BadgeFacts, type Finished, type PlayerRecord } from '@/domain/app/player';
 
 import type { Database, Sql } from './database';
 import type { RecordTools } from './games';

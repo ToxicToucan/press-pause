@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { findPages } from '@/domain/app-pages';
-import { blankEntry } from '@/domain/entry';
+import { findPages } from '@/domain/app/app-pages';
+import { blankEntry } from '@/domain/journal/entry';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

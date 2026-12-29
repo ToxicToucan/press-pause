@@ -1,10 +1,10 @@
-import { toKind, wordsOf } from '@/domain/connection';
-import { ValidationError } from '@/domain/errors';
-import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
-import { siteOf } from '@/domain/link';
-import { runKinds, type RunKind } from '@/domain/playthrough';
-import { noteSources } from '@/domain/script';
-import { trashKinds, type TrashItem, type TrashKind } from '@/domain/trash';
+import { toKind, wordsOf } from '@/domain/world/connection';
+import { ValidationError } from '@/domain/basics/errors';
+import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
+import { siteOf } from '@/domain/journal/link';
+import { runKinds, type RunKind } from '@/domain/games/playthrough';
+import { noteSources } from '@/domain/writing/script';
+import { trashKinds, type TrashItem, type TrashKind } from '@/domain/journal/trash';
 
 import type { Database, Sql } from './database';
 import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';

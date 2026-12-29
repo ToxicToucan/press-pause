@@ -9,7 +9,7 @@ import Moving, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { times, type Matrix } from '@/domain/bookcase';
+import { times, type Matrix } from '@/domain/shelves/bookcase';
 import {
   aroundBooklet,
   atOneDepth,
@@ -39,8 +39,8 @@ import {
   type Placed,
   type Speck,
   type Tint,
-} from '@/domain/opening-case';
-import { caseSounds } from '@/domain/sounds';
+} from '@/domain/shelves/opening-case';
+import { caseSounds } from '@/domain/app/sounds';
 import { buzz } from '@/state/feel';
 import { useCaseSound } from '@/state/journal-provider';
 import { play } from '@/state/sounds';

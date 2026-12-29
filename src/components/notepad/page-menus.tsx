@@ -1,14 +1,14 @@
 import { useState } from 'react';
 
-import type { SharedDocument } from '@/domain/document';
-import type { HideableKind } from '@/domain/hidden';
+import type { SharedDocument } from '@/domain/writing/document';
+import type { HideableKind } from '@/domain/journal/hidden';
 import { useJournal } from '@/state/journal-provider';
 
-import { chooseHidden } from '../hidden';
-import { Menu, type MenuItem } from '../menu';
-import { ShareAs, withoutHidden } from '../share-as';
-import { useUndo } from '../undo';
-import { openPerson, openPlace } from '../world-links';
+import { chooseHidden } from '@/components/journal/hidden';
+import { Menu, type MenuItem } from '@/components/ui/menu';
+import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
+import { useUndo } from '@/components/ui/undo';
+import { openPerson, openPlace } from '@/components/journal/world-links';
 
 type Named = { id: string; name: string; hidden: string[] };
 

@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { CaseSounds } from '@/components/case-sounds';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { useTurn } from '@/components/use-turn';
-import { shelfLooks } from '@/domain/bookcase';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { CaseSounds } from '@/components/options/case-sounds';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { useTurn } from '@/components/ui/use-turn';
+import { shelfLooks } from '@/domain/shelves/bookcase';
 import {
   gamePictures,
   useBuzz,

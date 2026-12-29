@@ -1,9 +1,9 @@
 import * as Speech from 'expo-speech';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { voiceSpeeds } from '@/domain/voice';
-import { voicePacks } from '@/domain/voice-packs';
-import { toWav } from '@/domain/wav';
+import { voiceSpeeds } from '@/domain/listen/voice';
+import { voicePacks } from '@/domain/listen/voice-packs';
+import { toWav } from '@/domain/basics/wav';
 import type { SqlValue } from '@/storage/database';
 import { openJournal } from '@/storage/journal';
 

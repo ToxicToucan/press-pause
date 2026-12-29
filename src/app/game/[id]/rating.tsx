@@ -2,19 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { DayField } from '@/components/day-field';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Rate } from '@/components/rate';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { backTo } from '@/components/world-links';
-import { readDay } from '@/domain/day-words';
-import { parsePercent, parseReview } from '@/domain/game';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { DayField } from '@/components/writing/day-field';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Rate } from '@/components/library/rate';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo } from '@/components/journal/world-links';
+import { readDay } from '@/domain/basics/day-words';
+import { parsePercent, parseReview } from '@/domain/games/game';
 import {
   longestPartName,
   hasPart,
@@ -22,8 +22,8 @@ import {
   partsToOffer,
   readPart,
   type PartRating,
-} from '@/domain/review';
-import type { Rating } from '@/domain/score';
+} from '@/domain/games/review';
+import type { Rating } from '@/domain/games/score';
 import { useDraft } from '@/state/drafts';
 import { useGame, useGames, useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';

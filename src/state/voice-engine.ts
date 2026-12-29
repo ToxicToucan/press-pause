@@ -1,12 +1,12 @@
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 
-import { britishDictionary } from '@/domain/british';
-import { letterSounds, unpackNumbers } from '@/domain/letter-sounds';
-import { readAloud, spellNumbers, type Dictionary } from '@/domain/read-aloud';
-import { voicePacks, type PackId, type SpeakerId } from '@/domain/voice-packs';
-import { toVoiceNumbers, type SoundStyle } from '@/domain/voice-sounds';
-import { toWav } from '@/domain/wav';
+import { britishDictionary } from '@/domain/listen/british';
+import { letterSounds, unpackNumbers } from '@/domain/listen/letter-sounds';
+import { readAloud, spellNumbers, type Dictionary } from '@/domain/listen/read-aloud';
+import { voicePacks, type PackId, type SpeakerId } from '@/domain/listen/voice-packs';
+import { toVoiceNumbers, type SoundStyle } from '@/domain/listen/voice-sounds';
+import { toWav } from '@/domain/basics/wav';
 
 import { moreVoices } from './more-voices';
 import { phonon } from './phonon';

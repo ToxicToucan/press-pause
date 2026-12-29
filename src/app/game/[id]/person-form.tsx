@@ -1,18 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
-import { HiddenGate } from '@/components/hidden';
-import { Panel } from '@/components/panel';
-import { PlaceField } from '@/components/place-field';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { backTo, openPeople } from '@/components/world-links';
-import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/person';
-import { placePath } from '@/domain/place';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
+import { HiddenGate } from '@/components/journal/hidden';
+import { Panel } from '@/components/page/panel';
+import { PlaceField } from '@/components/journal/place-field';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo, openPeople } from '@/components/journal/world-links';
+import { blankPerson, personKinds, type Person, type PersonDetails, type PersonKind } from '@/domain/world/person';
+import { placePath } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
 

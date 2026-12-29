@@ -1,8 +1,8 @@
-import { describeReached } from '@/components/entries';
-import { crossed, noCounter } from '@/domain/counter';
-import { canStartOver, checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/entry';
-import { buildRecap } from '@/domain/recap';
-import { ValidationError } from '@/domain/errors';
+import { describeReached } from '@/components/journal/entries';
+import { crossed, noCounter } from '@/domain/journal/counter';
+import { canStartOver, checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/journal/entry';
+import { buildRecap } from '@/domain/sessions/recap';
+import { ValidationError } from '@/domain/basics/errors';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

@@ -1,7 +1,7 @@
-import { ValidationError } from '@/domain/errors';
-import { nameWhenHidden } from '@/domain/hidden';
-import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/photo';
-import type { Photo } from '@/domain/picture';
+import { ValidationError } from '@/domain/basics/errors';
+import { nameWhenHidden } from '@/domain/journal/hidden';
+import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/pictures/photo';
+import type { Photo } from '@/domain/pictures/picture';
 
 import type { Database, Sql } from './database';
 import { currentRunOf, inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';

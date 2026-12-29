@@ -1,5 +1,5 @@
-import { today } from '@/domain/dates';
-import type { PlayState } from '@/domain/game';
+import { today } from '@/domain/basics/dates';
+import type { PlayState } from '@/domain/games/game';
 
 import type { Sql } from './database';
 import type { RecordTools } from './games';

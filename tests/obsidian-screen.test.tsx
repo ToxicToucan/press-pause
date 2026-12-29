@@ -1,8 +1,8 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
 
-import { blankEntry } from '@/domain/entry';
-import { sayVault } from '@/domain/vault-words';
+import { blankEntry } from '@/domain/journal/entry';
+import { sayVault } from '@/domain/files/vault-words';
 import { shareAsZip } from '@/state/obsidian-files';
 import { vaultFolder } from '@/state/vault-folder';
 import { openJournal } from '@/storage/journal';

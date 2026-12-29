@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { nextPose, posesOfShelf } from '@/domain/bookcase';
-import type { Pose } from '@/domain/shelf';
+import { nextPose, posesOfShelf } from '@/domain/shelves/bookcase';
+import type { Pose } from '@/domain/shelves/shelf';
 import { borderWidth, keyDown, keyUp, smallKeyDepth, space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { MinimizeButton } from '../window-buttons';
+import { AppText } from '@/components/ui/app-text';
+import { MinimizeButton } from '@/components/page/window-buttons';
 import { Sign, useWood } from './board';
 
 type Props = {

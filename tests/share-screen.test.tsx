@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { toMarkdownFile, type SharedDocument } from '@/domain/document';
+import { toMarkdownFile, type SharedDocument } from '@/domain/writing/document';
 import { shareDocument } from '@/state/share-document';
 import { openJournal, type Journal } from '@/storage/journal';
 

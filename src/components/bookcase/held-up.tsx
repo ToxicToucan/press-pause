@@ -3,20 +3,20 @@ import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-na
 import type { SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { boxMatrix, lidMatrix, roomSeen, sideMatrix, type BoxSize } from '@/domain/bookcase';
-import type { Game } from '@/domain/game';
-import { stateOf } from '@/domain/kinds';
-import { caseSounds } from '@/domain/sounds';
+import { boxMatrix, lidMatrix, roomSeen, sideMatrix, type BoxSize } from '@/domain/shelves/bookcase';
+import type { Game } from '@/domain/games/game';
+import { stateOf } from '@/domain/games/kinds';
+import { caseSounds } from '@/domain/app/sounds';
 import { buzz, isStill } from '@/state/feel';
 import { useCaseSound } from '@/state/journal-provider';
 import { play } from '@/state/sounds';
 import { borderWidth, space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { Button } from '../button';
-import { IconButton } from '../icon-button';
-import { goIcon, TagIcon } from '../status-tag';
-import { sameSpot, twiceMs } from '../two-taps';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { goIcon, TagIcon } from '@/components/library/status-tag';
+import { sameSpot, twiceMs } from '@/components/touch/two-taps';
 import type { Point } from './moving-box';
 import { asideFor, restYaw, type Grip, type HeldUp } from './up-close-box';
 

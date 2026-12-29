@@ -1,6 +1,6 @@
-import { today } from '@/domain/dates';
-import { filterGames, upNext } from '@/domain/library';
-import { toYears } from '@/domain/year';
+import { today } from '@/domain/basics/dates';
+import { filterGames, upNext } from '@/domain/games/library';
+import { toYears } from '@/domain/games/year';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

@@ -1,14 +1,14 @@
-import { describeClue, stages, whatItNeeds } from '@/domain/clues';
-import { linesOf } from '@/domain/controls';
-import { today } from '@/domain/dates';
-import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/entry';
-import type { Game } from '@/domain/game';
-import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/going';
-import { addressOf, linkKinds, nameOfLink } from '@/domain/link';
-import { personKinds } from '@/domain/person';
-import { placeChain, placePath, placeTree } from '@/domain/place';
-import { toMinutes, totalLength } from '@/domain/play-time';
-import { thoughtKinds } from '@/domain/review';
+import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
+import { linesOf } from '@/domain/journal/controls';
+import { today } from '@/domain/basics/dates';
+import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
+import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
+import { addressOf, linkKinds, nameOfLink } from '@/domain/journal/link';
+import { personKinds } from '@/domain/world/person';
+import { placeChain, placePath, placeTree } from '@/domain/world/place';
+import { toMinutes, totalLength } from '@/domain/sessions/play-time';
+import { thoughtKinds } from '@/domain/games/review';
 import {
   gameSheets,
   planImport,
@@ -18,7 +18,7 @@ import {
   type ImportPlan,
   type LibraryGame,
   type NewGame,
-} from '@/domain/spreadsheet';
+} from '@/domain/files/spreadsheet';
 import {
   longestCell,
   readWorkbook,
@@ -26,7 +26,7 @@ import {
   type Sheet,
   type SheetColumn,
   type SheetValue,
-} from '@/domain/xlsx';
+} from '@/domain/files/xlsx';
 
 import type { Database, Sql } from './database';
 import { gameWriter, readCopies, readGames, type RecordTools } from './games';

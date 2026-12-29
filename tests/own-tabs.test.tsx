@@ -1,9 +1,9 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { isDrawn } from '@/components/pixel-emoji';
-import { emojiCode, readEmoji } from '@/domain/own-tab';
-import { filingsFor } from '@/domain/finds';
-import { countTabs, tabIds, toTabOrder } from '@/domain/tabs';
+import { isDrawn } from '@/components/ui/pixel-emoji';
+import { emojiCode, readEmoji } from '@/domain/games/own-tab';
+import { filingsFor } from '@/domain/journal/finds';
+import { countTabs, tabIds, toTabOrder } from '@/domain/games/tabs';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, SideChips } from '@/components/chip';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { PlayerPicture } from '@/components/player-picture';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, SideChips } from '@/components/ui/chip';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { PlayerPicture } from '@/components/player/player-picture';
 import { mainTabs } from '@/config/main-tabs';
 import {
   bodyColors,
@@ -23,7 +23,7 @@ import {
   outfitParts,
   surpriseLook,
   type Look,
-} from '@/domain/player';
+} from '@/domain/app/player';
 import { buzz } from '@/state/feel';
 import { useJournal, usePlayerRecord } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';

@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { AccessibilityInfo, AppState } from 'react-native';
 
 import { redirectSystemPath } from '@/app/+native-intent';
-import type { Parcel } from '@/domain/shared-in';
+import type { Parcel } from '@/domain/files/shared-in';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

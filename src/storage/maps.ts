@@ -1,7 +1,7 @@
-import { growCanvas, growFog, growSpot, readCanvas, writeCanvas, type Growth } from '@/domain/canvas';
-import { readDrawing, type Drawing } from '@/domain/drawing';
-import { ValidationError } from '@/domain/errors';
-import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/fog';
+import { growCanvas, growFog, growSpot, readCanvas, writeCanvas, type Growth } from '@/domain/maps/canvas';
+import { readDrawing, type Drawing } from '@/domain/maps/drawing';
+import { ValidationError } from '@/domain/basics/errors';
+import { isExplored, readFog, rubFog, writeFog, type Fog } from '@/domain/maps/fog';
 import {
   parseMapName,
   parseSpot,
@@ -13,9 +13,9 @@ import {
   type Pin,
   type PinTarget,
   type Spot,
-} from '@/domain/map';
-import type { Photo } from '@/domain/picture';
-import type { Redrawn } from '@/domain/stamps';
+} from '@/domain/maps/map';
+import type { Photo } from '@/domain/pictures/picture';
+import type { Redrawn } from '@/domain/maps/stamps';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

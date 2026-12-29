@@ -1,9 +1,9 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankAchievement } from '@/domain/achievement';
-import { noCounter } from '@/domain/counter';
-import { today } from '@/domain/dates';
-import { blankEntry } from '@/domain/entry';
+import { blankAchievement } from '@/domain/journal/achievement';
+import { noCounter } from '@/domain/journal/counter';
+import { today } from '@/domain/basics/dates';
+import { blankEntry } from '@/domain/journal/entry';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

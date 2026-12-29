@@ -3,16 +3,16 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObjec
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Moving, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import type { Game } from '@/domain/game';
+import type { Game } from '@/domain/games/game';
 import { isStill } from '@/state/feel';
 import { useConsoleJokes } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
 
-import { useLooks } from '../game-bookshelf';
-import { GameAhead } from '../game-ahead';
-import { openGame } from '../game-card';
-import type { Rect } from '../rect';
-import { twiceMs } from '../two-taps';
+import { useLooks } from '@/components/library/game-bookshelf';
+import { GameAhead } from '@/components/game/game-ahead';
+import { openGame } from '@/components/library/game-card';
+import type { Rect } from '@/components/ui/rect';
+import { twiceMs } from '@/components/touch/two-taps';
 import { consoleOf } from './console-of';
 import { Art } from './front';
 import { IntoConsole } from './into-console';

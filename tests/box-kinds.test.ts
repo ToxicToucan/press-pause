@@ -1,8 +1,8 @@
 import { packagingOf, sizeOfBox } from '@/components/bookcase/packaging';
 import { hasLogo } from '@/components/bookcase/console-logo';
-import { boxSize, planDrop, roomOf, seatsOf, toSlots } from '@/domain/bookcase';
-import { boxKindOf, boxKinds, boxSizeOf, highestBox, type BoxKindName } from '@/domain/box-kinds';
-import { consoleJoke } from '@/domain/console-names';
+import { boxSize, planDrop, roomOf, seatsOf, toSlots } from '@/domain/shelves/bookcase';
+import { boxKindOf, boxKinds, boxSizeOf, highestBox, type BoxKindName } from '@/domain/shelves/box-kinds';
+import { consoleJoke } from '@/domain/shelves/console-names';
 
 const systems = [
   'Nintendo Entertainment System', 'Family Computer', 'Super Nintendo Entertainment System', 'Super Famicom', 'Nintendo 64',

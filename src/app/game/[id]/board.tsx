@@ -2,8 +2,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
 import {
   BoardView,
   cardStep,
@@ -11,16 +11,16 @@ import {
   SmallButton,
   type Picked,
   type ShownCard,
-} from '@/components/board-view';
-import { Button } from '@/components/button';
-import { CanvasBar } from '@/components/canvas-bar';
-import { Chip, Chips } from '@/components/chip';
-import { endsOf } from '@/components/connections';
-import { Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { StillSheet } from '@/components/still-sheet';
-import { TrashBin, useBin } from '@/components/trash-bin';
+} from '@/components/people-board/board-view';
+import { Button } from '@/components/ui/button';
+import { CanvasBar } from '@/components/maps/canvas-bar';
+import { Chip, Chips } from '@/components/ui/chip';
+import { endsOf } from '@/components/people-board/connections';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { StillSheet } from '@/components/page/still-sheet';
+import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import {
   backTo,
   openConnections,
@@ -29,7 +29,7 @@ import {
   openRead,
   writeConnection,
   writePerson,
-} from '@/components/world-links';
+} from '@/components/journal/world-links';
 import {
   cardSize,
   fitBoard,
@@ -37,11 +37,11 @@ import {
   type Board,
   type BoardSpot,
   type BoardView as Where,
-} from '@/domain/board';
-import { describeConnection, type Connection } from '@/domain/connection';
-import { toWords } from '@/domain/markdown';
-import { personKinds, type Person } from '@/domain/person';
-import type { Size } from '@/domain/picture';
+} from '@/domain/world/board';
+import { describeConnection, type Connection } from '@/domain/world/connection';
+import { toWords } from '@/domain/writing/markdown';
+import { personKinds, type Person } from '@/domain/world/person';
+import type { Size } from '@/domain/pictures/picture';
 import { recordStep, useBoardHistory } from '@/state/board-history';
 import {
   useBoard,

@@ -3,24 +3,24 @@ import { useState, type ComponentProps, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { CanvasBar } from '@/components/canvas-bar';
-import { CheckRow } from '@/components/check-row';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { ScreenAreas } from '@/components/screen-areas';
-import { ScreenPicture } from '@/components/screen-picture';
-import { useUndo } from '@/components/undo';
-import { icons, WayButton } from '@/components/way-button';
-import { backTo, openTab } from '@/components/world-links';
-import { ValidationError } from '@/domain/errors';
-import { groupOf } from '@/domain/finds';
-import { namesOf } from '@/domain/person';
-import type { Size } from '@/domain/picture';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { CanvasBar } from '@/components/maps/canvas-bar';
+import { CheckRow } from '@/components/ui/check-row';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { ScreenAreas } from '@/components/pictures/screen-areas';
+import { ScreenPicture } from '@/components/pictures/screen-picture';
+import { useUndo } from '@/components/ui/undo';
+import { icons, WayButton } from '@/components/ui/way-button';
+import { backTo, openTab } from '@/components/journal/world-links';
+import { ValidationError } from '@/domain/basics/errors';
+import { groupOf } from '@/domain/journal/finds';
+import { namesOf } from '@/domain/world/person';
+import type { Size } from '@/domain/pictures/picture';
 import {
   describeSave,
   listOf,
@@ -29,8 +29,8 @@ import {
   type Choices,
   type Had,
   type ListRow,
-} from '@/domain/screen-list';
-import type { Part } from '@/domain/screen-part';
+} from '@/domain/pictures/screen-list';
+import type { Part } from '@/domain/pictures/screen-part';
 import {
   isHardToRead,
   joinLooks,
@@ -39,7 +39,7 @@ import {
   namesOnScreen,
   type ScreenKind,
   type ScreenLine,
-} from '@/domain/screen-text';
+} from '@/domain/pictures/screen-text';
 import { useDraft } from '@/state/drafts';
 import { useEntries, useGame, useJournal, usePeople, usePlaces } from '@/state/journal-provider';
 import { dropRead, pasteToRead, pickToRead } from '@/state/photos';

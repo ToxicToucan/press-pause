@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Problem, useSave } from '@/components/form-screen';
-import { LayoutChoices } from '@/components/layout-choices';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { LayoutChoices } from '@/components/game/layout-choices';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
 import { useJournal, useLayouts } from '@/state/journal-provider';
 import { dropLayout } from '@/state/own-layouts';
 

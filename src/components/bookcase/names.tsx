@@ -4,13 +4,13 @@ import { Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInsta
 import { isStill } from '@/state/feel';
 import { borderWidth, space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { CollectionMark } from '../collection-mark';
-import { useMovement } from '../feel';
-import { useNameDrop, useNamesSlide } from '../game-drag';
-import { filterMark } from '../status-tag';
-import { useSteadyScroll } from '../steady-scroll';
-import { TabGlyph } from '../tab-box';
+import { AppText } from '@/components/ui/app-text';
+import { CollectionMark } from '@/components/library/collection-mark';
+import { useMovement } from '@/components/touch/feel';
+import { useNameDrop, useNamesSlide } from '@/components/library/game-drag';
+import { filterMark } from '@/components/library/status-tag';
+import { useSteadyScroll } from '@/components/page/steady-scroll';
+import { TabGlyph } from '@/components/tabs/tab-box';
 import { useWood } from './board';
 
 export type BookcaseName<Id extends string> = {

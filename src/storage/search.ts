@@ -1,7 +1,7 @@
-import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
-import { siteOf } from '@/domain/link';
-import { placePath, type Place } from '@/domain/place';
-import type { SearchRecord } from '@/domain/search';
+import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
+import { siteOf } from '@/domain/journal/link';
+import { placePath, type Place } from '@/domain/world/place';
+import type { SearchRecord } from '@/domain/journal/search';
 
 import type { Database, Sql } from './database';
 import { inCurrentRun } from './games';
@@ -199,7 +199,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
 }
 
 export const createSearchRepository = (db: Database) => ({
-  /** Everything that can be found. Matching happens in src/domain/search.ts, on the phone. */
+  /** Everything that can be found. Matching happens in src/domain/journal/search.ts, on the phone. */
   records: (): Promise<SearchRecord[]> => db.read(readRecords),
 });
 

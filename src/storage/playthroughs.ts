@@ -1,6 +1,6 @@
-import { ValidationError } from '@/domain/errors';
-import { playStates, type PlayState } from '@/domain/game';
-import { parseRun, runKinds, type Run, type RunDetails, type RunKind } from '@/domain/playthrough';
+import { ValidationError } from '@/domain/basics/errors';
+import { playStates, type PlayState } from '@/domain/games/game';
+import { parseRun, runKinds, type Run, type RunDetails, type RunKind } from '@/domain/games/playthrough';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

@@ -2,17 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { Problem, useSave } from '@/components/form-screen';
-import { FriendCard, layOut } from '@/components/friend-picture';
-import { Panel } from '@/components/panel';
-import { pictureEdges } from '@/components/picture-window';
-import { Screen } from '@/components/screen';
-import { useDrawing } from '@/components/use-drawing';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { FriendCard, layOut } from '@/components/pictures/friend-picture';
+import { Panel } from '@/components/page/panel';
+import { pictureEdges } from '@/components/pictures/picture-window';
+import { Screen } from '@/components/page/screen';
+import { useDrawing } from '@/components/pictures/use-drawing';
 import {
   describeFriendPicture,
   friendParts,
@@ -20,8 +20,8 @@ import {
   longestWords,
   partsWithSomething,
   type FriendPart,
-} from '@/domain/friend-picture';
-import { fileName } from '@/domain/game';
+} from '@/domain/pictures/friend-picture';
+import { fileName } from '@/domain/games/game';
 import { useDraft } from '@/state/drafts';
 import { useAchievements, useFriendLeftOut, useGame, useJournal, useRuns } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';

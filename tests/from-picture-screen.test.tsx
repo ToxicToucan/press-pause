@@ -1,9 +1,9 @@
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
-import type { Part } from '@/domain/screen-part';
-import type { ScreenLine } from '@/domain/screen-text';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
+import type { Part } from '@/domain/pictures/screen-part';
+import type { ScreenLine } from '@/domain/pictures/screen-text';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

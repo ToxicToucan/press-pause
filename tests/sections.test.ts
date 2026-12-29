@@ -1,4 +1,4 @@
-import { applyView, fromSections, sections, toSections, viewOf } from '@/domain/sections';
+import { applyView, fromSections, sections, toSections, viewOf } from '@/domain/games/sections';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

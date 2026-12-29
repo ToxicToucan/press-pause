@@ -1,5 +1,5 @@
-import type { Game } from '@/domain/game';
-import type { HandMonth, PlayedData, PlayedMark } from '@/domain/year';
+import type { Game } from '@/domain/games/game';
+import type { HandMonth, PlayedData, PlayedMark } from '@/domain/games/year';
 
 import type { Database, Sql } from './database';
 import { gameWriter, notInDeletedRun, readStateChanges, type RecordTools } from './games';

@@ -1,4 +1,4 @@
-import { today } from '@/domain/dates';
+import { today } from '@/domain/basics/dates';
 import {
   formats,
   genres,
@@ -21,13 +21,13 @@ import {
   type PlayState,
   type Priority,
   type GamePictures,
-} from '@/domain/game';
-import { toKind } from '@/domain/kinds';
-import { applyLayout, layoutChoices, readOwnLayouts, startingLayout, type GameLook } from '@/domain/layouts';
-import { photoCode, photoIdOf, type Photo } from '@/domain/picture';
-import { fromParts, toParts } from '@/domain/review';
-import { readRating } from '@/domain/score';
-import { toSections } from '@/domain/sections';
+} from '@/domain/games/game';
+import { toKind } from '@/domain/games/kinds';
+import { applyLayout, layoutChoices, readOwnLayouts, startingLayout, type GameLook } from '@/domain/games/layouts';
+import { photoCode, photoIdOf, type Photo } from '@/domain/pictures/picture';
+import { fromParts, toParts } from '@/domain/games/review';
+import { readRating } from '@/domain/games/score';
+import { toSections } from '@/domain/games/sections';
 
 import type { Database, Sql } from './database';
 import { photosAndLinksToRuns } from './migrations';
@@ -564,7 +564,7 @@ export function createGameRepository(db: Database, tools: RecordTools) {
     edit: (id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> =>
       db.transaction((sql) => edit(sql, id, input)),
 
-    /** Codes from src/domain/picture.ts, or null for what the app picks. Changes only what is given. */
+    /** Codes from src/domain/pictures/picture.ts, or null for what the app picks. Changes only what is given. */
     setPictures: (id: string, change: Partial<GamePictures>): Promise<void> =>
       db.transaction((sql) => setPictures(sql, id, change)),
 

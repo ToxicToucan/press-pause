@@ -1,4 +1,4 @@
-import { blankEntry, type EntryDetails } from '@/domain/entry';
+import { blankEntry, type EntryDetails } from '@/domain/journal/entry';
 import {
   breakBetween,
   breaksIn,
@@ -12,7 +12,7 @@ import {
   strip,
   type Moment,
   type TimelineDay,
-} from '@/domain/timeline';
+} from '@/domain/games/timeline';
 import { openJournal } from '@/storage/journal';
 import { timelineOf } from '@/storage/timeline';
 

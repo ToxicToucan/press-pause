@@ -1,4 +1,4 @@
-import { parseEntryText } from '@/domain/entry';
+import { parseEntryText } from '@/domain/journal/entry';
 import {
   findTarget,
   foldersOf,
@@ -7,8 +7,8 @@ import {
   targetsOf,
   toPageRef,
   type Records,
-} from '@/domain/notepad';
-import { blankPerson } from '@/domain/person';
+} from '@/domain/writing/notepad';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

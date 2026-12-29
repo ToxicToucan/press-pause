@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { toParcel, type Parcel } from '@/domain/shared-in';
+import { toParcel, type Parcel } from '@/domain/files/shared-in';
 
 declare class ShareIn extends NativeModule {
   collect(folder: string): Promise<void>;

@@ -1,5 +1,5 @@
 import { appInfo } from '@/config/app-info';
-import { parseAnswer, type FoundGame } from '@/domain/lookup';
+import { parseAnswer, type FoundGame } from '@/domain/games/lookup';
 import type { Journal } from '@/storage/journal';
 
 import { downloadPhoto } from './photos';

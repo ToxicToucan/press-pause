@@ -1,4 +1,4 @@
-import type { GameDetails } from '@/domain/game';
+import type { GameDetails } from '@/domain/games/game';
 import {
   badges,
   clothesParts,
@@ -14,9 +14,9 @@ import {
   toLook,
   unlockedAt,
   type Look,
-} from '@/domain/player';
-import { across, down, inInks, paint, withRim } from '@/domain/player-art';
-import { sayFinished } from '@/components/finished-game';
+} from '@/domain/app/player';
+import { across, down, inInks, paint, withRim } from '@/domain/app/player-art';
+import { sayFinished } from '@/components/library/finished-game';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations, migrate } from '@/storage/migrations';
 import { Database } from '@/storage/database';

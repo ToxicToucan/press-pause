@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { borderWidth, useTheme } from '@/theme';
 import { wallOf, woodOf, type Wood } from '@/theme/wood';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 
 /** The board games stand on. */
 export const boardTop = 15;

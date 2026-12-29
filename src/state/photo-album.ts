@@ -10,7 +10,7 @@ import {
 import { Image, Platform } from 'react-native';
 
 import { appInfo } from '@/config/app-info';
-import type { Photo } from '@/domain/picture';
+import type { Photo } from '@/domain/pictures/picture';
 import type { Journal } from '@/storage/journal';
 
 import { within } from './within';

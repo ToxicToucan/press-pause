@@ -9,9 +9,9 @@ import {
   shapeAt,
   type Drawing,
   type Shape,
-} from '@/domain/drawing';
-import { fogShape, fullFog, isExplored, readFog, rubAlong, rubFog, writeFog } from '@/domain/fog';
-import { sheetSize } from '@/domain/map';
+} from '@/domain/maps/drawing';
+import { fogShape, fullFog, isExplored, readFog, rubAlong, rubFog, writeFog } from '@/domain/maps/fog';
+import { sheetSize } from '@/domain/maps/map';
 
 const grid = gridOf(sheetSize);
 /** The middle of a square. */

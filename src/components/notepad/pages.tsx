@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { personDocument, placeDocument, textDocument, type SharedDocument } from '@/domain/document';
-import type { Entry, Step } from '@/domain/entry';
-import type { HideableKind, HideableRecords } from '@/domain/hidden';
-import { titleOf } from '@/domain/markdown';
-import { fileAs } from '@/domain/memo';
+import { personDocument, placeDocument, textDocument, type SharedDocument } from '@/domain/writing/document';
+import type { Entry, Step } from '@/domain/journal/entry';
+import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
+import { titleOf } from '@/domain/writing/markdown';
+import { fileAs } from '@/domain/writing/memo';
 import {
   folderLabel,
   folderOf,
@@ -16,10 +16,10 @@ import {
   type PageRef,
   type Records,
   type Target,
-} from '@/domain/notepad';
-import type { OwnTab } from '@/domain/own-tab';
-import { personKinds } from '@/domain/person';
-import { readEntry, readTexts } from '@/domain/reading';
+} from '@/domain/writing/notepad';
+import type { OwnTab } from '@/domain/games/own-tab';
+import { personKinds } from '@/domain/world/person';
+import { readEntry, readTexts } from '@/domain/writing/reading';
 import {
   hintFor,
   scriptKinds,
@@ -27,7 +27,7 @@ import {
   type ScriptPage,
   type ScriptPart,
   type TalkSpeed,
-} from '@/domain/script';
+} from '@/domain/writing/script';
 import { useDraft } from '@/state/drafts';
 import {
   useEntries,
@@ -47,19 +47,19 @@ import { holdPage } from '@/state/vault';
 import type { WrittenPage } from '@/storage/pages';
 import { space } from '@/theme';
 
-import { AppText } from '../app-text';
-import { Check } from '../check-row';
-import { doneWord, EntryTools, useEntryActions } from '../entries';
-import { HiddenNotice } from '../hidden';
-import { LinkRow } from '../link-row';
-import { Gone } from '../missing-game';
-import { MoveMenu } from '../move-menu';
-import { Panel } from '../panel';
+import { AppText } from '@/components/ui/app-text';
+import { Check } from '@/components/ui/check-row';
+import { doneWord, EntryTools, useEntryActions } from '@/components/journal/entries';
+import { HiddenNotice } from '@/components/journal/hidden';
+import { LinkRow } from '@/components/ui/link-row';
+import { Gone } from '@/components/ui/missing-game';
+import { MoveMenu } from '@/components/journal/move-menu';
+import { Panel } from '@/components/page/panel';
 import { gameDocument } from '../read/record';
-import { NotesToUse } from '../script-notes';
-import { usePartMoves } from '../script-tab';
-import { useUndo } from '../undo';
-import { namePart } from '../world-links';
+import { NotesToUse } from '@/components/scripts/script-notes';
+import { usePartMoves } from '@/components/scripts/script-tab';
+import { useUndo } from '@/components/ui/undo';
+import { namePart } from '@/components/journal/world-links';
 import { PageFrame, PageTop, type PageProps } from './frame';
 import { boxFolder, type LentBox } from './lent';
 import type { Opened } from './opened';

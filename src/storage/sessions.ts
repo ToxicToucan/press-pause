@@ -1,4 +1,4 @@
-import { parseSessionDetails, type Session, type SessionDetails } from '@/domain/session';
+import { parseSessionDetails, type Session, type SessionDetails } from '@/domain/sessions/session';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

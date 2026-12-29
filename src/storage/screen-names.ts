@@ -1,6 +1,6 @@
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
-import type { ScreenKind } from '@/domain/screen-text';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
+import type { ScreenKind } from '@/domain/pictures/screen-text';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

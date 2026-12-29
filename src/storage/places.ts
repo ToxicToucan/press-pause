@@ -1,4 +1,4 @@
-import { ValidationError } from '@/domain/errors';
+import { ValidationError } from '@/domain/basics/errors';
 import {
   findPlaces,
   isInside,
@@ -9,7 +9,7 @@ import {
   sameName,
   type Place,
   type PlaceDetails,
-} from '@/domain/place';
+} from '@/domain/world/place';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

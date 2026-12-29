@@ -3,15 +3,15 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Moving, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { BoxSize } from '@/domain/bookcase';
-import type { ConsoleArt } from '@/domain/console-art';
-import { consoleOpens, intoAt, intoMs, lidMatrix, planInto, type Rect } from '@/domain/into-console';
-import { caseSounds } from '@/domain/sounds';
+import type { BoxSize } from '@/domain/shelves/bookcase';
+import type { ConsoleArt } from '@/domain/shelves/console-art';
+import { consoleOpens, intoAt, intoMs, lidMatrix, planInto, type Rect } from '@/domain/shelves/into-console';
+import { caseSounds } from '@/domain/app/sounds';
 import { buzz, isStill } from '@/state/feel';
 import { useCaseSound } from '@/state/journal-provider';
 import { play } from '@/state/sounds';
 
-import { twiceMs } from '../two-taps';
+import { twiceMs } from '@/components/touch/two-taps';
 import { useWood } from './board';
 import { isWeb, SideArt, type BoxLooks } from './box';
 import { frontOf } from './fronts';

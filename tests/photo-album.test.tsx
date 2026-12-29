@@ -2,7 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { Image, Linking } from 'react-native';
 
 import { appInfo } from '@/config/app-info';
-import type { Photo } from '@/domain/picture';
+import type { Photo } from '@/domain/pictures/picture';
 import { alsoInAlbum, setOrigin } from '@/state/photo-album';
 import { openJournal, type Journal } from '@/storage/journal';
 

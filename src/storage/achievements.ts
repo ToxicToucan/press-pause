@@ -1,5 +1,5 @@
-import { parseAchievement, type Achievement, type AchievementDetails } from '@/domain/achievement';
-import { ValidationError } from '@/domain/errors';
+import { parseAchievement, type Achievement, type AchievementDetails } from '@/domain/journal/achievement';
+import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

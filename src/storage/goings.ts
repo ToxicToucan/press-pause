@@ -1,6 +1,6 @@
-import { ValidationError } from '@/domain/errors';
-import { parseGoing, type GoingDetails, type SavedGoing } from '@/domain/going';
-import type { NotHere, TrySpot } from '@/domain/try-here';
+import { ValidationError } from '@/domain/basics/errors';
+import { parseGoing, type GoingDetails, type SavedGoing } from '@/domain/sessions/going';
+import type { NotHere, TrySpot } from '@/domain/journal/try-here';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

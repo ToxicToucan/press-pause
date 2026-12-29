@@ -2,16 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { backTo } from '@/components/world-links';
-import { hideableParts, type HideableKind } from '@/domain/hidden';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { backTo } from '@/components/journal/world-links';
+import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
 import { useGame, useHidden, useJournal } from '@/state/journal-provider';
 import type { SavedHidden } from '@/storage/hidden';
 

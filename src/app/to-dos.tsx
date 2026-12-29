@@ -1,22 +1,22 @@
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
-import { AppText } from "@/components/app-text";
-import { BackLink } from "@/components/back-link";
-import { BoxPage } from "@/components/box-page";
-import { Button } from "@/components/button";
-import { useEntryActions, writeEntry } from "@/components/entries";
-import { openGame } from "@/components/game-card";
-import { Panel } from "@/components/panel";
-import { Screen } from "@/components/screen";
-import { StatusTag } from "@/components/status-tag";
-import { CoverBeside, TodoList, WaitingGames } from "@/components/todo-list";
-import { useMore } from "@/components/use-more";
-import { describeDay } from "@/domain/dates";
-import type { Entry } from "@/domain/entry";
-import { playStates, type Game } from "@/domain/game";
-import { nowPlaying } from "@/domain/library";
-import { firstTodos, groupTodos } from "@/domain/todos";
+import { AppText } from "@/components/ui/app-text";
+import { BackLink } from "@/components/tabs/back-link";
+import { BoxPage } from "@/components/page/box-page";
+import { Button } from "@/components/ui/button";
+import { useEntryActions, writeEntry } from "@/components/journal/entries";
+import { openGame } from "@/components/library/game-card";
+import { Panel } from "@/components/page/panel";
+import { Screen } from "@/components/page/screen";
+import { StatusTag } from "@/components/library/status-tag";
+import { CoverBeside, TodoList, WaitingGames } from "@/components/journal/todo-list";
+import { useMore } from "@/components/ui/use-more";
+import { describeDay } from "@/domain/basics/dates";
+import type { Entry } from "@/domain/journal/entry";
+import { playStates, type Game } from "@/domain/games/game";
+import { nowPlaying } from "@/domain/games/library";
+import { firstTodos, groupTodos } from "@/domain/journal/todos";
 import { isStill } from "@/state/feel";
 import {
   useGames,

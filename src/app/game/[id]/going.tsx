@@ -1,21 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { GoingField } from '@/components/going-field';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { describeWhen } from '@/components/session-list';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import type { Entry } from '@/domain/entry';
-import type { Game } from '@/domain/game';
-import { goingOf, isSameGoing, nowhere, type GoingDetails } from '@/domain/going';
-import { didIn, latestSession } from '@/domain/recap';
-import type { Session } from '@/domain/session';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { GoingField } from '@/components/session/going-field';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { describeWhen } from '@/components/session/session-list';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import type { Entry } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
+import { goingOf, isSameGoing, nowhere, type GoingDetails } from '@/domain/sessions/going';
+import { didIn, latestSession } from '@/domain/sessions/recap';
+import type { Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
 import { useEntries, useGame, useGoings, useJournal, useSessions } from '@/state/journal-provider';
 

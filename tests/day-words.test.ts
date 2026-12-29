@@ -1,4 +1,4 @@
-import { readDay, tryDay } from '@/domain/day-words';
+import { readDay, tryDay } from '@/domain/basics/day-words';
 
 // A Tuesday.
 const now = new Date(2026, 11, 29, 9);

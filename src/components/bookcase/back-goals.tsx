@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { goalsOf, withoutHiddenText, type Entry } from '@/domain/entry';
-import { toWords } from '@/domain/markdown';
+import { goalsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
+import { toWords } from '@/domain/writing/markdown';
 import { useJournal } from '@/state/journal-provider';
 import { space } from '@/theme';
 
-import { AppText } from '../app-text';
-import { Button } from '../button';
-import { Check } from '../check-row';
-import { useEntryActions } from '../entries';
-import { useLingering } from '../feel';
-import { Field } from '../field';
-import { Problem, useSave } from '../form-screen';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Check } from '@/components/ui/check-row';
+import { useEntryActions } from '@/components/journal/entries';
+import { useLingering } from '@/components/touch/feel';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
 
 type Props = {
   gameId: string;

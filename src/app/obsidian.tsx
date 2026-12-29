@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
 import { appInfo } from '@/config/app-info';
-import { toFileName } from '@/domain/obsidian';
-import { sayVault } from '@/domain/vault-words';
+import { toFileName } from '@/domain/files/obsidian';
+import { sayVault } from '@/domain/files/vault-words';
 import { useJournal } from '@/state/journal-provider';
 import { shareAsZip } from '@/state/obsidian-files';
 import { canKeepVault, checkVault, turnVaultOff, turnVaultOn, useVault } from '@/state/vault';

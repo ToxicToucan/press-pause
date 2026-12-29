@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { openTime } from '@/components/timer';
-import { useUndo } from '@/components/undo';
-import { useTurn } from '@/components/use-turn';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { openTime } from '@/components/session/timer';
+import { useUndo } from '@/components/ui/undo';
+import { useTurn } from '@/components/ui/use-turn';
 import { glance } from '@/state/glance';
 import { useJournal, useOutside, useTimed } from '@/state/journal-provider';
 

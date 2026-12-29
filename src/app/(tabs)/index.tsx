@@ -12,23 +12,23 @@ import {
   type ViewInstance,
 } from 'react-native';
 
-import { AppText } from '@/components/app-text';
+import { AppText } from '@/components/ui/app-text';
 import { BoardFront } from '@/components/bookcase/board';
 import { useConsolePlay } from '@/components/bookcase/console-play';
 import { CurrentGame, currentName, MiniConsole } from '@/components/bookcase/current-game';
 import { BookcaseNames, TurnPicked } from '@/components/bookcase/names';
 import { SignHeading } from '@/components/bookcase/sign-heading';
 import type { StandHandle } from '@/components/bookcase/stand';
-import type { Slide } from '@/components/box-context';
-import { Button } from '@/components/button';
-import { useFilterMark } from '@/components/collection-mark';
-import { coverHeight, coverWidth } from '@/components/cover-scenes';
-import { Dropdown } from '@/components/dropdown';
-import { PinnedEntries } from '@/components/entries';
-import { Snap } from '@/components/feel';
-import { coveredBy, FullWindow } from '@/components/full-window';
-import { GameBookshelf } from '@/components/game-bookshelf';
-import { GameCard, GameRow } from '@/components/game-card';
+import type { Slide } from '@/components/page/box-context';
+import { Button } from '@/components/ui/button';
+import { useFilterMark } from '@/components/library/collection-mark';
+import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
+import { Dropdown } from '@/components/ui/dropdown';
+import { PinnedEntries } from '@/components/journal/entries';
+import { Snap } from '@/components/touch/feel';
+import { coveredBy, FullWindow } from '@/components/page/full-window';
+import { GameBookshelf } from '@/components/library/game-bookshelf';
+import { GameCard, GameRow } from '@/components/library/game-card';
 import {
   DropArea,
   GameDragArea,
@@ -39,33 +39,33 @@ import {
   type GameDrop,
   type ManyDrop,
   type ShelfId,
-} from '@/components/game-drag';
-import { useGameMenu } from '@/components/game-menu';
-import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/game-shelf';
-import { IntoSight } from '@/components/into-sight';
-import { IconButton } from '@/components/icon-button';
+} from '@/components/library/game-drag';
+import { useGameMenu } from '@/components/library/game-menu';
+import { fitsOnShelf, GameShelf, glowRoom, ShelfHeading } from '@/components/library/game-shelf';
+import { IntoSight } from '@/components/page/into-sight';
+import { IconButton } from '@/components/ui/icon-button';
 import { openNotepad } from '@/components/notepad/opened';
-import { NowPlaying, usePickNow } from '@/components/now-playing';
-import { PauseMark } from '@/components/pause-mark';
-import { rectOf } from '@/components/rect';
-import { Screen } from '@/components/screen';
-import { Choosing, Selecting, usePicking, type Chosen } from '@/components/selecting';
-import { ShowsSession } from '@/components/shown-session';
-import { useStatusChange } from '@/components/status-menu';
-import { StatusTag } from '@/components/status-tag';
-import { useSteadyScroll } from '@/components/steady-scroll';
-import { useStripBack } from '@/components/strip-back';
-import { TabGlyph } from '@/components/tab-box';
-import { TourSpot } from '@/components/tour-spot';
-import { useStartTour } from '@/components/tour';
-import { useCovered, useUndo } from '@/components/undo';
-import { useUpClose } from '@/components/up-close';
-import { YearOnHome } from '@/components/year-on-home';
+import { NowPlaying, usePickNow } from '@/components/session/now-playing';
+import { PauseMark } from '@/components/session/pause-mark';
+import { rectOf } from '@/components/ui/rect';
+import { Screen } from '@/components/page/screen';
+import { Choosing, Selecting, usePicking, type Chosen } from '@/components/library/selecting';
+import { ShowsSession } from '@/components/session/shown-session';
+import { useStatusChange } from '@/components/library/status-menu';
+import { StatusTag } from '@/components/library/status-tag';
+import { useSteadyScroll } from '@/components/page/steady-scroll';
+import { useStripBack } from '@/components/tabs/strip-back';
+import { TabGlyph } from '@/components/tabs/tab-box';
+import { TourSpot } from '@/components/tour/tour-spot';
+import { useStartTour } from '@/components/tour/tour';
+import { useCovered, useUndo } from '@/components/ui/undo';
+import { useUpClose } from '@/components/library/up-close';
+import { YearOnHome } from '@/components/library/year-on-home';
 import { appInfo } from '@/config/app-info';
 import { mainTabs } from '@/config/main-tabs';
-import { nextPose } from '@/domain/bookcase';
-import { placeId, placeIds, type DropSpot } from '@/domain/boxes';
-import { playStates, type Game } from '@/domain/game';
+import { nextPose } from '@/domain/shelves/bookcase';
+import { placeId, placeIds, type DropSpot } from '@/domain/basics/boxes';
+import { playStates, type Game } from '@/domain/games/game';
 import {
   collectionOf,
   describeLibrary,
@@ -80,10 +80,10 @@ import {
   type LibraryFilter,
   type LibrarySort,
   type NowPicked,
-} from '@/domain/library';
-import type { Pose } from '@/domain/shelf';
-import { anyGame, candidates, pickSources } from '@/domain/pick';
-import { countGames } from '@/domain/year';
+} from '@/domain/games/library';
+import type { Pose } from '@/domain/shelves/shelf';
+import { anyGame, candidates, pickSources } from '@/domain/games/pick';
+import { countGames } from '@/domain/games/year';
 import { useClosedBoxes, useSetClosed } from '@/state/closed-boxes';
 import {
   useCollections,

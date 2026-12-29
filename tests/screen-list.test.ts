@@ -6,9 +6,9 @@ import {
   partsToPick,
   wholePicture,
   zoomed,
-} from '@/domain/screen-part';
-import { describeSave, listOf, toSave, type Choices, type Had } from '@/domain/screen-list';
-import { joinLooks, linesIn, type ScreenLine, type ScreenName } from '@/domain/screen-text';
+} from '@/domain/pictures/screen-part';
+import { describeSave, listOf, toSave, type Choices, type Had } from '@/domain/pictures/screen-list';
+import { joinLooks, linesIn, type ScreenLine, type ScreenName } from '@/domain/pictures/screen-text';
 
 const read = (name: string, rest: Partial<ScreenName> = {}): ScreenName => ({
   name,

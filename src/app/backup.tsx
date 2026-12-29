@@ -2,19 +2,19 @@ import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { AutoCopiesBox } from '@/components/auto-copies-box';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Panel } from '@/components/panel';
-import { PopUp } from '@/components/pop-up';
-import { Row } from '@/components/row';
-import { Screen } from '@/components/screen';
-import { ShareAs } from '@/components/share-as';
-import { useUndo } from '@/components/undo';
-import { describeDay } from '@/domain/dates';
-import { textDocument } from '@/domain/document';
-import { NewerJournalError, ValidationError } from '@/domain/errors';
+import { AppText } from '@/components/ui/app-text';
+import { AutoCopiesBox } from '@/components/options/auto-copies-box';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+import { PopUp } from '@/components/ui/pop-up';
+import { Row } from '@/components/ui/row';
+import { Screen } from '@/components/page/screen';
+import { ShareAs } from '@/components/sharing/share-as';
+import { useUndo } from '@/components/ui/undo';
+import { describeDay } from '@/domain/basics/dates';
+import { textDocument } from '@/domain/writing/document';
+import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
 import {
   dropSafetyCopy,
   hasSafetyCopy,

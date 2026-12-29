@@ -1,7 +1,7 @@
-import { parseEntryText } from '@/domain/entry';
-import { titleOf } from '@/domain/markdown';
-import type { Filing } from '@/domain/finds';
-import type { PageKind, PageRef } from '@/domain/notepad';
+import { parseEntryText } from '@/domain/journal/entry';
+import { titleOf } from '@/domain/writing/markdown';
+import type { Filing } from '@/domain/journal/finds';
+import type { PageKind, PageRef } from '@/domain/writing/notepad';
 
 import type { Database } from './database';
 import { retireDraft } from './drafts';

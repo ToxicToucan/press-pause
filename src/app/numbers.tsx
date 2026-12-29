@@ -2,23 +2,23 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { BarList } from '@/components/bar-list';
-import { BoxPage } from '@/components/box-page';
-import { Button } from '@/components/button';
-import { Dropdown } from '@/components/dropdown';
-import { Fact } from '@/components/fact';
-import { openGame } from '@/components/game-card';
-import { useGameMenu } from '@/components/game-menu';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useMore } from '@/components/use-more';
-import { PlayedCovers, YearRow } from '@/components/year-games';
-import { filterGames } from '@/domain/library';
-import { addUp } from '@/domain/numbers';
-import { describePlayTime } from '@/domain/session';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { BarList } from '@/components/ui/bar-list';
+import { BoxPage } from '@/components/page/box-page';
+import { Button } from '@/components/ui/button';
+import { Dropdown } from '@/components/ui/dropdown';
+import { Fact } from '@/components/ui/fact';
+import { openGame } from '@/components/library/game-card';
+import { useGameMenu } from '@/components/library/game-menu';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useMore } from '@/components/ui/use-more';
+import { PlayedCovers, YearRow } from '@/components/library/year-games';
+import { filterGames } from '@/domain/games/library';
+import { addUp } from '@/domain/games/numbers';
+import { describePlayTime } from '@/domain/sessions/session';
 import {
   averageStars,
   countBeaten,
@@ -27,7 +27,7 @@ import {
   monthName,
   monthsWithGames,
   type PlayedYears,
-} from '@/domain/year';
+} from '@/domain/games/year';
 import {
   useGames,
   useJournal,

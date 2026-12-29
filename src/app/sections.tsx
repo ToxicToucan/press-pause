@@ -2,18 +2,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Chip, Chips } from '@/components/chip';
-import { LinkRow } from '@/components/link-row';
-import { MissingGame } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { openLayout } from '@/components/world-links';
-import { layoutOf } from '@/domain/layouts';
-import { moveBy } from '@/domain/library';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Chip, Chips } from '@/components/ui/chip';
+import { LinkRow } from '@/components/ui/link-row';
+import { MissingGame } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { openLayout } from '@/components/journal/world-links';
+import { layoutOf } from '@/domain/games/layouts';
+import { moveBy } from '@/domain/games/library';
 import {
   applyView,
   fromSections,
@@ -23,7 +23,7 @@ import {
   viewOf,
   type PageView,
   type Section,
-} from '@/domain/sections';
+} from '@/domain/games/sections';
 import { useGame, useJournal, useLayouts, useSections } from '@/state/journal-provider';
 import { space } from '@/theme';
 

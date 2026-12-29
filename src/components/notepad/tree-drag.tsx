@@ -17,15 +17,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/boxes';
-import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/notepad';
+import { dropSpot, makeRoom, type Frame, type Shift } from '@/domain/basics/boxes';
+import { landingAt, type Around, type Landing, type TreeLine } from '@/domain/writing/notepad';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
 
-import { MakesRoom, stayMs } from '../feel';
-import { Ghost, GhostLine, useLeaving } from '../ghost';
-import { rectOf, type Rect } from '../rect';
-import { Bin, TrashBin, type Binning } from '../trash-bin';
+import { MakesRoom, stayMs } from '@/components/touch/feel';
+import { Ghost, GhostLine, useLeaving } from '@/components/touch/ghost';
+import { rectOf, type Rect } from '@/components/ui/rect';
+import { Bin, TrashBin, type Binning } from '@/components/touch/trash-bin';
 
 type Point = { x: number; y: number };
 type Held = { line: TreeLine; label: string; rect: Rect | null };

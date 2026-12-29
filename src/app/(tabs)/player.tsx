@@ -3,15 +3,15 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Panel } from '@/components/panel';
-import { PixelEmoji } from '@/components/pixel-emoji';
-import { LevelBar, PlayerRoom } from '@/components/player-picture';
-import { Screen } from '@/components/screen';
-import { useTurn } from '@/components/use-turn';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/page/panel';
+import { PixelEmoji } from '@/components/ui/pixel-emoji';
+import { LevelBar, PlayerRoom } from '@/components/player/player-picture';
+import { Screen } from '@/components/page/screen';
+import { useTurn } from '@/components/ui/use-turn';
 import { mainTabs } from '@/config/main-tabs';
-import { badges, countFinished, describeNext, headStart, levelFor } from '@/domain/player';
+import { badges, countFinished, describeNext, headStart, levelFor } from '@/domain/app/player';
 import { useJournal, usePlayerOn, usePlayerRecord } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
 

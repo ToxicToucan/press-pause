@@ -2,8 +2,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { toMarkdownFile, type SharedDocument } from '@/domain/document';
-import { partTitles } from '@/domain/script';
+import { toMarkdownFile, type SharedDocument } from '@/domain/writing/document';
+import { partTitles } from '@/domain/writing/script';
 import { shareDocument } from '@/state/share-document';
 import { openJournal, type Journal } from '@/storage/journal';
 

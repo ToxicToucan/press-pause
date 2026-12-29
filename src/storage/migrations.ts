@@ -1,4 +1,4 @@
-import { NewerJournalError } from '@/domain/errors';
+import { NewerJournalError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 

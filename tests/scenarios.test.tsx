@@ -1,15 +1,15 @@
 /** Cases A to F of section 7 in docs/BRIEF.md, each from start to finish. The rest needs a real iPhone. */
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { noCounter } from '@/domain/counter';
-import { describeDay } from '@/domain/dates';
-import type { DiscoveryType } from '@/domain/entry';
-import { filterGames } from '@/domain/library';
-import { blankPerson } from '@/domain/person';
-import { photoCode } from '@/domain/picture';
-import { buildRecap } from '@/domain/recap';
-import { search } from '@/domain/search';
-import type { SessionDetails } from '@/domain/session';
+import { noCounter } from '@/domain/journal/counter';
+import { describeDay } from '@/domain/basics/dates';
+import type { DiscoveryType } from '@/domain/journal/entry';
+import { filterGames } from '@/domain/games/library';
+import { blankPerson } from '@/domain/world/person';
+import { photoCode } from '@/domain/pictures/picture';
+import { buildRecap } from '@/domain/sessions/recap';
+import { search } from '@/domain/journal/search';
+import type { SessionDetails } from '@/domain/sessions/session';
 import { parseBackup } from '@/storage/backup';
 import { openJournal, type Journal } from '@/storage/journal';
 

@@ -1,5 +1,5 @@
-import type { LibraryFilter } from '@/domain/library';
-import { toPose, type Placement, type Pose } from '@/domain/shelf';
+import type { LibraryFilter } from '@/domain/games/library';
+import { toPose, type Placement, type Pose } from '@/domain/shelves/shelf';
 
 import type { Database } from './database';
 import type { RecordTools } from './games';

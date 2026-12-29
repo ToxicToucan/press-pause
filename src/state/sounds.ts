@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { soundPicker, type SoundKind } from '@/domain/sounds';
+import { soundPicker, type SoundKind } from '@/domain/app/sounds';
 
 import { soundFiles } from './sound-files';
 import { loadSounds, playSound } from './sound-player';

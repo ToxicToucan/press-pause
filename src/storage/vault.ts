@@ -1,4 +1,4 @@
-import { gameNotes, toPageRef, type PageRef } from '@/domain/notepad';
+import { gameNotes, toPageRef, type PageRef } from '@/domain/writing/notepad';
 import {
   aliasesOf,
   flat,
@@ -18,8 +18,8 @@ import {
   wordsOf,
   writeFile,
   type FileParts,
-} from '@/domain/vault-page';
-import { toFileName } from '@/domain/obsidian';
+} from '@/domain/files/vault-page';
+import { toFileName } from '@/domain/files/obsidian';
 
 import {
   copyName,

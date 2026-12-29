@@ -1,6 +1,6 @@
-import { narrate } from '@/domain/narration';
-import { buildRecap } from '@/domain/recap';
-import { nothingNew, describePlayTime, parsePlayTime, type SessionDetails } from '@/domain/session';
+import { narrate } from '@/domain/listen/narration';
+import { buildRecap } from '@/domain/sessions/recap';
+import { nothingNew, describePlayTime, parsePlayTime, type SessionDetails } from '@/domain/sessions/session';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

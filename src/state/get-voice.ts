@@ -1,4 +1,4 @@
-import { toVoiceId, voicePacks, type PackId } from '@/domain/voice-packs';
+import { toVoiceId, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import type { SettingsRepository } from '@/storage/settings';
 
 import { downloadVoice } from './voice-files';

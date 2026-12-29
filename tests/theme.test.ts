@@ -1,7 +1,7 @@
-import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/cover-art';
-import { genreScenes, scenes, type SceneName } from '@/components/cover-scenes';
-import { describeDay } from '@/domain/dates';
-import { glanceColors } from '@/domain/glance';
+import { builtInCovers, coverArt, coverFor, defaultCover } from '@/components/pictures/cover-art';
+import { genreScenes, scenes, type SceneName } from '@/components/pictures/cover-scenes';
+import { describeDay } from '@/domain/basics/dates';
+import { glanceColors } from '@/domain/app/glance';
 import { pixelText, resolveTheme, themes, toThemeChoice } from '@/theme';
 import { difference } from '@/theme/cover-colors';
 import { besideFor, layoutFor, type Layout } from '@/theme/layout';

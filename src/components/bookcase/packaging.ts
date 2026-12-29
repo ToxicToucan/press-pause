@@ -1,8 +1,8 @@
-import type { BoxSize } from '@/domain/bookcase';
-import { boxKindOf, boxSizeOf } from '@/domain/box-kinds';
-import { consoleJoke } from '@/domain/console-names';
-import type { Game } from '@/domain/game';
-import { shortPlatform } from '@/domain/platform';
+import type { BoxSize } from '@/domain/shelves/bookcase';
+import { boxKindOf, boxSizeOf } from '@/domain/shelves/box-kinds';
+import { consoleJoke } from '@/domain/shelves/console-names';
+import type { Game } from '@/domain/games/game';
+import { shortPlatform } from '@/domain/games/platform';
 
 import { isLongOn, type BoxLooks } from './box';
 

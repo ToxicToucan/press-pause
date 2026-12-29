@@ -1,5 +1,5 @@
-import type { CoverPalette } from '@/components/cover-art';
-import type { PlayState } from '@/domain/game';
+import type { CoverPalette } from '@/components/pictures/cover-art';
+import type { PlayState } from '@/domain/games/game';
 
 import type { TextStyles } from './style';
 

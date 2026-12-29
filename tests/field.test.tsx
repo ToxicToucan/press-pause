@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Animated, Keyboard, type EmitterSubscription } from 'react-native';
 
-import { Field } from '@/components/field';
+import { Field } from '@/components/writing/field';
 
 jest.mock('@/state/dictation', () => ({ canDictate: true, dictate: jest.fn() }));
-jest.mock('@/components/use-dictation', () => ({
+jest.mock('@/components/writing/use-dictation', () => ({
   useDictation: () => ({ state: 'off', problem: null, toggle: () => {}, onTyped: () => {}, onCursor: () => {} }),
 }));
 

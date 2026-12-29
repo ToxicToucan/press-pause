@@ -2,17 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
-import { Dropdown } from '@/components/dropdown';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { formatDate } from '@/domain/dates';
-import type { Game } from '@/domain/game';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { Dropdown } from '@/components/ui/dropdown';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { formatDate } from '@/domain/basics/dates';
+import type { Game } from '@/domain/games/game';
 import {
   handChanges,
   monthKey,
@@ -21,7 +21,7 @@ import {
   withFinish,
   workedOutMonths,
   type PlayedData,
-} from '@/domain/year';
+} from '@/domain/games/year';
 import { useGame, useJournal, usePlayedData } from '@/state/journal-provider';
 import { space } from '@/theme';
 

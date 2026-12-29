@@ -2,13 +2,13 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Compone
 import { Pressable, StyleSheet, View } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import type { ConsoleArt } from '@/domain/console-art';
-import type { Rect } from '@/domain/into-console';
-import { monitor, monitorOf, pieceOf, riser, standTop, wirePaths, type StandLayout } from '@/domain/stand';
+import type { ConsoleArt } from '@/domain/shelves/console-art';
+import type { Rect } from '@/domain/shelves/into-console';
+import { monitor, monitorOf, pieceOf, riser, standTop, wirePaths, type StandLayout } from '@/domain/shelves/stand';
 import { isStill } from '@/state/feel';
 import { useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 import { useWood } from './board';
 import { ConsolePicture, DotPicture } from './console-picture';
 import { Art } from './front';

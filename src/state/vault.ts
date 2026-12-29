@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { appInfo } from '@/config/app-info';
-import { pageKey } from '@/domain/notepad';
-import { toFileName } from '@/domain/obsidian';
+import { pageKey } from '@/domain/writing/notepad';
+import { toFileName } from '@/domain/files/obsidian';
 import { recordFile } from '@/storage/folder-sync';
 import type { Journal } from '@/storage/journal';
 import { keepInVault, type VaultDisk, type VaultNews } from '@/storage/vault';

@@ -208,7 +208,7 @@ final class NoteEditorView: ExpoView, UITextViewDelegate, NSLayoutManagerDelegat
   }
 
   /// Enter in a list starts the next line of it, and on an empty line it ends the list. The same as
-  /// `pressEnter` in src/domain/markdown-edit.ts.
+  /// `pressEnter` in src/domain/writing/markdown-edit.ts.
   func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
     guard text == "\n", range.length == 0, textView.markedTextRange == nil else { return true }
     let all = storage.string as NSString

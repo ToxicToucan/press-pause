@@ -2,7 +2,7 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { Linking, Share } from 'react-native';
 
 import { appInfo } from '@/config/app-info';
-import { reportEmailLink, reportLines, writeReport } from '@/domain/report';
+import { reportEmailLink, reportLines, writeReport } from '@/domain/app/report';
 import { openJournal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
 

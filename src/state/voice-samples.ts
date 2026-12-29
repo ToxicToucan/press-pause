@@ -1,6 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
-import type { SpeakerId } from '@/domain/voice-packs';
+import type { SpeakerId } from '@/domain/listen/voice-packs';
 
 /** Short recordings of made-up words, so a voice can be heard before it is downloaded. */
 const samples: Partial<Record<SpeakerId, number>> = {

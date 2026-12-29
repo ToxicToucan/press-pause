@@ -1,15 +1,15 @@
 import { useMemo, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ratingOf } from '@/domain/console-names';
-import type { Game } from '@/domain/game';
-import { stateOf } from '@/domain/kinds';
-import { caseBuildOf, dustAfter } from '@/domain/opening-case';
-import { boxKinds, type BoxKind } from '@/domain/box-kinds';
+import { ratingOf } from '@/domain/shelves/console-names';
+import type { Game } from '@/domain/games/game';
+import { stateOf } from '@/domain/games/kinds';
+import { caseBuildOf, dustAfter } from '@/domain/shelves/opening-case';
+import { boxKinds, type BoxKind } from '@/domain/shelves/box-kinds';
 import { borderWidth, space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { InPageColors } from '../page-colors';
+import { AppText } from '@/components/ui/app-text';
+import { InPageColors } from '@/components/game/page-colors';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
 import { frontOf } from './fronts';

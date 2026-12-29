@@ -1,5 +1,5 @@
-import { blankPerson } from '@/domain/person';
-import { search } from '@/domain/search';
+import { blankPerson } from '@/domain/world/person';
+import { search } from '@/domain/journal/search';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

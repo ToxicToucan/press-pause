@@ -1,4 +1,4 @@
-import { blankEntry } from '@/domain/entry';
+import { blankEntry } from '@/domain/journal/entry';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

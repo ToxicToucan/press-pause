@@ -15,7 +15,7 @@ type DropdownProps = {
   onChange: (id: string) => void;
 };
 // The real one opens where its button is, and nothing has a place in tests.
-jest.mock('@/components/dropdown', () => {
+jest.mock('@/components/ui/dropdown', () => {
   const { Text } = jest.requireActual('react-native');
   return {
     Dropdown: ({ label, options, onChange }: DropdownProps) =>

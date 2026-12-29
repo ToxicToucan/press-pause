@@ -1,7 +1,7 @@
-import { afterCount, describeCount, fraction, noCounter, parseCount, parseTarget } from '@/domain/counter';
-import { blankPerson, searchPeople } from '@/domain/person';
-import { placePath, placeTree } from '@/domain/place';
-import { buildRecap } from '@/domain/recap';
+import { afterCount, describeCount, fraction, noCounter, parseCount, parseTarget } from '@/domain/journal/counter';
+import { blankPerson, searchPeople } from '@/domain/world/person';
+import { placePath, placeTree } from '@/domain/world/place';
+import { buildRecap } from '@/domain/sessions/recap';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 

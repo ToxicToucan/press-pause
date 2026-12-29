@@ -1,12 +1,12 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
-import { SteadyScroll } from '@/components/steady-scroll';
-import { GameDragger, type GameDrop, type HeldLooks } from '@/components/game-drag';
-import { turnBin } from '@/components/trash-bin';
-import { cardSpot, placeId } from '@/domain/boxes';
-import type { Game } from '@/domain/game';
-import { sortGames, toLibraryOrder } from '@/domain/library';
+import { SteadyScroll } from '@/components/page/steady-scroll';
+import { GameDragger, type GameDrop, type HeldLooks } from '@/components/library/game-drag';
+import { turnBin } from '@/components/touch/trash-bin';
+import { cardSpot, placeId } from '@/domain/basics/boxes';
+import type { Game } from '@/domain/games/game';
+import { sortGames, toLibraryOrder } from '@/domain/games/library';
 import { buzz } from '@/state/feel';
 import { openJournal } from '@/storage/journal';
 

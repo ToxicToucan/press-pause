@@ -1,5 +1,5 @@
-import { ValidationError } from '@/domain/errors';
-import { parsePersonDetails, type Person, type PersonDetails } from '@/domain/person';
+import { ValidationError } from '@/domain/basics/errors';
+import { parsePersonDetails, type Person, type PersonDetails } from '@/domain/world/person';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

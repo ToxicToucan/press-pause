@@ -1,4 +1,4 @@
-import { afterCount, checkCounter, crossed, type Reminder, type ReminderDetails } from '@/domain/counter';
+import { afterCount, checkCounter, crossed, type Reminder, type ReminderDetails } from '@/domain/journal/counter';
 import {
   blankEntry,
   checklistOf,
@@ -9,12 +9,12 @@ import {
   type EntryDetails,
   type EntryKind,
   type Progress,
-} from '@/domain/entry';
-import type { Filing } from '@/domain/finds';
-import { toClues, toStage } from '@/domain/clues';
-import { ValidationError } from '@/domain/errors';
-import { titleOf } from '@/domain/markdown';
-import { placePath } from '@/domain/place';
+} from '@/domain/journal/entry';
+import type { Filing } from '@/domain/journal/finds';
+import { toClues, toStage } from '@/domain/journal/clues';
+import { ValidationError } from '@/domain/basics/errors';
+import { titleOf } from '@/domain/writing/markdown';
+import { placePath } from '@/domain/world/place';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

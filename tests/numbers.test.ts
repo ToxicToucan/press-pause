@@ -1,6 +1,6 @@
-import type { Game } from '@/domain/game';
-import { addUp, yearsIn } from '@/domain/numbers';
-import { anyGame, candidates, pickOne, reasonsFor } from '@/domain/pick';
+import type { Game } from '@/domain/games/game';
+import { addUp, yearsIn } from '@/domain/games/numbers';
+import { anyGame, candidates, pickOne, reasonsFor } from '@/domain/games/pick';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

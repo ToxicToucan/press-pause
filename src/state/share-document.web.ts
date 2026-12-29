@@ -4,7 +4,7 @@ import {
   toTextFile,
   type DocumentKind,
   type SharedDocument,
-} from '@/domain/document';
+} from '@/domain/writing/document';
 
 /** The browser preview downloads the file. For a PDF it opens the browser's own way to print one. */
 export async function shareDocument(shared: SharedDocument, kind: DocumentKind): Promise<void> {

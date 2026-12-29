@@ -1,20 +1,20 @@
-import { describeClue, stages } from '@/domain/clues';
-import { describeConnection, otherEnd, touches } from '@/domain/connection';
-import { describeCount } from '@/domain/counter';
-import { linesOf } from '@/domain/controls';
-import { today } from '@/domain/dates';
-import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/entry';
-import { canSolve } from '@/domain/finds';
-import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/game';
-import { stateOf } from '@/domain/kinds';
-import { goingLabel, goingOf } from '@/domain/going';
-import { addressOf, nameOfLink, type LinkOwner } from '@/domain/link';
-import { sayFloor } from '@/domain/floors';
-import { readSheet } from '@/domain/map';
-import { labelsOn, shutDoors } from '@/domain/map-words';
-import { rewriteLinks, titleOf } from '@/domain/markdown';
-import { findTarget, gameNotes, targetsOf } from '@/domain/notepad';
-import { nameStamp } from '@/domain/stamps';
+import { describeClue, stages } from '@/domain/journal/clues';
+import { describeConnection, otherEnd, touches } from '@/domain/world/connection';
+import { describeCount } from '@/domain/journal/counter';
+import { linesOf } from '@/domain/journal/controls';
+import { today } from '@/domain/basics/dates';
+import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/journal/entry';
+import { canSolve } from '@/domain/journal/finds';
+import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/games/game';
+import { stateOf } from '@/domain/games/kinds';
+import { goingLabel, goingOf } from '@/domain/sessions/going';
+import { addressOf, nameOfLink, type LinkOwner } from '@/domain/journal/link';
+import { sayFloor } from '@/domain/maps/floors';
+import { readSheet } from '@/domain/maps/map';
+import { labelsOn, shutDoors } from '@/domain/maps/map-words';
+import { rewriteLinks, titleOf } from '@/domain/writing/markdown';
+import { findTarget, gameNotes, targetsOf } from '@/domain/writing/notepad';
+import { nameStamp } from '@/domain/maps/stamps';
 import {
   createNamer,
   indented,
@@ -24,11 +24,11 @@ import {
   prose,
   wikiLink,
   type Property,
-} from '@/domain/obsidian';
-import { photosAbout, wholeGame } from '@/domain/photo';
-import { photoIdOf } from '@/domain/picture';
-import { placeChain, placeTree } from '@/domain/place';
-import { runTitle } from '@/domain/playthrough';
+} from '@/domain/files/obsidian';
+import { photosAbout, wholeGame } from '@/domain/pictures/photo';
+import { photoIdOf } from '@/domain/pictures/picture';
+import { placeChain, placeTree } from '@/domain/world/place';
+import { runTitle } from '@/domain/games/playthrough';
 import {
   folderOfPath,
   idProperty,
@@ -37,12 +37,12 @@ import {
   titleOfPath,
   withoutTitle,
   writeFile,
-} from '@/domain/vault-page';
-import { thoughtKinds } from '@/domain/review';
-import { starsOf, writeStars } from '@/domain/score';
-import { notesOf, type Script } from '@/domain/script';
-import { describePlayTime } from '@/domain/session';
-import { allMonths, type PlayedData } from '@/domain/year';
+} from '@/domain/files/vault-page';
+import { thoughtKinds } from '@/domain/games/review';
+import { starsOf, writeStars } from '@/domain/games/score';
+import { notesOf, type Script } from '@/domain/writing/script';
+import { describePlayTime } from '@/domain/sessions/session';
+import { allMonths, type PlayedData } from '@/domain/games/year';
 
 import type { Journal } from './journal';
 

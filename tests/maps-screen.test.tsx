@@ -1,10 +1,10 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry, openRelatives } from '@/domain/entry';
-import { isExplored } from '@/domain/fog';
-import { emptyDrawing } from '@/domain/drawing';
-import { sheet, sheetSize } from '@/domain/map';
-import { stampAt, withStamp } from '@/domain/stamps';
+import { blankEntry, openRelatives } from '@/domain/journal/entry';
+import { isExplored } from '@/domain/maps/fog';
+import { emptyDrawing } from '@/domain/maps/drawing';
+import { sheet, sheetSize } from '@/domain/maps/map';
+import { stampAt, withStamp } from '@/domain/maps/stamps';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

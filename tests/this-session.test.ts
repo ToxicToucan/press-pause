@@ -1,5 +1,5 @@
-import { happenedSince, says, toggleLine } from '@/domain/this-session';
-import type { Entry } from '@/domain/entry';
+import { happenedSince, says, toggleLine } from '@/domain/sessions/this-session';
+import type { Entry } from '@/domain/journal/entry';
 
 const entry = (part: Partial<Entry>) =>
   ({ kind: 'note', hidden: [], parentId: null, doneAt: null, steps: [], createdAt: '2026-12-01', ...part }) as Entry;

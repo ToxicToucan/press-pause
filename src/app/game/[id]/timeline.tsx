@@ -8,16 +8,16 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, SideChips } from '@/components/chip';
-import { MissingGame } from '@/components/missing-game';
-import { Screen } from '@/components/screen';
-import { Day } from '@/components/timeline-day';
-import { TimelineStrip } from '@/components/timeline-strip';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Chip, SideChips } from '@/components/ui/chip';
+import { MissingGame } from '@/components/ui/missing-game';
+import { Screen } from '@/components/page/screen';
+import { Day } from '@/components/game/timeline-day';
+import { TimelineStrip } from '@/components/game/timeline-strip';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
 import {
   breakBetween,
   breaksIn,
@@ -26,7 +26,7 @@ import {
   strip,
   timelineFilters,
   type TimelineFilter,
-} from '@/domain/timeline';
+} from '@/domain/games/timeline';
 import { buzz } from '@/state/feel';
 import { useGame, useJournal, useNewestFirst, useTimeline } from '@/state/journal-provider';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';

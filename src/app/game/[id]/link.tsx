@@ -3,19 +3,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
-import { Choices } from '@/components/choices';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, SaveBelow, useSave } from '@/components/form-screen';
-import { HiddenGate, HideButton } from '@/components/hidden';
-import type { LinkParams } from '@/components/links';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { Choices } from '@/components/ui/choices';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, SaveBelow, useSave } from '@/components/page/form-screen';
+import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import type { LinkParams } from '@/components/journal/links';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo } from '@/components/journal/world-links';
 import {
   describeStart,
   linkKinds,
@@ -24,7 +24,7 @@ import {
   webSearch,
   type Link,
   type LinkKind,
-} from '@/domain/link';
+} from '@/domain/journal/link';
 import { useDraft } from '@/state/drafts';
 import { useGame, useJournal, useLinks, useRevealed } from '@/state/journal-provider';
 

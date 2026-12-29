@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
-import type { Part } from '@/domain/screen-part';
-import { joinLooks, type ScreenLine } from '@/domain/screen-text';
+import type { Part } from '@/domain/pictures/screen-part';
+import { joinLooks, type ScreenLine } from '@/domain/pictures/screen-text';
 
 declare class ReadScreen extends NativeModule {
   read(

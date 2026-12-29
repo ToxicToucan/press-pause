@@ -2,7 +2,7 @@ import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { voiceSpeeds } from '@/domain/voice';
+import { voiceSpeeds } from '@/domain/listen/voice';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

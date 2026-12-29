@@ -18,7 +18,7 @@ import {
   toSlots,
   upClose,
   type Shelved,
-} from '@/domain/bookcase';
+} from '@/domain/shelves/bookcase';
 
 const size = boxSize(90);
 const shelf = (...words: string[]): Shelved[] =>

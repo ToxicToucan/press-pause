@@ -1,4 +1,4 @@
-import { parseEntryText, type EntryDetails, type EntryKind } from '@/domain/entry';
+import { parseEntryText, type EntryDetails, type EntryKind } from '@/domain/journal/entry';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

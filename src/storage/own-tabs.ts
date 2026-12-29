@@ -1,6 +1,6 @@
-import { ValidationError } from '@/domain/errors';
-import { parseTabName, type OwnTab, type OwnTabDetails } from '@/domain/own-tab';
-import { tabs } from '@/domain/tabs';
+import { ValidationError } from '@/domain/basics/errors';
+import { parseTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
+import { tabs } from '@/domain/games/tabs';
 
 import type { Database, Sql } from './database';
 import type { RecordTools } from './games';

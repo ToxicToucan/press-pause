@@ -5,15 +5,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Share, useWindowDimensions, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { Panel } from '@/components/panel';
-import { Row } from '@/components/row';
-import { Screen } from '@/components/screen';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { Panel } from '@/components/page/panel';
+import { Row } from '@/components/ui/row';
+import { Screen } from '@/components/page/screen';
 import { appInfo } from '@/config/app-info';
-import { reportEmailLink, reportLines, writeReport } from '@/domain/report';
+import { reportEmailLink, reportLines, writeReport } from '@/domain/app/report';
 import { useDraft } from '@/state/drafts';
 import { latestSchemaVersion } from '@/storage/migrations';
 

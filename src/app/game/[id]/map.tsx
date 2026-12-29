@@ -12,30 +12,30 @@ import {
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CanvasBar } from '@/components/canvas-bar';
-import { Chip } from '@/components/chip';
-import { DoorCard } from '@/components/door-card';
-import { Compass, NorthMenu, TurnButtons } from '@/components/compass';
-import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
-import { FloorRow } from '@/components/floor-row';
-import { Problem, useSave } from '@/components/form-screen';
-import { HiddenNotice } from '@/components/hidden';
-import { LayerChips } from '@/components/layer-chips';
-import { useMapActions } from '@/components/map-menu';
-import { usePinFacts, type ShownPin } from '@/components/map-pin';
-import { useDrawTool, useFogTool, type FogTool } from '@/components/map-tools';
-import { MapView, useGround } from '@/components/map-view';
-import { Menu, type MenuItem } from '@/components/menu';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SlidingText } from '@/components/sliding-text';
-import { stampPaths } from '@/components/stamp-icons';
-import { StillSheet } from '@/components/still-sheet';
-import { TrashBin, useBin } from '@/components/trash-bin';
-import { usePageBottom, useUndo } from '@/components/undo';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CanvasBar } from '@/components/maps/canvas-bar';
+import { Chip } from '@/components/ui/chip';
+import { DoorCard } from '@/components/maps/door-card';
+import { Compass, NorthMenu, TurnButtons } from '@/components/maps/compass';
+import { doneWord, useEntryActions, writeEntry } from '@/components/journal/entries';
+import { FloorRow } from '@/components/maps/floor-row';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { HiddenNotice } from '@/components/journal/hidden';
+import { LayerChips } from '@/components/maps/layer-chips';
+import { useMapActions } from '@/components/maps/map-menu';
+import { usePinFacts, type ShownPin } from '@/components/maps/map-pin';
+import { useDrawTool, useFogTool, type FogTool } from '@/components/maps/map-tools';
+import { MapView, useGround } from '@/components/maps/map-view';
+import { Menu, type MenuItem } from '@/components/ui/menu';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SlidingText } from '@/components/ui/sliding-text';
+import { stampPaths } from '@/components/maps/stamp-icons';
+import { StillSheet } from '@/components/page/still-sheet';
+import { TrashBin, useBin } from '@/components/touch/trash-bin';
+import { usePageBottom, useUndo } from '@/components/ui/undo';
 import {
   backTo,
   openPerson,
@@ -45,11 +45,11 @@ import {
   writeOnMap,
   writePerson,
   writePlace,
-} from '@/components/world-links';
-import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/drawing';
-import { gridOn, writeCanvas } from '@/domain/canvas';
-import { doorAt } from '@/domain/map-words';
-import { canSolve } from '@/domain/finds';
+} from '@/components/journal/world-links';
+import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/maps/drawing';
+import { gridOn, writeCanvas } from '@/domain/maps/canvas';
+import { doorAt } from '@/domain/maps/map-words';
+import { canSolve } from '@/domain/journal/finds';
 import {
   changedFloors,
   floorAt,
@@ -64,8 +64,8 @@ import {
   sayFloor,
   withFloor,
   workFloor,
-} from '@/domain/floors';
-import { covered, rubFog, type Fog } from '@/domain/fog';
+} from '@/domain/maps/floors';
+import { covered, rubFog, type Fog } from '@/domain/maps/fog';
 import {
   doors,
   doorStates,
@@ -81,7 +81,7 @@ import {
   stamps,
   type Stamp,
   type StampIcon,
-} from '@/domain/stamps';
+} from '@/domain/maps/stamps';
 import {
   quarter,
   readSpot,
@@ -93,7 +93,7 @@ import {
   type GameMap,
   type MapView as Where,
   type Spot,
-} from '@/domain/map';
+} from '@/domain/maps/map';
 import { buzz } from '@/state/feel';
 import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
 import { keepLastFloor, keepLastMap, lastFloor, takeDropped } from '@/state/last-map';

@@ -1,6 +1,6 @@
-import { openPerson, openPlace } from '@/components/world-links';
-import { ValidationError } from '@/domain/errors';
-import { blankPerson, findPerson } from '@/domain/person';
+import { openPerson, openPlace } from '@/components/journal/world-links';
+import { ValidationError } from '@/domain/basics/errors';
+import { blankPerson, findPerson } from '@/domain/world/person';
 import type { Journal } from '@/storage/journal';
 
 export type Named = { name: string; about: string | null; place?: string | null; placeId?: string | null };

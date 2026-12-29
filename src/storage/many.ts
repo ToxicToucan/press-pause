@@ -1,4 +1,4 @@
-import type { Game, PlayState } from '@/domain/game';
+import type { Game, PlayState } from '@/domain/games/game';
 
 import type { Database, Sql } from './database';
 import { gameWriter, readGames, type RecordTools } from './games';

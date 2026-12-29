@@ -17,8 +17,8 @@ import {
   type BoxSize,
   type Side,
   type Stance,
-} from '@/domain/bookcase';
-import type { Pose } from '@/domain/shelf';
+} from '@/domain/shelves/bookcase';
+import type { Pose } from '@/domain/shelves/shelf';
 import { isStill } from '@/state/feel';
 
 import { isWeb, SideArt, sideStyle, type BoxLooks } from './box';

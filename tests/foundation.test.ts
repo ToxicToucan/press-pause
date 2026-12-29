@@ -1,10 +1,10 @@
 /** What docs/FOUNDATION.md promises: another app can be made from the same code and journal. */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { playStates } from '@/domain/game';
-import { kinds, stateOf, toKind } from '@/domain/kinds';
-import { byPlacement, onShelf } from '@/domain/shelf';
+import { playStates } from '@/domain/games/game';
+import { kinds, stateOf, toKind } from '@/domain/games/kinds';
+import { byPlacement, onShelf } from '@/domain/shelves/shelf';
 import { openJournal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 
@@ -48,15 +48,18 @@ const aboutGames = [
 ];
 
 it('keeps what is about games out of the shared rules', () => {
+  // The folders in src/domain are only for finding things. A file keeps one name wherever it is.
   const folder = join(__dirname, '../src/domain');
-  const files = readdirSync(folder).filter((name) => name.endsWith('.ts'));
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.ts'));
+  const names = new Set(files.map((name) => basename(name, '.ts')));
   const uses = new Map(
     files.map((name) => {
       const text = readFileSync(join(folder, name), 'utf8');
-      const found = [...text.matchAll(/from '(?:\.|@\/domain)\/([\w-]+)'/g)].map(([, other]) => other);
-      return [basename(name, '.ts'), found.filter((other) => existsSync(join(folder, `${other}.ts`)))];
+      const found = [...text.matchAll(/from '(?:\.|@\/domain)\/(?:[\w-]+\/)?([\w-]+)'/g)].map(([, other]) => other);
+      return [basename(name, '.ts'), found.filter((other) => names.has(other))];
     }),
   );
+  expect(names.size).toBe(files.length);
   const reaches = (name: string, seen = new Set<string>()): boolean =>
     name === 'game' ||
     (!seen.has(name) && (seen.add(name), (uses.get(name) ?? []).some((other) => reaches(other, seen))));

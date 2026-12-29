@@ -2,22 +2,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Problem, useSave } from '@/components/form-screen';
-import { LinkRow } from '@/components/link-row';
-import { Menu } from '@/components/menu';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SessionOpen } from '@/components/session-open';
-import { StatusTag } from '@/components/status-tag';
-import { useUndo } from '@/components/undo';
-import { writeRun } from '@/components/world-links';
-import { formatDate, today } from '@/domain/dates';
-import { playStates } from '@/domain/game';
-import { runTitle, type Run } from '@/domain/playthrough';
-import { describePlayTime } from '@/domain/session';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { LinkRow } from '@/components/ui/link-row';
+import { Menu } from '@/components/ui/menu';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SessionOpen } from '@/components/session/session-open';
+import { StatusTag } from '@/components/library/status-tag';
+import { useUndo } from '@/components/ui/undo';
+import { writeRun } from '@/components/journal/world-links';
+import { formatDate, today } from '@/domain/basics/dates';
+import { playStates } from '@/domain/games/game';
+import { runTitle, type Run } from '@/domain/games/playthrough';
+import { describePlayTime } from '@/domain/sessions/session';
 import { useGame, useJournal, useRuns } from '@/state/journal-provider';
 
 const describe = ({ isCurrent, playState, playMinutes, startedAt }: Run) =>

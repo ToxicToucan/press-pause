@@ -11,13 +11,13 @@ import {
   type BoxSize,
   type Matrix,
   type Side,
-} from '@/domain/bookcase';
-import { boxKinds, type BoxKind, type BoxKindName } from '@/domain/box-kinds';
-import type { ConsoleJoke } from '@/domain/console-names';
-import type { Pose } from '@/domain/shelf';
+} from '@/domain/shelves/bookcase';
+import { boxKinds, type BoxKind, type BoxKindName } from '@/domain/shelves/box-kinds';
+import type { ConsoleJoke } from '@/domain/shelves/console-names';
+import type { Pose } from '@/domain/shelves/shelf';
 import { inkOn } from '@/theme/ink';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 import { Art, DressedFront } from './front';
 import { frontOf, spineInks } from './fronts';
 import { useBoxZoom, useLetters } from './zoom';

@@ -3,7 +3,7 @@ import { Animated, Easing } from 'react-native';
 
 import { isStill } from '@/state/feel';
 
-import { useMovement } from '../feel';
+import { useMovement } from '@/components/touch/feel';
 
 type SlidesProps = PropsWithChildren<{
   /** Where it is on the shelf. When that changes, it slides there. */

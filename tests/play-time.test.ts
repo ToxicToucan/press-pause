@@ -1,9 +1,9 @@
-import { pickUp } from '@/components/goals-form';
-import { goalsOf } from '@/domain/entry';
-import { picturesOf } from '@/domain/game';
-import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
-import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
-import { nowPlaying, type NowPicked } from '@/domain/library';
+import { pickUp } from '@/components/session/goals-form';
+import { goalsOf } from '@/domain/journal/entry';
+import { picturesOf } from '@/domain/games/game';
+import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/pictures/picture';
+import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/sessions/play-time';
+import { nowPlaying, type NowPicked } from '@/domain/games/library';
 import { openJournal } from '@/storage/journal';
 
 import { useTemporaryJournalPath, digest } from './helpers';

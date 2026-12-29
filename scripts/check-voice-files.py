@@ -6,7 +6,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-packs = json.loads((Path(__file__).parent.parent / "src/domain/voice-packs.json").read_text())
+packs = json.loads((Path(__file__).parent.parent / "src/domain/listen/voice-packs.json").read_text())
 changed = []
 for pack in packs.values():
     # A voice of many files lists each of them, and its own address is where theirs begin.

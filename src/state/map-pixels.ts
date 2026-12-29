@@ -1,8 +1,8 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 
-import type { Pixels } from '@/domain/map-reader';
-import type { Photo } from '@/domain/picture';
+import type { Pixels } from '@/domain/maps/map-reader';
+import type { Photo } from '@/domain/pictures/picture';
 
 /** Enough to tell a hallway from its walls, and few enough pixels to go through on a phone. */
 const longest = 900;

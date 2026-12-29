@@ -1,4 +1,4 @@
-import type { Finish, TimeSpent } from '@/domain/numbers';
+import type { Finish, TimeSpent } from '@/domain/games/numbers';
 import {
   isForgotten,
   lengthOf,
@@ -9,7 +9,7 @@ import {
   type Play,
   type PlayTime,
   type Sitting,
-} from '@/domain/play-time';
+} from '@/domain/sessions/play-time';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

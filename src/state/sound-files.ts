@@ -1,4 +1,4 @@
-import type { SoundKind } from '@/domain/sounds';
+import type { SoundKind } from '@/domain/app/sounds';
 
 const opens = [
   require('@/assets/sounds/open-1.wav'),

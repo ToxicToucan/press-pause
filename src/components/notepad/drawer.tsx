@@ -5,7 +5,7 @@ import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
-import { useMovement } from '../feel';
+import { useMovement } from '@/components/touch/feel';
 import type { TreeDragger } from './tree-drag';
 
 /** Far enough, or fast enough, to be meant. */

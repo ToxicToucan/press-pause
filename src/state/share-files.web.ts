@@ -1,4 +1,4 @@
-import type { Parcel } from '@/domain/shared-in';
+import type { Parcel } from '@/domain/files/shared-in';
 
 /** A browser has no share sheet to be in. */
 export const canShareIn = false;

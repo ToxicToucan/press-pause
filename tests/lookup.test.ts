@@ -1,4 +1,4 @@
-import { describeFound, describeOtherTitle, fillIn, parseAnswer } from '@/domain/lookup';
+import { describeFound, describeOtherTitle, fillIn, parseAnswer } from '@/domain/games/lookup';
 
 const answer = {
   results: [

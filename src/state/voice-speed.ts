@@ -1,4 +1,4 @@
-import { voicePacks, type PackId } from '@/domain/voice-packs';
+import { voicePacks, type PackId } from '@/domain/listen/voice-packs';
 
 import { stopTalking } from './narrator';
 import { makeSound, restVoice } from './voice-engine';

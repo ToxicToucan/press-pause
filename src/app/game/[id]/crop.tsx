@@ -2,20 +2,20 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { coverHeight, coverWidth } from '@/components/cover-scenes';
-import { CropBox } from '@/components/crop-box';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { ProgressBar } from '@/components/progress-bar';
-import { Screen } from '@/components/screen';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { coverHeight, coverWidth } from '@/components/pictures/cover-scenes';
+import { CropBox } from '@/components/pictures/crop-box';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { ProgressBar } from '@/components/ui/progress-bar';
+import { Screen } from '@/components/page/screen';
+import { backTo } from '@/components/journal/world-links';
 import { sizeOfBox } from '@/components/bookcase/packaging';
-import { sideSize } from '@/domain/bookcase';
-import type { GamePictures } from '@/domain/game';
+import { sideSize } from '@/domain/shelves/bookcase';
+import type { GamePictures } from '@/domain/games/game';
 import {
   moveCrop,
   mostZoom,
@@ -24,7 +24,7 @@ import {
   showsWhole,
   type Crop,
   type Fitting,
-} from '@/domain/picture';
+} from '@/domain/pictures/picture';
 import { useConsoleJokes, useGame, useJournal, usePeople } from '@/state/journal-provider';
 import { turnPhoto, usePhoto } from '@/state/photos';
 import { space } from '@/theme';

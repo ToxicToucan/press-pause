@@ -5,7 +5,7 @@ import {
   type HiddenParts,
   type HideableKind,
   type HideableRecords,
-} from '@/domain/hidden';
+} from '@/domain/journal/hidden';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';

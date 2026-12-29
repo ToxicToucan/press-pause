@@ -1,22 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CheckRow } from '@/components/check-row';
-import { Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { useDrawing } from '@/components/use-drawing';
-import { useMore } from '@/components/use-more';
-import { PlayedCovers, YearFact } from '@/components/year-games';
-import { YearCard, yearLayout } from '@/components/year-picture';
-import { addUp } from '@/domain/numbers';
-import { describePlayTime } from '@/domain/session';
-import { countGames, lookBack, monthName } from '@/domain/year';
-import { describeYearPicture, yearPicture } from '@/domain/year-picture';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CheckRow } from '@/components/ui/check-row';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { useDrawing } from '@/components/pictures/use-drawing';
+import { useMore } from '@/components/ui/use-more';
+import { PlayedCovers, YearFact } from '@/components/library/year-games';
+import { YearCard, yearLayout } from '@/components/pictures/year-picture';
+import { addUp } from '@/domain/games/numbers';
+import { describePlayTime } from '@/domain/sessions/session';
+import { countGames, lookBack, monthName } from '@/domain/games/year';
+import { describeYearPicture, yearPicture } from '@/domain/pictures/year-picture';
 import { useJournal, usePlayedDays, usePlayedYears, useYearLeftOut } from '@/state/journal-provider';
 
 /** A look back at one year, with a picture of it to share. The player picks what is on the picture. */

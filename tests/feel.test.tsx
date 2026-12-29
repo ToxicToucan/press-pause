@@ -1,8 +1,8 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 
-import { blankEntry } from '@/domain/entry';
-import { isSame } from '@/domain/same';
+import { blankEntry } from '@/domain/journal/entry';
+import { isSame } from '@/domain/basics/same';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

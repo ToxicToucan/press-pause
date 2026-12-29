@@ -1,5 +1,5 @@
-import { jump, letterSeconds, usualLetterSeconds, wordStart } from '@/domain/skip';
-import { cutWav, toWav } from '@/domain/wav';
+import { jump, letterSeconds, usualLetterSeconds, wordStart } from '@/domain/listen/skip';
+import { cutWav, toWav } from '@/domain/basics/wav';
 
 const lines = [2, 8, 1, 1, 10];
 const go = (index: number, seconds: number, by: number) =>

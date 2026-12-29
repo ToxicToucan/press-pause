@@ -8,7 +8,7 @@ import {
   toTextFile,
   type DocumentKind,
   type SharedDocument,
-} from '@/domain/document';
+} from '@/domain/writing/document';
 
 import { dropSoon } from './shared-file';
 

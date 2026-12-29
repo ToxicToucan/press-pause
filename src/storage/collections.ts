@@ -1,5 +1,5 @@
-import { parseCollectionName, type Collection } from '@/domain/collection';
-import { ValidationError } from '@/domain/errors';
+import { parseCollectionName, type Collection } from '@/domain/games/collection';
+import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 import type { RecordTools } from './games';

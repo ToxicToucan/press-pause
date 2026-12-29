@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import type { BoxSize } from '@/domain/bookcase';
-import { boxKinds } from '@/domain/box-kinds';
+import type { BoxSize } from '@/domain/shelves/bookcase';
+import { boxKinds } from '@/domain/shelves/box-kinds';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
 import type { BoxFront, Pattern } from './fronts';

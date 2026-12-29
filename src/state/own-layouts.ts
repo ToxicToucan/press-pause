@@ -1,4 +1,4 @@
-import { writeOwnLayouts, type Layout } from '@/domain/layouts';
+import { writeOwnLayouts, type Layout } from '@/domain/games/layouts';
 import type { Journal } from '@/storage/journal';
 
 type Known = { own: Layout[] };
