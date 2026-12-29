@@ -552,3 +552,34 @@ export function sayMoment(moment: Moment): string {
       return [moment.title, moment.about].filter(Boolean).join('. ');
   }
 }
+
+/** What a round sign on the line says: "Dec" over "24", "Dec" over "2026", or only "2026". */
+export function signOf(day: string): { small: string; big: string } {
+  const [year, month, date] = day.split('-');
+  if (!month) return { small: '', big: year };
+  const name = new Date(Number(year), Number(month) - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+  return { small: name, big: date ? String(Number(date)) : year };
+}
+
+/** How the game stood on each day, such as On hold. Null before it was started. */
+export function statesOn(days: TimelineDay[]): Map<string, PlayState | null> {
+  const states = new Map<string, PlayState | null>();
+  let state: PlayState | null = null;
+  for (const { day, moments } of days) {
+    for (const moment of moments) {
+      if (moment.kind === 'milestone' && typeof moment.mark === 'string' && moment.mark !== 'added') {
+        state = moment.mark;
+      }
+    }
+    states.set(day, state);
+  }
+  return states;
+}
+
+const weight: Record<Moment['kind'], number> = { milestone: 0, session: 1, note: 2, photos: 3 };
+
+/** The few things that say most about a day, in the order they happened, and how many are left out. */
+export function mainMoments(moments: Moment[], most: number): { shown: Moment[]; more: number } {
+  const shown = [...moments].sort((a, b) => weight[a.kind] - weight[b.kind]).slice(0, most);
+  return { shown: moments.filter((moment) => shown.includes(moment)), more: moments.length - shown.length };
+}
