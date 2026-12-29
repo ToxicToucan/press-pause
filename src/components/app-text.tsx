@@ -14,6 +14,12 @@ const headings: readonly string[] = ['screenTitle', 'cardTitle', 'label'];
 /** Facts are joined with dots. When they wrap, the dot stays at the end of its line. */
 const keepDots = (text: string) => text.replaceAll(' · ', '\u00a0· ');
 
+/** "7 weeks ago" and "11 h 47 min" move to the next line whole. */
+const keepTimes = (text: string) =>
+  text.replace(/\b\d+ (?:(?:days?|weeks?|months?|years?) ago|h(?: \d+ min)?|min)\b/g, (time) =>
+    time.replaceAll(' ', '\u00a0'),
+  );
+
 /** Text follows the phone's text size. Characters the font lacks, such as Japanese, use the system font. */
 export function AppText({ variant = 'body', tone, bold, style, children, ...rest }: Props) {
   const { colors, type, boldFont, bevel } = useTheme();
@@ -31,7 +37,7 @@ export function AppText({ variant = 'body', tone, bold, style, children, ...rest
         bold && boldFont && { fontFamily: boldFont },
         style,
       ]}>
-      {typeof children === 'string' ? keepDots(children) : children}
+      {typeof children === 'string' ? keepTimes(keepDots(children)) : children}
     </Text>
   );
 }

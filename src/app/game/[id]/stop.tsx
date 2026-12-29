@@ -10,6 +10,7 @@ import { useUndo } from '@/components/undo';
 import { useCancel } from '@/components/use-cancel';
 import { goingOf, wordsOfGoing } from '@/domain/going';
 import { nothingNew, toTimeFields } from '@/domain/session';
+import { happenedSince } from '@/domain/this-session';
 import { rememberQuestions, toQuestions } from '@/domain/session-questions';
 import { useDraft } from '@/state/drafts';
 import {
@@ -147,6 +148,7 @@ export default function StopScreen() {
           </>
         ) : undefined
       }
+      happened={ended && started ? happenedSince(entries, started) : undefined}
       onSave={async (newId, details) => {
         await draft.save((key) =>
           session

@@ -11,6 +11,7 @@ import {
   type SessionText,
   toTimeFields,
 } from '@/domain/session';
+import { says, toggleLine, type Happened } from '@/domain/this-session';
 import { extraQuestions, type ExtraQuestion } from '@/domain/session-questions';
 import { space } from '@/theme';
 
@@ -64,6 +65,8 @@ type Props = {
   now?: string;
   /** What the player set out to do, to tick off. */
   goals?: ReactNode;
+  /** What was finished and written meanwhile, to put in the note with a tap. */
+  happened?: Happened[];
   onDelete?: () => Promise<void>;
 };
 
@@ -86,6 +89,7 @@ export function SessionForm({
   isUntimed,
   onKeepPlaying,
   goals,
+  happened = [],
   now,
   onDelete,
   ...props
@@ -240,6 +244,22 @@ export function SessionForm({
       {goals}
       <Panel label="What did you do?" note={hasTime ? describePlayTime(played) : undefined}>
         {text('notes', 'In this session', 'Found a door behind the falls', 3)}
+        {happened.length > 0 && (
+          <View style={styles.group}>
+            <AppText variant="small">Tap what belongs in it</AppText>
+            <Chips>
+              {happened.map(({ id, text: line }) => (
+                <Chip
+                  key={id}
+                  role="checkbox"
+                  label={line}
+                  selected={says(draft.notes, line)}
+                  onPress={() => change({ notes: toggleLine(draft.notes, line) })}
+                />
+              ))}
+            </Chips>
+          </View>
+        )}
         {asked.map((question) => (
           <Fragment key={question}>{extras[question].field}</Fragment>
         ))}

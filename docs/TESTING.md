@@ -755,6 +755,7 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 8. Copy a few lines in Notes. In a to-do tap Add steps, then Paste a list. iOS may ask first. Each line is a step, and Undo takes them out again.
 9. Tap the three dots on a counter or a checklist you have begun, then Start over. Undo brings the count and the ticks back.
 10. With eight or more, Places and Deleted have a box to find one in. In a large library, Up next has one too, under Add a game.
+11. Start a session, finish a to-do and write a note. Tap I'm done, then Session notes. Both are under the box, and a tap puts one in your note or takes it out.
 
 ### The day a game was beaten
 

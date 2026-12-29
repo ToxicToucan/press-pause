@@ -371,9 +371,9 @@ export function GameRow({
   );
 }
 
-/** Minutes say nothing once there are hours of it. */
+/** Minutes say nothing once there are hours of it. Rounded down, as the game's page has 11 h 47 min. */
 const roughMinutes = (minutes: number) =>
-  minutes < 60 ? minutes : Math.round(minutes / 60) * 60;
+  minutes < 60 ? minutes : Math.floor(minutes / 60) * 60;
 
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({

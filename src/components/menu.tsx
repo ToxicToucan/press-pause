@@ -75,6 +75,7 @@ export function Menu({ title, children, items = [], closeLabel = 'Cancel', finds
                                 label={label}
                                 kind="quiet"
                                 small
+                                fills
                                 onPress={() => {
                                   onClose();
                                   onPress();
