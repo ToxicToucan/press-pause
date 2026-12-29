@@ -183,7 +183,7 @@ Reveal once, remember for this run, and hide again should be separate choices. U
 | M2 | 9, plus 3 after launch and M3-36 | Listen with the phone locked, dictate an update, hear the correction. |
 | M3 | 12 | Link portraits, pin discoveries on maps and launch a recap hands-free. |
 | M4 | 12 | Connect authorized services one at a time without exposing private notes. |
-| M5 | 8 | Validate demand for more platforms, cloud and paid services. |
+| M5 | 9 | Validate demand for more platforms, cloud and paid services. |
 
 ## 5. Ranked implementation checklist
 
@@ -907,6 +907,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Open a portable backup, edit offline, export and restore on mobile. A global shortcut never steals keys when disabled. Avoid process injection.
   - **Evidence** — Pending
 
+- [~] **M5-125 · Timer that watches games on a PC**
+  - **Needs** — M1-71
+  - **Build** — The journal in a Windows app, with a timer that starts with a game and pauses by itself about a minute after the last key, mouse move or controller button. A picture that keeps showing something new, such as a cutscene, keeps it on. A menu that stands still or repeats itself doesn't. The wait and the picture can be set for each game, and time that was left out can be added back with one tap. It watches from outside the game only. See WINDOWS.md.
+  - **Verify** — On the owner's PC, play a real game with a controller, watch a cutscene, leave a pause menu open for two minutes, and compare the time with a clock. Do it in full screen and in a window.
+  - **Evidence** — EVIDENCE
+
 - [ ] **M5-55 · Optional cloud sync and backup**
   - **Needs** — M1-24, M3-34, M2-33
   - **Build** — Validate demand and budget first. Sync records and attachments with resumable uploads, deletion history, conflicts, quotas, version history and export on cancellation.
@@ -1337,3 +1343,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-29 | A backup that is only looked at says so | The owner restored a backup in the TestFlight app, missed the button that finishes it, and landed on an empty Home. The owner asked for a pop-up. It shows what is in a picked backup, with the buttons always in sight and a line that nothing is restored yet. Leaving early says so and leads back. The button says Restore this backup when nothing in the journal would go or change, and Replace my journal otherwise. Afterwards the pop-up says it is done and leads to Home. | Restore a backup on the iPhone, and leave the page once before the tap. |
 | 2026-12-29 | Pick a platform from a list | The owner asked for a pop-up list there too. Added M3-124. Left out of the list: systems without a console box, such as Mac, phones and the Neo Geo, which can still be typed. | Pick a platform for a game on the iPhone and look at its box. |
 | 2026-12-29 | Back in the strip wherever something is open | The owner looked at the back of a box on Home, on a closed iPhone Duo, and missed a Back button beside Last game. Home never had one, because a box, a full window or another bookcase isn’t a page of its own. Back now shows below Last game whenever one of them is open and closes only that. It stays at the end of the strip, as on every other page. Left out: Select and moving boxes, which have Done, and lists and forms that open over the strip and have Cancel. | Try it on the iPhone Duo, closed and open. |
+| 2026-12-29 | A PC version, with a timer that watches games | The owner asked for a timer that hooks games and pauses without input, then for a cutscene to keep it on and a pause menu to stop it, and wants it inside Press Pause and not as a program of its own. Added M5-125, ahead of the rest of M5. The journal already ran in a browser, so the Windows app is that in a window. Time without a sign of playing isn't counted, not even the minute it waits. The storage format did not change. How the PC and the phone share a journal isn't decided. | Try it on the PC with a real game and a controller. |
