@@ -105,7 +105,7 @@ it('knows which layout a game has, until something is changed', () => {
 });
 
 it('offers the arrangement for every game, while that is no longer the usual one', () => {
-  const mine = applyView(shared, 'simple');
+  const mine = applyView('simple');
   const all = layoutChoices(mine, []);
   expect(startingLayout(all, null).name).toBe('Like your other games');
   expect(applyLayout(startingLayout(all, null), { shared: mine, genre: null })).toEqual(plainLook);

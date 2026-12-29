@@ -74,8 +74,8 @@ it('reads a setting once after a save, however many covers ask for it', async ()
   await openBeaten();
   await act(async () => undefined);
   storage.asked = [];
-  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Show a list' })));
-  expect(await screen.findByRole('button', { name: 'Show covers' })).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'View' })));
+  await act(async () => fireEvent.press(screen.getByRole('checkbox', { name: 'List' })));
   const asked = storage.asked.filter((question) => question.endsWith(' coverGlow'));
   // Once for the save, and once more for the rows that took the place of the covers.
   expect(asked.length).toBeLessThanOrEqual(2);

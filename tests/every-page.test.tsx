@@ -186,7 +186,17 @@ const mainPages = [
     '/layouts',
   ],
   ...['/look', '/timer', '/album', '/scripts', '/lock', '/about', '/keys'],
-  ...['/colors', '/voice', '/voice-memos', '/report', '/add-game', '/privacy', '/credits'],
+  ...[
+    '/colors',
+    '/voice',
+    '/voice-memos',
+    '/writing',
+    '/other-apps',
+    '/report',
+    '/add-game',
+    '/privacy',
+    '/credits',
+  ],
 ];
 
 /** Pages to write on and the tabs of a game, where a box takes the room that is left. */

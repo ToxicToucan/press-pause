@@ -172,7 +172,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
 5. Tap the small shape in the banner to change the status. Find wiki is in Details, by the cover.
 6. Hold the banner. Tap Move picture, drag it, pinch it, then Done. Hold it again for Reset position. Only a photo can be moved.
-7. Move, collapse and hide a box on a game's page. Show hidden is at the end of the page.
+7. Move, collapse and hide a box on a game's page. What you take off is a line in More, the last box.
 8. On Home, open Pinned, tap ... on something in it and tap Unpin. It stays in the game.
 9. Hold a photo in Photos, tick another and delete both. Undo. They are still in the iPhone's Photos app.
 10. Tap Tabs, then + New tab. Give it a name and an emoji. It takes the color of the theme. Save a note in it.
@@ -689,12 +689,14 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. Open Recap on a game you have played for a while and tap Timeline. It is also behind the three dots on the game's page.
 2. Put a finger on the strip and slide. The page goes along, a label names the day, and the phone buzzes a little at each one. Go up and down a bit while sliding: the page doesn't scroll away or go back.
 3. Scroll the page by hand. The frame on the strip follows.
-4. Tap Milestones, then All. You are still at about the same day. Turn the order around with the button at the top, leave and come back: it stayed.
+4. Tap Milestones, then All. You are still at about the same day. Turn the order around with View at the top, leave and come back: it stayed.
 5. Tap a note, a session and a photo. Each opens to read, and Back returns to the same spot.
 6. On an open iPhone Duo, fold it halfway down the page. The strip still points at the day you see.
 7. Tap The story, then + Event. Write three events with Year 988, Year 1012 and Year 990. The last one should land in the middle.
 8. Hold an event and drag it, then drag one to the bin and tap Undo. Hold one without moving for its menu.
 9. Tap an event to read it, and Edit to move it with After or give it a real day. It should then be in What you did.
+10. Tap View, then Sideways. Slide the line with a finger. The frame on the strip follows, and a finger on the strip moves the line. Tap a round sign: the list opens at that day.
+11. Tap The story while it runs sideways. Tap an event to read it, and hold one for its menu. Fold an open iPhone Duo: the line stays at about the same place.
 
 ### Sharing notes as files
 
@@ -712,7 +714,7 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 1. Hold a game on Home and move it. A bin peeks out of the bottom left corner. Drag straight down until the page scrolls: it stays out of your way.
 2. Move towards the bin. It comes up and its lid opens. Over it, it turns red and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
 3. Drop a game in the bin. It is gone, Undo brings it back, and without Undo it is in Deleted. From the Up next shelf, the bin only takes it out of the line.
-4. On a game's page, do the same with a box (Hide), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
+4. On a game's page, do the same with a box (Put in More), a tab (Turn off, or Delete for one you made) and a step of a to-do. Journal has no bin, and neither have the boxes in Options.
 5. While editing a to-do, drop a step in the bin. The line with Undo is under the steps.
 6. On the board, drop a card in the bin. Only the card goes, and Undo at the top brings it back.
 
@@ -883,6 +885,20 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 9. On the same page, tap Make notes and to-dos. Pick Note for one part and To-do with steps for another, leave out a line, and tap Add. Both are in the journal, and Undo takes them back.
 10. With VoiceOver, go through the box, the page of a PDF and the parts of a website.
 
+### Small helps beside the game
+
+1. In Quick add, tap + Photo and Camera. Take one, close the app before saving, and open it again. The photo is still there. Save stays gray until a game is picked.
+2. Write a new note in a game and add two photos, one pasted. Tap Cancel, then Go back to it. Both are there. Save, and the note has them.
+3. Open a photo and tap it. Zoom with two fingers, drag, double tap, and use the buttons. Turn the phone, and open and close the Duo.
+4. Add a photo to Controls. It shows in the Controls box and on Welcome back, also in another playthrough. Tap it to read it.
+5. In Options, Timer, turn on Keep the screen on while playing. Start a session and leave the phone alone for longer than it takes to lock. It stays on. Pause, and it goes dark as usual.
+6. Write a mystery that needs "After I beat the priest" and a to-do "Beat the priest". Finish the to-do. The message says it may help. Tap it: Try it here lists the mystery.
+7. Say the name of an item a note needs in a voice memo, and pick Item. The message says the same.
+8. End a session, open the session notes and tap + Which save. The recap has it, and the next session asks for it by itself.
+9. Draw on a map and put a One-way arrow. Tap it again to turn it. Turn the map: the arrow still points the same way on it.
+10. Give a place another name, and find it by that in Search and while picking a place.
+11. Pin a note. Welcome back has it under Pinned.
+
 ### Home as a list, and text that slides
 
 1. On Home, tap the list button. Each game has a little cover, a box in the color of its state, its system, year and percentage, and your stars, time and last day. A favorite has a gold star on its cover.
@@ -893,3 +909,14 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 6. Turn on Reduce Motion in the iPhone's settings and open the app again. Nothing slides, and a long title in the list takes two lines.
 7. Turn off the glow in Options, Look and feel. The boxes in the list lose their color too.
 8. With VoiceOver on, a game in the list says its whole title and every fact once.
+
+### What is used most in front
+
+1. Open a game you never arranged. Goals, Recap, Guides and Journal come first, and More is the last box. Open a game or a layout you arranged yourself: its boxes are where you put them, and hidden ones are in More.
+2. Tap each line in More. The box grows out of it, and Back puts it back. In one, tap Keep on the page. Then tap its X and Undo.
+3. Add a first photo to a game. Its box comes onto the page by itself. Delete it, and the box waits in More again.
+4. On the open Duo, hold a box and drag it to the other side. Close the phone, open it, and it is still there.
+5. Tap Tabs and start one that waits. It opens at once.
+6. On Home, tap View. Try the list, Show, Sort, Select games and Notepad mode. Pick On hold under Show, then tap the button that says so to see all games again.
+7. Read a guide of the game you are playing, then go Home. Its name and place are under where you left off, and a tap goes on reading.
+8. With VoiceOver, move a box with the actions on its title bar, also to the other side.

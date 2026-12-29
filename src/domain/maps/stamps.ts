@@ -13,6 +13,7 @@ export const stamps = {
   stairs: 'Stairs',
   chest: 'Chest',
   save: 'Save point',
+  arrow: 'One-way arrow',
 } as const;
 
 /** In the order a tap goes through them, so one tap opens a locked door once the key is found. */
@@ -42,24 +43,37 @@ export const stateOf = ({ state }: Stamp): DoorState => (state && state in doors
 const nextState = (door: Stamp): DoorState =>
   doorStates[(doorStates.indexOf(stateOf(door)) + 1) % doorStates.length];
 
+/** Where an arrow points on the map as it was drawn, clockwise from the right. */
+const ways = ['right', 'down', 'left', 'up'] as const;
+/** In quarter turns. */
+export const arrowTurn = ({ turn }: Stamp) => (Number.isInteger(turn) ? Number(turn) & 3 : 0);
+
 /** What it is called, such as "door, locked". */
 export const nameStamp = (stamp: Stamp) =>
-  stamp.icon === 'door' ? `Door, ${doors[stateOf(stamp)].toLowerCase()}` : (stamps[stamp.icon] ?? 'Stamp');
+  stamp.icon === 'arrow'
+    ? `One way, ${ways[arrowTurn(stamp)]}`
+    : stamp.icon === 'door'
+      ? `Door, ${doors[stateOf(stamp)].toLowerCase()}`
+      : (stamps[stamp.icon] ?? 'Stamp');
 
-/** A new stamp takes the place of one on the same spot. A door on a door changes the one that is there. */
+/** A new stamp takes the place of one on the same spot. A door on a door changes the one that is there, and an arrow turns. */
 export function withStamp(drawing: Drawing, stamp: Stamp): Drawing {
   const isOn = (shape: Shape): shape is Stamp =>
     shape.kind === 'stamp' &&
     floorOf(shape) === floorOf(stamp) &&
     Math.hypot(shape.x - stamp.x, shape.y - stamp.y) < 1;
   const old = drawing.shapes.find(isOn);
-  const isDoor = stamp.icon === 'door' && old?.icon === 'door';
+  const next =
+    old?.icon !== stamp.icon
+      ? stamp
+      : stamp.icon === 'door'
+        ? { ...old, state: nextState(old) }
+        : stamp.icon === 'arrow'
+          ? { ...old, turn: (arrowTurn(old) + 1) % ways.length }
+          : stamp;
   return {
     ...drawing,
-    shapes: [
-      ...drawing.shapes.filter((shape) => !isOn(shape)),
-      isDoor ? { ...old, state: nextState(old) } : stamp,
-    ],
+    shapes: [...drawing.shapes.filter((shape) => !isOn(shape)), next],
   };
 }
 

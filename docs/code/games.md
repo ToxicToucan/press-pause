@@ -22,6 +22,10 @@ After three weeks away its message leads to Welcome back. The button is filled w
 
 I'm done first offers No notes and Session notes at one size, because Mitch wants nobody overwhelmed. The notes ask only what happened (`notes`) and what's next, and a game's extra questions only if they were answered last time, in `session-questions.ts`. On a game's page the recap is the `stops` part, a box that opens in place.
 
+The notes of a session can say which save it was, in the player's own words (`save_slot`), as one of those extra questions.
+
+`useKeepAwakeWhile` in `src/state/keep-awake.ts` keeps the screen on for whatever asks. Options, Timer has a switch for it while the timer runs, off by default because it uses the battery. A pause lets the screen go dark.
+
 ## What you did and where you’re going
 
 What you did and where you're going never mix, which is Mitch's rule. A check mark is what you did: history in `sessions`, only ever added to. An arrow is where you were going: one thing, which changes. `RecapLines` draws them as two halves, and the forms are two panels. Going is typed or points at an open to-do, whose words are never copied. A row in `goings` holds it, for a session (`session_id`) or by itself from Update.
@@ -38,11 +42,11 @@ Update (`/game/[id]/going`) changes both without a session. What is typed about 
 
 ## Welcome back
 
-`/game/[id]/start` is Welcome back. `openWelcomeBack` opens it from Recap at any time, and Start session offers it after three weeks away (`longBreak` in `dates.ts`). It is a `BoxPage` around the same `StartForm`, with the button in its `footer`. Its boxes are `backBoxes` in settings. `describeDay` counts in weeks from there on.
+`/game/[id]/start` is Welcome back. `openWelcomeBack` opens it from Recap at any time, and Start session offers it after three weeks away (`longBreak` in `dates.ts`). It is a `BoxPage` around the same `StartForm`, with the button in its `footer`. Its boxes are `backBoxes` in settings. `describeDay` counts in weeks from there on. Pinned has the pinned notes, without to-dos, because those are under Goals.
 
 ## Controls
 
-Controls are one text in `library_entries.controls`, a line for each, shared by all playthroughs. Their box is there once something is written, last on the page and on Welcome back. It `startsShut`: `closedBoxes` then holds `game.controls.open` for one that was opened.
+Controls are one text in `library_entries.controls`, a line for each, shared by all playthroughs. Their box is there once something is written, last on the page and on Welcome back. Photos of them are rows in `photos` with `is_controls` and no playthrough, so every playthrough shows them. `useHasControls` says whether there is either. It `startsShut`: `closedBoxes` then holds `game.controls.open` for one that was opened.
 
 ## Playthroughs
 
@@ -78,7 +82,9 @@ The box on Home (`year-on-home.tsx`) shows from December 26 through January, unt
 
 ## The timeline
 
-What you did, the first of the two timelines of a game (`/game/[id]/timeline`), stores nothing. `src/storage/timeline.ts` gathers what screens may show of the open playthrough, `src/domain/games/timeline.ts` turns it into days and decides what counts as a milestone, and `timeline-strip.tsx` is the strip a finger slides along. A new kind of record that has a day gets a line in `toTimeline`. Only the order is saved (`timelineOrder` in settings).
+What you did, the first of the two timelines of a game (`/game/[id]/timeline`), stores nothing. `src/storage/timeline.ts` gathers what screens may show of the open playthrough, `src/domain/games/timeline.ts` turns it into days and decides what counts as a milestone, and `timeline-strip.tsx` is the strip a finger slides along. A new kind of record that has a day gets a line in `toTimeline`. Only how it is looked at is saved (`timelineOrder` and `timelineView` in settings).
+
+The button View has the list and Sideways, for both timelines. Sideways (`timeline-sideways.tsx`) is one line from left to right, always first to last, with a round sign for each date and the words across from it, after a picture Mitch sent. In What you did the line has the color of how the game stood (`statesOn`), so a color there always means something. The story has no states, so its colors only take turns. A day shows its three main things (`mainMoments`), and its sign opens the whole day in the list. Each column holds everything that can be tapped, because iOS ignores touches outside a view's own edges. Events aren't dragged there: holding one opens its menu with Move earlier and Move later.
 
 The player's own events are rows in `events`, in `src/storage/events.ts`. One with a `day` is a milestone in What you did. One without is in The story, the second timeline (`story-timeline.tsx`), where `position` is the player's order and `story_date` is any words. Those are never sorted by the app: `placeInStory` in `src/domain/journal/event.ts` only suggests a place for a new one, by the numbers in dates written the same way. It has two kinds because Mitch asked for a timeline creator with dates and didn't say which.
 

@@ -11,13 +11,14 @@ import { Held } from '@/components/touch/feel';
 import { useJournal } from '@/state/journal-context';
 import { useGame, usePeople, usePhotos } from '@/state/records';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
-import { pastePhoto, pickPhoto, usePhoto } from '@/state/pictures/photos';
+import { usePhoto } from '@/state/pictures/photos';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckBox } from '@/components/ui/check-row';
 import { CroppedPhoto } from './cropped-photo';
+import { ways } from './new-photos';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { Panel } from '@/components/page/panel';
 import { useUndo } from '@/components/ui/undo';
@@ -40,14 +41,11 @@ export function Thumbnail({ code, size }: { code: string; size: number }) {
 }
 
 const shownAtFirst = 6;
-const ways = [
-  ['Choose', 'Add from your photos', () => pickPhoto('library')],
-  ['Camera', 'Take a photo', () => pickPhoto('camera')],
-  ['Paste', 'Paste a picture', () => pastePhoto()],
-] as const;
+
+type PhotoListProps = { gameId: string; owner: PhotoOwner; label?: string };
 
 /** The photos about one thing, and the buttons that add to them. */
-export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner }) {
+export function PhotoList({ gameId, owner, label = 'Photos' }: PhotoListProps) {
   const styles = useStyles(makeStyles);
   const whole = useJournal();
   const { photos: journal } = whole;
@@ -99,7 +97,7 @@ export function PhotoList({ gameId, owner }: { gameId: string; owner: PhotoOwner
 
   return (
     <Panel
-      label="Photos"
+      label={label}
       note={photos.length > 0 ? String(photos.length) : undefined}
       menu={[
         ...ways.map(([label, , get]) => ({ label, inside: true, onPress: () => void add(get) })),

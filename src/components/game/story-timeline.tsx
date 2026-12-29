@@ -20,8 +20,12 @@ import { OnLine, Plate } from './timeline-day';
 
 type Props = { gameId: string; story: GameEvent[] };
 
-/** Holding an event lets it be dragged to where it belongs, or opens its menu. */
-export function StoryTimeline({ gameId, story }: Props) {
+/** What can be done to the events of a story, in both ways to look at it. */
+export function useStory({
+  gameId,
+  story,
+  moves = ['Move up', 'Move down'],
+}: Props & { moves?: [earlier: string, later: string] }) {
   const { events } = useJournal();
   const offer = useUndo();
   const [held, setHeld] = useState<GameEvent | null>(null);
@@ -40,17 +44,12 @@ export function StoryTimeline({ gameId, story }: Props) {
     };
     drop().catch(() => offer("That didn't delete", drop, 'Try again'));
   };
-  const arranger = useLines(
-    order.join(),
-    (id, spot) => save(placeId(order, id, spot)),
-    (id) => ({ label: 'Delete', onDrop: () => remove(eventOf(id)) }),
-  );
   const movesOf = ({ id }: GameEvent): MenuItem[] => {
     const index = order.indexOf(id);
     return [
-      ...(index > 0 ? [{ label: 'Move up', onPress: () => void save(moveBy(order, id, -1)) }] : []),
+      ...(index > 0 ? [{ label: moves[0], onPress: () => void save(moveBy(order, id, -1)) }] : []),
       ...(index < order.length - 1
-        ? [{ label: 'Move down', onPress: () => void save(moveBy(order, id, 1)) }]
+        ? [{ label: moves[1], onPress: () => void save(moveBy(order, id, 1)) }]
         : []),
     ];
   };
@@ -59,6 +58,23 @@ export function StoryTimeline({ gameId, story }: Props) {
     { label: 'Edit', onPress: () => writeEvent(gameId, { event: event.id }) },
     { label: 'Delete', onPress: () => remove(event) },
   ];
+
+  const menu = held && (
+    <Menu title="Event" onClose={() => setHeld(null)} items={itemsOf(held)}>
+      <AppText numberOfLines={3}>{held.title}</AppText>
+    </Menu>
+  );
+  return { order, save, eventOf, remove, itemsOf, openMenu: setHeld, menu };
+}
+
+/** Holding an event lets it be dragged to where it belongs, or opens its menu. */
+export function StoryTimeline({ gameId, story }: Props) {
+  const { order, save, eventOf, remove, itemsOf, openMenu, menu } = useStory({ gameId, story });
+  const arranger = useLines(
+    order.join(),
+    (id, spot) => save(placeId(order, id, spot)),
+    (id) => ({ label: 'Delete', onDrop: () => remove(eventOf(id)) }),
+  );
 
   return (
     <View>
@@ -77,7 +93,7 @@ export function StoryTimeline({ gameId, story }: Props) {
                 onPress={() => openRead({ id: gameId, event: id })}
                 onHold={() => {
                   buzz('hold');
-                  arranger.lift(id, () => setHeld(event));
+                  arranger.lift(id, () => openMenu(event));
                 }}
                 actions={itemsOf(event)}
               />
@@ -85,11 +101,7 @@ export function StoryTimeline({ gameId, story }: Props) {
           </Slot>
         );
       })}
-      {held && (
-        <Menu title="Event" onClose={() => setHeld(null)} items={itemsOf(held)}>
-          <AppText numberOfLines={3}>{held.title}</AppText>
-        </Menu>
-      )}
+      {menu}
     </View>
   );
 }

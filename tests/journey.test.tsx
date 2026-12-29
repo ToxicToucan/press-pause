@@ -173,6 +173,7 @@ it('rates in half stars and keeps story and overall percent apart', async () => 
   await journal.close();
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press('Open Progress and rating, Not set');
   await press('5 stars');
   expect((await screen.findAllByText('5 stars')).length).toBe(1);
   await press('5 stars');
@@ -232,7 +233,9 @@ it('turns the Characters tab off for one game, finishes their goal, and has them
   const choose = await renderRouter('./src/app', { initialUrl: `/game/${id}/tabs` });
   const row = { name: `Characters, ${before.length} saved` };
   await fireEvent.press(await screen.findByRole('checkbox', row));
-  await waitFor(() => expect(screen.getByRole('checkbox', row)).not.toBeChecked());
+  // Off, it waits among those that can be started again.
+  expect(await screen.findByRole('button', { name: '+ Characters' })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', row)).toBeNull();
   await act(async () => choose.unmount());
 
   const page = await renderRouter('./src/app', { initialUrl: `/game/${id}` });

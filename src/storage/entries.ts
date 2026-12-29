@@ -22,9 +22,12 @@ import {
 import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
 import type { Filing } from '@/domain/journal/finds';
 import { toClues, toStage } from '@/domain/journal/clues';
+import { wholeGame } from '@/domain/pictures/photo';
 import { ValidationError } from '@/domain/basics/errors';
 import { titleOf } from '@/domain/writing/markdown';
+import { readList } from '@/domain/world/person';
 import { placePath } from '@/domain/world/place';
+import type { Photo } from '@/domain/pictures/picture';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
@@ -33,6 +36,7 @@ import type { TakeBack } from './many';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
 import { checkPeople } from './people';
+import { insertPhoto } from './photos';
 import { readPlaces, readPlacesOf, resolvePlace } from './places';
 import { followRename } from './text-links';
 
@@ -43,6 +47,7 @@ type EntryRow = {
   kind: string;
   text: string;
   original_text: string;
+  aliases: string;
   details: string | null;
   place_id: string | null;
   discovery_type: string | null;
@@ -95,6 +100,7 @@ const toEntry = (row: EntryRow): Entry => ({
   kind: row.kind === 'todo' || row.kind === 'discovery' ? row.kind : 'note',
   text: row.text,
   originalText: row.original_text,
+  aliases: readList(row.aliases),
   details: row.details,
   placeId: row.place_id,
   place: null,
@@ -144,6 +150,8 @@ type NewEntry = Partial<EntryDetails> & {
   kind: EntryKind;
   text: string;
   sourceId?: string;
+  /** Pictures that were added before it was saved. */
+  photos?: Photo[];
 };
 
 /** Only the current playthrough, so a replay never shows what an earlier one found. */
@@ -593,15 +601,16 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     const id = newId();
     await sql.run(
       `INSERT INTO entries
-             (id, game_id, playthrough_id, kind, text, original_text, details, place, place_id, discovery_type, tab_id,
+             (id, game_id, playthrough_id, kind, text, original_text, aliases, details, place, place_id, discovery_type, tab_id,
               needs_return, stage, needs, clues, solution, pinned, source_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       gameId,
       playthrough.id,
       kind,
       details.text,
       details.text,
+      JSON.stringify(details.aliases),
       details.details,
       details.place,
       placeId,
@@ -623,6 +632,9 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       await saveReminders(sql, id, [], details.reminders, details.counter.count ?? 0);
     } else if (details.counter.count !== null) {
       await saveAmount(sql, id, details.counter.count);
+    }
+    for (const photo of input.photos ?? []) {
+      await insertPhoto(sql, tools, gameId, { ...wholeGame, entryId: id }, photo);
     }
     return mustRead(sql, id);
   }
@@ -738,11 +750,12 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         );
         await checkOwnTab(sql, gameId, next.tabId);
         await sql.run(
-          `UPDATE entries SET kind = ?, text = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
+          `UPDATE entries SET kind = ?, text = ?, aliases = ?, details = ?, place = ?, place_id = ?, discovery_type = ?,
              tab_id = ?, needs_return = ?, stage = ?, needs = ?, clues = ?, solution = ?, pinned = ?, updated_at = ?, version = version + 1
            WHERE id = ?`,
           kind,
           next.text,
+          JSON.stringify(next.aliases),
           next.details,
           next.place,
           placeId,

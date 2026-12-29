@@ -1,7 +1,7 @@
 /** Characters and groups, and who belongs to which. */
 
 import { ValidationError } from '@/domain/basics/errors';
-import { parsePersonDetails, type Person, type PersonDetails } from '@/domain/world/person';
+import { parsePersonDetails, readList, type Person, type PersonDetails } from '@/domain/world/person';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
@@ -26,15 +26,6 @@ type PersonRow = {
   portrait: string | null;
   created_at: string;
   updated_at: string;
-};
-
-const readList = (json: string): string[] => {
-  try {
-    const list: unknown = JSON.parse(json);
-    return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : [];
-  } catch {
-    return [];
-  }
 };
 
 /** Everyone in the current playthrough. */

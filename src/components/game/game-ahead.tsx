@@ -7,8 +7,11 @@ import {
   useControls,
   useCopies,
   useDescription,
+  useEvents,
   useGame,
   useGoings,
+  useLinks,
+  usePhotos,
   useRuns,
   useSessions,
 } from '@/state/records';
@@ -24,6 +27,9 @@ export function GameAhead({ id }: { id: string }) {
   useGameTabs(game);
   useSessions(id);
   useGoings(id);
+  usePhotos(id);
+  useLinks(id);
+  useEvents(id);
   useControls(id);
   useCopies(id);
   useDescription(id);

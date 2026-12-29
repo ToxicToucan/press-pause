@@ -11,6 +11,8 @@ export type RecordKind =
   | 'map'
   | 'connection'
   | 'achievement'
+  /** By what it shows, in the player's words. */
+  | 'photo'
   /** On a timeline. */
   | 'event'
   | 'review'

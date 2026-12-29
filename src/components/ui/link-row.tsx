@@ -13,18 +13,20 @@ type Props = {
   about?: string | null;
   value?: string;
   depth?: number;
+  /** What VoiceOver says instead of the words, when something else on the page already says those. */
+  spoken?: string;
   /** Drawn before the words. */
   picture?: ReactNode;
   onPress: () => void;
 };
 
 /** One line that opens another page. */
-export function LinkRow({ label, about, value, depth = 0, picture, onPress }: Props) {
+export function LinkRow({ label, about, value, depth = 0, spoken, picture, onPress }: Props) {
   const hold = useHold();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[label, about, value].filter(Boolean).join(', ')}
+      accessibilityLabel={spoken ?? [label, about, value].filter(Boolean).join(', ')}
       onPress={onPress}
       onLongPress={hold}
       style={({ pressed }) => [

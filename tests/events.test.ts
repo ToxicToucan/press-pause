@@ -1,4 +1,11 @@
-import { blankEvent, parseEvent, placeInStory, storyOf, type EventDetails } from '@/domain/journal/event';
+import {
+  blankEvent,
+  parseEvent,
+  placeInStory,
+  signOfStory,
+  storyOf,
+  type EventDetails,
+} from '@/domain/journal/event';
 import { sayMoment } from '@/domain/games/timeline';
 import { openJournal } from '@/storage/journal';
 import { timelineOf } from '@/storage/timeline';
@@ -38,6 +45,14 @@ it('finds the place of a date by its numbers, and leaves the rest to the player'
   expect(placeInStory('', story)).toBeNull();
   expect(placeInStory('200 BC', dates('300 BC', '100 BC'))).toBe(1);
   expect(placeInStory('Day 2, 10:00', dates('Day 2, 9:00', 'Day 3'))).toBe(1);
+});
+
+it('fits a date in a round sign, or leaves it to the words', () => {
+  expect(signOfStory('Year 988')).toEqual({ small: 'Year', big: '988' });
+  expect(signOfStory('1012')).toEqual({ small: '', big: '1012' });
+  expect(signOfStory('Act 2, night')).toEqual({ small: 'Act 2, night', big: '' });
+  expect(signOfStory('The third winter')).toBeNull();
+  expect(signOfStory(null)).toBeNull();
 });
 
 it('keeps the story in the order of the player', async () => {

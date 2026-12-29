@@ -19,10 +19,12 @@ import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
 import { openRead } from '@/components/journal/world-links';
 import { describeReached, shorten, type WriteParams } from '@/components/journal/entry-actions';
+import { usePhotosToAdd } from '@/components/pictures/new-photos';
+import { countSpots, inSpots, whatItIs } from '@/components/journal/may-help';
 import type { Entry, EntryDetails } from '@/domain/journal/entry';
+import { wholeGame } from '@/domain/pictures/photo';
 import { isFindGroup } from '@/domain/journal/finds';
 import { placePath } from '@/domain/world/place';
-import { triesFor } from '@/domain/journal/try-here';
 import { useDraft } from '@/state/drafts';
 import { fileCharacter, filePlace } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
@@ -56,25 +58,34 @@ export default function WriteScreen() {
   const offerUndo = useUndo();
   // A to-do made from a note never shares a draft with changing that note, which can be hidden.
   const from = sourceId && `new/from/${sourceId}`;
-  const draft = useDraft<Partial<EntryDraft>>(
-    [
-      'write',
-      id,
-      kind === 'todo' ? kind : null,
-      entryId,
-      from,
-      aboutId && `about/${aboutId}`,
-      person,
-      place,
-      find,
-      tab,
-    ]
-      .filter(Boolean)
-      .join('/'),
-  );
+  const form = [
+    'write',
+    id,
+    kind === 'todo' ? kind : null,
+    entryId,
+    from,
+    aboutId && `about/${aboutId}`,
+    person,
+    place,
+    find,
+    tab,
+  ]
+    .filter(Boolean)
+    .join('/');
+  const draft = useDraft<Partial<EntryDraft>>(form);
+  // A saved one keeps its photos by itself.
+  const newPhotos = usePhotosToAdd(form);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
-  const cancel = useCancel(draft, close);
+  const cancel = useCancel(
+    {
+      drop: async () => {
+        const back = (await Promise.all([draft.drop(), newPhotos.drop()])).filter((one) => one !== null);
+        return back.length > 0 ? async () => void (await Promise.all(back.map((bring) => bring()))) : null;
+      },
+    },
+    close,
+  );
 
   if (
     !game ||
@@ -83,7 +94,8 @@ export default function WriteScreen() {
     entry === undefined ||
     source === undefined ||
     about === undefined ||
-    draft.saved === undefined
+    draft.saved === undefined ||
+    newPhotos.photos === undefined
   ) {
     return <Screen />;
   }
@@ -92,6 +104,7 @@ export default function WriteScreen() {
     return <HiddenGate title={game.title} kind="entry" record={saved} revealed={revealed} onCancel={close} />;
   }
 
+  const photos = newPhotos.photos;
   const shared = {
     about,
     gameId: id,
@@ -99,6 +112,19 @@ export default function WriteScreen() {
     onDraft: draft.keep,
     onCancel: cancel,
   };
+
+  /** Says when this may be what an older note or a door was waiting for. It is saved by then. */
+  async function suggest({ id: entryId, text, hidden }: Entry): Promise<boolean> {
+    if (hidden.includes('text')) return false;
+    const count = await countSpots(journal, id, [entryId]);
+    if (count === 0) return false;
+    offerUndo(
+      `Saved. “${shorten(text)}” may help ${inSpots(count)}`,
+      async () => openRead({ id, entry: entryId }),
+      'Show',
+    );
+    return true;
+  }
 
   if (entry) {
     return (
@@ -113,6 +139,8 @@ export default function WriteScreen() {
           );
           const reached = describeReached(entry, after);
           if (reached) offerUndo(reached, () => entries.putBack(entry.id, entry));
+          // Only what it is called or what it is can make it fit something it didn't before.
+          else if (whatItIs(entry) !== whatItIs(after)) await suggest(after);
           close();
         }}
         onDelete={async () => {
@@ -141,31 +169,25 @@ export default function WriteScreen() {
 
   async function fileElsewhere(filedAs: FiledAs, { text, details, place: where, placeId }: EntryDetails) {
     const file = filedAs === 'character' ? fileCharacter : filePlace;
-    const { message, undo, open } = await file(journal, id, {
+    const {
+      id: made,
+      message,
+      undo,
+      open,
+    } = await file(journal, id, {
       name: text,
       about: details,
       place: where,
       placeId,
     });
-    offerUndo(message, undo, { open });
-  }
-
-  /** Says when something new may be what an older note or a door was waiting for. It is saved by then. */
-  async function suggest(added: Entry) {
-    if (added.kind !== 'discovery') return;
-    try {
-      const [all, maps] = await Promise.all([entries.list(id), journal.maps.list(id)]);
-      const { doors, notes } = triesFor(added, all, maps);
-      const count = doors.length + notes.length;
-      if (count === 0) return;
-      offerUndo(
-        `Saved. “${shorten(added.text)}” may help in ${count} ${count === 1 ? 'spot' : 'spots'} you wrote down`,
-        async () => openRead({ id, entry: added.id }),
-        'Show',
+    for (const photo of photos) {
+      await journal.photos.add(
+        id,
+        { ...wholeGame, ...(filedAs === 'character' ? { personId: made } : { placeId: made }) },
+        photo,
       );
-    } catch {
-      // The note's own page says the same.
     }
+    offerUndo(await newPhotos.tell(message), undo, { open });
   }
 
   // A note takes the kind of its category, which a draft remembers.
@@ -174,6 +196,7 @@ export default function WriteScreen() {
     <EntryForm
       {...shared}
       source={source}
+      newPhotos={newPhotos}
       // An older build may have saved a draft with fewer parts.
       draft={shapeDraft(
         {
@@ -192,10 +215,13 @@ export default function WriteScreen() {
           // Trip of a note, stop 2 of 7: the page hands it to the journal. `draft.save` also takes out the
           // draft in the same save, so a note can't be there twice.
           const added = await draft.save((key) =>
-            entries.add({ ...details, kind: savedKind, gameId: id, sourceId }, key),
+            entries.add({ ...details, kind: savedKind, gameId: id, sourceId, photos }, key),
           );
-          await suggest(added);
+          const isTold = await suggest(added);
+          const said = await newPhotos.tell('');
+          if (said && !isTold) offerUndo(`Saved${said}`, () => entries.remove(added.id));
         }
+        newPhotos.clear();
         if (!another) close();
       }}
     />

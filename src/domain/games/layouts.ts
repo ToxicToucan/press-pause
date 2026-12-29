@@ -1,7 +1,7 @@
 /** The ways a game's page can be set up, such as Simple and Full. A new one is an entry in the list. */
 
 import type { Game, Genre } from './game';
-import { fromSections, pageViews, sections, toSections, type Section, type SectionId } from './sections';
+import { arrange, fronts, fromSections, pageViews, toSections, type Section } from './sections';
 import {
   countTabs,
   fromTabChoices,
@@ -35,18 +35,6 @@ export const plainLook: GameLook = {
   startingTabs: null,
 };
 
-const everyPart = Object.keys(sections) as SectionId[];
-
-/** Lists what comes first. Every other part follows in the usual order, or is hidden. */
-const arrange = (first: SectionId[], hidden: SectionId[] = []) =>
-  fromSections([
-    ...[...first, ...everyPart.filter((id) => !first.includes(id) && !hidden.includes(id))].map((id) => ({
-      id,
-      shown: true,
-    })),
-    ...hidden.map((id) => ({ id, shown: false })),
-  ]);
-
 /** `genre` adds the tabs a genre has besides the usual ones. */
 const start = (...tabs: (TabId | 'genre')[]) => tabs.join();
 
@@ -55,37 +43,37 @@ const builtIn = {
   simple: {
     name: pageViews.simple.label,
     about: 'Where you stopped, and room to write',
-    sections: arrange(['goals', 'stops', 'journal', 'maps', 'guides'], ['photos', 'links', 'rating']),
+    sections: arrange(fronts.simple),
     startingTabs: start('notes'),
   },
   full: {
     name: pageViews.everything.label,
-    about: 'Every box, and tabs that fit the genre',
-    sections: arrange([]),
+    about: 'What you use most, and maps and photos once you have some',
+    sections: arrange(fronts.full),
     startingTabs: null,
   },
   story: {
     name: 'Story',
     about: 'Characters first. Good for long RPGs',
-    sections: arrange(['goals', 'stops', 'journal', 'photos', 'maps', 'rating', 'status', 'links']),
+    sections: arrange(fronts.story),
     startingTabs: start('person', 'notes', 'place', 'mystery', 'genre'),
   },
   detective: {
     name: 'Detective',
     about: 'Maps, clues and codes first',
-    sections: arrange(['goals', 'maps', 'journal', 'stops', 'guides', 'photos', 'links', 'status']),
+    sections: arrange(fronts.detective),
     startingTabs: start('mystery', 'place', 'person', 'code', 'item', 'puzzle', 'notes', 'genre'),
   },
   completionist: {
     name: 'Completionist',
     about: 'Progress, achievements and items first',
-    sections: arrange(['goals', 'rating', 'journal', 'maps', 'guides', 'links']),
+    sections: arrange(fronts.completionist),
     startingTabs: start('achievement', 'item', 'place', 'mystery', 'notes', 'genre'),
   },
   collector: {
     name: 'Collector',
     about: 'Status, stars and details. Little writing',
-    sections: arrange(['status', 'rating', 'details', 'stops', 'journal'], ['goals', 'maps']),
+    sections: arrange(fronts.collector),
     startingTabs: start('notes'),
   },
 } satisfies Record<string, Layout>;

@@ -17,6 +17,7 @@ import { buttonRow } from '@/components/session/session-button';
 import { tabIcons } from '@/components/tabs/tab-icons';
 import { useUndo } from '@/components/ui/undo';
 import { noGameYet, useGameChoices, WhichGame } from '@/components/journal/which-game';
+import { withSpots } from '@/components/journal/may-help';
 import { openRead, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/journal/entry';
@@ -35,6 +36,7 @@ import {
   type MemoKind,
   type Words,
 } from '@/domain/writing/memo';
+import { canFileIn } from '@/domain/games/tabs';
 import type { OwnTab } from '@/domain/games/own-tab';
 import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
@@ -69,7 +71,7 @@ async function fileMemo(
     draft,
   );
   return {
-    message: `Saved to ${game.title}, ${filedIn(kind, own)}`,
+    message: await withSpots(`Saved to ${game.title}, ${filedIn(kind, own)}`, journal, game.id, [entry.id]),
     undo: () => journal.entries.remove(entry.id),
     open: () => openRead({ id: game.id, entry: entry.id }),
   };
@@ -196,7 +198,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
               ? undefined
               : (save) => (
                   <WhatKind
-                    kinds={memoKindsFor(tabs.ids).filter((id) => id !== 'note')}
+                    kinds={memoKindsFor(canFileIn(game, tabs.ids)).filter((id) => id !== 'note')}
                     own={own}
                     disabled={!words.text.trim()}
                     onPick={(id) => {

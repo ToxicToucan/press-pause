@@ -6,6 +6,8 @@ Read this before changing notes, to-dos, text boxes, Notepad mode, scripts or an
 
 Places are a tree in `places`. Typed text such as "Castle > East Hall" finds or makes them. People and groups are both rows in `people`, and leaving a group closes the membership instead of deleting it.
 
+Places and items can have other names, as people do: `aliases` on `places` and `entries`. Whatever finds something by its name has to look at them too, and they are hidden together with the name.
+
 ## Categories of notes
 
 Codes, Items, Mysteries, Powers and Puzzles are groups of `discovery_type`, listed in `src/domain/journal/finds.ts`. Add a section there. A note in none of them is in General (`general`, once called Misc), a box on the Notes tab and no tab of its own. Links and saved choices may still say `misc`, and `tabFor` reads them. Filing a new note as a place or character makes one of those instead. Each is a tab on the game's page.
@@ -18,7 +20,7 @@ A step of a to-do is an entry with a `parent_id`, one level deep, in the order o
 
 ## What a mystery needs
 
-What a discovery needs, its stage, clues and solution are columns on `entries`, read by `src/domain/journal/clues.ts`. Linked items use `entry_discoveries`. A theory is always labeled as one, also in the recap and out loud.
+What a discovery needs, its stage, clues and solution are columns on `entries`, read by `src/domain/journal/clues.ts`. Linked items use `entry_discoveries`. A theory is always labeled as one, also in the recap and out loud. A clue of the kind `tried` is what the player did that didn't work.
 
 ## The player’s own tabs
 
@@ -30,7 +32,9 @@ An item can have an amount: `count` on its entry, without a target. A row shows 
 
 ## Try it here
 
-"Try it here" is a box on items, powers and codes, with the locked doors and open notes whose Needs shares a word with their name. `src/domain/journal/try-here.ts` matches and `try-here.tsx` shows it. It only suggests: it never opens, solves or links anything. The X saves a row in `not_here`. Come back to uses the same matches for "You may have what it needs" and "Still looking".
+"Try it here" is a box on items, powers and codes, and on finished to-dos and solved notes, with the locked doors and open notes whose Needs shares a word with their name. What was done has to have every word of the Needs, unless that says something has to happen first, such as "After I beat the priest". One word is enough then. `src/domain/journal/try-here.ts` matches and `try-here.tsx` shows it. It only suggests: it never opens, solves or links anything. The X saves a row in `not_here`. Come back to uses the same matches for "You may have what it needs" and "Still looking".
+
+Each way to write something down or finish it says so in its message, with `withSpots` in `may-help.ts`. A new way to add a note has to ask it too. Notepad mode doesn't, because it saves while the player is still typing.
 
 ## Game notes
 

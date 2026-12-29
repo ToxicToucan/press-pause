@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 import { BoxPage } from '@/components/page/box-page';
 import { Button } from '@/components/ui/button';
 import { ComeBackTo, comeBackTo } from '@/components/journal/come-back-to';
+import { Entries } from '@/components/journal/entries';
 import { ControlsBox } from '@/components/session/controls-box';
 import { FormTop } from '@/components/page/form-screen';
 import { GoalsForm, type GoalPlan } from '@/components/session/goals-form';
@@ -34,10 +35,10 @@ import { describePlayTime, type Session } from '@/domain/sessions/session';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import {
-  useControls,
   useEntries,
   useGame,
   useGoings,
+  useHasControls,
   useMaps,
   usePeople,
   usePlaces,
@@ -125,6 +126,7 @@ type BackProps = {
 const backBoxes = {
   left: 'Where you left off',
   goals: 'Goals',
+  pinned: 'Pinned',
   before: 'Before that',
   return: comeBackTo,
   people: "Who's who",
@@ -145,10 +147,14 @@ function WelcomeBack({
 }: BackProps) {
   const styles = useStyles(makeStyles);
   const insets = useScreenInsets();
-  const controls = useControls(game.id);
+  const hasControls = useHasControls(game.id);
   const maps = useMaps(game.id) ?? [];
   // To-dos are among the goals already.
   const goBack = entries.filter((entry) => !entry.doneAt && entry.needsReturn && canSolve(entry));
+  // Notes only, for the same reason. What is among those to go back for shows there.
+  const pinned = entries.filter(
+    (entry) => entry.pinned && !entry.doneAt && entry.kind !== 'todo' && !goBack.includes(entry),
+  );
   const people = props.people.filter(({ kind }) => kind === 'person');
   const { shown, moreLabel, showMore } = useMore(shownAtFirst)(people);
   const played = game.playMinutes ? ` ${describePlayTime(game.playMinutes)} played so far.` : '';
@@ -194,6 +200,12 @@ function WelcomeBack({
               </Panel>
             ) : null,
           goals,
+          pinned:
+            pinned.length > 0 ? (
+              <Panel label={backBoxes.pinned} note={String(pinned.length)}>
+                <Entries entries={pinned} all={entries} people={props.people} />
+              </Panel>
+            ) : null,
           before:
             earlier.length > 0 ? (
               <Panel label={backBoxes.before}>
@@ -221,7 +233,7 @@ function WelcomeBack({
                 {moreLabel && <Button label={moreLabel} kind="quiet" small onPress={showMore} />}
               </Panel>
             ) : null,
-          controls: controls ? <ControlsBox gameId={game.id} /> : null,
+          controls: hasControls ? <ControlsBox gameId={game.id} /> : null,
         }}
       </BoxPage>
     </>
