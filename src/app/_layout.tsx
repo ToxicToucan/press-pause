@@ -228,6 +228,7 @@ function Navigation() {
               <Stack.Screen name="collections" />
               <Stack.Screen name="collection" options={{ presentation: 'modal' }} />
               <Stack.Screen name="up-next" />
+              <Stack.Screen name="to-dos" />
               <Stack.Screen name="deleted" />
               <Stack.Screen name="photos" />
               <Stack.Screen name="backup" />

@@ -963,6 +963,7 @@ export async function see(journal: Journal) {
     games,
     pages,
     pinned: await journal.entries.listPinned(),
+    todos: await journal.entries.listTodos(),
     inbox: await journal.inbox.list(),
     collections: await journal.collections.list(),
     shelves: await journal.shelves.list(),

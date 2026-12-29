@@ -872,6 +872,18 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         return withoutHidden(sql, await withLinks(sql, rows));
       }),
 
+    /** Every to-do that is still open, without the steps, from every game that isn't archived. */
+    listTodos: (): Promise<Entry[]> =>
+      db.read(async (sql) => {
+        const rows = await sql.all<EntryRow>(
+          `${selectEntries} AND entries.kind = 'todo' AND entries.done_at IS NULL AND entries.parent_id IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM library_entries WHERE game_id = entries.game_id AND archived_at IS NOT NULL
+           ) ORDER BY entries.created_at DESC, entries.id`,
+        );
+        return withoutHidden(sql, await withLinks(sql, rows));
+      }),
+
     /** Keeps it at the top of its lists and on the main page, or lets it go back to its place. */
     setPinned: (id: string, pinned: boolean): Promise<void> =>
       db.transaction((sql) =>

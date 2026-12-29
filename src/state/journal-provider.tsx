@@ -322,6 +322,11 @@ const listPinned = (journal: Journal) => journal.entries.listPinned();
 
 export const usePinned = () => useKept(listPinned);
 
+const listTodos = (journal: Journal) => journal.entries.listTodos();
+
+/** The open to-dos of every game. */
+export const useTodos = () => useKept(listTodos);
+
 export const useEntry = (id: string) =>
   useJournalQuery(useCallback((journal: Journal) => journal.entries.find(id), [id]));
 

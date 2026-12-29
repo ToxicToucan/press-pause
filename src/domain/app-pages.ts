@@ -26,6 +26,7 @@ const appPages = [
   },
   { path: '/notepad', label: 'Notepad mode', words: 'folders pages markdown obsidian write tree' },
   { path: '/player', label: 'Player', words: 'avatar character level badges look outfit costume' },
+  { path: '/to-dos', label: 'To-dos', words: 'todo goals tasks checklist every game all open' },
   { path: '/pick', label: 'What should I play?', words: 'random choose game' },
   { path: '/numbers', label: 'Your year', words: 'numbers stats statistics hours time played months recap' },
   { path: '/collections', label: 'Collections', words: 'lists shelves categories groups' },
