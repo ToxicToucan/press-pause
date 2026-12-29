@@ -286,7 +286,8 @@ export function useArranging({
   const land = (id: string, into: DropSpot) => {
     const { held } = makeRoom([...frames.current.values()], id, into, across);
     if (isStill()) offset.setValue(held);
-    else Animated.timing(offset, { toValue: held, duration: landMs, useNativeDriver: true }).start();
+    // Not on the native side, because each step is passed on to the view's own value in `MakesRoom`.
+    else Animated.timing(offset, { toValue: held, duration: landMs, useNativeDriver: false }).start();
     drag.current = null;
     buzz('tick');
     play('drop');
