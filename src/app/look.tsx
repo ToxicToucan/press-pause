@@ -23,6 +23,7 @@ import {
   usePlayerOn,
   useSavedTheme,
   useShelfStyle,
+  useTrashBinOn,
 } from '@/state/journal-provider';
 import { choiceName } from '@/theme';
 
@@ -37,6 +38,7 @@ export default function LookScreen() {
   const buzz = useBuzz();
   const sounds = useSoundsOn();
   const caseSound = useCaseSound();
+  const bin = useTrashBinOn();
   const player = usePlayerOn();
   const shelves = useShelfStyle();
   const turn = useTurn();
@@ -108,6 +110,18 @@ export default function LookScreen() {
           silent mode the iPhone plays none.
         </AppText>
         {sounds && <CaseSounds picked={caseSound} />}
+      </Panel>
+      <Panel label="Dragging">
+        <SwitchRow
+          label="Trash bin while dragging"
+          hint="What you let go over it is deleted, hidden or taken out, with Undo."
+          on={bin}
+          onChange={(on) => turn('trashBin', on)}
+        />
+        <AppText variant="small">
+          A bin peeks out of the corner while you drag something, and what you let go over it is deleted,
+          hidden or taken out. Off, dragging only moves things, and Delete is in the menus.
+        </AppText>
       </Panel>
       <Panel label="Your player">
         <SwitchRow

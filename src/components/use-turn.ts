@@ -11,6 +11,7 @@ type Setting =
   | 'easyText'
   | 'buzz'
   | 'sounds'
+  | 'trashBin'
   | 'islandTimer'
   | 'namedWhenLocked'
   | 'photoAlbum'

@@ -112,6 +112,7 @@ it('sounds when a game is picked up, and says where it went', async () => {
   const journal = await open();
   await journal.games.add({ title: 'Tidewatch' });
   await journal.settings.set('libraryView', 'list');
+  await journal.settings.set('trashBin', 'on');
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   const at = (x: number, y: number) => ({

@@ -668,7 +668,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 11. With VoiceOver, the square says Notepad mode, and App mode on the other side.
 12. Open a note and swipe from left to right anywhere on it. The folders slide in with your finger, and you stay in Notepad mode. Swipe back to close them. While you write, start the swipe at the left edge, because a finger in the words moves the cursor.
 13. Hold a note in the folders and drag it. A gap opens where it goes, a folder it can go in gets a frame, and the note says which one. A shut folder opens when you wait over it. The order stays, also on that tab of the game, and new notes go on top.
-14. Hold a note without moving: its menu opens. Drag one into the trash bin and tap Undo.
+14. Hold a note without moving: its menu opens. With the trash bin on, drag one into it and tap Undo.
 15. Drag a note from No game yet onto a game. Drag a place onto another place: it goes inside.
 
 ### Scripts for videos
@@ -704,6 +704,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### The trash bin
 
+It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom left corner: no bin shows, and nothing is deleted. Then turn on Options, Look and feel, Trash bin while dragging.
+
 1. Hold a game on Home and move it. A bin peeks out of the bottom left corner. Drag straight down until the page scrolls: it stays out of your way.
 2. Move towards the bin. It comes up and its lid opens. Over it, it turns red and the phone buzzes. Move away again and drop the game on its shelf: nothing is deleted.
 3. Drop a game in the bin. It is gone, Undo brings it back, and without Undo it is in Deleted. From the Up next shelf, the bin only takes it out of the line.
@@ -713,7 +715,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Small sounds
 
-1. Turn silent mode off and the ringer to the middle. Hold a game and drag it: cloth, a card as the others make room, and a tap on wood when it lands. Shut and open a box, save a note, tick a to-do, and drop a game in the trash bin. Each has a short, soft sound.
+1. Turn silent mode off and the ringer to the middle. Hold a game and drag it: cloth, a card as the others make room, and a tap on wood when it lands. Shut and open a box, save a note, tick a to-do, and, with the trash bin on, drop a game in it. Each has a short, soft sound.
 2. Play music in another app and do step 1 again. The music goes on, just as loud.
 3. Tap Listen and tick something while it reads: no sound.
 4. Turn silent mode on, then off again and turn off Small sounds in Options, Look and feel. Both are quiet, and the buzz stays.
