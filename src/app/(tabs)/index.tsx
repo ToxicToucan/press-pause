@@ -675,8 +675,8 @@ export default function HomeScreen() {
     attempt(async () => {
       if (move) await saveOrder(move.next, 'custom', false);
       // It stays where it was put, so the games aren't sorted by themselves any more.
-      const isNew = move && sort !== 'custom';
-      await changeStatus(game, to, isNew ? { words: 'Sort is Custom now', undo: () => undoOrder(false) } : undefined);
+      const words = sort === 'custom' ? undefined : 'Sort is Custom now';
+      await changeStatus(game, to, move ? { words, undo: () => undoOrder(false) } : undefined);
     });
   };
   /** The selected games that were dragged together. They stand side by side, and one Undo takes all of it back. */

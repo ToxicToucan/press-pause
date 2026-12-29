@@ -102,7 +102,7 @@ export function useStatusChange() {
   return async (
     { id, title, playState: before, finishedOn }: Game,
     playState: PlayState,
-    also?: { words: string; undo: () => Promise<void> },
+    also?: { words?: string; undo: () => Promise<void> },
   ) => {
     if (playState === before) return;
     const counts = playState === 'beaten' && (await settings.get('player')) !== 'off';
@@ -110,7 +110,7 @@ export function useStatusChange() {
     const after = await games.setStatus(id, { playState });
     // Says so when Finished on was filled in.
     const day = after.finishedOn !== null && after.finishedOn !== finishedOn ? ' today' : '';
-    const message = `${title}: ${stateOf(after)}${day}${also ? `. ${also.words}` : ''}`;
+    const message = `${title}: ${stateOf(after)}${day}${also?.words ? `. ${also.words}` : ''}`;
     const undo = async () => {
       await also?.undo();
       await games.undoState(id, before);
