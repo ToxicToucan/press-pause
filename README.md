@@ -37,7 +37,7 @@ One retro layout, nineteen themes. Press Pause is Beige by day and Midnight by n
 ## iPhone Duo
 
 <p align="center">
-  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home is a bookcase in one column with the menu down the right side. Open, the list of games is on the left, the chosen game is in the middle and its tabs run down the right side.">
+  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home is one column with the current game on its shelf, beside a made-up old computer and a monitor, and the menu down the right side. Open, the list of games is on the left, the chosen game is in the middle and its tabs run down the right side.">
 </p>
 
 Closed, you get one column, with the menu in the strip beside the camera and a button back to your last game. Open, your games sit next to the one you picked. These are real screens too, captured in a browser at the Duo's sizes.
