@@ -1,4 +1,4 @@
-import { useEffect, useState, type PropsWithChildren } from 'react';
+import { useEffect, type PropsWithChildren } from 'react';
 import { StyleSheet, View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
@@ -216,6 +216,7 @@ export function HeldBox({
     y: 0,
     yaw: 0,
     lean: 0,
+    roll: 0,
     tip: 0,
     size: pops ? 2.6 : 1.4,
     age: 0,
@@ -223,7 +224,9 @@ export function HeldBox({
     falls: false,
     isDone: false,
   });
-  const [goal] = useState(() => stances[turnsTo ?? pose]);
+  // Another finger can turn it on the way.
+  const goal = stances[turnsTo ?? pose];
+  const rolled = stances[pose].roll;
   const calm = isStill();
   useEffect(() => {
     const listener = offset.addListener((by) => finger.set({ x: by.x, y: by.y }));
@@ -316,6 +319,9 @@ export function HeldBox({
           : (pose === 'spine' ? 66 : 12) + clamp(v.x * 0.026, 20) * swing;
       v.yaw += ((yaw - held.yaw) * (home ? 200 : 140) - (home ? 26 : 13) * v.yaw) * dt;
       held.yaw += v.yaw * dt;
+      const roll = home ? goal.roll : rolled;
+      v.roll += ((roll - held.roll) * 220 - 26 * v.roll) * dt;
+      held.roll += v.roll * dt;
       const large = home ? 1 : isLeaving ? 0.4 : (isSmall ? 0.75 : carriedSize) - trail * 0.02;
       v.size += ((large - now.size) * 260 - 20 * v.size) * dt;
       now.size += v.size * dt;

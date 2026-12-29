@@ -48,7 +48,7 @@ import { coverHeight, coverWidth } from './cover-scenes';
 import { CroppedPhoto } from './cropped-photo';
 import { boxHoldMs, useGrowing, useMovement } from './feel';
 import { actionsFor, describeGame, openGame } from './game-card';
-import { GameSpot, useShelfPlanner, useShelfScroll, type HeldLooks, type ShelfId } from './game-drag';
+import { GameSpot, TurnButton, useShelfPlanner, useShelfScroll, type HeldLooks, type ShelfId } from './game-drag';
 import { rectOf } from './rect';
 import { CornerCheck, useChosen, useSelecting } from './selecting';
 import { SlidingText } from './sliding-text';
@@ -146,7 +146,10 @@ type BoxProps = {
   isUpper: boolean;
   hasName: boolean;
   leaning: Leaning;
-  onTurn: (id: string, to: Pose) => void;
+  /** The real one is on the stand, and this is see-through. */
+  isCopy?: boolean;
+  /** The one on the stand can't be turned. */
+  onTurn?: (id: string, to: Pose) => void;
   /** Its box comes up close. */
   onTap: (game: Game, shelf: ShelfId) => void;
   onMenu: (game: Game) => void;
@@ -155,7 +158,7 @@ type BoxProps = {
 /**
  * One game in the bookcase. A tap brings its box up close, and holding picks it up. Held and let go, it is the chosen one, with a round arrow on it that turns it. While games are being selected a tap ticks it, and a ticked one is dragged without holding it.
  */
-const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, isApart, before, covered, isUpper, hasName, leaning, onTurn, onTap, onMenu }: BoxProps) {
+export const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, isApart, before, covered, isUpper, hasName, leaning, isCopy, onTurn, onTap, onMenu }: BoxProps) {
   const looks = useLooks(game);
   const wood = useWood();
   const say = useSayRating();
@@ -166,7 +169,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
   const { chosen, choose } = useChosen();
   const isChosen = chosen?.id === game.id && chosen.shelf === shelf;
   const { wide, tall } = roomOf(size, pose);
-  const turn = () => onTurn(game.id, turned[pose]);
+  const turn = onTurn && (() => onTurn(game.id, turned[pose]));
   const tap = () => {
     if (chosen) choose(null);
     onTap(game, shelf);
@@ -182,9 +185,10 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
       selected={selecting?.together}
       // A slow tap is still a tap.
       onBrief={selecting ? selecting.props.onPress : tap}
-      onRest={selecting ? undefined : () => choose({ shelf, id: game.id })}
+      onRest={selecting || !turn ? undefined : () => choose({ shelf, id: game.id })}
       style={{ width: wide, height: tall }}>
       {(hold, moves, wasDrag) => (
+        <>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={[game.title, describeGame(game), game.rating && say(game.rating)].filter(Boolean).join(', ')}
@@ -195,7 +199,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
             moves: [
               { label: 'Open', onPress: () => openGame(game.id) },
               ...moves,
-              { label: 'Turn', onPress: turn },
+              ...(turn ? [{ label: 'Turn', onPress: turn }] : []),
             ],
           })}
           accessibilityState={isChosen ? { selected: true } : undefined}
@@ -225,7 +229,7 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   aria-hidden
-                  style={[styles.middle, { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] }]}>
+                  style={[styles.middle, isCopy && styles.copy, { left: wide / 2, top: tall / 2, transform: [{ scale: grown }] }]}>
                   {rest === pose || isStill() ? (
                     <RestingBox looks={shown} size={size} pose={pose} covered={covered} />
                   ) : (
@@ -248,6 +252,12 @@ const ShelvedGame = memo(function ShelvedGame({ game, shelf, among, size, pose, 
             </>
           )}
         </Pressable>
+        {isChosen && !selecting && turn && (
+          <View pointerEvents="box-none" style={[styles.middle, { left: wide / 2, top: tall / 2 }]}>
+            <TurnButton title={game.title} size={size} pose={pose} onTurn={turn} />
+          </View>
+        )}
+        </>
       )}
     </GameSpot>
   );
@@ -262,6 +272,8 @@ type Props = {
   divided: boolean;
   hasNames: boolean;
   poseOf: (id: string) => Pose;
+  /** The game that is on the stand. Here is only a see-through copy of it. */
+  copyOf?: string;
   /** Which lying ones start a stack of their own. */
   isApart: (id: string) => boolean;
   onTurn: (ids: string[], to: Pose) => void;
@@ -276,7 +288,7 @@ type Props = {
 };
 
 /** One shelf of the bookcase. It scrolls sideways, while its board stays where it is. */
-export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divided, hasNames, poseOf, isApart, onTurn, onTap, onMenu, onSeeAll, along, alongKey }: Props) {
+export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divided, hasNames, poseOf, copyOf, isApart, onTurn, onTap, onMenu, onSeeAll, along, alongKey }: Props) {
   const size = useMemo(() => boxSize(width), [width]);
   const jokes = useConsoleJokes();
   const window = useWindowDimensions();
@@ -377,7 +389,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
   const inSight = Math.max(4, slots.filter(({ at }) => at < window.width).length);
   const isLonger = end > window.width - sides.paddingLeft - sides.paddingRight + 20;
   return (
-    <Board shelf={shelf === 'all' ? undefined : shelf}>
+    <Board shelf={shelf === 'all' || shelf === 'stand' ? undefined : shelf}>
       <View ref={row} collapsable={false} style={{ height }}>
         <FlatList
           ref={list}
@@ -454,6 +466,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
                                 isUpper={level > 0}
                                 hasName={hasNames}
                                 isApart={isApart(id)}
+                                isCopy={id === copyOf}
                                 leaning={{ ...leaning, squash, isLanded: id === knock.id }}
                                 onTurn={turnOne}
                                 onTap={onTap}
@@ -483,6 +496,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
 
 const styles = StyleSheet.create({
   middle: { position: 'absolute', width: 0, height: 0 },
+  copy: { opacity: 0.45 },
   shadow: { position: 'absolute', left: 8, bottom: -5, height: 9, opacity: 0.3 },
   dust: { position: 'absolute', bottom: underBox - 2, width: 0, height: 0 },
   name: {

@@ -13,7 +13,6 @@ import { useEntryActions } from '../entries';
 import { useLingering } from '../feel';
 import { Field } from '../field';
 import { Problem, useSave } from '../form-screen';
-import { TabGlyph } from '../tab-box';
 
 type Props = {
   gameId: string;
@@ -23,13 +22,11 @@ type Props = {
   besides?: string;
   /** How many other to-dos there is room for. */
   room: number;
-  /** The words and the marks before them. */
   ink: string;
-  accent: string;
 };
 
-/** On the back of a box: the goals, to tick and to add one, and the to-dos that come after them. */
-export function BackGoals({ gameId, entries, besides, room, ink, accent }: Props) {
+/** On the back of a box: the goals and then other to-dos, to tick, and a way to add a goal. */
+export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
   const { entries: journal } = useJournal();
   const { failed, toggle, hold, menu } = useEntryActions(entries);
   const { saving, problem, run, clearProblem } = useSave();
@@ -52,24 +49,16 @@ export function BackGoals({ gameId, entries, besides, room, ink, accent }: Props
   return (
     <View style={styles.all}>
       {menu}
-      {goals.map((goal) => (
-        <View key={goal.id} style={styles.line}>
+      {[...goals, ...next].map((todo) => (
+        <View key={todo.id} style={styles.line}>
           <Check
-            done={Boolean(goal.doneAt)}
-            label={toWords(goal.text)}
-            onPress={() => void toggle(goal)}
-            onHold={() => hold(goal)}
+            done={Boolean(todo.doneAt)}
+            label={toWords(todo.text)}
+            onPress={() => void toggle(todo)}
+            onHold={() => hold(todo)}
           />
           <AppText accessible={false} numberOfLines={2} style={[styles.words, { color: ink }]}>
-            {toWords(goal.text)}
-          </AppText>
-        </View>
-      ))}
-      {next.map(({ id, text }) => (
-        <View key={id} accessible accessibilityLabel={`To-do: ${toWords(text)}`} style={styles.line}>
-          <TabGlyph name="select" color={accent} />
-          <AppText numberOfLines={1} style={[styles.words, { color: ink }]}>
-            {toWords(text)}
+            {toWords(todo.text)}
           </AppText>
         </View>
       ))}

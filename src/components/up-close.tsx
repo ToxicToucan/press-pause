@@ -16,6 +16,7 @@ import { useScreenInsets } from '@/theme/layout';
 import { BoxBack } from './bookcase/back';
 import { GameCase } from './bookcase/game-case';
 import { HeldUpControls, type AboutBin } from './bookcase/held-up';
+import type { PlayFrom } from './bookcase/console-play';
 import type { Point } from './bookcase/moving-box';
 import type { CasedBack } from './bookcase/opening-case';
 import { sizeOfBox } from './bookcase/packaging';
@@ -76,6 +77,8 @@ type Props = {
   /** Everything on a shelf, in order. */
   rowOn: (shelf: ShelfId) => Game[];
   onMenu: (game: Game) => void;
+  /** Puts it in the console on the stand. Left out where there is none, and then its case opens instead. */
+  onConsole?: (game: Game, from: PlayFrom, how: { isStraight: boolean; onTaken: () => void }) => void;
 };
 
 /**
@@ -150,6 +153,10 @@ export function useUpClose({ dragger, games, ...props }: Props) {
             dragger={dragger}
             game={game}
             out={one}
+            onGoIn={
+              props.onConsole &&
+              ((from, isStraight) => props.onConsole?.(game, from, { isStraight, onTaken: () => drop(one.id) }))
+            }
             onBeside={(next) => {
               const shelf = shelfOf(one, game);
               dragger.show(shelf, next);
@@ -190,9 +197,10 @@ export function useUpClose({ dragger, games, ...props }: Props) {
   };
 }
 
-type OneProps = Omit<Props, 'games'> & {
+type OneProps = Omit<Props, 'games' | 'onConsole'> & {
   game: Game;
   out: Out;
+  onGoIn?: (from: PlayFrom, isStraight: boolean) => void;
   onBeside: (id: string) => void;
   onView: (view: Out['view']) => void;
   onStraight: () => void;
@@ -203,7 +211,7 @@ type OneProps = Omit<Props, 'games'> & {
   onGone: () => void;
 };
 
-function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onBeside, onView, onClose, onOpen, onStraight, onOpened, onShut, onGone }: OneProps) {
+function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onBeside, onView, onClose, onOpen, onStraight, onOpened, onShut, onGone }: OneProps) {
   const { id } = game;
   const looks = useLooks(game);
   // The colors of a photo are read once and kept with it.
@@ -278,6 +286,23 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onBeside, o
   const [before, after] = [row[spot - 1], row[spot + 1]];
   const binning = isFront ? dragger.toBin(game, shelf) : null;
   const bin = binning && aboutBin(game, binning);
+  /** Where its front is while it is held up, in the window. */
+  const heldRect = (): PlayFrom => {
+    const by = isLidUp ? heldUp.openSize : heldUp.size;
+    const [wide, high] = [size.width * by, size.height * by];
+    return {
+      isOpen: isLidUp,
+      rect: { x: page.x + heldUp.middle.x - wide / 2, y: page.y + heldUp.middle.y - high / 2, width: wide, height: high },
+    };
+  };
+  /** From its back it turns around first, on the way to the console. */
+  const goInFromBack = () => {
+    if (!onGoIn) return onOpen();
+    const from = heldRect();
+    if (isStill()) return onGoIn(from, false);
+    onView('front');
+    setTimeout(() => onGoIn(from, false), turnsAroundMs);
+  };
   /** Whatever its lid and the finger did, it goes back shut. */
   const letGo = () => {
     grip.set(atRest);
@@ -340,7 +365,7 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onBeside, o
               onClose={onClose}
               onMore={() => onMenu(game)}
               onTurn={() => onView('front')}
-              onOpen={onOpen}
+              onOpen={goInFromBack}
             />
           </ThemeContext>
         ) : (
@@ -370,10 +395,12 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onBeside, o
           onBefore={before && (() => onBeside(before.id))}
           onAfter={after && (() => onBeside(after.id))}
           onPlay={() => {
+            if (onGoIn) return onGoIn(heldRect(), false);
             letGo();
             onOpen();
           }}
           onStraight={() => {
+            if (onGoIn) return onGoIn(heldRect(), true);
             letGo();
             onStraight();
           }}

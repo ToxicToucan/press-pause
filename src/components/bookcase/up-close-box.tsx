@@ -107,13 +107,16 @@ const asTransform = (matrix: Matrix) => {
 };
 
 /** What one sees under the lid: a tray with the disc or cartridge in it. */
-function Tray({ looks, zoom }: { looks: BoxLooks; zoom: number }) {
+function Tray({ looks, size, zoom }: { looks: BoxLooks; size: BoxSize; zoom: number }) {
   const kind: BoxKind = boxKinds[looks.kind];
   const wall = frontOf(looks.joke)?.shell ?? looks.colors[3];
+  const across = Math.min(size.width, size.height) - 18 * zoom;
   return (
     <View style={[styles.fill, { padding: 3 * zoom, backgroundColor: wall }]}>
-      <View style={[styles.fill, styles.tray, { padding: 5 * zoom, boxShadow: `inset 0 0 ${8 * zoom}px rgba(0, 0, 0, 0.7)` }]}>
-        <Inside holds={kind.holds} picture={looks.picture} disc={looks.joke?.disc} />
+      <View style={[styles.fill, styles.tray, { boxShadow: `inset 0 0 ${8 * zoom}px rgba(0, 0, 0, 0.7)` }]}>
+        <View style={{ width: across, height: across }}>
+          <Inside holds={kind.holds} picture={looks.picture} disc={looks.joke?.disc} />
+        </View>
       </View>
     </View>
   );
@@ -330,7 +333,7 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
               ))}
               {hasInside && (
                 <Piece part="tray" {...piece}>
-                  <Tray looks={looks} zoom={zoom} />
+                  <Tray looks={looks} size={size} zoom={zoom} />
                 </Piece>
               )}
               <Piece part="lid" {...piece}>
@@ -372,7 +375,7 @@ export function UpCloseBox({ looks, size: own, zoom, pose, start, view, grip, he
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  tray: { backgroundColor: '#1a191e' },
+  tray: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a191e' },
   booklet: { backgroundColor: '#e9e3d2' },
   ink: { color: '#26221c' },
 });

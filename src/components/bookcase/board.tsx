@@ -55,7 +55,7 @@ export function Board({ shelf, children }: PropsWithChildren<{ shelf?: Parameter
 }
 
 /** The name of a shelf on a card, right up against the board above. */
-export function Sign({ mark, name, count, label }: { mark: ReactNode; name: string; count: number; label: string }) {
+export function Sign({ mark, name, count, label }: { mark: ReactNode; name: string; count: number | null; label: string }) {
   const wood = useWood();
   return (
     <View
@@ -67,9 +67,11 @@ export function Sign({ mark, name, count, label }: { mark: ReactNode; name: stri
       <AppText variant="label" accessibilityRole={undefined} maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.name, { color: wood.ink }]}>
         {name}
       </AppText>
-      <AppText variant="small" maxFontSizeMultiplier={1.3} accessible={false} style={{ color: wood.ink }}>
-        {count}
-      </AppText>
+      {count !== null && (
+        <AppText variant="small" maxFontSizeMultiplier={1.3} accessible={false} style={{ color: wood.ink }}>
+          {count}
+        </AppText>
+      )}
     </View>
   );
 }

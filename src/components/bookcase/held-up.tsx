@@ -180,9 +180,7 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
           </View>
         </View>
         <View pointerEvents="box-none" style={styles.keys}>
-          <View style={!on.onBefore && styles.none}>
-            <IconButton icon="back" label="Game before" onPress={() => on.onBefore?.()} />
-          </View>
+          {on.onBefore ? <IconButton icon="back" label="Game before" onPress={on.onBefore} /> : <View style={styles.none} />}
           <View style={styles.key}>
             <Button
               label="Play"
@@ -200,9 +198,7 @@ export function HeldUpControls({ game, size, heldUp, grip, isOpen, setIsOpen, bo
           <View style={styles.key}>
             <Button label="Summary" tall kind="quiet" accessibilityHint="Shows the back of the box" onPress={on.onBack} />
           </View>
-          <View style={!on.onAfter && styles.none}>
-            <IconButton icon="forward" label="Next game" onPress={() => on.onAfter?.()} />
-          </View>
+          {on.onAfter ? <IconButton icon="forward" label="Next game" onPress={on.onAfter} /> : <View style={styles.none} />}
         </View>
       </Animated.View>
       {asks && (
@@ -235,8 +231,8 @@ const styles = StyleSheet.create({
   corner: { gap: space.sm },
   keys: { flexDirection: 'row', alignItems: 'center', gap: space.sm, width: '100%', maxWidth: 460, alignSelf: 'center' },
   key: { flex: 1 },
-  // It keeps its place, so the others don't move.
-  none: { opacity: 0, pointerEvents: 'none' },
+  // Its place is kept, so the others don't move.
+  none: { width: 46 },
   asks: { alignItems: 'center', justifyContent: 'center', padding: space.lg },
   sure: { width: '100%', maxWidth: 380, borderWidth, padding: space.lg, gap: space.md },
   answers: { flexDirection: 'row', gap: space.sm },

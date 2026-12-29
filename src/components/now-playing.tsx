@@ -54,8 +54,6 @@ type Props = {
 export function NowPlaying({ playing, name, onMenu, box }: Props) {
   const [game] = playing;
   const held = useHeld(() => onMenu(game));
-  const { settings } = useJournal();
-  const offer = useUndo();
   const { colors } = useTheme();
   const largeText = useLargeText();
   const [isSwitching, setIsSwitching] = useState(false);
@@ -64,23 +62,9 @@ export function NowPlaying({ playing, name, onMenu, box }: Props) {
   const time = useSessionClock(id);
   const total = time?.hasTime ? `${time.total} played` : undefined;
 
-  const show = (picked: string) => {
-    setIsSwitching(false);
-    if (picked === id) return;
-    buzz('pick');
-    const save = () => settings.set('nowPicked', `${picked} ${new Date().toISOString()}`);
-    save().catch(() => offer("That didn't save", save, 'Try again'));
-  };
   const { isFull, isClosed } = box;
   // A narrow title bar would cut both names off.
   const { twoPane } = useLayout();
-  const choices = (
-    <View accessibilityRole="radiogroup" style={styles.choices}>
-      {playing.map((one) => (
-        <Choice key={one.id} game={one} isNow={one.id === id} onPick={() => show(one.id)} />
-      ))}
-    </View>
-  );
   const items: MenuItem[] = [
     { label: 'Open game', onPress: () => openGame(id) },
     { label: 'Recap', onPress: () => openRecap(id) },
@@ -178,7 +162,7 @@ export function NowPlaying({ playing, name, onMenu, box }: Props) {
       {isFull && playing.length > 1 && (
         <View style={styles.others}>
           <AppText variant="small">Switch game</AppText>
-          {choices}
+          <SwitchChoices playing={playing} />
         </View>
       )}
     </Panel>
@@ -187,12 +171,49 @@ export function NowPlaying({ playing, name, onMenu, box }: Props) {
     <BoxContext value={{ ...box, moves: [], isArranging: false }}>
       {panel}
       {/* Outside the window, which may be shut. */}
-      {isSwitching && (
-        <Menu title="Switch game" onClose={() => setIsSwitching(false)}>
-          {choices}
-        </Menu>
-      )}
+      {isSwitching && <SwitchGame playing={playing} onClose={() => setIsSwitching(false)} />}
     </BoxContext>
+  );
+}
+
+/** Saves which game is the one now. */
+export function usePickNow() {
+  const { settings } = useJournal();
+  const offer = useUndo();
+  return (id: string) => {
+    const save = () => settings.set('nowPicked', `${id} ${new Date().toISOString()}`);
+    return save().catch(() => offer("That didn't save", save, 'Try again'));
+  };
+}
+
+function SwitchChoices({ playing, onDone }: { playing: Game[]; onDone?: () => void }) {
+  const pick = usePickNow();
+  const [now] = playing;
+  return (
+    <View accessibilityRole="radiogroup" style={styles.choices}>
+      {playing.map((game) => (
+        <Choice
+          key={game.id}
+          game={game}
+          isNow={game.id === now.id}
+          onPick={() => {
+            onDone?.();
+            if (game.id === now.id) return;
+            buzz('pick');
+            void pick(game.id);
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** Every game that is being played, to choose the one that comes first. */
+export function SwitchGame({ playing, onClose }: { playing: Game[]; onClose: () => void }) {
+  return (
+    <Menu title="Switch game" onClose={onClose}>
+      <SwitchChoices playing={playing} onDone={onClose} />
+    </Menu>
   );
 }
 

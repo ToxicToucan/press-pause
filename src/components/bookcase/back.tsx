@@ -181,6 +181,8 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
   const { session, going } = recap ?? {};
   const did = session ? didIn(session) : null;
   const next = going && !going.todo?.doneAt ? wordsOfGoing(going) : null;
+  /** Then it is among the goals already, with a box to tick. */
+  const isGoal = Boolean(going?.todo?.goalAt);
   const quote = pinned?.find((entry) => entry.gameId === id && entry.kind !== 'todo');
   const shots = (photos ?? []).filter(({ pictureId }) => pictureId).slice(0, isWide ? 3 : 2);
   const heading = next
@@ -241,7 +243,7 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
       <AppText variant="label" accessibilityRole="header" style={{ color: accent }}>
         {heading}
       </AppText>
-      {next && (
+      {next && !isGoal && (
         <View accessible accessibilityLabel={`Where you were going: ${next}`} style={styles.line}>
           <TabGlyph name="forward" color={accent} />
           <AppText numberOfLines={isWide ? 6 : 4} style={[styles.words, { color: ink }]}>
@@ -253,10 +255,9 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], joke, widt
         <BackGoals
           gameId={id}
           entries={entries}
-          besides={going?.todo?.id}
+          besides={isGoal ? undefined : going?.todo?.id}
           room={isWide ? 5 : 3}
           ink={ink}
-          accent={accent}
         />
       )}
       {game.overall !== null && !game.hidesProgress && game.overall < 100 && (
