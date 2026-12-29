@@ -211,6 +211,8 @@ export default function HomeScreen() {
   const scroller = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroller);
   const scrolled = useSteadyScroll('y');
+  /** Of everything above the shelves. */
+  const topHeight = useRef(0);
   const listStart = useRef<ViewInstance>(null);
   const listEnd = useRef<ViewInstance>(null);
   const heldRow = useRef<ViewInstance>(null);
@@ -268,8 +270,10 @@ export default function HomeScreen() {
     bringUp: () => {
       const y = scrolled.current;
       if (y < 24) return null;
+      const before = topHeight.current;
       scroller.current?.scrollTo({ y: 0, animated: false });
-      return () => scroller.current?.scrollTo({ y, animated: true });
+      // The stand is taller with some games than with others, and the shelves have to be where they were.
+      return () => scroller.current?.scrollTo({ y: Math.max(0, y + topHeight.current - before), animated: true });
     },
     top: insets.top,
   });
@@ -908,7 +912,7 @@ export default function HomeScreen() {
   };
   // Everything above the shelves. A search for some of the games starts with those games.
   const top = (
-    <View>
+    <View onLayout={({ nativeEvent }) => (topHeight.current = nativeEvent.layout.height)}>
       {hasStand && (
         <View style={[styles.width, styles.now]}>
           <CurrentGame

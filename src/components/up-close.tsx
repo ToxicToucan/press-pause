@@ -303,13 +303,19 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
       rect: { x: page.x + heldUp.middle.x - wide / 2, y: page.y + heldUp.middle.y - high / 2, width: wide, height: high },
     };
   };
+  const turning = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Put back or turned again meanwhile, it isn't played any more.
+  useEffect(() => {
+    if (isGoing || view === 'back') clearTimeout(turning.current);
+  }, [isGoing, view]);
+  useEffect(() => () => clearTimeout(turning.current), []);
   /** From its back it turns around first, on the way to the console. */
   const goInFromBack = () => {
     if (!onGoIn) return onOpen();
     const from = heldRect();
     if (isStill()) return onGoIn(from, false);
     onView('front');
-    setTimeout(() => onGoIn(from, false), turnsAroundMs);
+    turning.current = setTimeout(() => onGoIn(from, false), turnsAroundMs);
   };
   /** Whatever its lid and the finger did, it goes back shut. */
   const letGo = () => {

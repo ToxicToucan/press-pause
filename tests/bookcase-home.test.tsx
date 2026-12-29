@@ -66,6 +66,19 @@ const twoGames = async () => {
 const opens = (app: Awaited<ReturnType<typeof renderRouter>>, id: string) =>
   waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`), { timeout: 3000 });
 
+it('does not play a game that is put back while it still turns around', async () => {
+  await twoGames();
+  const app = await renderRouter('./src/app', { initialUrl: '/' });
+  await summary('Tidewatch');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Open Tidewatch' }));
+  await fireEvent.press((await screen.findAllByRole('button', { name: 'Put it back' })).at(-1)!);
+  // One after another, because each step begins with what the last one drew.
+  for (let step = 0; step < 8; step += 1) await settle();
+  expect(app.getPathname()).toBe('/');
+  expect(screen.queryByTestId('up-close')).toBeNull();
+  await act(async () => app.unmount());
+});
+
 it('shows the back of a box with Summary, where it can be played, changed and put back', async () => {
   const [id] = await twoGames();
   const app = await renderRouter('./src/app', { initialUrl: '/' });

@@ -67,6 +67,9 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
   const id = step?.game.id ?? null;
   const kind = step?.kind;
   const [page, setPage] = useState<Rect>({ x: 0, y: 0, width: 0, height: 0 });
+  const window = useWindowDimensions();
+  /** How large the window was when it began. */
+  const [began, setBegan] = useState(window);
 
   const enter = (game: Game, glass: Rect | null) => {
     setStep({ kind: 'away', game, glass });
@@ -148,7 +151,9 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
     if (step?.kind === 'opens') enter(step.game, step.glass);
     else if (step?.kind === 'shuts') end();
   };
-  const isShut = kind === 'shuts' && (isStill() || !(step && 'glass' in step && step.glass));
+  // An iPhone Duo that was opened or closed meanwhile has its monitor somewhere else.
+  const isOther = began.width !== window.width || began.height !== window.height;
+  const isShut = kind === 'shuts' && (isStill() || isOther || !(step && 'glass' in step && step.glass));
   useEffect(() => {
     if (!isShut) return;
     const timer = setTimeout(endNow, 0);
@@ -168,6 +173,7 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
       if (step) return;
       goBack.current = bringUp();
       setIsLidUp(false);
+      setBegan(window);
       setPage(pageRect() ?? page);
       setStep({ kind: 'asks', game, from, isStraight, onTaken });
     },
@@ -179,7 +185,7 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
           <Into step={step} machine={step.spots.console} page={page} width={width} top={top} onLidUp={() => setIsLidUp(true)} onIn={(isSkipped) => light(step.game, step.spots.glass, isSkipped)} />
         )}
         {step.kind === 'lit' && <Skips onTwice={() => setStep({ ...step, kind: 'opens' })} />}
-        {(step.kind === 'opens' || step.kind === 'away' || step.kind === 'shuts') && step.glass && !isStill() && (
+        {(step.kind === 'opens' || step.kind === 'away' || step.kind === 'shuts') && step.glass && !isStill() && !(isOther && step.kind !== 'opens') && (
           <FromGlass game={step.game} glass={step.glass} page={page} goal={step.kind === 'shuts' ? 'shuts' : 'opens'} onThere={grown} />
         )}
       </>
