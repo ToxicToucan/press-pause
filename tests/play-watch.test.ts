@@ -1,5 +1,6 @@
 import {
   describeWatch,
+  programOf,
   usualRules,
   type PlayPhase,
   type PlayStatus,
@@ -36,6 +37,12 @@ function pretendPc(leftOver: { journalId: string; at: number } | null = null) {
     settings: async () => pc.settings,
     save: async (settings) => void (pc.settings = settings),
     leftOver: async () => leftOver,
+    play: async () => undefined,
+    pick: async ({ journalId, name }) => {
+      const games = { ...pc.settings.games, [key]: { name, isGame: true, rules: usualRules, journalId } };
+      pc.settings = { ...pc.settings, games };
+      return true;
+    },
   };
   return { pc, watch };
 }
@@ -165,6 +172,17 @@ it('brings up the page of the game once each time it opens, unless that is off',
   await follower.change((settings) => ({ ...settings, opens: false }));
   await hear(7, { is: 'playing', since: minuteOf(7) });
   expect(shown).toHaveLength(2);
+});
+
+it('knows the program of a game once it was played or picked, and not of one that is no game', async () => {
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { follower } = begin();
+  await follower.change((settings) => settings);
+  expect(programOf(follower.read().settings!, id)).toBeNull();
+  await follower.pick({ journalId: id, name: 'Lantern Hollow' });
+  expect(programOf(follower.read().settings!, id)).toBe(key);
+  await follower.notAGame(key);
+  expect(programOf(follower.read().settings!, id)).toBeNull();
 });
 
 it('follows the buttons in the journal', async () => {

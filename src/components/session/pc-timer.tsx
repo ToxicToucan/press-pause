@@ -13,6 +13,7 @@ import {
 } from '@/domain/sessions/play-watch';
 import { describePlayTime } from '@/domain/sessions/session';
 import { useJournal } from '@/state/journal-context';
+import { setFollower, useFollower } from '@/state/pc-games';
 import { followPlay, playWatch, type Follower } from '@/state/play-watch';
 import { mainPages } from '@/config/main-tabs';
 import { space } from '@/theme';
@@ -25,17 +26,6 @@ import { SwitchRow } from '@/components/ui/switch-row';
 import { useUndo } from '@/components/ui/undo';
 
 const isTyping = () => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '');
-
-let follower: Follower | null = null;
-const waiting = new Set<() => void>();
-const setFollower = (next: Follower | null) => {
-  follower = next;
-  for (const tell of waiting) tell();
-};
-const onFollower = (tell: () => void) => {
-  waiting.add(tell);
-  return () => void waiting.delete(tell);
-};
 
 /** Keeps the timer in step with the games on this PC while the app is open. Draws nothing. */
 export function PlayWatcher() {
@@ -63,7 +53,7 @@ export function PlayWatcher() {
 
 /** The part of the Timer page that only the PC version has. */
 export function PcTimerPanels() {
-  const current = useSyncExternalStore(onFollower, () => follower);
+  const current = useFollower();
   return current && <Panels follower={current} />;
 }
 

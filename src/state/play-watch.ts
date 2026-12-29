@@ -20,6 +20,10 @@ export type PlayWatch = {
   save: (settings: WatchSettings) => Promise<void>;
   /** A game that was being timed when the app was last closed, and when it was last seen. */
   leftOver: () => Promise<{ journalId: string; at: number } | null>;
+  /** Starts a game, by its key in the settings. */
+  play: (key: string) => Promise<void>;
+  /** Asks which program a game is. False when the player closed the window. */
+  pick: (game: { journalId: string; name: string }) => Promise<boolean>;
 };
 
 type Tauri = {
@@ -36,6 +40,8 @@ const connect = ({ core, event }: Tauri): PlayWatch => ({
   settings: () => core.invoke('play_settings'),
   save: (settings) => core.invoke('save_play_settings', { settings }),
   leftOver: () => core.invoke('left_over'),
+  play: (key) => core.invoke('play_game', { key }),
+  pick: ({ journalId, name }) => core.invoke('pick_game', { journalId, name }),
 });
 
 const tauri = (globalThis as { __TAURI__?: Tauri }).__TAURI__;
@@ -205,5 +211,10 @@ export function followPlay(journal: Journal, watch: PlayWatch, say: Say, show?: 
     change: (change: (settings: WatchSettings) => WatchSettings) => next(() => saveSettings(change)),
     notAGame,
     giveBack,
+    play: watch.play,
+    /** Not one of the steps in line, because the timer would wait until the player has picked. */
+    pick: async (game: { journalId: string; name: string }) => {
+      if (await watch.pick(game)) tell({ settings: await watch.settings() });
+    },
   };
 }

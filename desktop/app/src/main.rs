@@ -46,6 +46,8 @@ fn main() {
             timer::save_play_settings,
             timer::hold,
             timer::left_over,
+            timer::play_game,
+            timer::pick_game,
             journal::journal_open,
             journal::journal_exec,
             journal::journal_run,
@@ -139,26 +141,31 @@ fn main() {
         .expect("the window could not open");
 }
 
-#[cfg(windows)]
 fn open_in_browser(url: &str) {
+    // Nothing but web pages, or a link could start a program.
+    if url.starts_with("https://") || url.starts_with("http://") {
+        let _ = open_with_windows(url, None);
+    }
+}
+
+/// The same as a double click on it in Explorer. `folder` is where a program finds its own files.
+#[cfg(windows)]
+fn open_with_windows(what: &str, folder: Option<&std::path::Path>) -> Result<(), String> {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     use windows::core::{HSTRING, w};
 
-    // Nothing but web pages, or a link could start a program.
-    if url.starts_with("https://") || url.starts_with("http://") {
-        unsafe {
-            ShellExecuteW(
-                None,
-                w!("open"),
-                &HSTRING::from(url),
-                None,
-                None,
-                SW_SHOWNORMAL,
-            )
-        };
+    let folder = HSTRING::from(folder.unwrap_or(std::path::Path::new("")).as_os_str());
+    let answer =
+        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(what), None, &folder, SW_SHOWNORMAL) };
+    // Windows answers with a number, and up to 32 is an error.
+    match answer.0 as usize {
+        0..=32 => Err(format!("Windows said {}", answer.0 as usize)),
+        _ => Ok(()),
     }
 }
 
 #[cfg(not(windows))]
-fn open_in_browser(_url: &str) {}
+fn open_with_windows(_what: &str, _folder: Option<&std::path::Path>) -> Result<(), String> {
+    Ok(())
+}

@@ -181,6 +181,23 @@ try {
   console.log('It is still there after a restart.');
   await goTo(page, '/backup');
   await page.screenshot({ path: join(shots, '7-backup.png'), fullPage: true });
+  console.log('step: start the game with Play');
+  await page.evaluate(() => {
+    window.said = [];
+    window.__TAURI__.event.listen('play', ({ payload }) => window.said.push(payload));
+  });
+  await goTo(page, `/game/${during.game.journalId}`);
+  await page.screenshot({ path: join(shots, '9-play.png') });
+  await page
+    .getByRole('button', { name: /^Play Pretend Game/ })
+    .first()
+    .click();
+  await wait(8000);
+  const started = await page.evaluate(() => window.said.at(-1));
+  assert.equal(started.game?.key, path.toLowerCase());
+  assert.equal(started.phase?.is, 'playing');
+  await wait(10_000);
+
   await goTo(page, '/keys');
   await page.screenshot({ path: join(shots, '8-keys.png') });
 } catch (error) {

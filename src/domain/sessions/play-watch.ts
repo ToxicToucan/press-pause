@@ -51,6 +51,11 @@ export type WatchSettings = {
   games: Record<string, GameChoice>;
 };
 
+/** The program of a game in the journal. */
+export const programOf = (settings: WatchSettings, gameId: string): string | null =>
+  Object.entries(settings.games).findLast(([, game]) => game.isGame && game.journalId === gameId)?.[0] ??
+  null;
+
 /** Time the timer left out by itself. `until` is null while it is still paused. */
 export type LeftOut = { gameId: string; from: number; until: number | null; why: WhyPaused };
 

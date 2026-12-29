@@ -38,7 +38,7 @@ Everything is in `%LOCALAPPDATA%\com.toxictoucan.gamejournal.desktop`.
 
 When a game starts, its page comes up in the journal, unless the player is writing or in a form. The window never comes to the front by itself, or it would cover the game. "Open its page when I start playing" on the Timer page turns it off.
 
-Starting games from here is meant to come later. `games-on-this-pc.json` already knows the program of each game that was played, which is the place for it.
+On a PC that knows the program of a game, Start session is called Play and starts the game too (`play_game` in `timer.rs`). The watch then starts the session, as with any game. It knows the program once the game was played with the app open, and "On this PC" in Details picks one by hand. Games from Steam are started through Steam, so its overlay and saves work. The page can only start programs that are in `games-on-this-pc.json` as games. There is nothing for emulators or their game files, and the app never comes with any.
 
 ## When the timer runs
 

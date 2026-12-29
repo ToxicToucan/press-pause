@@ -52,6 +52,7 @@ import { GoalsBox } from '@/components/session/session-goals';
 import { Screen } from '@/components/page/screen';
 import { ScriptTab } from '@/components/scripts/script-tab';
 import { ShareAs } from '@/components/sharing/share-as';
+import { ProgramRow } from '@/components/session/program-row';
 import { buttonRow, SessionButtons } from '@/components/session/session-button';
 import { openRecap } from '@/components/session/session-list';
 import { StatusBadge, StatusChoices } from '@/components/library/status-menu';
@@ -477,6 +478,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               <Fact key={label} label={label} value={value} />
             ))}
             <AddTime gameId={id} />
+            <ProgramRow gameId={id} title={game.title} />
           </View>
         </View>
         <AboutGame game={game} />
