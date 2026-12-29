@@ -941,7 +941,7 @@ export default function HomeScreen() {
           {!isNowShut && <ShowsSession gameId={playing[0].id} />}
         </View>
       )}
-      <View style={[styles.width, styles.choices, isStacked && styles.stacked, sides]}>
+      <View style={[styles.width, styles.choices, isStacked && styles.stacked, isBookcase && !hasStand && (!hasNow || isNowHidden) && styles.underNames, sides]}>
         <Dropdown
           label="Show"
           options={usefulFilters(games, filter, collections)}
@@ -1411,6 +1411,8 @@ const makeStyles = ({ colors }: Theme) =>
     back: { paddingTop: space.md },
     pick: { paddingBottom: space.sm },
     pinned: { paddingBottom: space.md },
+    // Right under the names of the bookcases.
+    underNames: { marginTop: space.sm },
     choices: { flexDirection: 'row', gap: space.sm, paddingBottom: space.sm },
     // Headings stay on top while their shelf scrolls away under them.
     cover: { backgroundColor: colors.background },
