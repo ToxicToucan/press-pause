@@ -682,14 +682,14 @@ def timer():
     time.sleep(1)
     ui("swipe", "--duration", 0.3, 200, 660, 200, 200)
     launch()
-    expect("This session ")
+    expect("This session ", 40)  # A slow Mac takes long to draw it again.
     shown, real = session_seconds(), time.time() - started
     print(f"after locking: shows {shown} s, really {real:.0f} s")
     assert abs(shown - real) < 6, "the timer lost time while the phone was locked"
     simctl("terminate", bundle)
     time.sleep(15)
     launch()
-    expect("This session ", 20)
+    expect("This session ", 40)
     shown, real = session_seconds(), time.time() - started
     print(f"after closing the app: shows {shown} s, really {real:.0f} s")
     assert abs(shown - real) < 8, "the timer lost time while the app was closed"
@@ -2465,6 +2465,13 @@ def main_page():
         assert find(name), f"{name} is not on the page"
     note, to_do = middle(expect("Write a note for")), middle(expect("Write a to-do for"))
     assert abs(note[1] - to_do[1]) <= 2, "+ Note and + To-do are on two lines"
+    # The games above were far down, and a button under the names on top can't be tapped.
+    for _ in range(12):
+        if middle(expect("Switch game"))[1] > 190:
+            break
+        ui("swipe", "--duration", 0.3, 372, 300, 372, 600)
+        time.sleep(1)
+    time.sleep(1)
     shot("50-home")
     tap("Switch game")
     shot("50-switch-game")
@@ -2785,8 +2792,10 @@ def did_and_going():
     tap("Follow the buoys", 40)
     shot("53-update")
     tap("Save", 40)
-    link(f"game/{game}", "Where you were going: Follow the buoys")
-    tap("Open Recap", 40)
+    link(f"game/{game}", "Recap")
+    time.sleep(2)
+    if find("Open Recap"):  # Another check may have left it open.
+        tap("Open Recap", 40)
     expect("What you did", 40)
     expect("Lit the lamp", 40)
     scroll_to("Where you were going", 40)
