@@ -214,6 +214,11 @@ const savedPlayerOn = async (journal: Journal) => (await journal.settings.get('p
 /** Whether the pixel player, levels and badges show. Finished games count either way. */
 export const usePlayerOn = () => useKept(savedPlayerOn) ?? true;
 
+const savedName = async (journal: Journal) => (await journal.settings.get('profileName')) ?? '';
+
+/** What the player calls themselves. Empty when they didn't say. */
+export const useProfileName = () => useKept(savedName);
+
 const savedBuzz = async (journal: Journal) => (await journal.settings.get('buzz')) !== 'off';
 
 const savedAlbum = async (journal: Journal) => (await journal.settings.get('photoAlbum')) === 'on';

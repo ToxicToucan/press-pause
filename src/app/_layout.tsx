@@ -31,6 +31,7 @@ import { InPageColors } from '@/components/game/page-colors';
 import { PlayWatcher } from '@/components/session/pc-timer';
 import { AboveSessionBar } from '@/components/session/session-bar';
 import { ShareOpener } from '@/components/sharing/share-opener';
+import { SyncNews } from '@/components/sync/sync-news';
 import { ShownSessionProvider } from '@/components/session/shown-session';
 import { StripBackPage } from '@/components/tabs/strip-back';
 import { TourCard } from '@/components/tour/tour';
@@ -43,6 +44,7 @@ import { useFeel } from '@/state/feel';
 import { JournalProvider } from '@/state/journal-provider';
 import { useBuzz, useEasyText, useSavedTheme, useSoundsOn, useTrashBinOn } from '@/state/preferences';
 import { useSounds } from '@/state/sounds';
+import { canSync } from '@/state/sync/sync';
 import { easyText, pixelText, resolveTheme, ThemeContext } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -236,6 +238,7 @@ function Navigation() {
               <Stack.Screen name="backup" />
               <Stack.Screen name="obsidian" />
               <Stack.Screen name="spreadsheet" />
+              <Stack.Screen name="sync" />
               <Stack.Screen name="look" />
               <Stack.Screen name="timer" />
               <Stack.Screen name="album" />
@@ -256,6 +259,7 @@ function Navigation() {
               <Stack.Screen name="add-game" options={{ presentation: 'modal' }} />
             </Stack>
             <ShareOpener />
+            {canSync && <SyncNews />}
             <PlayWatcher />
             <TourCard at="top" />
           </UndoProvider>

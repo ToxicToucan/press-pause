@@ -1,0 +1,21 @@
+{
+  "name": "press-pause-sync",
+  "private": true,
+  "license": "SEE LICENSE IN ../LICENSE.md",
+  "type": "module",
+  "scripts": {
+    "start": "wrangler dev --var INVITE:try",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "check": "npm run typecheck && npm test && wrangler deploy --dry-run"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^22.20.8",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.177.0"
+  }
+}

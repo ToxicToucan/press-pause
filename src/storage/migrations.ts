@@ -1057,6 +1057,40 @@ export const migrations: readonly string[] = [
   -- the photo, so SQLite had to read through every cover to list the games.
   CREATE INDEX picture_colors ON pictures (id, colors);
   `,
+
+  `
+  -- Words that were written on two devices at once and lost, until the player says what to do with them.
+  CREATE TABLE kept_versions (
+    id TEXT PRIMARY KEY NOT NULL,
+    -- The table, the row and the column they were for. The record can be gone, so these are no foreign keys.
+    record TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    part TEXT NOT NULL,
+    value TEXT NOT NULL,
+    of_game TEXT,
+    -- Part of the record was hidden at the time, which nobody could tell any more once it is gone.
+    was_hidden INTEGER NOT NULL DEFAULT 0 CHECK (was_hidden IN (0, 1)),
+    updated_at TEXT NOT NULL
+  ) STRICT;
+
+  -- How each record was when this device and the server last agreed. Only about this device, so it is in no backup.
+  CREATE TABLE sync_rows (
+    record TEXT NOT NULL,
+    key TEXT NOT NULL,
+    -- As JSON, without what is empty or the usual. NULL once it was deleted for good.
+    body TEXT,
+    -- The server's number for this version. 0 was never there.
+    seq INTEGER NOT NULL,
+    -- 1 for a picture that is on the server and not here yet.
+    waits INTEGER NOT NULL DEFAULT 0 CHECK (waits IN (0, 1)),
+    PRIMARY KEY (record, key)
+  ) STRICT;
+  -- The code, how far this device has read, and whether it waits for the player.
+  CREATE TABLE sync_state (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

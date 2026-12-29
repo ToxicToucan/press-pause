@@ -38,6 +38,9 @@ Thumbs.db
 # Python
 __pycache__/
 
+# Local copies of the servers
+.wrangler/
+
 # Windows app
 desktop/**/target/
 desktop/dist/

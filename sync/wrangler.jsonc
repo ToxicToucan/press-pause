@@ -1,0 +1,21 @@
+{
+  // The name must match the Worker's name in the Cloudflare dashboard, or its builds fail.
+  "name": "press-pause-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Logs would show when someone writes, so there are none.
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [{ "name": "JOURNALS", "class_name": "JournalObject" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["JournalObject"] }],
+  // Test copies for pull requests have their own storage and no INVITE, so nobody can start a journal there.
+  "previews": {
+    "observability": { "enabled": false },
+    "durable_objects": {
+      "bindings": [{ "name": "JOURNALS", "class_name": "JournalObject" }],
+    },
+  },
+  // INVITE is set as a secret in the dashboard, never here. Without it nobody can start a journal.
+}

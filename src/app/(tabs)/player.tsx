@@ -15,7 +15,7 @@ import { useTurn } from '@/components/ui/use-turn';
 import { mainTabs } from '@/config/main-tabs';
 import { badges, countFinished, describeNext, headStart, levelFor } from '@/domain/app/player';
 import { useJournal } from '@/state/journal-context';
-import { usePlayerOn } from '@/state/preferences';
+import { usePlayerOn, useProfileName } from '@/state/preferences';
 import { usePlayerRecord } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
@@ -24,6 +24,7 @@ export default function PlayerScreen() {
   const { player } = useJournal();
   const isOn = usePlayerOn();
   const record = usePlayerRecord();
+  const name = useProfileName();
   const turn = useTurn();
   // What was earned is kept from the first time it shows. Failing only means that it is tried again.
   useEffect(() => {
@@ -52,6 +53,7 @@ export default function PlayerScreen() {
         <>
           <Panel main label={`Level ${level}`} note={`${count} finished`} fills={false}>
             <PlayerRoom />
+            {name ? <AppText variant="cardTitle">{name}</AppText> : null}
             <LevelBar count={count} />
             <AppText>{describeNext(count)}</AppText>
             {record.finished.before > headStart && (
@@ -59,7 +61,7 @@ export default function PlayerScreen() {
                 {`Games you finished before adding them count up to ${headStart}.`}
               </AppText>
             )}
-            <Button label="Change look" kind="quiet" onPress={() => router.push('/player-look')} />
+            <Button label="Change name and look" kind="quiet" onPress={() => router.push('/player-look')} />
           </Panel>
           <Panel label="Badges" note={`${earned.length} of ${badges.length}`} fills={false}>
             <View style={styles.badges}>

@@ -28,6 +28,18 @@ const lastBackup = (journal: Journal) => journal.settings.get('lastBackup');
 /** When the last backup file was made. Null before the first one. */
 export const useLastBackup = () => useKept(lastBackup);
 
+const syncLink = async (journal: Journal) => (await journal.sync.link()) !== null;
+
+/** Whether this device syncs with others. */
+export const useSyncLink = () => useKept(syncLink);
+
+const countKept = (journal: Journal) => journal.sync.countKept();
+const listKept = (journal: Journal) => journal.sync.kept();
+
+/** Words that were written on two devices at once, and wait for the player to pick. */
+export const useKeptCount = () => useKept(countKept);
+export const useKeptVersions = () => useJournalQuery(listKept);
+
 const countHidden = (journal: Journal) => journal.hidden.count();
 
 export const useHiddenCount = () => useJournalQuery(countHidden);

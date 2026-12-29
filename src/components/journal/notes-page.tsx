@@ -10,7 +10,7 @@ import { gameNotes, pageKey } from '@/domain/writing/notepad';
 import { useJournal } from '@/state/journal-context';
 import { useBoxOrder } from '@/state/preferences';
 import { useRuns } from '@/state/records';
-import { noteLetter, useArrivals } from '@/state/files/vault';
+import { noteLetter, useArrivals } from '@/state/open-pages';
 
 import { AppText } from '@/components/ui/app-text';
 import { useArranging } from '@/components/touch/arrange';
@@ -43,7 +43,7 @@ function useNotepad(gameId: string, isOpen: boolean): Notepad {
 
   const arrivals = useArrivals(pageKey({ kind: 'notes', id: gameId }));
 
-  // Notepad mode or Obsidian can have changed them meanwhile.
+  // Notepad mode, Obsidian or another device can have changed them meanwhile.
   useFocusEffect(
     useCallback(() => {
       if (!isOpen || arrivals < 0) return;

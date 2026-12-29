@@ -30,9 +30,14 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             server/package-lock.json
+            sync/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm ci --no-audit --no-fund
         working-directory: server
       - run: npm run check
         working-directory: server
+      - run: npm ci --no-audit --no-fund
+        working-directory: sync
+      - run: npm run check
+        working-directory: sync

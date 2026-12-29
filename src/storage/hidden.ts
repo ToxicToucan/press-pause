@@ -38,6 +38,8 @@ const selectHidden = `
 export type Hider = {
   <K extends HideableKind>(kind: K, record: HideableRecords[K]): HideableRecords[K];
   hides: (kind: HideableKind, id: string, part: string) => boolean;
+  /** Whether anything at all about it is hidden right now. */
+  hidesAny: (kind: HideableKind, id: string) => boolean;
 };
 
 /**
@@ -61,6 +63,7 @@ export async function readHider(sql: Sql, gameId?: string): Promise<Hider> {
   return Object.assign(hider, {
     hides: (kind: HideableKind, id: string, part: string) =>
       known.get(`${kind}/${id}`)?.parts.includes(part) ?? false,
+    hidesAny: (kind: HideableKind, id: string) => known.has(`${kind}/${id}`),
   });
 }
 
