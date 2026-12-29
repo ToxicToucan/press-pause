@@ -288,11 +288,12 @@ was_asked = False
 def link(path, label):
     """Opens a page by its address. iOS asks first, at least once."""
     global was_asked
-    simctl("openurl", f"gamejournal://{path}")
-    if not was_asked:  # On a slow Mac the question comes late, over a page that already looks right.
-        was_asked = True
-        time.sleep(8)
     for _ in range(4):
+        # Again each time, because a tap below can have led somewhere else.
+        simctl("openurl", f"gamejournal://{path}")
+        if not was_asked:  # On a slow Mac the question comes late, over a page that already looks right.
+            was_asked = True
+            time.sleep(8)
         time.sleep(1.5)
         on = elements()
         if path == "" and find("Put it back", on):
