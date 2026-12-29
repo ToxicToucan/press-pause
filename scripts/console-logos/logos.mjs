@@ -41,7 +41,7 @@ const logos={
  GG:[120,36,tx(6,13,9,'NADA',30)+tx(6,28,14,'NEUTRAL',74)+'<path d="M92 8v20M102 8v20M112 8v20M92 18h20" stroke="currentColor" stroke-width="2" fill="none"/>'+bx(98,14,8,8)+tx(102,20.5,7,'N',5,mid+' '+pale)],
  SCD:[120,40,'<circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="12" fill="none" stroke="var(--p2)" stroke-width=".7"/><circle cx="20" cy="20" r="9" fill="none" stroke="var(--p2)" stroke-width=".7"/><circle cx="20" cy="20" r="6" fill="var(--p1)"/><circle cx="20" cy="20" r="1.4" fill="var(--p2)"/>'+tx(43,17,9,'NADA',30)+tx(43,32,15,'VINYL',70)],
  DC:[120,36,tx(46,15,7,'nada',20)+tx(46,27,12,'nightmare',70)+'<path d="M4 20c7 -10 25 -10 32 0c-7 10 -25 10 -32 0z"/><path d="M7 20c6 -7 20 -7 26 0c-6 7 -20 7 -26 0z" fill="var(--p2)"/><path d="M20 14a6 6 0 1 0 5 9a5 5 0 0 1 -5 -9z"/><path d="M6 12l-3 -4M13 8l-2 -5M20 6v-5M27 8l2 -5M34 12l3 -4" stroke="currentColor" stroke-width="2" fill="none"/>'],
- PC:[120,40,px('######.###### ##..##.##..## ######.###### ##.....##.... ##.....##....',6,7,5)+bx(76,7,40,25)+tx(96,24,11,'FLOPPY',34,mid+' '+pale)],
+ PC:[120,40,px('######.###### ##..##.##..## ######.###### ##.....##.... ##.....##....',6,7,5)+[...'FLOPPY'].map((c,i)=>`<g transform="translate(${[78,85,92,98.5,104.5,109][i]} ${[17,17.3,18.4,20.8,25,31.5][i]}) rotate(${[0,4,12,24,42,66][i]})">${tx(0,0,13,c,8)}</g>`).join('')],
  'PC DVD':[120,40,px('######.###### ##..##.##..## ######.###### ##.....##.... ##.....##....',6,7,5)+bx(76,7,40,25)+tx(96,25,15,'DVD',30,mid+' '+pale)],
  Saturn:[120,26,'<circle cx="13" cy="13" r="10"/><path d="M13 3c3 4 3 10 0 14" fill="none" stroke="var(--p2)" stroke-width="1.4"/>'+tx(29,11,7,'NADA',24)+tx(29,22,12,'URANUS',84)],
 };

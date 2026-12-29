@@ -56,7 +56,7 @@ const jokes: Record<string, ConsoleJoke> = {
 };
 /** The same machine under another name, or a newer make of it. */
 const same: Record<string, string> = { fc: 'nes', sfc: 'snes', md: 'gen', dsi: 'ds', n3ds: '3ds' };
-const floppy: ConsoleJoke = { logo: 'PC', gag: 'Huge box. One floppy. Nine flyers.', name: 'PP Floppy', slogan: 'Did you try reinstalling it?', spine: ['PP Floppy', 'PP'] };
+const floppy: ConsoleJoke = { logo: 'PC', gag: 'Big box. Small floppy. It happens.', name: 'PP Floppy', slogan: 'Performance may vary.', spine: ['PP Floppy', 'PP'] };
 const dvd: ConsoleJoke = { logo: 'PC DVD', gag: 'Code is on the manual. Good luck.', name: 'PP DVD', slogan: 'Updating the launcher first.', spine: ['PP DVD', 'PP'] };
 /** For one without a system. It never says PC, because the app doesn't know. */
 const none: ConsoleJoke = { logo: 'No console', gag: 'Fits every console. We checked none.', name: 'PP', slogan: 'Runs on something. Probably.', spine: ['PP', 'PP'] };
