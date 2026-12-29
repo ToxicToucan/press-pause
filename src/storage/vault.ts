@@ -1,5 +1,6 @@
 import { gameNotes, toPageRef, type PageRef } from '@/domain/notepad';
 import {
+  aliasesOf,
   flat,
   folderOfPath,
   followLink,
@@ -83,6 +84,17 @@ const lower = (path: string) => path.toLowerCase();
 const withoutEnd = (path: string) => path.replace(/\.md$/i, '');
 const markName = (name: string) => markOf(name);
 const markBlock = (block: string) => markOf(flat(block));
+
+/**
+ * What the app put in a file, and after a space the marks of the other names in it, so they are still known
+ * as the app's own once they are gone there.
+ */
+const markMade = (page: KeptPage) => {
+  const made = markOf(JSON.stringify([page.properties, page.words?.file, page.words?.raw, page.block]));
+  return [made, ...aliasesOf(page.properties).map((name) => markOf(name))].join(' ');
+};
+/** The same without its first part, for a file that has to be looked at again. */
+const looksAgain = (row: KeptFile | null) => row?.madeMark?.replace(/^\S+/, '') || null;
 
 const writtenRef = (page: string): WrittenPage | null => {
   const ref = toPageRef(page);
@@ -278,6 +290,8 @@ async function syncOnce(
   const saved: KeptFile[] = [];
   const gone: string[] = [];
   const lost = new Set<string>();
+  /** Files of pages that were deleted in the app, with what is known about them. */
+  const leftBy = new Map<string, KeptFile>();
   for (const one of found.values()) {
     const { page, file, row } = one;
     const ref = writtenRef(page);
@@ -307,6 +321,7 @@ async function syncOnce(
       if (hasNewWords && row && (gameOf(file.path) || ref.kind === 'thought')) {
         strangers.push({ file, text });
         found.delete(page);
+        leftBy.set(lower(file.path), row);
         rowOf.delete(page);
         gone.push(page);
       }
@@ -341,7 +356,7 @@ async function syncOnce(
       wordsMark: takesText ? wordsMark : (row?.wordsMark ?? wordsMark),
       blockMark: row?.blockMark ?? markBlock(parts.block),
       nameMark: markName(name ?? raw.name),
-      madeMark: null,
+      madeMark: looksAgain(row),
       size: null,
       modified: null,
     };
@@ -412,7 +427,7 @@ async function syncOnce(
           wordsMark: markOf(wordsOf(parts)),
           blockMark: markBlock(parts.block),
           nameMark: '',
-          madeMark: null,
+          madeMark: looksAgain(leftBy.get(lower(path)) ?? (oldId ? rowOf.get(oldId) : null) ?? null),
           size: null,
           modified: null,
         }),
@@ -462,9 +477,7 @@ async function syncOnce(
       // It may be on its way under another name, and would be there twice.
       if (!from && waiting.length > 0) continue;
       if (untouched.has(lower(path)) || (from && untouched.has(lower(from.path)))) continue;
-      const madeMark = markOf(
-        JSON.stringify([page.properties, page.words?.file, page.words?.raw, page.block]),
-      );
+      const madeMark = markMade(page);
       const last = one?.row;
       const isStill =
         last &&
@@ -486,7 +499,7 @@ async function syncOnce(
       const isTouched =
         old?.block && row && markBlock(old.block) !== row.blockMark && flat(old.block) !== flat(page.block);
       if (isTouched) await keepCopy(from!.path, before!);
-      const next = compose(page, { path, from: from?.path ?? path }, old, (some) =>
+      const next = compose(page, { path, from: from?.path ?? path, row }, old, (some) =>
         wordsIn(some, from!.path),
       );
       const isMoved = Boolean(from) && lower(from!.path) !== lower(path);
@@ -588,12 +601,13 @@ function folderOfFolder(path: string, games: Map<string, string>): string {
  */
 function compose(
   page: KeptPage,
-  { path, from }: { path: string; from: string },
+  { path, from, row }: { path: string; from: string; row: KeptFile | null },
   old: FileParts | null,
   wordsIn: (parts: FileParts) => string,
 ): string {
+  const ours = new Set(row?.madeMark?.split(' ').slice(1));
   const properties = old
-    ? mergeProperties(page.properties, old.properties, knownProperties)
+    ? mergeProperties(page.properties, old.properties, knownProperties, (name) => ours.has(markOf(name)))
     : page.properties;
   const fresh = { properties, before: tidy(page.words?.file ?? ''), block: page.block, after: '' };
   if (!old) return writeFile(fresh);

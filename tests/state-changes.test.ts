@@ -106,6 +106,16 @@ it('takes a slip back, with Undo or by picking another state the same day', asyn
   expect((await games.find(id))?.playState).toBe('playing');
 });
 
+it('doesn’t fill in a day the player took out, when leaving Beaten is undone', async () => {
+  const { games } = await openAt('2026-03-02T12:00:00');
+  const { id } = await games.add({ title: 'Tidewatch' }, { playState: 'playing' });
+  await games.setStatus(id, { playState: 'beaten' });
+  await games.setStatus(id, { finishedOn: null });
+  await games.setStatus(id, { playState: 'playing' });
+  await games.undoState(id, 'beaten');
+  expect(await games.find(id)).toMatchObject({ playState: 'beaten', finishedOn: null });
+});
+
 it('keeps the order of Now playing after Undo', async () => {
   const { games, many, goTo } = await openAt('2026-03-02T12:00:00');
   const older = await games.add({ title: 'Tidewatch' });

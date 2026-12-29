@@ -438,7 +438,7 @@ export function gameWriter(tools: RecordTools) {
         was: game.playState,
         state: next.playState,
         source,
-        filledDay: isFilled ? next.finishedOn : null,
+        filledDay: isFilled ? (next.finishedOn ?? '') : null,
       });
     }
     const archivedAt = change.archived === undefined ? game.archivedAt : change.archived ? at : null;

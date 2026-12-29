@@ -129,6 +129,12 @@ export function propertyOf(properties: string, key: string): string | null {
   return (line && valuesOf(line)[0]) ?? null;
 }
 
+/** Other names of a page, as Obsidian knows them. */
+export function aliasesOf(properties: string): string[] {
+  const line = linesOfProperties(properties).find((one) => one.key === 'aliases');
+  return line ? valuesOf(line) : [];
+}
+
 const saysTheSame = (a: Line[], b: Line[]) => {
   const say = (lines: Line[]) =>
     JSON.stringify(
@@ -139,16 +145,21 @@ const saysTheSame = (a: Line[], b: Line[]) => {
 
 /**
  * The app's properties, with those the player added to the file. `known` are the names the app uses, also
- * the ones that are empty now. A file that says the same already keeps its own way of writing it.
+ * the ones that are empty now. `wasOurs` says which other names came from the app, so one that was changed
+ * or hidden there goes. A file that says the same already keeps its own way of writing it.
  */
-export function mergeProperties(ours: string, found: string, known: ReadonlySet<string>): string {
+export function mergeProperties(
+  ours: string,
+  found: string,
+  known: ReadonlySet<string>,
+  wasOurs: (alias: string) => boolean = () => false,
+): string {
   const mine = linesOfProperties(ours);
   const theirs = linesOfProperties(found);
   const extra = theirs.filter(({ key }) => !known.has(key));
   // Other names for a note are the one thing people like to add to a list of the app.
-  const names = theirs.find(({ key }) => key === 'aliases');
   const own = mine.find(({ key }) => key === 'aliases');
-  const added = names ? valuesOf(names).filter((name) => !own || !valuesOf(own).includes(name)) : [];
+  const added = aliasesOf(found).filter((name) => !(own && valuesOf(own).includes(name)) && !wasOurs(name));
   const merged = mine.map((line) =>
     line === own
       ? { ...line, lines: [...line.lines, ...added.map((name) => `  - ${JSON.stringify(name)}`)] }
