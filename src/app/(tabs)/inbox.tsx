@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { goalWords, GoalFields, nameFor, newDraft, readGoal, type EntryDraft } from '@/components/journal/entry-form';
+import { goalWords, nameFor, newDraft, readGoal, type EntryDraft } from '@/components/journal/entry-draft';
+import { GoalFields } from '@/components/journal/goal-fields';
 import { Field } from '@/components/writing/field';
 import { FilingPicks, FilingRows, toFiling, type Filing } from '@/components/journal/filing-rows';
 import { Problem, useSave } from '@/components/page/form-screen';

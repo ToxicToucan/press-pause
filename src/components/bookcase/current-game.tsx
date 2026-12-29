@@ -9,7 +9,7 @@ import { useConsoleJokes } from '@/state/preferences';
 import { space, useTheme } from '@/theme';
 
 import { Button } from '@/components/ui/button';
-import { writeEntry } from '@/components/journal/entries';
+import { writeEntry } from '@/components/journal/entry-actions';
 import { useMovement } from '@/components/touch/feel';
 import { ShelvedGame, useLooks } from '@/components/library/game-bookshelf';
 import { openGame } from '@/components/library/game-card';

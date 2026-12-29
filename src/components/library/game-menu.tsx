@@ -11,7 +11,7 @@ import { borderWidth, edges, space, useStyles, useTheme, type Theme } from '@/th
 import { AppText } from '@/components/ui/app-text';
 import { CollectionsMenu } from './collections-menu';
 import { useEndSession } from '@/components/session/end-session';
-import { writeEntry } from '@/components/journal/entries';
+import { writeEntry } from '@/components/journal/entry-actions';
 import { openGame } from './game-card';
 import { startMemo } from '@/components/writing/memo-button';
 import { Menu } from '@/components/ui/menu';

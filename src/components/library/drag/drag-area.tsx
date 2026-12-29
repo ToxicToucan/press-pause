@@ -7,7 +7,7 @@ import { heavyBorder, useStyles, type Theme } from '@/theme';
 import { MakesRoom } from '@/components/touch/feel';
 import { TrashBin } from '@/components/touch/trash-bin';
 import { useBeforeUndo } from '@/components/ui/undo';
-import { type ShelfId, type HeldLooks, type ShelfPlanner, type Host, where, GameDragger } from './game-dragger';
+import { type ShelfId, type HeldLooks, type ShelfPlanner, type Host, GameDragger } from './game-dragger';
 import { Ghosts, Travelers } from './in-hand';
 
 const DraggerContext = createContext<GameDragger | null>(null);

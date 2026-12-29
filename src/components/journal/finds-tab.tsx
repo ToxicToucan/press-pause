@@ -7,7 +7,8 @@ import { useEntries, usePeople } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Entries, writeEntry } from './entries';
+import { Entries } from './entries';
+import { writeEntry } from './entry-actions';
 import { Field } from '@/components/writing/field';
 import { FromPicture } from '@/components/pictures/from-picture';
 import { Panel } from '@/components/page/panel';

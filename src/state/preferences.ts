@@ -1,4 +1,4 @@
-import { use, useCallback } from 'react';
+import { useCallback } from 'react';
 
 import { hasConsoleJokes } from '@/config/console-names';
 import { toShelfLook } from '@/domain/shelves/bookcase';

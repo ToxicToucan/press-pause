@@ -1,318 +1,27 @@
 import { setStringAsync } from 'expo-clipboard';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { stages, usedFor, whatItNeeds } from '@/domain/journal/clues';
-import { describeCount, fraction, nextReminder } from '@/domain/journal/counter';
 import { describeDay } from '@/domain/basics/dates';
-import {
-  canStartOver,
-  checklistOf,
-  describeChecklist,
-  discoveryTypes,
-  entryKinds,
-  isAbout,
-  isFrom,
-  openNotes,
-  openRelatives,
-  sortEntries,
-  wordsOf,
-  type Entry,
-  type EntryKind,
-  type Step,
-} from '@/domain/journal/entry';
-import { entryDocument } from '@/domain/writing/document';
-import { canSolve, filingsFor, groupOf, type Filing, type FindGroup } from '@/domain/journal/finds';
-import type { Game } from '@/domain/games/game';
+import { checklistOf, describeChecklist, discoveryTypes, isAbout, isFrom, openNotes, sortEntries, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
+import { canSolve, groupOf } from '@/domain/journal/finds';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
-import { buzz } from '@/state/feel';
-import { useJournal } from '@/state/journal-context';
-import { useGame, useOwnTabs } from '@/state/records';
-import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
-
-import { AppText, InsideWindow } from '@/components/ui/app-text';
+import { space, useStyles, useTheme, type Theme } from '@/theme';
+import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check, checkArea } from '@/components/ui/check-row';
 import { useHeld, useLingering } from '@/components/touch/feel';
-import { chooseHidden } from './hidden';
-import { Menu, type MenuItem } from '@/components/ui/menu';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { useScriptUse } from '@/components/scripts/script-notes';
-import { ShareAs, withoutHidden } from '@/components/sharing/share-as';
 import { StepList } from './step-list';
-import { useUndo } from '@/components/ui/undo';
 import { useMore } from '@/components/ui/use-more';
 import { openRead } from './world-links';
 import { Glyph } from './write-choice';
-
-export type WriteParams = {
-  id: string;
-  kind?: EntryKind;
-  entry?: string;
-  source?: string;
-  /** What a new note is about, when that is another entry, such as the one a pin stands for. */
-  about?: string;
-  /** Someone or somewhere the new entry belongs with. */
-  person?: string;
-  place?: string;
-  /** What a new to-do starts out as. */
-  shape?: 'checklist' | 'counter';
-  /** The section a new discovery starts in. */
-  find?: FindGroup;
-  /** The player's own tab it starts in. */
-  tab?: string;
-};
-
-/** Opens the form for a new entry, or for an old one when `entry` is set. To read one, use `openRead`. */
-export const writeEntry = (params: WriteParams) => router.push({ pathname: '/game/[id]/write', params });
+import { writeEntry, shorten, doneWord, useEntryActions } from './entry-actions';
+import { CountRow } from './pinned-entries';
 
 const shownAtFirst = 6;
-
-export const shorten = (text: string, most = 40) => {
-  const letters = Array.from(toWords(text).replace(/\s+/g, ' ').trim());
-  return letters.length > most ? `${letters.slice(0, most).join('').trim()}…` : letters.join('');
-};
-
-/** What went past its reminder in this change, in one sentence. */
-export function describeReached(before: Pick<Entry, 'reminders'>, after: Entry): string | null {
-  const reached = after.reminders.filter(
-    ({ id, reachedAt }) => reachedAt && before.reminders.some((old) => old.id === id && !old.reachedAt),
-  );
-  if (reached.length === 0) return null;
-  const todos = reached.flatMap(({ text }) => (text ? [`“${shorten(text)}”`] : []));
-  const at = reached.map((reminder) => reminder.at).join(' and ');
-  return `You reached ${at}${todos.length > 0 ? `. Added ${todos.join(' and ')} to your to-dos` : ''}`;
-}
-
-export function doneWord({ kind }: Entry): string {
-  return kind === 'discovery' ? 'Solved' : 'Finished';
-}
-
-/**
- * Everything that can be done to an entry without opening it. In Notepad mode it is open already, or a tap
- * away. `movesOf` adds what moves it among the others there.
- */
-export function useEntryActions(
-  all: Entry[],
-  isInNotepad = false,
-  movesOf: (entry: Entry) => MenuItem[] = () => [],
-) {
-  const { entries: journal } = useJournal();
-  const offerUndo = useUndo();
-  const [failed, setFailed] = useState(false);
-
-  async function attempt(action: () => Promise<void>) {
-    setFailed(false);
-    try {
-      await action();
-    } catch {
-      setFailed(true);
-    }
-  }
-
-  const toggle = (entry: Entry) =>
-    attempt(async () => {
-      const done = !entry.doneAt;
-      await journal.setDone(entry.id, done);
-      const verb = done ? doneWord(entry) : 'Opened again';
-      // Finishing one never finishes the other, so say what is still open.
-      const [related] = done ? openRelatives(entry, all) : [];
-      offerUndo(
-        // Two names have to fit in the bar.
-        `${verb} “${shorten(entry.text, related ? 24 : 40)}”${related ? `. “${shorten(related.text, 24)}” is still open` : ''}`,
-        () => journal.putBack(entry.id, entry),
-      );
-    });
-
-  const count = (entry: Entry, amount: number) =>
-    attempt(async () => {
-      buzz('pick');
-      const { before, after } = await journal.addToCount(entry.id, amount);
-      const moved = Boolean(before.doneAt) !== Boolean(after.doneAt);
-      if (after.doneAt && moved) buzz('done');
-      const messages = [
-        moved && `${after.doneAt ? 'Finished' : 'Opened again'} “${shorten(entry.text)}”`,
-        describeReached(before, after),
-      ].filter(Boolean);
-      // The opposite button undoes a plain count, so only these get a message.
-      if (messages.length > 0) offerUndo(messages.join('. '), () => journal.putBack(entry.id, before));
-    });
-
-  const toggleStep = ({ id, text, doneAt }: Step) =>
-    attempt(async () => {
-      await journal.setDone(id, !doneAt);
-      offerUndo(`${doneAt ? 'Opened again' : 'Finished'} “${shorten(text)}”`, async () => {
-        await journal.setDone(id, Boolean(doneAt));
-      });
-    });
-
-  const orderSteps = ({ id, steps }: Entry, order: string[], { text }: Step) =>
-    attempt(async () => {
-      await journal.orderSteps(id, order);
-      offerUndo(`Moved “${shorten(text)}”`, () =>
-        journal.orderSteps(
-          id,
-          steps.map((step) => step.id),
-        ),
-      );
-    });
-
-  const remove = ({ id, text }: { id: string; text: string }) =>
-    attempt(async () => {
-      await journal.remove(id);
-      offerUndo(`Deleted “${shorten(text)}”`, () => journal.restore(id));
-    });
-
-  const [held, setHeld] = useState<Entry | null>(null);
-  /** The menu shows where it can go instead of what can be done. */
-  const [isMoving, setIsMoving] = useState(false);
-  const ownTabs = useOwnTabs(held?.gameId ?? '');
-  const scriptUse = useScriptUse(held && { gameId: held.gameId, source: 'entry', sourceId: held.id });
-  const filings = held ? filingsFor(held, ownTabs ?? []) : [];
-  const file = (
-    { id, gameId, text, kind, discoveryType, tabId, position }: Entry,
-    label: string,
-    filing: Filing,
-  ) =>
-    attempt(async () => {
-      await journal.file(id, filing);
-      offerUndo(
-        `Moved “${shorten(text, 24)}” to ${label}`,
-        () => journal.file(id, { kind, discoveryType, tabId }, position),
-        isInNotepad ? undefined : { open: () => openRead({ id: gameId, entry: id }) },
-      );
-    });
-  const menu = held && (
-    <Menu
-      title={isMoving ? 'Move to' : entryKinds[held.kind]}
-      onClose={() => {
-        setHeld(null);
-        setIsMoving(false);
-      }}
-      items={
-        isMoving
-          ? filings.map(({ label, filing }) => ({
-              label,
-              onPress: () => void file(held, label, filing),
-            }))
-          : [
-              {
-                label: held.pinned ? 'Unpin' : 'Pin to top',
-                onPress: () =>
-                  void attempt(async () => {
-                    const { id, pinned, text } = held;
-                    await journal.setPinned(id, !pinned);
-                    offerUndo(`${pinned ? 'Unpinned' : 'Pinned'} “${shorten(text)}”`, () =>
-                      journal.setPinned(id, pinned),
-                    );
-                  }),
-              },
-              ...(held.kind === 'todo' && !held.parentId && !held.doneAt
-                ? [
-                    {
-                      label: held.goalAt ? 'Not a goal any more' : 'Make it a goal',
-                      onPress: () =>
-                        void attempt(async () => {
-                          const { id, goalAt, text } = held;
-                          await journal.setGoal(id, !goalAt);
-                          offerUndo(`“${shorten(text)}” is ${goalAt ? 'no goal any more' : 'a goal now'}`, () =>
-                            journal.setGoal(id, Boolean(goalAt), goalAt),
-                          );
-                        }),
-                    },
-                  ]
-                : []),
-              ...movesOf(held),
-              ...(filings.length > 0
-                ? [
-                    {
-                      label: 'Move to...',
-                      // The same menu stays up, with other choices in it.
-                      onPress: () => {
-                        setHeld(held);
-                        setIsMoving(true);
-                      },
-                    },
-                  ]
-                : []),
-              ...(canStartOver(held)
-                ? [
-                    {
-                      label: 'Start over',
-                      onPress: () =>
-                        void attempt(async () => {
-                          offerUndo(
-                            `Started “${shorten(held.text)}” over`,
-                            await journal.startOver(held.id),
-                          );
-                        }),
-                    },
-                  ]
-                : []),
-              ...scriptUse,
-              ...(isInNotepad
-                ? [
-                    {
-                      label: 'Details',
-                      onPress: () => openRead({ id: held.gameId, entry: held.id }),
-                    },
-                    {
-                      label: held.hidden.length > 0 ? 'Change what’s hidden' : 'Hide spoilers',
-                      onPress: () => chooseHidden(held.gameId, 'entry', held.id),
-                    },
-                  ]
-                : [
-                    {
-                      label: 'Listen',
-                      onPress: () => openRead({ id: held.gameId, entry: held.id, play: 'yes' }),
-                    },
-                    {
-                      label: 'Edit',
-                      onPress: () => writeEntry({ id: held.gameId, entry: held.id }),
-                    },
-                  ]),
-              { label: 'Share', onPress: () => setSharedId(held.id) },
-              {
-                label: 'Delete',
-                onPress: () => void remove(held),
-              },
-            ]
-      }>
-      <AppText numberOfLines={3}>{wordsOf(held)}</AppText>
-    </Menu>
-  );
-
-  const [sharedId, setSharedId] = useState<string | null>(null);
-  // Looked up again, because in Notepad mode the last letters may have come after the menu.
-  const shared = all.find(({ id }) => id === sharedId);
-  const sharedGame = useGame(shared?.gameId ?? '');
-  const sharedTabs = useOwnTabs(shared?.gameId ?? '');
-  const shareMenu = shared && sharedGame && sharedTabs && (
-    <ShareAs
-      document={entryDocument(shared, { all, tabs: sharedTabs, gameTitle: sharedGame.title })}
-      note={shared.hidden.length > 0 ? withoutHidden : undefined}
-      onClose={() => setSharedId(null)}
-    />
-  );
-
-  return {
-    failed,
-    toggle,
-    toggleStep,
-    orderSteps,
-    count,
-    remove,
-    hold: setHeld,
-    menu: (
-      <>
-        {menu}
-        {shareMenu}
-      </>
-    ),
-  };
-}
 
 type EntriesProps = {
   /** The ones to show. */
@@ -461,7 +170,7 @@ type RowProps = {
   onHold: () => void;
 };
 
-function EntryRow({ entry, first, all, sources = [], gameTitle, said, names, onHold, ...on }: RowProps) {
+export function EntryRow({ entry, first, all, sources = [], gameTitle, said, names, onHold, ...on }: RowProps) {
   const { onToggle, onCount, onStep, onOrder, onRemoveStep } = on;
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
@@ -628,108 +337,8 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-const pinnedAtFirst = 4;
-
-/** Pinned entries of every game, for the main page, where they open under a heading of their own. */
-export function PinnedEntries({ entries, games }: { entries: Entry[]; games: Game[] }) {
-  const styles = useStyles(makeStyles);
-  const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(entries);
-  const { shown, moreLabel, showMore } = useMore(pinnedAtFirst)(entries);
-  return (
-    <InsideWindow value={true}>
-      <View style={styles.pinned}>
-        {menu}
-        {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
-        <View>
-          {shown.map((entry, index) => (
-            <EntryRow
-              key={entry.id}
-              entry={entry}
-              all={entries}
-              first={index === 0}
-              gameTitle={games.find(({ id }) => id === entry.gameId)?.title}
-              names={[]}
-              onToggle={() => toggle(entry)}
-              onCount={(amount) => count(entry, amount)}
-              onStep={toggleStep}
-              onOrder={(order, moved) => void orderSteps(entry, order, moved)}
-              onRemoveStep={(step) => void remove(step)}
-              onHold={() => hold(entry)}
-            />
-          ))}
-          {moreLabel && (
-            <Pressable accessibilityRole="button" onPress={showMore} style={styles.fold}>
-              <AppText tone="link">{moreLabel}</AppText>
-            </Pressable>
-          )}
-        </View>
-      </View>
-    </InsideWindow>
-  );
-}
-
-function CountRow({
-  entry,
-  onOpen,
-  onCount,
-}: {
-  entry: Entry;
-  onOpen: () => void;
-  onCount: (n: number) => void;
-}) {
-  const styles = useStyles(makeStyles);
-  const { counter } = entry;
-  const part = fraction(counter);
-  const { step } = counter;
-  const next = nextReminder(entry.reminders, counter.count ?? 0);
-  return (
-    <View style={styles.counter}>
-      <View style={styles.countLine}>
-        <Button
-          label="-"
-          kind="quiet"
-          disabled={counter.count === 0}
-          accessibilityLabel={`Take ${step} from ${titleOf(entry.text)}`}
-          onPress={() => onCount(-step)}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={describeCount(counter)}
-          accessibilityHint="Opens it to type an exact number"
-          onPress={onOpen}
-          style={styles.count}>
-          <AppText variant="control" style={styles.countText}>
-            {/* The name is said once when it is also what is counted. */}
-            {describeCount(
-              counter.unit?.toLowerCase() === entry.text.toLowerCase() ? { ...counter, unit: null } : counter,
-            )}
-          </AppText>
-        </Pressable>
-        <Button
-          label={step === 1 ? '+' : `+${step}`}
-          kind="quiet"
-          accessibilityLabel={`Add ${step} to ${titleOf(entry.text)}`}
-          onPress={() => onCount(step)}
-        />
-      </View>
-      {part !== null && <ProgressBar fraction={part} />}
-      {next && (
-        <AppText variant="small">
-          {next.text ? `At ${next.at}: ${next.text}` : `Tells you at ${next.at}`}
-        </AppText>
-      )}
-    </View>
-  );
-}
-
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    pinned: {
-      paddingHorizontal: 12,
-      borderWidth,
-      borderColor: colors.panelLine,
-      backgroundColor: colors.surface,
-    },
     amount: { alignSelf: 'flex-start', paddingTop: 10 },
     more: {
       alignSelf: 'flex-start',
@@ -754,9 +363,5 @@ const makeStyles = ({ colors }: Theme) =>
     },
     done: { textDecorationLine: 'line-through' },
     steps: { gap: space.sm, paddingBottom: space.md },
-    counter: { gap: space.sm, paddingBottom: space.md },
-    countLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    count: { flex: 1, minHeight: 46, justifyContent: 'center' },
-    countText: { textAlign: 'center' },
     pressed: { opacity: 0.6 },
   });

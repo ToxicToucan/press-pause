@@ -8,7 +8,7 @@ import { useEntries, usePlayTime } from '@/state/records';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { CheckRow } from '@/components/ui/check-row';
-import { useEntryActions } from '@/components/journal/entries';
+import { useEntryActions } from '@/components/journal/entry-actions';
 import { useLingering } from '@/components/touch/feel';
 import { Panel } from '@/components/page/panel';
 import { openGoals } from './session-button';

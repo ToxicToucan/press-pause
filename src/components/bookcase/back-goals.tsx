@@ -9,7 +9,7 @@ import { space } from '@/theme';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Check } from '@/components/ui/check-row';
-import { useEntryActions } from '@/components/journal/entries';
+import { useEntryActions } from '@/components/journal/entry-actions';
 import { useLingering } from '@/components/touch/feel';
 import { Field } from '@/components/writing/field';
 import { Problem, useSave } from '@/components/page/form-screen';

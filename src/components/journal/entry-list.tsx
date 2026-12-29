@@ -7,7 +7,8 @@ import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { Entries, writeEntry, type WriteParams } from './entries';
+import { Entries } from './entries';
+import { writeEntry, type WriteParams } from './entry-actions';
 import { Panel } from '@/components/page/panel';
 import { WriteChoice } from './write-choice';
 

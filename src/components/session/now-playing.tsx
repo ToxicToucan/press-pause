@@ -14,7 +14,7 @@ import { AppText } from '@/components/ui/app-text';
 import { BoxContext, type BoxControls } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/components/pictures/cover';
-import { writeEntry } from '@/components/journal/entries';
+import { writeEntry } from '@/components/journal/entry-actions';
 import { useHeld } from '@/components/touch/feel';
 import { menuActions, openGame } from '@/components/library/game-card';
 import { MemoButton } from '@/components/writing/memo-button';

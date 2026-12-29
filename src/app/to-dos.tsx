@@ -5,7 +5,7 @@ import { AppText } from "@/components/ui/app-text";
 import { BackLink } from "@/components/tabs/back-link";
 import { BoxPage } from "@/components/page/box-page";
 import { Button } from "@/components/ui/button";
-import { useEntryActions, writeEntry } from "@/components/journal/entries";
+import { useEntryActions, writeEntry } from "@/components/journal/entry-actions";
 import { openGame } from "@/components/library/game-card";
 import { Panel } from "@/components/page/panel";
 import { Screen } from "@/components/page/screen";

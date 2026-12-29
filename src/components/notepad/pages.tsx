@@ -38,7 +38,8 @@ import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { Check } from '@/components/ui/check-row';
-import { doneWord, EntryTools, useEntryActions } from '@/components/journal/entries';
+import { doneWord, useEntryActions } from '@/components/journal/entry-actions';
+import { EntryTools } from '@/components/journal/entries';
 import { HiddenNotice } from '@/components/journal/hidden';
 import { LinkRow } from '@/components/ui/link-row';
 import { Gone } from '@/components/ui/missing-game';

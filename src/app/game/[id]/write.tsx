@@ -1,19 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import {
-  EntryForm,
-  newDraft,
-  shapeDraft,
-  toDraft,
-  type EntryDraft,
-  type FiledAs,
-} from '@/components/journal/entry-form';
+import { EntryForm } from '@/components/journal/entry-form';
+import { newDraft, shapeDraft, toDraft, type EntryDraft, type FiledAs } from '@/components/journal/entry-draft';
 import { HiddenGate } from '@/components/journal/hidden';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { useCancel } from '@/components/page/use-cancel';
 import { openRead } from '@/components/journal/world-links';
-import { describeReached, shorten, type WriteParams } from '@/components/journal/entries';
+import { describeReached, shorten, type WriteParams } from '@/components/journal/entry-actions';
 import type { Entry, EntryDetails } from '@/domain/journal/entry';
 import { isFindGroup } from '@/domain/journal/finds';
 import { placePath } from '@/domain/world/place';

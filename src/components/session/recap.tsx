@@ -12,7 +12,7 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { CheckRow } from '@/components/ui/check-row';
-import { useEntryActions } from '@/components/journal/entries';
+import { useEntryActions } from '@/components/journal/entry-actions';
 import { GoingPicker, openTodosOf } from './going-field';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
