@@ -1,6 +1,6 @@
 import { describeReached } from '@/components/entries';
 import { crossed, noCounter } from '@/domain/counter';
-import { checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/entry';
+import { canStartOver, checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/entry';
 import { buildRecap } from '@/domain/recap';
 import { ValidationError } from '@/domain/errors';
 import { openJournal } from '@/storage/journal';
@@ -248,4 +248,56 @@ describe('a goal about several places and discoveries', () => {
     await expect(entries.edit(goal.id, { ...goal, discoveryIds: [id] })).rejects.toThrow('no longer');
     expect(await entries.find(goal.id)).toMatchObject({ otherPlaceIds: goal.otherPlaceIds });
   });
+});
+
+it('starts a counter and a checklist over, and undo brings all of it back', async () => {
+  const { journal, gameId } = await start();
+  const counter = { count: 0, target: 2, step: 1, unit: 'shells', autoFinish: true };
+  const shells = await journal.entries.add({
+    gameId,
+    kind: 'todo',
+    text: 'Shells',
+    counter,
+    reminders: [{ id: null, at: 1, text: 'Visit the shop' }],
+  });
+  await journal.entries.addToCount(shells.id, 1);
+  await journal.entries.addToCount(shells.id, 1);
+  const full = (await journal.entries.find(shells.id))!;
+  expect(full.doneAt).not.toBeNull();
+  expect(canStartOver(full)).toBe(true);
+
+  const undo = await journal.entries.startOver(shells.id);
+  const fresh = (await journal.entries.find(shells.id))!;
+  expect(fresh).toMatchObject({ doneAt: null, counter: { ...counter, count: 0 } });
+  expect(fresh.reminders[0].reachedAt).toBeNull();
+  expect(canStartOver(fresh)).toBe(false);
+  const visits = async () =>
+    (await journal.entries.list(gameId)).filter(({ text }) => text === 'Visit the shop').length;
+  // What the reminder added is the player's now, and it can come again.
+  expect(await visits()).toBe(1);
+  await undo();
+  expect(await journal.entries.find(shells.id)).toMatchObject({
+    doneAt: full.doneAt,
+    counter: full.counter,
+    reminders: full.reminders,
+  });
+  await journal.entries.startOver(shells.id);
+  await journal.entries.addToCount(shells.id, 1);
+  expect(await visits()).toBe(2);
+
+  const step = (text: string) => ({ id: null, text, optional: false });
+  const list = await journal.entries.add({
+    gameId,
+    kind: 'todo',
+    text: 'Daily',
+    steps: [step('Fish'), step('Mine')],
+  });
+  expect(canStartOver(list)).toBe(false);
+  await journal.entries.setDone(list.steps[0].id, true);
+  const half = (await journal.entries.find(list.id))!;
+  const back = await journal.entries.startOver(list.id);
+  expect((await journal.entries.find(list.id))!.steps.map(({ doneAt }) => doneAt)).toEqual([null, null]);
+  await back();
+  expect((await journal.entries.find(list.id))!.steps).toEqual(half.steps);
+  await journal.close();
 });

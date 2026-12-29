@@ -12,7 +12,7 @@ import { fullFog, rubFog } from '@/domain/fog';
 import { readSheet, sheet, sheetFor, sheetSize } from '@/domain/map';
 import { blankAchievement } from '@/domain/achievement';
 import { blankConnection } from '@/domain/connection';
-import { blankEntry, type EntryKind } from '@/domain/entry';
+import { blankEntry, canStartOver, type EntryKind } from '@/domain/entry';
 import { ValidationError } from '@/domain/errors';
 import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { blankPerson } from '@/domain/person';
@@ -198,6 +198,11 @@ export class Player {
         const { before } = await this.journal.entries.addToCount(entry.id, 1);
         this.undo = () => this.journal.entries.putBack(entry.id, before);
       } else await this.journal.entries.setDone(entry.id, !entry.doneAt);
+    },
+    startOver: async () => {
+      const { id: gameId } = await this.game();
+      const entry = this.dice_.any((await this.journal.entries.list(gameId)).filter(canStartOver));
+      if (entry) this.undo = await this.journal.entries.startOver(entry.id);
     },
     addPerson: async () => {
       const { maybe, some, any, roll, pick } = this.dice_;
@@ -894,6 +899,7 @@ const undoesAll = new Set([
   'many',
   'movePlace',
   'spine',
+  'startOver',
   'writeControls',
 ]);
 

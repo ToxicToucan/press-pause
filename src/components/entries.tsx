@@ -7,6 +7,7 @@ import { stages, usedFor, whatItNeeds } from '@/domain/clues';
 import { describeCount, fraction, nextReminder } from '@/domain/counter';
 import { describeDay } from '@/domain/dates';
 import {
+  canStartOver,
   checklistOf,
   describeChecklist,
   discoveryTypes,
@@ -217,6 +218,20 @@ export function useEntryActions(
                         setHeld(held);
                         setIsMoving(true);
                       },
+                    },
+                  ]
+                : []),
+              ...(canStartOver(held)
+                ? [
+                    {
+                      label: 'Start over',
+                      onPress: () =>
+                        void attempt(async () => {
+                          offerUndo(
+                            `Started “${shorten(held.text)}” over`,
+                            await journal.startOver(held.id),
+                          );
+                        }),
                     },
                   ]
                 : []),
