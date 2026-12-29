@@ -1,5 +1,5 @@
-import { router, useScrollToTop } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { router, useNavigation, useScrollToTop } from 'expo-router';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import {
   FlatList,
   Pressable,
@@ -134,6 +134,10 @@ const notHeld = { onMenu: () => undefined, onHold: () => undefined, moves: [] };
 const nowShut = 'home.now';
 const nowHidden = 'home.now.hidden';
 
+type TabNavigation = {
+  addListener: (name: 'tabPress', then: (event: { preventDefault: () => void }) => void) => () => void;
+};
+
 function Welcome() {
   const startTour = useStartTour();
   return (
@@ -247,6 +251,17 @@ export default function HomeScreen() {
     onTurn: (shelf, id, to) => poses?.turn(shelf, [id], to),
     onMenu: menu.open,
   });
+  // With a box up close, the tab puts that back, and the shelves stay where they are.
+  const isUpClose = upClose.isOpen;
+  const closeBox = useEffectEvent(upClose.close);
+  const navigation = useNavigation<TabNavigation>();
+  useEffect(() => {
+    if (!isUpClose) return;
+  return navigation.addListener('tabPress', (event) => {
+      event.preventDefault();
+      closeBox();
+    });
+  }, [navigation, isUpClose]);
   if (
     !games ||
     !view ||
@@ -1046,6 +1061,8 @@ export default function HomeScreen() {
               </>
             }
             scrollEnabled={slide !== 'moving' && !isHeld}
+            // A tap at the clock would otherwise scroll the shelves behind a box that is up close.
+            scrollsToTop={!isUpClose}
             scrollEventThrottle={32}
             onScroll={onScroll}
             sections={shelves.map((shelf) => ({
@@ -1158,6 +1175,8 @@ export default function HomeScreen() {
             ListHeaderComponent={top}
             ListFooterComponent={bringBack}
             scrollEnabled={slide !== 'moving' && !isHeld}
+            // A tap at the clock would otherwise scroll the shelves behind a box that is up close.
+            scrollsToTop={!isUpClose}
             scrollEventThrottle={32}
             onScroll={onScroll}
             contentContainerStyle={[isList ? styles.list : styles.rows, { paddingBottom: bottom }]}

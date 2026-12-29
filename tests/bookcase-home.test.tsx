@@ -74,6 +74,17 @@ it('brings the back of a box up close with a tap, where it can be played, change
   await act(async () => app.unmount());
 });
 
+it('puts a box back with the Home tab instead of scrolling the shelves behind it', async () => {
+  await twoGames();
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await fireEvent.press(await box('Tidewatch'));
+  await settle();
+  expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: /^Home/, includeHiddenElements: true }));
+  await waitFor(() => expect(screen.queryByTestId('up-close')).toBeNull());
+  expect(await box('Tidewatch')).toBeTruthy();
+});
+
 it('takes a quick note on the back of a box, and Undo takes it out again', async () => {
   const [id] = await twoGames();
   const notes = async () => {
