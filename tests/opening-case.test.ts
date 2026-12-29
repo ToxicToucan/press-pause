@@ -1,4 +1,5 @@
 import {
+  aroundBooklet,
   atOneDepth,
   backOfCase,
   begins,
@@ -6,6 +7,8 @@ import {
   closes,
   dustAfter,
   facesPlayer,
+  hasRisen,
+  isInSight,
   openCase,
   piecesOf,
   placeCase,
@@ -96,6 +99,30 @@ it('looks the same with everything at one depth, and is made of pieces with a na
   expect(corner(atOneDepth(back), 80, -120)).toEqual(corner(back, 80, -120));
   const keys = piecesOf(tall).map(({ key }) => key);
   expect(new Set(keys).size).toBe(keys.length);
+});
+
+it('is shut on all sides until it clicks, and again before it turns back', () => {
+  for (const [start, end] of [[begins(shutCase), 'open'], [closes(openCase), 'rests']] as const) {
+    let now = start;
+    const seen = new Set<string>();
+    while (now.phase !== end) {
+      now = stepCase(now, 0.004);
+      const isShut = now.phase === 'turns' || (now.phase === 'opens' && now.felt !== 'clicks' && now.lid < 1);
+      if (isShut) for (const look of ['sheet', 'floor', 'wall', 'rim', 'thing'] as const) if (isInSight(look, now)) seen.add(look);
+    }
+    expect([...seen]).toEqual([]);
+  }
+  expect(isInSight('lipDown', shutCase)).toBe(true);
+});
+
+it('keeps the booklet behind the edge of its half, and the lid over it, until it grows out', () => {
+  const pieces = piecesOf(wide);
+  const { under, over, lid } = aroundBooklet(pieces);
+  expect([...under, ...lid]).toEqual(pieces);
+  expect(over.map(({ look }) => look)).toEqual(expect.arrayContaining(['rim', 'lipDown', 'lipAcross', 'notch']));
+  expect(over.some(({ look, part }) => part !== 'booklet' || look === 'wall' || look === 'floor')).toBe(false);
+  expect(hasRisen(wide, { grown: 0 })).toBe(false);
+  expect(hasRisen(wide, { grown: 0.3 })).toBe(true);
 });
 
 it('has more dust the longer a game was left', () => {

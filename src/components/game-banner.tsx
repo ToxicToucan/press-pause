@@ -1,4 +1,4 @@
-import { use, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
@@ -13,7 +13,6 @@ import { AppText, InsideWindow } from './app-text';
 import { BannerMenu } from './banner-menu';
 import { bannerArt, bannerOverlay, type BannerOverlay } from './banner-art';
 import { Button } from './button';
-import { HasCaseBack } from './case-back';
 import { useCropMoves } from './crop-box';
 import { coverFor } from './cover-art';
 import { CroppedPhoto } from './cropped-photo';
@@ -144,12 +143,11 @@ export function GameBanner({ game, onBack, onMore, onPad, isMoving, onMoving }: 
 
 /** Small to look at, full size to tap, like the status on the other side. The strip on iPhone Duo has its own. */
 export function BackPlate({ onPress }: { onPress: () => void }) {
-  const isBelow = use(HasCaseBack);
   const { colors, bevel } = useTheme();
   const styles = useStyles(makeStyles);
   const { inClockStrip } = useLayout();
   // Keeps the status on its side.
-  if (inClockStrip || isBelow) return <View />;
+  if (inClockStrip) return <View />;
   return (
     <Pressable
       accessibilityRole="button"

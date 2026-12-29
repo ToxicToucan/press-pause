@@ -16,13 +16,16 @@ import os
 import plistlib
 import re
 import shutil
+import signal
 import sqlite3
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import zipfile
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -260,6 +263,22 @@ def hold_and_drag(start, end, rest=0.6, picture=None):
 
 def shot(name):
     simctl("io", "screenshot", *(["--display=1"] if model == "iPhone Duo" else []), str(out / f"{name}.png"))
+
+
+@contextmanager
+def filmed(name):
+    """Films what moves meanwhile, and keeps sheets of its frames."""
+    film = Path(tempfile.mkdtemp()) / "film.mp4"
+    display = ["--display=1"] if model == "iPhone Duo" else []
+    camera = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", *display, str(film)])
+    time.sleep(2)
+    try:
+        yield
+    finally:
+        camera.send_signal(signal.SIGINT)
+        camera.wait(60)
+    cut = subprocess.run(["swift", "scripts/film-frames.swift", str(film), str(out / name)], capture_output=True, text=True)
+    print(name, cut.stdout, cut.stderr[-600:])
 
 
 def link(path, label):
@@ -2874,19 +2893,17 @@ def bookcase():
     time.sleep(1)
     assert pose().get(now) != stood, "the arrow did not turn the chosen game"
     look_at_the_back("Lantern Hollow (sample)")
-    opened_at = middle(expect("Open Lantern Hollow (sample)"))
-    tap("Open Lantern Hollow (sample)")
-    for at in range(4):
-        shot(f"27-bookcase-opens-{at}")
-    time.sleep(1.5)
+    with filmed("27-bookcase-opens"):
+        tap("Open Lantern Hollow (sample)")
+        time.sleep(3)
     assert not find("Show, ") and not find("Put it back"), "Open did not go into the game"
     shot("27-bookcase-inside")
-    # Back is where Open was, and there can be another one in the strip that holds the clock.
+    # There is one Back, in the strip that holds the clock.
     backs = [middle(frame) for name, frame in elements() if name == "Back"]
-    print("open at", opened_at, "back at", backs)
-    ui("tap", *max(backs, key=lambda spot: spot[1]))
-    for at in range(4):
-        shot(f"27-bookcase-shuts-{at}")
+    assert len(backs) == 1, f"Back is at {backs}"
+    with filmed("27-bookcase-shuts"):
+        ui("tap", *backs[0])
+        time.sleep(3)
     assert wait_for("Put it back", 5), "the case did not shut to its back"
     expect("Open Lantern Hollow (sample)")
     shot("27-bookcase-shut")

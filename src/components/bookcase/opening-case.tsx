@@ -11,6 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { times, type Matrix } from '@/domain/bookcase';
 import {
+  aroundBooklet,
   atOneDepth,
   backOfCase,
   begins,
@@ -19,6 +20,8 @@ import {
   closes,
   dustOf,
   facesPlayer,
+  hasRisen,
+  isInSight,
   lightOn,
   openCase,
   piecesOf,
@@ -86,7 +89,7 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
     () => caseShape({ width: nearWide, height: nearHigh }, { width: wide, height: high }, { x, y }),
     [nearWide, nearHigh, wide, high, x, y],
   );
-  const pieces = useMemo(() => piecesOf(shape), [shape]);
+  const { under, over, lid } = useMemo(() => aroundBooklet(piecesOf(shape)), [shape]);
   const specks = useMemo(() => dustOf(dust, shape), [dust, shape]);
   const state = useSharedValue<CaseState>(goal === 'opens' ? begins(shutCase) : openCase);
   const placed = useDerivedValue(() => placeCase(shape, state.get()));
@@ -139,6 +142,11 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
       back.set({ matrix: atOneDepth(matrix), opacity: facesPlayer(matrix) > 0 ? 1 : 0 });
     }
   });
+  const draw = (piece: Piece) => (
+    <CasePiece key={piece.key} piece={piece} shape={shape} state={state} placed={placed}>
+      {piece.look === 'thing' ? thing : null}
+    </CasePiece>
+  );
   return (
     <View
       testID="opening-case"
@@ -147,14 +155,14 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
       importantForAccessibility="no-hide-descendants"
       aria-hidden
       style={styles.middle}>
-      {pieces.map((piece) => (
-        <CasePiece key={piece.key} piece={piece} shape={shape} placed={placed}>
-          {piece.look === 'thing' ? thing : null}
-        </CasePiece>
-      ))}
+      {under.map(draw)}
       <Sheet shape={shape} state={state} placed={placed} background={background}>
         {booklet}
       </Sheet>
+      {over.map((piece) => (
+        <CasePiece key={piece.key} isOver piece={piece} shape={shape} state={state} placed={placed} />
+      ))}
+      {lid.map(draw)}
       {shape.isTwo && <Sheet isSecond shape={shape} state={state} placed={placed} background={background} />}
       {specks.map((speck, at) => (
         <Dust key={at} speck={speck} since={since} />
@@ -169,15 +177,24 @@ const placedAt = (matrix: Matrix) => {
   return [isWeb ? { matrix3d: flat } : { matrix: flat }] as unknown as ViewStyle['transform'];
 };
 
-type PieceProps = { piece: Piece; shape: CaseShape; placed: SharedValue<Placed>; children?: ReactNode };
+type PieceProps = {
+  piece: Piece;
+  shape: CaseShape;
+  state: SharedValue<CaseState>;
+  placed: SharedValue<Placed>;
+  /** Drawn over the booklet, for as long as that lies below it. */
+  isOver?: boolean;
+  children?: ReactNode;
+};
 
-function CasePiece({ piece, shape, placed, children }: PieceProps) {
+function CasePiece({ piece, shape, state, placed, isOver, children }: PieceProps) {
   const { part, look, place, facing, way, width, height } = piece;
   const { edge, round, deep } = shape;
   const style = useAnimatedStyle(() => {
     const now = placed.get();
     const matrix = times(now[part], place);
-    const isShown = facesPlayer(matrix) * way > 0;
+    const moment = state.get();
+    const isShown = facesPlayer(matrix) * way > 0 && isInSight(look, moment) && !(isOver && hasRisen(shape, moment));
     return {
       opacity: isShown ? 1 : 0,
       transform: placedAt(matrix),
@@ -203,15 +220,15 @@ function CasePiece({ piece, shape, placed, children }: PieceProps) {
       {look === 'lipAcross' && (
         <>
           <View style={[styles.across, styles.shade, { top: '64%', height: '7%' }]} />
-          <View style={[styles.across, styles.light, { top: '71%', height: '18%' }]} />
-          <View style={[styles.across, styles.shade, { top: '89%', bottom: 0 }]} />
+          <View style={[styles.across, styles.light, { top: '71%', height: '24%' }]} />
+          <View style={[styles.across, styles.shade, { top: '95%', bottom: 0 }]} />
         </>
       )}
       {look === 'lipDown' && (
         <>
           <View style={[styles.down, styles.shade, { left: '64%', width: '7%' }]} />
-          <View style={[styles.down, styles.light, { left: '71%', width: '18%' }]} />
-          <View style={[styles.down, styles.shade, { left: '89%', right: 0 }]} />
+          <View style={[styles.down, styles.light, { left: '71%', width: '24%' }]} />
+          <View style={[styles.down, styles.shade, { left: '95%', right: 0 }]} />
         </>
       )}
       {look === 'rim' && <View style={[styles.shine, corners, { margin: -edge * 0.45 }]} />}
@@ -240,7 +257,7 @@ function Sheet({ shape, state, placed, background, isSecond, children }: SheetPr
     const now = state.get();
     const matrix = sheetOf(shape, placed.get(), now, Boolean(isSecond));
     const shown = isSecond ? Math.min(1, now.grown * 2.4) : 1;
-    return { opacity: facesPlayer(matrix) > 0 ? shown : 0, transform: placedAt(matrix) };
+    return { opacity: facesPlayer(matrix) > 0 && isInSight('sheet', now) ? shown : 0, transform: placedAt(matrix) };
   });
   // The page of the game comes next, so what was printed on the booklet makes way for it.
   const print = useAnimatedStyle(() => {
