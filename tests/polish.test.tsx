@@ -138,3 +138,22 @@ it('brings a form back with what was typed after Cancel, and says nothing when n
   expect(screen.queryByDisplayValue('Never mind')).toBeNull();
   await act(async () => app.unmount());
 });
+
+it('finds something in a long list of deleted things, and never leaves the search on out of sight', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  for (const name of ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal']) {
+    await journal.people.remove(await journal.people.add(gameId, { ...blankPerson, name }));
+  }
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/deleted' });
+  await fireEvent.changeText(await screen.findByLabelText('Find in Deleted'), 'gus');
+  await waitFor(() => expect(screen.queryByText('Ada')).toBeNull());
+  // It would mean everything, not only what was found.
+  expect(screen.queryByRole('button', { name: 'Delete all of it forever' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Restore Gus' }));
+  await screen.findByText('Nothing matches.');
+  await fireEvent.changeText(screen.getByLabelText('Find in Deleted'), '');
+  await screen.findByText('Ada');
+  await act(async () => app.unmount());
+});

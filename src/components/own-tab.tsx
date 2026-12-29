@@ -34,7 +34,7 @@ export function OwnTabPage({ gameId: id, tab }: { gameId: string; tab: OwnTab })
   return (
     <Panel main fills label={tab.name} note={mine.length > 0 ? String(shown.length) : undefined}>
       <WriteButtons id={id} tab={tab.id} />
-      {mine.length >= searchFrom && (
+      {(mine.length >= searchFrom || typed !== '') && (
         <Field label={`Find in ${tab.name}`} value={typed} onChangeText={setTyped} />
       )}
       {shown.length === 0 && (

@@ -56,7 +56,7 @@ export function FindsTab({ gameId: id, group }: { gameId: string; group: FindGro
           }
         />
       </FromPicture>
-      {mine.length >= searchFrom && (
+      {(mine.length >= searchFrom || typed !== '') && (
         <Field
           label={`Find in ${group ? plural.toLowerCase() : general}`}
           value={typed}
