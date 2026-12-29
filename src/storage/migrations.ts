@@ -1099,6 +1099,24 @@ export const migrations: readonly string[] = [
   ALTER TABLE games ADD COLUMN publisher TEXT;
   ALTER TABLE games ADD COLUMN players TEXT;
   `,
+
+  `
+  -- Drawings that belong to a note, as lines and not as pictures. A note can have several.
+  CREATE TABLE sketches (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE RESTRICT,
+    entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE RESTRICT,
+    drawing TEXT NOT NULL,
+    -- The same with fewer points, so a list never reads the large ones.
+    preview TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT
+  ) STRICT;
+  CREATE INDEX sketches_by_game ON sketches (game_id, created_at);
+  CREATE INDEX sketches_by_entry ON sketches (entry_id);
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

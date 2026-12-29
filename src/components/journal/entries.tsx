@@ -34,6 +34,7 @@ import { StepList } from './step-list';
 import { useMore } from '@/components/ui/use-more';
 import { openRead } from './world-links';
 import { Glyph } from './write-choice';
+import { RowSketch, useSketchCount } from '@/components/sketch/sketch-list';
 import { writeEntry, shorten, doneWord, useEntryActions } from './entry-actions';
 import { CountRow } from './count-row';
 
@@ -208,6 +209,7 @@ export function EntryRow({
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const done = Boolean(entry.doneAt);
+  const sketches = useSketchCount(entry);
   // An empty line between two paragraphs would take one of the few there are.
   const words = wordsOf(entry).replace(/\n\s*\n/g, '\n');
   const written = describeDay(entry.createdAt);
@@ -224,6 +226,7 @@ export function EntryRow({
     ...usedFor(entry, all).map(({ text }) => `For “${shorten(text)}”`),
     ...all.filter(({ id }) => isAbout(entry, id)).map(({ text }) => `About “${shorten(text)}”`),
     ...sources.map(({ text }) => `From “${shorten(text)}”`),
+    sketches > 1 && `${sketches} drawings`,
     entry.clues.length > 0 && `${entry.clues.length} ${entry.clues.length === 1 ? 'clue' : 'clues'}`,
     // Most of what is on the page was written today, so only another day is worth saying.
     written !== 'Today' && written,
@@ -286,6 +289,7 @@ export function EntryRow({
         <EntryTools entry={entry} inRow {...{ onToggle, onCount, onStep, onOrder, onRemoveStep }} />
       </View>
       {amount !== null && <AppText style={styles.amount}>×{amount}</AppText>}
+      <RowSketch entry={entry} />
       {/* Holding the row does the same, but nothing on it says so. */}
       <Pressable
         accessibilityRole="button"

@@ -71,6 +71,8 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
   board_cards: { together: [['x', 'y']] },
   thoughts: { words: ['text'], pages: ['text'] },
   photos: { together: [aboutOne], words: ['description'] },
+  // Drawn on in two places at once, the note gets both.
+  sketches: { together: [['drawing', 'preview']], twins: ['drawing'] },
   maps: {
     // All of these are counted in the same squares.
     together: [['picture_id', 'drawing', 'fog', 'canvas', 'here']],

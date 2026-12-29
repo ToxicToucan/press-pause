@@ -30,10 +30,14 @@ import { PickField } from '@/components/writing/pick-field';
 import { PeopleField } from './people-field';
 import { PhotoList } from '@/components/pictures/photo-list';
 import { PlaceField } from './place-field';
+import { SketchList } from '@/components/sketch/sketch-list';
 import { WritingRow } from '@/components/writing/writing-row';
 import { type EntryDraft, type FiledAs, newDraft, readGoal, nameFor } from './entry-draft';
 import { GoalFields } from './goal-fields';
 import { type LinkProps, hasIt, WhatYouKnow } from './what-you-know';
+
+/** Where Save goes: back, on to one more, or to a sheet to draw on for this one. */
+export type AfterSave = 'close' | 'another' | 'draw';
 
 type Props = {
   gameId: string;
@@ -47,7 +51,9 @@ type Props = {
   about?: Entry | null;
   onDraft: (draft: EntryDraft) => void;
   onCancel: () => void;
-  onSave: (kind: EntryKind, details: EntryDetails, another: boolean, filedAs?: FiledAs) => Promise<void>;
+  onSave: (kind: EntryKind, details: EntryDetails, next: AfterSave, filedAs?: FiledAs) => Promise<void>;
+  /** A sheet in place of the form, while nothing is written yet. */
+  onDraw?: () => void;
   onDelete?: () => Promise<void>;
   onMakeTodo?: () => void;
 };
@@ -60,7 +66,8 @@ const prompts: Record<EntryKind, string> = {
 
 /** Writing takes the text and Save. Place, people and the rest are optional. */
 export function EntryForm(props: Props) {
-  const { gameId, gameTitle, entry, source, about, onDraft, onCancel, onSave, onDelete, onMakeTodo } = props;
+  const { gameId, gameTitle, entry, source, about, onDraft, onCancel, onSave, onDraw, onDelete, onMakeTodo } =
+    props;
   const input = useRef<TextInputInstance>(null);
   const [draft, setDraft] = useState(props.draft);
   // Open when something is filled in already, so nothing is linked unseen.
@@ -86,7 +93,7 @@ export function EntryForm(props: Props) {
    * Turns what is on the form into an entry and hands it to the page. `another` keeps the form open
    * for one more.
    */
-  const save = (another: boolean) =>
+  const save = (next: AfterSave) =>
     run(async () => {
       const {
         kind,
@@ -127,11 +134,11 @@ export function EntryForm(props: Props) {
       await onSave(
         kind,
         { ...parts, ...readGoal(draft) },
-        another,
+        next,
         kind === 'discovery' ? draft.filedAs : undefined,
       );
       play('file');
-      if (!another) return;
+      if (next !== 'another') return;
       // The next find is usually in the same place.
       setDraft(
         newDraft(kind === 'todo' ? kind : 'note', { place: draft.place, placeId: draft.placeId, tabId }),
@@ -177,7 +184,7 @@ export function EntryForm(props: Props) {
     <FormScreen
       title={gameTitle}
       onCancel={onCancel}
-      save={{ problem, disabled: saving || empty, onPress: () => save(false) }}>
+      save={{ problem, disabled: saving || empty, onPress: () => save('close') }}>
       <Panel main label={entry ? entryKinds[kind] : `New ${entryKinds[kind].toLowerCase()}`}>
         {source && <AppText variant="small">{`From the note “${titleOf(source.text)}”`}</AppText>}
         {about && <AppText variant="small">{`About “${titleOf(about.text)}”`}</AppText>}
@@ -217,7 +224,7 @@ export function EntryForm(props: Props) {
                 onPress: () => {
                   // What Save says is on the page.
                   shrink();
-                  void save(false);
+                  void save('close');
                 },
               }}
             />
@@ -252,13 +259,13 @@ export function EntryForm(props: Props) {
             Saved. Write the next one.
           </AppText>
         )}
-        <Button label="Save" disabled={saving || empty} onPress={() => save(false)} />
+        <Button label="Save" disabled={saving || empty} onPress={() => save('close')} />
         {isNew && (
           <Button
             label="Save and add another"
             kind="quiet"
             disabled={saving || empty}
-            onPress={() => save(true)}
+            onPress={() => save('another')}
           />
         )}
       </Panel>
@@ -338,7 +345,7 @@ export function EntryForm(props: Props) {
           {entry && entry.originalText !== entry.text && (
             <AppText variant="small">{`First written as “${entry.originalText}”`}</AppText>
           )}
-          <SaveBelow problem={problem} disabled={saving || empty} onPress={() => save(false)} />
+          <SaveBelow problem={problem} disabled={saving || empty} onPress={() => save('close')} />
         </Panel>
       ) : (
         <Button
@@ -352,6 +359,16 @@ export function EntryForm(props: Props) {
         />
       )}
 
+      {entry && <SketchList gameId={gameId} entryId={entry.id} />}
+      {isNew && !filedAs && (
+        <Button
+          label="Add a drawing"
+          kind="quiet"
+          disabled={saving || (empty && kind === 'todo')}
+          accessibilityHint={empty ? undefined : 'Saves this first'}
+          onPress={() => (empty ? onDraw?.() : save('draw'))}
+        />
+      )}
       {entry && <OnTheMap gameId={gameId} kind="entry" id={entry.id} />}
       {entry && <PhotoList gameId={gameId} owner={{ personId: null, placeId: null, entryId: entry.id }} />}
       {entry && (

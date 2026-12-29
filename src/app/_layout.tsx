@@ -165,6 +165,11 @@ function Navigation() {
               />
               <Stack.Screen name="game/[id]/edit" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/write" options={{ presentation: 'modal' }} />
+              {/* The whole screen, because a sheet would come down while a line is drawn. */}
+              <Stack.Screen
+                name="game/[id]/draw"
+                options={{ presentation: 'fullScreenModal', gestureEnabled: false }}
+              />
               <Stack.Screen name="game/[id]/tab-form" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/start" options={{ presentation: 'modal' }} />
               <Stack.Screen name="game/[id]/goals" options={{ presentation: 'modal' }} />

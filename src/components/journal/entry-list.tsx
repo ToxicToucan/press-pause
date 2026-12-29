@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Entries } from './entries';
 import { writeEntry, type WriteParams } from './entry-actions';
 import { Panel } from '@/components/page/panel';
+import { openDrawing } from './world-links';
 import { WriteChoice } from './write-choice';
 
-/** The two ways to write something down, already linked to a person, place or tab. */
+/** The ways to write something down or to draw it, already linked to a person, place or tab. */
 export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape' | 'find'>) {
   return (
     <View style={styles.actions}>
@@ -29,6 +30,15 @@ export function WriteButtons(params: Omit<WriteParams, 'kind' | 'shape' | 'find'
         label="+ To-do"
         about="Things to do"
         onPress={() => writeEntry({ ...params, kind: 'todo' })}
+      />
+      <WriteChoice
+        small
+        icon="draw"
+        label="New drawing"
+        about="A sheet for a finger or a pencil"
+        onPress={() =>
+          openDrawing({ id: params.id, person: params.person, place: params.place, tab: params.tab })
+        }
       />
     </View>
   );
@@ -55,6 +65,7 @@ export function EntryList({ game }: { game: Game }) {
           label: '+ To-do',
           onPress: () => writeEntry({ id: game.id, kind: 'todo' }),
         },
+        { label: 'Draw', onPress: () => openDrawing({ id: game.id }) },
         { label: 'Search', onPress: search },
       ]}>
       <WriteButtons id={game.id} />

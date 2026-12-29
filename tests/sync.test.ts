@@ -348,6 +348,8 @@ it('knows of every column with text whether the player wrote it', async () => {
      "connections.kind",
      "connections.certainty",
      "connections.color",
+     "sketches.drawing",
+     "sketches.preview",
      "maps.drawing",
      "maps.fog",
      "maps.here",
@@ -374,6 +376,23 @@ it('knows of every column with text whether the player wrote it', async () => {
      "settings.value",
    ]
   `);
+});
+
+it('gives a note both drawings when it was drawn on in two places', async () => {
+  const { phone, pc, sync } = await setUp();
+  const { id: gameId } = await phone.games.add({ title: 'A game' });
+  const line = (x: number) => ({ ink: 'text' as const, width: 4, points: [x, 0, x, 50] });
+  const sheetWith = (...at: number[]) => ({ paper: 'dots' as const, strokes: at.map(line) });
+  const { id, entryId } = await phone.sketches.start({ gameId, entryId: null }, sheetWith(1));
+  await sync(phone, pc);
+  await phone.sketches.draw(id, sheetWith(1, 2));
+  await pc.sketches.draw(id, sheetWith(1, 3));
+  await sync(phone, pc, phone);
+  for (const journal of [phone, pc]) {
+    const both = await journal.sketches.reveal(entryId);
+    expect(both.map(({ sketch }) => sketch.strokes[1].points[0]).sort()).toEqual([2, 3]);
+    expect(await journal.sketches.list(gameId)).toHaveLength(2);
+  }
 });
 
 it('makes two maps of one that was drawn on twice, and hides the other version too', async () => {

@@ -35,11 +35,13 @@ type Props = {
   about: string;
   /** Set for one that stays on, such as Add steps. */
   selected?: boolean;
+  /** Only its drawing, beside the ones that are used more. */
+  small?: boolean;
   onPress: () => void;
 };
 
 /** A button that says what it is for. Two of them share a row. */
-export function WriteChoice({ icon, label, about, selected, onPress }: Props) {
+export function WriteChoice({ icon, label, about, selected, small, onPress }: Props) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const hold = useHold();
@@ -56,16 +58,25 @@ export function WriteChoice({ icon, label, about, selected, onPress }: Props) {
         buzz('pick');
         onPress();
       }}
-      style={({ pressed }) => [styles.choice, selected && styles.selected, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.choice,
+        small && styles.small,
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}>
       <View style={styles.name}>
         <Glyph name={icon} color={colors[tone]} />
-        <AppText variant="control" tone={tone} style={{ flexShrink: 1 }}>
-          {label}
-        </AppText>
+        {!small && (
+          <AppText variant="control" tone={tone} style={{ flexShrink: 1 }}>
+            {label}
+          </AppText>
+        )}
       </View>
-      <AppText variant="small" tone={selected ? 'onSelected' : 'textMuted'} style={{ textAlign: 'center' }}>
-        {about}
-      </AppText>
+      {!small && (
+        <AppText variant="small" tone={selected ? 'onSelected' : 'textMuted'} style={{ textAlign: 'center' }}>
+          {about}
+        </AppText>
+      )}
     </Pressable>
   );
 }
@@ -84,6 +95,7 @@ const makeStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surfaceRaised,
       ...keyUp(theme, keyDepth),
     },
+    small: { flex: 0, width: 56 },
     selected: { backgroundColor: theme.colors.selected },
     pressed: {
       opacity: 0.8,

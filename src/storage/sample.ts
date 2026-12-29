@@ -12,11 +12,12 @@ import { plainLook } from '@/domain/games/layouts';
 import { blankPerson } from '@/domain/world/person';
 import { noteSpot } from '@/domain/journal/try-here';
 
+import type { Sketch } from '@/domain/sketch/sketch';
 import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 15;
+export const sampleVersion = 16;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -178,6 +179,46 @@ const daysAgo = (days: number) => {
   const date = new Date();
   date.setDate(date.getDate() - days);
   return date;
+};
+
+/** A moon in a ring, for the note about that symbol. */
+const sampleSketch: Sketch = {
+  paper: 'dots',
+  strokes: [
+    {
+      ink: 'yellow',
+      width: 20,
+      marker: true,
+      points: [
+        210, 150, 208, 166, 202, 180, 192, 192, 180, 202, 166, 208, 150, 210, 134, 208, 120, 202, 108, 192,
+        98, 180, 92, 166, 90, 150, 92, 134, 98, 120, 108, 108, 120, 98, 134, 92, 150, 90, 166, 92, 180, 98,
+        192, 108, 202, 120, 208, 134, 210, 150,
+      ],
+    },
+    {
+      ink: 'text',
+      width: 4,
+      points: [
+        236, 150, 233, 172, 224, 193, 211, 211, 193, 224, 172, 233, 150, 236, 128, 233, 107, 224, 89, 211, 76,
+        193, 67, 172, 64, 150, 67, 128, 76, 107, 89, 89, 107, 76, 128, 67, 150, 64, 172, 67, 193, 76, 211, 89,
+        224, 107, 233, 128, 236, 150,
+      ],
+    },
+    {
+      ink: 'text',
+      width: 4,
+      points: [
+        175, 181, 165, 187, 154, 190, 143, 189, 132, 186, 123, 180, 116, 171, 111, 161, 110, 150, 112, 139,
+        116, 128, 124, 120, 133, 114, 144, 110, 155, 110, 166, 113, 175, 119, 181, 121, 173, 120, 165, 121,
+        157, 124, 151, 128, 146, 135, 143, 142, 142, 150, 143, 158, 146, 165, 151, 171, 157, 176, 164, 179,
+        172, 180, 180, 179,
+      ],
+    },
+    { ink: 'red', width: 4, points: [150, 30, 150, 56] },
+    { ink: 'red', width: 4, points: [150, 244, 150, 270] },
+    { ink: 'red', width: 4, points: [30, 150, 56, 150] },
+    { ink: 'red', width: 4, points: [244, 150, 270, 150] },
+  ],
 };
 
 /**
@@ -387,6 +428,15 @@ Opens when the *second* bell rings, behind the [[Docks]].
     gameId,
     id: sessions.newId(),
   });
+
+  // What the ferryman is asked about, drawn by hand.
+  const symbol = await add({
+    kind: 'discovery',
+    text: 'Moon symbol over the mill door',
+    discoveryType: 'symbol',
+    place: 'Mill',
+  });
+  await journal.sketches.start({ gameId, entryId: symbol.id }, sampleSketch);
 
   // A key that fits a door and a chest by the words used, and one place where it was tried already.
   const key = await add({ kind: 'discovery', text: 'Mill key', discoveryType: 'item', place: 'Docks' });

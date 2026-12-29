@@ -29,6 +29,7 @@ import { OnTheMap } from '@/components/maps/maps-box';
 import { Panel } from '@/components/page/panel';
 import { TryHere, useTries } from '@/components/journal/try-here';
 import { PhotoList } from '@/components/pictures/photo-list';
+import { SketchList } from '@/components/sketch/sketch-list';
 import { Passages } from './reading';
 import { openPerson, openPlace, openRead } from '@/components/journal/world-links';
 import { ReadRecord, type ReadProps } from './record';
@@ -86,6 +87,7 @@ export function ReadEntry({ game, record: id, ...props }: ReadProps) {
           {/* Pictures and links can tell what is hidden. */}
           {isWhole && (
             <>
+              <SketchList gameId={game.id} entryId={id} />
               <OnTheMap gameId={game.id} kind="entry" id={id} />
               <PhotoList gameId={game.id} owner={{ personId: null, placeId: null, entryId: id }} />
               <LinksAbout game={game} owner={{ personId: null, placeId: null, entryId: id }} />

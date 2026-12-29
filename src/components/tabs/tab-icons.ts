@@ -29,6 +29,8 @@ export type TabIcon =
   | 'covers'
   | 'box'
   | 'undo'
+  | 'redo'
+  | 'draw'
   | 'turn'
   | 'bin'
   | 'close'
@@ -91,6 +93,8 @@ export const tabIcons: Record<TabIcon, string> = {
   covers: 'M1 0h4v4h-4zM6 0h4v4h-4zM1 5h4v4h-4zM6 5h4v4h-4z',
   box: 'M1 0h9v1h-9zM1 9h9v1h-9zM1 1h1v8h-1zM9 1h1v8h-1zM7 3h1v2h-1zM6 4h1v2h-1zM5 5h1v2h-1zM4 5h1v2h-1zM3 4h1v2h-1z',
   undo: 'M3 1h1v5h-1zM2 2h1v3h-1zM1 3h1v1h-1zM4 3h4v1h-4zM8 4h1v1h-1zM9 5h1v2h-1zM8 7h1v1h-1zM4 8h4v1h-4z',
+  redo: 'M7 1h1v1h-1zM7 2h2v1h-2zM3 3h7v1h-7zM2 4h1v1h-1zM7 4h2v1h-2zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM2 7h1v1h-1zM3 8h4v1h-4z',
+  draw: 'M7 0h3v1h-3zM6 1h2v1h-2zM9 1h2v1h-2zM5 2h2v1h-2zM10 2h1v1h-1zM4 3h2v1h-2zM7 3h1v1h-1zM9 3h1v1h-1zM3 4h2v1h-2zM8 4h1v1h-1zM2 5h2v1h-2zM7 5h1v1h-1zM1 6h2v1h-2zM6 6h1v1h-1zM0 7h2v1h-2zM3 7h1v1h-1zM5 7h1v1h-1zM0 8h1v1h-1zM2 8h3v1h-3zM0 9h3v1h-3z',
   close:
     'M1 2h1V1h1v1h1v1h1v1h1V3h1V2h1V1h1v1h1v1H9v1H8v1H7v1h1v1h1v1h1v1H9v1H8V9H7V8H6V7H5v1H4v1H3v1H2V9H1V8h1V7h1V6h1V5H3V4H2V3H1z',
   // Half steps are whole points at 22 by 20.

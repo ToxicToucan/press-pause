@@ -9,6 +9,7 @@ export const trashKinds = {
   tab: 'Tab',
   session: 'Stopping point',
   photo: 'Photo',
+  sketch: 'Drawing',
   map: 'Map',
   connection: 'Connection',
   achievement: 'Achievement',

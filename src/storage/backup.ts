@@ -211,6 +211,7 @@ const compared = {
   places: ['place', 'places'],
   connections: ['connection', 'connections'],
   photos: ['photo', 'photos'],
+  sketches: ['drawing', 'drawings'],
   maps: ['map', 'maps'],
   achievements: ['achievement', 'achievements'],
   reviews: ['set of thoughts', 'sets of thoughts'],

@@ -48,6 +48,8 @@ const settings = {
   caseSound: 'everywhere',
   trashBin: 'everywhere',
   photoAlbum: 'here',
+  /** The pen of the drawing page: this phone may have an Apple Pencil and another one not. */
+  pen: 'here',
   easyText: 'here',
   timer: 'everywhere',
   islandTimer: 'here',

@@ -28,6 +28,7 @@ export const hideableParts = {
     place: 'Place',
     people: 'Who it’s about',
     links: 'The notes it’s linked to',
+    drawings: 'Drawings',
   },
   person: {
     name: 'Names',
