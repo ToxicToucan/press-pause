@@ -47,9 +47,10 @@ const barHeight = 60;
 
 /**
  * Scrolls the page so the text box someone types in is above the keys. iOS only does that when the page
- * could scroll before the keys came. A large box covers its page instead, in `WritingSheet`.
+ * could scroll before the keys came. A large box covers its page instead, in `WritingSheet`. `under` is how
+ * much of what comes after the box should be in sight too.
  */
-export function useAboveKeys() {
+export function useAboveKeys(under = 0) {
   const box = useRef<ViewInstance>(null);
   const page = use(PageScroll);
   const top = use(SafeAreaInsetsContext)?.top ?? 0;
@@ -62,7 +63,7 @@ export function useAboveKeys() {
     const see = (keysTop: number) => {
       const [field, view] = [rectOf(box.current), rectOf(page.scroller.current as ViewInstance | null)];
       if (!field || !view) return;
-      const distance = scrollToSee(field, {
+      const distance = scrollToSee({ y: field.y, height: field.height + under }, {
         top: view.y + top + barHeight,
         bottom: Math.min(view.y + view.height, keysTop) - space.md,
       });
@@ -73,8 +74,8 @@ export function useAboveKeys() {
         const view = rectOf(page.scroller.current as ViewInstance | null);
         if (!view) return;
         // A page that doesn't end at the keys needs room under it to scroll that far.
-        const under = view.y + view.height - keysTop;
-        if (under > 0) page.makeRoom?.(under);
+        const covered = view.y + view.height - keysTop;
+        if (covered > 0) page.makeRoom?.(covered);
         wait(() => see(keysTop));
         wait(() => see(keysTop), lookAgainMs);
       });
@@ -87,7 +88,7 @@ export function useAboveKeys() {
       shown.remove();
       waits.forEach(clearTimeout);
     };
-  }, [isTyping, page, top]);
+  }, [isTyping, page, top, under]);
 
   return { box, setIsTyping };
 }

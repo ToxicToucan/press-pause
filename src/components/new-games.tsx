@@ -67,6 +67,7 @@ export function NewGames({ games, picked, onPick }: Props) {
       {games.length > shownAtFirst && (
         <Field
           label="Find a game in this list"
+          finds
           hideLabel
           placeholder="Find a game in this list"
           autoCorrect={false}

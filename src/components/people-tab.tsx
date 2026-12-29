@@ -49,6 +49,7 @@ export function PeopleTab({ gameId: id }: { gameId: string }) {
           <>
             <Field
               label="Find by any name"
+              finds
               placeholder="Nickname, real name or other names"
               value={typed}
               onChangeText={setTyped}

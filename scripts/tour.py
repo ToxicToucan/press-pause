@@ -1694,7 +1694,10 @@ def small_helps():
         write("Crater 7")
         time.sleep(1)
         shot("37-find-a-place")
-        assert find("Crater 7") and not find("Crater 3"), "the places were not narrowed down"
+        # The box has the same words, so the last one is the place under it.
+        found = expect("Crater 7")["y"]
+        assert found < expect("q")["y"], "what was found is under the keys"
+        assert not find("Crater 3"), "the places were not narrowed down"
         link("deleted", "Find in Deleted")
         tap("Find in Deleted")
         write("Crater 15")
@@ -1716,13 +1719,14 @@ def small_helps():
     write("yesterday")
     time.sleep(1)
     shot("37-day-typed")
-    expect(said)
+    below = middle(expect(said))[1]
+    keys = expect("q")["y"]
+    assert below < keys, f"the day it means is at {below}, under the keys at {keys}"
     hide_keyboard()
     ui("tap", *middle(expect("Cancel")))
-    expect("Go back to it")
-    shot("37-not-saved")
+    # The message goes away after six seconds, so nothing comes between.
     ui("tap", *middle(expect("Go back to it")))
-    expect("Progress and rating")
+    shot("37-not-saved")
     expect(said)
     shot("37-back-to-it")
     ui("tap", *middle(expect("Cancel")))

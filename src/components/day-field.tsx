@@ -4,7 +4,6 @@ import { formatDate, today } from '@/domain/dates';
 import { tryDay } from '@/domain/day-words';
 import { space } from '@/theme';
 
-import { AppText } from './app-text';
 import { Chip, Chips } from './chip';
 import { Field } from './field';
 
@@ -37,17 +36,17 @@ export function DayField({ label, value, onChange, coarse, none }: Props) {
         autoCorrect={false}
         value={value}
         onChangeText={onChange}
+        // Always there, so what is under it doesn't move while typing.
+        note={
+          day
+            ? formatDate(day)
+            : value.trim()
+              ? 'That isn’t a day yet.'
+              : coarse
+                ? 'Only a month or a year is fine too.'
+                : 'Write it any way you like.'
+        }
       />
-      {/* Always there, so what is under it doesn't move while typing. */}
-      <AppText variant="small">
-        {day
-          ? formatDate(day)
-          : value.trim()
-            ? 'That isn’t a day yet.'
-            : coarse
-              ? 'Only a month or a year is fine too.'
-              : 'Write it any way you like.'}
-      </AppText>
       <Chips accessibilityRole="radiogroup">
         {choices.map(([name, date]) => (
           <Chip key={name} role="radio" label={name} selected={day === date} onPress={() => onChange(date)} />
