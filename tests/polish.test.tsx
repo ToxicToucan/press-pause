@@ -157,3 +157,22 @@ it('finds something in a long list of deleted things, and never leaves the searc
   await screen.findByText('Ada');
   await act(async () => app.unmount());
 });
+
+it('finds a room in a long list of places, and says what it is in', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const add = (name: string, parentId: string | null = null) =>
+    journal.places.add(gameId, { name, parentId, notes: null });
+  const castle = await add('Castle');
+  await add('East Hall', castle);
+  for (const name of ['Mill', 'Pier', 'Ruins', 'Shed', 'Tower', 'Well']) await add(name);
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=place` });
+  await fireEvent.changeText(await screen.findByLabelText('Find in Places'), 'hall');
+  await screen.findByRole('button', { name: 'East Hall, In Castle' });
+  expect(screen.queryByRole('button', { name: 'Mill' })).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Find in Places'), '');
+  await screen.findByRole('button', { name: 'Mill' });
+  screen.getByRole('button', { name: 'East Hall' });
+  await act(async () => app.unmount());
+});
