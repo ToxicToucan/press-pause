@@ -14,9 +14,10 @@ import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { openMap, openPart, openPerson, openPlace, openRead, openUnfiled } from '@/components/world-links';
 import { mainTabs } from '@/config/main-tabs';
+import { describeDay } from '@/domain/dates';
 import { findPages } from '@/domain/app-pages';
 import { pageKey } from '@/domain/notepad';
-import { search, type RecordKind, type SearchHit } from '@/domain/search';
+import { lately, search, type RecordKind, type SearchHit } from '@/domain/search';
 import { useGames, useSearchRecords } from '@/state/journal-provider';
 
 const sections: [RecordKind, string][] = [
@@ -36,8 +37,19 @@ const sections: [RecordKind, string][] = [
 ];
 
 const shownAtFirst = 5;
+const shownLately = 6;
 /** Drawing thousands of rows at once would stop the phone. */
 const step = 100;
+
+/** One of them, for a list with all kinds in it. */
+const names: Partial<Record<RecordKind, string>> = {
+  person: 'Character',
+  place: 'Place',
+  map: 'Map',
+  review: 'Thoughts',
+  script: 'Script',
+  session: 'Stopping point',
+};
 
 /** What has a page in Notepad mode opens there when the search began there. */
 function openInNotepad({ kind, id, gameId }: SearchHit): boolean {
@@ -87,10 +99,10 @@ export default function SearchScreen() {
     return onlyThis && gameId ? null : titleOf(of);
   };
   const thisGame = titleOf(gameId ?? null);
-  const hits = search(
-    (records ?? []).filter((record) => !onlyThis || !gameId || record.gameId === gameId),
-    words,
-  );
+  const inReach = (records ?? []).filter((record) => !onlyThis || !gameId || record.gameId === gameId);
+  const hits = search(inReach, words);
+  // Most of the time it is something from a moment ago, so nothing has to be typed for that.
+  const recent = words.trim() === '' ? lately(inReach, shownLately) : [];
   // Pages of the app, such as the lock, for someone who looks for one here.
   const pages = onlyThis && gameId ? [] : findPages(words);
   return (
@@ -116,8 +128,22 @@ export default function SearchScreen() {
           <Chip role="radio" label="All games" selected={!onlyThis} onPress={() => setOnlyThis(false)} />
         </Chips>
       )}
+      {recent.length > 0 && (
+        <Panel list={recent.length} label="Lately">
+          <View>
+            {recent.map((hit) => (
+              <LinkRow
+                key={hit.id}
+                label={hit.title}
+                about={[names[hit.kind], detailOf(hit), describeDay(hit.at)].filter(Boolean).join(' · ')}
+                onPress={() => (pad && openInNotepad(hit)) || open(hit)}
+              />
+            ))}
+          </View>
+        </Panel>
+      )}
       {records && hits.length === 0 && pages.length === 0 && (
-        <Panel label="Results">
+        <Panel label={words.trim() === '' ? 'What it finds' : 'Results'}>
           <AppText tone="textMuted" accessibilityLiveRegion="polite">
             {words.trim() === ''
               ? 'Finds games, notes, to-dos, characters, places and anything else you wrote. Settings too, such as lock or theme.'

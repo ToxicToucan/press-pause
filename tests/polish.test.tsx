@@ -1,6 +1,7 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankEntry } from '@/domain/entry';
+import { blankPerson } from '@/domain/person';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -26,9 +27,42 @@ it('leaves out of a row what its page says already, and keeps the rest', async (
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}?tab=item` });
   await screen.findByRole('button', { name: /^Brass gear\sStill warm\. Mill/ });
   screen.getByRole('button', { name: /^Rusty key\. Key item · Mill/ });
-  app.unmount();
+  await act(async () => app.unmount());
 
-  await renderRouter('./src/app', { initialUrl: `/game/${gameId}/place/${placeId}` });
+  const place = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/place/${placeId}` });
   await screen.findByRole('button', { name: /^Brass gear\sStill warm\. Item/ });
   expect(screen.queryByRole('button', { name: /Item · Mill/ })).toBeNull();
+  await act(async () => place.unmount());
+});
+
+it('shows what was written last before anything is typed in search', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const { id: gameId } = await journal.games.add({ title: 'Lantern Hollow' });
+  const { id: otherId } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.entries.add({ ...blankEntry, gameId, kind: 'note', text: '# Old mill\n\nIt hums' });
+  await journal.entries.add({
+    ...blankEntry,
+    gameId,
+    kind: 'todo',
+    text: 'Find the bells',
+    steps: [{ id: null, text: 'Bell one', optional: false }],
+  });
+  await journal.people.add(otherId, { ...blankPerson, name: 'Mara' });
+  const secret = await journal.entries.add({ ...blankEntry, gameId, kind: 'note', text: 'The king did it' });
+  await journal.hidden.set(gameId, 'entry', secret.id, { parts: ['text'], label: null });
+  await journal.close();
+
+  const app = await renderRouter('./src/app', { initialUrl: `/search?game=${gameId}` });
+  await screen.findByRole('button', { name: /^Find the bells, / });
+  screen.getByRole('button', { name: /^Old mill, / });
+  expect(screen.queryByText(/Bell one|The king|Mara/)).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'All games' }));
+  await screen.findByRole('button', { name: /^Mara, Character · Tidewatch · / });
+  await fireEvent.changeText(screen.getByLabelText('Search your journal'), 'hums');
+  await waitFor(() => expect(screen.queryByText('Lately')).toBeNull());
+  await fireEvent.changeText(screen.getByLabelText('Search your journal'), '');
+  expect(await screen.findByText('Lately')).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('button', { name: /^Mara/ }));
+  await waitFor(() => expect(app.getPathname()).toMatch(/person/));
+  await act(async () => app.unmount());
 });

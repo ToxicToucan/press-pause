@@ -1,4 +1,4 @@
-import { toWords } from './markdown';
+import { titleOf, toWords } from './markdown';
 import { bare, fold } from './person';
 
 export type RecordKind =
@@ -26,6 +26,8 @@ export type SearchRecord = {
   title: string;
   texts: (string | null)[];
   at: string;
+  /** One line of a checklist, which the list already stands for. */
+  isStep?: true;
 };
 
 export type SearchHit = SearchRecord & {
@@ -72,6 +74,21 @@ export function search(records: SearchRecord[], typed: string): SearchHit[] {
   }
   return hits.sort((a, b) => a.rank - b.rank || b.hit.at.localeCompare(a.hit.at)).map(({ hit }) => hit);
 }
+
+/** What a player goes back to. A game is a tap away on Home, and the rest is hardly ever looked for by day. */
+const comeBackTo = new Set<RecordKind>(['entry', 'person', 'place', 'map', 'review', 'script', 'session', 'thought']);
+
+/** What was written or changed last, newest first, for before anything is typed. */
+export const lately = (records: SearchRecord[], most: number): SearchHit[] =>
+  records
+    .filter(({ kind, isStep }) => comeBackTo.has(kind) && !isStep)
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, most)
+    .map((record) => ({
+      ...record,
+      title: isWritten.has(record.kind) ? titleOf(record.title) : record.title,
+      because: null,
+    }));
 
 const shown = 90;
 
