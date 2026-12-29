@@ -37,6 +37,13 @@ export type FoundGame = {
   /** Each platform once, with its earliest year. */
   releases: { platform: string; year: number | null }[];
   genre: Genre | null;
+  /** What it is about, in a few sentences. Never IGDB's storyline, which tells how a game ends. */
+  description: string | null;
+  /** At most two of each, in IGDB's order. */
+  developers: string[];
+  publishers: string[];
+  /** Such as "1", "1-4" or "1, 16 online". */
+  players: string | null;
   cover: { small: string; large: string } | null;
   links: { wiki: string | null; wikipedia: string | null; official: string | null };
 };

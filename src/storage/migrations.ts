@@ -1091,6 +1091,14 @@ export const migrations: readonly string[] = [
     value TEXT NOT NULL
   ) STRICT;
   `,
+
+  `
+  -- What a game is about and who made it, from the lookup or written by the player.
+  ALTER TABLE games ADD COLUMN description TEXT;
+  ALTER TABLE games ADD COLUMN developer TEXT;
+  ALTER TABLE games ADD COLUMN publisher TEXT;
+  ALTER TABLE games ADD COLUMN players TEXT;
+  `,
 ];
 
 export const latestSchemaVersion = migrations.length;

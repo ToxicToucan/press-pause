@@ -123,7 +123,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
 
   await add(
     'game',
-    `SELECT games.id, games.id AS game_id, games.title, games.updated_at AS at, games.official_title,
+    `SELECT games.id, games.id AS game_id, games.title, games.updated_at AS at, games.official_title, games.developer, games.publisher,
        library_entries.review, library_entries.notes, library_entries.controls,
        (SELECT group_concat(coalesce(platform, '') || ' ' || coalesce(region, '') || ' ' || coalesce(store, ''), ' ')
         FROM editions WHERE game_id = games.id AND deleted_at IS NULL) AS copies

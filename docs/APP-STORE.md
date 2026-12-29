@@ -98,7 +98,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 
 | Where | When | What is sent |
 |---|---|---|
-| `press-pause-lookup.presspausejournal.workers.dev` | "Look it up" is tapped | The title in the box. Kept as described under App privacy answers |
+| `press-pause-lookup.presspausejournal.workers.dev` | "Look it up" or "Look up a description" is tapped | The title of the game. Kept as described under App privacy answers |
 | `images.igdb.com` | A cover from the lookup is shown | A request for that picture |
 | `huggingface.co` or `github.com`, and their file servers | A better voice is downloaded | A request for that file |
 | The player's own email app | "Write the email" is tapped in Report a problem, and the player sends it | The report shown on that page |
