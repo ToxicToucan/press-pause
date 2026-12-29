@@ -363,6 +363,7 @@ it('knows of every column with text whether the player wrote it', async () => {
      "not_here.door",
      "links.kind",
      "links.language",
+     "links.place",
      "hidden_parts.parts",
      "hidden_parts.label",
      "hidden_parts.shown_in",

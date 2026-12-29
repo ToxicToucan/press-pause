@@ -657,6 +657,8 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
   return {
     /** For starting a session with other goals than there were. */
     setGoalsIn,
+    /** For a larger save. With null it is no goal any more. */
+    markGoalIn: markGoal,
     setGoals: (gameId: string, goals: Goals, draft?: string): Promise<void> =>
       db.transaction(async (sql) => {
         await setGoalsIn(sql, gameId, goals);

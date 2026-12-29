@@ -2,8 +2,16 @@
 
 import { ValidationError } from '@/domain/basics/errors';
 
-export const linkKinds = { wiki: 'Wiki', guide: 'Guide', video: 'Video' } as const;
+import { pdfIn, siteOf, youtubeVideoIn } from './link-address';
+import { describeStart, type ReadingPlace } from './reading-place';
+
+export { describeStart, siteOf };
+
+export const linkKinds = { manual: 'Manual', guide: 'Guide', wiki: 'Wiki', video: 'Video' } as const;
 export type LinkKind = keyof typeof linkKinds;
+
+/** These are read in the app and keep the player's place. A YouTube video can be one too. */
+export const isGuide = ({ kind }: { kind: LinkKind }) => kind === 'manual' || kind === 'guide';
 
 export type LinkDetails = {
   kind: LinkKind;
@@ -26,6 +34,9 @@ export type Link = LinkDetails &
     hidden: string[];
     /** The wiki that names are looked up in. One per game at most. */
     isMain: boolean;
+    /** Where the player stopped reading, and when, in milliseconds since 1970. */
+    place: ReadingPlace | null;
+    readAt: number;
   };
 
 const maxLabelLength = 100;
@@ -35,6 +46,7 @@ const maxUrlLength = 2000;
 export function parseUrl(typed: string): string {
   const text = typed.trim();
   if (!text) throw new ValidationError('Paste or type a link first.');
+  if (pdfIn(text)) return text;
   // "localhost:80" and "javascript:x" both start like this, and neither belongs here.
   const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(text) && !/^[\w-]+(\.[\w-]+)+:\d/.test(text);
   let url: URL;
@@ -64,12 +76,6 @@ export function parseStart(typed: string): number | null {
   return seconds || null;
 }
 
-export function describeStart(seconds: number): string {
-  const [hours, minutes, rest] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-  const two = (value: number) => String(value).padStart(2, '0');
-  return hours > 0 ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
-}
-
 /** Checks what was typed on the form of a link. */
 export function parseLink(input: {
   kind: LinkKind;
@@ -88,11 +94,9 @@ export function parseLink(input: {
     url: parseUrl(input.url),
     label: label || null,
     language: language || null,
-    start: input.kind === 'video' ? parseStart(input.start) : null,
+    start: input.kind === 'video' || input.kind === 'guide' ? parseStart(input.start) : null,
   };
 }
-
-export const siteOf = (url: string) => new URL(url).hostname.replace(/^(www|m)\./, '');
 
 export const nameOfLink = ({ label, url }: Pick<LinkDetails, 'label' | 'url'>) => label ?? siteOf(url);
 
@@ -105,6 +109,35 @@ export function addressOf({ url, start }: Pick<LinkDetails, 'url' | 'start'>): s
   address.searchParams.set('t', `${start}s`);
   return address.href;
 }
+
+/** The link in Markdown. A PDF is only on the phone, so there is nothing to follow. */
+export const asMarkdown = (link: Pick<LinkDetails, 'label' | 'url' | 'start'>, name = nameOfLink(link)) =>
+  pdfIn(link.url)
+    ? `${name} (a PDF in the app)`
+    : `[${name}](${addressOf(link).replace(/[()]/g, (mark) => (mark === '(' ? '%28' : '%29'))})`;
+
+/** The whole game's manual, for its case. The oldest one that isn't hidden. */
+export const manualOf = (links: readonly Link[]): Link | undefined =>
+  links.find(
+    ({ kind, hidden, personId, placeId, entryId }) =>
+      kind === 'manual' && !hidden.includes('url') && !personId && !placeId && !entryId,
+  );
+
+/** What the drop-down of the Guides box picks from. */
+export const guideTypes = { manual: 'Manual', pdf: 'PDF', site: 'Website', video: 'Video' } as const;
+export type GuideType = keyof typeof guideTypes;
+
+/** How it is read. A hidden one has no address. A manual is that first, whether it is a PDF or a website. */
+export const mediumOf = (url: string): Exclude<GuideType, 'manual'> =>
+  pdfIn(url) ? 'pdf' : url && youtubeVideoIn(url) ? 'video' : 'site';
+export const typeOfGuide = ({ kind, url }: Pick<Link, 'kind' | 'url'>): GuideType =>
+  kind === 'manual' ? 'manual' : mediumOf(url);
+
+/** Manuals and guides about the whole game: what was read last comes first, then manuals, then the oldest. */
+export const guidesOf = (links: readonly Link[]): Link[] =>
+  links
+    .filter((link) => isGuide(link) && !link.personId && !link.placeId && !link.entryId)
+    .sort((a, b) => b.readAt - a.readAt || Number(b.kind === 'manual') - Number(a.kind === 'manual'));
 
 export const webSearch = (words: string) => `https://www.google.com/search?q=${encodeURIComponent(words)}`;
 

@@ -11,7 +11,9 @@ export const sections = {
   maps: 'Maps',
   journal: 'Journal',
   photos: 'Photos',
-  links: 'Wiki and guides',
+  // Manuals and guides. They are kept with the links.
+  guides: 'Guides',
+  links: 'Wiki and links',
   rating: 'Progress and rating',
   status: 'Status',
   details: 'Details',
@@ -28,9 +30,18 @@ const everySection = Object.keys(sections) as SectionId[];
  * Goals, notes, stopping points and status are enough to keep a journal. Details has Edit and Delete, and
  * Controls is only there once the player wrote some.
  */
-const simple: readonly SectionId[] = ['goals', 'journal', 'stops', 'maps', 'controls', 'status', 'details'];
+const simple: readonly SectionId[] = [
+  'goals',
+  'journal',
+  'stops',
+  'maps',
+  'guides',
+  'controls',
+  'status',
+  'details',
+];
 /** Arrangements from before these could move, or were there, don't have them. */
-const newer: readonly SectionId[] = ['goals', 'maps', 'controls', 'details'];
+const newer: readonly SectionId[] = ['goals', 'maps', 'controls', 'details', 'guides'];
 
 export const pageViews = {
   simple: { label: 'Simple', shows: (id: SectionId) => simple.includes(id) },

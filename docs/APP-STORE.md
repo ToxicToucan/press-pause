@@ -81,7 +81,7 @@ If the repo goes private again, both pages need another home first. Apple checks
 ## Categories and rating
 
 - First category Entertainment, second category Productivity. Games is for games only.
-- Age rating: every question about violence, language, gambling and so on is No. The app has no chat, no ads and no content made by others. Two answers need care. Links open in Apple's own browser over the app, and the player can write anything, but nobody else sees it.
+- Age rating: every question about violence, language, gambling and so on is No. The app has no chat, no ads and no content made by others. Two answers need care. Links open in Apple's own browser over the app, a guide the player added opens its website or YouTube's player inside the app, so "Unrestricted web access" has to be looked at again before sending, and the player can write anything, but nobody else sees it.
 
 ## App privacy answers
 
@@ -104,6 +104,8 @@ If the repo goes private again, both pages need another home first. Apple checks
 | The player's own email app | "Write the email" is tapped in Report a problem, and the player sends it | The report shown on that page |
 | `www.google.com` | A search is tapped | The words of the search. For a note, those the player sees in the box first |
 | Any web page | A link is tapped | Whatever that page asks a browser for |
+| The website of a guide, inside the app | The player added it and taps it | Whatever that page asks a browser for |
+| `www.youtube.com`, inside the app | A YouTube guide is tapped | Whatever YouTube's player asks for |
 
 There are no analytics or crash reports, and the app writes nothing from the journal to the iPhone's log.
 

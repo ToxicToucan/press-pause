@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { toParcel, toSharedIn, type Parcel, type SharedIn } from '@/domain/files/shared-in';
 
 import { readParcels, setParcelDone } from './share-files';
+import { readPdfs, setPdfDone, takePdf } from './shared-pdfs';
 
 /**
  * What other apps shared with this one, until the player says which game it is for. It isn't in the
@@ -29,7 +30,10 @@ function set(next: SharedIn[]) {
 export async function lookForShared(): Promise<boolean> {
   const files = await readParcels().catch(() => []);
   const all = [...files, ...told.filter(({ id }) => !files.some((file) => file.id === id))];
-  const next = all.flatMap((parcel) => (done.has(parcel.id) ? [] : (toSharedIn(parcel) ?? [])));
+  const pdfs = await readPdfs().catch(() => []);
+  const next = [...all.flatMap((parcel) => toSharedIn(parcel) ?? []), ...pdfs].filter(
+    ({ id }) => !done.has(id),
+  );
   // The one that was just shared comes first.
   set(next.sort((a, b) => b.at - a.at));
   const asked = isAsked;
@@ -41,20 +45,26 @@ export async function lookForShared(): Promise<boolean> {
 export function dropShared(id: string): void {
   done.add(id);
   setParcelDone(id, true);
+  setPdfDone(id, true);
   set((waiting ?? []).filter((shared) => shared.id !== id));
 }
 
 export async function putBack(id: string): Promise<void> {
   done.delete(id);
   setParcelDone(id, false);
+  setPdfDone(id, false);
   await lookForShared();
 }
 
 /**
- * Takes the link that the share sheet opens the app with. False for any other link. The page isn't
+ * Takes the link that the share sheet opens the app with, or a PDF sent to it. False for any other link. The page isn't
  * opened from here, or it would open twice when the app also finds the files.
  */
 export function takeShareLink(link: string): boolean {
+  if (takePdf(link)) {
+    // The same file can come again, and then it isn't the one that was put away.
+    return ask();
+  }
   const found = /^\w+:\/\/\/?shared\/?(?:\?([^#]*))?$/.exec(link);
   if (!found) return false;
   const said = new URLSearchParams(found[1] ?? '');
@@ -64,6 +74,10 @@ export function takeShareLink(link: string): boolean {
     pictures: [],
   });
   if (parcel && !done.has(parcel.id) && !told.some(({ id }) => id === parcel.id)) told.push(parcel);
+  return ask();
+}
+
+function ask(): true {
   isAsked = true;
   openers.forEach((open) => open());
   return true;

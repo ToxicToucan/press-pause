@@ -75,6 +75,15 @@ export function besideFor(
   return { side, width: listWidth + insets[side] };
 }
 
+/**
+ * How something to read shares the page with its controls: `phone` has them above and below, `beside` all on
+ * the right, and `alone` has the page to itself until a tap, on a large screen that is held upright.
+ */
+export function readingRoomFor({ width, height }: { width: number; height: number }) {
+  if (width >= 600 && height > width) return 'alone';
+  return width >= 700 ? 'beside' : 'phone';
+}
+
 /** Set around a page that has a list beside it. */
 export const BesideList = createContext<Beside | null>(null);
 
