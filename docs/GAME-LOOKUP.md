@@ -25,6 +25,10 @@ If anything fails, the player keeps typing by hand and gets the pixel art. The I
       "year": 1986,
       "releases": [{ "platform": "Nintendo Entertainment System", "year": 1987 }],
       "genre": "platformer",
+      "description": "A few sentences about it.",
+      "developers": ["Konami"],
+      "publishers": ["Konami"],
+      "players": "1",
       "cover": { "small": "https://images.igdb.com/…", "large": "https://images.igdb.com/…" },
       "links": { "wiki": "https://…", "wikipedia": "https://…", "official": null }
     }
@@ -43,6 +47,8 @@ The values above are an example, not real IGDB data. `server/src/format.ts` is t
 - `year`, `genre`, `cover`, a release's `year` and each link can be null. `results` and `releases` can be empty.
 - `releases` has each platform once with its earliest year. When there are several, let the player pick.
 - `genre` is one of the app's own genre keys.
+- `description` is IGDB's summary, or null. One over 1,200 characters ends after a whole sentence. The server never asks for IGDB's `storyline`, because that tells the whole plot.
+- `developers` and `publishers` have at most two names each and can be empty. `players` is text such as "1-4" or "1, 16 online", or null. IGDB often knows only that it is more than one, and then it says "1 or more".
 - Installed apps depend on this format. Add to it, but never rename or remove anything under `/v1`.
 
 Errors look like `{ "error": "busy" }`. The app can treat them all the same as being offline.

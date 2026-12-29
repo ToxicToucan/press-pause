@@ -10,6 +10,14 @@ export const sampleGames: (IgdbMatch & IgdbGame)[] = [
     first_release_date: Date.UTC(1986, 8, 26) / 1000,
     genres: [8, 31],
     themes: [1, 19],
+    summary:
+      'The lamps of Lantern Keep went out in one night, and nobody inside remembers why. Climb eleven crooked floors with a whip and a candle, and light the way back down.',
+    involved_companies: [
+      { company: { name: 'Made-up Works' }, developer: true, publisher: false },
+      { company: { name: 'Paper Moon Games' }, developer: false, publisher: true },
+    ],
+    game_modes: [1, 2],
+    multiplayer_modes: [{ offlinemax: 2 }],
     platforms: [
       { id: 101, name: 'Sample Disk System' },
       { id: 102, name: 'Sample Entertainment System' },

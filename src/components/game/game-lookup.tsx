@@ -81,6 +81,11 @@ export function GameLookup({ words, onPick }: Props) {
             <AppText variant="small" numberOfLines={2}>
               {describeFound(game)}
             </AppText>
+            {game.description && (
+              <AppText variant="small" tone="text" numberOfLines={2}>
+                {game.description.replace(/\s+/g, ' ')}
+              </AppText>
+            )}
           </View>
         </Pressable>
       ))}

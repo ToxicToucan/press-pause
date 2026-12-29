@@ -1,4 +1,11 @@
-import { describeFound, describeOtherTitle, fillIn, parseAnswer } from '@/domain/games/lookup';
+import {
+  aboutOf,
+  describeFound,
+  describeOtherTitle,
+  fillAbout,
+  fillIn,
+  parseAnswer,
+} from '@/domain/games/lookup';
 
 const answer = {
   results: [
@@ -40,6 +47,10 @@ it('keeps what it understands from the server and nothing unsafe', () => {
     year: null,
     releases: [{ platform: 'Sample Entertainment System', year: 1990 }],
     genre: null,
+    description: null,
+    developer: null,
+    publisher: null,
+    players: null,
     cover: null,
     wiki: null,
   });
@@ -80,4 +91,33 @@ it('shows a title from another region, and keeps it when the player typed it', (
   for (const nothing of [undefined, null, 'x', { region: 'Japan' }]) {
     expect(describeOtherTitle(parse(nothing))).toBeNull();
   }
+});
+
+it('fills in what a game is about, and never over what the player wrote', () => {
+  const parse = (more: object) =>
+    parseAnswer({ results: [{ id: 'igdb:4', title: 'Harbor Nine', ...more }] })[0];
+  const first = aboutOf(
+    parse({
+      description: ' Boats. ',
+      developers: ['Made-up Works', 'Second Room', 3],
+      publishers: ['P'.repeat(60), 'Q'.repeat(60)],
+      players: '1-4',
+    }),
+  );
+  expect(first).toEqual({
+    description: 'Boats.',
+    developer: 'Made-up Works, Second Room',
+    publisher: 'P'.repeat(60),
+    players: '1-4',
+  });
+  const mine = fillAbout({ description: 'My words', developer: '', publisher: '', players: '' }, first);
+  expect(mine).toEqual({ ...first, description: 'My words' });
+  // Another pick replaces what the first one filled in, and still not what the player wrote.
+  const second = aboutOf(parse({ description: 'Trains.', developers: ['Rail Room'] }));
+  expect(fillAbout(mine, second, first)).toEqual({
+    description: 'My words',
+    developer: 'Rail Room',
+    publisher: '',
+    players: '',
+  });
 });
