@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { isStill } from '@/state/feel';
@@ -7,6 +7,7 @@ import { borderWidth, space, useTheme } from '@/theme';
 import { AppText } from '../app-text';
 import { CollectionMark } from '../collection-mark';
 import { useMovement } from '../feel';
+import { useNameDrop } from '../game-drag';
 import { filterMark } from '../status-tag';
 import { TabGlyph } from '../tab-box';
 import { useWood } from './board';
@@ -54,35 +55,54 @@ export function BookcaseNames<Id extends string>({ bookcases, here, onVisit, sid
           const isHere = id === here;
           const mark = emoji === undefined ? filterMark(id) : <CollectionMark emoji={emoji} size={22} />;
           return (
-            <Pressable
+            <NamePlace
               key={id}
-              accessibilityRole="tab"
-              accessibilityLabel={name}
-              accessibilityState={{ selected: isHere }}
-              accessibilityHint={isHere ? undefined : 'Shows this bookcase'}
-              onPress={() => !isHere && onVisit(id)}
-              onLayout={({ nativeEvent: { layout } }) =>
-                setPlaces((all) => new Map(all).set(id, { x: layout.x, width: layout.width }))
-              }
-              style={({ pressed }) => [
-                styles.name,
-                { borderColor: colors.line },
-                isHere && { backgroundColor: wood.front, boxShadow: `inset 0 -4px 0 ${wood.light}` },
-                pressed && styles.pressed,
-              ]}>
-              {mark}
-              <AppText
-                variant="control"
-                maxFontSizeMultiplier={1.4}
-                numberOfLines={1}
-                style={{ color: isHere ? '#ffffff' : colors.onSurfaceRaised }}>
-                {name}
-              </AppText>
-            </Pressable>
+              id={id}
+              onPlace={(x, width) => setPlaces((all) => new Map(all).set(id, { x, width }))}>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: isHere }}
+                accessibilityHint={isHere ? undefined : 'Shows this bookcase'}
+                onPress={() => !isHere && onVisit(id)}
+                style={({ pressed }) => [
+                  styles.name,
+                  { borderColor: colors.line },
+                  isHere && { backgroundColor: wood.front, boxShadow: `inset 0 -4px 0 ${wood.light}` },
+                  pressed && styles.pressed,
+                ]}>
+                {mark}
+                <AppText
+                  variant="control"
+                  maxFontSizeMultiplier={1.4}
+                  numberOfLines={1}
+                  style={{ color: isHere ? '#ffffff' : colors.onSurfaceRaised }}>
+                  {name}
+                </AppText>
+              </Pressable>
+            </NamePlace>
           );
         })}
       </ScrollView>
       {end}
+    </View>
+  );
+}
+
+/** Lights up while a game is held over it. */
+function NamePlace({ id, onPlace, children }: PropsWithChildren<{ id: string; onPlace: (x: number, width: number) => void }>) {
+  const { colors } = useTheme();
+  const { place, state } = useNameDrop(id);
+  return (
+    <View ref={place} collapsable={false} onLayout={({ nativeEvent: { layout } }) => onPlace(layout.x, layout.width)}>
+      {children}
+      {state && (
+        <View
+          testID="drop-name"
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: colors.accent, opacity: state === 'takes' ? 1 : 0.45 }]}
+        />
+      )}
     </View>
   );
 }

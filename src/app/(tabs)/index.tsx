@@ -778,6 +778,24 @@ export default function HomeScreen() {
       offer(`Back in its place. Hold it a moment ${where}`, async () => drop(missed), to === 'stand' ? 'Play' : 'Move it');
     },
     manyToBin,
+    nameFor: (some: Game[], id: string) => {
+      const inside = new Set(id === 'all' ? [] : filterGames(games, id as LibraryFilter).map((game) => game.id));
+      if (id === 'all' || some.every((game) => inside.has(game.id))) return null;
+      return bookcases.find((one) => one.id === id)?.name ?? null;
+    },
+    onNamed: (some: Game[], id: string) => {
+      const name = bookcases.find((one) => one.id === id)?.name ?? '';
+      const list = collectionOf(id as LibraryFilter);
+      const ids = some.map((game) => game.id);
+      const words = some.length === 1 ? some[0].title : countGames(some.length);
+      if (isPicking) picking.clear();
+      attempt(async () =>
+        offer(
+          `Added ${words} to ${name}`,
+          await (list ? many.collect(ids, new Map([[list, true]])) : many.change(ids, { favorite: true })),
+        ),
+      );
+    },
     still: (on: boolean) => scroller.current?.setNativeProps?.({ scrollEnabled: !on }),
     onStay: menu.open,
     canPlace: (from: ShelfId, to: ShelfId) =>

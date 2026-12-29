@@ -523,3 +523,46 @@ it('takes one back that is let go too soon, and turns the one in the hand', () =
   dragger.stop();
   jest.useRealTimers();
 });
+
+it('adds a game to a collection whose name it is held over, and leaves it where it is', () => {
+  jest.useFakeTimers();
+  const at = (pageX: number, pageY: number) =>
+    ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } }) as unknown as GestureResponderEvent;
+  const view = (x: number, y: number, width = 90, height = 120) =>
+    ({ getBoundingClientRect: () => ({ x, y, width, height }) }) as unknown as ViewInstance;
+  const dragger = new GameDragger();
+  const [onDrop, onNamed, scrollBy] = [jest.fn(), jest.fn(), jest.fn()];
+  const nameFor = (_: unknown, id: string) => (id === 'in:rpg' ? 'RPGs' : null);
+  dragger.serve({ onDrop, onNamed, nameFor, onStay: jest.fn(), canPlace: () => true, scrollBy, toBin: () => ({ label: 'Delete', onDrop: jest.fn() }) });
+  const box = { looks: {}, size: { width: 90, height: 120, depth: 34 }, pose: 'cover' } as never;
+  const game = { id: 'a', playState: 'playing' } as GameDrop['game'];
+  dragger.addCard('playing', 'a', view(0, 300));
+  dragger.addArea('playing', 'row', view(0, 300, 400));
+  dragger.addName('all', view(0, 100, 90, 44));
+  dragger.addName('in:rpg', view(90, 100, 90, 44));
+  const carry = (x: number, y: number) => {
+    dragger.touch(at(45, 360));
+    dragger.lift(game, 'playing', box);
+    dragger.move(at(x, y));
+  };
+  carry(120, 120);
+  expect(dragger.get().named).toEqual({ id: 'in:rpg', label: 'RPGs', takes: false });
+  dragger.release();
+  expect(onNamed).not.toHaveBeenCalled();
+  dragger.stop();
+
+  carry(120, 120);
+  jest.advanceTimersByTime(500);
+  expect(dragger.get().named?.takes).toBe(true);
+  expect(scrollBy).not.toHaveBeenCalled();
+  dragger.release();
+  expect(onNamed).toHaveBeenCalledWith([game], 'in:rpg');
+  dragger.stop();
+
+  // The one it came from has nothing to offer.
+  carry(45, 120);
+  expect(dragger.get().named).toBeNull();
+  dragger.stop();
+  expect(onDrop).not.toHaveBeenCalled();
+  jest.useRealTimers();
+});

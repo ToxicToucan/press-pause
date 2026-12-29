@@ -3055,6 +3055,21 @@ def bookcase_stays():
     assert all(results.values()), f"the shelves moved: {results}"
 
 
+def name_drop():
+    """A game held over the name of another bookcase belongs there too, and stays where it is."""
+    row = lambda: journal("SELECT favorite, play_state FROM library_entries WHERE game_id = (SELECT id FROM games WHERE title = 'Tidewatch')")[0]
+    was = row()
+    for go in range(3):
+        hold_and_drag(clear_of_heading("Tidewatch, "), middle(expect("Favorites")), 1.2, f"28-over-name-{go}")
+        if row()["favorite"]:
+            break
+    assert row()["favorite"] and row()["play_state"] == was["play_state"], f"it was not added to Favorites: {row()}"
+    if find("Undo"):
+        tap("Undo")
+        time.sleep(1)
+        assert not row()["favorite"], "Undo did not take it out"
+
+
 def bookcases():
     """Goes to another bookcase and back to the same spot. The bin there only takes a game out of it."""
     trash_bin(True)
@@ -3080,6 +3095,7 @@ def bookcases():
     time.sleep(1.5)
     shot("28-back-in-all")
     now = heads()
+    name_drop()
     print("shelves before and after:", was, now)
     # What is off the screen can still have its old place, and a heading that stuck to the top has its own.
     was, now = ([(name, at) for name, at in found if 200 < at[1] < 645] for found in (was, now))

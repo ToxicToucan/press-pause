@@ -22,6 +22,7 @@ import type { CasedBack } from './bookcase/opening-case';
 import { sizeOfBox } from './bookcase/packaging';
 import { atRest, UpCloseBox, type Grip } from './bookcase/up-close-box';
 import { useLooks } from './game-bookshelf';
+import { GameAhead } from './game-ahead';
 import { openGame } from './game-card';
 import type { GameDragger, ShelfId } from './game-drag';
 import { rectOf, type Rect } from './rect';
@@ -323,6 +324,7 @@ function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onB
         if (now && (now.width !== page.width || now.height !== page.height)) setPage(now);
       }}
       style={StyleSheet.absoluteFill}>
+      {isDrawn && !isGoing && <GameAhead id={id} />}
       <UpCloseBox
         looks={looks}
         size={size}

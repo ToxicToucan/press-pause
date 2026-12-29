@@ -705,6 +705,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Update a journal from build 163 with goals in an open and an ended session, and lose none. Play from the stand, from a box in the hand after scrolling far down, and from the small console, with games of several systems. Drop a game too early and on another shelf. Do it all with Reduce Motion, with VoiceOver, with the joke names off and with 300 games.
   - **Evidence** — EVIDENCE
 
+- [~] **M3-120 · Add a game to a collection by its name**
+  - **Needs** — M3-119
+  - **Build** — A carried game that is held for a moment over the name of another bookcase, in the row on top, is added to it and stays on its own shelf. The name lights up, a sign says Hold for and then Add to, and one Undo takes it out again. Several selected games work the same way. A bookcase that has the game already does nothing. Collections in the menu of a game does the same without dragging.
+  - **Verify** — Add one game and then three to a collection and to Favorites, and undo both. Let go too early. Drag past the names to the small console.
+  - **Evidence** — 2026-12-29 · Jest · Held long enough, too short, and over the name it came from. tests/game-drag.test.tsx · Seen in a browser at 466 points: a game added to a collection · Left: a real iPhone
+
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
   - **Build** — Show the games played month by month and as one list, with what was beaten and its stars, also for players who never use the timer. Months come from play time, changes of play state and what was written, and can be corrected by hand. A look back at the end of the year, with a picture to share.

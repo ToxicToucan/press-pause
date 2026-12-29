@@ -9,6 +9,7 @@ import { useConsoleJokes } from '@/state/journal-provider';
 import { useTheme } from '@/theme';
 
 import { useLooks } from '../game-bookshelf';
+import { GameAhead } from '../game-ahead';
 import { openGame } from '../game-card';
 import type { Rect } from '../rect';
 import { twiceMs } from '../two-taps';
@@ -173,6 +174,7 @@ export function useConsolePlay({ stand, onStand, isReady, width, pageRect, boxRe
     /** Goes over the page. */
     layer: step && (
       <>
+        {step.kind !== 'away' && step.kind !== 'shuts' && <GameAhead id={step.game.id} />}
         {step.kind === 'into' && step.spots.console && (
           <Into step={step} machine={step.spots.console} page={page} width={width} top={top} onLidUp={() => setIsLidUp(true)} onIn={(isSkipped) => light(step.game, step.spots.glass, isSkipped)} />
         )}
@@ -252,8 +254,8 @@ function FromGlass({ game, glass, page, goal, onThere }: { game: Game; glass: Re
       ],
     };
   });
-  // It is the cover on the glass first.
-  const fades = useAnimatedStyle(() => ({ opacity: 1 - size.get() ** 3 }));
+  // It is the cover on the glass first. A little of it stays until the page is drawn, so nothing goes dark.
+  const fades = useAnimatedStyle(() => ({ opacity: 1 - size.get() ** 3 * 0.75 }));
   return (
     <View testID="from-glass" onStartShouldSetResponder={() => true} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={StyleSheet.absoluteFill}>
       <Moving.View style={[styles.page, { width: page.width, height: page.height, backgroundColor: colors.background }, grows]}>
