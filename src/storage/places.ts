@@ -141,7 +141,16 @@ export function createPlaceRepository(db: Database, tools: RecordTools) {
     const details = { ...input, name: parsePlaceName(input.name), notes: input.notes?.trim() || null };
     const places = await readPlaces(sql, gameId);
     const { parentId } = details;
-    if (parentId && !places.some(({ id }) => id === parentId)) {
+    // Something inside a deleted place still points at it, so that restoring that place brings all of it back.
+    const isGone =
+      self !== null &&
+      parentId !== null &&
+      (await sql.first(
+        'SELECT 1 FROM places WHERE id = ? AND game_id = ? AND deleted_at IS NOT NULL',
+        parentId,
+        gameId,
+      ));
+    if (parentId && !isGone && !places.some(({ id }) => id === parentId)) {
       throw new ValidationError('The place it is in is no longer here.');
     }
     if (self && parentId && isInside(parentId, self, places)) {

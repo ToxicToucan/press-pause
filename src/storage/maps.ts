@@ -104,6 +104,16 @@ async function withPins(sql: Sql, maps: MapRow[], hides: Hider['hides']): Promis
   return all;
 }
 
+/** The player is in one place, so a map that comes back leaves its marker behind when another one has it now. */
+export const dropOldMarker = (sql: Sql, id: string) =>
+  sql.run(
+    `UPDATE maps SET here = NULL WHERE id = ?1 AND deleted_at IS NOT NULL AND EXISTS (
+       SELECT 1 FROM maps AS other WHERE other.playthrough_id = maps.playthrough_id
+         AND other.here IS NOT NULL AND other.deleted_at IS NULL AND other.id <> maps.id
+     )`,
+    id,
+  );
+
 export function createMapRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
@@ -156,6 +166,7 @@ export function createMapRepository(db: Database, tools: RecordTools) {
 
   const setDeleted = (table: 'maps' | 'pins', id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
+      if (table === 'maps' && !deleted) await dropOldMarker(sql, id);
       const at = now().toISOString();
       await sql.run(
         `UPDATE ${table} SET deleted_at = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
