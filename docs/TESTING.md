@@ -770,6 +770,12 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 3. Tap 2 more, then Show fewer. Tap +1 on a count, + To-do in a box, a to-do to read it, and a cover to open the game.
 4. Open Not playing now and tap a game in it. Turn an iPhone Duo open: the boxes stand in two columns.
 
+### Pick a platform
+
+1. In a game's Edit details, tap the button under Platform. A list opens over the page, with the platforms of your own games on top. Pick one and save. On Home the game stands in the box of that console.
+2. Open the list again and type "ps2". PlayStation 2 is there. Type something that isn't on the list, and tap Use. No platform at the top takes it away again.
+3. The same list is under More details while adding a game, and for another copy.
+
 ### The day a game was beaten
 
 1. Set a game you are playing to Beaten. The message says "Beaten today", and Progress and rating has today under Finished on. Undo takes both back.

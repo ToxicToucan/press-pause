@@ -729,6 +729,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Tick, undo and count on the page, with goals, steps and hidden words. Show more, add one, and come back. Open it with no to-dos at all, with ten games being played, on a shut and an open iPhone Duo, with large text and with VoiceOver.
   - **Evidence** — 2026-12-29 · Jest · Which ones are listed, their order, no refill, Undo, counting, adding, waiting games and an empty journal. tests/todos.test.tsx, tests/random-player.test.ts, tests/every-page.test.tsx · Seen in a browser at 390, 466 and 951 points · Left: a real iPhone, VoiceOver and large text
 
+- [~] **M3-124 · Pick a platform from a list**
+  - **Needs** — M3-122
+  - **Build** — A pop-up list for the platform of a game or a copy, in place of a text box. The player's own platforms come first, then the others by maker, and a box on top finds one by any of its names, such as PS2. Each one on the list has a console box of its own. One that isn't there can be typed.
+  - **Verify** — Follow "Pick a platform" in docs/TESTING.md on the iPhone.
+  - **Evidence** — 2026-12-29 · Jest · The names, their boxes, finding, picking, typing and clearing. tests/platform-list.test.tsx · Seen in a browser at 466 points · Left: a real iPhone
+
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
   - **Build** — Show the games played month by month and as one list, with what was beaten and its stars, also for players who never use the timer. Months come from play time, changes of play state and what was written, and can be corrected by hand. A look back at the end of the year, with a picture to share.
@@ -1329,3 +1335,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-29 | Search the web from a note | The owner found that two of the six ideas left out of the small helps have potential: this one, and one page with every game's to-dos, which is worked on by itself. Added M3-122. Left out: the same button for a note without a game, and in the menu behind the three dots. | Try it on a note in the next build. |
 | 2026-12-29 | To-dos of every game | The owner saw potential in one page for all to-dos, as long as it doesn’t feel like chores, and picked three for each game over one for each on a touchable page. Added M3-123. Pinned stays for what the owner pins, and Up next for games. Left out: a total, one to-do for each game with a button for another, and to-dos of beaten and dropped games. | Try it on the iPhone with real to-dos. |
 | 2026-12-29 | A backup that is only looked at says so | The owner restored a backup in the TestFlight app, missed the button that finishes it, and landed on an empty Home. The owner asked for a pop-up. It shows what is in a picked backup, with the buttons always in sight and a line that nothing is restored yet. Leaving early says so and leads back. The button says Restore this backup when nothing in the journal would go or change, and Replace my journal otherwise. Afterwards the pop-up says it is done and leads to Home. | Restore a backup on the iPhone, and leave the page once before the tap. |
+| 2026-12-29 | Pick a platform from a list | The owner asked for a pop-up list there too. Added M3-124. Left out of the list: systems without a console box, such as Mac, phones and the Neo Geo, which can still be typed. | Pick a platform for a game on the iPhone and look at its box. |
