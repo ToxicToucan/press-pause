@@ -66,6 +66,13 @@ jobs:
           key: windows-app-${{ hashFiles('desktop/Cargo.lock') }}
       - run: npm run build
       - run: cargo build --locked -p play-watch --examples
+      # Programs run as administrator here, and WebView2 then takes its settings only from this place.
+      - name: Let the test look inside the app
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $key -Force | Out-Null
+          Set-ItemProperty -Path $key -Name 'press-pause.exe' -Value '--remote-debugging-port=9222'
       - name: Play a pretend game beside the app
         run: npm run try -- target/release/press-pause.exe target/debug/examples/pretend-game.exe
       - uses: actions/upload-artifact@v6
