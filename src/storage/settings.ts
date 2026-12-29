@@ -35,6 +35,7 @@ type SettingKey =
   | 'sayAs'
   | 'buzz'
   | 'sounds'
+  | 'caseSound'
   | 'photoAlbum'
   | 'easyText'
   | 'timer'

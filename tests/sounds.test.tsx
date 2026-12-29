@@ -133,6 +133,21 @@ it('sounds when a game is picked up, and says where it went', async () => {
   await act(async () => app.unmount());
 });
 
+it('plays each sound of a case that can be picked, open and then shut, and keeps the last', async () => {
+  const app = await renderRouter('./src/app', { initialUrl: '/look' });
+  expect((await screen.findByRole('radio', { name: 'Soft' })).props.accessibilityState.checked).toBe(true);
+  await untilOn();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Deep' }));
+  expect(heard()).toEqual(['unlatchDeep']);
+  await act(async () => void (await jest.advanceTimersByTimeAsync(1200)));
+  expect(heard()).toEqual(['latchDeep']);
+  expect(screen.getByRole('radio', { name: 'Deep' }).props.accessibilityState.checked).toBe(true);
+  await act(async () => app.unmount());
+  const journal = await open();
+  expect(await journal.settings.get('caseSound')).toBe('deep');
+  await journal.close();
+});
+
 it('sounds for a tick, a box that shuts and opens, and a saved note', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
