@@ -2,6 +2,7 @@ import { formats, ownerships, type CopyDetails } from '@/domain/game';
 
 import { Choices } from './choices';
 import { Field } from './field';
+import { PlatformField } from './platform-field';
 
 /** A copy as typed. The year becomes a number on Save. */
 export type TypedCopy = Omit<CopyDetails, 'releaseYear'> & { releaseYear: string };
@@ -21,12 +22,7 @@ type Props = { copy: TypedCopy; onChange: (part: Partial<TypedCopy>) => void };
 export function CopyFields({ copy, onChange }: Props) {
   return (
     <>
-      <Field
-        label="Platform"
-        placeholder="Switch, PS2, PC"
-        value={copy.platform ?? ''}
-        onChangeText={(platform) => onChange({ platform })}
-      />
+      <PlatformField value={copy.platform ?? ''} onChange={(platform) => onChange({ platform })} />
       <Field
         label="Release year"
         placeholder="2004"
