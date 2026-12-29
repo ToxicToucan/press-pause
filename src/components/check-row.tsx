@@ -67,6 +67,7 @@ export function CheckRow({
   isLast,
   picture,
   onPress,
+  onHold,
   ...saved
 }: {
   label: string;
@@ -77,6 +78,8 @@ export function CheckRow({
   /** Drawn after the words. */
   picture?: ReactNode;
   onPress: () => void;
+  /** Opens what else can be done with it. */
+  onHold?: () => void;
 }) {
   const [checked, tick] = useEarly(saved.checked);
   const styles = useStyles(makeStyles);
@@ -94,6 +97,9 @@ export function CheckRow({
         tick();
         onPress();
       }}
+      onLongPress={onHold}
+      accessibilityActions={onHold && [{ name: 'more', label: 'More' }]}
+      onAccessibilityAction={onHold}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <CheckBox checked={checked} />
       <View style={styles.label}>

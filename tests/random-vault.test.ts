@@ -61,14 +61,17 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
         [...vault.files.values()].map(({ text }) => text),
       ]);
     try {
+      let deleted = 0;
       for (let round = 0; round < 6; round++) {
         for (let step = 0; step < 25; step++) await player.step();
         // Nothing was written in Obsidian, so nothing may change in the app.
         const before = await see(journal);
         const news = await vault.sync({ startsOver: true });
-        expect([news.doubled, news.refused]).toEqual([0, []]);
+        expect(news.refused).toEqual([]);
+        // What was written about a game that was deleted then can clash with the app once it is back.
+        if (deleted === 0) expect(news.doubled).toBe(0);
         // What was written about a deleted game comes in once that game is back.
-        if (!news.welcomed && !news.received) expect(await see(journal)).toEqual(before);
+        if (!news.welcomed && !news.received && !news.doubled) expect(await see(journal)).toEqual(before);
         else expect(vault.names().join()).toMatch(/obsidian/i);
 
         // Copies that were made in Obsidian are the player's own.
@@ -99,6 +102,7 @@ it.each(Array.from({ length: seeds }, (_, index) => first + index))(
           waiting: 0,
           isGone: false,
         });
+        deleted = (await driver.all('SELECT id FROM games WHERE deleted_at IS NOT NULL', [])).length;
       }
     } catch (error) {
       if (error instanceof Error) error.message = `seed ${seed}: ${error.message}`;

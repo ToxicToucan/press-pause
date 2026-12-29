@@ -87,6 +87,8 @@ export type Entry = Omit<EntryDetails, 'reminders' | 'steps'> &
     /** The checklist this is a step of. */
     parentId: string | null;
     optional: boolean;
+    /** Since when a to-do is one of the player's goals. Null for every other one. */
+    goalAt: string | null;
     /** Its place in its folder, or in its checklist for a step. 0 until the player moves it, and those come first. */
     position: number;
     id: string;
@@ -169,6 +171,15 @@ export const blankEntry: EntryDetails = {
   reminders: [],
   steps: [],
 };
+
+/**
+ * The goals of a game, the oldest first. They belong to no session, so they stay until they are done.
+ * During one, the goals that were finished since it `started` stay in sight too.
+ */
+export const goalsOf = (entries: Entry[], started?: string) =>
+  entries
+    .filter(({ goalAt, doneAt }) => goalAt && (!doneAt || (started !== undefined && doneAt >= started)))
+    .sort((a, b) => a.goalAt!.localeCompare(b.goalAt!) || a.createdAt.localeCompare(b.createdAt));
 
 /** Steps show inside their checklist, unless it isn't among these. */
 const topLevel = (entries: Entry[]) =>

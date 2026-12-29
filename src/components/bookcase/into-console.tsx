@@ -11,7 +11,7 @@ import { buzz, isStill } from '@/state/feel';
 import { useCaseSound } from '@/state/journal-provider';
 import { play } from '@/state/sounds';
 
-import { oneTapMs } from '../shelf-taps';
+import { twiceMs } from '../two-taps';
 import { useWood } from './board';
 import { isWeb, SideArt, type BoxLooks } from './box';
 import { frontOf } from './fronts';
@@ -118,7 +118,7 @@ export function IntoConsole({ art, looks, size, caseWidth, start, isOpen = false
       aria-hidden
       onPressIn={() => {
         const tapped = Date.now();
-        if (tapped - lastTap.current < oneTapMs * 1.5) finish(true);
+        if (tapped - lastTap.current < twiceMs) finish(true);
         lastTap.current = tapped;
       }}
       style={StyleSheet.absoluteFill}>

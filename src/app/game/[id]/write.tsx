@@ -103,8 +103,9 @@ export default function WriteScreen() {
         entry={entry}
         draft={{ ...toDraft(entry), ...draft.saved }}
         onSave={async (savedKind, details) => {
-          const after = await entries.edit(entry.id, { ...details, kind: savedKind });
-          await draft.clear();
+          const after = await draft.save((key) =>
+            entries.edit(entry.id, { ...details, kind: savedKind }, key),
+          );
           const reached = describeReached(entry, after);
           if (reached) offerUndo(reached, () => entries.putBack(entry.id, entry));
           close();
@@ -178,17 +179,16 @@ export default function WriteScreen() {
         shape,
       )}
       onSave={async (savedKind, details, another, filedAs) => {
-        if (filedAs) await fileElsewhere(filedAs, details);
-        else {
-          const added = await entries.add({
-            ...details,
-            kind: savedKind,
-            gameId: id,
-            sourceId: (source ?? about)?.id,
-          });
+        if (filedAs) {
+          await fileElsewhere(filedAs, details);
+          await draft.clear();
+        } else {
+          const sourceId = (source ?? about)?.id;
+          const added = await draft.save((key) =>
+            entries.add({ ...details, kind: savedKind, gameId: id, sourceId }, key),
+          );
           await suggest(added);
         }
-        await draft.clear();
         if (!another) close();
       }}
     />

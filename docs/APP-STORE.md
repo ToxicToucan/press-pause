@@ -41,7 +41,7 @@ You put a game down for a month. Now you're standing in a castle with a key, and
 Press Pause remembers for you. Write down what you were doing, what you found and what you want to try next. When you come back, the recap puts it in front of you, in your own words.
 
 WHILE YOU PLAY
-• Tap Let's play! to see where you were, pick a goal or two and start a timer.
+• See where you were, pick a goal or two and tap Start session.
 • Tap Press Pause when life gets in the way, and I'm done when you stop. A note at the end is up to you.
 • Talk instead of typing. Your iPhone types it up, and no recording is kept.
 
@@ -111,7 +111,7 @@ There are no analytics or crash reports, and the app writes nothing from the jou
 No account or sign-in is needed.
 
 1. Open the app, tap Options, then "Add a sample game". It makes a made-up game with notes, a map, connected characters and a recap. "Show me around" on its page starts a short tour.
-2. On the game's page, tap Let's play!, then Press Pause, then I'm done.
+2. On the game's page, tap Start session, then Press Pause, then I'm done.
 3. The recap shows at the top of the Journal tab. Listen reads it aloud, also while the iPhone is locked. That is why the app asks for background audio.
 4. The microphone button in any text box types up speech on the device. Nothing is recorded or sent.
 5. Options has a lock with Face ID or Touch ID. It is off by default, and the iPhone's passcode opens it too.
@@ -187,7 +187,7 @@ This is an early test version. Your journal stays on your iPhone, with no accoun
 What to Test:
 
 ```
-Add a game you're playing now, tap Let's play! before you start and I'm done when you stop. Then see if the recap helps you next time.
+Add a game you're playing now, tap Start session before you start and I'm done when you stop. Then see if the recap helps you next time.
 
 Good to know:
 • Type a game's title and add your own cover. Looking games up isn't in this version yet.

@@ -1,4 +1,4 @@
-import { blankEntry } from '@/domain/entry';
+import { blankEntry, goalsOf } from '@/domain/entry';
 import { blankPerson } from '@/domain/person';
 import { wholeGame } from '@/domain/photo';
 import { photoCode } from '@/domain/picture';
@@ -215,15 +215,15 @@ it('never carries an open session or its goals to another playthrough', async ()
   await expect(journal.playthroughs.start(gameId, replay)).rejects.toThrow('A session is still open');
   expect(await journal.playthroughs.list(gameId)).toHaveLength(1);
   await journal.playTime.end(gameId);
-  expect(await journal.playTime.lastGoals(gameId)).toEqual([shells]);
+  expect(goalsOf(await journal.entries.list(gameId)).map(({ id }) => id)).toEqual([shells]);
 
   const { before } = await journal.playthroughs.start(gameId, replay);
-  expect(await journal.playTime.lastGoals(gameId)).toEqual([]);
+  expect(goalsOf(await journal.entries.list(gameId)).map(({ id }) => id)).toEqual([]);
   await journal.playTime.start(gameId);
   await expect(journal.playthroughs.switchTo(before)).rejects.toThrow('A session is still open');
   await journal.playTime.end(gameId);
   await journal.playthroughs.switchTo(before);
-  expect(await journal.playTime.lastGoals(gameId)).toEqual([shells]);
+  expect(goalsOf(await journal.entries.list(gameId)).map(({ id }) => id)).toEqual([shells]);
   await journal.close();
 });
 

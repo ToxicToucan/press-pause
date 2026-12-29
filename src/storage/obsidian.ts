@@ -503,6 +503,7 @@ async function writeGame(
       },
       unlessKept(pathOf.get(entry.id)!.split('/').at(-1) !== entry.text && words(entry.text)),
       entry.details && words(entry.details),
+      ...linksTo([entry.sourceId].filter(isText)).map((link) => `**About:** ${link}`),
       needs.length > 0 && `**Needs:** ${needs.join(', ')}`,
       entry.clues.map((clue) => `- ${itemWords(describeClue(clue))}`).join('\n'),
       entry.solution && `**It turned out:** ${words(entry.solution)}`,

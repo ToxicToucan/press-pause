@@ -1,3 +1,4 @@
+import { goalsOf } from '@/domain/entry';
 import { picturesOf } from '@/domain/game';
 import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
 import { describeClock, sittingLength, toMinutes, totalLength } from '@/domain/play-time';
@@ -97,7 +98,8 @@ it('keeps goals as to-dos, and offers what is left of them next time', async () 
   const mine = await t.journal.entries.add({ gameId: id, kind: 'todo', text: 'Light the lanterns' });
   const theirs = await t.journal.entries.add({ gameId: other.id, kind: 'todo', text: 'Sail' });
   await t.journal.playTime.start(id, { picked: [mine.id, theirs.id], added: ['Find the ferryman'] });
-  const { goalIds } = (await t.journal.playTime.find(id)).sitting!;
+  const goals = async () => goalsOf(await t.journal.entries.list(id)).map((goal) => goal.id);
+  const goalIds = await goals();
   expect(goalIds).toHaveLength(2);
   expect(goalIds[0]).toBe(mine.id);
   expect((await t.journal.entries.find(goalIds[1]))?.text).toBe('Find the ferryman');
@@ -106,12 +108,14 @@ it('keeps goals as to-dos, and offers what is left of them next time', async () 
   await t.journal.sessions.add({ ...stop, id: 's', gameId: id, playedAt: t.now(), minutes: 30, ends: true });
   const [session] = await t.journal.sessions.list(id);
   expect([...session.goalIds].sort()).toEqual([...goalIds].sort());
-  expect(await t.journal.playTime.lastGoals(id)).toEqual(goalIds);
+  // The one that is done is no goal any more, and the other stays one without a session.
+  expect(await goals()).toEqual([goalIds[1]]);
+  expect(goalsOf(await t.journal.entries.list(id), mine.createdAt).map((goal) => goal.id)).toEqual(goalIds);
 
   // Nothing that is erased for good leaves a goal or a session behind.
   await t.journal.entries.remove(mine.id);
   await t.journal.trash.erase('entry', mine.id);
-  expect(await t.journal.playTime.lastGoals(id)).toEqual([goalIds[1]]);
+  expect(await goals()).toEqual([goalIds[1]]);
   await t.journal.sessions.remove('s');
   await t.journal.trash.erase('session', 's');
   await t.journal.games.remove(id);
@@ -268,7 +272,7 @@ it('moves a session by a few minutes, running or paused, and never below nothing
 it('never shows negative time when the clock was turned back', () => {
   const startedAt = '2026-01-01T12:00:00.000Z';
   const plays = [{ id: 'a', startedAt, endedAt: null, confirmedAt: null, sittingId: 's' }];
-  const time = { plays, otherMinutes: 0, sitting: { id: 's', goalIds: [] } };
+  const time = { plays, otherMinutes: 0, sitting: { id: 's', startedAt: '2026-01-01T12:00:00.000Z' } };
   expect(sittingLength(time, Date.UTC(2026, 0, 1, 11))).toBe(0);
   expect(describeClock(3_729_999)).toBe('1:02:09');
 });
@@ -408,7 +412,7 @@ it('opens and ends a session without a clock when the timer is off, and keeps th
   t.wait(45);
   expect(await t.journal.playTime.running()).toBeNull();
   expect(await t.read(other)).toEqual([0, 0]);
-  expect((await t.journal.playTime.find(other)).sitting?.goalIds).toHaveLength(1);
+  expect(goalsOf(await t.journal.entries.list(other))).toHaveLength(1);
   const games = await t.journal.games.list();
   const started = games.find((game) => game.id === other)!;
   expect(started.playState).toBe('playing');

@@ -1,0 +1,244 @@
+import { router } from 'expo-router';
+import { useMemo, useState, type Ref } from 'react';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
+
+import { describeDay } from '@/domain/dates';
+import type { Game } from '@/domain/game';
+import { layStand, monitor, monitorOf, type StandLayout } from '@/domain/stand';
+import { useConsoleJokes } from '@/state/journal-provider';
+import { space, useTheme } from '@/theme';
+
+import { Button } from '../button';
+import { writeEntry } from '../entries';
+import { useMovement } from '../feel';
+import { ShelvedGame, useLooks } from '../game-bookshelf';
+import { openGame } from '../game-card';
+import { DropArea, useShelfPlanner } from '../game-drag';
+import { Menu } from '../menu';
+import { LeftOff, SwitchGame } from '../now-playing';
+import { rectOf } from '../rect';
+import { Selecting } from '../selecting';
+import { SessionButtons } from '../session-button';
+import { openRecap } from '../session-list';
+import { StatusTag } from '../status-tag';
+import { useSessionClock } from '../timer';
+import { Board, BoardFront, underBox } from './board';
+import { consoleOf } from './console-of';
+import { ConsolePicture, DotPicture, screenPixel } from './console-picture';
+import { sizeOfBox } from './packaging';
+import { SignHeading } from './sign-heading';
+import { Stand, type StandHandle } from './stand';
+
+export const currentName = 'Current game';
+/** From the left edge of the shelf, because some boxes are wider than the stand. */
+const inset = 8;
+const headroom = 10;
+
+type Props = {
+  ref: Ref<StandHandle>;
+  /** Every game that could be here, starting with the one that is. */
+  playing: Game[];
+  coverWidth: number;
+  /** How wide the page is, and the room at its sides. */
+  width: number;
+  sides: { paddingLeft: number; paddingRight: number };
+  isClosed: boolean;
+  onToggle: () => void;
+  /** While games are being selected, only the stand is there. */
+  isPicking: boolean;
+  console: { isIn: (id: string) => boolean; isOn: boolean; isLidUp: boolean };
+  onPlay: (game: Game) => void;
+  onMenu: (game: Game) => void;
+  onHide: () => void;
+};
+
+/** The first shelf: the game that is played now, on a stand beside its console, with everything for picking it up again. */
+export function CurrentGame({ ref, playing, coverWidth, width, sides, isClosed, onToggle, isPicking, console, onPlay, onMenu, onHide }: Props) {
+  const jokes = useConsoleJokes();
+  const [menu, setMenu] = useState<'more' | 'switch' | null>(null);
+  const game = playing.length > 0 ? playing[0] : null;
+  const art = game && consoleOf(game, jokes);
+  const layout = useMemo(
+    () => layStand(coverWidth, art, screenPixel(), width - sides.paddingLeft - sides.paddingRight - inset),
+    [coverWidth, art, width, sides.paddingLeft, sides.paddingRight],
+  );
+  return (
+    <View>
+      <BoardFront height={18} />
+      <DropArea shelf="stand" part="head">
+        <SignHeading
+          mark={<StatusTag state="playing" />}
+          name={currentName}
+          count={null}
+          sides={sides}
+          isClosed={isClosed}
+          onToggle={onToggle}
+          action={
+            playing.length > 1 && !isPicking
+              ? { label: 'Switch', about: 'Switch game', onPress: () => setMenu('switch') }
+              : undefined
+          }
+        />
+      </DropArea>
+      {isClosed ? (
+        <BoardFront />
+      ) : (
+        <>
+          <DropArea shelf="stand" part="row">
+          <Board>
+            <View pointerEvents={isPicking ? 'none' : 'auto'} style={{ paddingLeft: sides.paddingLeft + inset, paddingTop: headroom, paddingBottom: underBox - 2 }}>
+              {game ? (
+                // It isn't there to be ticked. That is what its own shelf is for.
+                <Selecting value={null}>
+                <OnStand key={game.id} ref={ref} game={game} layout={layout} width={coverWidth} console={console} onPlay={() => onPlay(game)} onMenu={onMenu} />
+                </Selecting>
+              ) : (
+                <Stand ref={ref} layout={layout} art={null} title={null} picture={null} isIn={false} isOn={false} plate="Nothing yet" onPlay={() => undefined} onPick={() => router.push('/pick')} />
+              )}
+            </View>
+          </Board>
+          </DropArea>
+          {game && !isPicking && <Actions game={game} sides={sides} onMore={() => setMenu('more')} />}
+        </>
+      )}
+      {menu === 'switch' && <SwitchGame playing={playing} onClose={() => setMenu(null)} />}
+      {menu === 'more' && game && (
+        <Menu
+          title={game.title}
+          onClose={() => setMenu(null)}
+          items={[
+            { label: 'Open game', onPress: () => openGame(game.id) },
+            { label: 'Recap', onPress: () => openRecap(game.id) },
+            ...(playing.length > 1 ? [{ label: 'Switch game', onPress: () => setMenu('switch') }] : []),
+            { label: 'Hide this shelf', onPress: onHide },
+            { label: 'More', onPress: () => onMenu(game) },
+          ]}
+        />
+      )}
+    </View>
+  );
+}
+
+type OnStandProps = Pick<Props, 'ref' | 'console' | 'onMenu'> & {
+  game: Game;
+  layout: StandLayout;
+  width: number;
+  onPlay: () => void;
+};
+
+function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandProps) {
+  const jokes = useConsoleJokes();
+  const looks = useLooks(game);
+  const size = sizeOfBox(game, width, jokes);
+  const session = useSessionClock(game.id);
+  const still = useMovement(0);
+  const [place, setPlace] = useState<ViewInstance | null>(null);
+  const middle = { x: layout.boxX, up: layout.boxUp };
+  useShelfPlanner('stand', {
+    plan: (held) => ({ spot: null, shifts: {}, seats: held.map(() => ({ x: 0, up: 0, level: 0 })), apart: false }),
+    leave: () => ({}),
+    poseOf: () => 'cover',
+    show: () => undefined,
+    still: () => undefined,
+    spotOf: (_, __, own) => {
+      const rect = rectOf(place);
+      return rect && { x: rect.x + middle.x, y: rect.y + rect.height - middle.up - (own ?? size).height / 2 };
+    },
+    onLift: () => undefined,
+    onLand: () => undefined,
+  });
+  const plate =
+    session && session.state !== 'none'
+      ? session.state === 'paused'
+        ? 'Paused'
+        : 'Playing'
+      : game.lastPlayedAt
+        ? describeDay(game.lastPlayedAt)
+        : 'Ready';
+  return (
+    <View ref={setPlace} collapsable={false} style={{ width: layout.width, height: layout.height }}>
+      <Stand
+        ref={ref}
+        layout={layout}
+        art={consoleOf(game, jokes)}
+        title={game.title}
+        picture={looks.picture}
+        isIn={console.isIn(game.id)}
+        isOn={console.isOn}
+        isLidUp={console.isLidUp}
+        plate={plate}
+        onPlay={onPlay}
+        onPick={onPlay}
+      />
+      <View style={{ position: 'absolute', left: middle.x - size.width / 2, bottom: middle.up }}>
+        <ShelvedGame
+          game={game}
+          shelf="stand"
+          among={alone}
+          size={size}
+          pose="cover"
+          isApart={false}
+          before="cover"
+          covered={false}
+          isUpper={false}
+          hasName={false}
+          leaning={{ rock: still, squash: still, share: 0, leans: 0, isLanded: false }}
+          onTap={onPlay}
+          onMenu={onMenu}
+        />
+      </View>
+    </View>
+  );
+}
+const alone: Game[] = [];
+
+/** What the player does most with it, right under the shelf. */
+function Actions({ game, sides, onMore }: { game: Game; sides: Props['sides']; onMore: () => void }) {
+  const { id, title } = game;
+  return (
+    <View style={[styles.actions, sides]}>
+      <LeftOff game={game} />
+      <View style={styles.row}>
+        <SessionButtons small memo game={game} />
+      </View>
+      <View style={styles.row}>
+        <View style={styles.grows}>
+          <Button label="+ Note" kind="quiet" small accessibilityLabel={`Write a note for ${title}`} onPress={() => writeEntry({ id, kind: 'note' })} />
+        </View>
+        <View style={styles.grows}>
+          <Button label="+ To-do" kind="quiet" small accessibilityLabel={`Write a to-do for ${title}`} onPress={() => writeEntry({ id, kind: 'todo' })} />
+        </View>
+        <View style={styles.grows}>
+          <Button label="More" kind="quiet" small accessibilityLabel={`More for ${title}`} onPress={onMore} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Hangs under the names of the bookcases while a game is carried. Dropped on it, the game is played. */
+export function MiniConsole({ game }: { game: Game }) {
+  const { colors } = useTheme();
+  const art = consoleOf(game, useConsoleJokes());
+  return (
+    <View pointerEvents="none" style={[styles.mini, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}>
+      <DropArea shelf="stand" part="mini">
+        <View style={styles.miniIn}>
+          {art ? (
+            <ConsolePicture art={art} width={64} />
+          ) : (
+            <DotPicture paths={monitorOf(false)} wide={monitor.wide} high={monitor.high} dot={1} />
+          )}
+        </View>
+      </DropArea>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  actions: { gap: space.sm, paddingTop: 10, paddingBottom: space.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  grows: { flexGrow: 1 },
+  mini: { position: 'absolute', right: 6, top: 0, borderWidth: 2, borderTopWidth: 0, zIndex: 5 },
+  miniIn: { width: 84, minHeight: 56, alignItems: 'center', justifyContent: 'center', padding: 6 },
+});

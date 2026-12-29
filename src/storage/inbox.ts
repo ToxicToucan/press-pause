@@ -1,6 +1,7 @@
 import { parseEntryText, type EntryDetails, type EntryKind } from '@/domain/entry';
 
 import type { Database, Sql } from './database';
+import { retireDraft } from './drafts';
 import type { EntryRepository } from './entries';
 import type { RecordTools } from './games';
 
@@ -42,7 +43,12 @@ export function createInboxRepository(db: Database, { now, newId }: RecordTools,
       ),
 
     addIn: insert,
-    add: (typed: string): Promise<string> => db.transaction((sql) => insert(sql, typed)),
+    /** `draft` is what it was written in, which is used up in the same save. */
+    add: (typed: string, draft?: string): Promise<string> =>
+      db.transaction(async (sql) => {
+        if (draft) await retireDraft(sql, draft);
+        return insert(sql, typed);
+      }),
 
     edit: async (id: string, typed: string): Promise<void> => {
       const text = parseEntryText(typed);

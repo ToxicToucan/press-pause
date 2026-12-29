@@ -71,21 +71,27 @@ export const stances: Record<Pose, Stance> = {
   lying: { yaw: 90, roll: 90, lean: 0, tip: 0 },
 };
 
-/** The whole box, seen a little from above. It swings around a point near its top when it is carried. */
-export function boxMatrix({ height }: BoxSize, { yaw, roll, lean, tip }: Stance): Matrix {
+/** Things further away look smaller, as if seen from this many points. */
+export const eyeAt = 700;
+
+/**
+ * The whole box, seen a little from above. It swings around a point near its top when it is carried. One
+ * that is laid out so many times as large is seen from as much further away, and looks the same.
+ */
+export function boxMatrix({ height }: BoxSize, { yaw, roll, lean, tip }: Stance, zoom = 1): Matrix {
   'worklet';
-  // Things further away look smaller, as if seen from 700 points.
-  const eye = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 700, 0, 0, 0, 1];
+  const eye = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / (eyeAt * zoom), 0, 0, 0, 1];
   const grip = -height * 0.38;
   const hangs = times(times(move(0, grip, 0), turnZ(lean)), move(0, -grip, 0));
   return times(times(times(eye, hangs), turnX(tip - 7)), times(turnZ(-roll), turnY(yaw)));
 }
 
 /** Where one side goes when it is laid over the middle of the box. */
-export function sideMatrix(box: Matrix, side: Side | 'back', { width, height, depth }: BoxSize): Matrix {
+export function sideMatrix(box: Matrix, side: Side | 'back' | 'bottom', { width, height, depth }: BoxSize): Matrix {
   'worklet';
   if (side === 'back') return times(box, times(turnY(180), move(0, 0, depth / 2)));
   if (side === 'front') return times(box, move(0, 0, depth / 2));
+  if (side === 'bottom') return times(box, times(turnX(-90), move(0, 0, height / 2)));
   if (side === 'top') return times(box, times(turnX(90), move(0, 0, height / 2)));
   return times(box, times(turnY(side === 'spine' ? -90 : 90), move(0, 0, width / 2)));
 }
@@ -93,7 +99,7 @@ export function sideMatrix(box: Matrix, side: Side | 'back', { width, height, de
 /** A box held up close, with its back to the player and nothing of its other sides in sight. */
 export const upClose: Stance = { yaw: 180, roll: 0, lean: 0, tip: 7 };
 /** How much larger the back looks then than it is, because it is nearer than the middle of the box. */
-export const nearer = ({ depth }: BoxSize) => 1 / (1 - depth / 2 / 700);
+export const nearer = ({ depth }: BoxSize) => 1 / (1 - depth / 2 / eyeAt);
 
 /** The back, for a view that is laid out as large as it will be seen, so its letters stay sharp. */
 export function backMatrix(box: Matrix, size: BoxSize, page: { width: number; height: number }): Matrix {
@@ -113,12 +119,34 @@ export function laidFlat(matrix: Matrix): Matrix {
 }
 
 /** Whether a side faces the player. The way out of it is its third column, and the eye is in front. */
-export function isSeen(matrix: Matrix): boolean {
+export function isSeen(matrix: Matrix, zoom = 1): boolean {
   'worklet';
   // Where the plane of the side is, against the eye.
   const [nx, ny, nz] = [matrix[8], matrix[9], matrix[10]];
   const [x, y, z] = [matrix[12], matrix[13], matrix[14]];
-  return nx * -x + ny * -y + nz * (700 - z) > 0;
+  return nx * -x + ny * -y + nz * (eyeAt * zoom - z) > 0;
+}
+
+/** How far the front swings open around the spine, like the lid of a case. */
+export const lidOpens = 148;
+/** The front of a box as a lid, open from 0 to 1, or the inside of it. */
+export function lidMatrix(box: Matrix, { width, depth }: BoxSize, open: number, isInside: boolean): Matrix {
+  'worklet';
+  const lid = times(times(box, move(-width / 2, 0, depth / 2)), times(turnY(-lidOpens * open), move(width / 2, 0, 0)));
+  return isInside ? times(lid, turnY(180)) : lid;
+}
+
+/** Where a point of a flat view is seen, from the middle of the box. */
+export function seenAt(m: Matrix, x: number, y: number) {
+  'worklet';
+  const far = m[3] * x + m[7] * y + m[15];
+  return { x: (m[0] * x + m[4] * y + m[12]) / far, y: (m[1] * x + m[5] * y + m[13]) / far };
+}
+/** The room a view takes on the screen, for a finger. */
+export function roomSeen(m: Matrix, width: number, height: number) {
+  const corners = [-1, 1].flatMap((a) => [-1, 1].map((b) => seenAt(m, (a * width) / 2, (b * height) / 2)));
+  const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
 }
 
 export const sideSize = (side: Side, { width, height, depth }: BoxSize) =>

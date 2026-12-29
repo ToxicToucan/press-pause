@@ -53,6 +53,7 @@ async function fileMemo(
   kind: string,
   own: OwnTab[],
   words: Words,
+  draft: string,
 ): Promise<Filed> {
   if (isNamed(kind)) {
     const file = kind === 'person' ? fileCharacter : filePlace;
@@ -61,12 +62,10 @@ async function fileMemo(
       about: words.more.trim() || null,
     });
   }
-  const entry = await journal.entries.add({
-    ...blankEntry,
-    ...fileAs(kind, own),
-    text: allWords(words),
-    gameId: game.id,
-  });
+  const entry = await journal.entries.add(
+    { ...blankEntry, ...fileAs(kind, own), text: allWords(words), gameId: game.id },
+    draft,
+  );
   return {
     message: `Saved to ${game.title}, ${filedIn(kind, own)}`,
     undo: () => journal.entries.remove(entry.id),
@@ -74,8 +73,8 @@ async function fileMemo(
   };
 }
 
-async function fileInInbox(journal: Journal, words: Words): Promise<Filed> {
-  const id = await journal.inbox.add(allWords(words));
+async function fileInInbox(journal: Journal, words: Words, draft: string): Promise<Filed> {
+  const id = await journal.inbox.add(allWords(words), draft);
   return {
     message: `Saved to ${mainTabs.inbox}`,
     undo: () => journal.inbox.remove(id),
@@ -133,10 +132,11 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
       if (!allWords(left)) return;
       latest.current = noWords;
       const keep = async () => {
-        const { message, undo, open } = await (game
-          ? fileMemo(journal, game, known && !isNamed(known) ? known : 'note', own, left)
-          : fileInInbox(journal, left));
-        await draft.clear();
+        const { message, undo, open } = await draft.save((key) =>
+          game
+            ? fileMemo(journal, game, known && !isNamed(known) ? known : 'note', own, left, key)
+            : fileInInbox(journal, left, key),
+        );
         offerUndo(message, undo, { open });
       };
       const attempt = (): Promise<void> =>
@@ -157,6 +157,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
     words,
     latest: () => latest.current,
     onWords: change,
+    onSave: draft.save,
     onSaved: done,
     onClose: close,
     onChangeGame: () => setPicked(null),
@@ -183,7 +184,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
                 : 'What happened?'
           }
           named={known !== undefined && isNamed(known)}
-          file={(to, said) => fileMemo(to, game, known ?? 'note', own, said)}
+          file={(to, said, key) => fileMemo(to, game, known ?? 'note', own, said, key)}
           onChangeKind={() => {
             if (known && isNamed(known)) change({ text: allWords(latest.current), more: '' });
             setKind(undefined);
@@ -197,7 +198,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
                     own={own}
                     disabled={!words.text.trim()}
                     onPick={(id) => {
-                      if (!isNamed(id)) return save((to, said) => fileMemo(to, game, id, own, said));
+                      if (!isNamed(id)) return save((to, said, key) => fileMemo(to, game, id, own, said, key));
                       void finishTalking().then(() => {
                         change(nameFrom(latest.current));
                         setKind(id);
@@ -275,7 +276,8 @@ function Answer({ label, action, onChange }: { label: string; action: string; on
   );
 }
 
-type FileMemo = (journal: Journal, words: Words) => Promise<Filed>;
+/** `draft` is used up in the same save, or a closed app would file the same words again. */
+type FileMemo = (journal: Journal, words: Words, draft: string) => Promise<Filed>;
 
 type TalkProps = {
   about: string;
@@ -293,6 +295,7 @@ type TalkProps = {
   onChangeGame: () => void;
   onChangeKind?: () => void;
   onWords: (words: Words) => void;
+  onSave: Draft['save'];
   onSaved: () => Promise<void>;
   onClose: () => void;
 };
@@ -311,7 +314,7 @@ function Talk({ about, kind, gameId, question, named, words, latest, file, kinds
   const save = (put: FileMemo, another = false) =>
     void run(async () => {
       await finishTalking();
-      const { message, undo, open } = await put(journal, latest());
+      const { message, undo, open } = await on.onSave((key) => put(journal, latest(), key));
       await on.onSaved();
       buzz('done');
       play('file');

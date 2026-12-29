@@ -20,6 +20,7 @@ import { inkOn } from '@/theme/ink';
 import { AppText } from '../app-text';
 import { Art, DressedFront } from './front';
 import { frontOf, spineInks } from './fronts';
+import { useBoxZoom, useLetters } from './zoom';
 
 /** Everything the bookcase knows about what stands in it. */
 export type BoxLooks = {
@@ -91,6 +92,8 @@ export function SideArt({
   isPlain?: boolean;
 }) {
   const { colors, facts, rim } = looks;
+  const zoom = useBoxZoom();
+  const letters = useLetters();
   const { width, height } = size;
   const kind: BoxKind = boxKinds[looks.kind];
   const front = frontOf(looks.joke);
@@ -109,22 +112,22 @@ export function SideArt({
     <View
       style={[
         styles.side,
-        { borderColor: looks.isLit ? selectedRim : rim, backgroundColor: back },
-        isPlastic && side === 'front' && styles.plastic,
+        { borderWidth: 2 * zoom, borderColor: looks.isLit ? selectedRim : rim, backgroundColor: back },
+        isPlastic && side === 'front' && { borderTopRightRadius: 4 * zoom, borderBottomRightRadius: 4 * zoom },
         glows && { boxShadow: looks.isLit ? selectedGlow : `0 0 13px 1px ${looks.glow}` },
       ]}>
       {side === 'front' && !isPlain && front && <DressedFront looks={looks} size={size} front={front} />}
       {side === 'front' && !isPlain && !front && (
         <>
-          <PlainFront looks={looks} width={width - 4} height={height - 4 - factsHeight} isWide={kind.isWide} />
-          <View style={[styles.facts, { backgroundColor: colors[3] }]}>
+          <PlainFront looks={looks} width={width - 4 * zoom} height={height - (4 + factsHeight) * zoom} isWide={kind.isWide} />
+          <View style={[styles.facts, { height: factsHeight * zoom, paddingLeft: 6 * zoom, paddingRight: 4 * zoom, backgroundColor: colors[3] }]}>
             {facts.map((fact, at) => (
-              <AppText key={at} {...still} numberOfLines={1} style={[styles.fact, { color: colors[2] }]}>
+              <AppText key={at} {...still} numberOfLines={1} style={[styles.fact, letters(factsHeight), { color: colors[2] }]}>
                 {fact}
               </AppText>
             ))}
           </View>
-          {isPlastic && <View style={[styles.hinge, { backgroundColor: colors[2] }]} />}
+          {isPlastic && <View style={[styles.hinge, { left: 3 * zoom, width: 2 * zoom, backgroundColor: colors[2] }]} />}
           {looks.foot}
         </>
       )}
@@ -164,15 +167,17 @@ export const RestingBox = memo(function RestingBox({
 /** Without a design of its own. On a wide box the cover stands at the left, with the title beside it. */
 function PlainFront({ looks, width, height, isWide }: { looks: BoxLooks; width: number; height: number; isWide?: boolean }) {
   const { colors, picture, title } = looks;
+  const zoom = useBoxZoom();
+  const letters = useLetters();
   const across = isWide ? Math.round((height * 56) / 75) : width;
   return (
-    <View style={[styles.picture, { top: factsHeight, height, backgroundColor: colors[0] }]}>
+    <View style={[styles.picture, { top: factsHeight * zoom, height, backgroundColor: colors[0] }]}>
       <Art wide={across} high={height}>
         {picture}
       </Art>
       {isWide && (
-        <View style={[styles.beside, { left: across, borderColor: colors[1] }]}>
-          <AppText {...still} numberOfLines={3} style={[styles.title, { color: inkOn(colors[0], colors[2], colors[3]) }]}>
+        <View style={[styles.beside, { padding: 4 * zoom, borderLeftWidth: 2 * zoom, left: across, borderColor: colors[1] }]}>
+          <AppText {...still} numberOfLines={3} style={[letters(15), { color: inkOn(colors[0], colors[2], colors[3]) }]}>
             {title}
           </AppText>
         </View>
@@ -187,7 +192,10 @@ const tagLength = (words: string) => words.length * tagLetter + 9;
 const shortTag = (words: string) => Math.min(48, tagLength(words));
 
 /** The name of the console on top, and under it the title, which is always the largest. */
-function Spine({ looks, size: { height, depth } }: { looks: BoxLooks; size: BoxSize }) {
+function Spine({ looks, size }: { looks: BoxLooks; size: BoxSize }) {
+  const zoom = useBoxZoom();
+  // Worked out as on its shelf, and drawn larger.
+  const [height, depth] = [size.height / zoom, size.depth / zoom];
   const { title, tag } = looks;
   const front = frontOf(looks.joke);
   const [paper, ink, accent] = front ? spineInks(front) : [looks.colors[0], looks.colors[2], looks.colors[1]];
@@ -203,24 +211,24 @@ function Spine({ looks, size: { height, depth } }: { looks: BoxLooks; size: BoxS
   // As large as fits, and never too small to read. What is still too long ends in dots.
   const letters = Math.max(11, Math.min(16, Math.floor((16 * long) / (widest * titleLetter)), Math.floor(across / lines)));
   const laid = (from: number, length: number) => ({
-    width: length,
-    height: across,
-    left: (across - length) / 2,
-    top: from + (length - across) / 2,
+    width: length * zoom,
+    height: across * zoom,
+    left: ((across - length) / 2) * zoom,
+    top: (from + (length - across) / 2) * zoom,
   });
   return (
     <>
-      <View style={[styles.band, { backgroundColor: accent }]} />
-      <View style={[styles.band, styles.lower, { backgroundColor: accent }]} />
+      <View style={[styles.band, { height: 5 * zoom, backgroundColor: accent }]} />
+      <View style={[styles.band, styles.lower, { height: 9 * zoom, backgroundColor: accent }]} />
       {words && (
         <View style={[styles.name, laid(5, top), { alignItems: 'center', backgroundColor: ink }]}>
-          <AppText {...still} numberOfLines={1} style={[styles.tag, { color: front ? paper : looks.colors[3] }]}>
+          <AppText {...still} numberOfLines={1} style={{ fontSize: 12 * zoom, lineHeight: 14 * zoom, color: front ? paper : looks.colors[3] }}>
             {words}
           </AppText>
         </View>
       )}
       <View style={[styles.name, laid(7 + top, long)]}>
-        <AppText {...still} numberOfLines={lines} style={{ color: ink, fontSize: letters, lineHeight: letters }}>
+        <AppText {...still} numberOfLines={lines} style={{ color: ink, fontSize: letters * zoom, lineHeight: letters * zoom }}>
           {name}
         </AppText>
       </View>
@@ -254,28 +262,22 @@ const selectedGlow = '0 0 14px 3px rgba(255, 255, 255, 0.55)';
 const factsHeight = 18;
 
 const styles = StyleSheet.create({
-  side: { flex: 1, borderWidth: 2, overflow: 'hidden' },
+  side: { flex: 1, overflow: 'hidden' },
   picture: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
   facts: {
     position: 'absolute',
     left: 0,
     right: 0,
     top: 0,
-    height: factsHeight,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingLeft: 6,
-    paddingRight: 4,
     gap: 4,
   },
-  fact: { lineHeight: factsHeight, flexShrink: 1 },
-  hinge: { position: 'absolute', left: 3, top: 0, bottom: 0, width: 2, opacity: 0.35 },
-  band: { position: 'absolute', left: 0, right: 0, top: 0, height: 5 },
-  lower: { top: undefined, bottom: 0, height: 9 },
+  fact: { flexShrink: 1 },
+  hinge: { position: 'absolute', top: 0, bottom: 0, opacity: 0.35 },
+  band: { position: 'absolute', left: 0, right: 0, top: 0 },
+  lower: { top: undefined, bottom: 0 },
   name: { position: 'absolute', justifyContent: 'center', transform: [{ rotate: '90deg' }] },
-  title: { lineHeight: 15 },
-  tag: { fontSize: 12, lineHeight: 14 },
-  beside: { position: 'absolute', right: 0, top: 0, bottom: 0, padding: 4, justifyContent: 'center', borderLeftWidth: 2 },
-  plastic: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  beside: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' },
   pages: { position: 'absolute', top: 5, bottom: 5, backgroundColor: '#ffffff', opacity: 0.5 },
 });

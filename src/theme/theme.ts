@@ -27,6 +27,8 @@ export type Palette = {
   inks?: 'few' | 'two';
   /** Thicker lines around windows and buttons, and a deeper shadow under windows. */
   heavy?: true;
+  /** The shelves on Home stay in one color, because a tint doesn't belong to its few colors or gray walls. */
+  plainShelves?: true;
   colors: {
     background: string;
     /** Inside a window. */

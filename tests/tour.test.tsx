@@ -73,10 +73,7 @@ it('shows a new player around with a made-up game, and takes it away again', asy
   await press('Next');
 
   // From here it follows what the player does.
-  await press(/^Let's play!/);
-  await waitFor(() => expect(app.getPathname()).toBe(`${game}/start`));
-  expect(screen.queryByText(tourWords.play)).toBeNull();
-  await press(/^Let's play!/);
+  await press(/^Start session/);
   expect(await screen.findByText(tourWords.pause)).toBeTruthy();
   await press(/^Press Pause/);
   expect(await screen.findByText(tourWords.done)).toBeTruthy();

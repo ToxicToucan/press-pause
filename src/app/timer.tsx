@@ -35,8 +35,8 @@ export default function TimerScreen() {
         />
         <AppText variant="small">
           {timed === false
-            ? 'Let’s play! and I’m done work without a clock. The time you already have stays.'
-            : 'Let’s play! starts a clock, and I’m done stops it.'}
+            ? 'Start session and I’m done work without a clock. The time you already have stays.'
+            : 'Start session starts a clock, and I’m done stops it.'}
         </AppText>
       </Panel>
       {glance && timed && (

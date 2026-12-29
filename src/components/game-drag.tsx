@@ -12,6 +12,8 @@ import {
 import {
   Animated,
   Dimensions,
+  Easing,
+  Pressable,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -19,9 +21,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { edgePull, landingForce, roomOf, type BoxSize, type Plan, type Seat } from '@/domain/bookcase';
+import { edgePull, landingForce, roomOf, turned, type BoxSize, type Plan, type Seat } from '@/domain/bookcase';
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/boxes';
-import type { Game, PlayState } from '@/domain/game';
+import { playStates, type Game, type PlayState } from '@/domain/game';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
@@ -35,11 +37,12 @@ import { coverHeight, coverWidth } from './cover-scenes';
 import { MakesRoom, stayMs } from './feel';
 import { Ghost, GhostLine, useLeaving } from './ghost';
 import { rectOf, type Rect } from './rect';
+import { TabGlyph } from './tab-box';
 import { Bin, TrashBin, type Binning } from './trash-bin';
 import { useBeforeUndo } from './undo';
 
-/** A play state, the line of games to play next, or every game together. */
-export type ShelfId = PlayState | 'upNext' | 'all';
+/** A play state, the line of games to play next, every game together, or the stand of the one that is played. */
+export type ShelfId = PlayState | 'upNext' | 'all' | 'stand';
 
 export type GameDrop = {
   game: Game;
@@ -49,6 +52,8 @@ export type GameDrop = {
   spot: DropSpot | null;
   /** Lying games: beside the stack there, instead of on it. */
   apart?: boolean;
+  /** It was turned in the hand, and stands like that now. */
+  pose?: Pose;
 };
 /** The same for several, in the order they will stand in. */
 export type ManyDrop = Omit<GameDrop, 'game' | 'from'> & { games: Game[]; from: ShelfId };
@@ -86,6 +91,8 @@ export type ShelfPlanner = {
   leave: (ids: string[]) => Record<string, Shift>;
   /** How a game stands there. */
   poseOf: (id: string) => Pose;
+  /** Scrolls until that game is in sight. */
+  show: (id: string) => void;
   /** Picked up there, so the ones beside it can feel it. */
   onLift: (x: number) => void;
   /** Keeps the shelf from scrolling, before the finger has moved. */
@@ -101,6 +108,12 @@ type State = {
   /** The finger has moved since, so it is being dragged. */
   isMoving: boolean;
   over: { shelf: ShelfId; spot: DropSpot | null; plan?: Plan } | null;
+  /** Another shelf, which takes it once it was held there a moment. Let go before that, it goes back. */
+  waits: ShelfId | null;
+  /** Over the name of another bookcase. Once it was held there a moment it `takes` the game, which also stays where it is. */
+  named: { id: string; label: string; isIn: boolean; takes: boolean } | null;
+  /** Close to the little console, which hangs under the names of the bookcases. */
+  isNearMini: boolean;
   /** How far games move to open a gap, by shelf and ID. */
   room: Record<string, Shift>;
   /** Dropped, and waiting for the shelves to be drawn with it in its new place. */
@@ -118,6 +131,12 @@ type Trip = { id: string; shelf: ShelfId; box: HeldLooks; at: Rect; to: Point };
 type Host = {
   onDrop: (drop: GameDrop) => void;
   onDropMany?: (drop: ManyDrop) => void;
+  /** Let go over another shelf before that took it. */
+  onMissed?: (drop: GameDrop) => void;
+  /** What the name of a bookcase can do with these games, and whether it has all of them already. Null for one that takes none. */
+  nameFor?: (games: Game[], id: string) => { label: string; isIn: boolean } | null;
+  /** Dropped on that name. They belong there too from then on. */
+  onNamed?: (games: Game[], id: string) => void;
   /** Held, and never moved. */
   onStay: (game: Game) => void;
   /** Whether a game gets a place between the others there. */
@@ -134,7 +153,7 @@ type Host = {
   top?: () => number | null;
 };
 
-const nothing: State = { held: null, isMoving: false, over: null, room: {}, isLanding: false, flight: null, falls: null, trips: [] };
+const nothing: State = { held: null, isMoving: false, over: null, waits: null, named: null, isNearMini: false, room: {}, isLanding: false, flight: null, falls: null, trips: [] };
 /** Once for each picture on the screen, or what scrolls would stutter. */
 const tickMs = 16;
 /** The speeds here are in points for each of these. */
@@ -152,8 +171,14 @@ const swipeMs = 90;
 /** A finger that holds still moves this much anyway. */
 const steady = 8;
 const scrollStep = 14;
+/** The names of the bookcases go by slowly enough to read them. */
+const nameStep = 8;
 /** A finger that hasn't moved for this long is at rest. */
 const restsMs = 90;
+/** Another shelf takes a box only after this long, or it would land on some shelf by accident. */
+export const takesMs = 400;
+/** The little console draws a box in from here. */
+const miniReach = { over: 16, near: 60 };
 /** Close to an edge things start to scroll. The heading of the page takes up more at the top. */
 const near = { top: 150, bottom: 80, side: 44 };
 /** Something held there already has to be moved this much further first. */
@@ -191,7 +216,7 @@ export class GameDragger {
   /** How the boxes on the shelves look, for the ones that come along with another. */
   private boxes = new Map<string, Omit<Lifted, 'rect'>>();
   /** The ones that are held up close, which aren't on their shelves then. */
-  private near = new Map<string, 'soon' | 'out'>();
+  private near = new Set<string>();
   private page: ViewInstance | null = null;
   private landed = new Set<string>();
   /** Where every box was right before Undo. */
@@ -204,6 +229,9 @@ export class GameDragger {
   /** The last touch dragged something, so it is no tap. */
   wasDrag = false;
   private areas = new Map<string, { shelf: ShelfId; view: ViewInstance }>();
+  private names = new Map<string, ViewInstance>();
+  /** The row they are in. It slides, and says whether there was more of it. */
+  private namesRow: { view: () => ViewInstance | null; slide: (distance: number) => boolean } | null = null;
   private shelves = new Map<ShelfId, (distance: number) => void>();
   private planners = new Map<ShelfId, ShelfPlanner>();
   /** Where the shelf was that a game was put on, so the page can keep it there. */
@@ -220,6 +248,10 @@ export class GameDragger {
   private gapAt = 0;
   /** A hold that waits until the finger is still. */
   private waiting: { timer: ReturnType<typeof setTimeout>; onBrief?: () => void } | null = null;
+  private taking: ReturnType<typeof setTimeout> | undefined;
+  /** The shelf that it was held over long enough. */
+  private taken: ShelfId | null = null;
+  private wasTurned = false;
   private stay: ReturnType<typeof setTimeout> | undefined;
   private landing: ReturnType<typeof setTimeout> | undefined;
   private ticking: ReturnType<typeof setInterval> | undefined;
@@ -252,12 +284,12 @@ export class GameDragger {
   standOn(page: ViewInstance | null) {
     this.page = page;
   }
+  show = (shelf: ShelfId, id: string) => this.planners.get(shelf)?.show(id);
   poseOn = (shelf: ShelfId, id: string) => this.planners.get(shelf)?.poseOf(id);
   pageRect = (): Rect | null => rectOf(this.page);
-  /** `soon` after one tap, when a second one can still come. */
-  isNear = (shelf: ShelfId, id: string) => this.near.get(`${shelf}/${id}`) ?? null;
-  hold(shelf: ShelfId, id: string, how: 'soon' | 'out' | null) {
-    if (how) this.near.set(`${shelf}/${id}`, how);
+  isNear = (shelf: ShelfId, id: string) => this.near.has(`${shelf}/${id}`);
+  hold(shelf: ShelfId, id: string, isOut: boolean) {
+    if (isOut) this.near.add(`${shelf}/${id}`);
     else this.near.delete(`${shelf}/${id}`);
     this.set({ ...this.state });
   }
@@ -270,6 +302,14 @@ export class GameDragger {
     const planner = this.planners.get(shelf);
     if (id) planner?.onLand(x, id, 1);
     else planner?.onLift(x);
+  }
+  /** The name of a bookcase, in the row on top. */
+  addName(id: string, view: ViewInstance | null) {
+    if (view) this.names.set(id, view);
+    else this.names.delete(id);
+  }
+  addNamesRow(row: GameDragger['namesRow']) {
+    this.namesRow = row;
   }
   /** A shelf is its heading and its row. */
   addArea(shelf: ShelfId, part: string, view: ViewInstance | null) {
@@ -317,12 +357,25 @@ export class GameDragger {
     this.brief = onBrief;
     this.rested = onRest;
     this.landed.clear();
+    clearTimeout(this.taking);
+    this.taken = null;
+    this.wasTurned = false;
     this.endTrips();
     this.set({ ...nothing, held: { game, from, rect, box, all, mates: mates.slice(0, mostMates), pops } });
     if (box && rect) this.planners.get(from)?.onLift(rect.x + rect.width / 2);
     // A box in the hand stays there. Its menu is on its back.
     if (!box) this.stay = setTimeout(() => this.keepHolding(), stayMs);
   }
+  /** With a tap of another finger, while it is carried: its cover, its spine, and lying down. */
+  turnHeld = () => {
+    const { held, isLanding } = this.state;
+    if (!held?.box || held.all.length > 1 || isLanding) return;
+    buzz('pick');
+    play('turn');
+    this.wasTurned = true;
+    this.set({ ...this.state, held: { ...held, box: { ...held.box, pose: turned[held.box.pose], apart: false } } });
+    this.look(true);
+  };
   private keepHolding() {
     const { held } = this.state;
     this.stop();
@@ -380,6 +433,7 @@ export class GameDragger {
     this.bin.follow(this.finger, this.binning(held));
     this.look();
   };
+  toBin = (game: Game, from: ShelfId) => this.host?.toBin(game, from) ?? null;
   private binning({ game, from, all }: Held) {
     const many = all.length > 1 && this.host?.manyToBin;
     return (many ? many(all.map((one) => one.game), from) : this.host?.toBin(game, from)) ?? null;
@@ -446,17 +500,30 @@ export class GameDragger {
   };
   private letGo(held: Held, over: State['over']) {
     const { all, game, from } = held;
+    const { waits, named } = this.state;
+    if (named) {
+      this.fly(from, null, false);
+      if (named.takes) this.host?.onNamed?.(all.map((one) => one.game), named.id);
+      return;
+    }
+    if (waits) {
+      this.fly(from, null, false);
+      if (all.length === 1) this.host?.onMissed?.({ game, from, to: waits, spot: null, pose: held.box?.pose });
+      return;
+    }
     const wasApart = held.box?.apart ?? false;
     const apart = over?.plan?.apart ?? false;
     const moves =
       over &&
       (all.some((one) => one.from !== over.shelf) ||
         Object.keys(this.state.room).length > 0 ||
-        (all.length === 1 && apart !== wasApart));
+        (all.length === 1 && (apart !== wasApart || this.wasTurned)));
     if (!moves) return this.fly(from, null, false);
     const drop = { to: over.shelf, spot: over.spot, apart };
-    this.fly(over.shelf, over.plan ?? null, true);
-    if (all.length === 1) return this.drop({ ...drop, game, from });
+    // A copy of the one on the stand is on its own shelf, so the shelves may stay as they are.
+    const isThere = over.shelf !== from && all.length === 1 && this.host?.isThere?.(game, over.shelf) === true;
+    this.fly(over.shelf, over.plan ?? null, !isThere);
+    if (all.length === 1) return this.drop({ ...drop, game, from, ...(this.wasTurned && { pose: held.box?.pose }) });
     this.watchPlace({ from: from === over.shelf ? all.find((one) => one.from !== from)?.from ?? from : from, to: over.shelf });
     this.host?.onDropMany?.({ ...drop, games: all.map((one) => one.game), from });
   }
@@ -521,6 +588,7 @@ export class GameDragger {
     this.isTouched = false;
     this.forget();
     this.bin.close();
+    clearTimeout(this.taking);
     clearTimeout(this.stay);
     clearInterval(this.ticking);
     clearTimeout(this.landing);
@@ -663,8 +731,11 @@ export class GameDragger {
     const now = Date.now();
     const ms = Math.min(50, now - this.ticked);
     this.ticked = now;
-    if (this.bin.get().isOver) {
+    if (this.slideNames()) return;
+    // Nothing may scroll away from under a finger that has found its place.
+    if (this.bin.get().isOver || this.state.named) {
       this.speed = { x: 0, y: 0 };
+      this.look();
       return;
     }
     const { over, held } = this.state;
@@ -692,7 +763,7 @@ export class GameDragger {
    */
   private shelfAt(y: number): ShelfId | null {
     const areas = [...this.areas]
-      .filter(([key, { shelf }]) => key.startsWith('row/') || !this.areas.has(`row/${shelf}`))
+      .filter(([key, { shelf }]) => !key.startsWith('mini/') && (key.startsWith('row/') || !this.areas.has(`row/${shelf}`)))
       .flatMap(([, { shelf, view }]) => {
         const rect = rectOf(view);
         return rect ? [{ shelf, end: rect.y + rect.height }] : [];
@@ -706,7 +777,8 @@ export class GameDragger {
     const { held, over } = this.state;
     if (!held) return;
     if (this.bin.get().isOver) {
-      if (over) this.set({ ...this.state, over: null, room: {} });
+      this.forgetShelf();
+      if (over || this.state.waits || this.state.named) this.set({ ...this.state, over: null, waits: null, named: null, room: {} });
       return;
     }
     if (held.box && held.rect) return this.lookInBookcase(held, held.rect, isLast);
@@ -727,16 +799,120 @@ export class GameDragger {
     this.set({ ...this.state, over: { shelf, spot }, room });
   }
 
+  private forgetShelf() {
+    clearTimeout(this.taking);
+    this.taken = null;
+  }
+  /** How far the finger is from the little console. */
+  private farFromMini(): number {
+    const rect = rectOf(this.areas.get('mini/stand')?.view);
+    if (!rect) return Infinity;
+    const { x, y } = this.finger;
+    return Math.hypot(
+      Math.max(rect.x - x, 0, x - rect.x - rect.width),
+      Math.max(rect.y - y, 0, y - rect.y - rect.height),
+    );
+  }
+  /** Names that don't fit slide by while a box is held at an end of their row. None of them counts until it rests. */
+  private slideNames(): boolean {
+    const { held, named, isLanding } = this.state;
+    const row = held?.box && !isLanding && !named?.takes ? rectOf(this.namesRow?.view()) : null;
+    if (!row) return false;
+    const { x, y } = this.finger;
+    if (y < row.y || y > row.y + row.height) return false;
+    const pull = x < row.x + near.side ? -nameStep : x > row.x + row.width - near.side ? nameStep : 0;
+    if (!pull) return false;
+    if (!this.namesRow?.slide(pull)) {
+      // The last one came to rest under the finger, before the page could scroll instead.
+      if (!named) this.look();
+      return this.state.named !== null;
+    }
+    this.speed = { x: 0, y: 0 };
+    if (named) {
+      this.forgetShelf();
+      this.set({ ...this.state, named: null });
+    }
+    return true;
+  }
+  /** The name of a bookcase under the finger. */
+  private nameAt({ x, y }: Point): string | null {
+    for (const [id, view] of this.names) {
+      const rect = rectOf(view);
+      if (rect && x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) return id;
+    }
+    return null;
+  }
+  /** Whether that shelf takes it now. Its own one always does. */
+  private takes(shelf: ShelfId, { all }: Held, isLast: boolean): boolean {
+    if (all.some(({ from }) => from === shelf)) {
+      this.forgetShelf();
+      return true;
+    }
+    if (this.taken === shelf) return true;
+    this.taken = null;
+    if (this.state.waits === shelf || isLast) return false;
+    clearTimeout(this.taking);
+    this.taking = setTimeout(() => {
+      this.taken = shelf;
+      buzz('tick');
+      if (this.state.held && !this.state.isLanding) this.look();
+    }, takesMs);
+    return false;
+  }
+
   /** Goes by the middle of the box and not by the finger, because that is what one looks at. */
-  private lookInBookcase({ all, box }: Held, rect: Rect, isLast: boolean) {
+  private lookInBookcase(held: Held, rect: Rect, isLast: boolean) {
+    const { all, box } = held;
     const at = this.middle(rect);
-    const { over } = this.state;
+    const { over, waits } = this.state;
+    const ids = all.map(({ game }) => game.id);
+    const closeUp = (shelf: ShelfId | null) => {
+      const room: State['room'] = {};
+      for (const from of new Set(all.map((one) => one.from)))
+        if (shelf !== from)
+          for (const [id, shift] of Object.entries(this.planners.get(from)?.leave(ids) ?? {})) room[`${from}/${id}`] = shift;
+      return room;
+    };
+    const name = this.nameAt(this.finger);
+    if (name !== null && name === this.state.named?.id) return;
+    const named = name !== null && this.host?.nameFor?.(all.map(({ game }) => game), name);
+    if (name !== null && named) {
+      this.forgetShelf();
+      buzz('pick');
+      if (!named.isIn)
+        this.taking = setTimeout(() => {
+          const now = this.state.named;
+          if (now?.id !== name || this.state.isLanding) return;
+          buzz('tick');
+          this.set({ ...this.state, named: { ...now, takes: true } });
+        }, takesMs);
+      // It stays where it is as well, so its shelf keeps its place open.
+      return this.set({ ...this.state, over: null, waits: null, named: { ...named, id: name, takes: false }, room: {} });
+    }
+    if (this.state.named) {
+      this.forgetShelf();
+      this.set({ ...this.state, named: null });
+    }
+    const far = all.length > 1 ? Infinity : this.farFromMini();
+    const isNearMini = far < miniReach.near;
+    if (far < miniReach.over) {
+      if (over?.shelf === 'stand' && !over.plan) return;
+      this.forgetShelf();
+      buzz('tick');
+      return this.set({ ...this.state, isNearMini, over: { shelf: 'stand', spot: null }, waits: null, room: closeUp('stand') });
+    }
+    if (isNearMini !== this.state.isNearMini) this.set({ ...this.state, isNearMini });
     const isStillOn = over && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === over.shelf);
-    const shelf = isStillOn ? over.shelf : this.shelfAt(at.y);
-    if (!shelf) return;
+    const isStillWaiting = waits && [-sticky, sticky].some((by) => this.shelfAt(at.y + by) === waits);
+    const shelf = isStillOn ? over.shelf : isStillWaiting ? waits : this.shelfAt(at.y);
+    if (!shelf || (shelf === 'stand' && all.length > 1)) return;
+    if (!this.takes(shelf, held, isLast)) {
+      if (waits !== shelf) this.set({ ...this.state, over: null, waits: shelf, room: closeUp(null) });
+      return;
+    }
     const now = Date.now();
     if (!isLast && over?.shelf === shelf && Math.abs(this.speed.x) > fast && now - this.gapAt < gapMs) return;
-    const poses = all.map(({ game, from }) => this.planners.get(from)?.poseOf(game.id) ?? box?.pose ?? 'cover');
+    const poses = all.map(({ game, from }, at) => at === 0 && all.length === 1 && box ? box.pose : this.planners.get(from)?.poseOf(game.id) ?? box?.pose ?? 'cover');
     const planAt = (x: number) =>
       this.planners.get(shelf)?.plan(all.map(({ game }) => game), poses, { ...at, x });
     const isSame = (plan: Plan | undefined) => {
@@ -757,11 +933,9 @@ export class GameDragger {
       for (const [id, shift] of Object.entries(shifts)) room[`${name}/${id}`] = shift;
     };
     if (plan) add(shelf, plan.shifts);
-    const ids = all.map(({ game }) => game.id);
-    for (const from of new Set(all.map((one) => one.from)))
-      if (shelf !== from) add(from, this.planners.get(from)?.leave(ids) ?? {});
+    Object.assign(room, closeUp(shelf));
     if (Object.keys(room).length > 0 || Object.keys(this.state.room).length > 0) this.slide();
-    this.set({ ...this.state, over: { shelf, spot: plan?.spot ?? null, plan }, room });
+    this.set({ ...this.state, over: { shelf, spot: plan?.spot ?? null, plan }, waits: null, room });
   }
 }
 
@@ -791,7 +965,12 @@ export function GameDragArea({
   useLayoutEffect(() => dragger.standOn(page), [dragger, page]);
   return (
     <DraggerContext value={dragger}>
-      <View ref={setPage} collapsable={false} style={style}>
+      <View
+        ref={setPage}
+        collapsable={false}
+        // A tap of another finger turns what is carried.
+        onTouchStart={({ nativeEvent }) => nativeEvent.touches.length > 1 && dragger.turnHeld()}
+        style={style}>
         {children}
         <Ghosts dragger={dragger} page={page} />
         <Travelers dragger={dragger} page={page} />
@@ -844,14 +1023,13 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
   });
   // A box from the bookcase is only in the hand, or on its way to its place.
   const isAway = useSyncExternalStore(dragger.subscribe, () => {
-    if (dragger.isNear(shelf, id) === 'out') return true;
+    if (dragger.isNear(shelf, id)) return true;
     const { held, flight, trips } = dragger.get();
     if (trips.some((trip) => trip.id === id && trip.shelf === shelf)) return true;
     const one = held?.box && held.all.find(({ game: mate }) => mate.id === id);
     if (!one) return false;
     return flight ? flight.shelf === shelf || (flight.waits && one.from === shelf) : one.from === shelf;
   });
-  const isLeaving = useSyncExternalStore(dragger.subscribe, () => dragger.isNear(shelf, id) === 'soon');
   const isMoving = useSyncExternalStore(dragger.subscribe, () => dragger.get().isMoving);
   const by = useSyncExternalStore(dragger.subscribe, () => dragger.get().room[`${shelf}/${id}`]);
   // The others close up, so it can't be seen in its old place as well.
@@ -870,6 +1048,11 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
     dragger.addBox(key, { game, from: shelf, box });
     return () => dragger.addBox(key, null);
   }, [dragger, shelf, id, game, box]);
+  /** Another finger can come down on another game while one is carried. Only the first one counts. */
+  const isMine = () => {
+    const { held } = dragger.get();
+    return !held || (held.game.id === id && held.from === shelf);
+  };
   const at = among.findIndex((one) => one.id === id);
   const beside = (label: string, next: Game | undefined, where: DropSpot['side']) =>
     next
@@ -885,22 +1068,26 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
       ref={view}
       collapsable={false}
       onTouchStart={(event) => {
+        if (!isMine()) return;
         dragger.touch(event);
         if (selected) dragger.still(shelf, true);
       }}
       onTouchMove={(event) => {
+        if (!isMine()) return;
         if (selected && dragger.begins(event)) dragger.lift(game, shelf, box, { among: selected, pops: false });
         dragger.move(event);
       }}
       onTouchEnd={() => {
+        if (!isMine()) return;
         if (selected) dragger.still(shelf, false);
         dragger.release();
       }}
       onTouchCancel={() => {
+        if (!isMine()) return;
         if (selected) dragger.still(shelf, false);
         dragger.stop();
       }}
-      style={[style, isHeld && !box && styles.held, isLeaving && styles.leaving, (isGone || isAway) && styles.gone]}>
+      style={[style, isHeld && !box && styles.held, (isGone || isAway) && styles.gone]}>
       <MakesRoom isOn={isMoving} by={by}>
         {children(
           () => {
@@ -927,7 +1114,7 @@ export function DropArea({
   children,
 }: PropsWithChildren<{
   shelf: ShelfId;
-  part: 'head' | 'row';
+  part: 'head' | 'row' | 'mini';
   /** Its games make room, which says enough. */
   isPlain?: boolean;
 }>) {
@@ -939,6 +1126,7 @@ export function DropArea({
     const { held, over } = dragger.get();
     return over?.shelf === shelf && held?.from !== shelf;
   });
+  const isWaiting = useSyncExternalStore(dragger.subscribe, () => dragger.get().waits === shelf);
   const view = useCallback(
     (next: ViewInstance | null) => dragger.addArea(shelf, part, next),
     [dragger, shelf, part],
@@ -946,15 +1134,42 @@ export function DropArea({
   return (
     <View ref={view} collapsable={false}>
       {children}
-      {isOver && !isPlain && (
+      {((isOver && !isPlain) || (isWaiting && part !== 'mini')) && (
         <View
-          testID="drop-shelf"
+          testID={isWaiting ? 'waiting-shelf' : 'drop-shelf'}
           pointerEvents="none"
-          style={[styles.over, part === 'head' ? styles.overHead : styles.overRow]}
+          style={[
+            styles.over,
+            part === 'head' ? styles.overHead : part === 'row' && styles.overRow,
+            isWaiting && styles.waiting,
+          ]}
         />
       )}
     </View>
   );
+}
+
+/** The name of a bookcase, which a game can be dropped on. `light` is over it while it is under the finger. */
+export function useNameDrop(id: string) {
+  const dragger = use(DraggerContext);
+  const place = useCallback((next: ViewInstance | null) => dragger?.addName(id, next), [dragger, id]);
+  const state = useSyncExternalStore(
+    dragger?.subscribe ?? (() => () => undefined),
+    () => {
+      const named = dragger?.get().named;
+      return named?.id !== id ? null : named.takes ? 'takes' : 'waits';
+    },
+  );
+  return { place, state };
+}
+
+/** Lets the row of names slide while a game is held at one of its ends. */
+export function useNamesSlide(view: () => ViewInstance | null, slide: (distance: number) => boolean) {
+  const dragger = use(DraggerContext);
+  useEffect(() => {
+    dragger?.addNamesRow({ view, slide });
+    return () => dragger?.addNamesRow(null);
+  });
 }
 
 /** Lets a shelf that scrolls sideways do so while a game is held near its end. */
@@ -1043,9 +1258,10 @@ function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held
   const flight = useSyncExternalStore(dragger.subscribe, () => dragger.get().flight);
   const falls = useSyncExternalStore(dragger.subscribe, () => dragger.get().falls);
   const isLanding = useSyncExternalStore(dragger.subscribe, () => dragger.get().isLanding);
-  const isNear = useSyncExternalStore(dragger.bin.subscribe, () => dragger.bin.get().isNear);
+  const isNearBin = useSyncExternalStore(dragger.bin.subscribe, () => dragger.bin.get().isNear);
+  const isNear = useSyncExternalStore(dragger.subscribe, () => dragger.get().isNearMini) || isNearBin;
   // The page itself stays where it is while something on it is dragged.
-  const [corner] = useState(() => rectOf(page) ?? { x: 0, y: 0 });
+  const [corner] = useState(() => rectOf(page) ?? { x: 0, y: 0, ...Dimensions.get('window') });
   const onPage = ({ x, y }: Point) => ({ x: x - corner.x, y: y - corner.y });
   if (!held.rect) return null;
   const middleOf = ({ x, y, width, height }: Rect) => onPage({ x: x + width / 2, y: y + height / 2 });
@@ -1075,6 +1291,8 @@ function BoxesInHand({ dragger, held, page }: { dragger: GameDragger; held: Held
           isLeaving={isLanding && !to && !falls}
           onHome={() => dragger.arrive(game.id)}>
           {trail === 0 && count > 1 && !isLanding && <Count of={count} size={box.size} pose={box.pose} />}
+          {trail === 0 && !isLanding && <WhereTo dragger={dragger} size={box.size} pose={box.pose} from={lead.x} wide={corner.width} />}
+          {count === 1 && !isLanding && <TurnMark size={box.size} pose={box.pose} />}
         </HeldBox>
       );
     })
@@ -1091,6 +1309,114 @@ function Count({ of, size, pose }: { of: number; size: BoxSize; pose: Pose }) {
         {of}
       </AppText>
     </View>
+  );
+}
+
+/** What letting go would do, over the box. Another shelf fills a bar first, because it only takes a box after a moment. */
+function WhereTo({ dragger, size, pose, from, wide }: { dragger: GameDragger; size: BoxSize; pose: Pose; from: number; wide: number }) {
+  const styles = useStyles(makeStyles);
+  const waits = useSyncExternalStore(dragger.subscribe, () => dragger.get().waits);
+  const goesTo = useSyncExternalStore(dragger.subscribe, () => {
+    const { held, over } = dragger.get();
+    return over && held && over.shelf !== held.from ? over.shelf : null;
+  });
+  const named = useSyncExternalStore(dragger.subscribe, () => dragger.get().named);
+  if (named)
+    return (
+      // Under the box, because the names are at the top.
+      <View style={[styles.above, { top: roomOf(size, pose).tall / 2 + 12 }]}>
+        <Flag offset={dragger.offset} from={from} wide={wide}>
+          <AppText variant="small" tone="onSelected" maxFontSizeMultiplier={1.2} numberOfLines={1}>
+            {named.isIn ? `Already in ${named.label}` : named.takes ? `Add to ${named.label}` : `Hold for ${named.label}`}
+          </AppText>
+          {!named.takes && !named.isIn && <Fills key={named.id} />}
+        </Flag>
+      </View>
+    );
+  const shelf = waits ?? goesTo;
+  if (!shelf || shelf === 'all') return null;
+  const name = shelf === 'stand' ? 'Play' : shelf === 'upNext' ? 'Up next' : playStates[shelf];
+  return (
+    <View style={[styles.above, { bottom: roomOf(size, pose).tall / 2 + 20 }]}>
+      <Flag offset={dragger.offset} from={from} wide={wide}>
+        <AppText variant="small" tone="onSelected" maxFontSizeMultiplier={1.2} numberOfLines={1}>
+          {waits ? (shelf === 'stand' ? 'Hold to play' : `Hold for ${name}`) : name}
+        </AppText>
+        {waits && <Fills key={waits} />}
+      </Flag>
+    </View>
+  );
+}
+/** The sign at a box that is carried. At the side of the screen it stays whole and lets the box go on. `from` is where the middle of the box was, on a page so `wide`. */
+function Flag({ offset, from, wide, children }: PropsWithChildren<{ offset: Animated.ValueXY; from: number; wide: number }>) {
+  const styles = useStyles(makeStyles);
+  const [half, setHalf] = useState(0);
+  const need = Math.min(half + 6, wide / 2 - 1);
+  const aside = offset.x.interpolate({
+    inputRange: [-from, need - from, wide - need - from, wide - from],
+    outputRange: [need, 0, 0, -need],
+    extrapolate: 'clamp',
+  });
+  return (
+    <Animated.View
+      onLayout={({ nativeEvent }) => setHalf(nativeEvent.layout.width / 2)}
+      style={[styles.flag, half > 0 && { transform: [{ translateX: aside }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+function Fills() {
+  const styles = useStyles(makeStyles);
+  const [full] = useState(() => new Animated.Value(0.02));
+  useEffect(() => {
+    const fills = Animated.timing(full, { toValue: 1, duration: takesMs, easing: Easing.linear, useNativeDriver: true });
+    fills.start();
+    return () => fills.stop();
+  }, [full]);
+  return <Animated.View style={[styles.fills, { transformOrigin: 'left', transform: [{ scaleX: full }] }]} />;
+}
+
+const turnSize = 34;
+/** The round arrow stays under the finger this long, so that one tap can follow another. */
+const turnsAgainMs = 800;
+/** Where the round arrow is, from the middle of a box. */
+const turnSpot = (size: BoxSize, pose: Pose) => {
+  const { wide, tall } = roomOf(size, pose);
+  return { left: wide / 2 - turnSize * 0.6, top: -tall / 2 - turnSize * 0.4 };
+};
+
+/** The round arrow at the corner of a box. In the hand it says that another finger can turn it. */
+function TurnMark({ size, pose }: { size: BoxSize; pose: Pose }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  return (
+    <View pointerEvents="none" style={[styles.turn, turnSpot(size, pose)]}>
+      <TabGlyph name="turn" color={colors.onSurfaceRaised} />
+    </View>
+  );
+}
+
+/** The same on a chosen game, where a tap turns it. It fills the box's place with a view that has a size, or iOS never shows it. */
+export function TurnButton({ title, size, pose, onTurn }: { title: string; size: BoxSize; pose: Pose; onTurn: () => void }) {
+  const styles = useStyles(makeStyles);
+  const { colors } = useTheme();
+  const [shown, setShown] = useState(pose);
+  useEffect(() => {
+    if (shown === pose) return;
+    const timer = setTimeout(() => setShown(pose), turnsAgainMs);
+    return () => clearTimeout(timer);
+  }, [pose, shown]);
+  const spot = turnSpot(size, shown);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Turn ${title}`}
+      accessibilityHint="Cover, spine or lying down"
+      onPress={onTurn}
+      hitSlop={9}
+      style={[styles.turn, { left: '50%', top: '50%', marginLeft: spot.left, marginTop: spot.top }]}>
+      <TabGlyph name="turn" color={colors.onSurfaceRaised} />
+    </Pressable>
   );
 }
 
@@ -1114,6 +1440,24 @@ function HeldGame({ game, rect }: { game: Game; rect: Rect }) {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     held: { opacity: 0.3 },
+    above: { position: 'absolute', left: -140, width: 280, alignItems: 'center' },
+    flag: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      backgroundColor: colors.selected,
+    },
+    fills: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: colors.accent },
+    turn: {
+      position: 'absolute',
+      width: turnSize,
+      height: turnSize,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: turnSize / 2,
+      borderWidth: heavyBorder,
+      borderColor: colors.line,
+      backgroundColor: colors.surfaceRaised,
+    },
     count: {
       position: 'absolute',
       minWidth: 34,
@@ -1125,10 +1469,10 @@ const makeStyles = ({ colors }: Theme) =>
       borderColor: colors.line,
       backgroundColor: colors.accent,
     },
-    // Still there for a second tap: iOS passes over what can't be seen at all.
-  leaving: { opacity: 0.02 },
-  gone: { opacity: 0 },
+    // Still there for a quick second tap: iOS passes over what can't be seen at all.
+    gone: { opacity: 0.02 },
     over: { ...StyleSheet.absoluteFill, borderColor: colors.onBackground, borderWidth: heavyBorder },
+    waiting: { opacity: 0.45 },
     // Together they are one frame around the shelf.
     overHead: { left: 4, right: 4, borderBottomWidth: 0 },
     overRow: { left: 4, right: 4, borderTopWidth: 0 },

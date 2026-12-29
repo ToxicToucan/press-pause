@@ -17,7 +17,8 @@ import { titleOf } from '@/domain/markdown';
 import { placePath } from '@/domain/place';
 
 import type { Database, Sql } from './database';
-import { ensurePlaythrough, type RecordTools } from './games';
+import { retireDraft } from './drafts';
+import { currentRunOf, ensurePlaythrough, type RecordTools } from './games';
 import type { TakeBack } from './many';
 import { readHider, saveHidden } from './hidden';
 import { checkOwnTab } from './own-tabs';
@@ -46,6 +47,7 @@ type EntryRow = {
   parent_id: string | null;
   optional: number;
   position: number;
+  goal_at: string | null;
   count: number | null;
   target: number | null;
   step: number;
@@ -108,6 +110,7 @@ const toEntry = (row: EntryRow): Entry => ({
   parentId: row.parent_id,
   optional: row.optional === 1,
   position: row.position,
+  goalAt: row.goal_at,
   sourceId: row.source_id,
   doneAt: row.done_at,
   createdAt: row.created_at,
@@ -117,6 +120,9 @@ const toEntry = (row: EntryRow): Entry => ({
 /** Stage, needs, clues and solution, in the order both queries use. Only a discovery has them. */
 const discoveryParts = (kind: EntryKind, { stage, needs, clues, solution }: EntryDetails) =>
   kind === 'discovery' ? [stage, needs, JSON.stringify(clues), solution] : [null, null, '[]', null];
+
+/** What the player wants to get done: to-dos they already have, and new ones. */
+export type Goals = { picked: string[]; added: string[] };
 
 export type NewEntry = Partial<EntryDetails> & {
   gameId: string;
@@ -593,7 +599,42 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     return mustRead(sql, id);
   }
 
+  const markGoal = (sql: Sql, id: string, at: string | null) =>
+    sql.run(
+      'UPDATE entries SET goal_at = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+      at,
+      now().toISOString(),
+      id,
+    );
+
+  /** Makes these the goals of a game: to-dos it has, and new ones. Every other open to-do stops being one. */
+  async function setGoalsIn(sql: Sql, gameId: string, { picked, added }: Goals): Promise<void> {
+    const at = now().toISOString();
+    const todos = await sql.all<{ id: string; goal_at: string | null }>(
+      `SELECT id, goal_at FROM entries WHERE game_id = ?1 AND kind = 'todo' AND done_at IS NULL
+         AND deleted_at IS NULL AND playthrough_id = ${currentRunOf('?1')}`,
+      gameId,
+    );
+    for (const { id, goal_at: since } of todos) {
+      if (picked.includes(id) !== (since !== null)) await markGoal(sql, id, since === null ? at : null);
+    }
+    let moment = Date.parse(at);
+    for (const text of added) {
+      const { id } = await insert(sql, { gameId, kind: 'todo', text });
+      // One after the other, so they stay in the order they were written in.
+      await markGoal(sql, id, new Date((moment += 1)).toISOString());
+    }
+  }
+
   return {
+    /** For starting a session with other goals than there were. */
+    setGoalsIn,
+    setGoals: (gameId: string, goals: Goals): Promise<void> =>
+      db.transaction((sql) => setGoalsIn(sql, gameId, goals)),
+    /** `at` puts one back in its place among the goals. */
+    setGoal: (id: string, isGoal: boolean, at: string | null = null): Promise<void> =>
+      db.transaction((sql) => markGoal(sql, id, isGoal ? (at ?? now().toISOString()) : null)),
+
     list: (gameId: string): Promise<Entry[]> =>
       db.read(async (sql) => {
         const rows = await sql.all<EntryRow>(
@@ -621,11 +662,21 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       await saveAmount(sql, id, amount);
       return counter.count;
     },
-    add: (input: NewEntry): Promise<Entry> => db.transaction((sql) => insert(sql, input)),
+    /** `draft` is what it was written in, which is used up in the same save. */
+    add: (input: NewEntry, draft?: string): Promise<Entry> =>
+      db.transaction(async (sql) => {
+        if (draft) await retireDraft(sql, draft);
+        return insert(sql, input);
+      }),
 
     /** With a `kind` a note can go to another category, which may be saved as another kind. */
-    edit(id: string, { kind: wanted, ...input }: EntryDetails & { kind?: EntryKind }): Promise<Entry> {
+    edit(
+      id: string,
+      { kind: wanted, ...input }: EntryDetails & { kind?: EntryKind },
+      draft?: string,
+    ): Promise<Entry> {
       return db.transaction(async (sql) => {
+        if (draft) await retireDraft(sql, draft);
         const next = parseEntryDetails(input);
         const entry = await mustRead(sql, id);
         const { gameId } = entry;
