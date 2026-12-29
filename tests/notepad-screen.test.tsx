@@ -183,10 +183,12 @@ it('goes back to Home, or to the game whose page was opened from there', async (
     async () => undefined,
     () => '/',
   );
+  await press('View');
   await press('Notepad mode');
   await at('/notepad');
   await press('App mode');
   await at('/');
+  await press('View');
   await press('Notepad mode');
   await at('/notepad');
   // Folders stay open or shut from the last time.

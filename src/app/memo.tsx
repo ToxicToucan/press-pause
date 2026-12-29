@@ -36,6 +36,7 @@ import {
   type MemoKind,
   type Words,
 } from '@/domain/writing/memo';
+import { canFileIn } from '@/domain/games/tabs';
 import type { OwnTab } from '@/domain/games/own-tab';
 import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
@@ -197,7 +198,7 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
               ? undefined
               : (save) => (
                   <WhatKind
-                    kinds={memoKindsFor(tabs.ids).filter((id) => id !== 'note')}
+                    kinds={memoKindsFor(canFileIn(game, tabs.ids)).filter((id) => id !== 'note')}
                     own={own}
                     disabled={!words.text.trim()}
                     onPick={(id) => {

@@ -41,17 +41,24 @@ it('changes the layout of a game, with Undo, and starts new games with it', asyn
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await press('Change layout');
+  await press('More for Tidewatch');
+  await press('Look of this page');
+  await press('Layout');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/layout`));
-  await press(/^Simple,/, 'radio');
+  await press('More layouts');
+  await press(/^Story,/, 'radio');
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}`));
-  await waitFor(() => expect(screen.queryByRole('tab', { name: 'Items' })).toBeNull());
+  await screen.findByRole('tab', { name: 'Characters' });
   await press('Undo');
-  await screen.findByRole('tab', { name: 'Items' });
+  await waitFor(() => expect(screen.queryByRole('tab', { name: 'Characters' })).toBeNull());
 
-  await press('Change layout');
+  await press('More for Tidewatch');
+  await press('Look of this page');
+  await press('Layout');
   await press(/^Simple,/, 'radio');
-  await press('Change layout');
+  await press('More for Tidewatch');
+  await press('Look of this page');
+  await press('Layout');
   await press('Start new games this way', 'checkbox');
   await act(async () => app.unmount());
   const after = await open();
@@ -62,7 +69,7 @@ it('changes the layout of a game, with Undo, and starts new games with it', asyn
 it('saves a changed page as a layout and deletes it again', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
-  await journal.games.setTabs(id, '-item');
+  await journal.games.setTabs(id, 'item');
   await journal.close();
   const app = await renderRouter('./src/app', {
     initialUrl: `/game/${id}/layout`,

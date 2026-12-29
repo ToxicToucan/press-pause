@@ -8,11 +8,11 @@ Boxes on the game page sit in `Box`. As on the Home Screen, a held one grows: mo
 
 As on the Home Screen, a tap anywhere else ends the moving and presses nothing, through `TapAwayView`, for tabs too. Everything that can be reordered moves this way, which Mitch asked for: hold, it grows, drag, a gap opens and the others slide aside. `useArranging` with a `Slot` for each does it, and `library/drag` for games on Home. The gap is only a transform, from `makeRoom` and `makeCardRoom` in `boxes.ts`, inside the view that is measured.
 
-Nothing trades places before the finger lets go, or the box would be remounted and lose the touch, and what was dropped waits in the gap until `order` changes, so nothing jumps. On a wide game page, Details and what comes after it are the second column. Closed ones are in `closedBoxes`, by names such as `game.photos`. Every action behind a hold needs a VoiceOver action too, on the title bar for boxes. Rows inside use `useHold`, or holding one opens the row.
+Nothing trades places before the finger lets go, or the box would be remounted and lose the touch, and what was dropped waits in the gap until `order` changes, so nothing jumps. On a wide game page Goals, Recap and Journal are on the left and the rest on the right (`sideOf`), until the player drags one across, which is saved with it. Closed ones are in `closedBoxes`, by names such as `game.photos`. Every action behind a hold needs a VoiceOver action too, on the title bar for boxes. Rows inside use `useHold`, or holding one opens the row.
 
 ## The buttons on a title bar
 
-Title bars have minimize and maximize, in `window-buttons.tsx`. Minimize is `closedBoxes`, and so is a tap on the bar. Two taps maximize. The X hides a box where the page lets it, with Undo and no warning, and a plus brings it back while hidden ones show. Maximize is never saved: `FullWindow` grows the window over the page, which stays mounted behind it, so nothing may count on being there only once.
+Title bars have minimize and maximize, in `window-buttons.tsx`. Minimize is `closedBoxes`, and so is a tap on the bar. Two taps maximize. The X on a game's page puts a box in More, with Undo and no warning, and a plus on a box opened from there keeps it on the page. Maximize is never saved: `FullWindow` grows the window over the page, which stays mounted behind it, so nothing may count on being there only once.
 
 Now playing on Home is a window like the others, `home.now` and `home.now.hidden` in `closedBoxes`. The room left under the boxes of a page goes to one window that has a use for it: the last with a large text box (`fills` on its `Field`), or else the last with a long list (`list` on its `Panel` says how many). A tab of a game counts as one with any number of things in it (`fills` on its `Panel`), because Mitch missed that on a tab with one note.
 
@@ -60,18 +60,26 @@ iOS pulls a sheet down even when a swipe can't close it, and takes the touch fro
 
 ## Options
 
-Options has four boxes: Settings, Your games, Backup and files, and Help. A setting goes on one of the pages behind Settings (`/look`, `/timer`, `/lock`, `/voice`), never on Options itself, and its row there names it. Its boxes are a `BoxPage` (`box-page.tsx`), which gives any page the boxes of a game's page without a way to hide one. Their order is `optionBoxes` in settings. Switches that are on or off save with `useTurn`.
+Options has four boxes: Settings, Your games, Backup and files, and Help. A setting goes on one of the pages behind Settings (`/look`, `/timer`, `/writing`, `/lock`), never on Options itself, and its row there names it. `/writing` leads on to Listen's voice, voice memos, scripts and the album, and `/other-apps` under Backup and files to Excel and Obsidian. A new page belongs behind one of these before it gets a row of its own. Its boxes are a `BoxPage` (`box-page.tsx`), which gives any page the boxes of a game's page without a way to hide one. Their order is `optionBoxes` in settings. Switches that are on or off save with `useTurn`.
 
 ## Dragging tabs
 
 Holding a tab on a game's page lets the tabs be dragged, in `game-tabs.tsx` with `useArranging`. The X on one deletes the player's own tab and only turns off a built-in one. The order is `library_entries.tab_order`, read by `toTabOrder`. "Move to..." in an entry's menu uses `filingsFor` in `finds.ts` and `entries.file`, which changes only where it is filed.
 
-## Hiding and moving parts of a game’s page
+## What is on a game’s page, and what is in More
 
-Parts of the game page's Journal tab can be hidden or moved, for all games (`gameSections` in settings) or one (`library_entries.sections`). Both are read by `src/domain/games/sections.ts`. Add new parts there.
+Mitch wants what is used most in front and the rest nested, with nothing taken out of the app. So a game's page has Goals, Recap, Guides, Journal, Maps and Photos, and one box More (`more-box.tsx`) with a line for each of the others, which says what is in it. A tap opens that box over the page. Which ones are used most is a guess, not measured.
+
+- More takes the place of hiding. Not shown always means "a line in More", so nothing is ever out of reach, and there is no button for hidden boxes.
+- What is empty waits. Maps and Photos stay in More until something is in them (`waits`, written `~maps`). Putting one on the page by hand ends that. Tabs work the same way: a new game has Journal and Notes, and the others come once they have something or are started on the page behind Tabs. `canFileIn` still offers those that fit the genre for filing, such as after a voice memo.
+- The timeline has a page and no box, so More always has its line.
+
+A new part goes in `src/domain/games/sections.ts` and starts in More, unless it is for something the player does nearly every time. The arrangement is for all games (`gameSections` in settings) or one (`library_entries.sections`). `sections.ts` also knows the arrangements the app had before there was More, and reads those as what took their place. One the player made by hand stays as it was, with its empty boxes.
+
+The three dots on a game are a short list too: Share, Look of this page, and Playthroughs and copies each lead to a second one.
 
 ## Layouts
 
 A layout sets up a game's page: which boxes show, their order, and the tabs it starts with. `src/domain/games/layouts.ts` has them all, and a new one is an entry there. Mitch wants only Simple and Full in sight, with the others behind More layouts. A game keeps no name of its layout, only what it changed (`sections`, `tabs`, `tab_order`, `starting_tabs`), and `layoutOf` compares. So write those together with `games.setLook`.
 
-Full leaves all of them empty, as before there were layouts. New games get `startingLayout` in `add` in `src/storage/games.ts`, also from Excel and Steam. The player's own are in the setting `ownLayouts`, found by name. A layout never shuts a box, because `closedBoxes` is for every game.
+Full leaves all of them empty. Every layout only says what is in front, in `fronts`, and the rest is in More. New games get `startingLayout` in `add` in `src/storage/games.ts`, also from Excel and Steam. The player's own are in the setting `ownLayouts`, found by name. A layout never shuts a box, because `closedBoxes` is for every game.

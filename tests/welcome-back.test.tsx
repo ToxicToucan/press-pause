@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { linesOf } from '@/domain/journal/controls';
 import { describeBreak, describeDay } from '@/domain/basics/dates';
@@ -112,19 +112,18 @@ it('welcomes the player back after weeks away, and not before', async () => {
   expect(app).toBeTruthy();
 });
 
-it('writes controls from Wiki and guides, then keeps them in a box that starts shut', async () => {
+it('writes controls from their line in More, then keeps them in a box that starts shut', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await screen.findByRole('button', { name: '+ Controls' });
-  expect(screen.queryByText('Controls')).toBeNull();
+  await press('Open Controls, None yet');
   await press('+ Controls');
   await fireEvent.changeText(await screen.findByLabelText('What do the buttons do?'), 'Hold L2 to parry');
   await press('Save');
-  await screen.findAllByRole('button', { name: 'Controls, 1' });
-  expect(screen.queryByRole('button', { name: '+ Controls' })).toBeNull();
-  expect(screen.queryByText('Hold L2 to parry')).toBeNull();
+  await screen.findByText('Hold L2 to parry');
+  await press('Keep Controls on the page');
+  await waitFor(() => expect(screen.queryByText('Hold L2 to parry')).toBeNull());
   await press('Open Controls');
   expect(await screen.findByText('Hold L2 to parry')).toBeOnTheScreen();
   await screen.findByRole('button', { name: 'Minimize Controls' });

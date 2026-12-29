@@ -1,11 +1,9 @@
-/** The top of Home: search, filters, sorting and adding. */
+/** The top of Home: search, adding and how it is shown. */
 
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { openNotepad } from '@/components/notepad/opened';
-import { TabGlyph } from '@/components/tabs/tab-box';
 import { TourSpot } from '@/components/tour/tour-spot';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -13,10 +11,10 @@ import { IconButton } from '@/components/ui/icon-button';
 import { mainTabs } from '@/config/main-tabs';
 import type { Game } from '@/domain/games/game';
 import { describeLibrary } from '@/domain/games/library';
-import { useJournal } from '@/state/journal-context';
-import { space, useStyles, useTheme, type Theme } from '@/theme';
+import { space, useStyles, type Theme } from '@/theme';
 import { maxContentWidth, useLayout } from '@/theme/layout';
 import type { usePicking } from './selecting';
+import { ViewButton, type ViewChoices } from './view-menu';
 import { addGame } from './welcome';
 
 type Props = {
@@ -24,7 +22,8 @@ type Props = {
   /** What the page lists now. */
   shown: Game[];
   picking: ReturnType<typeof usePicking>;
-  isList: boolean;
+  /** What the View button starts from. */
+  view: ViewChoices;
   /** Too narrow for the buttons to stand beside the title. */
   isStacked: boolean;
   /** The room left and right, clear of the clock on an open phone. */
@@ -35,10 +34,8 @@ type Props = {
 };
 
 /** The top of Home, outside the list, so it can never scroll out of reach. While games are being selected it says how many. */
-export function HomeHeader({ games, shown, picking, isList, isStacked, sides, turnPicked, onSelect }: Props) {
-  const { settings } = useJournal();
+export function HomeHeader({ games, shown, picking, view, isStacked, sides, turnPicked, onSelect }: Props) {
   const { twoPane } = useLayout();
-  const theme = useTheme();
   const styles = useStyles(makeStyles);
   const isPicking = picking.isOn;
   return (
@@ -50,21 +47,11 @@ export function HomeHeader({ games, shown, picking, isList, isStacked, sides, tu
         {isPicking && <Button label="Done" kind="quiet" small onPress={picking.stop} />}
         {!isPicking && (
           <View style={styles.actions}>
-            <IconButton
-              icon={isList ? 'covers' : 'list'}
-              label={isList ? 'Show covers' : 'Show a list'}
-              onPress={() => void settings.set('libraryView', isList ? 'covers' : 'list')}
-            />
             <IconButton icon="search" label="Search your journal" onPress={() => router.push('/search')} />
             <TourSpot step="library">
               <Button label="+ Game" accessibilityLabel="Add a game" kind="quiet" small onPress={addGame} />
             </TourSpot>
-            <IconButton
-              icon="pad"
-              label="Notepad mode"
-              hint="Shows your games as folders and pages"
-              onPress={() => openNotepad()}
-            />
+            <ViewButton {...view} onSelect={onSelect} />
           </View>
         )}
       </View>
@@ -107,18 +94,6 @@ export function HomeHeader({ games, shown, picking, isList, isStacked, sides, tu
             </AppText>
           </Pressable>
           {turnPicked}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Select games"
-            accessibilityHint="Changes several games at once"
-            onPress={onSelect}
-            hitSlop={{ left: 8, right: 8 }}
-            style={({ pressed }) => [styles.select, pressed && styles.pressed]}>
-            <TabGlyph name="select" color={theme.colors.link} />
-            <AppText variant="control" tone="link" style={styles.selectText}>
-              Select
-            </AppText>
-          </Pressable>
         </View>
       )}
     </>
@@ -136,8 +111,6 @@ const makeStyles = ({ colors }: Theme) =>
     },
     stacked: { flexDirection: 'column', alignItems: 'stretch' },
     line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    select: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs },
-    selectText: { fontSize: 15 },
     picks: {
       flexDirection: 'row',
       flexWrap: 'wrap',

@@ -6,9 +6,11 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import type { Game } from '@/domain/games/game';
 import { didLabel, goingLabel, goingOf, wordsOfGoing } from '@/domain/sessions/going';
 import { didIn, latestSession } from '@/domain/sessions/recap';
+import { guidesOf, nameOfLink } from '@/domain/journal/link';
+import { describePlace } from '@/domain/journal/reading-place';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';
-import { useEntries, useGoings, useSessions } from '@/state/records';
+import { useEntries, useGoings, useLinks, useSessions } from '@/state/records';
 import { borderWidth, space, useTheme } from '@/theme';
 import { useLargeText, useLayout } from '@/theme/layout';
 
@@ -16,6 +18,7 @@ import { AppText } from '@/components/ui/app-text';
 import { BoxContext, type BoxControls } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
 import { Cover } from '@/components/pictures/cover';
+import { openGuide } from '@/components/guides/ways';
 import { writeEntry } from '@/components/journal/entry-actions';
 import { useHeld } from '@/components/touch/feel';
 import { menuActions, openGame } from '@/components/library/game-card';
@@ -70,6 +73,31 @@ export function LeftOff({ game: { id }, isFull = false }: { game: Game; isFull?:
           </AppText>
         </View>
       )}
+    </Pressable>
+  );
+}
+
+/** The guide that was read last and where, right where the player picks the game up again. Nothing before one was opened. */
+export function LastGuide({ gameId }: { gameId: string }) {
+  const { colors } = useTheme();
+  const links = useLinks(gameId);
+  const last = links && guidesOf(links).find(({ readAt, hidden }) => readAt > 0 && !hidden.includes('url'));
+  if (!last) return null;
+  const words = [nameOfLink(last), describePlace(last.place)].filter(Boolean).join(', ');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Guide: ${words}`}
+      accessibilityHint="Opens it where you stopped"
+      onPress={() => openGuide(gameId, last.id)}
+      style={({ pressed }) => [styles.guide, pressed && styles.pressed]}>
+      <TabGlyph name="notes" color={colors.link} />
+      <AppText tone="link" style={styles.fills} numberOfLines={1}>
+        {words}
+      </AppText>
+      <AppText variant="small" tone="link">
+        &gt;
+      </AppText>
     </Pressable>
   );
 }
@@ -136,6 +164,7 @@ export function NowPlaying({ playing, name, onMenu, box }: Props) {
           <LeftOff game={game} isFull={isFull} />
         </View>
       </View>
+      <LastGuide gameId={id} />
       <View style={[buttonRow, styles.session]}>
         <SessionButtons small game={game} />
       </View>
@@ -262,6 +291,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   leftOff: { minHeight: 44 },
   line: { flexDirection: 'row', gap: 6 },
+  guide: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   fills: { flex: 1 },
   // Keeps the badge on the timer clear of the cover.
   session: { marginTop: 6 },

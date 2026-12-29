@@ -23,6 +23,7 @@ it('writes thoughts next to a review, changes the day, deletes them and undoes t
   await journal.games.setStatus(id, { review: 'Loved it' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await press(/^Open Progress and rating/);
   await press('+ Thoughts');
   await fireEvent.changeText(await screen.findByLabelText('What do you think of it?'), 'The bell scares me');
   await press('Save');
@@ -58,6 +59,7 @@ it('rates parts of a game with names of the player’s own', async () => {
   await press('Bosses, 2 stars');
   await fireEvent.press(screen.getByRole('checkbox', { name: '+ Story' }));
   await press('Save');
+  await press('Open Progress and rating, Parts rated');
   expect(await screen.findByText('3.5 stars')).toBeTruthy();
   app.unmount();
   const after = await open('later');

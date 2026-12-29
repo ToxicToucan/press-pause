@@ -20,16 +20,14 @@ import {
 import type { Game } from '@/domain/games/game';
 import { sections } from '@/domain/games/sections';
 import { describePlace } from '@/domain/journal/reading-place';
-import { useHasControls, useLinks } from '@/state/records';
+import { useLinks } from '@/state/records';
 import { space } from '@/theme';
 
 import { AppText } from '@/components/ui/app-text';
 import { openGuide } from '@/components/guides/ways';
 import { useHold } from '@/components/page/box-context';
 import { Button } from '@/components/ui/button';
-import { writeControls } from '@/components/session/controls-box';
 import { Panel } from '@/components/page/panel';
-import { buttonRow } from '@/components/session/session-button';
 
 /** Only the ids that matter, for the address of the link page. */
 export type LinkParams = {
@@ -113,9 +111,8 @@ function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => v
 /** The wikis, saved pages and videos about the whole game. Manuals and guides have a box of their own. */
 export function GameLinks({ gameId }: { gameId: string }) {
   const every = useLinks(gameId);
-  const hasControls = useHasControls(gameId);
   const browser = useBrowser();
-  if (!every || hasControls === undefined) return null;
+  if (!every) return null;
   const links = every.filter((link) => !link.personId && !link.placeId && !link.entryId && !isGuide(link));
   return (
     <Panel
@@ -130,17 +127,7 @@ export function GameLinks({ gameId }: { gameId: string }) {
           ))}
         </View>
       )}
-      <View style={buttonRow}>
-        <View style={styles.half}>
-          <Button label="+ Link" kind="quiet" onPress={() => writeLink({ id: gameId })} />
-        </View>
-        {/* Once there is something, Controls has a box of its own. */}
-        {!hasControls && (
-          <View style={styles.half}>
-            <Button label="+ Controls" kind="quiet" onPress={() => writeControls(gameId)} />
-          </View>
-        )}
-      </View>
+      <Button label="+ Link" kind="quiet" onPress={() => writeLink({ id: gameId })} />
     </Panel>
   );
 }
@@ -220,7 +207,6 @@ export function LinksAbout({ game, owner, name }: AboutProps) {
 }
 
 const styles = StyleSheet.create({
-  half: { flexGrow: 1 },
   line: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
   words: { flex: 1, minHeight: 48, justifyContent: 'center' },
   more: {

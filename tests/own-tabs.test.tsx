@@ -128,6 +128,7 @@ it('moves tabs, turns them off and deletes them by holding one, with Undo', asyn
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   const recipes = await journal.ownTabs.save(id, null, { name: 'Recipes', emoji: '🍳' });
   await journal.entries.add({ gameId: id, kind: 'note', text: 'Fish soup', tabId: recipes });
+  await journal.games.setTabs(id, 'item');
   await journal.close();
 
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
@@ -180,7 +181,7 @@ it('moves a note to another tab from its menu and keeps everything about it', as
   await screen.findByText('Moved “Brass key” to Items');
   await screen.findByRole('tab', { name: 'Items, 1' });
   await press('Undo');
-  await screen.findByRole('tab', { name: 'Items' });
+  await waitFor(() => expect(screen.queryByRole('tab', { name: /^Items/ })).toBeNull());
   await fireEvent(await row(), 'longPress');
   await press('Move to...');
   await press('Recipes');

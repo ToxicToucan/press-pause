@@ -16,9 +16,13 @@ Collections, Up next (`queue_position`) and priority are three separate things. 
 
 Games on Home are dragged with the files in `src/components/library/drag`: `game-dragger.ts` decides, `drag-area.tsx` is what a page puts around its parts, and `in-hand.tsx` draws. What a drop does on Home is in `home-moves.tsx`. A picture of the game follows the finger, because taking the game off its shelf would lose the touch. Dropping it on its own shelf saves `libraryOrder` in settings and sorts by Custom, Mitch's name for it. On another shelf it changes the play state, or lines it up in Up next. VoiceOver has the moves as actions.
 
+## The top of Home
+
+The top has Search, + Game and View, and nothing else. View (`view-menu.tsx`) has everything about how the games are shown: covers or a list, Show, Sort, Select games and Notepad mode. When only some games are listed and no name of a bookcase says so, a button on the page does, and a tap on it shows all again. Under where the player left off is the guide read last (`LastGuide`), once one was opened.
+
 ## Selecting many games
 
-Select on Home picks many games, in `selecting.tsx`. In the bookcase a selected game has one soft white glow in every theme (`isLit`), and nothing else glows, which Mitch chose. `shelfGlow` in settings, off by default, brings the colors of the play states back there. `coverGlow` is for the list and the older shelves. While `Selecting` is set around them, `useSelecting` in `GameCard` and `GameRow` says so: a tap picks.
+Select games, in the View menu of Home, picks many games, in `selecting.tsx`. Show and Sort come onto the page meanwhile. In the bookcase a selected game has one soft white glow in every theme (`isLit`), and nothing else glows, which Mitch chose. `shelfGlow` in settings, off by default, brings the colors of the play states back there. `coverGlow` is for the list and the older shelves. While `Selecting` is set around them, `useSelecting` in `GameCard` and `GameRow` says so: a tap picks.
 
 In the bookcase everything stays where it is and gets a box to tick, and a ticked game takes all of them along as soon as the finger moves, which Mitch asked for: `selected` on `GameSpot`, `among` in `lift` and `onDropMany` and `manyToBin` on Home. They land one after another, one Undo takes all of it back, and the ticks are cleared. In the list and with Simple nothing is held or dragged then.
 

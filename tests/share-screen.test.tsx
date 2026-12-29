@@ -148,6 +148,7 @@ it('shares all notes of a game, and a page of Notepad mode', async () => {
     return `/game/${gameId}`;
   });
   await press('More for Tidewatch');
+  await press('Share');
   await press('Share notes');
   await press('PDF');
   await waitFor(() => expect(share).toHaveBeenCalledTimes(1));

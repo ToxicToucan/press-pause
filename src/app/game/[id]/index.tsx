@@ -37,6 +37,7 @@ import { Menu } from '@/components/ui/menu';
 import { openNotepad } from '@/components/notepad/opened';
 import { useNotesTab } from '@/components/journal/notes-page';
 import { OwnTabPage } from '@/components/journal/own-tab';
+import { MoreBox } from '@/components/game/more-box';
 import { MissingGame } from '@/components/ui/missing-game';
 import { InPageColors } from '@/components/game/page-colors';
 import { Panel } from '@/components/page/panel';
@@ -55,7 +56,6 @@ import { ScriptTab } from '@/components/scripts/script-tab';
 import { ShareAs } from '@/components/sharing/share-as';
 import { ProgramRow } from '@/components/session/program-row';
 import { buttonRow, SessionButtons } from '@/components/session/session-button';
-import { openRecap } from '@/components/session/session-list';
 import { StatusBadge, StatusChoices } from '@/components/library/status-menu';
 import { StatusTag } from '@/components/library/status-tag';
 import { AddTime, TotalTime, useSessionClock } from '@/components/session/timer';
@@ -63,14 +63,7 @@ import { useTourTab } from '@/components/tour/tour-spot';
 import { BackKey } from '@/components/tabs/strip-back';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { useUndo } from '@/components/ui/undo';
-import {
-  openLayout,
-  openMonths,
-  openRuns,
-  openTimeline,
-  sendToFriend,
-  writeRun,
-} from '@/components/journal/world-links';
+import { openLayout, openMonths, openRuns, sendToFriend, writeRun } from '@/components/journal/world-links';
 import { isFindGroup } from '@/domain/journal/finds';
 import { textDocument } from '@/domain/writing/document';
 import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/games/game';
@@ -85,6 +78,7 @@ import {
   useGames,
   useGoings,
   useMaps,
+  usePhotos,
   usePlaces,
   useRuns,
   useSessions,
@@ -92,9 +86,18 @@ import {
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { isStill } from '@/state/feel';
 import { keepLastTab } from '@/state/last-tab';
-import { wholeGame } from '@/domain/pictures/photo';
-import { moveBox, movesFor, placeBox, setShown } from '@/domain/basics/boxes';
-import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/games/sections';
+import { photosAbout, wholeGame } from '@/domain/pictures/photo';
+import { moveBox, movesFor, placeBox, type DropSpot } from '@/domain/basics/boxes';
+import {
+  fromSections,
+  placeSection,
+  sections,
+  sideOf,
+  splitSections,
+  toSections,
+  type Section,
+  type SectionId,
+} from '@/domain/games/sections';
 import { isTab, tabFor } from '@/domain/games/tabs';
 import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
@@ -104,6 +107,16 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 const formatDay = (instant: string) =>
   new Date(instant).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** What the More box is called among the others. It is always last. */
+const moreId = 'more';
+
+/** The three dots open a short list, and what belongs together is one more tap in. */
+const menuNames = { share: 'Share', look: 'Look of this page', copies: 'Playthroughs and copies' };
+type GameMenu = 'all' | keyof typeof menuNames;
+
+const sideIn = (list: readonly Section[] | undefined, part: SectionId) =>
+  sideOf(list?.find(({ id }) => id === part) ?? { id: part });
 
 type Params = { id: string; tab?: string };
 
@@ -158,10 +171,13 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   // Coming back to a game opens the tab from settings, unless a link asked for something else.
   const [choice, setPicked] = useState(wanted);
   const picked = choice ?? start ?? 'journal';
+  /** The one box that fills the page, if any. */
+  const [full, setFull] = useState<SectionId | null>(null);
   // A tab made just now is opened from its form, over a page that is already here.
   const [asked, setAsked] = useState(wanted);
   if (asked !== wanted) {
     setAsked(wanted);
+    setFull(null);
     setPicked(wanted);
   }
   // The tour opens the tab it talks about.
@@ -184,8 +200,6 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const isTabThere = shownTabs?.all.some((tab) => tab.id === picked);
   useEffect(() => keepLastTab(id, isTabThere ? picked : 'journal'), [id, picked, isTabThere]);
   const session = useSessionClock(id);
-  /** The one box that fills the page, if any. */
-  const [full, setFull] = useState<SectionId | null>(null);
   const { scroller, place, remember } = useKeptPlace();
   /** Saved where the arrangement came from: this game's own, or the one for every game. */
   const arrange = (next: Section[]) =>
@@ -200,8 +214,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     order: (game?.sections ?? (shared && fromSections(shared))) || '',
     onDrop: (part, spot) => {
       const old = game?.sections == null ? shared : toSections(game.sections);
-      const next = old && placeBox(old, part, spot);
-      if (!next || next === old) return false;
+      // Beside More is the end of its column.
+      const next = old && dropped(old, part as SectionId, spot);
+      if (!next) return false;
       const save = () => arrange(next);
       save().then(
         () => offerUndo(`Moved ${sections[part as SectionId]}`, () => arrange(old)),
@@ -213,14 +228,14 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     toBin: (part) => {
       const old = game?.sections == null ? shared : toSections(game.sections);
       if (part === 'journal' || !old?.some(({ id: one, shown }) => one === part && shown)) return null;
-      const hide = () => arrange(setShown(old, part as SectionId, false));
-      const words = `${sections[part as SectionId]} hidden, not deleted. The end of the page can bring it back`;
+      const hide = () => arrange(placeSection(old, part as SectionId, false));
+      const words = `${sections[part as SectionId]} is in More`;
       const onDrop = () =>
         void hide().then(
           () => offerUndo(words, () => arrange(old)),
           () => offerUndo("That didn't save", hide, 'Try again'),
         );
-      return { label: 'Hide', onDrop };
+      return { label: 'Put in More', onDrop };
     },
   });
   const at = useRef<Record<string, number>>({});
@@ -250,7 +265,35 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const places = usePlaces(id);
   // What the Recap is made of, or it comes in later and pushes the rest of the page down.
   const recap = [useSessions(id), useEntries(id), useGoings(id)];
-  const hasNoPlaces = maps?.length === 0 && places?.length === 0;
+  const photos = usePhotos(id);
+  /** Whether a box would only have buttons. */
+  const isEmpty = (part: SectionId) =>
+    part === 'maps'
+      ? maps?.length === 0 && places?.length === 0
+      : part === 'photos'
+        ? photos !== undefined && photosAbout(photos, wholeGame).length === 0
+        : part === 'controls' && hasControls === false;
+  const saved = game?.sections == null ? shared : toSections(game.sections);
+  const { front, more } = splitSections(saved ?? [], isEmpty);
+  /** Which boxes are in which column. On a narrow page the second one is empty. */
+  const columns = {
+    left: twoPane ? front.filter((part) => sideIn(saved, part) === 'left') : front,
+    right: twoPane ? front.filter((part) => sideIn(saved, part) === 'right') : [],
+  };
+  const dropped = (old: Section[], part: SectionId, spot: DropSpot): Section[] | null => {
+    const side = spot.id === moreId ? (twoPane ? 'right' : 'left') : columnOf(spot.id as SectionId);
+    const last = columns[side].filter((one) => one !== part).at(-1);
+    const placed =
+      spot.id !== moreId
+        ? placeBox(old, part, spot)
+        : last
+          ? placeBox(old, part, { id: last, side: 'after' })
+          : old;
+    const isAcross = twoPane && side !== columnOf(part);
+    if (!isAcross) return placed === old ? null : placed;
+    return placed.map((section) => (section.id === part ? { ...section, side } : section));
+  };
+  const columnOf = (part: SectionId) => (columns.right.includes(part) ? 'right' : 'left');
   const notes = useNotesTab({
     gameId: id,
     isOpen: picked === 'notes',
@@ -258,8 +301,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     scroller,
     place,
   });
-  const [showHidden, setShowHidden] = useState(false);
-  const [showMore, setShowMore] = useState(false);
+  const [menu, setMenu] = useState<GameMenu | null>(null);
   const [isSharing, setIsSharing] = useState(false);
   const [showLists, setShowLists] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -276,6 +318,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     hasControls === undefined ||
     !maps ||
     !places ||
+    !photos ||
     (game && (!shownTabs || recap.includes(undefined)))
   )
     return <Screen />;
@@ -295,6 +338,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const openCopy = (copy?: string) => router.push({ pathname: '/game/[id]/copy', params: { id, copy } });
   const { title } = game;
   const openEdit = () => router.push({ pathname: '/game/[id]/edit', params: { id } });
+  const arrangePage = () => router.push({ pathname: '/sections', params: { game: id } });
   const remove = () =>
     attempt(
       games.remove(id).then(() => {
@@ -326,7 +370,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const own = shownTabs.own.find((tab) => tab.id === open);
   // The boxes that can be moved now, and the one that fills the page.
   const boxes = open === 'notes' ? notes.arranger : arranger;
-  const isFilled = open === 'notes' ? notes.full !== null : full !== null;
+  const isFilled = open === 'notes' ? notes.full !== null : open === 'journal' && full !== null;
   // One that is off still shows while a link has it open.
   const extra = !isShown && isTab(open) && open !== 'journal' ? open : null;
   const tabProps = {
@@ -350,14 +394,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     },
   };
 
-  const isArranging = arranger.isOn && !arranger.isOnce;
-  const arrangement = game.sections === null ? shared : toSections(game.sections);
-  // Controls has no box until there are some.
-  const there = arrangement.filter(({ id: part }) => part !== 'controls' || hasControls);
-  const hidden = there.filter(({ shown }) => !shown).map((section) => section.id);
-  const visible = there
-    .filter(({ shown }) => shown || showHidden || isArranging)
-    .map((section) => section.id);
+  const arrangement = saved ?? shared;
   // Most games use none of these, so they wait behind a button until one is set.
   const allLists =
     showLists || game.priority !== null || game.wantsToPlay || game.wantsToBuy || game.wantsReplay;
@@ -514,53 +551,97 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     ),
   };
 
-  const section = (part: SectionId, isFull = false) => (
+  const section = (part: SectionId, isFull = false) => {
+    const isInMore = more.includes(part);
+    const column = columns[columnOf(part)];
+    const other = columnOf(part) === 'left' ? 'right' : 'left';
+    return (
+      <Box
+        key={part}
+        id={`game.${part}`}
+        part={part}
+        arranger={arranger}
+        closed={closed}
+        folded={part === 'stops' ? (recapOpen ? 'open' : 'shut') : undefined}
+        startsShut={part === 'controls' || (part === 'maps' && isEmpty(part))}
+        moves={movesFor(part, column)}
+        onMove={(to) => arrange(moveBox(arrangement, part, to, column))}
+        across={
+          twoPane &&
+          !isInMore && {
+            label: `Move to the ${other} side`,
+            onMove: () =>
+              arrange(arrangement.map((one) => (one.id === part ? { ...one, side: other } : one))),
+          }
+        }
+        isHidden={isInMore}
+        onHide={part === 'journal' ? undefined : (hide) => arrange(placeSection(arrangement, part, !hide))}
+        isFull={isFull}
+        onFull={(next) => setFull(next ? part : null)}>
+        {parts[part]}
+      </Box>
+    );
+  };
+  const moreBox = (
     <Box
-      key={part}
-      id={`game.${part}`}
-      part={part}
+      key={moreId}
+      id={`game.${moreId}`}
+      part={moreId}
       arranger={arranger}
       closed={closed}
-      folded={part === 'stops' ? (recapOpen ? 'open' : 'shut') : undefined}
-      startsShut={part === 'controls' || (part === 'maps' && hasNoPlaces)}
-      moves={movesFor(part, visible)}
-      onMove={(to) => arrange(moveBox(arrangement, part, to, visible))}
-      isHidden={hidden.includes(part)}
-      onHide={part === 'journal' ? undefined : (hide) => arrange(setShown(arrangement, part, !hide))}
-      isFull={isFull}
-      onFull={(next) => setFull(next ? part : null)}>
-      {parts[part]}
+      moves={[]}
+      onMove={() => Promise.resolve()}
+      isHidden={false}
+      stays
+      isFull={false}>
+      <MoreBox game={game} ids={more} onOpen={setFull} />
     </Box>
   );
-  // Side by side, Details starts the second column and what comes after it goes there too.
-  const split = twoPane && visible.includes('details') ? visible.indexOf('details') : visible.length;
-  const left = visible.slice(0, split);
-  const right = visible.slice(split);
-  const shownFull = full && visible.includes(full) ? full : null;
+  const keep = (part: SectionId) => {
+    const save = () => arrange(placeSection(arrangement, part, true));
+    setFull(null);
+    save().then(
+      () => offerUndo(`${sections[part]} stays on the page now`, () => arrange(arrangement)),
+      () => offerUndo("That didn't save", save, 'Try again'),
+    );
+  };
   const page = (
     <>
-      {showMore && (
+      {menu && (
         <Menu
-          title={game.title}
-          onClose={() => setShowMore(false)}
-          items={[
-            { label: 'Edit details', onPress: openEdit },
-            { label: 'Change picture', onPress: () => changePicture(id) },
-            { label: 'Send to a friend', onPress: () => sendToFriend(id) },
-            { label: 'Share notes', onPress: () => setIsSharing(true) },
-            { label: 'Timeline', onPress: () => openTimeline(id) },
-            { label: 'Layout', onPress: () => openLayout(id) },
-            { label: 'Months played', onPress: () => openMonths(id) },
-            { label: 'Another copy', onPress: () => openCopy() },
-            runs && runs.length > 1
-              ? { label: 'Playthroughs', onPress: () => openRuns(id) }
-              : { label: 'Another playthrough', onPress: () => writeRun(id) },
+          title={menu === 'all' ? game.title : menuNames[menu]}
+          onClose={() => setMenu(null)}
+          items={
             {
-              label: game.archivedAt ? 'Bring back from archive' : 'Archive',
-              onPress: () => void set({ archived: !game.archivedAt }),
-            },
-            { label: 'Delete game', onPress: () => void remove() },
-          ]}
+              all: [
+                { label: 'Edit details', onPress: openEdit },
+                { label: menuNames.share, onPress: () => setMenu('share') },
+                { label: menuNames.look, onPress: () => setMenu('look') },
+                { label: menuNames.copies, onPress: () => setMenu('copies') },
+                {
+                  label: game.archivedAt ? 'Bring back from archive' : 'Archive',
+                  onPress: () => void set({ archived: !game.archivedAt }),
+                },
+                { label: 'Delete game', onPress: () => void remove() },
+              ],
+              share: [
+                { label: 'Send to a friend', onPress: () => sendToFriend(id) },
+                { label: 'Share notes', onPress: () => setIsSharing(true) },
+              ],
+              look: [
+                { label: 'Change picture', onPress: () => changePicture(id) },
+                { label: 'Layout', onPress: () => openLayout(id) },
+                { label: 'Arrange page', onPress: arrangePage },
+              ],
+              copies: [
+                runs && runs.length > 1
+                  ? { label: 'Playthroughs', onPress: () => openRuns(id) }
+                  : { label: 'Another playthrough', onPress: () => writeRun(id) },
+                { label: 'Another copy', onPress: () => openCopy() },
+                { label: 'Months played', onPress: () => openMonths(id) },
+              ],
+            }[menu]
+          }
         />
       )}
       {isSharing && (
@@ -570,7 +651,9 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
           onClose={() => setIsSharing(false)}
         />
       )}
-      <View style={styles.fill} {...coveredBy(open === 'notes' ? notes.full : shownFull)}>
+      <View
+        style={styles.fill}
+        {...coveredBy(open === 'notes' ? notes.full : open === 'journal' ? full : null)}>
         <Screen
           wide
           scroller={scroller}
@@ -585,7 +668,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               <GameBanner
                 game={game}
                 onBack={goBack}
-                onMore={() => setShowMore(true)}
+                onMore={() => setMenu('all')}
                 onPad={flip}
                 isMoving={isMoving}
                 onMoving={setIsMoving}
@@ -612,7 +695,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                 <View style={styles.top}>
                   <BackPlate onPress={goBack} />
                   <View style={styles.plates}>
-                    <MorePlate title={title} onPress={() => setShowMore(true)} />
+                    <MorePlate title={title} onPress={() => setMenu('all')} />
                     <StatusBadge game={game} />
                     <PadPlate title={game.title} onPress={flip} />
                   </View>
@@ -661,37 +744,22 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
                     <View style={buttonRow}>
                       <SessionButtons small memo game={game} />
                     </View>
-                    {hidden.includes('stops') && (
-                      // Hiding the box leaves a way to what it held.
-                      <Button label="Recap" kind="quiet" small onPress={() => openRecap(id)} />
-                    )}
                     <SampleRow gameId={id} />
                     <RunRow gameId={id} />
-                    {left.map((part) => section(part))}
-                    {hidden.length > 0 && !showHidden && !isArranging && (
-                      <Button
-                        label={`Show ${hidden.length} hidden`}
-                        kind="quiet"
-                        accessibilityLabel={`Show what is hidden: ${hidden.map((part) => sections[part]).join(', ')}`}
-                        onPress={() => setShowHidden(true)}
-                      />
-                    )}
-                    <View style={buttonRow}>
-                      <View style={styles.pair}>
-                        <Button label="Change layout" kind="quiet" onPress={() => openLayout(id)} />
-                      </View>
-                      <View style={styles.pair}>
-                        <Button
-                          label="Arrange page"
-                          kind="quiet"
-                          onPress={() => router.push({ pathname: '/sections', params: { game: id } })}
-                        />
-                      </View>
-                    </View>
+                    {columns.left.map((part) => section(part))}
+                    {!twoPane && moreBox}
+                    <Button label="Arrange page" kind="quiet" onPress={arrangePage} />
                   </>
                 }
-                second={right.length > 0 && right.map((part) => section(part))}
-                lifted={liftedPane(arranger.heldId, left)}
+                second={
+                  twoPane && (
+                    <>
+                      {columns.right.map((part) => section(part))}
+                      {moreBox}
+                    </>
+                  )
+                }
+                lifted={liftedPane(arranger.heldId, columns.left)}
               />
             </PageEnd>
           </View>
@@ -699,9 +767,10 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       </View>
       {open === 'journal' && (
         <FullWindow
-          full={shownFull}
+          full={full}
           onBack={() => setFull(null)}
-          viewOf={arranger.viewOf}
+          // One from More grows out of it.
+          viewOf={(part) => arranger.viewOf(part) ?? arranger.viewOf(moreId)}
           top={
             session &&
             session.state !== 'none' && (
@@ -710,7 +779,16 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               </View>
             )
           }>
-          {(part) => section(part, true)}
+          {(part) => (
+            <>
+              {section(part, true)}
+              {more.includes(part) && (
+                <View style={styles.keep}>
+                  <Button label="Keep on the page" kind="quiet" onPress={() => keep(part)} />
+                </View>
+              )}
+            </>
+          )}
         </FullWindow>
       )}
       {open === 'notes' && (
@@ -758,6 +836,7 @@ const styles = StyleSheet.create({
   beside: { flex: 1, flexDirection: 'row' },
   besideRight: { flexDirection: 'row-reverse' },
   journal: { flexGrow: 1 },
+  keep: { paddingTop: space.md },
   behind: { display: 'none' },
   notes: { flexGrow: 1, gap: 18 },
   top: {

@@ -16,9 +16,8 @@ jest.mock('expo-crypto', () => ({
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
 const open = () => openJournal(openNodeDriver(path()), fakeTools());
-const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
-/** The menu comes first, before the Status box, which has the same choices. */
-const choice = (name: string) => screen.getAllByRole('checkbox', { name })[0];
+const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
+const choice = (name: string) => screen.getByRole('checkbox', { name });
 
 it('puts a game on Up next and Favorite from its status icon, next to its play state', async () => {
   const journal = await open();
@@ -51,6 +50,7 @@ it('puts a game on Up next and Favorite from its status icon, next to its play s
   await screen.findByText('Took Tidewatch out of Up next');
   expect((await read())[0].queuePosition).toBeNull();
   await press('Undo');
+  await press(/^Open Status/);
   await waitFor(() => expect(choice('Up next')).toBeChecked());
   expect((await read()).map((game) => game.queuePosition)).toEqual([1, 2]);
 });

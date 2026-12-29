@@ -10,6 +10,7 @@ import { play } from '@/state/sounds';
 import { Slot, type Arranger } from '@/components/touch/arrange';
 import { BoxContext, type Slide } from './box-context';
 import { ContentContext, usePageEnd } from './page-end';
+import type { MenuItem } from '@/components/ui/menu';
 import { TourSpot, useTourHold } from '@/components/tour/tour-spot';
 import { useUndo } from '@/components/ui/undo';
 
@@ -23,8 +24,11 @@ type Props = PropsWithChildren<{
   /** The moves that change something. VoiceOver has them, because it can't drag. */
   moves: { label: string; to: BoxMove }[];
   onMove: (to: BoxMove) => Promise<unknown>;
+  /** To the other column of a wide page, for VoiceOver as well. */
+  across?: { label: string; onMove: () => Promise<unknown> } | false;
+  /** It is in the More box, and only opened from there. */
   isHidden: boolean;
-  /** Left out where the box always shows. */
+  /** Puts it in More or back on the page. Left out where the box always shows. */
   onHide?: (hidden: boolean) => Promise<unknown>;
   /** Shut until the player opens it once. `closedBoxes` then has its name with `.open`. */
   startsShut?: boolean;
@@ -33,7 +37,8 @@ type Props = PropsWithChildren<{
   /** It can't be moved, because its place means something. */
   stays?: boolean;
   isFull: boolean;
-  onFull: (full: boolean) => void;
+  /** Left out where the box can't fill the page. */
+  onFull?: (full: boolean) => void;
 }>;
 
 /** Gives the panel inside it a place on the page: it can be moved, closed, hidden and made full size. */
@@ -44,6 +49,7 @@ export function Box({
   arranger,
   moves,
   onMove,
+  across,
   isHidden,
   onHide,
   startsShut,
@@ -74,14 +80,11 @@ export function Box({
   const hide = (title: string) => {
     if (!onHide) return;
     // Out of full size first, or a page of nothing else stays behind.
-    if (isFull) onFull(false);
+    if (isFull) onFull?.(false);
     attempt(
       () => onHide(!isHidden),
-      // While arranging it stays in sight, with a plus.
-      isHidden || isArranging
-        ? undefined
-        : () =>
-            offer(`${title} hidden, not deleted. The end of the page can bring it back`, () => onHide(false)),
+      () =>
+        offer(isHidden ? `${title} stays on the page now` : `${title} is in More`, () => onHide(isHidden)),
     );
   };
 
@@ -96,7 +99,11 @@ export function Box({
         onFull,
         isHidden,
         onHide: onHide && hide,
-        moves: moves.map(({ label, to }) => ({ label, onPress: () => attempt(() => onMove(to)) })),
+        hasMore: true,
+        moves: [
+          ...moves.map(({ label, to }): MenuItem => ({ label, onPress: () => attempt(() => onMove(to)) })),
+          ...(across ? [{ label: across.label, onPress: () => attempt(across.onMove) }] : []),
+        ],
         isArranging,
         isHeld: arranger.heldId === part,
         slide: slid?.id === part ? slid.slide : null,
@@ -104,7 +111,7 @@ export function Box({
         arrange: stays
           ? undefined
           : () => {
-              if (isFull) onFull(false);
+              if (isFull) onFull?.(false);
               arranger.start(part, false);
             },
         lift:

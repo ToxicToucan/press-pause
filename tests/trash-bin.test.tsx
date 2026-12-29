@@ -124,16 +124,17 @@ it('deletes a game from its shelf on Home, with Undo', async () => {
   await act(async () => app.unmount());
 });
 
-it('hides a box, turns off a tab, and has no bin for the journal', async () => {
+it('puts a box in More, turns off a tab, and has no bin for the journal', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.setTabs(id, 'person');
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
-  await drag('Photos', overBin, says('Hide'));
-  expect(await screen.findByText(/^Photos hidden, not deleted/)).toBeTruthy();
-  expect(await screen.findByRole('button', { name: /^Show what is hidden: Photos/ })).toBeTruthy();
+  await drag('Guides', overBin, says('Put in More'));
+  expect(await screen.findByText('Guides is in More')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Open Guides, None yet' })).toBeTruthy();
   await press('Undo');
-  await waitFor(() => expect(screen.queryByRole('button', { name: /^Show what is hidden/ })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Open Guides/ })).toBeNull());
 
   await drag('Characters', overBin, says('Turn off'));
   expect(await screen.findByText('Characters is off. What was in it is kept')).toBeTruthy();

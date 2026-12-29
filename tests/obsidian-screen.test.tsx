@@ -44,7 +44,7 @@ beforeEach(() => {
   });
 });
 
-const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
+const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
 const turn = async () =>
   await fireEvent.press(await screen.findByRole('switch', { name: 'Keep notes in Obsidian' }));
 const wait = { timeout: 8000 };
@@ -134,7 +134,8 @@ it('shows what came from Obsidian on the page that is open, and types on from th
 
 it('makes a ZIP', async () => {
   const app = await renderRouter('./src/app', { initialUrl: '/more' });
-  await press('Obsidian');
+  await press(/^Other apps/);
+  await press(/^Obsidian/);
   jest.mocked(shareAsZip).mockRejectedValueOnce(new Error('No room'));
   await press('Make a ZIP');
   expect(await screen.findByText(/^That didn't finish\. Your journal is fine\./)).toBeTruthy();
