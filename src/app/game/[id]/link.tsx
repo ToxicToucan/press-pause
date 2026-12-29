@@ -14,6 +14,7 @@ import type { LinkParams } from '@/components/links';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import {
   describeStart,
@@ -47,6 +48,7 @@ export default function LinkScreen() {
   const offerUndo = useUndo();
   const draft = useDraft<Draft>(['link', id, linkId, person, place, entry].filter(Boolean).join('/'));
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const cancel = useCancel(draft, close);
   if (!game || !links || draft.saved === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -71,10 +73,7 @@ export default function LinkScreen() {
       search={isAbout || link ? null : `${game.title} wiki`}
       canBeMain={!isAbout && !link?.personId && !link?.placeId && !link?.entryId}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (written) => {
         const details = parseLink(written);
         const isMain = written.isMain && details.kind === 'wiki';

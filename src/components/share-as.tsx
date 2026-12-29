@@ -1,4 +1,6 @@
-import { documentKinds, type DocumentKind, type SharedDocument } from '@/domain/document';
+import { setStringAsync } from 'expo-clipboard';
+
+import { documentKinds, toTextFile, type DocumentKind, type SharedDocument } from '@/domain/document';
 import { shareDocument } from '@/state/share-document';
 
 import { AppText } from './app-text';
@@ -18,7 +20,7 @@ export const withoutHidden = 'What you hid stays out of the file.';
 
 const kinds = Object.keys(documentKinds) as DocumentKind[];
 
-/** The one way out of the app for words: as a PDF, as text or as Markdown. */
+/** The one way out of the app for words: copied for a chat, or as a PDF, as text or as Markdown. */
 export function ShareAs({ document, note, onClose }: Props) {
   const offer = useUndo();
   const share = async (kind: DocumentKind): Promise<void> => {
@@ -29,15 +31,28 @@ export function ShareAs({ document, note, onClose }: Props) {
       offer("The file wasn't made", () => share(kind), 'Try again');
     }
   };
+  const copy = async (): Promise<void> => {
+    if (!document) return;
+    try {
+      const whole = typeof document === 'function' ? await document() : document;
+      if (!(await setStringAsync(toTextFile(whole).trim()))) throw new Error('not copied');
+      offer('Copied. You can paste it in any app', async () => undefined, 'OK');
+    } catch {
+      offer("It wasn't copied", copy, 'Try again');
+    }
+  };
   return (
     <Menu
       title="Share as"
       items={
         document
-          ? kinds.map((kind) => ({
-              label: documentKinds[kind],
-              onPress: () => void share(kind),
-            }))
+          ? [
+              { label: 'Copy the words', onPress: () => void copy() },
+              ...kinds.map((kind) => ({
+                label: documentKinds[kind],
+                onPress: () => void share(kind),
+              })),
+            ]
           : []
       }
       onClose={onClose}>

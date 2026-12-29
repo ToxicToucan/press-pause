@@ -191,6 +191,10 @@ export function withoutHiddenText(entries: Entry[]): Entry[] {
   return entries.filter(({ id, parentId }) => !hidden.has(id) && !(parentId && hidden.has(parentId)));
 }
 
+/** Whether a count or steps have come far enough that doing it all again means something. */
+export const canStartOver = ({ kind, counter, steps }: Pick<Entry, 'kind' | 'counter' | 'steps'>) =>
+  kind === 'todo' && ((counter.count ?? 0) > 0 || steps.some(({ doneAt }) => doneAt));
+
 /** Finished steps out of the ones that count. Null when there are none, which isn't the same as 0. */
 export function checklistOf(steps: Pick<Step, 'optional' | 'doneAt'>[]) {
   const counted = steps.filter(({ optional }) => !optional);

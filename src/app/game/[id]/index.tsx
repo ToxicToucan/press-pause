@@ -70,16 +70,19 @@ import {
   useCollections,
   useControls,
   useCopies,
+  useEntries,
   useGame,
   useGameList,
   useGamePicture,
   useGameStart,
   useGames,
+  useGoings,
   useJournal,
   useMaps,
   usePlaces,
   useRuns,
   useSections,
+  useSessions,
 } from '@/state/journal-provider';
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { isStill } from '@/state/feel';
@@ -240,6 +243,8 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const controls = useControls(id);
   const maps = useMaps(id);
   const places = usePlaces(id);
+  // What the Recap is made of, or it comes in later and pushes the rest of the page down.
+  const recap = [useSessions(id), useEntries(id), useGoings(id)];
   const hasNoPlaces = maps?.length === 0 && places?.length === 0;
   const notes = useNotesTab({
     gameId: id,
@@ -266,7 +271,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     controls === undefined ||
     !maps ||
     !places ||
-    (game && !shownTabs)
+    (game && (!shownTabs || recap.includes(undefined)))
   )
     return <Screen />;
   if (game === null || !shownTabs) return <MissingGame />;
@@ -605,7 +610,11 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               <View style={styles.top}>
                 <View style={styles.title}>
                   <AppText variant="screenTitle">{game.title}</AppText>
-                  <TotalTime gameId={id} tone={hasBanner ? undefined : 'onBackground'} />
+                  <TotalTime
+                    gameId={id}
+                    last={game.lastPlayedAt}
+                    tone={hasBanner ? undefined : 'onBackground'}
+                  />
                   {game.archivedAt && (
                     // Muted text would be hard to read on the backdrop.
                     <AppText variant="small" tone="onBackground">

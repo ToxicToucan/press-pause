@@ -56,6 +56,8 @@ type SettingKey =
   | 'timelineOrder'
   | 'player'
   | 'playerLook'
+  /** When the last backup file was made. The file has it too, so it still matches the journal. */
+  | 'lastBackup'
   | 'sampleGame'
   | 'sampleVersion';
 

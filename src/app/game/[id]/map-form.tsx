@@ -10,6 +10,7 @@ import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { HiddenGate, HideButton } from '@/components/hidden';
 import { usePinFacts } from '@/components/map-pin';
 import { MapPeek } from '@/components/map-view';
+import { useCancel } from '@/components/use-cancel';
 import { WayButton } from '@/components/way-button';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
@@ -43,6 +44,7 @@ export default function MapFormScreen() {
   const { record: map } = revealed;
   const draft = useDraft<string>(['map', id, mapId].filter(Boolean).join('/'));
   const close = () => backTo(() => openPlaces(id));
+  const cancel = useCancel(draft, close);
   if (!game || !maps || draft.saved === undefined || (saved && !map)) return <Screen />;
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
     return <HiddenGate title={game.title} kind="map" record={saved} revealed={revealed} onCancel={close} />;
@@ -50,10 +52,7 @@ export default function MapFormScreen() {
   return (
     <FormScreen
       title={game.title}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}>
+      onCancel={cancel}>
       {mapId && !map ? (
         <AppText variant="screenTitle">This map isn&apos;t in your journal</AppText>
       ) : (

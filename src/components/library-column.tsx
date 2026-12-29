@@ -54,9 +54,11 @@ export function LibraryColumn({ games, open, beside: { side, width }, onOpen }: 
         },
       ]}>
       <View style={styles.header}>
-        <AppText variant="control" accessibilityRole="header">
-          Games
-        </AppText>
+        <InsideWindow value={true}>
+          <AppText variant="control" accessibilityRole="header">
+            Games
+          </AppText>
+        </InsideWindow>
         <Button
           label="Hide"
           accessibilityLabel="Hide the list of games"

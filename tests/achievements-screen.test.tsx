@@ -78,10 +78,11 @@ it('links a counter, shows when it is done, and lets the player change the day',
   await press(/^Collector/);
   await press('Edit');
   const day = await screen.findByLabelText('Earned on');
-  await fireEvent.changeText(day, '24 December');
+  await fireEvent.changeText(day, 'soon');
   await press('Save');
-  expect(await screen.findByText(/^Write the day as/)).toBeTruthy();
-  await fireEvent.changeText(day, '2026-12-24');
+  expect(await screen.findByText(/^Write a day such as/)).toBeTruthy();
+  await fireEvent.changeText(day, '24 December 2026');
+  expect(await screen.findByText(/24.*2026/)).toBeTruthy();
   await press('Save');
   expect(await screen.findByText(/^Earned .*2026/)).toBeTruthy();
   app.unmount();

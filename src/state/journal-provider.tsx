@@ -257,6 +257,11 @@ const listTrash = (journal: Journal) => journal.trash.list();
 /** Everything deleted that can still come back. */
 export const useTrash = () => useJournalQuery(listTrash);
 
+const lastBackup = (journal: Journal) => journal.settings.get('lastBackup');
+
+/** When the last backup file was made. Null before the first one. */
+export const useLastBackup = () => useKept(lastBackup);
+
 const countHidden = (journal: Journal) => journal.hidden.count();
 
 export const useHiddenCount = () => useJournalQuery(countHidden);

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { CheckRow } from '@/components/check-row';
+import { Chip, Chips } from '@/components/chip';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
@@ -13,6 +14,9 @@ import { backTo } from '@/components/world-links';
 import { hideableParts, type HideableKind } from '@/domain/hidden';
 import { useGame, useHidden, useJournal } from '@/state/journal-provider';
 import type { SavedHidden } from '@/storage/hidden';
+
+/** With this few, picking them is as quick as a choice before it. */
+const few = 3;
 
 type Params = { id: string; kind: HideableKind; record: string };
 
@@ -42,7 +46,9 @@ function HideForm({ gameId, kind, record, saved, onClose }: Props) {
   const { hidden } = useJournal();
   const names: [string, string][] = Object.entries(hideableParts[kind]);
   // Hiding the whole thing is the usual reason to come here.
-  const [parts, setParts] = useState(saved?.parts ?? names.map(([part]) => part));
+  const all = names.map(([part]) => part);
+  const [parts, setParts] = useState(saved?.parts ?? all);
+  const [picksParts, setPicksParts] = useState(names.length <= few || parts.length < all.length);
   const [label, setLabel] = useState(saved?.label ?? '');
   const { saving, problem, run, clearProblem } = useSave();
   const save = (next: string[]) =>
@@ -54,20 +60,41 @@ function HideForm({ gameId, kind, record, saved, onClose }: Props) {
     <>
       <Panel main label="Hide spoilers">
         <AppText variant="small">
-          What you tick stays out of every page, search and recap until you ask to see it.
+          What you hide stays out of every page, search and recap until you ask to see it.
         </AppText>
-        <View>
-          {names.map(([part, name]) => (
-            <CheckRow
-              key={part}
-              label={name}
-              checked={parts.includes(part)}
-              onPress={() =>
-                setParts(parts.includes(part) ? parts.filter((other) => other !== part) : [...parts, part])
-              }
+        {names.length > few && (
+          <Chips accessibilityRole="radiogroup">
+            <Chip
+              role="radio"
+              label="All of it"
+              selected={!picksParts}
+              onPress={() => {
+                setParts(all);
+                setPicksParts(false);
+              }}
             />
-          ))}
-        </View>
+            <Chip
+              role="radio"
+              label="Only some parts"
+              selected={picksParts}
+              onPress={() => setPicksParts(true)}
+            />
+          </Chips>
+        )}
+        {picksParts && (
+          <View>
+            {names.map(([part, name]) => (
+              <CheckRow
+                key={part}
+                label={name}
+                checked={parts.includes(part)}
+                onPress={() =>
+                  setParts(parts.includes(part) ? parts.filter((other) => other !== part) : [...parts, part])
+                }
+              />
+            ))}
+          </View>
+        )}
         <Field
           label="Call it this instead"
           placeholder="The one in the mask"

@@ -37,6 +37,9 @@ export default function TimeScreen() {
 /** Minutes a tap adds to a session or takes off it. */
 const steps = [-1, 1, -5, 5];
 
+/** What a tap adds to the total, for a time the clock wasn't on. */
+const forgotten = { '+15 min': 15, '+30 min': 30, '+1 h': 60 };
+
 type Typed = { hours: string; minutes: string };
 
 type FormProps = { id: string; title: string; time: PlayTime; ending: boolean };
@@ -71,6 +74,13 @@ function TimeForm({ id, title, time, ending }: FormProps) {
     if (!sitting) return setMoved((old) => Math.max(-start.sitting, old + by));
     const typed = Number(sitting.hours || 0) * 60 + Number(sitting.minutes || 0);
     setSitting(toTimeFields(Math.max(0, (Number.isFinite(typed) ? typed : 0) + by)));
+  };
+
+  const addToTotal = (by: number) => {
+    buzz('pick');
+    clearProblem();
+    const typed = total ? Number(total.hours || 0) * 60 + Number(total.minutes || 0) : start.total;
+    setTotal(toTimeFields((Number.isFinite(typed) ? typed : 0) + by));
   };
 
   const save = () =>
@@ -152,6 +162,24 @@ function TimeForm({ id, title, time, ending }: FormProps) {
           </View>
         )}
         {!start.isLate && fields('Total', total ?? toTimeFields(Math.max(0, start.total + moved)), setTotal)}
+        {!start.isLate && !start.hasSitting && (
+          <>
+            <AppText variant="small">Played without starting the clock? Add it here.</AppText>
+            <View style={styles.steps}>
+              {Object.entries(forgotten).map(([label, by]) => (
+                <View key={label} style={styles.add}>
+                  <Button
+                    label={label}
+                    accessibilityLabel={`Add ${describePlayTime(by)} to the total`}
+                    kind="quiet"
+                    small
+                    onPress={() => addToTotal(by)}
+                  />
+                </View>
+              ))}
+            </View>
+          </>
+        )}
         {!start.isLate && (
           <AppText variant="small">Put hours from before you had this app in the total.</AppText>
         )}
@@ -168,5 +196,6 @@ const styles = StyleSheet.create({
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   // Two in a row: less on the left, more on the right.
   step: { flexGrow: 1, flexBasis: '40%' },
+  add: { flexGrow: 1 },
   half: { flex: 1 },
 });

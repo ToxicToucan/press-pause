@@ -45,6 +45,8 @@ export default function PhotosScreen() {
   const { pictures, deletedBytes } = stored;
   const total = pictures.reduce((sum, { bytes }) => sum + bytes, deletedBytes);
   const { shown, moreLabel, showMore } = cut(pictures);
+  // Without one that can be ticked, no room is kept for the boxes.
+  const hasBoxes = pictures.some(({ photoId }) => photoId);
   // Something can be deleted elsewhere while it is ticked here.
   const chosen = pictures.filter(({ photoId }) => photoId && picked.includes(photoId));
   const toggle = (id: string) =>
@@ -99,7 +101,7 @@ export default function PhotosScreen() {
                   <CheckBox checked={checked} />
                 </Pressable>
               ) : (
-                <View style={styles.check} />
+                hasBoxes && <View style={styles.check} />
               )}
               <View style={styles.words}>
                 <LinkRow
@@ -122,9 +124,13 @@ export default function PhotosScreen() {
           />
         )}
       </Panel>
-      <AppText variant="small">
-        A cover, banner, spine, portrait or map can&apos;t be ticked. Open it to change it.
-      </AppText>
+      {pictures.length > 0 && (
+        <AppText variant="small">
+          {hasBoxes
+            ? "A cover, banner, spine, portrait or map can't be ticked. Open it to change it."
+            : 'Covers, banners, spines, portraits and maps are changed on their own page. Tap one to open it.'}
+        </AppText>
+      )}
     </Screen>
   );
 }

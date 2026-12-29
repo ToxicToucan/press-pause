@@ -5,16 +5,21 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackLink } from '@/components/back-link';
 import { Button } from '@/components/button';
+import { Field } from '@/components/field';
 import { Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
 import { useMore } from '@/components/use-more';
 import { describeDay } from '@/domain/dates';
+import { toWords } from '@/domain/markdown';
+import { fold } from '@/domain/person';
 import { trashKinds, type TrashItem } from '@/domain/trash';
 import { useJournal, useTrash } from '@/state/journal-provider';
 import { space } from '@/theme';
 
 const shownAtFirst = 20;
+/** With fewer, looking is as quick as typing. */
+const findFrom = 8;
 const keyOf = ({ kind, id }: TrashItem) => `${kind}/${id}`;
 
 /** Everything deleted, to bring back or to erase for good. */
@@ -25,7 +30,11 @@ export default function DeletedScreen() {
   /** What the player still has to confirm: one of them, or 'all'. */
   const [asking, setAsking] = useState<string | null>(null);
   const cut = useMore(shownAtFirst);
-  const { shown, moreLabel, showMore } = cut(deleted ?? []);
+  const [typed, setTyped] = useState('');
+  const found = (deleted ?? []).filter(({ kind, title, gameTitle }) =>
+    fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(fold(typed.trim())),
+  );
+  const { shown, moreLabel, showMore } = cut(found);
 
   const erase = (work: () => Promise<void>) =>
     run(async () => {
@@ -43,6 +52,12 @@ export default function DeletedScreen() {
         note={deleted?.length ? String(deleted.length) : undefined}>
         <Problem text={problem} />
         {deleted?.length === 0 && <AppText tone="textMuted">Nothing here.</AppText>}
+        {(typed !== '' || (deleted && deleted.length >= findFrom)) && (
+          <Field label="Find in Deleted" placeholder="A name, a game or a kind" value={typed} onChangeText={setTyped} />
+        )}
+        {deleted && deleted.length > 0 && found.length === 0 && (
+          <AppText tone="textMuted">Nothing matches.</AppText>
+        )}
         {shown.map((item) => (
           <View key={keyOf(item)}>
             <View style={styles.row}>
@@ -93,7 +108,7 @@ export default function DeletedScreen() {
         ))}
         {moreLabel && <Button label={moreLabel} kind="quiet" onPress={showMore} />}
       </Panel>
-      {deleted && deleted.length > 1 && (
+      {deleted && deleted.length > 1 && typed === '' && (
         <Panel label="Clear out">
           {asking === 'all' ? (
             <Confirm

@@ -775,6 +775,57 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
         return { before: shown, after: await mustShow(sql, id) };
       }),
 
+    /**
+     * The same to-do from the start, for what has to be done again: the count at 0, no step ticked, and
+     * reminders that can come again. To-dos that a reminder added stay. Returns what takes it back.
+     */
+    startOver: async (id: string): Promise<() => Promise<void>> => {
+      type Ticked = { id: string; done_at: string | null; finished_itself: number };
+      type Reached = { id: string; reached_at: string | null; todo_id: string | null };
+      const tick = (sql: Sql, step: Ticked) =>
+        sql.run(
+          'UPDATE entries SET done_at = ?, finished_itself = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          step.done_at,
+          step.finished_itself,
+          now().toISOString(),
+          step.id,
+        );
+      const reach = (sql: Sql, reminder: Reached) =>
+        sql.run(
+          'UPDATE reminders SET reached_at = ?, todo_id = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+          reminder.reached_at,
+          reminder.todo_id,
+          now().toISOString(),
+          reminder.id,
+        );
+      const { before, steps, reminders } = await db.transaction(async (sql) => {
+        const old = await mustRead(sql, id);
+        const ticked = await sql.all<Ticked>(
+          'SELECT id, done_at, finished_itself FROM entries WHERE parent_id = ? AND deleted_at IS NULL AND done_at IS NOT NULL',
+          id,
+        );
+        const reached = await sql.all<Reached>(
+          'SELECT id, reached_at, todo_id FROM reminders WHERE entry_id = ? AND deleted_at IS NULL AND reached_at IS NOT NULL',
+          id,
+        );
+        for (const step of ticked) await tick(sql, { ...step, done_at: null, finished_itself: 0 });
+        for (const reminder of reached) await reach(sql, { ...reminder, reached_at: null, todo_id: null });
+        await saveProgress(sql, id, {
+          ...old,
+          counter: { ...old.counter, count: old.counter.count === null ? null : 0 },
+          doneAt: null,
+          finishedItself: false,
+        });
+        return { before: old, steps: ticked, reminders: reached };
+      });
+      return () =>
+        db.transaction(async (sql) => {
+          for (const step of steps) await tick(sql, step);
+          for (const reminder of reminders) await reach(sql, reminder);
+          await saveProgress(sql, id, before);
+        });
+    },
+
     /** Puts count, target, completion and reminders back together, for undo. */
     putBack: (id: string, before: Progress & { hidden?: string[] }): Promise<void> =>
       db.transaction(async (sql) => {
