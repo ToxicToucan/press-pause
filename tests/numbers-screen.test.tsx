@@ -170,7 +170,8 @@ it('leads from Home to What should I play? only when there is something to pick'
   await later.playTime.start(id);
   await later.close();
   const again = await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Playing now')).toBeOnTheScreen();
+  // On the stand and on its shelf.
+  await waitFor(() => expect(screen.getAllByText('Playing')).toHaveLength(2));
   await fireEvent.press(await screen.findByRole('button', { name: 'What should I play?' }));
   expect(again.getPathname()).toBe('/pick');
 });

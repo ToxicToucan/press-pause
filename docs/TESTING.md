@@ -99,7 +99,7 @@ These are the parts of cases A to F that only a phone can show. Everything else 
 2. Hold the banner of one game and pick Theme. Only that game goes back.
 3. Hold a box on one of its rows or buttons, on a game's page. The box's menu opens, and the row's own page doesn't.
 4. Hold a note or a photo. It shakes for a moment, the phone buzzes lightly, and the menu opens. A box or a cover on a shelf grows first. Tick a goal: its box pops. Press any button: it goes in.
-5. Tap Let's play! and I'm done. Each gives a double buzz.
+5. Tap Start session and I'm done. Each gives a double buzz.
 6. In Options, under Look and feel, turn Buzz on taps and holds off. Nothing buzzes anymore. In the iPhone's settings, turn on Reduce Motion. Nothing shakes or pops anymore.
 7. With a Premium voice downloaded on the iPhone, open the voice settings. The voice is in the list as a better one.
 8. Give a game a square cover, such as a PlayStation case. The whole picture shows, with a blurred copy above and below. Tap Change picture, then "Fit, move or zoom", and switch between Fit and Fill. Scroll a full Library: it stays smooth.
@@ -166,7 +166,7 @@ Save a full backup first.
 
 Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the clock and fit, and pixel text, Midnight, a banner photo, the timer and Recap look right. These came after it.
 
-1. Tap Let's play! Your recap and goals open first. Tap Let's play! again. The button turns into the timer: the running time in the theme's main color, with a pause icon in a small circle on its corner, with I'm done and the microphone beside it.
+1. Tap Start session. The button turns into the timer: the running time in the theme's main color, with a pause icon in a small circle on its corner, with I'm done and the microphone beside it.
 2. Go to Notes. A bar at the bottom has the game and its time. Tap it to go back, or tap its pause sign.
 3. Tap the timer anywhere. The time stops, the button goes plain and the circle shows a play icon. Tap it again and the time goes on. Hold it to correct the time, or tap the time under the game's title. A game with no time yet has Add under Details instead. With large text the timer gets a line of its own. There, −1, +1, −5 and +5 min move the session by minutes, playing or paused. Save, then Undo puts it back.
 4. Goals for this session are at the top of the Journal box. Tick one, and add one with + Goal.
@@ -193,10 +193,10 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 4. On a game's page, tap through the tabs. On a closed iPhone Duo they sit under the clock. Unfold it and they become a row under the title that stays on top as you scroll. Journal comes back where you left it.
 5. Tap + Checklist and + Counter. Each opens ready to fill in.
 6. On a game's page, Recap sits right above Journal with your last note in one line. Tap it to open it. Older sessions are at the end. Leave the page and come back, and it is still open. "Arrange this page" can move or hide it.
-7. Tap Let's play! on a game's page. It shows your last note. Type a goal, tick a to-do, and tap Let's play! The timer is on.
+7. On a game's page, open Goals, type a goal and tick a to-do. Tap Start session. The timer is on.
 8. Pause the session, close the app, come back later and tap Unpause. It's still the same session, even the next day.
 9. Tap I'm done. It says how long you played and lists your goals. Tick one, then tap No notes. The recap says you played a bit, and still has your last "Next".
-10. Tap Let's play! again. The goal you didn't finish is at the top.
+10. The goal you didn't finish is still in Goals.
 11. Start and end one more, but tap Cancel, then Keep playing. The timer goes on.
 12. Tap + Discovery, type a code, tap Code and save. A Codes tab appears with it in large letters. Tap Copy and paste it somewhere.
 13. Save another discovery as a Puzzle, open Puzzles and tick it. It says solved. Open it and tap Item to move it.
@@ -356,7 +356,7 @@ Save a full backup first.
 2. Search for something from the first playthrough. Nothing shows.
 3. Write a note and add a photo. Tap the line under the timer, then First playthrough and Open this one. Everything from before is there, with the same progress, review and status.
 4. Go back to the replay. The new note and photo are there.
-5. Tap Let's play!, then try to open the other playthrough. The app asks you to end the session first.
+5. Tap Start session, then try to open the other playthrough. The app asks you to end the session first.
 6. Delete the replay and tap Undo. Delete it again and restore it from Deleted.
 7. Open a game with one playthrough. Apart from the button under Details, nothing is different.
 
@@ -515,7 +515,7 @@ The switch needs the app from TestFlight. iOS may never give a sideloaded one th
 
 Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns. Sign with the same certificate and app identifier as before.
 
-1. Tap Let's play! and leave the app. The Island shows a play sign and the time. Hold it: the game's name is there. Tap it: the game opens.
+1. Tap Start session and leave the app. The Island shows a play sign and the time. Hold it: the game's name is there. Tap it: the game opens.
 2. Go back, tap Press Pause and leave again. The sign is a pause and the time stands still. Unpause, and it goes on from there.
 3. Lock the phone. The time is on the Lock Screen without the game's name. In Options, under Timer and widget, turn on Game's name on the Lock Screen and look again.
 4. Swipe it off the Lock Screen. It stays away until you pause and unpause.
@@ -541,7 +541,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 2. Pick a game, write what it shows and tap Save. It is under Photos on the game's page. Tap Undo and it is gone. Share one picture again, tap Map and name the place: it is at the top of Maps.
 3. In Safari, share a page of a guide. It comes with its name, and is under Links after Save. Share it again: the app says that the game already has it.
 4. Share a video from YouTube. It is a Video already.
-5. Tap Let's play! on a game first, then share something. That game is picked already, and Change picks another.
+5. Tap Start session on a game first, then share something. That game is picked already, and Change picks another.
 6. Start a note in the app, leave it half written and share something from Safari. After Save, your note is still there.
 7. Tap Cancel on something you shared. Undo brings it back.
 8. Turn on the lock and share something. The app is covered until Face ID, and no game's name shows in the other app.
@@ -589,8 +589,8 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 
 ### Welcome back and Controls
 
-1. Open a game with no session for three weeks and tap Let's play!. It says Welcome back and how long it has been. A game played this week has the usual page.
-2. Scroll down. Let's play! stays at the bottom. Type a new goal: the button sits above the keys, with the phone closed and open.
+1. Open a game with no session for three weeks and tap Start session. A message says how long it has been, and Catch up opens Welcome back. A game played this week just starts.
+2. Scroll down. Start session stays at the bottom. Type a new goal: the button sits above the keys, with the phone closed and open.
 3. Its boxes shut, fill the page and move as on a game's page. Dragging one down doesn't close the page. Tap Listen there, come back, and tick a to-do. It is still ticked, and is a goal once you start.
 4. On a game's page, tap + Controls under Wiki and guides and write two. A closed Controls box shows at the end of the page. Open it, close the app, and it is still open. Welcome back has it too, last and closed.
 5. Search for a word from the controls. The game comes up.
@@ -628,7 +628,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 6. Delete something on a long page and scroll to the end. The message at the bottom covers nothing you need.
 7. Start and pause the timer. The icon has the theme's color while playing and a quiet one while paused, also in the Island and on the Lock Screen.
 8. In Quick add, pick a game and To-do. Add steps and Count show, and saving with neither works. Add three steps with the keys up: the step you type stays in sight with the phone closed and open, and you can scroll to Save. Then pick No game yet. It says the steps will be saved as text, and they are back when you pick the game again.
-9. With no session open, the window on Home says Continue playing. Tap Let's play! and start: it says Now playing, also while paused, until I'm done.
+9. With no session open, the window on Home says Continue playing. Tap Start session and start: it says Now playing, also while paused, until I'm done.
 10. Under Up next on Home, tap What should I play? It is the same page as in Options.
 11. During a session, open Quick add. That game is picked already, and No game yet is right beside it. Pick that, write something, go to Home and come back: your words and your pick are still there.
 12. On a game you played this week, open the Recap box and tap Welcome back. It says when you last played.
@@ -739,7 +739,7 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 2. Tap the three dots beside the status at the top of a game's page. Edit, picture, sharing, copies, playthroughs, archive and delete are there, from every tab.
 3. Tap the three dots on a note or to-do. The menu is the one from holding it.
 4. Open a long form, such as Progress and rating, and scroll. Cancel and Save stay on top, below the clock, and with the keys up too. On an open iPhone Duo they line up with the form.
-5. Home has + To-do beside + Note under Let's play!. Holding a game has it too.
+5. Home has + To-do beside + Note under Start session. Holding a game has it too.
 6. In Options, tap the magnifier and type "face id", then "theme". The pages for them come up.
 7. Tap the status icon at the top of a game's page. Under the play states are Favorite and Up next. Turn both on: the status stays as it was, and Undo takes each back.
 
@@ -781,19 +781,30 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 ### The bookcase on Home
 
 1. Open Home. Your games stand in a bookcase, and each shelf's name is a card under the board above it.
-2. Tap a game. Its box comes off the shelf, turns around and comes up close: where you left off, its state, and the small print. Tap the X: it goes back.
-3. Tap a game twice, quickly. It turns on its shelf: its spine, then lying down, then its cover. Keep tapping and it keeps turning, and its back never comes up. Lay two beside each other flat, and they stack. Then tap Select and tick a few: a round arrow comes up, and turns all of them.
+2. Tap a game. Its box comes up in front of the shelves. Turn it with a finger: it stays that way and nothing opens. Tap it: it opens, and another tap shuts it. Tap Summary: its back comes up close, with where you left off, your goals, its state and the small print. Tap the X: it goes back.
+3. Tap a game twice, quickly: its back comes up at once. Hold a game and let go: a round arrow comes up on it. Tap that: its spine, then lying down, then its cover. Lay two beside each other flat, and they stack. Tap Select and tick a few: the round arrow beside the names turns all of them.
 4. Drag the top game of the last stack to the right of it. It starts a new stack, also after you close the app.
 5. Tap Spines on a shelf. All of it turns, and the button says Stacks. Close the app and open it again: everything stands as you left it.
 6. Hold a game. It grows, then pops with one small shake and a buzz. Pull it up a shelf. The page stays still, and games make room. Keep going until the box touches the top: now the page moves.
-7. Let go over another shelf. The game lands in the gap, still turned the same way, with Undo.
+7. Hold a game over another shelf until the small sign with its name is full, then let go. The game lands in the gap, still turned the same way, with Undo. Do it again and let go right away: it flies back, and the message offers to move it. While you hold a game, tap with another finger: it turns.
 8. Slide a long shelf quickly, back and forth, and a little slanted. Then hold a game at its right side until the shelf slides, and go straight to the left side: it turns around at once. Nothing stutters, and no game covers a divider or a name.
-9. Tap a game: its back is there in less than half a second. Swing a held game around quickly: it stays under your finger, and only tilts. Let one go gently, then throw one down: the second lands harder.
+9. Tap a game: its box is there in less than half a second. Swing a held game around quickly: it stays under your finger, and only tilts. Let one go gently, then throw one down: the second lands harder.
 10. Tick four games and drop them on another shelf: they are dealt out one after another, with one buzz. Undo: they travel back. Turn them with the round arrow, twice, and tap Undo: all of them stand as before.
 11. Hold a game in the bottom right corner of the shelves: the page or the shelf moves, never both at once.
 12. In Options, Look and feel, Shelves, pick No bookcase, then Bookcase again. The last spine on a shelf leans a little, also for someone who had Cozy before. Turn off the dividers and the names.
 13. Open the iPhone Duo and close it on Home, also with a box up close. Both use the room there is.
 14. With VoiceOver on, a game has Open, Turn and More actions, and the back reads from top to bottom.
+
+### The current game
+
+1. The game you play stands on top of Home, beside its console and a monitor, and a see-through copy of it is on its own shelf. Tap the console: the box opens, the game goes in, the switch goes on, and the game's page comes out of the monitor. Back goes into the monitor again. Tap while it runs: it is over at once.
+2. Scroll far down, tap a game and tap Play. Home goes up to the console, the game goes in, and after Back you are where you were.
+3. Give games different systems and play each. The console, the monitor and what goes in change with it. In Options, Shelves, turn the joke names off: there is no console, and it still plays.
+4. Hold a game: a small console comes up under the names. Drop the game on it, and it plays. Drop another on the shelf on top: it becomes the current game, with Undo.
+5. Open a game you had goals for before this build. They are in Goals, on its page and on the back of its box. Add one and tick one.
+6. Tap Start session. The timer starts and no page opens.
+7. Turn on Reduce Motion and play a game: its page opens at once.
+8. With VoiceOver, go through the shelf on top, a box in your hand and the back of one.
 
 ### Several bookcases
 

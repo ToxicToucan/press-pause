@@ -151,10 +151,10 @@ function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandP
     session && session.state !== 'none'
       ? session.state === 'paused'
         ? 'Paused'
-        : 'Playing now'
+        : 'Playing'
       : game.lastPlayedAt
         ? describeDay(game.lastPlayedAt)
-        : 'Ready to play';
+        : 'Ready';
   return (
     <View ref={setPlace} collapsable={false} style={{ width: layout.width, height: layout.height }}>
       <Stand
