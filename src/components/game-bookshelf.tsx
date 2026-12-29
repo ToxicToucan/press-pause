@@ -26,10 +26,11 @@ import {
 } from '@/domain/bookcase';
 import { genres, type Game } from '@/domain/game';
 import { photoIdOf } from '@/domain/picture';
+import { highestBox } from '@/domain/box-kinds';
 import { shortPlatform } from '@/domain/platform';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
-import { useShelfGlow } from '@/state/journal-provider';
+import { useConsoleJokes, useShelfGlow } from '@/state/journal-provider';
 import { usePhoto } from '@/state/photos';
 import { useTheme } from '@/theme';
 import { boxColors } from '@/theme/box-colors';
@@ -37,6 +38,7 @@ import { boxColors } from '@/theme/box-colors';
 import { AppText } from './app-text';
 import { Board, boardFront, Divider, underBox, useWood } from './bookcase/board';
 import { RestingBox, type BoxLooks } from './bookcase/box';
+import { packagingOf, sizeOfBox } from './bookcase/packaging';
 import { boxGrowsBy, TurningBox } from './bookcase/moving-box';
 import { Dust, Leans, Slides, type Leaning } from './bookcase/slot-moves';
 import { CoverScene } from './cover';
@@ -82,12 +84,14 @@ function SpinePicture({ code }: { code: string }) {
 export function useLooks(game: Game): BoxLooks {
   const { covers, status, colors, dark } = useTheme();
   const glows = useShelfGlow();
+  const jokes = useConsoleJokes();
   const state = glows && game.playState !== 'notStarted' ? status[game.playState].fill : undefined;
   return useMemo(
     () => ({
       id: game.id,
       title: game.title,
-      facts: [game.platform && shortPlatform(game.platform), game.releaseYear ? String(game.releaseYear) : null],
+      ...packagingOf(game, jokes),
+      facts: [game.platform ? shortPlatform(game.platform) : jokes ? 'PP' : null, game.releaseYear ? String(game.releaseYear) : null],
       colors: boxColors(photoIdOf(game.cover) ? game.coverColors : null, covers[coverFor(game).palette], dark),
       rim: state ?? colors.line,
       glow: state && `${state}8c`,
@@ -95,14 +99,14 @@ export function useLooks(game: Game): BoxLooks {
       spine: photoIdOf(game.spine) && <SpinePicture code={game.spine!} />,
       foot: game.rating && <CoverRating rating={game.rating} />,
     }),
-    [game, covers, colors, dark, state],
+    [game, covers, colors, dark, state, jokes],
   );
 }
 
 /** A box as it stands in the bookcase, only to look at. */
 export function ShelfPicture({ game, pose, width }: { game: Game; pose: Pose; width: number }) {
   const looks = useLooks(game);
-  const size = useMemo(() => boxSize(width), [width]);
+  const size = sizeOfBox(game, width, useConsoleJokes());
   const { wide, tall } = roomOf(size, pose);
   return (
     <View
@@ -271,6 +275,7 @@ type Props = {
 /** One shelf of the bookcase. It scrolls sideways, while its board stays where it is. */
 export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divided, hasNames, poseOf, isApart, onTurn, onTap, touches, onMenu, onSeeAll, along, alongKey }: Props) {
   const size = useMemo(() => boxSize(width), [width]);
+  const jokes = useConsoleJokes();
   const window = useWindowDimensions();
   const wood = useWood();
   const list = useRef<FlatList<Slot>>(null);
@@ -281,8 +286,8 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     list.current?.scrollToOffset({ offset: scrolled.by(distance), animated: false }),
   );
   const shelved = useMemo(
-    () => games.map((game) => ({ id: game.id, pose: poseOf(game.id), part: partOf(game), apart: isApart(game.id) })),
-    [games, poseOf, isApart],
+    () => games.map((game) => ({ id: game.id, pose: poseOf(game.id), part: partOf(game), apart: isApart(game.id), size: sizeOfBox(game, width, jokes) })),
+    [games, poseOf, isApart, width, jokes],
   );
   const { slots, end } = useMemo(
     () => toSlots(divided ? inParts(shelved) : unparted(shelved), size),
@@ -295,7 +300,8 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     for (const { id, pose } of shelved) stood.set(id, pose);
   }, [shelved, stood]);
 
-  const height = headroom + size.height + underBox;
+  // As high for every shelf, whatever stands on it.
+  const height = headroom + highestBox(width) + underBox;
   const rock = useMovement(0);
   const squash = useMovement(0);
   /** Where something landed or was taken, so that the others lean away from it or after it. */
@@ -324,7 +330,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
   };
   const planningFor = (held: Game[], poseFor: (game: Game, at: number) => Pose) => ({
     items: shelved,
-    held: held.map((game, at) => ({ id: game.id, pose: poseFor(game, at), part: partOf(game) })),
+    held: held.map((game, at) => ({ id: game.id, pose: poseFor(game, at), part: partOf(game), size: sizeOfBox(game, width, jokes) })),
     size,
     divided,
   });
@@ -340,12 +346,12 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
     },
     poseOf,
     still: (on) => list.current?.setNativeProps?.({ scrollEnabled: !on }),
-    spotOf: (seat, pose) => {
+    spotOf: (seat, pose, own) => {
       const rect = rectOf(row.current);
       return (
         rect && {
           x: rect.x + sides.paddingLeft + seat.x - scrolled.current,
-          y: rect.y + rect.height - underBox - seat.level * size.depth - roomOf(size, pose).tall / 2,
+          y: rect.y + rect.height - underBox - seat.up - roomOf(own ?? size, pose).tall / 2,
         }
       );
     },
@@ -404,7 +410,7 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
               </Pressable>
             ) : undefined
           }
-          renderItem={({ item: { key, ids, at, wide, gap, divider, leans, pose }, index }) => {
+          renderItem={({ item: { key, ids, ups, at, wide, gap, divider, leans, pose }, index }) => {
             const next = slots[index + 1]?.at ?? at + wide + gap;
             const far = Math.abs(at + wide / 2 - knock.x) / size.width;
             const leaning = {
@@ -426,12 +432,12 @@ export function GameBookshelf({ id: shelf, games, coverWidth: width, sides, divi
                         const game = byId.get(id);
                         return (
                           game && (
-                            <View key={id} style={{ position: 'absolute', bottom: level * size.depth }}>
+                            <View key={id} style={{ position: 'absolute', bottom: ups[level], left: 0, right: 0, alignItems: 'center' }}>
                               <ShelvedGame
                                 game={game}
                                 shelf={shelf}
                                 among={games}
-                                size={size}
+                                size={sizeOfBox(game, width, jokes)}
                                 pose={pose}
                                 before={stood.get(id) ?? pose}
                                 covered={level < ids.length - 1}

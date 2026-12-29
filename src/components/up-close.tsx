@@ -3,11 +3,12 @@ import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useR
 import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Moving, { useSharedValue } from 'react-native-reanimated';
 
-import { boxSize, turned } from '@/domain/bookcase';
+import { turned } from '@/domain/bookcase';
 import type { Game } from '@/domain/game';
 import type { Pose } from '@/domain/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
+import { useConsoleJokes } from '@/state/journal-provider';
 import { useReadCover } from '@/state/page-colors';
 import { ThemeContext, useTheme } from '@/theme';
 import { boxTheme } from '@/theme/box-colors';
@@ -17,6 +18,7 @@ import { BoxBack } from './bookcase/back';
 import { GameCase } from './bookcase/game-case';
 import { UpCloseBox, type Point } from './bookcase/moving-box';
 import type { CasedBack } from './bookcase/opening-case';
+import { sizeOfBox } from './bookcase/packaging';
 import { keepOpenSpot } from './case-back';
 import { useLooks } from './game-bookshelf';
 import { openGame } from './game-card';
@@ -172,7 +174,7 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
   useReadCover(game, true);
   const theme = useTheme();
   const backTheme = useMemo(() => boxTheme(theme, looks.colors), [theme, looks.colors]);
-  const size = useMemo(() => boxSize(width), [width]);
+  const size = sizeOfBox(game, width, useConsoleJokes());
   const insets = useScreenInsets();
   const window = useWindowDimensions();
   const view = useRef<ViewInstance>(null);
@@ -273,6 +275,7 @@ function UpClose({ dragger, game, out, width, poseOn, onMenu, onClose, onOpen, o
             <BoxBack
               game={game}
               colors={looks.colors}
+              joke={looks.joke}
               width={near.width}
               onClose={onClose}
               onMore={() => onMenu(game)}

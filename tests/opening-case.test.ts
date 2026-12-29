@@ -15,7 +15,7 @@ import {
   untilClick,
   type CaseState,
 } from '@/domain/opening-case';
-import { hasCartridges } from '@/domain/platform';
+import { boxKindOf, boxKinds } from '@/domain/box-kinds';
 import { themes, type Theme } from '@/theme';
 import { boxColors, boxTheme } from '@/theme/box-colors';
 import { contrast } from '@/theme/cover-colors';
@@ -105,8 +105,9 @@ it('has more dust the longer a game was left', () => {
 });
 
 it('holds a cartridge for systems that had them, and otherwise a disc', () => {
-  expect(['Nintendo Switch', 'Super Nintendo Entertainment System', 'Game Boy Advance'].map(hasCartridges)).toEqual([true, true, true]);
-  expect(['PlayStation 2', 'PC (Microsoft Windows)', null].map(hasCartridges)).toEqual([false, false, false]);
+  const inside = (platform: string | null) => boxKinds[boxKindOf(platform, 2001)].holds.what;
+  expect(['Nintendo Switch', 'Super Nintendo Entertainment System', 'Game Boy Advance'].map(inside)).toEqual(['card', 'cartridge', 'cartridge']);
+  expect(['PlayStation 2', 'PC (Microsoft Windows)', null].map(inside)).toEqual(['disc', 'disc', 'disc']);
 });
 
 it('keeps words readable on the back of any box', () => {

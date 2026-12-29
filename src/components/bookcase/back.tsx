@@ -36,6 +36,7 @@ import { StatusTag, TagIcon } from '../status-tag';
 import { TabGlyph } from '../tab-box';
 import { useUndo } from '../undo';
 import type { BoxLooks } from './box';
+import { ConsoleLogo } from './console-logo';
 import { QuickNote } from './quick-note';
 
 /** From here on the pictures stand beside the words. */
@@ -102,6 +103,8 @@ function Mark({ state, label, isOn, color, onPress }: MarkProps) {
 type Props = {
   game: Game;
   colors: BoxLooks['colors'];
+  /** The made-up console, whose logo goes beside the bar code. */
+  joke: BoxLooks['joke'];
   width: number;
   onClose: () => void;
   onMore: () => void;
@@ -115,7 +118,7 @@ type Props = {
  * It is drawn in the colors of the cover (`boxTheme`). A wide one has room for a note, the stars and two
  * buttons, and a narrow one has a small button that opens the note over it.
  */
-export function BoxBack({ game, colors: [paper, bright, light, dark], width, onClose, onMore, onOpen }: Props) {
+export function BoxBack({ game, colors: [paper, bright, light, dark], joke, width, onClose, onMore, onOpen }: Props) {
   const { id, title } = game;
   const whole = useJournal();
   const sessions = useSessions(id);
@@ -291,11 +294,19 @@ export function BoxBack({ game, colors: [paper, bright, light, dark], width, onC
             )}
           </View>
         ))}
+        {joke && (
+          <AppText variant="small" numberOfLines={2} style={[styles.slogan, { color: print }]}>
+            {joke.slogan}
+          </AppText>
+        )}
       </View>
-      <View accessible={false} style={styles.bars}>
-        <Svg width={62} height={30} viewBox="0 0 62 30">
-          <Path d={barsOf(title)} fill="#141210" />
-        </Svg>
+      <View style={styles.maker}>
+        {joke && <ConsoleLogo joke={joke} colors={[paper, bright, light, dark]} height={isWide ? 42 : 34} />}
+        <View accessible={false} style={styles.bars}>
+          <Svg width={62} height={30} viewBox="0 0 62 30">
+            <Path d={barsOf(title)} fill="#141210" />
+          </Svg>
+        </View>
       </View>
     </View>
   );
@@ -431,6 +442,8 @@ const styles = StyleSheet.create({
   print: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9 },
   facts: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
   fact: { minWidth: '33%', paddingRight: space.sm },
+  slogan: { width: '100%' },
+  maker: { alignItems: 'center', gap: 6 },
   sixth: { minWidth: '16%' },
   bars: { backgroundColor: '#ffffff', padding: 5, borderWidth, borderColor: '#141210' },
   foot: { padding: 10, paddingTop: 8 },

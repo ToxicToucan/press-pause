@@ -28,12 +28,14 @@ import {
   shutCase,
   stepCase,
   untilClick,
+  type CaseBuild,
   type CaseShape,
   type CaseState,
   type Felt,
   type Piece,
   type Placed,
   type Speck,
+  type Tint,
 } from '@/domain/opening-case';
 import { caseSounds } from '@/domain/sounds';
 import { buzz } from '@/state/feel';
@@ -75,18 +77,23 @@ type Props = {
   /** The first page of the booklet. */
   booklet: ReactNode;
   background: string;
+  /** What shape the case has, and how deep it is. */
+  build: CaseBuild;
+  /** The color of its plastic, or of the cardboard. */
+  tint: string;
   onOpened: () => void;
   onShut: () => void;
 };
 
 /** The case of a box that is opened from its back, drawn behind that back. See `domain/opening-case.ts`. */
-export function OpeningCase({ near, page, shift, goal, back, dust, thing, booklet, background, onOpened, onShut }: Props) {
+export function OpeningCase({ near, page, shift, goal, back, dust, thing, booklet, background, build, tint, onOpened, onShut }: Props) {
   const [nearWide, nearHigh, wide, high, x, y] = [near.width, near.height, page.width, page.height, shift.x, shift.y];
   const shape = useMemo(
-    () => caseShape({ width: nearWide, height: nearHigh }, { width: wide, height: high }, { x, y }),
-    [nearWide, nearHigh, wide, high, x, y],
+    () => caseShape({ width: nearWide, height: nearHigh }, { width: wide, height: high }, { x, y }, build),
+    [build, nearWide, nearHigh, wide, high, x, y],
   );
   const pieces = useMemo(() => piecesOf(shape), [shape]);
+  const color = useMemo<Tint>(() => partsOf(tint), [tint]);
   const specks = useMemo(() => dustOf(dust, shape), [dust, shape]);
   const state = useSharedValue<CaseState>(goal === 'opens' ? begins(shutCase) : openCase);
   const placed = useDerivedValue(() => placeCase(shape, state.get()));
@@ -148,7 +155,7 @@ export function OpeningCase({ near, page, shift, goal, back, dust, thing, bookle
       aria-hidden
       style={styles.middle}>
       {pieces.map((piece) => (
-        <CasePiece key={piece.key} piece={piece} shape={shape} placed={placed}>
+        <CasePiece key={piece.key} piece={piece} shape={shape} placed={placed} color={color}>
           {piece.look === 'thing' ? thing : null}
         </CasePiece>
       ))}
@@ -169,9 +176,14 @@ const placedAt = (matrix: Matrix) => {
   return [isWeb ? { matrix3d: flat } : { matrix: flat }] as unknown as ViewStyle['transform'];
 };
 
-type PieceProps = { piece: Piece; shape: CaseShape; placed: SharedValue<Placed>; children?: ReactNode };
+const partsOf = (hex: string): Tint => {
+  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  return [red, green, blue];
+};
 
-function CasePiece({ piece, shape, placed, children }: PieceProps) {
+type PieceProps = { piece: Piece; shape: CaseShape; placed: SharedValue<Placed>; color: Tint; children?: ReactNode };
+
+function CasePiece({ piece, shape, placed, color, children }: PieceProps) {
   const { part, look, place, facing, way, width, height } = piece;
   const { edge, round, deep } = shape;
   const style = useAnimatedStyle(() => {
@@ -181,7 +193,7 @@ function CasePiece({ piece, shape, placed, children }: PieceProps) {
     return {
       opacity: isShown ? 1 : 0,
       transform: placedAt(matrix),
-      ...(facing && look !== 'notch' && { backgroundColor: plastic(lightOn(facing, part, now)) }),
+      ...(facing && look !== 'notch' && { backgroundColor: plastic(lightOn(facing, part, now), color) }),
     };
   });
   const corners =
@@ -192,7 +204,7 @@ function CasePiece({ piece, shape, placed, children }: PieceProps) {
     <Moving.View
       style={[
         { position: 'absolute', width, height, left: -width / 2, top: -height / 2 },
-        look === 'rim' && [styles.rim, corners, { borderWidth: edge }],
+        look === 'rim' && [corners, { borderWidth: edge, borderColor: plastic(0.9, color) }],
         look === 'notch' && [
           styles.notch,
           { borderTopLeftRadius: deep * 0.4, borderBottomLeftRadius: deep * 0.4 },
@@ -336,7 +348,6 @@ export function useDaysSince(instant: string | null): number | null {
 
 const styles = StyleSheet.create({
   middle: { position: 'absolute', width: 0, height: 0 },
-  rim: { borderColor: '#4b4954' },
   shine: { flex: 1, borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.19)' },
   notch: { backgroundColor: '#0c0b0e', borderWidth: 1.5, borderColor: '#2b2a31' },
   ridge: { flex: 1, borderWidth: 2, borderColor: 'rgba(255, 255, 255, 0.08)' },

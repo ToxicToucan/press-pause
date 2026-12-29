@@ -5,6 +5,7 @@ import { useUndo } from './undo';
 type Setting =
   | 'coverGlow'
   | 'shelfGlow'
+  | 'consoleJokes'
   | 'shelfSections'
   | 'shelfNames'
   | 'coverPercent'

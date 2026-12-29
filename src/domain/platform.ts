@@ -53,11 +53,3 @@ const short: Record<string, string> = {
 
 /** A name that leaves room for the year under a cover on a closed iPhone Duo, so four letters or so. One that isn't known stays as it is. */
 export const shortPlatform = (name: string) => short[name.trim().toLowerCase()] ?? name;
-
-const cartridges = new Set(
-  ['NS', 'NS2', 'NES', 'FC', 'SNES', 'SFC', 'N64', 'DS', 'DSi', '3DS', 'N3DS', 'GBC', 'GBA', 'VB', 'Vita', 'GEN', 'MD', 'SMS', 'GG', 'TG-16', 'C64', 'Game Boy', 'Atari 2600'].map(
-    (name) => name.toLowerCase(),
-  ),
-);
-/** Whether its games came as something with edges. The rest get a disc, also a system nobody knows. */
-export const hasCartridges = (name: string | null) => name !== null && cartridges.has(shortPlatform(name).toLowerCase());

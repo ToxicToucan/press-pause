@@ -91,7 +91,7 @@ export type ShelfPlanner = {
   /** Keeps the shelf from scrolling, before the finger has moved. */
   still: (on: boolean) => void;
   /** The middle of a box in that place, in the window. */
-  spotOf: (seat: Seat, pose: Pose) => Point | null;
+  spotOf: (seat: Seat, pose: Pose, size?: BoxSize) => Point | null;
   /** It landed there, so the others can feel it. `force` is about 1, and more when it was let go in a hurry. */
   onLand: (x: number, id: string, force: number) => void;
 };
@@ -471,7 +471,7 @@ export class GameDragger {
       // Asked again, because the page may have moved since.
       const rect = this.placeOf(one.from, id) ?? one.rect;
       const own = rect && { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-      const place = seat ? this.planners.get(shelf)?.spotOf(seat, one.box?.pose ?? 'cover') : waits ? null : own;
+      const place = seat ? this.planners.get(shelf)?.spotOf(seat, one.box?.pose ?? 'cover', one.box?.size) : waits ? null : own;
       if (place) to[id] = place;
     }
     // On a shut shelf there is no place to land on, so it fades there.

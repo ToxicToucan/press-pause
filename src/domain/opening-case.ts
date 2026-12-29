@@ -10,12 +10,17 @@ import { move, times, turnX, turnY, turnZ, type Matrix } from './bookcase';
 
 type Size = { width: number; height: number };
 
-/** Like the boxes on the shelves. */
-const boxShape = 56 / 75;
 /** From this width on each half becomes one side of the page. */
 const twoPages = 640;
-/** How deep one half is, next to its width. */
-const depth = 0.15;
+/** How wide a box is next to its height, and how deep one half of its case next to its width. */
+export type CaseBuild = { shape: number; depth: number };
+/** An everyday case. The player picked how thick it is. */
+export const everydayCase: CaseBuild = { shape: 56 / 75, depth: 0.15 };
+/** A thinner one couldn't show where its halves meet, and a thicker one looks like a box. */
+export const caseBuildOf = ([wide, high, deep]: readonly [number, number, number]): CaseBuild => ({
+  shape: wide / high,
+  depth: Math.max(0.075, Math.min(0.15, deep / wide / 2)),
+});
 const eyeAt = 1500;
 
 export type CaseShape = {
@@ -36,12 +41,12 @@ export type CaseShape = {
   round: number;
 };
 
-export function caseShape(near: Size, page: Size, shift: CaseShape['shift']): CaseShape {
+export function caseShape(near: Size, page: Size, shift: CaseShape['shift'], { shape, depth }: CaseBuild = everydayCase): CaseShape {
   const isTwo = page.width >= twoPages;
   const height = isTwo
-    ? Math.min(page.height * 0.78, (page.width * 0.38) / boxShape)
-    : Math.min(page.width * 0.84, (page.height * 0.36) / boxShape);
-  const width = height * boxShape;
+    ? Math.min(page.height * 0.78, (page.width * 0.38) / shape)
+    : Math.min(page.width * 0.84, (page.height * 0.36) / shape);
+  const width = height * shape;
   return {
     near,
     page,
@@ -431,11 +436,15 @@ export function lightOn([x, y, z]: readonly [number, number, number], part: Part
   return clamp(-0.55 * x2 - 0.42 * y3 + 0.72 * z3, -0.35, 1);
 }
 
-/** Dark plastic in that light. */
-export function plastic(light: number): string {
+/** The color of a case, as red, green and blue. */
+export type Tint = readonly [number, number, number];
+
+/** A case in that light: dark plastic, or in its own color. */
+export function plastic(light: number, tint?: Tint | null): string {
   'worklet';
-  const shade = (0.11 + light * 0.15) * 255;
-  return `rgb(${Math.round(shade * 0.944)}, ${Math.round(shade * 0.92)}, ${Math.round(shade * 1.08)})`;
+  const shade = tint ? 0.62 + light * 0.42 : (0.11 + light * 0.15) * 255;
+  const [red, green, blue] = tint ?? [0.944, 0.92, 1.08];
+  return `rgb(${Math.round(Math.min(255, shade * red))}, ${Math.round(Math.min(255, shade * green))}, ${Math.round(Math.min(255, shade * blue))})`;
 }
 
 /** How dusty a box is, from 0 to 1: hardly for one played yesterday, and all of it after four months. */
