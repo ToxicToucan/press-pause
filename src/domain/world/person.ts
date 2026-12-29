@@ -53,6 +53,25 @@ export const blankPerson: PersonDetails = {
   groupIds: [],
 };
 
+/** A list of names as it is saved. */
+export const readList = (json: string): string[] => {
+  try {
+    const list: unknown = JSON.parse(json);
+    return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Other names something goes by, each one once. */
+export function parseAliases(typed: string[]): string[] {
+  const aliases = [...new Set(typed.map((alias) => alias.trim()).filter(Boolean))];
+  if (aliases.some((alias) => Array.from(alias).length > 200)) {
+    throw new ValidationError('Keep the other names under 200 characters.');
+  }
+  return aliases;
+}
+
 /** Checks a character or a group before it is saved. */
 export function parsePersonDetails(input: PersonDetails): PersonDetails {
   const short = (text: string | null, what: string, limit = 200) => {
@@ -64,15 +83,10 @@ export function parsePersonDetails(input: PersonDetails): PersonDetails {
   };
   const name = short(input.name, 'name');
   if (!name) throw new ValidationError('Give them a name. A nickname is fine.');
-  const aliases: string[] = [];
-  for (const alias of input.aliases) {
-    const text = short(alias, 'other names');
-    if (text && !aliases.includes(text)) aliases.push(text);
-  }
   return {
     ...input,
     name,
-    aliases,
+    aliases: parseAliases(input.aliases),
     officialName: short(input.officialName, 'official name'),
     description: short(input.description, 'description', 5_000),
     affiliation: short(input.affiliation, 'side'),

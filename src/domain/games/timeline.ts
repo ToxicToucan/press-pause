@@ -327,7 +327,8 @@ function addedOf({ entries, people, places, maps, photos, thoughts }: TimelineRe
       link: { kind: 'map', id },
     });
   }
-  for (const [day, added] of byDay(photos.filter(({ pictureId }) => pictureId))) {
+  // What the buttons do belongs to no day.
+  for (const [day, added] of byDay(photos.filter(({ pictureId, isControls }) => pictureId && !isControls))) {
     list.push({
       kind: 'photos',
       id: `photos/${day}`,

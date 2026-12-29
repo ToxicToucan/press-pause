@@ -22,6 +22,10 @@ After three weeks away its message leads to Welcome back. The button is filled w
 
 I'm done first offers No notes and Session notes at one size, because Mitch wants nobody overwhelmed. The notes ask only what happened (`notes`) and what's next, and a game's extra questions only if they were answered last time, in `session-questions.ts`. On a game's page the recap is the `stops` part, a box that opens in place.
 
+The notes of a session can say which save it was, in the player's own words (`save_slot`), as one of those extra questions.
+
+`useKeepAwakeWhile` in `src/state/keep-awake.ts` keeps the screen on for whatever asks. Options, Timer has a switch for it while the timer runs, off by default because it uses the battery. A pause lets the screen go dark.
+
 ## What you did and where you’re going
 
 What you did and where you're going never mix, which is Mitch's rule. A check mark is what you did: history in `sessions`, only ever added to. An arrow is where you were going: one thing, which changes. `RecapLines` draws them as two halves, and the forms are two panels. Going is typed or points at an open to-do, whose words are never copied. A row in `goings` holds it, for a session (`session_id`) or by itself from Update.
@@ -38,11 +42,11 @@ Update (`/game/[id]/going`) changes both without a session. What is typed about 
 
 ## Welcome back
 
-`/game/[id]/start` is Welcome back. `openWelcomeBack` opens it from Recap at any time, and Start session offers it after three weeks away (`longBreak` in `dates.ts`). It is a `BoxPage` around the same `StartForm`, with the button in its `footer`. Its boxes are `backBoxes` in settings. `describeDay` counts in weeks from there on.
+`/game/[id]/start` is Welcome back. `openWelcomeBack` opens it from Recap at any time, and Start session offers it after three weeks away (`longBreak` in `dates.ts`). It is a `BoxPage` around the same `StartForm`, with the button in its `footer`. Its boxes are `backBoxes` in settings. `describeDay` counts in weeks from there on. Pinned has the pinned notes, without to-dos, because those are under Goals.
 
 ## Controls
 
-Controls are one text in `library_entries.controls`, a line for each, shared by all playthroughs. Their box is there once something is written, last on the page and on Welcome back. It `startsShut`: `closedBoxes` then holds `game.controls.open` for one that was opened.
+Controls are one text in `library_entries.controls`, a line for each, shared by all playthroughs. Their box is there once something is written, last on the page and on Welcome back. Photos of them are rows in `photos` with `is_controls` and no playthrough, so every playthrough shows them. `useHasControls` says whether there is either. It `startsShut`: `closedBoxes` then holds `game.controls.open` for one that was opened.
 
 ## Playthroughs
 

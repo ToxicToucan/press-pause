@@ -249,6 +249,11 @@ const savedTimed = async (journal: Journal) => (await journal.settings.get('time
 /** Whether sessions are timed. */
 export const useTimed = () => useKept(savedTimed);
 
+const savedStaysOn = async (journal: Journal) => (await journal.settings.get('screenStaysOn')) === 'on';
+
+/** Whether the screen stays on while the timer runs. */
+export const useScreenStaysOn = () => useKept(savedStaysOn);
+
 const savedOutside = async ({ settings }: Journal) => ({
   island: (await settings.get('islandTimer')) !== 'off',
   named: (await settings.get('namedWhenLocked')) === 'on',

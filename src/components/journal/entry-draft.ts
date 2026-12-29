@@ -67,6 +67,7 @@ export function shapeDraft(draft: EntryDraft, shape: WriteParams['shape']): Entr
 export function toDraft(entry: Entry): EntryDraft {
   const {
     text,
+    aliases,
     details,
     place,
     placeId,
@@ -86,6 +87,7 @@ export function toDraft(entry: Entry): EntryDraft {
   } = entry;
   const parts = {
     text,
+    aliases,
     details,
     place,
     placeId,

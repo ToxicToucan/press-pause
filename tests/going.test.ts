@@ -9,7 +9,7 @@ import { shutDoors } from '@/domain/maps/map-words';
 import { narrate } from '@/domain/listen/narration';
 import { buildRecap } from '@/domain/sessions/recap';
 import type { SessionDetails } from '@/domain/sessions/session';
-import { doorSpot, maySolve, mightFit, noteSpot, triesFor } from '@/domain/journal/try-here';
+import { doorSpot, maySolve, noteSpot, triesFor } from '@/domain/journal/try-here';
 import { openJournal, type Journal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 
@@ -191,12 +191,35 @@ it('never says a hidden to-do or a hidden step out loud, or outside the app', as
   await journal.close();
 });
 
-it('finds what an item may be for by the words that matter', () => {
-  expect(mightFit('Mill key', 'A little key')).toBe(true);
-  expect(mightFit('Three brass keys', 'the brass KEY')).toBe(true);
-  expect(mightFit('Écluse lever', 'ecluse')).toBe(true);
-  expect(mightFit('The lamp of the sea', 'Something to open the door with')).toBe(false);
-  expect(mightFit('Rope', null)).toBe(false);
+it('finds what an item, or something that was done, may be for by the words that matter', () => {
+  const things = { kind: 'discovery', discoveryType: 'item', doneAt: null, hidden: [], discoveryIds: [] };
+  const note = (needs: string | null) =>
+    ({
+      ...blankEntry,
+      ...things,
+      id: 'note',
+      discoveryType: 'mystery',
+      text: 'Gate',
+      needs,
+    }) as unknown as Entry;
+  const helps = (thing: Partial<Entry>, needs: string | null) =>
+    maySolve(note(needs), [{ ...blankEntry, ...things, id: 'thing', ...thing } as unknown as Entry], []);
+  expect(helps({ text: 'Mill key' }, 'A little key')).toBe(true);
+  expect(helps({ text: 'Three brass keys' }, 'the brass KEY')).toBe(true);
+  expect(helps({ text: 'Écluse lever' }, 'ecluse')).toBe(true);
+  expect(helps({ text: 'The lamp of the sea' }, 'Something to open the door with')).toBe(false);
+  expect(helps({ text: 'Rope' }, null)).toBe(false);
+  // Another name counts, unless the name is hidden.
+  expect(helps({ text: 'Rusted thing', aliases: ['Sluice wheel'] }, 'A wheel')).toBe(true);
+  expect(helps({ text: 'Wheel', hidden: ['text'] }, 'A wheel')).toBe(false);
+
+  const todo = { kind: 'todo', discoveryType: null } as const;
+  const done = { ...todo, doneAt: '2026-01-01T10:00:00.000Z' };
+  expect(helps({ ...done, text: 'Beat the priest' }, 'After I beat the priest')).toBe(true);
+  expect(helps({ ...todo, text: 'Beat the priest' }, 'After I beat the priest')).toBe(false);
+  expect(helps({ ...done, text: 'Buy rope at the docks' }, 'Rope')).toBe(true);
+  // One word of many is too little for something that was done.
+  expect(helps({ ...done, text: 'Find a key for Orla' }, 'The mill key')).toBe(false);
 });
 
 const mapWith = (fog: GameMap['fog'], needs = 'A mill key'): GameMap => {

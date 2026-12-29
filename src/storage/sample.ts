@@ -17,7 +17,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 16;
+export const sampleVersion = 17;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -90,6 +90,7 @@ export async function addSampleBasics({
   const handle = await add({
     kind: 'discovery',
     text: 'Bronze door handle',
+    aliases: ['Moon handle'],
     discoveryType: 'item',
     place: 'Docks',
   });
@@ -103,6 +104,7 @@ export async function addSampleBasics({
     discoveryIds: [handle.id],
     clues: [
       { kind: 'fact', text: 'It only shows when the water stops' },
+      { kind: 'tried', text: 'Pushing it, and the mill key' },
       { kind: 'theory', text: 'The ferryman took the handle' },
     ],
   });
@@ -269,6 +271,8 @@ async function addSampleExtras(journal: Journal, gameId: string): Promise<void> 
       },
       { kind: 'stamp', icon: 'stairs', x: 8.5, y: 8.5, to: map },
       { kind: 'stamp', icon: 'chest', x: 6.5, y: 5.5 },
+      // A gate that only opens from this side.
+      { kind: 'stamp', icon: 'arrow', x: 11.5, y: 6.5 },
       { kind: 'stamp', icon: 'door', x: 14, y: 6.5, state: 'locked', needs: 'Mill key' },
       { kind: 'label', text: 'Smells of flour', x: 17.5, y: 7.6 },
       { kind: 'stamp', icon: 'key', x: 5.5, y: 8.5 },
@@ -404,6 +408,7 @@ Opens when the *second* bell rings, behind the [[Docks]].
     nextStep: 'Wait for the second bell',
     accomplished: 'Lit the lantern at the mill',
     notes: null,
+    saveSlot: 'Slot 2',
     playedAt: daysAgo(2).toISOString(),
     minutes: 30,
     gameId,
@@ -429,6 +434,16 @@ Opens when the *second* bell rings, behind the [[Docks]].
     needsReturn: true,
   });
   await journal.goings.setNotHere(gameId, key.id, noteSpot(box));
+  // What this waits for is something to do, not something to have.
+  await add({
+    kind: 'discovery',
+    text: 'The ferryman’s locked hut',
+    discoveryType: 'mystery',
+    needs: 'After I bring the gold spiders',
+    place: 'Docks',
+    needsReturn: true,
+  });
+  await add({ kind: 'note', text: 'Never light a lantern while the bell rings', pinned: true });
   const ask = await add({ kind: 'todo', text: 'Ask the ferryman about the moon symbol', place: 'Docks' });
   await journal.goings.set(gameId, { text: null, todoId: ask.id });
   await journal.entries.setGoal(ask.id, true);

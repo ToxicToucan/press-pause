@@ -2,7 +2,7 @@
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image } from 'react-native';
+import { Image, Pressable } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
 import { HiddenGate, HideButton } from '@/components/journal/hidden';
 import { Gone } from '@/components/ui/missing-game';
 import { Panel } from '@/components/page/panel';
+import { ZoomPhoto } from '@/components/pictures/zoom-photo';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { backTo } from '@/components/journal/world-links';
@@ -54,18 +55,30 @@ function PhotoPage({ photo, onClose }: { photo: GamePhoto; onClose: () => void }
   const game = useGame(gameId);
   const offerUndo = useUndo();
   const [text, setText] = useState(photo.description ?? '');
+  const [isZoomed, setIsZoomed] = useState(false);
   const { saving, problem, run } = useSave();
   return (
     <>
       <Panel main label="Photo">
         {shown && (
-          <Image
-            accessible
-            accessibilityLabel={photo.description ?? 'Photo without a description'}
-            source={{ uri: shown.uri }}
-            resizeMode="contain"
-            style={{ width: '100%', aspectRatio: shown.width / shown.height }}
-          />
+          <>
+            <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel={photo.description ?? 'Photo without a description'}
+              accessibilityHint="Shows it on the whole screen, to zoom in"
+              onPress={() => setIsZoomed(true)}>
+              <Image
+                accessible={false}
+                source={{ uri: shown.uri }}
+                resizeMode="contain"
+                style={{ width: '100%', aspectRatio: shown.width / shown.height }}
+              />
+            </Pressable>
+            <Button label="Zoom in" kind="quiet" small onPress={() => setIsZoomed(true)} />
+            {isZoomed && (
+              <ZoomPhoto photo={shown} words={photo.description} onClose={() => setIsZoomed(false)} />
+            )}
+          </>
         )}
         {shown === null && <AppText tone="textMuted">The picture is missing.</AppText>}
         <Field

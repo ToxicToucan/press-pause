@@ -28,6 +28,7 @@ import { OnTheMap } from '@/components/maps/maps-box';
 import { Panel } from '@/components/page/panel';
 import { PickField } from '@/components/writing/pick-field';
 import { PeopleField } from './people-field';
+import { NewPhotos, type PhotosToAdd } from '@/components/pictures/new-photos';
 import { PhotoList } from '@/components/pictures/photo-list';
 import { PlaceField } from './place-field';
 import { WritingRow } from '@/components/writing/writing-row';
@@ -50,6 +51,8 @@ type Props = {
   onSave: (kind: EntryKind, details: EntryDetails, another: boolean, filedAs?: FiledAs) => Promise<void>;
   onDelete?: () => Promise<void>;
   onMakeTodo?: () => void;
+  /** For something new, which has no page of its own for its photos yet. */
+  newPhotos?: Pick<PhotosToAdd, 'photos' | 'change'>;
 };
 
 const prompts: Record<EntryKind, string> = {
@@ -61,6 +64,8 @@ const prompts: Record<EntryKind, string> = {
 /** Writing takes the text and Save. Place, people and the rest are optional. */
 export function EntryForm(props: Props) {
   const { gameId, gameTitle, entry, source, about, onDraft, onCancel, onSave, onDelete, onMakeTodo } = props;
+  const { newPhotos } = props;
+  const toAdd = newPhotos?.photos ?? [];
   const input = useRef<TextInputInstance>(null);
   const [draft, setDraft] = useState(props.draft);
   // Open when something is filled in already, so nothing is linked unseen.
@@ -91,6 +96,7 @@ export function EntryForm(props: Props) {
       const {
         kind,
         text,
+        aliases,
         details,
         place,
         placeId,
@@ -108,7 +114,8 @@ export function EntryForm(props: Props) {
       // A draft can remember a tab that was deleted since.
       const tabId = ownTabs.some(({ id }) => id === draft.tabId) ? draft.tabId : null;
       const parts = {
-        text: text.trim() ? text : (nameFor(draft) ?? ''),
+        text: text.trim() ? text : (nameFor(draft) ?? (toAdd.length > 0 ? 'Photo' : '')),
+        aliases,
         details,
         place,
         placeId,
@@ -153,7 +160,7 @@ export function EntryForm(props: Props) {
       : (person?.name ?? (draft.place ? (draft.place.split('>').at(-1)?.trim() ?? null) : null));
   const name = nameFor(draft);
   // Anything filled in is enough to save.
-  const empty = !draft.text.trim() && !name;
+  const empty = !draft.text.trim() && !name && toAdd.length === 0;
   const category =
     filedAs === 'character'
       ? 'person'
@@ -301,6 +308,16 @@ export function EntryForm(props: Props) {
               change={change}
             />
           )}
+          {category === 'item' && (
+            <Field
+              label="Other names, one per line"
+              placeholder="What a guide or another language calls it"
+              autoCapitalize="words"
+              lines={2}
+              value={draft.aliases.join('\n')}
+              onChangeText={(aliases) => change({ aliases: aliases.split('\n') })}
+            />
+          )}
           {kind !== 'note' && draft.discoveryType !== 'code' && (
             <Field
               label="More about it"
@@ -352,6 +369,11 @@ export function EntryForm(props: Props) {
         />
       )}
 
+      {newPhotos && (
+        <Panel label="Photos" note={toAdd.length > 0 ? String(toAdd.length) : undefined}>
+          <NewPhotos {...newPhotos} />
+        </Panel>
+      )}
       {entry && <OnTheMap gameId={gameId} kind="entry" id={entry.id} />}
       {entry && <PhotoList gameId={gameId} owner={{ personId: null, placeId: null, entryId: entry.id }} />}
       {entry && (

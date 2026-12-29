@@ -50,6 +50,7 @@ const settings = {
   photoAlbum: 'here',
   easyText: 'here',
   timer: 'everywhere',
+  screenStaysOn: 'here',
   islandTimer: 'here',
   namedWhenLocked: 'here',
   yearLeavesOut: 'everywhere',

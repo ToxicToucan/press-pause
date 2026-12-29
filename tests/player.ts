@@ -18,7 +18,7 @@ import { type EntryKind } from '@/domain/journal/entry-kinds';
 import { ValidationError } from '@/domain/basics/errors';
 import { hideableParts, type HideableKind } from '@/domain/journal/hidden';
 import { blankPerson } from '@/domain/world/person';
-import { wholeGame } from '@/domain/pictures/photo';
+import { aboutControls, wholeGame } from '@/domain/pictures/photo';
 import { isInside } from '@/domain/world/place';
 import { mainKinds, moreKinds } from '@/domain/writing/script';
 import { doorSpot, noteSpot } from '@/domain/journal/try-here';
@@ -95,6 +95,7 @@ export class Player {
     return {
       ...blankEntry,
       text: word(),
+      aliases: roll() < 0.2 ? [word()] : [],
       details: maybe(word()),
       place: picked ? null : maybe(pick(['Castle', 'Castle > Hall', 'Hall', 'castle > cellar'])),
       placeId: picked?.id ?? null,
@@ -108,7 +109,10 @@ export class Player {
       needsReturn: kind === 'discovery' && roll() < 0.3,
       stage: kind === 'discovery' ? maybe(pick(['investigating', 'missing', 'ready'] as const)) : null,
       needs: kind === 'discovery' ? maybe(word()) : null,
-      clues: kind === 'discovery' && roll() < 0.4 ? [{ kind: 'theory' as const, text: word() }] : [],
+      clues:
+        kind === 'discovery' && roll() < 0.4
+          ? [{ kind: pick(['theory', 'tried'] as const), text: word() }]
+          : [],
       solution: kind === 'discovery' ? maybe(word()) : null,
       counter:
         kind === 'todo' && roll() < 0.4
@@ -131,7 +135,7 @@ export class Player {
 
   private wroteEntry(id: string, input: Awaited<ReturnType<Player['entryDetails']>>) {
     this.wrote('entry', id, {
-      text: [input.text],
+      text: [input.text, ...input.aliases],
       details: [input.details],
       needs: [input.needs],
       clues: input.clues.map(({ text }) => text),
@@ -297,6 +301,7 @@ export class Player {
       const places = await this.journal.places.list(gameId);
       const input = {
         name: this.word(),
+        aliases: roll() < 0.2 ? [this.word()] : [],
         parentId: maybe(any(places))?.id ?? null,
         notes: maybe(this.word()),
       };
@@ -305,7 +310,7 @@ export class Player {
       const id = isNew
         ? await this.journal.places.add(gameId, input)
         : (await this.journal.places.edit(gameId, old.id, input), old.id);
-      this.wrote('place', id, { name: [input.name], notes: [input.notes] });
+      this.wrote('place', id, { name: [input.name, ...input.aliases], notes: [input.notes] });
     },
     addTab: async () => {
       const { id: gameId } = await this.game();
@@ -374,10 +379,18 @@ export class Player {
     addAbout: async () => {
       const { maybe, any, pick } = this.dice_;
       const { id: gameId } = await this.game();
-      const about = pick(['game', 'person', 'place', 'entry'] as const);
+      const about = pick(['game', 'controls', 'person', 'place', 'entry'] as const);
       const lists = { person: this.journal.people, place: this.journal.places, entry: this.journal.entries };
-      const target = about === 'game' ? null : any<{ id: string }>(await lists[about].list(gameId));
-      const owner = target && about !== 'game' ? { ...wholeGame, [`${about}Id`]: target.id } : wholeGame;
+      const target =
+        about === 'game' || about === 'controls'
+          ? null
+          : any<{ id: string }>(await lists[about].list(gameId));
+      const owner =
+        about === 'controls'
+          ? aboutControls
+          : target
+            ? { ...wholeGame, [`${about}Id`]: target.id }
+            : wholeGame;
       if (this.dice_.roll() < 0.5) {
         const id = await this.journal.photos.add(gameId, owner, picture);
         const words = this.word();
@@ -700,6 +713,7 @@ export class Player {
           nextStep: this.word(),
           accomplished: maybe(this.word()),
           notes: maybe(this.word()),
+          saveSlot: maybe(this.word()),
         };
         await sessions.add({
           ...words,

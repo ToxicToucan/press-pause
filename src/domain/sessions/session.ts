@@ -12,6 +12,8 @@ export type SessionDetails = {
   nextTodoId?: string | null;
   accomplished: string | null;
   notes: string | null;
+  /** The slot or file they saved the game in. */
+  saveSlot?: string | null;
   /** When they played, which can be before they wrote it down. */
   playedAt: string;
   minutes: number | null;
@@ -28,7 +30,7 @@ export type Session = SessionDetails & {
   updatedAt: string;
 };
 
-export const sessionTexts = ['place', 'doing', 'nextStep', 'accomplished', 'notes'] as const;
+export const sessionTexts = ['place', 'doing', 'nextStep', 'accomplished', 'notes', 'saveSlot'] as const;
 export type SessionText = (typeof sessionTexts)[number];
 
 const maxLength: Record<SessionText, number> = {
@@ -37,6 +39,7 @@ const maxLength: Record<SessionText, number> = {
   nextStep: 2_000,
   accomplished: 5_000,
   notes: 20_000,
+  saveSlot: 200,
 };
 
 export const isBlankSession = (details: Pick<SessionDetails, SessionText | 'nextTodoId'>) =>

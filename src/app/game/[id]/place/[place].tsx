@@ -79,6 +79,9 @@ export default function PlaceScreen() {
           {placeChain(place.parentId, places).length > 0 && (
             <AppText variant="small">{`In ${placePath(place.parentId, places)}`}</AppText>
           )}
+          {place.aliases.length > 0 && (
+            <AppText variant="small">{`Also called ${place.aliases.join(', ')}`}</AppText>
+          )}
         </View>
       }
       reading={reading}
