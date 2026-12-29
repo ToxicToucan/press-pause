@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { useShortcut } from '@/state/shortcuts';
 import { space } from '@/theme';
 import { useScreenInsets } from '@/theme/layout';
 
@@ -26,6 +27,7 @@ const around = 120;
  * It is part of the page and no `Modal`, because iOS may not open one while a file picker is going away.
  */
 export function PopUp({ title, children, buttons, onCancel }: Props) {
+  useShortcut('back', onCancel);
   const insets = useScreenInsets();
   const [height, setHeight] = useState(0);
   const [below, setBelow] = useState(0);

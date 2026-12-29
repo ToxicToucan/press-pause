@@ -1,6 +1,6 @@
 /** Quick add: a large box to write in, and what has no game yet. */
 
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
@@ -30,6 +30,7 @@ import { fileAs, filedIn } from '@/domain/writing/memo';
 import { useDraft } from '@/state/drafts';
 import { useJournal } from '@/state/journal-context';
 import { useGames, useInbox } from '@/state/records';
+import { useShortcut } from '@/state/shortcuts';
 import { play } from '@/state/sounds';
 import type { Thought } from '@/storage/inbox';
 import { space } from '@/theme';
@@ -111,6 +112,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
   const [page, setPage] = useState(() => openPage(start));
   const draft = noteOn(page, inSession);
   const { saving, problem, run, clearProblem } = useSave();
+  const isFocused = useIsFocused();
   // This page is never closed, so each visit puts the picked game and category in front again.
   const [visit, setVisit] = useState(0);
   useFocusEffect(
@@ -174,6 +176,7 @@ function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave
   // A note without a game has no page for them.
   const needsGame = photos.length > 0 && !game;
   const disabled = saving || isEmpty || needsGame;
+  useShortcut('save', isFocused && !disabled ? () => void save() : null);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>

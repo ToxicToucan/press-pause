@@ -4,6 +4,7 @@
  * game/[id]/recap.tsx is /game/<some id>/recap.
  */
 
+import { thisDevice } from '@/config/desktop';
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
 import { IBMPlexMono_400Regular_Italic } from '@expo-google-fonts/ibm-plex-mono/400Regular_Italic';
 import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';
@@ -36,6 +37,7 @@ import { ShownSessionProvider } from '@/components/session/shown-session';
 import { StripBackPage } from '@/components/tabs/strip-back';
 import { TourCard } from '@/components/tour/tour';
 import { TourProvider } from '@/components/tour/tour-spot';
+import { DeskWays } from '@/components/touch/desk-ways';
 import { useBinSwitch } from '@/components/touch/trash-bin';
 import { UndoProvider } from '@/components/ui/undo';
 import { NewerJournalError } from '@/domain/basics/errors';
@@ -58,7 +60,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <ErrorScreen
       title="Something went wrong"
-      message="This screen stopped working. Everything you already saved is still on this phone."
+      message={`This screen stopped working. Everything you already saved is still on this ${thisDevice}.`}
       detail={error.message}
       onRetry={() => void retry()}
     />
@@ -76,7 +78,7 @@ function renderOpenError(error: Error, retry: () => void) {
   ) : (
     <ErrorScreen
       title="Your journal didn't open"
-      message="Nothing has been deleted. Check that your phone has free space, then try again."
+      message={`Nothing has been deleted. Check that your ${thisDevice} has free space, then try again.`}
       detail={error.message}
       onRetry={retry}
     />
@@ -261,6 +263,7 @@ function Navigation() {
               <Stack.Screen name="scripts" />
               <Stack.Screen name="lock" />
               <Stack.Screen name="about" />
+              <Stack.Screen name="keys" />
               <Stack.Screen name="colors" />
               <Stack.Screen name="game-page" />
               <Stack.Screen name="shelves" />
@@ -277,6 +280,7 @@ function Navigation() {
             <ShareOpener />
             {canSync && <SyncNews />}
             <PlayWatcher />
+            <DeskWays />
             <TourCard at="top" />
           </UndoProvider>
         </ShownSessionProvider>

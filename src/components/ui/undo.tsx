@@ -14,6 +14,7 @@ import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { mainPages } from '@/config/main-tabs';
+import { useShortcut } from '@/state/shortcuts';
 import { useRunningGame } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 import { maxReadingWidth, useLayout, useScreenInsets } from '@/theme/layout';
@@ -149,6 +150,8 @@ export function UndoProvider({ children, below }: PropsWithChildren<{ below?: Re
       setOffer({ message: "That didn't work", undo: run, label });
     }
   }
+
+  useShortcut('undo', offer?.label === 'Undo' ? () => void undo(offer) : null);
 
   return (
     <UndoContext value={show}>

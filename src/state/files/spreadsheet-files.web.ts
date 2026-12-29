@@ -1,18 +1,13 @@
-/** What the browser preview uses in place of spreadsheet-files.ts. The bundler picks it because of `.web` in its name. */
+/** What a PC and the browser preview use in place of spreadsheet-files.ts. The bundler picks it because of `.web` in its name. */
 
 import { getDocumentAsync } from 'expo-document-picker';
 
-/** The browser preview downloads the file instead of sharing it. */
+import { saveFile } from './save-file';
+
+const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 export async function shareSpreadsheet(name: string, bytes: Uint8Array): Promise<void> {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(
-    new Blob([new Uint8Array(bytes)], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }),
-  );
-  link.download = `${name}.xlsx`;
-  link.click();
-  URL.revokeObjectURL(link.href);
+  await saveFile(`${name}.xlsx`, type, [new Uint8Array(bytes)]);
 }
 
 export async function pickSpreadsheet(): Promise<Uint8Array | null> {

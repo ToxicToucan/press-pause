@@ -1,6 +1,6 @@
 # Press Pause for Windows
 
-The PC version is the same journal as on the iPhone, in a window of its own, with one thing a phone can't do: it notices the game you play and times it. It is a first try. Its journal is separate from the one on the phone. The sync that joins them is built and still off, see [SYNC.md](SYNC.md).
+The PC version is the same journal as on the iPhone, in a window of its own, with one thing a phone can't do: it notices the game you play and times it. It is a companion beside the game, for notes and guides. Its journal is separate from the one on the phone. The sync that joins them is built and still off, see [SYNC.md](SYNC.md).
 
 ## The parts
 
@@ -10,6 +10,35 @@ The PC version is the same journal as on the iPhone, in a window of its own, wit
 | `desktop/app` | The window, the icon beside the clock, and a loop that asks the watch once a second. Made with Tauri, which uses the browser that comes with Windows, so the app stays small. |
 | `src/state/play-watch.ts` | The journal's side. It presses the same buttons a player would: start, pause and correct the time. |
 | `src/components/session/pc-timer.tsx` | What the Timer page shows on a PC. |
+
+## Where things are kept
+
+Everything is in `%LOCALAPPDATA%\com.toxictoucan.gamejournal.desktop`.
+
+| What | Why there |
+|---|---|
+| `journal.db` | The journal, a SQLite file. `src/storage/desktop-driver.ts` asks `journal.rs` for each step. A browser's own storage can be cleared by the browser, so it isn't used. |
+| `copies` | The copies of each day, the same as on the phone. |
+| `before-restore.json` | The journal from before the last restore. |
+| `obsidian-folder.txt`, `games-on-this-pc.json` | Paths of this PC. They often have a person's name in them, so they are never in the journal. |
+
+- Each time the page loads, `journal.rs` closes what was open, so half a save is undone and never stays locked.
+- The page can only ask for plain file names in these folders. `files.rs` opens the window of Windows that asks where a file goes, and only there may a file land anywhere else.
+- `look_up` in `files.rs` reaches the lookup server and the covers of IGDB, and nothing else.
+- What a PC does differently is in files with `.web` in their name, and `isDesktop` and `thisDevice` in `src/config/desktop.ts` tell a page where it is.
+
+## Mouse and keyboard
+
+- `src/domain/app/shortcuts.ts` has the keys, and the page Mouse and keyboard under Options shows them from the same list. A form or a box says what Save, Undo and Back do with `useShortcut`; the last one that opened answers.
+- `useHandling` in `src/components/touch/handling.ts` makes a mouse look like a finger. Use it for anything that is dragged, because React Native only tells of fingers there.
+- A right click does what holding does. That is a small change to React Native Web, in `patches`.
+- `src/components/touch/desk-ways.web.tsx` has the rest: shelves that slide with the mouse, the side button, F11, and the square scrollbars.
+
+## Beside a game
+
+When a game starts, its page comes up in the journal, unless the player is writing or in a form. The window never comes to the front by itself, or it would cover the game. "Open its page when I start playing" on the Timer page turns it off.
+
+On a PC that knows the program of a game, Start session is called Play and starts the game too (`play_game` in `timer.rs`). The watch then starts the session, as with any game. It knows the program once the game was played with the app open, and "On this PC" in Details picks one by hand. Games from Steam are started through Steam, so its overlay and saves work. The page can only start programs that are in `games-on-this-pc.json` as games. There is nothing for emulators or their game files, and the app never comes with any.
 
 ## When the timer runs
 
@@ -36,19 +65,19 @@ The wait and the look at the picture can be set for each game, on the Timer page
 
 ## Names that never change
 
-The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.rs` decide where the journal is stored. Changing either starts an empty one.
+The identifier in `desktop/app/tauri.conf.json` and `use_https_scheme` in `main.rs` decide where the journal and what the page itself keeps are stored. Changing the first starts an empty journal.
 
 ## Build and test
 
 - `cd desktop && npm ci && npm run build` makes the installer, on Windows with Rust installed.
-- `cargo test -p play-watch` runs the rules anywhere.
+- `cargo test -p play-watch` runs the rules anywhere, and `cargo test -p press-pause` the files and the journal. On Linux, `cargo build -p press-pause` makes the app too, without the timer.
 - `.github/workflows/windows.yml` runs the watch beside a pretend game on a real Windows machine whenever `desktop` changes. The `windows-app` label builds the installer too, plays the pretend game beside the app and looks in the journal for the time.
 - What only a real PC can show: real games in full screen, controllers, two screens, a laptop with two graphics chips, and HDR.
 
 ## Not there yet
 
 - Sync with the phone, until its server is set up and `syncUrl` is filled in. A backup from the phone can be restored on the PC.
-- Looking a game up: the server only answers the iPhone app and a preview on `localhost`.
-- The daily copies of the journal that the phone keeps, and the copy from before a restore after the app was closed.
+- Talking instead of typing, the lock, and the better voices for Listen. Listen uses the voices of Windows.
+- Markdown that shows its looks while typing. It shows them in a saved note.
 - A signature, so Windows warns before the first start. A certificate costs money.
-- The licenses of the Rust packages on the Credits page, and a privacy text for the PC. Both are needed before anyone else gets it.
+- The licenses of the Rust packages on the Credits page. They are needed before anyone else gets it.
