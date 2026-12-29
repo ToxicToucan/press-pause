@@ -30,6 +30,7 @@ it('has no tab until the first one is written, then earns it, undoes that and ea
   const { journal, gameId } = await start();
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: `/game/${gameId}` });
+  await press(/^Open Progress and rating/);
   await press('+ Achievement');
   const name = await screen.findByLabelText('What do you want to pull off?');
   expect(screen.queryByRole('tab', { name: /^Achievements/ })).toBeNull();
@@ -98,6 +99,7 @@ it('keeps the tab and the button away once the tab is turned off', async () => {
   await journal.games.setTabs(gameId, '-achievement');
   await journal.close();
   await renderRouter('./src/app', { initialUrl: `/game/${gameId}` });
+  await press(/^Open Progress and rating/);
   expect(await screen.findByRole('button', { name: 'Change progress and review' })).toBeTruthy();
   expect(screen.queryByRole('tab', { name: /^Achievements/ })).toBeNull();
   expect(screen.queryByRole('button', { name: /Achievement/ })).toBeNull();

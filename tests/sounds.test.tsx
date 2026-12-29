@@ -161,9 +161,9 @@ it('sounds for a tick, a box that shuts and opens, and a saved note', async () =
   expect(heard()).toEqual(['tick']);
   const press = async (name: string) =>
     fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
-  await press('Minimize Details');
+  await press('Minimize Goals');
   expect(heard()).toEqual(['shut']);
-  await press('Open Details');
+  await press('Open Goals');
   expect(heard()).toEqual(['open']);
   await act(async () => app.unmount());
 

@@ -355,7 +355,7 @@ it('erases one room, tidies lines, and deletes the map from what a hold offers',
   await app.unmount();
 });
 
-it('shows a map on the journal, and only a title bar there while there is nothing', async () => {
+it('shows a map on the journal, and waits in More while there is nothing', async () => {
   const { journal, gameId } = await start();
   const { id: other } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
@@ -367,7 +367,7 @@ it('shows a map on the journal, and only a title bar there while there is nothin
   await renderRouter('./src/app', { initialUrl: `/game/${other}` });
   await screen.findByRole('button', { name: '+ Note' });
   expect(screen.queryByText('No map yet')).toBeNull();
-  await press('Open Maps');
+  await press('Open Maps, None yet');
   expect(await screen.findByText('No map yet')).toBeTruthy();
 });
 

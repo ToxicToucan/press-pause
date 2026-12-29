@@ -50,6 +50,7 @@ it('gets the description of a game that was looked up before there were any', as
   answer.mockReturnValue([{ id: 'igdb:1', title: 'Tidewatch', description: 'Wrong one' }, known]);
 
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Open Details/ }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Look up a description' }));
   await settle();
   expect(await screen.findByText(known.description)).toBeTruthy();
@@ -77,6 +78,7 @@ it('asks which game it is instead of guessing', async () => {
   await journal.close();
   answer.mockReturnValue([known, { ...known, id: 'igdb:8' }]);
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: /^Open Details/ }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Look up a description' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Pick the game' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/edit`));

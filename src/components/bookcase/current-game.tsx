@@ -17,7 +17,7 @@ import { ShelvedGame, useLooks } from '@/components/library/game-bookshelf';
 import { openGame } from '@/components/library/game-card';
 import { DropArea, useShelfPlanner } from '@/components/library/drag/drag-area';
 import { Menu } from '@/components/ui/menu';
-import { LeftOff, SwitchGame } from '@/components/session/now-playing';
+import { LastGuide, LeftOff, SwitchGame } from '@/components/session/now-playing';
 import { rectOf } from '@/components/ui/rect';
 import { Selecting } from '@/components/library/selecting';
 import { SessionButtons } from '@/components/session/session-button';
@@ -245,6 +245,7 @@ function Actions({ game, sides, onMore }: { game: Game; sides: Props['sides']; o
   return (
     <View style={[styles.actions, sides]}>
       <LeftOff game={game} />
+      <LastGuide gameId={id} />
       <View style={styles.row}>
         <SessionButtons small memo game={game} />
       </View>
