@@ -110,7 +110,8 @@ export const PageTop = ({ path, corner, state, onBack, children }: TopProps) => 
         </SlidingText>
         {path.includes(' > ') && (
           <AppText variant="small" numberOfLines={1} style={styles.folder}>
-            {path.slice(path.lastIndexOf(' > '))}
+            {/* A plain space at the start of a text isn't drawn everywhere. */}
+            {`\u00a0${path.slice(path.lastIndexOf(' > ') + 1)}`}
           </AppText>
         )}
       </View>
