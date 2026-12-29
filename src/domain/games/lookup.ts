@@ -8,6 +8,8 @@ import {
   type Game,
   type Genre,
 } from './game';
+import { isSamePlatform } from './platform';
+import { bare } from '@/domain/world/person';
 
 /** One game from the lookup server. `docs/GAME-LOOKUP.md` on the server's side has the format. */
 export type FoundGame = {
@@ -103,6 +105,34 @@ export const describeFound = ({ region, year, releases }: FoundGame) =>
 export const describeOtherTitle = ({ alsoCalled }: FoundGame) =>
   alsoCalled &&
   (alsoCalled.region ? `${alsoCalled.title} in ${alsoCalled.region}` : `Also called ${alsoCalled.title}`);
+
+/** The number of a game in the lookup, the same for all of its regions. */
+const wholeId = (id: string) => id.split('@')[0];
+
+const plain = (title: string) => bare(title.replace(/[™®©]/g, '')).replace(/\s+/g, ' ');
+
+/**
+ * Which answer is this very game, or null when that isn't certain. A game that was never looked up
+ * counts only when a single answer has its whole title and fits the platform and year the player gave.
+ */
+export function pickSame(
+  found: FoundGame[],
+  { title, officialTitle, lookupId, platform, releaseYear }: Game,
+): FoundGame | null {
+  if (lookupId)
+    return (
+      found.find(({ id }) => id === lookupId) ??
+      found.find(({ id }) => wholeId(id) === wholeId(lookupId)) ??
+      null
+    );
+  const fits = found.filter(
+    (one) =>
+      plain(one.title) === plain(officialTitle ?? title) &&
+      (!platform || one.releases.some((release) => isSamePlatform(release.platform, platform))) &&
+      (!releaseYear || [one, ...one.releases].some(({ year }) => year === releaseYear)),
+  );
+  return new Set(fits.map(({ id }) => wholeId(id))).size === 1 ? fits[0] : null;
+}
 
 /** The facts from the lookup that a player can also write. */
 export const aboutOf = ({ description, developer, publisher, players }: FoundGame) => ({

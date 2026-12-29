@@ -354,6 +354,22 @@ export const useDescription = (gameId: string) =>
     `description/${gameId}`,
   );
 
+const listUndescribed = (journal: Journal) => journal.games.listUndescribed();
+
+/** The player's own games without a description, by title. */
+export function useUndescribed() {
+  const games = useGames();
+  const ids = useJournalQuery(listUndescribed, 'undescribed');
+  const sample = useSampleGame();
+  return useMemo(() => {
+    if (!games || !ids || sample === undefined) return undefined;
+    const missing = new Set(ids);
+    return games
+      .filter(({ id }) => missing.has(id) && id !== sample?.id)
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [games, ids, sample]);
+}
+
 export const useLinks = (gameId: string) =>
   useJournalQuery(
     useCallback((journal: Journal) => journal.links.list(gameId), [gameId]),
