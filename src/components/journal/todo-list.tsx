@@ -6,7 +6,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { describeCount } from '@/domain/journal/counter';
 import { checklistOf, wordsOf, type Entry } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
-import { splitTodos, type FirstTodos, type GameTodos } from '@/domain/journal/todos';
+import { splitTodos, type FirstTodos, type GameTodos } from '@/domain/games/todos';
 import { space, useStyles, type Theme } from '@/theme';
 import { useLargeText } from '@/theme/layout';
 

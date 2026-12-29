@@ -38,7 +38,7 @@ Each game has one page of free writing, `library_entries.notes`, in the Game not
 
 ## To-dos of every game
 
-To-dos (`/to-dos`, a button at the top of Quick add) has the open to-dos of every game, three for each game being played. Mitch's worry was a list that feels like chores, so it never shows a total, and nothing moves up when one is ticked until the page is opened again: `firstTodos` and `splitTodos` in `src/domain/journal/todos.ts`. Games that wait are in one shut box, and beaten and dropped ones are left out.
+To-dos (`/to-dos`, a button at the top of Quick add) has the open to-dos of every game, three for each game being played. Mitch's worry was a list that feels like chores, so it never shows a total, and nothing moves up when one is ticked until the page is opened again: `firstTodos` and `splitTodos` in `src/domain/games/todos.ts`. Games that wait are in one shut box, and beaten and dropped ones are left out.
 
 ## Days
 

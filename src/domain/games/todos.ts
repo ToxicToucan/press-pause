@@ -1,8 +1,8 @@
 /** Which to-dos of which games show on the page To-dos. */
 
-import { sortEntries, type Entry } from './entry';
-import type { Game } from '@/domain/games/game';
-import { filterGames, sortGames } from '@/domain/games/library';
+import { sortEntries, type Entry } from '@/domain/journal/entry';
+import type { Game } from './game';
+import { filterGames, sortGames } from './library';
 
 /** How many a game shows at once, so that a page of them never feels like a list of chores. */
 const todosAtFirst = 3;

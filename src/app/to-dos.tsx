@@ -18,7 +18,7 @@ import { describeDay } from '@/domain/basics/dates';
 import type { Entry } from '@/domain/journal/entry';
 import { playStates, type Game } from '@/domain/games/game';
 import { nowPlaying } from '@/domain/games/library';
-import { firstTodos, groupTodos } from '@/domain/journal/todos';
+import { firstTodos, groupTodos } from '@/domain/games/todos';
 import { isStill } from '@/state/feel';
 import { useNowPicked } from '@/state/preferences';
 import { useGames, useOpenSessions, useRunningGame, useTodos } from '@/state/records';

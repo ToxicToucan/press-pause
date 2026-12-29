@@ -735,6 +735,12 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Verify** — Follow "Pick a platform" in docs/TESTING.md on the iPhone.
   - **Evidence** — 2026-12-29 · Jest · The names, their boxes, finding, picking, typing and clearing. tests/platform-list.test.tsx · Seen in a browser at 466 points · Left: a real iPhone
 
+- [~] **M3-125 · Code that can be read and learned from**
+  - **Needs** — M3-124
+  - **Build** — Files sorted into folders by subject, the largest ones split, no two files that need each other, a comment on every file, a map in docs/CODE.md, one formatter, and faster reading of the library. Nothing looks or works differently.
+  - **Verify** — Drag a game, open its box and play it on the iPhone, and look at Home with many photo covers.
+  - **Evidence** — 2026-12-29 · Jest · Layers and circles, the upgrade to journal format 37, all tests, and 100 rounds of random use. tests/structure.test.ts, tests/upgrade.test.ts, tests/random-player.test.ts · Before and after compared in a browser, 35 pages, no pixel different · Left: a real iPhone
+
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
   - **Build** — Show the games played month by month and as one list, with what was beaten and its stars, also for players who never use the timer. Months come from play time, changes of play state and what was written, and can be corrected by hand. A look back at the end of the year, with a picture to share.
@@ -1337,3 +1343,4 @@ Append dated rows below. Leave the checklist as the single authoritative task st
 | 2026-12-29 | A backup that is only looked at says so | The owner restored a backup in the TestFlight app, missed the button that finishes it, and landed on an empty Home. The owner asked for a pop-up. It shows what is in a picked backup, with the buttons always in sight and a line that nothing is restored yet. Leaving early says so and leads back. The button says Restore this backup when nothing in the journal would go or change, and Replace my journal otherwise. Afterwards the pop-up says it is done and leads to Home. | Restore a backup on the iPhone, and leave the page once before the tap. |
 | 2026-12-29 | Pick a platform from a list | The owner asked for a pop-up list there too. Added M3-124. Left out of the list: systems without a console box, such as Mac, phones and the Neo Geo, which can still be typed. | Pick a platform for a game on the iPhone and look at its box. |
 | 2026-12-29 | Back in the strip wherever something is open | The owner looked at the back of a box on Home, on a closed iPhone Duo, and missed a Back button beside Last game. Home never had one, because a box, a full window or another bookcase isn’t a page of its own. Back now shows below Last game whenever one of them is open and closes only that. It stays at the end of the strip, as on every other page. Left out: Select and moving boxes, which have Done, and lists and forms that open over the strip and have Cancel. | Try it on the iPhone Duo, closed and open. |
+| 2026-12-29 | One clear system in the code | The owner asked for code a programmer would understand and can learn from, with less bloat and more speed. Added M3-125. The decisions in CLAUDE.md moved word for word to docs/code. Left out: a smaller pixel font, because it holds the letters for Japanese titles, a new name for the `games` table, because every backup has it, and splitting the drawings in `cover-scenes.ts`. | Look at Home and drag a few games on the iPhone. |
