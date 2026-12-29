@@ -1674,7 +1674,11 @@ def small_helps():
         found = db.execute("SELECT id FROM playthroughs WHERE game_id = ? AND is_current = 1", (moon,)).fetchone()
         playthrough = found[0] if found else "help-run"
         if not found:
-            db.execute("INSERT INTO playthroughs (id, game_id, created_at, updated_at) VALUES (?, ?, ?, ?)", (playthrough, moon, now, now))
+            db.execute(
+                "INSERT INTO playthroughs (id, game_id, edition_id, started_at, created_at, updated_at)"
+                " SELECT ?, game_id, id, ?, ?, ? FROM editions WHERE game_id = ? LIMIT 1",
+                (playthrough, now, now, now, moon),
+            )
         for number in range(1, 21):
             db.execute(
                 "INSERT INTO places (id, game_id, playthrough_id, name, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
