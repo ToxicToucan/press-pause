@@ -13,7 +13,7 @@ import { isFindGroup } from '@/domain/journal/finds';
 import { placePath } from '@/domain/world/place';
 import { triesFor } from '@/domain/journal/try-here';
 import { useDraft } from '@/state/drafts';
-import { fileCharacter, filePlace } from '@/state/filing';
+import { fileCharacter, filePlace } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
 import { useEntry, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 

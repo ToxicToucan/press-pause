@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { clueKinds, stages, type ClueKind } from '@/domain/journal/clues';
-import { type DiscoveryType, type Entry } from '@/domain/journal/entry';
+import type { DiscoveryType } from '@/domain/journal/entry-kinds';
+import type { Entry } from '@/domain/journal/entry';
 import { titleOf } from '@/domain/writing/markdown';
 import { useEntries } from '@/state/records';
 import { space } from '@/theme';
@@ -11,7 +12,7 @@ import { Field } from '@/components/writing/field';
 import { Panel } from '@/components/page/panel';
 import { PickField } from '@/components/writing/pick-field';
 import { buttonRow } from '@/components/session/session-button';
-import { type EntryDraft } from './entry-draft';
+import type { EntryDraft } from './entry-draft';
 import { replaceAt } from './goal-fields';
 
 export type LinkProps = {

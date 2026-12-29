@@ -21,7 +21,7 @@ import { toWords } from '@/domain/writing/markdown';
 import { fileAs } from '@/domain/writing/memo';
 import { fold, namesOf } from '@/domain/world/person';
 import { useDraft } from '@/state/drafts';
-import { fileCharacter, filePlace } from '@/state/filing';
+import { fileCharacter, filePlace } from '@/components/journal/filing';
 import { keepDropped } from '@/state/last-map';
 import { useJournal } from '@/state/journal-context';
 import { useEntries, useGame, useMaps, usePeople, usePlaces, useRevealed } from '@/state/records';

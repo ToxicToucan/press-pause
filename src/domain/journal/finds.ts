@@ -1,4 +1,5 @@
-import { discoveryTypes, entryKinds, type DiscoveryType, type Entry } from './entry';
+import { discoveryTypes, entryKinds, type DiscoveryType } from './entry-kinds';
+import type { Entry } from './entry';
 import type { OwnTab } from '@/domain/games/own-tab';
 
 /**

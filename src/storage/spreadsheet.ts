@@ -1,7 +1,8 @@
 import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
 import { today } from '@/domain/basics/dates';
-import { discoveryTypes, entryKinds, placeIdsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
+import { discoveryTypes, entryKinds } from '@/domain/journal/entry-kinds';
+import { placeIdsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
 import { goingLabel, goingOf, nextOf, wordsOfGoing } from '@/domain/sessions/going';
 import { addressOf, linkKinds, nameOfLink } from '@/domain/journal/link';

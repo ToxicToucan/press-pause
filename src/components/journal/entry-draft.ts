@@ -1,5 +1,6 @@
 import { noCounter, parseCount, parseReminder, parseStep, parseTarget, type Counter, type TypedReminder } from '@/domain/journal/counter';
-import { blankEntry, type Entry, type EntryDetails, type EntryKind } from '@/domain/journal/entry';
+import { blankEntry, type Entry, type EntryDetails } from '@/domain/journal/entry';
+import type { EntryKind } from '@/domain/journal/entry-kinds';
 import type { WriteParams } from './entry-actions';
 
 /** Everything on the page as typed. Numbers become numbers on Save. */

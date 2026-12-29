@@ -4,7 +4,8 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { stages, usedFor, whatItNeeds } from '@/domain/journal/clues';
 import { describeDay } from '@/domain/basics/dates';
-import { checklistOf, describeChecklist, discoveryTypes, isAbout, isFrom, openNotes, sortEntries, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
+import { checklistOf, describeChecklist, isAbout, isFrom, openNotes, sortEntries, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
+import { discoveryTypes } from '@/domain/journal/entry-kinds';
 import { canSolve, groupOf } from '@/domain/journal/finds';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import type { Person } from '@/domain/world/person';
@@ -19,7 +20,7 @@ import { useMore } from '@/components/ui/use-more';
 import { openRead } from './world-links';
 import { Glyph } from './write-choice';
 import { writeEntry, shorten, doneWord, useEntryActions } from './entry-actions';
-import { CountRow } from './pinned-entries';
+import { CountRow } from './count-row';
 
 const shownAtFirst = 6;
 

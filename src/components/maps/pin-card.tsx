@@ -4,7 +4,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { doneWord, useEntryActions, writeEntry } from '@/components/journal/entry-actions';
 import { Problem } from '@/components/page/form-screen';
-import { type ShownPin } from './map-pin';
+import type { ShownPin } from './map-pin';
 import { Panel } from '@/components/page/panel';
 import { openPerson, openPlace, openRead, writePerson, writePlace } from '@/components/journal/world-links';
 import { canSolve } from '@/domain/journal/finds';

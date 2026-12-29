@@ -1,4 +1,4 @@
-import { openPerson, openPlace } from '@/components/journal/world-links';
+import { openPerson, openPlace } from './world-links';
 import { ValidationError } from '@/domain/basics/errors';
 import { blankPerson, findPerson } from '@/domain/world/person';
 import type { Journal } from '@/storage/journal';

@@ -1,6 +1,6 @@
 import { clueKinds, toClues } from '@/domain/journal/clues';
 import { formatDate, today } from '@/domain/basics/dates';
-import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry';
+import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
 import { ValidationError } from '@/domain/basics/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
 import { titleOf } from '@/domain/writing/markdown';

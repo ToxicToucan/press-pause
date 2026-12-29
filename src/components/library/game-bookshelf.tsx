@@ -50,7 +50,7 @@ import { boxHoldMs, useGrowing, useMovement } from '@/components/touch/feel';
 import { actionsFor, describeGame, openGame } from './game-card';
 import { GameSpot, useShelfPlanner, useShelfScroll } from '@/components/library/drag/drag-area';
 import { TurnButton } from '@/components/library/drag/in-hand';
-import { type HeldLooks, type ShelfId } from '@/components/library/drag/game-dragger';
+import type { HeldLooks, ShelfId } from '@/components/library/drag/game-dragger';
 import { rectOf } from '@/components/ui/rect';
 import { CornerCheck, useChosen, useSelecting } from './selecting';
 import { SlidingText } from '@/components/ui/sliding-text';

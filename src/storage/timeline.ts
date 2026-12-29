@@ -1,5 +1,4 @@
-import type { LooseTime, TimelineChange, TimelineDay } from '@/domain/games/timeline';
-import { toTimeline } from '@/domain/games/timeline';
+import { toTimeline, type LooseTime, type TimelineChange, type TimelineDay } from '@/domain/games/timeline';
 import { today } from '@/domain/basics/dates';
 
 import type { Database, Sql } from './database';

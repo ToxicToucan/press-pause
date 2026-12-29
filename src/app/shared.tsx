@@ -21,7 +21,7 @@ import { wholeGame } from '@/domain/pictures/photo';
 import { describeSharedIn, kindOfLink, type SharedIn } from '@/domain/files/shared-in';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
-import type { Filed } from '@/state/filing';
+import type { Filed } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
 import { alsoInAlbum } from '@/state/pictures/photo-album';
 import { mapSide, readSharedPicture } from '@/state/pictures/photos';

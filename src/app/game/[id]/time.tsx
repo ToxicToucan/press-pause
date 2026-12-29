@@ -11,15 +11,7 @@ import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
 import { backTo } from '@/components/journal/world-links';
 import { ValidationError } from '@/domain/basics/errors';
-import {
-  isForgotten,
-  runningPlay,
-  sittingLength,
-  sittingPlays,
-  toMinutes,
-  totalLength,
-} from '@/domain/sessions/play-time';
-import type { PlayTime } from '@/domain/sessions/play-time';
+import { isForgotten, runningPlay, sittingLength, sittingPlays, toMinutes, totalLength, type PlayTime } from '@/domain/sessions/play-time';
 import { describePlayTime, parsePlayTime, toTimeFields } from '@/domain/sessions/session';
 import { buzz } from '@/state/feel';
 import { useJournal } from '@/state/journal-context';

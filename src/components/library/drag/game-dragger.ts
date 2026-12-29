@@ -2,7 +2,7 @@ import { Animated, Dimensions, type GestureResponderEvent, type ViewInstance } f
 
 import { edgePull, landingForce, turned, type BoxSize, type Plan, type Seat } from '@/domain/shelves/bookcase';
 import { cardSpot, makeCardRoom, type DropSpot, type Frame, type Shift } from '@/domain/basics/boxes';
-import { type Game, type PlayState } from '@/domain/games/game';
+import type { Game, PlayState } from '@/domain/games/game';
 import type { Pose } from '@/domain/shelves/shelf';
 import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';

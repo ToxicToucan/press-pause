@@ -1,4 +1,4 @@
-import { describeReached } from '@/components/journal/entries';
+import { describeReached } from '@/components/journal/entry-actions';
 import { crossed, noCounter } from '@/domain/journal/counter';
 import { canStartOver, checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/journal/entry';
 import { buildRecap } from '@/domain/sessions/recap';

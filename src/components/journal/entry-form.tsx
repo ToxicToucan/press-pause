@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
 
-import { discoveryTypes, type DiscoveryType, entryKinds, type Entry, type EntryDetails, type EntryKind } from '@/domain/journal/entry';
+import { discoveryTypes, type DiscoveryType, entryKinds, type EntryKind } from '@/domain/journal/entry-kinds';
+import type { Entry, EntryDetails } from '@/domain/journal/entry';
 import { findGroupIds, groupOfType, isFindGroup, saysMore } from '@/domain/journal/finds';
 import { titleOf } from '@/domain/writing/markdown';
 import { placePath, placeTree } from '@/domain/world/place';

@@ -2,14 +2,8 @@ import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
 import { describeConnection } from '@/domain/world/connection';
 import { describeCount } from '@/domain/journal/counter';
-import {
-  discoveryTypes,
-  openNotes,
-  placeIdsOf,
-  sortEntries,
-  withoutHiddenText,
-  type Entry,
-} from '@/domain/journal/entry';
+import { discoveryTypes } from '@/domain/journal/entry-kinds';
+import { openNotes, placeIdsOf, sortEntries, withoutHiddenText, type Entry } from '@/domain/journal/entry';
 import { canSolve } from '@/domain/journal/finds';
 import type { Game } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';

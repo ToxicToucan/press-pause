@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 
 import { partNames, type HideableKind, type HideableRecords } from '@/domain/journal/hidden';
 import { useJournal } from '@/state/journal-context';
-import { type Revealed } from '@/state/records';
+import type { Revealed } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';

@@ -1,7 +1,7 @@
 import { Database } from '@/storage/database';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { GameDragger } from '@/components/library/game-drag';
+import { GameDragger } from '@/components/library/drag/game-dragger';
 import type { Game } from '@/domain/games/game';
 import { openJournal } from '@/storage/journal';
 

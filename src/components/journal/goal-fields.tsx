@@ -2,7 +2,7 @@ import { getStringAsync } from 'expo-clipboard';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { type Entry } from '@/domain/journal/entry';
+import type { Entry } from '@/domain/journal/entry';
 import { placeId as placeLine } from '@/domain/basics/boxes';
 import { moveBy } from '@/domain/games/library';
 import { titleOf } from '@/domain/writing/markdown';

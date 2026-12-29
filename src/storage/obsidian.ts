@@ -3,7 +3,8 @@ import { describeConnection, otherEnd, touches } from '@/domain/world/connection
 import { describeCount } from '@/domain/journal/counter';
 import { linesOf } from '@/domain/journal/controls';
 import { today } from '@/domain/basics/dates';
-import { discoveryTypes, openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/journal/entry';
+import { discoveryTypes } from '@/domain/journal/entry-kinds';
+import { openNotes, placeIdsOf, sortEntries, type Entry } from '@/domain/journal/entry';
 import { canSolve } from '@/domain/journal/finds';
 import { genres, ownerships, playStates, type Game, type PlayState } from '@/domain/games/game';
 import { stateOf } from '@/domain/games/kinds';

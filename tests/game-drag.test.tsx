@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
 import { SteadyScroll } from '@/components/page/steady-scroll';
-import { GameDragger, type GameDrop, type HeldLooks } from '@/components/library/game-drag';
+import { GameDragger, type GameDrop, type HeldLooks } from '@/components/library/drag/game-dragger';
 import { turnBin } from '@/components/touch/trash-bin';
 import { cardSpot, placeId } from '@/domain/basics/boxes';
 import type { Game } from '@/domain/games/game';

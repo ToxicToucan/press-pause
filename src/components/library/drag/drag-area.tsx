@@ -1,8 +1,8 @@
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 
-import { type DropSpot } from '@/domain/basics/boxes';
-import { type Game } from '@/domain/games/game';
+import type { DropSpot } from '@/domain/basics/boxes';
+import type { Game } from '@/domain/games/game';
 import { heavyBorder, useStyles, type Theme } from '@/theme';
 import { MakesRoom } from '@/components/touch/feel';
 import { TrashBin } from '@/components/touch/trash-bin';

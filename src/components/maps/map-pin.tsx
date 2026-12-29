@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWi
 import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { discoveryTypes, isAbout, placeIdsOf, type Entry } from '@/domain/journal/entry';
+import { discoveryTypes } from '@/domain/journal/entry-kinds';
+import { isAbout, placeIdsOf, type Entry } from '@/domain/journal/entry';
 import { canSolve, groupOf } from '@/domain/journal/finds';
 import type { Pin, PinTarget } from '@/domain/maps/map';
 import { titleOf } from '@/domain/writing/markdown';

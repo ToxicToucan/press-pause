@@ -1,6 +1,6 @@
 import { createContext, use } from 'react';
 
-import { type Journal } from '@/storage/journal';
+import type { Journal } from '@/storage/journal';
 
 export const JournalContext = createContext<Journal | null>(null);
 

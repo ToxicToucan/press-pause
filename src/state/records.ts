@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
 import { toYears } from '@/domain/games/year';
 import { sampleVersion } from '@/storage/sample';
-import { type Journal } from '@/storage/journal';
+import type { Journal } from '@/storage/journal';
 import { timelineOf } from '@/storage/timeline';
 import { ask, useJournalQuery, useKept } from './journal-query';
 import { savedLibraryOrder, savedLibrarySort } from './preferences';

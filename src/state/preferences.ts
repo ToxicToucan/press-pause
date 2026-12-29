@@ -12,7 +12,7 @@ import { isScale, type Scale } from '@/domain/games/score';
 import { toSections } from '@/domain/games/sections';
 import { toCaseSound } from '@/domain/app/sounds';
 import { toLeftOut as toLeftOutOfScript, toScriptLength, toTalkSpeed } from '@/domain/writing/script';
-import { type Journal } from '@/storage/journal';
+import type { Journal } from '@/storage/journal';
 import { toThemeChoice } from '@/theme';
 import { useJournalQuery, useKept, useLooksOf } from './journal-query';
 

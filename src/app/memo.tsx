@@ -38,7 +38,7 @@ import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
-import { fileCharacter, filePlace, type Filed } from '@/state/filing';
+import { fileCharacter, filePlace, type Filed } from '@/components/journal/filing';
 import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 

@@ -1,4 +1,4 @@
-import type { DiscoveryType, EntryKind } from '@/domain/journal/entry';
+import type { DiscoveryType, EntryKind } from '@/domain/journal/entry-kinds';
 import { general, groupOfType } from '@/domain/journal/finds';
 import type { OwnTab } from '@/domain/games/own-tab';
 import type { TabId } from '@/domain/games/tabs';

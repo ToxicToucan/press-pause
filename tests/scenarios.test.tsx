@@ -3,7 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { noCounter } from '@/domain/journal/counter';
 import { describeDay } from '@/domain/basics/dates';
-import type { DiscoveryType } from '@/domain/journal/entry';
+import type { DiscoveryType } from '@/domain/journal/entry-kinds';
 import { filterGames } from '@/domain/games/library';
 import { blankPerson } from '@/domain/world/person';
 import { photoCode } from '@/domain/pictures/picture';

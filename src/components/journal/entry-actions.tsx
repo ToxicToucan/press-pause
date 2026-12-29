@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { canStartOver, entryKinds, openRelatives, wordsOf, type Entry, type EntryKind, type Step } from '@/domain/journal/entry';
+import { canStartOver, openRelatives, wordsOf, type Entry, type Step } from '@/domain/journal/entry';
+import { entryKinds, type EntryKind } from '@/domain/journal/entry-kinds';
 import { entryDocument } from '@/domain/writing/document';
 import { filingsFor, type Filing, type FindGroup } from '@/domain/journal/finds';
 import { toWords } from '@/domain/writing/markdown';
