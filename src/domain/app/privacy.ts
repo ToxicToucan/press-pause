@@ -10,7 +10,7 @@ export const privacy: { title: string; lines: string[] }[] = [
   {
     title: 'Your journal',
     lines: [
-      'Everything you write, every photo and every hour stays on this iPhone. There is no account, and nobody else can read it, including the people who made this app.',
+      'Everything you write, every photo and every hour stays on this iPhone, unless you send it somewhere or turn something on that does. There is no account, and nobody else can read it, including the people who made this app.',
       'The app has no ads, no tracking and no analytics.',
       'If you back up your iPhone with iCloud or a computer, the journal is part of that backup, under your own Apple settings.',
       'The app also keeps up to five copies of your journal on this iPhone, in case something goes wrong. Options, Backup shows them and can delete them.',
@@ -26,6 +26,7 @@ export const privacy: { title: string; lines: string[] }[] = [
     title: 'When it uses the internet',
     lines: [
       "Look it up sends only the title you typed to a small server of ours, which runs at Cloudflare. That server asks IGDB, a game database, and doesn't tell it who asked. It keeps the title and the answer for 24 hours, so the same search is quicker, and then deletes them, usually within an hour. They aren't tied to you. Cloudflare can bring back what a server held in the past 30 days, so a deleted search can stay in its recovery copies that long. As with any website, Cloudflare sees your internet address, and so does IGDB when a cover loads from it. Our server uses the address only to count searches for a minute, and never saves it.",
+      'Sync is off until you turn it on. Then a copy of your journal, photos too, is kept on a small server of ours at Cloudflare, so your other devices can get it. Everything in it is locked on your device first, with a key that only your devices have. So neither we nor Cloudflare can read it, not even the names of your games. What can be seen is your internet address, how much there is and when it changes. Delete the synced copy in Options, Sync erases it for all your devices, but Cloudflare can bring back what a server held in the past 30 days, so its recovery copies can have the locked copy that long. Turning sync off on one device leaves it there for the others.',
       'Search web opens Google in a browser. For a picture, a map or a wiki it looks for the name of the game and of what you are on. For a note it shows you the words first. You can change them, hidden parts are never put in, and only what is in that box goes to Google when you tap Search Google.',
       'A wiki or any other link opens in a browser too. Every site there has its own rules.',
       'A better voice for Listen downloads once from Hugging Face or GitHub, sites that host such files, if you ask for it. Nothing from your journal is sent.',
@@ -54,7 +55,7 @@ const privacyOnPc: typeof privacy = [
   {
     title: 'Your journal',
     lines: [
-      'Everything you write, every photo and every hour stays on this PC, in one file under your own Windows account. There is no account to make, and the people who made this app can’t read it.',
+      'Everything you write, every photo and every hour stays on this PC, in one file under your own Windows account, unless you send it somewhere or turn something on that does. There is no account to make, and the people who made this app can’t read it.',
       'The app has no ads, no tracking and no analytics.',
       'The file isn’t locked. Someone who uses your Windows account, or a program that runs in it, can open it. A program that backs up your PC may copy it too.',
       'The app also keeps up to five copies of your journal on this PC, in case something goes wrong. Options, Backup shows them and can delete them.',
@@ -85,12 +86,14 @@ const privacyOnPc: typeof privacy = [
   },
 ];
 
-/** What is true of this build. One without the game lookup has no Look it up to explain. */
-export function privacyFor(hasLookup: boolean): typeof privacy {
+/** What is true of this build. One without the game lookup or the sync has nothing to explain about it. */
+export function privacyFor({ hasLookup, canSync }: { hasLookup: boolean; canSync: boolean }): typeof privacy {
   const text = isDesktop ? privacyOnPc : privacy;
-  if (hasLookup) return text;
+  if (hasLookup && canSync) return text;
   return text.map((part) => ({
     ...part,
-    lines: part.lines.filter((line) => !line.startsWith('Look it up')),
+    lines: part.lines.filter(
+      (line) => (hasLookup || !line.startsWith('Look it up')) && (canSync || !line.startsWith('Sync is')),
+    ),
   }));
 }

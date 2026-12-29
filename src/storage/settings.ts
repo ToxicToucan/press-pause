@@ -5,66 +5,79 @@
 
 import type { Database, Sql } from './database';
 
-type SettingKey =
-  | 'theme'
-  | 'libraryView'
-  | 'librarySort'
-  | 'libraryOrder'
-  | 'gamePicture'
-  | 'gameOpens'
-  | 'pageColors'
-  | 'gameSections'
-  | 'startingLayout'
-  | 'ownLayouts'
-  | 'optionBoxes'
-  | 'backBoxes'
-  | 'noteBoxes'
-  | 'coverGlow'
-  | 'shelfGlow'
-  | 'consoleJokes'
-  | 'shelfLook'
-  | 'shelfSections'
-  | 'shelfNames'
-  | 'coverPercent'
-  | 'ratingScale'
-  | 'recapOpen'
-  | 'sessionQuestions'
-  | 'gameList'
-  | 'lastGame'
-  | 'nowPicked'
-  | 'notepadPage'
-  | 'closedBoxes'
-  | 'listenMode'
-  | 'voice'
-  | 'voiceSpeed'
-  | 'voiceOffer'
-  | 'sayAs'
-  | 'buzz'
-  | 'sounds'
-  | 'caseSound'
-  | 'trashBin'
-  | 'photoAlbum'
-  | 'easyText'
-  | 'timer'
-  | 'islandTimer'
-  | 'namedWhenLocked'
-  | 'yearLeavesOut'
-  | 'yearHidesTime'
-  | 'yearView'
-  | 'yearPutAway'
-  | 'friendLeavesOut'
-  | 'scripts'
-  | 'keepsInVault'
-  | 'scriptSpeed'
-  | 'scriptLength'
-  | 'scriptLeavesOut'
-  | 'timelineOrder'
-  | 'player'
-  | 'playerLook'
+/**
+ * Every setting, and whether the player's other devices get it too. What depends on a screen, a voice
+ * or a file of one device stays there.
+ */
+const settings = {
+  theme: 'everywhere',
+  libraryView: 'here',
+  librarySort: 'everywhere',
+  libraryOrder: 'everywhere',
+  gamePicture: 'everywhere',
+  gameOpens: 'everywhere',
+  pageColors: 'everywhere',
+  gameSections: 'everywhere',
+  startingLayout: 'everywhere',
+  ownLayouts: 'everywhere',
+  optionBoxes: 'everywhere',
+  backBoxes: 'everywhere',
+  noteBoxes: 'everywhere',
+  coverGlow: 'everywhere',
+  shelfGlow: 'everywhere',
+  consoleJokes: 'everywhere',
+  shelfLook: 'everywhere',
+  shelfSections: 'everywhere',
+  shelfNames: 'everywhere',
+  coverPercent: 'everywhere',
+  ratingScale: 'everywhere',
+  recapOpen: 'here',
+  sessionQuestions: 'everywhere',
+  gameList: 'here',
+  lastGame: 'here',
+  nowPicked: 'everywhere',
+  notepadPage: 'here',
+  closedBoxes: 'here',
+  listenMode: 'here',
+  voice: 'here',
+  voiceSpeed: 'here',
+  voiceOffer: 'here',
+  sayAs: 'everywhere',
+  buzz: 'here',
+  sounds: 'here',
+  caseSound: 'everywhere',
+  trashBin: 'everywhere',
+  photoAlbum: 'here',
+  easyText: 'here',
+  timer: 'everywhere',
+  islandTimer: 'here',
+  namedWhenLocked: 'here',
+  yearLeavesOut: 'everywhere',
+  yearHidesTime: 'everywhere',
+  yearView: 'everywhere',
+  yearPutAway: 'everywhere',
+  friendLeavesOut: 'everywhere',
+  scripts: 'everywhere',
+  keepsInVault: 'here',
+  scriptSpeed: 'everywhere',
+  scriptLength: 'everywhere',
+  scriptLeavesOut: 'everywhere',
+  timelineOrder: 'everywhere',
+  player: 'everywhere',
+  playerLook: 'everywhere',
   /** When the last backup file was made. The file has it too, so it still matches the journal. */
-  | 'lastBackup'
-  | 'sampleGame'
-  | 'sampleVersion';
+  lastBackup: 'here',
+  sampleGame: 'everywhere',
+  sampleVersion: 'everywhere',
+  /** What the player calls themselves. */
+  profileName: 'everywhere',
+} as const;
+
+type SettingKey = keyof typeof settings;
+
+export const syncedSettings = (Object.keys(settings) as SettingKey[]).filter(
+  (key) => settings[key] === 'everywhere',
+);
 
 /** Reads and saves settings, by name. */
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {

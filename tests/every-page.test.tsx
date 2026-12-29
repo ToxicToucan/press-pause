@@ -170,6 +170,7 @@ const mainPages = [
     '/backup',
     '/spreadsheet',
     '/obsidian',
+    '/sync',
     '/game-page',
     '/shelves',
     '/sections',

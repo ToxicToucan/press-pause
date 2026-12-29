@@ -611,7 +611,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 ### Player, levels and badges
 
 1. Tap Player. The level matches the games you have finished, with old ones counting up to level 5. Badges you earned come first and have a color.
-2. Tap Change look. Try each part, Surprise me, and Save. What isn't unlocked is faded and says its level.
+2. Tap Change name and look. Try each part, Surprise me, and Save. What isn't unlocked is faded and says its level.
 3. Set a game you are playing to Beaten. The message shows your player and the bar, and at a new level what came with it. Tap Undo: the bar on Player is back where it was.
 4. End a session. Your player waves under the buttons, and covers nothing.
 5. Look at Player with the phone closed and open, in a light and a dark theme, in One-Bit, and with large text. No tab is cut off.
@@ -769,6 +769,19 @@ It is off at first. Drag a game, a box, a tab, a step and a pin into the bottom 
 2. Tick one. It stays for a moment and leaves, and no other takes its place. Undo brings it back. Go back and open the page again: now there are three again.
 3. Tap 2 more, then Show fewer. Tap +1 on a count, + To-do in a box, a to-do to read it, and a cover to open the game.
 4. Open Not playing now and tap a game in it. Turn an iPhone Duo open: the boxes stand in two columns.
+
+### Sync
+
+Only with a made-up journal, and once the server is set up with docs/SYNC.md. On a computer it also works between two browsers.
+
+1. In Options, Sync, type the invite word and tap Start syncing. It says Up to date.
+2. Tap Show the code. On the other device, type it under I have a code. The games, notes and covers come over.
+3. Write a note on one, wait a minute, and look on the other. Leave the app right after writing, too.
+4. Turn on airplane mode on both, change the notes of the same game on both, and turn it off again. A message says it changed on two devices. Both versions are in Options, Sync, and each button does what it says. Undo brings the choice back.
+5. Keep a note open on one while it changes on the other. Nothing jumps while you write, and the change comes in after.
+6. Start a timer on both. The one started last goes on, and no time is counted twice.
+7. Restore an older backup on one. It asks which journal counts before anything goes out.
+8. Give your player a name. It shows on the other device.
 
 ### Pick a platform
 

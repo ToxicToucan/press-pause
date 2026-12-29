@@ -146,7 +146,9 @@ try {
   await page.getByRole('button', { name: 'Save backup file' }).click();
   await wait(3000);
   screenshot('5-save.png');
-  sendKeys(`^a${backup}{ENTER}`);
+  // A ~ would press Enter.
+  sendKeys(`^a${backup.replaceAll('~', '{~}')}{ENTER}`);
+  await wait(3000);
   await page.getByText('Today', { exact: true }).first().waitFor({ timeout: 10_000 });
   assert.ok(readFileSync(backup, 'utf8').includes('Pretend Game'));
 

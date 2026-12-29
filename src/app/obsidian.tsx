@@ -2,7 +2,6 @@
 
 import { isDesktop } from '@/config/desktop';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
 
 import { AppText } from '@/components/ui/app-text';
 import { BackLink } from '@/components/tabs/back-link';
@@ -10,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { SwitchRow } from '@/components/ui/switch-row';
+import { Said, useWork } from '@/components/page/use-work';
 import { appInfo } from '@/config/app-info';
 import { toFileName } from '@/domain/files/obsidian';
 import { sayVault } from '@/domain/files/vault-words';
@@ -20,8 +20,6 @@ import { canKeepVault, checkVault, turnVaultOff, turnVaultOn, useVault } from '@
 /** Mitch asked for the app's name here. It is only a folder name, and nothing finds its files by it. */
 const folder = toFileName(appInfo.name);
 
-type Message = { text: string; problem?: boolean };
-
 /** iOS often says the same when the player closes the picker and when a sideloaded app may not have the folder. */
 const nothingCame = {
   cancelled: isDesktop
@@ -30,35 +28,6 @@ const nothingCame = {
   blocked:
     'iOS kept the folder to itself, so nothing was changed. It does that to sideloaded apps, and not to ones from TestFlight or the App Store.',
 };
-
-/** Does one thing at a time, and says what came of it. */
-function useWork(failed: string) {
-  const [message, setMessage] = useState<Message | null>(null);
-  const [isWorking, setIsWorking] = useState(false);
-  const busy = useRef(false);
-  async function run(action: () => Promise<Message | null>) {
-    if (busy.current) return;
-    busy.current = true;
-    setIsWorking(true);
-    setMessage(null);
-    try {
-      setMessage(await action());
-    } catch {
-      setMessage({ text: failed, problem: true });
-    } finally {
-      busy.current = false;
-      setIsWorking(false);
-    }
-  }
-  return { message, isWorking, run };
-}
-
-const Said = ({ message }: { message: Message | null }) =>
-  message && (
-    <AppText tone={message.problem ? 'danger' : undefined} accessibilityLiveRegion="polite">
-      {message.text}
-    </AppText>
-  );
 
 function KeepNotes() {
   const journal = useJournal();

@@ -36,6 +36,7 @@ import { createSessionRepository, type SessionRepository } from './sessions';
 import { createSettingsRepository, type SettingsRepository } from './settings';
 import { createSpreadsheetRepository, type SpreadsheetRepository } from './spreadsheet';
 import { createShelfRepository, type ShelfRepository } from './shelves';
+import { createSyncRepository, type SyncRepository } from './sync';
 import { createTimelineRepository, type TimelineRepository } from './timeline';
 import { createYearRepository, type YearRepository } from './years';
 import { createTrashRepository, type TrashRepository } from './trash';
@@ -74,6 +75,7 @@ export type Journal = {
   drafts: DraftRepository;
   settings: SettingsRepository;
   backup: BackupRepository;
+  sync: SyncRepository;
   onChange: Database['onChange'];
   /** Goes up with everything that is saved, also what no screen hears of. */
   edition: () => number;
@@ -142,6 +144,7 @@ export async function openJournal(
     drafts: createDraftRepository(db, tools),
     settings: createSettingsRepository(db, tools),
     backup: createBackupRepository(db, tools),
+    sync: createSyncRepository(db, tools),
     onChange: (listener) => db.onChange(listener),
     edition: () => db.edition,
     close: () => db.close(),

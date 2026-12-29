@@ -12,9 +12,11 @@ import { LockSwitch } from '@/components/options/lock-switch';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { appLock } from '@/state/app-lock';
+import { useSyncLink } from '@/state/records';
 
 /** Who can open the journal, and where it is kept. */
 export default function LockScreen() {
+  const syncs = useSyncLink();
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
@@ -26,7 +28,10 @@ export default function LockScreen() {
       )}
       <Panel label="Privacy">
         <View>
-          <Line label="Your journal is kept" value={`On this ${thisDevice} only`} />
+          <Line
+            label="Your journal is kept"
+            value={syncs ? 'On your devices' : `On this ${thisDevice} only`}
+          />
           <LinkRow
             label="Privacy"
             about="What the app does with what you write"

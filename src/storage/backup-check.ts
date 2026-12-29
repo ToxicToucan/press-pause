@@ -54,6 +54,7 @@ export const tables = [
   'finishes',
   'badges',
   'kept_files',
+  'kept_versions',
   'settings',
 ] as const;
 export type Table = (typeof tables)[number];
@@ -72,7 +73,7 @@ const since = new Map(
 export const isInFormat = (table: Table, schema: number) => (since.get(table) ?? 1) <= schema;
 
 /** What points at what, by the column that does. SQLite checks that it is there, but not that it's in the same game. */
-const pointers: readonly (readonly [Table, string, Table])[] = [
+export const pointers: readonly (readonly [Table, string, Table])[] = [
   ...tables
     .filter((table) => table !== 'playthroughs')
     .map((table) => [table, 'playthrough_id', 'playthroughs'] as const),
@@ -118,7 +119,7 @@ const needs: readonly (readonly [Table, string, Table])[] = [
 ];
 
 /** Tables that only tie two things together. */
-const pairs: readonly (readonly [Table, readonly [string, Table], readonly [string, Table]])[] = [
+export const pairs: readonly (readonly [Table, readonly [string, Table], readonly [string, Table]])[] = [
   ['memberships', ['group_id', 'people'], ['person_id', 'people']],
   ['entry_people', ['entry_id', 'entries'], ['person_id', 'people']],
   ['entry_places', ['entry_id', 'entries'], ['place_id', 'places']],

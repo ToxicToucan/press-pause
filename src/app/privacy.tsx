@@ -8,13 +8,14 @@ import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { privacyFor } from '@/domain/app/privacy';
 import { hasLookup } from '@/state/lookup';
+import { canSync } from '@/state/sync/sync';
 
 export default function PrivacyScreen() {
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/more'))} />
       <AppText variant="screenTitle">Privacy</AppText>
-      {privacyFor(hasLookup).map(({ title, lines }, index) => (
+      {privacyFor({ hasLookup, canSync }).map(({ title, lines }, index) => (
         <Panel key={title} main={index === 0} label={title}>
           {lines.map((line) => (
             <AppText key={line}>{line}</AppText>

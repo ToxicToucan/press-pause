@@ -15,9 +15,11 @@ const indexFile = 'index.db';
 /** Small enough that other work gets its turn in between. */
 const picturesAtOnce = 10;
 /** What changes here isn't worth a copy of its own. */
-const unwatched = ['drafts', 'settings', 'kept_files'];
+/** How far this device is with the others. A copy is only the journal, and never has the code in it. */
+const notCopied = ['sync_rows', 'sync_state'];
+const unwatched = ['drafts', 'settings', 'kept_files', ...notCopied];
 
-export type CopyReason = 'day' | 'update' | 'asked';
+export type CopyReason = 'day' | 'update' | 'asked' | 'sync';
 export type JournalCopy = { id: number; madeAt: string; reason: CopyReason; games: number; entries: number };
 
 /** Files next to each other in a folder only the app sees. */
@@ -198,7 +200,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
         const parts = await partsOf(sql);
         for (const { type, sql: create } of parts) if (type === 'table') await sql.exec(create);
         for (const { type, name } of parts) {
-          if (type !== 'table') continue;
+          if (type !== 'table' || notCopied.includes(name)) continue;
           if (name !== 'pictures') {
             await sql.exec(
               `INSERT INTO main.${quoted(name)} SELECT * FROM live.${quoted(name)} ORDER BY rowid`,
