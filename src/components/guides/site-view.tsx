@@ -92,7 +92,7 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
         key={turn}
         ref={page}
         source={{ uri: start?.url ?? link.url }}
-        style={{ backgroundColor: colors.background }}
+        style={styles.paper}
         // Anything that isn't in the list would open another app, so everything is, and `canOpen` decides.
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={({ url }) => canOpen(url)}
@@ -126,5 +126,7 @@ export function SiteView({ link, onPlace, onOutside, tools }: GuideViewProps) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  /** A site that names no color of its own counts on white, and its black words would be lost on a dark theme. */
+  paper: { backgroundColor: '#ffffff' },
   note: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, alignItems: 'center' },
 });

@@ -263,7 +263,12 @@ final class PdfPagesView: ExpoView, UIGestureRecognizerDelegate, PDFDocumentDele
   private func showFound() {
     if !found.isEmpty {
       pages.setCurrentSelection(found[foundAt], animate: true)
-      pages.go(to: found[foundAt])
+      // With a little of the page above it, so the word isn't cut off by the edge.
+      let selection = found[foundAt]
+      if let page = selection.pages.first {
+        let words = selection.bounds(for: page)
+        pages.go(to: PDFDestination(page: page, at: CGPoint(x: words.minX, y: words.maxY + 60)))
+      }
     }
     onFind(["at": found.isEmpty ? 0 : foundAt + 1, "of": found.count])
   }
