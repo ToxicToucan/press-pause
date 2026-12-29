@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { FormScreen } from '@/components/form-screen';
 import { GoalsForm, type GoalPlan } from '@/components/goals-form';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { goingOf } from '@/domain/going';
 import { useDraft } from '@/state/drafts';
 import { useEntries, useGame, useGoings, useJournal, useSessions } from '@/state/journal-provider';
@@ -18,6 +19,7 @@ export default function GoalsScreen() {
   const draft = useDraft<GoalPlan>(`goals/${id}`);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const cancel = useCancel(draft, close);
   if (!game || !entries || !sessions || !goings || draft.saved === undefined) return <Screen />;
   return (
     <GoalsForm
@@ -35,10 +37,7 @@ export default function GoalsScreen() {
       {(goals, button) => (
         <FormScreen
           title={game.title}
-          onCancel={() => {
-            void draft.clear();
-            close();
-          }}>
+          onCancel={cancel}>
           {goals}
           {button}
         </FormScreen>

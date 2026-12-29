@@ -19,6 +19,7 @@ import { useStartSession } from '@/components/session-button';
 import { openListen, SessionRows } from '@/components/session-list';
 import { sessionWords } from '@/components/session-words';
 import { useMore } from '@/components/use-more';
+import { useCancel } from '@/components/use-cancel';
 import { openPerson } from '@/components/world-links';
 import { describeBreak, describeDay } from '@/domain/dates';
 import { canSolve } from '@/domain/finds';
@@ -63,6 +64,7 @@ export default function StartScreen() {
   const draft = useDraft<GoalPlan>(`back/${id}`);
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const cancel = useCancel(draft, close);
   if (!time || !game || !sessions || !entries || !places || !goings || !people || draft.saved === undefined)
     return <Screen />;
 
@@ -98,10 +100,7 @@ export default function StartScreen() {
       {(goals, button) => (
         <WelcomeBack
           {...{ game, since, earlier, people, entries, goals, button }}
-          onCancel={() => {
-            void draft.clear();
-            close();
-          }}>
+          onCancel={cancel}>
           {{ sections: lastTime, going }}
         </WelcomeBack>
       )}
