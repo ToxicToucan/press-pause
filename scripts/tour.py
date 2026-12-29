@@ -1665,11 +1665,15 @@ def allow_paste(done):
 def small_helps():
     """The handy things of brief task M3-121, which count on the keyboard, the clipboard and sheets of iOS."""
     moon = journal("SELECT id FROM games WHERE title = 'Copper Moon'")[0]["id"]
-    playthrough = journal("SELECT id FROM playthroughs WHERE game_id = ? AND is_current = 1", moon)[0]["id"]
     # Enough places for the box that finds one, and enough of them deleted for the other.
     simctl("terminate", bundle)
     now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        # A game gets its first playthrough only with the first thing written about it.
+        found = db.execute("SELECT id FROM playthroughs WHERE game_id = ? AND is_current = 1", (moon,)).fetchone()
+        playthrough = found[0] if found else "help-run"
+        if not found:
+            db.execute("INSERT INTO playthroughs (id, game_id, created_at, updated_at) VALUES (?, ?, ?, ?)", (playthrough, moon, now, now))
         for number in range(1, 21):
             db.execute(
                 "INSERT INTO places (id, game_id, playthrough_id, name, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -1778,21 +1782,6 @@ def small_helps():
     shot("37-hide")
     link("backup", "Last file made")
     shot("37-last-file")
-
-
-def unfolding():
-    """How the simulator of an iPhone Duo is opened, which no check has done yet."""
-    print(run("xcrun", "simctl", "help")[-4000:])
-    print(run("xcrun", "simctl", "help", "io")[-2500:])
-    print(run("xcrun", "simctl", "help", "ui")[-2500:])
-    print(simctl("io", "enumerate")[:5000])
-    print(run("idb", "--help")[-2500:], run("idb", "ui", "--help")[-1500:])
-    run("open", "-a", "Simulator")
-    time.sleep(8)
-    for menu in ("Device", "I/O", "Features"):
-        print(menu, run("osascript", "-e", f'tell application "System Events" to tell process "Simulator" to get name of every menu item of menu 1 of menu bar item "{menu}" of menu bar 1', timeout=30))
-    for display in range(4):
-        simctl("io", "screenshot", f"--display={display}", str(out / f"00-display-{display}.png"))
 
 
 def more_about_a_game():
@@ -3699,7 +3688,6 @@ check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)
 check("Small helps", small_helps)
-check("Unfolding", unfolding)
 check("Long press", long_press)
 check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
