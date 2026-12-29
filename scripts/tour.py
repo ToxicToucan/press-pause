@@ -2978,6 +2978,9 @@ def console_boxes():
         tap("Spines on Playing")
         time.sleep(1.5)
         shot("29-consoles-spines")
+        tap("Stacks on Playing")
+        time.sleep(1.5)
+        shot("29-consoles-stacks")
         tap("Covers on Playing")
         time.sleep(1.5)
         for title, (system, _) in systems.items():
