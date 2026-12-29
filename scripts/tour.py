@@ -1361,6 +1361,7 @@ def draw_in_a_note():
     assert len(neat) == 4 and neat[1] == neat[3], f"holding still left {neat}"
     assert len(json.loads(saved()["drawing"])["strokes"]) == 3, "Undo took nothing back"
     write_name = expect("Name of the drawing")
+    assert write_name["width"] > 90, f"no room for a name: {write_name}"
     ui("tap", *middle(write_name))
     write("Bell tower")
     tap("Done")

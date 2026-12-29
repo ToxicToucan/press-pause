@@ -135,17 +135,19 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
           noteName !== null ? (
             <SlidingText variant="cardTitle">{noteName}</SlidingText>
           ) : (
-            <Field
-              label="Name of the drawing"
-              hideLabel
-              placeholder="Name it, if you like"
-              autoCapitalize="sentences"
-              autoCorrect
-              defaultValue=""
-              onChangeText={(text) => {
-                name.current = text;
-              }}
-            />
+            <View style={styles.name}>
+              <Field
+                label="Name of the drawing"
+                hideLabel
+                placeholder="Name it"
+                autoCapitalize="sentences"
+                autoCorrect
+                defaultValue=""
+                onChangeText={(text) => {
+                  name.current = text;
+                }}
+              />
+            </View>
           )
         }
         onBack={() => void close()}>
@@ -239,6 +241,8 @@ export function DrawPage({ place, saved, noteName, penCase, onClose }: Props) {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.background },
+    // Beside the clock on iPhone Duo it shares its row with the buttons, and takes what they leave.
+    name: { flexGrow: 1, flexShrink: 1 },
     hint: {
       position: 'absolute',
       left: 0,

@@ -41,7 +41,7 @@ export function SketchTools({ tool, onTool, pen, onPen, onEraseAll, onOptions, p
         <View style={[styles.row, styles.half]}>
           <View accessibilityRole="radiogroup" accessibilityLabel="Tool" style={[styles.row, styles.fill]}>
             {(Object.keys(tools) as SketchTool[]).map((id) => (
-              <View key={id} style={styles.fill}>
+              <View key={id} style={styles.tool}>
                 <Button
                   label={tools[id]}
                   kind={id === tool ? 'primary' : 'quiet'}
@@ -139,6 +139,8 @@ const makeStyles = (theme: Theme) =>
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     fill: { flex: 1 },
+    // As wide as its word needs, or Marker breaks in two on the outer screen of an iPhone Duo.
+    tool: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
     // Beside each other where there is room for both, which leaves more of the sheet.
     rows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
     // As tall for the eraser, so the sheet keeps its size.
