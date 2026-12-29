@@ -356,6 +356,8 @@ it('knows of every column with text whether the player wrote it', async () => {
      "maps.off_layers",
      "maps.canvas",
      "achievements.icon",
+     "events.icon",
+     "events.day",
      "reviews.kind",
      "reviews.day",
      "scripts.kind",

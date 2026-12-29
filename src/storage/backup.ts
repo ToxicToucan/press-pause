@@ -214,6 +214,7 @@ const compared = {
   sketches: ['drawing', 'drawings'],
   maps: ['map', 'maps'],
   achievements: ['achievement', 'achievements'],
+  events: ['event on a timeline', 'events on timelines'],
   reviews: ['set of thoughts', 'sets of thoughts'],
   script_parts: ['part of a script', 'parts of scripts'],
   links: ['link', 'links'],
@@ -232,6 +233,7 @@ const gameDetails = ['game’s rating, progress or controls', 'games’ ratings,
 const small: Partial<Record<Table, string[]>> = {
   entries: ['position'],
   script_parts: ['position'],
+  events: ['position'],
   collections: ['position'],
   library_entries: [
     'sections',

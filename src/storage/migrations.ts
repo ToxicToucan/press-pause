@@ -1101,6 +1101,30 @@ export const migrations: readonly string[] = [
   `,
 
   `
+  -- What the player puts on a timeline themselves.
+  CREATE TABLE events (
+    id TEXT PRIMARY KEY NOT NULL,
+    game_id TEXT NOT NULL,
+    playthrough_id TEXT NOT NULL,
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    icon TEXT NOT NULL,
+    notes TEXT,
+    -- A real day such as 2026-12-24, 2026-12 or 2026. NULL for something in the story of the game.
+    day TEXT,
+    -- When it was in the story, in the game's own words. NULL when the player didn't say.
+    story_date TEXT,
+    -- Its place in the story, which only the player knows.
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
+    FOREIGN KEY (playthrough_id, game_id) REFERENCES playthroughs (id, game_id) ON DELETE RESTRICT
+  ) STRICT;
+  CREATE INDEX events_by_playthrough ON events (playthrough_id);
+  `,
+
+  `
   -- Drawings that belong to a note, as lines and not as pictures. A note can have several.
   CREATE TABLE sketches (
     id TEXT PRIMARY KEY NOT NULL,

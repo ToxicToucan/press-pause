@@ -31,6 +31,7 @@ const tableOf: Record<TrashKind, string> = {
   map: 'maps',
   connection: 'connections',
   achievement: 'achievements',
+  event: 'events',
   review: 'reviews',
   script: 'scripts',
   part: 'script_parts',
@@ -92,6 +93,7 @@ const queries: Record<TrashKind, string> = {
   map: ofRun('maps', 'name', "'map'"),
   connection: ofRun('connections', 'connections.id', "'connection'"),
   achievement: ofRun('achievements', 'achievements.title', "'achievement'"),
+  event: ofRun('events', 'events.title', "'event'"),
   review: ofRun('reviews', 'reviews.text'),
   script: ofGame('scripts', 'scripts.name'),
   // A part goes with its script.
@@ -111,6 +113,7 @@ const titlePart: Partial<Record<TrashKind, string>> = {
   place: 'name',
   map: 'name',
   achievement: 'title',
+  event: 'title',
 };
 
 /** What is in Deleted, bringing it back, and erasing it for good. */
@@ -204,7 +207,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
       const parts = await sql.all<{ id: string }>('SELECT id FROM script_parts WHERE script_id = ?', id);
       for (const part of parts) await eraseRow(sql, 'part', part.id);
     }
-    if (kind === 'photo' || kind === 'link' || kind === 'achievement') {
+    if (kind === 'photo' || kind === 'link' || kind === 'achievement' || kind === 'event') {
       await forget(kind, '?');
     }
     if (kind === 'session') {
@@ -292,6 +295,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         ['photo', 'photos'],
         ['map', 'maps'],
         ['achievement', 'achievements'],
+        ['event', 'events'],
         ['connection', 'connections'],
         ['review', 'reviews'],
         ['session', 'sessions'],
@@ -344,6 +348,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
         'not_here',
         'maps',
         'achievements',
+        'events',
         'connections',
         'boards',
         'reviews',

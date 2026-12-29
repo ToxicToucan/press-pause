@@ -60,6 +60,7 @@ const reveal: {
   map: ({ maps }, { id }) => maps.reveal(id),
   connection: ({ connections }, { id }) => connections.reveal(id),
   achievement: ({ achievements }, { id }) => achievements.reveal(id),
+  event: ({ events }, { id }) => events.reveal(id),
   link: ({ links }, { id }) => links.reveal(id),
 };
 
@@ -306,6 +307,13 @@ export const useAchievements = (gameId: string) =>
   useJournalQuery(
     useCallback((journal: Journal) => journal.achievements.list(gameId), [gameId]),
     `achievements/${gameId}`,
+  );
+
+/** What the player put on the timelines of this playthrough. */
+export const useEvents = (gameId: string) =>
+  useJournalQuery(
+    useCallback((journal: Journal) => journal.events.list(gameId), [gameId]),
+    `events/${gameId}`,
   );
 
 /** What the player thought of the game at different times, in this playthrough. */

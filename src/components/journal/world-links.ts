@@ -99,6 +99,10 @@ export const writeRun = (id: string, run?: string) =>
 /** Everything that happened in a game, day by day. */
 export const openTimeline = (id: string) => router.push({ pathname: '/game/[id]/timeline', params: { id } });
 
+/** Edits an event on a timeline, or writes one down. `story` starts it as one of the game's own story. */
+export const writeEvent = (id: string, params: { event?: string; story?: 'yes' } = {}) =>
+  router.push({ pathname: '/game/[id]/event-form', params: { id, ...params } });
+
 /** A picture of how far a game is, to send to a friend. */
 export const sendToFriend = (id: string) => router.push({ pathname: '/game/[id]/share', params: { id } });
 
@@ -109,6 +113,7 @@ export type ReadParams = {
   session?: string;
   thought?: string;
   achievement?: string;
+  event?: string;
   connection?: string;
   /** The review, the page of notes or the script of the game itself. */
   about?: 'review' | 'notepad' | 'script';

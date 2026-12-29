@@ -81,6 +81,8 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
   },
   pins: { together: [aboutOne, ['x', 'y', 'floor']] },
   achievements: { words: ['title', 'notes'], pages: ['notes'] },
+  // Either a real day or a date in the story.
+  events: { together: [['day', 'story_date']], words: ['title', 'story_date', 'notes'], pages: ['notes'] },
   reviews: { words: ['text'], pages: ['text'] },
   scripts: { words: ['name'] },
   script_parts: { words: ['title', 'text'], pages: ['text'] },

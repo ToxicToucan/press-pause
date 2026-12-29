@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { progressOf, type Achievement } from '@/domain/journal/achievement';
+import type { GameEvent } from '@/domain/journal/event';
 import { describeConnection, type Connection } from '@/domain/world/connection';
 import { formatDate, today } from '@/domain/basics/dates';
 import { readingDocument } from '@/domain/writing/document';
@@ -20,6 +21,7 @@ import {
   useAchievements,
   useConnections,
   useEntries,
+  useEvents,
   useGame,
   useNotes,
   usePeople,
@@ -48,6 +50,7 @@ import {
   openRead,
   openTab,
   writeConnection,
+  writeEvent,
   writeThought,
 } from '@/components/journal/world-links';
 import { DeleteButton, gameDocument, ReadRecord, ReadText, type ReadProps } from './record';
@@ -253,6 +256,55 @@ export function ReadAchievement({ record: id, ...props }: ReadProps) {
           </>
         );
       }}
+    </ReadRecord>
+  );
+}
+
+/** An event the player put on a timeline. */
+export function ReadEvent({ record: id, ...props }: ReadProps) {
+  const { game } = props;
+  const { events } = useJournal();
+  const { colors } = useTheme();
+  const saved = byId(useEvents(game.id), id);
+  const whenOf = ({ day, storyDate }: GameEvent) => (day ? formatDate(day) : storyDate);
+  const read = (event: GameEvent) =>
+    readTexts([
+      ['text', null, event.title],
+      ['notes', 'Notes', event.notes],
+    ]);
+  return (
+    <ReadRecord
+      {...props}
+      kind="event"
+      saved={saved}
+      read={read}
+      toFile={(event) =>
+        staysInApp(event)
+          ? null
+          : readingDocument(read(event), {
+              about: [game.title, whenOf(event) ?? 'Event'].join(' · '),
+            })
+      }
+      onEdit={() => writeEvent(game.id, { event: id })}>
+      {(event, reading) => (
+        <>
+          <Panel main label="Event" note={event.day ? undefined : 'In the story'}>
+            <View style={{ flexDirection: 'row', gap: space.md }}>
+              <PixelEmoji emoji={event.icon} color={colors.accent} size={32} />
+              <View style={{ flex: 1, gap: 10 }}>
+                <Passages gameId={game.id} {...reading} />
+              </View>
+            </View>
+            {whenOf(event) && <AppText variant="small">{whenOf(event)}</AppText>}
+          </Panel>
+          <HideButton kind="event" record={saved!} />
+          <DeleteButton
+            said={`Deleted “${saved!.title}”`}
+            remove={() => events.remove(id)}
+            restore={() => events.restore(id)}
+          />
+        </>
+      )}
     </ReadRecord>
   );
 }

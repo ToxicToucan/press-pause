@@ -5,6 +5,7 @@
  */
 
 import { createAchievementRepository, type AchievementRepository } from './achievements';
+import { createEventRepository, type EventRepository } from './events';
 import { createBackupRepository, type BackupRepository } from './backup';
 import { createCollectionRepository, type CollectionRepository } from './collections';
 import { Database, type SqlDriver } from './database';
@@ -62,6 +63,7 @@ export type Journal = {
   maps: MapRepository;
   connections: ConnectionRepository;
   achievements: AchievementRepository;
+  events: EventRepository;
   reviews: ReviewRepository;
   screenNames: ScreenNameRepository;
   scripts: ScriptRepository;
@@ -132,6 +134,7 @@ export async function openJournal(
     maps: createMapRepository(db, tools),
     connections: createConnectionRepository(db, tools),
     achievements: createAchievementRepository(db, tools),
+    events: createEventRepository(db, tools),
     reviews: createReviewRepository(db, tools),
     screenNames: createScreenNameRepository(db, tools, { entries, places, people }),
     scripts: createScriptRepository(db, tools),

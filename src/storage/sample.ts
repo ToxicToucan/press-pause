@@ -6,6 +6,7 @@ import { sheet, sheetSize } from '@/domain/maps/map';
 import { blankAchievement } from '@/domain/journal/achievement';
 import { blankConnection } from '@/domain/world/connection';
 import { today } from '@/domain/basics/dates';
+import { blankEvent } from '@/domain/journal/event';
 import { blankEntry, type EntryDetails } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
 import { plainLook } from '@/domain/games/layouts';
@@ -17,7 +18,7 @@ import type { Journal } from './journal';
 import { sampleMap } from './sample-map';
 
 /** Goes up when the sample game gets something new, so a player with an older one is offered the new one. */
-export const sampleVersion = 16;
+export const sampleVersion = 17;
 
 const sampleTitle = 'Lantern Hollow (sample)';
 
@@ -388,6 +389,27 @@ Opens when the *second* bell rings, behind the [[Docks]].
 - [[The lamplighter]] buys spiders here
 
 > "Never pay the first price."`,
+  });
+
+  // What happened in the town, in the player's own order, and one real day for the other timeline.
+  for (const event of [
+    { title: 'The lighthouse goes dark', storyDate: 'Year 988', icon: '🌙' },
+    {
+      title: 'The great flood',
+      storyDate: 'Year 988',
+      icon: '🌊',
+      notes: 'Took the old mill. [[Captain Orla]] was a child then.',
+    },
+    { title: 'The first lantern is lit', storyDate: 'Year 1012', icon: '🔥' },
+    { title: 'You arrive in town', storyDate: 'Night 1', icon: '🚪' },
+  ]) {
+    await journal.events.add(gameId, { ...blankEvent, ...event });
+  }
+  await journal.events.add(gameId, {
+    ...blankEvent,
+    title: 'Now playing on the big TV',
+    icon: '📺',
+    day: today(daysAgo(3)),
   });
 
   const recipes = await journal.ownTabs.save(gameId, null, { name: 'Recipes', emoji: '🥣' });
