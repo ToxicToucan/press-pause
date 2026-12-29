@@ -423,8 +423,70 @@ def every_page():
             raise AssertionError(f"{path} closed the app")
 
 
+def write_pdf(path, pages=9):
+    """A manual with words that can be found, written by hand so nothing has to be installed for it."""
+    kids = " ".join(f"{4 + 2 * at} 0 R" for at in range(pages))
+    parts = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    for at in range(1, pages + 1):
+        lines = [f"BT /F1 28 Tf 40 520 Td (Chapter {at}) Tj ET"]
+        lines += [f"BT /F1 12 Tf 40 {490 - 20 * line} Td (Line {line} of chapter {at} is about the lamp.) Tj ET" for line in range(1, 20)]
+        lines.append(f"BT /F1 12 Tf 40 505 Td ({'The ferryman waits here.' if at in (4, 7) else 'Nobody waits here.'}) Tj ET")
+        words = "\n".join(lines)
+        parts.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 420 595] /Resources << /Font << /F1 3 0 R >> >> /Contents {3 + 2 * at} 0 R >>")
+        parts.append(f"<< /Length {len(words)} >>\nstream\n{words}\nendstream")
+    text, starts = "%PDF-1.4\n", []
+    for number, part in enumerate(parts, 1):
+        starts.append(len(text))
+        text += f"{number} 0 obj\n{part}\nendobj\n"
+    table = "".join(f"{start:010} 00000 n \n" for start in starts)
+    size = len(parts) + 1
+    path.write_text(f"{text}xref\n0 {size}\n0000000000 65535 f \n{table}trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{len(text)}\n%%EOF\n")
+
+
+def pdf_in_the_app():
+    """The pages, a page by number, larger pages, a word that is found, and the place the next time."""
+    open_page("game/id-1/guide?link=tour-pdf", 4)
+    expect("1 of 9")
+    screen("64-pdf")
+    width, height = size()
+    swipe(width // 2, height * 7 // 10, width // 2, height * 2 // 10, 250)
+    time.sleep(2)
+    if find("1 of 9") and not find("2 of 9"):
+        raise AssertionError("the pages did not scroll")
+    tap("Page ")
+    type_words("6")
+    tap("Go")
+    expect("6 of 9")
+    tap("Larger")
+    tap("Larger")
+    time.sleep(1.5)
+    screen("65-pdf-larger")
+    tap("Smaller")
+    tap("Smaller")
+    tap("Find a word")
+    type_words("ferryman")
+    shell("input keyevent KEYCODE_ENTER")
+    expect("2 of 2")  # The one on page 7 comes first from page 6.
+    screen("66-pdf-found")
+    tap("Next one")
+    expect("1 of 2")
+    tap("Close")
+    expect("4 of 9")
+    back()
+    time.sleep(2)
+    stop()
+    open_page("game/id-1/guide?link=tour-pdf", 5)
+    expect("4 of 9")
+    back()
+    screen("67-manual-window")
+
+
 def guides():
-    """A website keeps its place, a video shows, and a PDF without a reader offers another app."""
+    """A website keeps its place and becomes a PDF, a video shows, and a PDF opens in the app."""
     long_page = "https://www.gnu.org/licenses/gpl-3.0.html"
     name = "ab" * 32
     with tempfile.TemporaryDirectory() as folder:
@@ -445,7 +507,7 @@ def guides():
         db.close()
         put_journal(journal)
         pdf = Path(folder) / "manual.pdf"
-        Image.new("RGB", (400, 600), "white").save(pdf)
+        write_pdf(pdf)
         files = f"/data/data/{app}/files"
         shell(f"mkdir -p {files}/guides")
         adb("push", pdf, f"{files}/guides/{name}.pdf")
@@ -473,15 +535,15 @@ def guides():
             raise AssertionError("the place in the website was not kept")
         open_page("game/id-1/guide?link=tour-site", 8)
         screen("62-site-again")
+        tap("More for Tour site")
+        tap("Save as a PDF")
+        tap("Open it", 60)
+        expect("1 of ", 60)
+        screen("63-site-as-pdf")
     open_page("game/id-1/guide?link=tour-video", 6)
     expect("More for Tour video")
     screen("63-video")
-    open_page("game/id-1/guide?link=tour-pdf", 4)
-    screen("64-pdf")
-    expect("Open in another app")
-    tap("Open in another app")
-    time.sleep(2)
-    screen("65-pdf-shared")
+    pdf_in_the_app()
 
 
 def wide():

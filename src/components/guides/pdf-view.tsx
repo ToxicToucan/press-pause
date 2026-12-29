@@ -36,7 +36,10 @@ type NativeProps = ViewProps & {
   onFail: () => void;
 };
 /** From modules/pdf-pages. Null where the app was built without it, such as Expo Go. */
-const Native = requireOptionalNativeModule('PdfPages') ? requireNativeView<NativeProps>('PdfPages') : null;
+const pdfPages = requireOptionalNativeModule<{ canFind?: boolean }>('PdfPages');
+const Native = pdfPages ? requireNativeView<NativeProps>('PdfPages') : null;
+/** An older Android can't look for words in a PDF, and says so. An iPhone always can. */
+const canFind = pdfPages?.canFind !== false;
 
 /** Only drawn where the app has it. */
 const NativePages = Native!;
@@ -119,7 +122,7 @@ function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
       at={at}
       onGo={(page) => tell((pdf) => pdf.go(page))}
       onZoom={(isIn) => tell((pdf) => pdf.zoom(isIn))}
-      onFind={isWhole && !finds ? () => setFinds(true) : undefined}
+      onFind={canFind && isWhole && !finds ? () => setFinds(true) : undefined}
     />
   );
   const finder = finds && (

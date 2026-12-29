@@ -52,8 +52,8 @@ All of the above is true there too, except for these lines, which replace the on
 - The app also keeps up to five copies of your journal on this phone, in case something goes wrong. Options, Backup shows them and can delete them.
 - The notification with the session timer and the Home Screen widget get only the current game, its cover, its time and what’s next. Hidden parts stay out, and the Lock Screen leaves the name out unless you turn it on.
 - What you share with the app from other apps stays on this phone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.
-- A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name.
-- A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you make notes of a page, this phone does that by itself and sends the page nowhere.
+- A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name and your place in it.
+- A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you save a page as a PDF, or make notes of it, this phone does that by itself and sends the page nowhere.
 - Microphone: only while you talk instead of typing. Your words are typed up on the phone, and no recording is kept.
 - Camera: only to take a picture for a game, a character or a map.
 - Photos: you pick one at a time, and the app sees only that one. It keeps a smaller copy.

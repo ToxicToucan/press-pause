@@ -17,7 +17,7 @@ Read this before changing anything that is only for Android, or before adding a 
 | Phonon, Kokoro and Pocket for Listen | Only the phone's own voices. Those that need the internet are left out, because the words would go to Google |
 | Names from a picture | Missing |
 | The vault switch for Obsidian | Missing. The ZIP is there |
-| Manuals and guides | Websites and videos are the same. A PDF opens in another app, because the reader in `modules/pdf-pages` is only in Swift. Saving a website as a PDF, and opening a PDF from another app with Press Pause, are missing |
+| Manuals and guides, also PDFs from other apps | The same. Finding a word in a PDF needs Android 15, and the button is missing before that. Links inside a PDF do nothing |
 | Photos album | Missing |
 | Listen's buttons on the lock screen | Missing |
 
@@ -31,6 +31,7 @@ Kotlin is in the `android` folder of a module, beside `ios`, under the same name
 - **The lock** hears of the app from `AppLockPackage`, before JavaScript runs. `appLock` / `isOn` in SharedPreferences is read by `modules/glance` too, so never rename it.
 - **Fonts.** The widget and the page over a locked app find the app's fonts by the names the build gives their files, such as `assets_fonts_departuremonoregular`. When a font file moves, change it there.
 - **The text box** draws the same numbers from `looksOf` as the one on the iPhone. `pressEnter` is there a third time, and all three have to agree.
+- **PDFs.** Android only turns a page into a picture, so `PdfPagesView.kt` does the scrolling and pinching, and keeps pictures only of the pages in view and the ones beside them. A PDF from another app comes through `modules/share-in` and waits in `Inbox`, where the iPhone puts one too.
 - **Permissions.** `blockedPermissions` in `app.json` takes out what packages ask for and the app doesn't need, such as all photos. The picker needs none.
 - Privacy says something else in some lines: `onAndroid` in `src/domain/app/privacy.ts`, and the end of `docs/PRIVACY.md`.
 

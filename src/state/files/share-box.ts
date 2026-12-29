@@ -61,7 +61,8 @@ export async function putBack(id: string): Promise<void> {
  * opened from here, or it would open twice when the app also finds the files.
  */
 export function takeShareLink(link: string): boolean {
-  if (takePdf(link)) {
+  // Android gives the address in the other app. modules/share-in has the file already.
+  if (takePdf(link) || link.startsWith('content://')) {
     // The same file can come again, and then it isn't the one that was put away.
     return ask();
   }

@@ -3,6 +3,7 @@ package expo.modules.sharein
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.IntentCompat
 import expo.modules.kotlin.modules.Module
@@ -29,6 +30,10 @@ class ShareInModule : Module() {
   private val context: Context get() = requireNotNull(appContext.reactContext)
 
   private fun write(intent: Intent, place: File) {
+    val pdf = pdfIn(intent)
+    // Where the iPhone puts one too. src/state/files/shared-pdfs.ts looks there.
+    if (pdf != null) return copyPdf(pdf, File(place.parentFile, "Inbox"))
+    if (intent.action == Intent.ACTION_VIEW) return
     val id = UUID.randomUUID().toString()
     val folder = File(place, id)
     folder.mkdirs()
@@ -55,10 +60,37 @@ class ShareInModule : Module() {
     return listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
   }
 
+  private fun pdfIn(intent: Intent): Uri? {
+    val file = intent.data ?: IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+    if (intent.action == Intent.ACTION_SEND_MULTIPLE || file == null || !isFromOutside(file)) return null
+    val type = intent.type ?: runCatching { context.contentResolver.getType(file) }.getOrNull()
+    return file.takeIf { type == "application/pdf" }
+  }
+
+  private fun copyPdf(pdf: Uri, inbox: File) {
+    // The other app names it, so nothing in the name may lead out of the folder.
+    val called = runCatching {
+      context.contentResolver.query(pdf, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        if (it.moveToFirst()) it.getString(0) else null
+      }
+    }.getOrNull().orEmpty().replace(Regex("[/\\\\\\p{Cntrl}]"), " ").trim(' ', '.').take(120)
+    val name = called.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "").ifBlank { "Guide" }
+    inbox.mkdirs()
+    // Under another name first, so half a file never counts as the whole one.
+    val half = File(inbox, "$name.part")
+    val isWhole = runCatching {
+      context.contentResolver.openInputStream(pdf)!!.use { from -> half.outputStream().use { from.copyTo(it) } }
+    }.isSuccess
+    if (!isWhole || !half.renameTo(File(inbox, "$name.pdf"))) half.delete()
+  }
+
+  /** Only what another app hands over. An address of a file could be one of our own, such as the journal. */
+  private fun isFromOutside(file: Uri) =
+    file.scheme == "content" && file.authority?.startsWith(context.packageName) != true
+
   /** The name of its copy. Null when the other app doesn't let go of it, or it isn't a picture. */
   private fun copy(picture: Uri, folder: File, number: Int): String? {
-    // Only what another app hands over. An address of a file could be one of our own, such as the journal.
-    if (picture.scheme != "content" || picture.authority?.startsWith(context.packageName) == true) return null
+    if (!isFromOutside(picture)) return null
     val type = context.contentResolver.getType(picture) ?: "image/jpeg"
     if (!type.startsWith("image/")) return null
     val name = "$number.${MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "jpg"}"

@@ -66,10 +66,10 @@ export const onAndroid: Record<string, string | null> = {
   'What you share with the app':
     'What you share with the app from other apps stays on this phone too. It waits outside the journal until you pick a game, and goes away if you don’t want it.',
   'A PDF you add':
-    'A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name.',
+    'A PDF you add as a manual or a guide is copied into the app and stays on this phone. It isn’t in a backup file. The backup only knows its name and your place in it.',
   'If you turn on Keep notes': null,
   'A website or a YouTube':
-    'A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you make notes of a page, this phone does that by itself and sends the page nowhere.',
+    'A website or a YouTube video you add as a guide opens inside the app when you tap it. The site sees what any website sees, such as your internet address, and can keep its own cookies. Nothing from your journal is sent. The app remembers your place on this phone. When you save a page as a PDF, or make notes of it, this phone does that by itself and sends the page nowhere.',
   'A better voice for Listen': null,
   'Microphone and speech':
     'Microphone: only while you talk instead of typing. Your words are typed up on the phone, and no recording is kept.',
