@@ -787,7 +787,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-136
   - **Build** — A game's page starts with Goals, Recap, Guides and Journal. Maps and Photos join them once there is something in them. Every other box is a line in one box More, which says what is in it and opens it. The X puts a box there, and Keep on the page brings it back. Tabs without anything in them wait behind Tabs. The three dots have six lines instead of eleven. Home has one View button for the list, Show, Sort, Select games and Notepad mode, and the guide read last. Options groups what belongs together. Nothing is taken out, and pages the player arranged stay as they are.
   - **Verify** — On the iPhone, open a game that was never arranged and one that was. Open each line in More, keep one on the page and put it back. Drag a box to the other side of the open Duo, close it and open it again. Add a first map and see its box come. Find every setting in Options.
-  - **Evidence** — @EV
+  - **Evidence** — 2026-12-29 · Jest · The order, what waits, the More box, tabs, Home's View button and the grouped Options pages. tests/organized.test.tsx, tests/sections.test.ts, tests/layouts.test.ts, tests/tabs.test.ts, tests/journey.test.tsx · Seen in a browser at 390, 466 and 951 points with the sample game: Options, Home, a game's page, Arrange page and Tabs · Left: a real iPhone, dragging boxes between the sides on an open iPhone Duo, large text and VoiceOver
 
 - [~] **M3-93 · Your year in games**
   - **Needs** — M3-40
