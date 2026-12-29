@@ -9,6 +9,7 @@ import { AppText } from '../app-text';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
 import type { BoxFront, Pattern } from './fronts';
+import { useBoxZoom, useLetters } from './zoom';
 
 const still = { variant: 'small', maxFontSizeMultiplier: 1, accessible: false } as const;
 const stripHeight = 18;
@@ -34,7 +35,7 @@ const lines: Record<Pattern, (wide: number, high: number) => string> = {
 function Lines({ pattern, wide, high, color }: { pattern: Pattern; wide: number; high: number; color: string }) {
   return (
     <Svg width={wide} height={high} style={StyleSheet.absoluteFill}>
-      <Path d={lines[pattern](wide, high)} stroke={color} strokeWidth={pattern === 'sweep' ? 3 : 1} fill="none" />
+      <Path d={lines[pattern](wide, high)} stroke={color} strokeWidth={(pattern === 'sweep' ? 3 : 1) * useBoxZoom()} fill="none" />
     </Svg>
   );
 }
@@ -54,20 +55,24 @@ export function Art({ wide, high, children }: { wide: number; high: number; chil
 /** The front of a box in the way of its console. Nothing lies on the cover but the stars. */
 export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: BoxSize; front: BoxFront }) {
   const { joke, facts, picture, title, foot, tag } = looks;
+  const zoom = useBoxZoom();
+  const letters = useLetters();
+  const strip = stripHeight * zoom;
+  const words = [letters(stripHeight), { color: front.top[1] }];
   const { top, side, panel, edge, behind } = front;
   const millimeter = size.width / boxKinds[looks.kind].size[0];
   const around = edge ? Math.round(edge.wide * millimeter) : 0;
   // Inside the line around the box.
-  const [wide, high] = [size.width - 4, size.height - 4];
+  const [wide, high] = [size.width - 4 * zoom, size.height - 4 * zoom];
   const [inWide, inHigh] = [wide - around * 2, high - around * 2];
   const sideWide = side ? Math.round(side.wide * millimeter) : 0;
   const column = inWide - sideWide;
-  const artHigh = inHigh - stripHeight;
+  const artHigh = inHigh - strip;
   const artWide = panel ? Math.round(artHigh * pictureShape) : column;
   const [system, year] = facts;
   // Where its name isn't on the front already, it takes the place of the year.
   const isNamed = Boolean(side ?? panel);
-  const hasYear = isNamed && year && ((system ?? '').length + year.length) * 8 + 14 <= column;
+  const hasYear = isNamed && year && ((system ?? '').length + year.length) * 8 * zoom + 14 * zoom <= column;
   const band = side && (
     <View style={{ width: sideWide, height: inHigh, backgroundColor: side.inks[0], overflow: 'hidden' }}>
       {side.pattern && <Lines pattern={side.pattern} wide={sideWide} high={inHigh} color={side.inks[2]} />}
@@ -79,19 +84,19 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
       {edge?.pattern && <Lines pattern={edge.pattern} wide={wide} high={high} color={top[2]} />}
       {side?.at === 'left' && band}
       <View style={{ width: column }}>
-        <View style={[styles.strip, { backgroundColor: behind ?? top[0] }]}>
-          <View style={[styles.system, { backgroundColor: top[0] }]}>
-            <AppText {...still} numberOfLines={1} style={[styles.words, { color: top[1] }]}>
+        <View style={[styles.strip, { height: strip, backgroundColor: behind ?? top[0] }]}>
+          <View style={[styles.system, { paddingHorizontal: 3 * zoom, backgroundColor: top[0] }]}>
+            <AppText {...still} numberOfLines={1} style={words}>
               {system}
             </AppText>
           </View>
           {isNamed ? (
-            <AppText {...still} numberOfLines={1} style={[styles.words, { color: top[1] }]}>
+            <AppText {...still} numberOfLines={1} style={words}>
               {hasYear ? year : ''}
             </AppText>
           ) : (
-            <View style={[styles.short, { backgroundColor: top[1] }]}>
-              <AppText {...still} numberOfLines={1} style={[styles.shortWords, { color: top[0] }]}>
+            <View style={[styles.short, { paddingHorizontal: 2 * zoom, margin: zoom, backgroundColor: top[1] }]}>
+              <AppText {...still} numberOfLines={1} style={[letters(14, 14), { color: top[0] }]}>
                 {tag?.[1]}
               </AppText>
             </View>
@@ -108,7 +113,7 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
             <View style={{ width: column - artWide, height: artHigh, backgroundColor: panel.inks[0], overflow: 'hidden' }}>
               <Lines pattern={panel.pattern} wide={column - artWide} high={artHigh} color={panel.inks[2]} />
               <ConsoleLogo joke={joke} colors={['', panel.inks[2], 'transparent', panel.inks[1]]} width={column - artWide} />
-              <AppText {...still} numberOfLines={2} style={[styles.title, { color: panel.inks[1] }]}>
+              <AppText {...still} numberOfLines={2} style={[styles.title, letters(14, 14), { paddingHorizontal: 4 * zoom, color: panel.inks[1] }]}>
                 {title}
               </AppText>
             </View>
@@ -122,15 +127,16 @@ export function DressedFront({ looks, size, front }: { looks: BoxLooks; size: Bo
 
 /** A name from bottom to top, as large as the band allows. */
 function Upward({ word, wide, high, color }: { word: string; wide: number; high: number; color: string }) {
+  const zoom = useBoxZoom();
   // All its letters are 0.64 of their size wide.
-  const letters = Math.floor(Math.min(wide * 1.05, (high - 6) / (word.length * 0.64)));
+  const tall = Math.floor(Math.min(wide * 1.05, (high - 6 * zoom) / (word.length * 0.64)));
   return (
     <View
       style={[
         styles.upward,
-        { width: high, height: wide, left: (wide - high) / 2, top: (high - wide) / 2 },
+        { paddingRight: 3 * zoom, width: high, height: wide, left: (wide - high) / 2, top: (high - wide) / 2 },
       ]}>
-      <AppText {...still} variant="label" numberOfLines={1} style={{ color, fontSize: letters, lineHeight: wide }}>
+      <AppText {...still} variant="label" numberOfLines={1} style={{ color, fontSize: tall, lineHeight: wide }}>
         {word}
       </AppText>
     </View>
@@ -140,11 +146,9 @@ function Upward({ word, wide, high, color }: { word: string; wide: number; high:
 const styles = StyleSheet.create({
   whole: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
   row: { flexDirection: 'row' },
-  strip: { height: stripHeight, flexDirection: 'row', justifyContent: 'space-between' },
-  system: { flexShrink: 0, paddingHorizontal: 3 },
-  words: { lineHeight: stripHeight },
-  short: { flexShrink: 0, justifyContent: 'center', paddingHorizontal: 2, margin: 1 },
-  shortWords: { fontSize: 14, lineHeight: 14 },
-  title: { fontSize: 14, lineHeight: 14, paddingHorizontal: 4, paddingTop: 1 },
-  upward: { position: 'absolute', justifyContent: 'center', alignItems: 'flex-end', paddingRight: 3, transform: [{ rotate: '-90deg' }] },
+  strip: { flexDirection: 'row', justifyContent: 'space-between' },
+  system: { flexShrink: 0 },
+  short: { flexShrink: 0, justifyContent: 'center' },
+  title: { paddingTop: 1 },
+  upward: { position: 'absolute', justifyContent: 'center', alignItems: 'flex-end', transform: [{ rotate: '-90deg' }] },
 });

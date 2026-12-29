@@ -1,36 +1,43 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import type { Entry } from '@/domain/entry';
+import { describeCount } from '@/domain/counter';
+import { checklistOf, describeChecklist, goalsOf, type Entry } from '@/domain/entry';
 import { toWords } from '@/domain/markdown';
-import { usePlayTime } from '@/state/journal-provider';
+import { useEntries, usePlayTime } from '@/state/journal-provider';
 
 import { AppText } from './app-text';
+import { Button } from './button';
 import { CheckRow } from './check-row';
 import { useEntryActions } from './entries';
+import { useLingering } from './feel';
 import { Panel } from './panel';
-import { startSession } from './session-button';
-
-type Props = { entries: Entry[]; ids: string[] };
-
-const goalsOf = ({ entries, ids }: Props) =>
-  ids.flatMap((id) => entries.find((entry) => entry.id === id) ?? []);
+import { openGoals } from './session-button';
 
 const progressOf = (goals: Entry[]) => `${goals.filter(({ doneAt }) => doneAt).length} of ${goals.length}`;
 
-/** Ticking one finishes the to-do right away. */
+/** How far along one is, when it counts something. */
+const aboutOf = ({ counter, steps }: Entry) => {
+  const list = checklistOf(steps);
+  return list ? describeChecklist(list) : counter.count === null ? undefined : describeCount(counter);
+};
+
+/** Ticking one finishes the to-do right away. Holding one opens the menu of any to-do. */
 function GoalRows({ goals, all }: { goals: Entry[]; all: Entry[] }) {
-  const { failed, toggle } = useEntryActions(all);
+  const { failed, toggle, hold, menu } = useEntryActions(all);
   return (
     <>
+      {menu}
       {failed && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
       <View>
         {goals.map((goal) => (
           <CheckRow
             key={goal.id}
             label={toWords(goal.text)}
+            about={aboutOf(goal)}
             checked={Boolean(goal.doneAt)}
             isLast={goals.every(({ id, doneAt }) => doneAt || id === goal.id)}
             onPress={() => void toggle(goal)}
+            onHold={() => hold(goal)}
           />
         ))}
       </View>
@@ -38,45 +45,48 @@ function GoalRows({ goals, all }: { goals: Entry[]; all: Entry[] }) {
   );
 }
 
-/** The goals of the open session in a window of their own. */
-export function SessionGoals({ entries, ids }: Props) {
-  const goals = goalsOf({ entries, ids });
+/** The goals at the end of a session, to tick what got done. */
+export function SessionGoals({ entries, started }: { entries: Entry[]; started?: string }) {
+  const goals = goalsOf(entries, started);
   if (goals.length === 0) return null;
   return (
     <Panel label="Your goals" note={progressOf(goals)}>
       <GoalRows goals={goals} all={entries} />
       {goals.some(({ doneAt }) => !doneAt) && (
-        <AppText variant="small">What&apos;s left stays in your to-dos and is offered next time.</AppText>
+        <AppText variant="small">What&apos;s left stays in Goals for next time.</AppText>
       )}
     </Panel>
   );
 }
 
-/** The goals of the open session, at the top of the journal. Shows nothing without a session. */
-export function JournalGoals({ gameId, entries }: { gameId: string; entries: Entry[] }) {
-  const sitting = usePlayTime(gameId)?.sitting;
-  if (!sitting) return null;
-  const goals = goalsOf({ entries, ids: sitting.goalIds });
+/** What the player wants to do next in a game, high on its page and with or without a session. */
+export function GoalsBox({ gameId }: { gameId: string }) {
+  const entries = useEntries(gameId);
+  const time = usePlayTime(gameId);
+  // One that was just ticked stays long enough to be seen.
+  const lingering = useLingering(entries ?? []);
+  if (!entries || !time) return null;
+  const current = goalsOf(entries, time.sitting?.startedAt);
+  const goals = goalsOf(entries, '').filter(({ id }) => lingering.includes(id) || current.some((one) => one.id === id));
+  const add = () => openGoals(gameId);
   return (
-    <View>
-      <View style={styles.top}>
-        <AppText variant="small" accessibilityRole="header">
-          {goals.length > 0 ? `Goals for this session, ${progressOf(goals)}` : 'Goals for this session'}
-        </AppText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add a goal for this session"
-          onPress={() => startSession(gameId)}
-          style={styles.add}>
-          <AppText tone="link">+ Goal</AppText>
-        </Pressable>
-      </View>
-      {goals.length > 0 && <GoalRows goals={goals} all={entries} />}
-    </View>
+    <Panel
+      label="Goals"
+      note={goals.length > 0 ? progressOf(goals) : undefined}
+      menu={[{ label: 'Change goals', onPress: add }]}>
+      {goals.length > 0 ? (
+        <GoalRows goals={goals} all={entries} />
+      ) : (
+        <AppText tone="textMuted">What do you want to do next?</AppText>
+      )}
+      <Button
+        label="+ Goal"
+        accessibilityLabel="Add a goal"
+        accessibilityHint="Write one, or pick from your to-dos"
+        kind="quiet"
+        small
+        onPress={add}
+      />
+    </Panel>
   );
 }
-
-const styles = StyleSheet.create({
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  add: { minHeight: 44, justifyContent: 'center' },
-});

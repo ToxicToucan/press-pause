@@ -74,7 +74,8 @@ it('picks games on their shelves and gives them all a status, with one Undo', as
   expect(screen.queryByLabelText(/^On hold/)).toBeNull();
 
   await button('Done');
-  expect(await screen.findByRole('button', { name: /^Tidewatch/ })).toBeTruthy();
+  // On the stand, and its copy on the shelf.
+  expect(await screen.findAllByRole('button', { name: /^Tidewatch/ })).toHaveLength(2);
   expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   await app.unmount();
 });

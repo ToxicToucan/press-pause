@@ -15,7 +15,7 @@ import { openGame } from './game-card';
 import { startMemo } from './memo-button';
 import { Menu } from './menu';
 import { MicIcon } from './mic-icon';
-import { startSession } from './session-button';
+import { useStartSession } from './session-button';
 import { openRecap } from './session-list';
 import { sessionWords } from './session-words';
 import { MarkChoices, StatusChoices, useMarkChange, useStatusChange } from './status-menu';
@@ -35,6 +35,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
   const changeStatus = useStatusChange();
   const { toggleFavorite, toggleQueued } = useMarkChange();
   const endSession = useEndSession();
+  const startSession = useStartSession();
   const open = useOpenSessions();
   const [game, setGame] = useState<Game | null>(null);
   /** The one whose collections are open. */
@@ -70,7 +71,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
       { label: '+ To-do', onPress: () => writeEntry({ id, kind: 'todo' }) },
       open?.includes(id)
         ? { label: sessionWords.end, onPress: () => void endSession(id) }
-        : { label: sessionWords.start, onPress: () => startSession(id) },
+        : { label: sessionWords.start, onPress: () => void startSession(id).catch(() => setFailed(true)) },
       ...(onSelect ? [{ label: 'Select', onPress: () => onSelect(id) }] : []),
       { label: 'Collections', onPress: () => setFiling(shown) },
       { label: 'Share', onPress: () => sendToFriend(id) },

@@ -98,19 +98,21 @@ export function toNowPicked(saved: string | null): NowPicked | null {
 /**
  * Games being played: the one with the timer on, then whatever was played or started last. A session
  * that was paused and never ended keeps its game in here, but not in front of a newer one. A game the
- * player picked since then comes before all of them.
+ * player picked since then comes before all of them. `isStand` is for the stand in the bookcase, where any game
+ * can be looked at without calling it one that is being played.
  */
 export function nowPlaying(
   games: Game[],
   runningId: string | undefined,
   open: string[],
   picked: NowPicked | null = null,
+  isStand = false,
 ): Game[] {
   const isPicked = picked !== null && !games.some((game) => lastStarted(game) > picked.at);
   const runs = ({ id }: Game) => Number(id === runningId);
   const comesFirst = ({ id }: Game) => Number(isPicked && id === picked.id);
   return filterGames(games, 'all')
-    .filter((game) => game.playState === 'playing' || runs(game) || open.includes(game.id))
+    .filter((game) => game.playState === 'playing' || runs(game) || open.includes(game.id) || (isStand && comesFirst(game) > 0))
     .sort(
       (a, b) =>
         comesFirst(b) - comesFirst(a) || runs(b) - runs(a) || lastStarted(b).localeCompare(lastStarted(a)),

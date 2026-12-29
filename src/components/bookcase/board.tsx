@@ -2,7 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, useTheme } from '@/theme';
-import { woodOf, type Wood } from '@/theme/wood';
+import { wallOf, woodOf, type Wood } from '@/theme/wood';
 
 import { AppText } from '../app-text';
 
@@ -39,11 +39,12 @@ export function BoardFront({ height = boardFront }: { height?: number }) {
   );
 }
 
-/** Behind and under what stands there. */
-export function Board({ children }: PropsWithChildren) {
+/** Behind and under what stands there. The wall has a little of the color of its shelf. */
+export function Board({ shelf, children }: PropsWithChildren<{ shelf?: Parameters<typeof wallOf>[2] }>) {
+  const theme = useTheme();
   const wood = useWood();
   return (
-    <View style={{ backgroundColor: wood.wall }}>
+    <View style={{ backgroundColor: wallOf(theme, wood.wall, shelf) }}>
       <View pointerEvents="none" style={styles.board}>
         <View style={{ height: boardTop, backgroundColor: wood.top, borderBottomWidth: 2, borderColor: wood.light }} />
         <BoardFront />
@@ -54,7 +55,7 @@ export function Board({ children }: PropsWithChildren) {
 }
 
 /** The name of a shelf on a card, right up against the board above. */
-export function Sign({ mark, name, count, label }: { mark: ReactNode; name: string; count: number; label: string }) {
+export function Sign({ mark, name, count, label }: { mark: ReactNode; name: string; count: number | null; label: string }) {
   const wood = useWood();
   return (
     <View
@@ -66,9 +67,11 @@ export function Sign({ mark, name, count, label }: { mark: ReactNode; name: stri
       <AppText variant="label" accessibilityRole={undefined} maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.name, { color: wood.ink }]}>
         {name}
       </AppText>
-      <AppText variant="small" maxFontSizeMultiplier={1.3} accessible={false} style={{ color: wood.ink }}>
-        {count}
-      </AppText>
+      {count !== null && (
+        <AppText variant="small" maxFontSizeMultiplier={1.3} accessible={false} style={{ color: wood.ink }}>
+          {count}
+        </AppText>
+      )}
     </View>
   );
 }
