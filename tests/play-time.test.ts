@@ -1,3 +1,4 @@
+import { pickUp } from '@/components/goals-form';
 import { goalsOf } from '@/domain/entry';
 import { picturesOf } from '@/domain/game';
 import { cropOf, fittingOf, moveCrop, photoCode, photoIdOf, placePhoto, showsWhole } from '@/domain/picture';
@@ -126,6 +127,32 @@ it('keeps goals as to-dos, and offers what is left of them next time', async () 
     plays: [],
   });
   await t.journal.close();
+});
+
+it('keeps a goal that became a note out of the goals, until Undo brings it back', async () => {
+  const t = await atNoon();
+  const { entries, sessions, playTime, drafts } = t.journal;
+  const { id } = await t.journal.games.add({ title: 'Lantern Hollow' });
+  await drafts.set('goals/x', { typed: 'Ring the bell' });
+  await playTime.start(id, { picked: [], added: ['Ring the bell'] }, 'goals/x');
+  // Taken away with the save, or a closed app would add it a second time.
+  expect(await drafts.get('goals/x')).toBeNull();
+  const [bell] = await entries.list(id);
+  await entries.file(bell.id, { kind: 'note', discoveryType: null, tabId: null });
+  expect(goalsOf(await entries.list(id))).toEqual([]);
+  t.wait(30);
+  await sessions.add({ ...stop, id: 's', gameId: id, playedAt: t.now(), minutes: 30, ends: true });
+  expect((await sessions.list(id))[0].goalIds).toEqual([]);
+  await entries.file(bell.id, { kind: 'todo', discoveryType: null, tabId: null });
+  expect(goalsOf(await entries.list(id)).map((goal) => goal.id)).toEqual([bell.id]);
+  await t.journal.close();
+});
+
+it('picks goals up where they were left, with what changed since', () => {
+  const saved = { picked: ['old', 'mine'], added: [], typed: 'Ring', known: ['old', 'gone'] };
+  expect(pickUp(saved, ['old', 'new']).picked).toEqual(['old', 'mine', 'new']);
+  // One that was unticked stays so, and one that is no goal any more isn't made one again.
+  expect(pickUp({ ...saved, picked: ['gone'] }, ['old']).picked).toEqual([]);
 });
 
 it('keeps an open session and its goals through a backup', async () => {

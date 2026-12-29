@@ -538,8 +538,12 @@ export function MapPeek({ picture, at, icon = 'manage', height, ...props }: Peek
   const offPicture = !picture && map.offLayers.includes('picture');
   const [box, setBox] = useState<Size | null>(null);
   const turn = picture ? 0 : map.turn;
+  // Under a tab that isn't open there is no room for it yet.
   const layout =
-    size && box && placeMap(size, box, at ? startView(size, box, at, turn) : { ...wholeMap, turn });
+    size &&
+    box &&
+    box.width > 0 &&
+    placeMap(size, box, at ? startView(size, box, at, turn) : { ...wholeMap, turn });
   const point = layout && at && pointOf(layout, at);
   return (
     <View

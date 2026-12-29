@@ -282,11 +282,18 @@ def filmed(name):
     print(name, cut.stdout, cut.stderr[-600:])
 
 
+was_asked = False
+
+
 def link(path, label):
     """Opens a page by its address. iOS asks first, at least once."""
+    global was_asked
     for _ in range(4):
         # Again each time, because a tap below can have led somewhere else.
         simctl("openurl", f"gamejournal://{path}")
+        if not was_asked:  # On a slow Mac the question comes late, over a page that already looks right.
+            was_asked = True
+            time.sleep(8)
         time.sleep(1.5)
         on = elements()
         if path == "" and find("Put it back", on):
@@ -2983,11 +2990,11 @@ def current_game():
     # Only just over the edge of the next one, or the way there would already take that long.
     edge = min(middle(frame)[1] for name, frame in elements() if name.startswith("On hold, ") and middle(frame)[1] > y)
     hold_and_drag((x, y), (x + 20, edge + 8), 0)
-    shot("29-let-go-early")
     if state() != "playing":
         print("NOT CHECKED: letting go early, because the Mac was too slow")
-        tap("Undo")
+        tap("Undo")  # Before a picture, because the message only stays for six seconds.
         time.sleep(1)
+    shot("29-let-go-early")
     assert state() == "playing", "Undo did not bring it back"
     print("said:", [name for name, _ in elements() if name.startswith("Back in its place")])
     # Onto the little console, which hangs under the names of the bookcases.

@@ -31,7 +31,8 @@ type Params = {
   box?: string;
 };
 
-const treeWidth = 264;
+/** The folders take a third of a wide page, so most names fit, and never less than they need. */
+const treeWidthIn = (width: number) => Math.min(340, Math.max(264, Math.round(width * 0.34)));
 /** From here on the folders stay beside the page. */
 const roomForBoth = 640;
 /** Beside the folders that lie over the page, the way back to the app stays in reach. */
@@ -109,6 +110,7 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
   const window = useWindowDimensions();
   const width = window.width - insets.left - insets.right;
   const isWide = width >= roomForBoth;
+  const treeWidth = treeWidthIn(width);
 
   const [box] = useState(() => lentBox(params.box));
   useEffect(() => () => box?.onBack(), [box]);
@@ -306,7 +308,12 @@ function Notepad({ params, games, last }: { params: Params; games: Game[]; last:
             { paddingLeft: insets.left, paddingRight: insets.right },
           ]}>
           {isWide && columnIsOn && (
-            <View style={[styles.column, isOnRight ? styles.onRight : styles.onLeft, { paddingTop: rowTop }]}>
+            <View
+              style={[
+                styles.column,
+                isOnRight ? styles.onRight : styles.onLeft,
+                { width: treeWidth, paddingTop: rowTop },
+              ]}>
               {folders}
             </View>
           )}
@@ -369,7 +376,6 @@ const makeStyles = ({ colors }: Theme) =>
     reversed: { flexDirection: 'row-reverse' },
     sides: { paddingHorizontal: space.lg },
     column: {
-      width: treeWidth,
       borderColor: colors.panelLine,
       backgroundColor: colors.background,
     },

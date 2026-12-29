@@ -387,6 +387,27 @@ it('leaves hidden things out and never writes over them', async () => {
   expect(await sync()).toEqual(quiet);
 });
 
+it('takes other names out of a file once they are changed in the app, and keeps the ones the player added', async () => {
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  const ana = { ...blankPerson, name: 'Ana', aliases: ['The heir'], officialName: 'Queen Ana' };
+  await journal.people.add(id, ana);
+  const [{ id: person }] = await journal.people.list(id);
+  const { sync, vault } = makeVault(() => journal);
+  await sync();
+  vault.change('Ana', '  - "The heir"', '  - "The heir"\n  - "Annie"');
+  await journal.people.edit(id, person, { ...ana, aliases: ['The thief'] });
+  await sync();
+  expect(vault.read('Ana')).toMatch(/"The thief"\n {2}- "Annie"\n/);
+  expect(vault.read('Ana')).not.toContain('The heir');
+  // Words from Obsidian in the same round don't make the app forget which names were its own.
+  vault.put(vault.at('Ana'), `${vault.read('Ana')}\nSeen at the pier.\n`);
+  await journal.people.edit(id, person, { ...ana, aliases: [] });
+  expect(await sync()).toMatchObject({ received: 1 });
+  expect(vault.read('Ana')).toMatch(/"Queen Ana"\n {2}- "Annie"\n[^]*Seen at the pier\./);
+  expect(vault.read('Ana')).not.toContain('The thief');
+  expect(await sync()).toEqual(quiet);
+});
+
 it('waits while a page is being written in the app', async () => {
   const { door, long } = await fill();
   const { sync, vault } = makeVault(() => journal);

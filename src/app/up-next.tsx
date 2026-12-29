@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -7,7 +7,9 @@ import { Slot, useArranging } from '@/components/arrange';
 import { BackLink } from '@/components/back-link';
 import { HoldContext } from '@/components/box-context';
 import { Button } from '@/components/button';
+import { Field } from '@/components/field';
 import { describeGame, openGame } from '@/components/game-card';
+import { findGameLabel, noGameFound } from '@/components/game-list';
 import { useGameMenu } from '@/components/game-menu';
 import { useKeptPlace } from '@/components/kept-place';
 import { LinkRow } from '@/components/link-row';
@@ -18,7 +20,7 @@ import { useUndo } from '@/components/undo';
 import { useMore } from '@/components/use-more';
 import { placeId } from '@/domain/boxes';
 import type { Game } from '@/domain/game';
-import { filterGames, moveBy, sortGames, upNext } from '@/domain/library';
+import { filterGames, findGames, isLargeLibrary, moveBy, sortGames, upNext } from '@/domain/library';
 import { buzz } from '@/state/feel';
 import { useGames, useJournal } from '@/state/journal-provider';
 import { space, useTheme } from '@/theme';
@@ -31,6 +33,8 @@ export default function UpNextScreen() {
   const games = useGames();
   const offerUndo = useUndo();
   const [failed, setFailed] = useState(false);
+  const [typed, setTyped] = useState('');
+  const words = useDeferredValue(typed);
   const cut = useMore(shownAtFirst);
   const { colors } = useTheme();
   const attempt = (action: Promise<unknown>) => {
@@ -68,7 +72,7 @@ export default function UpNextScreen() {
     filterGames(games, 'all').filter(({ id }) => !order.includes(id)),
     'priority',
   );
-  const { shown, moreLabel, showMore } = cut(others);
+  const { shown, moreLabel, showMore } = cut(words.trim() ? findGames(others, words) : others);
   const remove = ({ id, title }: Game) =>
     attempt(
       journal
@@ -96,7 +100,14 @@ export default function UpNextScreen() {
         note={queue.length > 0 ? String(queue.length) : undefined}>
         {(failed || menu.failed) && <AppText tone="danger">That didn&apos;t save. Try again.</AppText>}
         {queue.length === 0 && (
-          <AppText tone="textMuted">Nothing lined up. Pick what you want to play after this.</AppText>
+          <AppText tone="textMuted">
+            {others.length > 0
+              ? 'Nothing lined up. Pick what you want to play after this.'
+              : 'Nothing lined up. Add a game you want to play after this.'}
+          </AppText>
+        )}
+        {games.length === 0 && (
+          <Button label="Add a game" kind="quiet" onPress={() => router.push('/add-game')} />
         )}
         {queue.map((game, index) => (
           <Slot key={game.id} id={game.id} arranger={arranger}>
@@ -136,6 +147,22 @@ export default function UpNextScreen() {
       </Panel>
       {others.length > 0 && (
         <Panel list={shown.length} label="Add a game" note={String(others.length)}>
+          {(isLargeLibrary(others) || typed !== '') && (
+            <Field
+              label={findGameLabel}
+              hideLabel
+              placeholder={findGameLabel}
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+              value={typed}
+              onChangeText={setTyped}
+            />
+          )}
+          {shown.length === 0 && (
+            <AppText variant="small" accessibilityLiveRegion="polite">
+              {noGameFound}
+            </AppText>
+          )}
           {shown.map((game) => (
             <View key={game.id} style={styles.row}>
               <View style={styles.name}>
@@ -147,7 +174,11 @@ export default function UpNextScreen() {
                 kind="quiet"
                 small
                 accessibilityLabel={`Add ${game.title} to Up next`}
-                onPress={() => attempt(journal.setQueued(game.id, true))}
+                onPress={() => {
+                  // Or it would say that no game has that name.
+                  setTyped('');
+                  void attempt(journal.setQueued(game.id, true));
+                }}
               />
             </View>
           ))}

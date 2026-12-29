@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
+import { DayField } from '@/components/day-field';
 import { EmojiField } from '@/components/emoji-field';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
@@ -13,6 +13,7 @@ import { Panel } from '@/components/panel';
 import { PickField } from '@/components/pick-field';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import {
   blankAchievement,
@@ -20,9 +21,8 @@ import {
   type Achievement,
   type AchievementDetails,
 } from '@/domain/achievement';
-import { today } from '@/domain/dates';
+import { readDay } from '@/domain/day-words';
 import type { Entry } from '@/domain/entry';
-import { parseDay } from '@/domain/game';
 import { titleOf } from '@/domain/markdown';
 import { useDraft } from '@/state/drafts';
 import { useAchievements, useEntries, useGame, useJournal, useRevealed } from '@/state/journal-provider';
@@ -46,6 +46,7 @@ export default function AchievementFormScreen() {
   const draft = useDraft<Draft>(['achievement', id, which].filter(Boolean).join('/'));
   const openList = () => router.dismissTo({ pathname: '/game/[id]', params: { id, tab: 'achievement' } });
   const close = () => backTo(openList);
+  const cancel = useCancel(draft, close);
   if (!game || !achievements || !entries || draft.saved === undefined) return <Screen />;
 
   if (saved && saved.hidden.length > 0 && !revealed.isOpen) {
@@ -69,12 +70,9 @@ export default function AchievementFormScreen() {
       start={{ title, icon, notes, entryId, earnedOn: earnedOn ?? '', ...draft.saved }}
       entries={entries}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async (written) => {
-        const input = { ...written, earnedOn: parseDay(written.earnedOn) };
+        const input = { ...written, earnedOn: readDay(written.earnedOn) };
         if (achievement) await journal.edit(achievement.id, input);
         else await journal.add(id, input);
         await draft.clear();
@@ -170,21 +168,12 @@ function AchievementForm({ heading, saved, start, entries, onDraft, onCancel, on
           {draft.entryId && (
             <AppText variant="small">Shows how far along it is. You still decide when it is earned.</AppText>
           )}
-          <Field
+          <DayField
             label="Earned on"
-            placeholder={today()}
-            keyboardType="numbers-and-punctuation"
+            none="Not earned yet"
             value={draft.earnedOn}
-            onChangeText={(earnedOn) => change({ earnedOn })}
+            onChange={(earnedOn) => change({ earnedOn })}
           />
-          <Chips>
-            <Chip
-              role="checkbox"
-              label={draft.earnedOn ? 'Not earned yet' : 'Earned today'}
-              selected={false}
-              onPress={() => change({ earnedOn: draft.earnedOn ? '' : today() })}
-            />
-          </Chips>
         </Panel>
       ) : (
         <Button label="Add notes, a to-do or a day" kind="quiet" onPress={() => setShowMore(true)} />

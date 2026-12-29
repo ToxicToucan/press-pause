@@ -7,6 +7,7 @@ import { stages, usedFor, whatItNeeds } from '@/domain/clues';
 import { describeCount, fraction, nextReminder } from '@/domain/counter';
 import { describeDay } from '@/domain/dates';
 import {
+  canStartOver,
   checklistOf,
   describeChecklist,
   discoveryTypes,
@@ -235,6 +236,20 @@ export function useEntryActions(
                     },
                   ]
                 : []),
+              ...(canStartOver(held)
+                ? [
+                    {
+                      label: 'Start over',
+                      onPress: () =>
+                        void attempt(async () => {
+                          offerUndo(
+                            `Started “${shorten(held.text)}” over`,
+                            await journal.startOver(held.id),
+                          );
+                        }),
+                    },
+                  ]
+                : []),
               ...scriptUse,
               ...(isInNotepad
                 ? [
@@ -308,10 +323,12 @@ type EntriesProps = {
   finished?: 'solved';
   /** It is one folder of Notepad mode, so the order the player gave it there counts here too. */
   byHand?: boolean;
+  /** What the page around them says already, such as the place they are about. No row repeats it. */
+  said?: string;
 };
 
 /** Entries by kind, with everything that can be done to them in place. */
-export function Entries({ entries, all, people, finished: doneName, byHand }: EntriesProps) {
+export function Entries({ entries, all, people, finished: doneName, byHand, said }: EntriesProps) {
   const styles = useStyles(makeStyles);
   const [showFinished, setShowFinished] = useState(false);
   const { failed, toggle, toggleStep, orderSteps, count, remove, hold, menu } = useEntryActions(all);
@@ -331,6 +348,7 @@ export function Entries({ entries, all, people, finished: doneName, byHand }: En
         entries={list.map((entry) => entries.find(({ id }) => id === entry.id) ?? entry)}
         all={all}
         people={people}
+        said={said}
         onToggle={toggle}
         onCount={count}
         onStep={toggleStep}
@@ -380,6 +398,7 @@ function Section({
   entries,
   all,
   people,
+  said,
   onToggle,
   onCount,
   onStep,
@@ -402,6 +421,7 @@ function Section({
           entry={entry}
           first={index === 0}
           all={all}
+          said={said}
           sources={entry.kind === 'todo' ? all.filter(({ id }) => isFrom(entry, id)) : []}
           names={people.filter(({ id }) => entry.personIds.includes(id)).map(({ name }) => name)}
           onToggle={() => onToggle(entry)}
@@ -430,6 +450,7 @@ type RowProps = {
   all: Entry[];
   /** Said first when entries of several games are shown together. */
   gameTitle?: string;
+  said?: string;
   names: string[];
   onToggle: () => void;
   onCount: (amount: number) => void;
@@ -439,12 +460,13 @@ type RowProps = {
   onHold: () => void;
 };
 
-function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, ...on }: RowProps) {
+function EntryRow({ entry, first, all, sources = [], gameTitle, said, names, onHold, ...on }: RowProps) {
   const { onToggle, onCount, onStep, onOrder, onRemoveStep } = on;
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const done = Boolean(entry.doneAt);
-  const words = wordsOf(entry);
+  // An empty line between two paragraphs would take one of the few there are.
+  const words = wordsOf(entry).replace(/\n\s*\n/g, '\n');
   const written = describeDay(entry.createdAt);
   const about = [
     gameTitle,
@@ -463,7 +485,7 @@ function EntryRow({ entry, first, all, sources = [], gameTitle, names, onHold, .
     // Most of what is on the page was written today, so only another day is worth saying.
     written !== 'Today' && written,
   ]
-    .filter(Boolean)
+    .filter((fact) => fact && fact !== said)
     .join(' · ');
   const needs = whatItNeeds(entry, all);
   const known = [

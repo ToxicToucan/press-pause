@@ -158,7 +158,7 @@ export default function PersonScreen() {
                   Write what they want, what you owe them, or what they said. A to-do can count things.
                 </AppText>
               )}
-              <Entries entries={about} all={entries} people={people} />
+              <Entries entries={about} all={entries} people={people} said={person.name} />
             </Panel>
           </>
         }

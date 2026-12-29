@@ -1,7 +1,7 @@
 export const trashKinds = {
   game: 'Game',
   run: 'Playthrough',
-  entry: 'Entry',
+  entry: 'Note or to-do',
   person: 'Character',
   place: 'Place',
   tab: 'Tab',

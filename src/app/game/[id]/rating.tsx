@@ -5,14 +5,16 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Chip, Chips } from '@/components/chip';
+import { DayField } from '@/components/day-field';
 import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Rate } from '@/components/rate';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
-import { today } from '@/domain/dates';
-import { parseFinished, parsePercent, parseReview } from '@/domain/game';
+import { readDay } from '@/domain/day-words';
+import { parsePercent, parseReview } from '@/domain/game';
 import {
   longestPartName,
   hasPart,
@@ -43,6 +45,7 @@ export default function RatingScreen() {
   const all = useGames();
   const draft = useDraft<Draft>(`rating/${id}`);
   const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const cancel = useCancel(draft, close);
   if (!game || !all || draft.saved === undefined) return <Screen />;
 
   const text = (value: number | null) => (value === null ? '' : String(value));
@@ -70,10 +73,7 @@ export default function RatingScreen() {
         }),
       }}
       onDraft={draft.keep}
-      onCancel={() => {
-        void draft.clear();
-        close();
-      }}
+      onCancel={cancel}
       onSave={async ({ story, overall, review, hidesProgress, finishedOn, parts }) => {
         await games.setStatus(id, {
           story: parsePercent(story),
@@ -81,7 +81,7 @@ export default function RatingScreen() {
           review: parseReview(review),
           partRatings: parseParts(parts),
           hidesProgress,
-          finishedOn: parseFinished(finishedOn),
+          finishedOn: readDay(finishedOn, { coarse: true }),
         });
         await draft.clear();
         close();
@@ -135,23 +135,13 @@ function RatingForm({ title, others, start, onDraft, onCancel, onSave }: Props) 
             onPress={() => change({ hidesProgress: !draft.hidesProgress })}
           />
         </Chips>
-        <Field
+        <DayField
           label="Finished on"
-          placeholder={today()}
-          keyboardType="numbers-and-punctuation"
+          coarse
+          none="No day"
           value={draft.finishedOn}
-          onChangeText={(finishedOn) => change({ finishedOn })}
+          onChange={(finishedOn) => change({ finishedOn })}
         />
-        {!draft.finishedOn && (
-          <Chips>
-            <Chip
-              role="checkbox"
-              label="Finished today"
-              selected={false}
-              onPress={() => change({ finishedOn: today() })}
-            />
-          </Chips>
-        )}
         <Field
           label="Review"
           autoCorrect

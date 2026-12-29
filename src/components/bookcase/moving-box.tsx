@@ -250,6 +250,14 @@ export function HeldBox({
     now.shake = pops && swing > 0 && turn < 1 ? 4.2 * Math.sin(turn * Math.PI * 3) * (1 - turn * 0.6) : 0;
     if (home || falls) v.time += frame;
     const goes = v.time > waits;
+    if (calm && home) {
+      // Without movement it just stands there, until the shelf has it too.
+      at.set({ ...now, x: home.x, y: home.y, size: 1, shown: 1, shake: 0 });
+      stance.set(goal);
+      speed.set({ ...v, isDone: true });
+      scheduleOnRN(onHome);
+      return;
+    }
     // It comes down from a little above its place.
     const to = home ? { x: home.x, y: home.y - 16 } : now;
     const gap = { ...off.get() };
