@@ -114,7 +114,7 @@ it('leaves nothing when nothing was drawn, and deletes a drawing with Undo', asy
   await press('Undo');
   await act(async () => app.unmount());
   const after = await open();
-  await waitFor(async () => expect(await after.sketches.reveal(entryId)).toHaveLength(1));
+  expect(await after.sketches.reveal(entryId)).toHaveLength(1);
   await after.close();
 
   const again = await renderRouter('./src/app', { initialUrl: `/game/${gameId}/draw` });
@@ -203,6 +203,6 @@ it('draws from Quick add on what was written there, once a game is picked', asyn
   const after = await open();
   const [note] = await after.entries.list(gameId);
   expect(note.text).toBe('Pipes under the mill');
-  await waitFor(async () => expect(await after.sketches.reveal(note.id)).toHaveLength(1));
+  expect(await after.sketches.reveal(note.id)).toHaveLength(1);
   await after.close();
 });
