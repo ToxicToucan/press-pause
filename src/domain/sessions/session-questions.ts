@@ -3,7 +3,7 @@
 import type { SessionDetails } from './session';
 
 /** What the page about a session can ask besides what happened and what's next. */
-export const extraQuestions = ['place', 'doing', 'accomplished', 'time'] as const;
+export const extraQuestions = ['place', 'doing', 'accomplished', 'saveSlot', 'time'] as const;
 export type ExtraQuestion = (typeof extraQuestions)[number];
 
 type ByGame = Record<string, ExtraQuestion[]>;

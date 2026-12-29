@@ -17,6 +17,7 @@ import { buttonRow } from '@/components/session/session-button';
 import { tabIcons } from '@/components/tabs/tab-icons';
 import { useUndo } from '@/components/ui/undo';
 import { noGameYet, useGameChoices, WhichGame } from '@/components/journal/which-game';
+import { withSpots } from '@/components/journal/may-help';
 import { openRead, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { blankEntry } from '@/domain/journal/entry';
@@ -69,7 +70,7 @@ async function fileMemo(
     draft,
   );
   return {
-    message: `Saved to ${game.title}, ${filedIn(kind, own)}`,
+    message: await withSpots(`Saved to ${game.title}, ${filedIn(kind, own)}`, journal, game.id, [entry.id]),
     undo: () => journal.entries.remove(entry.id),
     open: () => openRead({ id: game.id, entry: entry.id }),
   };

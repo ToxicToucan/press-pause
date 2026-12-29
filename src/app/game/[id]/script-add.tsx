@@ -105,7 +105,7 @@ function useChoices(id: string): Choice[] | null {
       words: thought.text,
     })),
     ...sessions.flatMap((session): Choice[] => {
-      const said = (['notes', 'accomplished', 'doing', 'place', 'nextStep'] as const).flatMap(
+      const said = (['notes', 'accomplished', 'doing', 'place', 'nextStep', 'saveSlot'] as const).flatMap(
         (part) => session[part] ?? [],
       );
       if (said.length === 0 || isUneventful(session)) return [];

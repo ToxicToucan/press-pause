@@ -883,6 +883,20 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 9. On the same page, tap Make notes and to-dos. Pick Note for one part and To-do with steps for another, leave out a line, and tap Add. Both are in the journal, and Undo takes them back.
 10. With VoiceOver, go through the box, the page of a PDF and the parts of a website.
 
+### Small helps beside the game
+
+1. In Quick add, tap + Photo and Camera. Take one, close the app before saving, and open it again. The photo is still there. Save stays gray until a game is picked.
+2. Write a new note in a game and add two photos, one pasted. Tap Cancel, then Go back to it. Both are there. Save, and the note has them.
+3. Open a photo and tap it. Zoom with two fingers, drag, double tap, and use the buttons. Turn the phone, and open and close the Duo.
+4. Add a photo to Controls. It shows in the Controls box and on Welcome back, also in another playthrough. Tap it to read it.
+5. In Options, Timer, turn on Keep the screen on while playing. Start a session and leave the phone alone for longer than it takes to lock. It stays on. Pause, and it goes dark as usual.
+6. Write a mystery that needs "After I beat the priest" and a to-do "Beat the priest". Finish the to-do. The message says it may help. Tap it: Try it here lists the mystery.
+7. Say the name of an item a note needs in a voice memo, and pick Item. The message says the same.
+8. End a session, open the session notes and tap + Which save. The recap has it, and the next session asks for it by itself.
+9. Draw on a map and put a One-way arrow. Tap it again to turn it. Turn the map: the arrow still points the same way on it.
+10. Give a place another name, and find it by that in Search and while picking a place.
+11. Pin a note. Welcome back has it under Pinned.
+
 ### Home as a list, and text that slides
 
 1. On Home, tap the list button. Each game has a little cover, a box in the color of its state, its system, year and percentage, and your stars, time and last day. A favorite has a gold star on its cover.

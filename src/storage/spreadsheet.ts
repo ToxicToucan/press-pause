@@ -66,6 +66,7 @@ const journalSheets = {
     number('Out of'),
     date('Written'),
     date('Finished'),
+    text('Other names', 24),
   ],
   Sessions: [
     text('Game', 28),
@@ -76,6 +77,7 @@ const journalSheets = {
     long("What's next", 40),
     long('What I got done', 40),
     long('Notes', 40),
+    text('Which save', 20),
   ],
   Characters: [
     text('Game', 28),
@@ -88,7 +90,7 @@ const journalSheets = {
     long('Description', 40),
     long('Notes', 40),
   ],
-  Places: [text('Game', 28), text('Place', 40), long('Notes')],
+  Places: [text('Game', 28), text('Place', 40), long('Notes'), text('Other names', 24)],
   Achievements: [text('Game', 28), text('Title', 34), date('Earned'), long('Notes')],
   Events: [text('Game', 28), text('What happened', 34), date('Day'), text('In the story', 24), long('Notes')],
   Links: [text('Game', 28), text('Name', 34), text('Kind', 10), text('Address', 60)],
@@ -177,10 +179,11 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       entry.counter.target,
       day(entry.createdAt),
       day(entry.doneAt),
+      joined(entry.aliases),
     ]);
   }
   for (const session of [...sessions].sort((a, b) => a.playedAt.localeCompare(b.playedAt))) {
-    const { playedAt, minutes, place, doing, accomplished, notes } = session;
+    const { playedAt, minutes, place, doing, accomplished, notes, saveSlot } = session;
     rows.Sessions.push([
       game,
       day(playedAt),
@@ -190,6 +193,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
       nextOf(session, open),
       accomplished,
       notes,
+      saveSlot ?? null,
     ]);
   }
   for (const person of known) {
@@ -207,7 +211,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   }
   for (const { place } of placeTree(places)) {
     const path = placeOf(place.id);
-    if (path) rows.Places.push([game, path, place.notes]);
+    if (path) rows.Places.push([game, path, place.notes, joined(place.aliases)]);
   }
   for (const { title, earnedOn, notes, hidden } of achievements) {
     if (!hidden.includes('title')) rows.Achievements.push([game, title, earnedOn, notes]);

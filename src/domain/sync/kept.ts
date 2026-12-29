@@ -28,6 +28,7 @@ const parts: Record<string, string> = {
   doing: 'What you were doing',
   next_step: 'What’s next',
   accomplished: 'What you got done',
+  save_slot: 'Which save',
   story_date: 'When it was in the story',
 };
 

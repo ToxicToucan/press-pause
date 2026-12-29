@@ -15,7 +15,8 @@ import { MapPeek } from '@/components/maps/map-view';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { useUndo } from '@/components/ui/undo';
-import { backTo, openMap } from '@/components/journal/world-links';
+import { withSpots } from '@/components/journal/may-help';
+import { backTo, openMap, openRead } from '@/components/journal/world-links';
 import { blankEntry } from '@/domain/journal/entry';
 import { findGroups, groupOf, type FindGroup } from '@/domain/journal/finds';
 import { parseSpot, type GameMap, type PinTarget, type Spot } from '@/domain/maps/map';
@@ -177,10 +178,17 @@ function PinForm({ map, at, start, onDraft, onDone }: Props) {
   const finish = async (target: PinTarget, label: string, undo?: () => Promise<unknown>) => {
     const pin = await journal.maps.addPin(mapId, at, target);
     keepDropped(mapId, pin);
-    offerUndo(`Pinned “${label}”`, async () => {
-      await journal.maps.removePin(pin);
-      await undo?.();
-    });
+    // Only for something new. What was in the journal already said so when it was written.
+    const isNote = undo && target.kind === 'entry';
+    const said = `Pinned “${label}”`;
+    offerUndo(
+      isNote ? await withSpots(said, journal, gameId, [target.id]) : said,
+      async () => {
+        await journal.maps.removePin(pin);
+        await undo?.();
+      },
+      isNote ? { open: () => openRead({ id: gameId, entry: target.id }) } : undefined,
+    );
     await onDone();
   };
 

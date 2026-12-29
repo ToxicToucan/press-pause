@@ -110,6 +110,7 @@ export const readSession = (session: Session, entries: Entry[]): Reading =>
     ['accomplished', 'You got done', session.accomplished],
     ['doing', 'You were doing', session.doing],
     ['place', 'Where you stopped', session.place],
+    ['save', 'Which save', session.saveSlot],
     ['next', goingLabel, nextOf(session, entries)],
   ]);
 

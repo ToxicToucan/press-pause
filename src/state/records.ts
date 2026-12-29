@@ -7,6 +7,8 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
+import { linesOf } from '@/domain/journal/controls';
+import { aboutControls, photosAbout } from '@/domain/pictures/photo';
 import { toYears } from '@/domain/games/year';
 import { sampleVersion } from '@/storage/sample';
 import type { Journal } from '@/storage/journal';
@@ -354,6 +356,14 @@ export const useControls = (gameId: string) =>
     useCallback((journal: Journal) => journal.games.findControls(gameId), [gameId]),
     `controls/${gameId}`,
   );
+
+/** Whether there is anything about the buttons: words or a photo. Undefined while it loads. */
+export function useHasControls(gameId: string): boolean | undefined {
+  const words = useControls(gameId);
+  const photos = usePhotos(gameId);
+  if (words === undefined || !photos) return undefined;
+  return linesOf(words).length > 0 || photosAbout(photos, aboutControls).length > 0;
+}
 
 /** What the game is about. Read by itself, so lists of games stay light. */
 export const useDescription = (gameId: string) =>

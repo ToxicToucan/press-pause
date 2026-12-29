@@ -71,7 +71,7 @@ import { useJournal } from '@/state/journal-context';
 import { useRecapOpen, useGameList, useGamePicture, useGameStart, useSections } from '@/state/preferences';
 import {
   useCollections,
-  useControls,
+  useHasControls,
   useCopies,
   useEntries,
   useGame,
@@ -259,7 +259,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
   const [pastBanner, setPastBanner] = useState(false);
   const closed = useClosedBoxes();
   const recapOpen = useRecapOpen();
-  const controls = useControls(id);
+  const hasControls = useHasControls(id);
   const maps = useMaps(id);
   const places = usePlaces(id);
   // What the Recap is made of, or it comes in later and pushes the rest of the page down.
@@ -271,7 +271,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
       ? maps?.length === 0 && places?.length === 0
       : part === 'photos'
         ? photos !== undefined && photosAbout(photos, wholeGame).length === 0
-        : part === 'controls' && controls === '';
+        : part === 'controls' && hasControls === false;
   const saved = game?.sections == null ? shared : toSections(game.sections);
   const { front, more } = splitSections(saved ?? [], isEmpty);
   /** Which boxes are in which column. On a narrow page the second one is empty. */
@@ -314,7 +314,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     !start ||
     !shared ||
     !closed ||
-    controls === undefined ||
+    hasControls === undefined ||
     !maps ||
     !places ||
     !photos ||

@@ -26,6 +26,8 @@ export type Shape =
         toFloor?: number;
         state?: DoorState;
         needs?: string;
+        /** Quarter turns to the right, for an arrow. Without it, it points right. */
+        turn?: number;
       }
     /** Words with their middle here, in squares. */
     | { kind: 'label'; text: string; x: number; y: number }

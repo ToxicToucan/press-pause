@@ -12,16 +12,19 @@ import { Field } from '@/components/writing/field';
 import { FilingPicks, FilingRows, toFiling, type Filing } from '@/components/journal/filing-rows';
 import { Problem, useSave } from '@/components/page/form-screen';
 import { LinkRow } from '@/components/ui/link-row';
+import { AddRow, usePhotosToAdd, type PhotosToAdd } from '@/components/pictures/new-photos';
 import { Panel } from '@/components/page/panel';
 import { Screen } from '@/components/page/screen';
 import { TabGlyph } from '@/components/tabs/tab-box';
 import { useUndo } from '@/components/ui/undo';
 import { useSessionGame } from '@/components/journal/which-game';
+import { withSpots } from '@/components/journal/may-help';
 import { openRead, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
 import { describeDay } from '@/domain/basics/dates';
 import { blankEntry } from '@/domain/journal/entry';
 import type { Game } from '@/domain/games/game';
+import type { Photo } from '@/domain/pictures/picture';
 import { toWords } from '@/domain/writing/markdown';
 import { fileAs, filedIn } from '@/domain/writing/memo';
 import { useDraft } from '@/state/drafts';
@@ -70,16 +73,19 @@ const noteOn = ({ note, isTouched, savedDuring }: Page, inSession: string | null
 export default function NotesScreen() {
   const thoughts = useInbox();
   const draft = useDraft<NoteDraft | string>('inbox');
+  const newPhotos = usePhotosToAdd('inbox');
   const inSession = useSessionGame();
   // With the games there from the start, the picked one is first in its row.
   const games = useGames();
-  if (!thoughts || !games || draft.saved === undefined || inSession === undefined) return <Screen />;
+  if (!thoughts || !games || inSession === undefined) return <Screen />;
+  if (draft.saved === undefined || !newPhotos.photos) return <Screen />;
   return (
     <NotePad
       thoughts={thoughts}
       games={games}
       start={toNoteDraft(draft.saved)}
       inSession={inSession}
+      newPhotos={{ ...newPhotos, photos: newPhotos.photos }}
       onDraft={draft.keep}
       onSave={draft.save}
     />
@@ -92,13 +98,16 @@ type Props = {
   start: NoteDraft;
   /** The game of the session that is on. */
   inSession: string | null;
+  newPhotos: PhotosToAdd & { photos: Photo[] };
   onDraft: (draft: NoteDraft) => void;
   /** Takes the draft away together with what it saves. */
   onSave: <T>(work: (key: string) => Promise<T>) => Promise<T>;
 };
 
-function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) {
-  const { inbox, entries, ownTabs } = useJournal();
+function NotePad({ thoughts, games, start, inSession, newPhotos, onDraft, onSave }: Props) {
+  const journal = useJournal();
+  const { inbox, entries, ownTabs } = journal;
+  const { photos } = newPhotos;
   const offerUndo = useUndo();
   const [page, setPage] = useState(() => openPage(start));
   const draft = noteOn(page, inSession);
@@ -133,7 +142,7 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) 
       const text = [draft.text, spare].filter((words) => words.trim()).join('\n');
       let undo: () => Promise<unknown>;
       let open: () => void;
-      let where: string;
+      let said: string;
       if (game) {
         const own = await ownTabs.list(game.id);
         const entry = {
@@ -141,27 +150,32 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) 
           ...fileAs(filing.category, own),
           ...(isTodo && readGoal(todo)),
           gameId: game.id,
-          text: text || (nameFor(todo) ?? ''),
+          text: text || nameFor(todo) || 'Photo',
+          photos,
         };
         const { id } = await onSave((key) => entries.add(entry, key));
         undo = () => entries.remove(id);
         open = () => openRead({ id: game.id, entry: id });
-        where = `${game.title}, ${filedIn(filing.category, own)}`;
+        said = `Saved to ${game.title}, ${filedIn(filing.category, own)}`;
+        said = await withSpots(await newPhotos.tell(said), journal, game.id, [id]);
+        newPhotos.clear();
       } else {
         const id = await onSave((key) => inbox.add(text, key));
         undo = () => inbox.remove(id);
         open = () => openUnfiled(id);
-        where = mainTabs.inbox;
+        said = `Saved to ${mainTabs.inbox}`;
       }
       // The next note is often about the same game.
       setPage({ note: game ? { ...blank, ...filing } : blank, isTouched: false, savedDuring: inSession });
       play('file');
-      offerUndo(`Saved to ${where}`, undo, { open });
+      offerUndo(said, undo, { open });
     });
 
   const name = isTodo ? nameFor(todo) : null;
-  const isEmpty = !draft.text.trim() && !name && !spare;
-  const disabled = saving || isEmpty;
+  const isEmpty = !draft.text.trim() && !name && !spare && photos.length === 0;
+  // A note without a game has no page for them.
+  const needsGame = photos.length > 0 && !game;
+  const disabled = saving || isEmpty || needsGame;
   useShortcut('save', isFocused && !disabled ? () => void save() : null);
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -217,6 +231,8 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) 
               } to tick ${todo.hasSteps ? 'them' : 'it'} off.`}
             </AppText>
           )}
+          <AddRow photos={photos} change={newPhotos.change} />
+          {needsGame && <AppText variant="small">Pick a game above to save the photo with it.</AppText>}
           <Problem text={problem} />
           <Button label="Save" disabled={disabled} onPress={() => void save()} />
         </Panel>

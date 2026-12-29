@@ -15,6 +15,7 @@ type Setting =
   | 'buzz'
   | 'sounds'
   | 'trashBin'
+  | 'screenStaysOn'
   | 'islandTimer'
   | 'namedWhenLocked'
   | 'photoAlbum'

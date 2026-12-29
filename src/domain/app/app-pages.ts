@@ -23,7 +23,11 @@ const appPages = [
     label: 'Shelves',
     words: 'settings bookcase covers spines stacks simple no home genre names joke console logo box',
   },
-  { path: '/timer', label: 'Timer', words: 'settings clock session island widget lock screen' },
+  {
+    path: '/timer',
+    label: 'Timer',
+    words: 'settings clock session island widget lock screen stay keep on awake sleep',
+  },
   { path: '/lock', label: 'Lock and privacy', words: 'settings face id touch id passcode password security' },
   { path: '/writing', label: 'Writing and listening', words: 'settings voice memos scripts photos album' },
   { path: '/other-apps', label: 'Other apps', words: 'excel steam playnite obsidian import export' },

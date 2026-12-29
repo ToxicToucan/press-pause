@@ -188,6 +188,10 @@ export function SessionForm({
       add: 'Got done',
       field: text('accomplished', 'What did you get done?', 'Beat the second boss', 2),
     },
+    saveSlot: {
+      add: 'Which save',
+      field: text('saveSlot', 'Which save?', 'Slot 2, by the well'),
+    },
     time: {
       add: 'Day and time',
       field: (
