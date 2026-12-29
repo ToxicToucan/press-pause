@@ -5,13 +5,7 @@
   "build": { "frontendDist": "../dist" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [],
-    "security": {
-      "headers": {
-        "Cross-Origin-Opener-Policy": "same-origin",
-        "Cross-Origin-Embedder-Policy": "credentialless"
-      }
-    }
+    "windows": []
   },
   "bundle": {
     "active": true,

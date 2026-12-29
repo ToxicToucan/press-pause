@@ -124,7 +124,10 @@ pub fn pick_game(
         return Ok(false);
     };
     let path = picked.into_path().map_err(|error| error.to_string())?;
-    let key = path.to_str().ok_or("a name Windows can't write")?.to_lowercase();
+    let key = path
+        .to_str()
+        .ok_or("a name Windows can't write")?
+        .to_lowercase();
     let mut settings = lock(&shared.settings).clone();
     // It has one program at a time, or Play wouldn't know which.
     for game in settings.games.values_mut() {
@@ -132,7 +135,11 @@ pub fn pick_game(
             game.journal_id = None;
         }
     }
-    let rules = settings.games.get(&key).map(|game| game.rules).unwrap_or_default();
+    let rules = settings
+        .games
+        .get(&key)
+        .map(|game| game.rules)
+        .unwrap_or_default();
     settings.games.insert(
         key,
         Choice {

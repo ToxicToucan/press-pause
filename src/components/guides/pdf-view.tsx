@@ -3,48 +3,25 @@
  * right where there is room beside it, or gone until a tap when a large screen is held upright.
  */
 
-import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState, type Ref } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type ViewProps } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { thisDevice } from '@/config/desktop';
 import { findPdf } from '@/state/files/guide-files';
 import { space, useTheme } from '@/theme';
 import { readingRoomFor, usePageSize, useScreenInsets } from '@/theme/layout';
 
 import type { GuideViewProps } from './guide-view';
 import { NoGuide } from './no-guide';
+import { canFind, Pages, type PagesAsk } from './pdf-pages';
 import { PdfFinder, PdfTools } from './pdf-tools';
 import { ReadingFrame } from './reading-frame';
 
-type Pages = {
-  go: (page: number) => Promise<void>;
-  zoom: (isIn: boolean) => Promise<void>;
-  find: (words: string) => Promise<void>;
-  step: (isOn: boolean) => Promise<void>;
-};
-type Told<T> = (event: { nativeEvent: T }) => void;
-type NativeProps = ViewProps & {
-  ref?: Ref<Pages>;
-  file: string;
-  /** The first page is 1. */
-  startPage: number;
-  startWithin: number;
-  onPlace: Told<{ page: number; within: number; of: number }>;
-  onFind: Told<{ at: number; of: number }>;
-  onTouch: () => void;
-  onFail: () => void;
-};
-/** From modules/pdf-pages. Null where the app was built without it, such as Expo Go. */
-const pdfPages = requireOptionalNativeModule<{ canFind?: boolean }>('PdfPages');
-const Native = pdfPages ? requireNativeView<NativeProps>('PdfPages') : null;
-/** An older Android can't look for words in a PDF, and says so. An iPhone always can. */
-const canFind = pdfPages?.canFind !== false;
-
+const gone = `This PDF isn’t on this ${thisDevice}. Edit it and pick the file again. Your place is kept.`;
 /** Only drawn where the app has it. */
-const NativePages = Native!;
+const ShownPages = Pages!;
 
-const gone = 'This PDF isn’t on this phone. Edit it and pick the file again. Your place is kept.';
 /** How long the controls show at first where they go away, so the player knows of them. */
 const showsMs = 2500;
 const panelWidth = 264;
@@ -79,7 +56,7 @@ export function PdfView({ link, onPlace, onOutside, header }: GuideViewProps) {
       isGone = true;
     };
   }, [link.url]);
-  if (Native && file && !failed) {
+  if (Pages && file && !failed) {
     return (
       <PdfPages file={file} link={link} onPlace={onPlace} header={header} onFail={() => setFailed(true)} />
     );
@@ -108,12 +85,12 @@ function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
   const [at, setAt] = useState<{ page: number; of: number } | null>(null);
   const [finds, setFinds] = useState(false);
   const [found, setFound] = useState<{ at: number; of: number } | null>(null);
-  const pages = useRef<Pages>(null);
+  const pages = useRef<PagesAsk>(null);
   const isWhole = header !== undefined;
   const isAlone = isWhole && room === 'alone';
   const isBeside = isWhole && room === 'beside';
   const { shows, turn } = useControls(isAlone && !finds);
-  const tell = (work: (pages: Pages) => Promise<void>) =>
+  const tell = (work: (pages: PagesAsk) => Promise<void>) =>
     void (pages.current && work(pages.current).catch(() => undefined));
   const find = (words: string) => tell((pdf) => pdf.find(words));
 
@@ -161,16 +138,16 @@ function PdfPages({ file, link, header, onPlace, onFail }: PagesProps) {
         )}
       </View>
       <View key="pages" style={[styles.fill, isBeside && left, isWhole && room === 'phone' && [left, right]]}>
-        <NativePages
+        <ShownPages
           ref={pages}
           file={file}
           startPage={start.page}
           startWithin={start.within ?? 0}
-          onPlace={({ nativeEvent: { page, within, of } }) => {
+          onPlace={({ page, within, of }) => {
             setAt((now) => (now?.page === page && now.of === of ? now : { page, of }));
             onPlace({ in: 'pdf', page, of, within });
           }}
-          onFind={({ nativeEvent }) => setFound(nativeEvent)}
+          onFind={setFound}
           onTouch={() => isAlone && turn()}
           onFail={onFail}
           style={styles.fill}

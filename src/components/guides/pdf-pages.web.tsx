@@ -1,0 +1,227 @@
+/** The pages of a PDF in the browser and the Windows app, drawn with pdf.js. Only those near the view are drawn. */
+
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+
+import { findOnPage, type PdfPiece, type PdfSpot } from '@/domain/files/pdf-words';
+import { drawPage, openPdf, type PDFDocumentProxy, type PDFPageProxy } from '@/state/files/pdf-reader.web';
+import { space, useTheme } from '@/theme';
+
+import type { PagesProps } from './pdf-pages';
+
+type Sheet = { page: PDFPageProxy; /** How high it is for its width. */ shape: number };
+type Found = { sheet: number; spots: PdfSpot[] };
+
+const gap = space.sm;
+const zooms = { least: 0.5, most: 5, step: 1.25 };
+
+async function piecesOf(page: PDFPageProxy): Promise<PdfPiece[]> {
+  const view = page.getViewport({ scale: 1 });
+  const { items } = await page.getTextContent();
+  return items.flatMap((item) => {
+    if (!('str' in item) || !item.str) return [];
+    const [, , , , left, bottom] = item.transform as number[];
+    const [x, y] = view.convertToViewportPoint(left, bottom);
+    const height = item.height || 10;
+    return [
+      {
+        text: item.str,
+        x: x / view.width,
+        y: (y - height) / view.height,
+        width: item.width / view.width,
+        height: (height * 1.2) / view.height,
+      },
+    ];
+  });
+}
+
+export const canFind = true;
+
+export function Pages({ file, startPage, startWithin, onPlace, onFind, onFail, onTouch, ref }: PagesProps) {
+  const [sheets, setSheets] = useState<Sheet[] | null>(null);
+  const [width, setWidth] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [near, setNear] = useState<[number, number]>([0, 0]);
+  const [found, setFound] = useState<Found[]>([]);
+  const [at, setAt] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  /** Where the player is. The pages go back there whenever their size changes. */
+  const place = useRef({ page: startPage, within: startWithin });
+  const search = useRef(0);
+  const { colors } = useTheme();
+
+  useEffect(() => {
+    let isGone = false;
+    let pdf: PDFDocumentProxy | undefined;
+    (async () => {
+      pdf = await openPdf(file);
+      const { numPages } = pdf;
+      const pages = await Promise.all(
+        Array.from({ length: numPages }, (_, index) => pdf!.getPage(index + 1)),
+      );
+      if (isGone) return;
+      setSheets(
+        pages.map((page) => {
+          const view = page.getViewport({ scale: 1 });
+          return { page, shape: view.height / view.width };
+        }),
+      );
+    })().catch(() => isGone || onFail());
+    return () => {
+      isGone = true;
+      void pdf?.loadingTask.destroy();
+    };
+    // `onFail` is a new function each time, and the file is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file]);
+
+  useEffect(() => {
+    if (!box.current) return;
+    const watch = new ResizeObserver(([{ contentRect }]) => setWidth(contentRect.width));
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+
+  const wide = Math.max(0, width - gap * 2) * zoom;
+  const tops: number[] = [];
+  let whole = gap;
+  for (const { shape } of sheets ?? []) {
+    tops.push(whole);
+    whole += wide * shape + gap;
+  }
+
+  function look() {
+    if (!box.current || !sheets || wide === 0) return;
+    const { scrollTop, clientHeight } = box.current;
+    const after = tops.findIndex((top) => top > scrollTop + 1);
+    const now = Math.max(0, (after < 0 ? tops.length : after) - 1);
+    const past = tops.findIndex((top) => top > scrollTop + clientHeight);
+    const last = (past < 0 ? tops.length : past) - 1;
+    setNear((before) => (before[0] === now - 1 && before[1] === last + 1 ? before : [now - 1, last + 1]));
+    const within = Math.max(-1, Math.min(1, (scrollTop - tops[now]) / (wide * sheets[now].shape)));
+    place.current = { page: now + 1, within };
+    onPlace({ page: now + 1, within, of: sheets.length });
+  }
+  function goTo({ page, within }: { page: number; within: number }) {
+    if (!box.current || !sheets || wide === 0) return;
+    const index = Math.min(sheets.length, Math.max(1, page)) - 1;
+    box.current.scrollTop = tops[index] + within * wide * sheets[index].shape;
+    look();
+  }
+  useLayoutEffect(() => {
+    goTo(place.current);
+    if (box.current) box.current.scrollLeft = (box.current.scrollWidth - box.current.clientWidth) / 2;
+    // Only when their size changes. Anything else would move the page under the player.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheets, wide]);
+
+  function show(spot: Found | undefined) {
+    if (!spot || !box.current || !sheets) return;
+    const height = wide * sheets[spot.sheet].shape;
+    box.current.scrollTop = tops[spot.sheet] + spot.spots[0].y * height - box.current.clientHeight / 3;
+  }
+  useImperativeHandle(ref, () => ({
+    go: async (page) => goTo({ page, within: 0 }),
+    zoom: async (isIn) =>
+      setZoom((now) =>
+        Math.min(zooms.most, Math.max(zooms.least, isIn ? now * zooms.step : now / zooms.step)),
+      ),
+    find: async (words) => {
+      const turn = ++search.current;
+      setFound([]);
+      setAt(0);
+      if (!words || !sheets) return;
+      const all: Found[] = [];
+      for (const [sheet, { page }] of sheets.entries()) {
+        const spots = findOnPage(await piecesOf(page), words);
+        if (turn !== search.current) return;
+        all.push(...spots.map((one) => ({ sheet, spots: one })));
+      }
+      // The first one from here on.
+      const first = Math.max(
+        0,
+        all.findIndex(({ sheet }) => sheet >= place.current.page - 1),
+      );
+      setFound(all);
+      setAt(first);
+      onFind({ at: all.length ? first + 1 : 0, of: all.length });
+      show(all[first]);
+    },
+    step: async (isOn) => {
+      if (found.length === 0) return;
+      const next = (at + (isOn ? 1 : found.length - 1)) % found.length;
+      setAt(next);
+      onFind({ at: next + 1, of: found.length });
+      show(found[next]);
+    },
+  }));
+
+  return (
+    <div
+      ref={box}
+      tabIndex={0}
+      aria-label="Pages of the PDF"
+      onScroll={look}
+      onClick={onTouch}
+      style={styles.box}>
+      <div style={{ position: 'relative', width: wide + gap * 2, height: whole, margin: '0 auto' }}>
+        {sheets?.map(({ page, shape }, index) => (
+          <div
+            key={index}
+            style={{ ...styles.sheet, top: tops[index], left: gap, width: wide, height: wide * shape }}>
+            {index >= near[0] && index <= near[1] && <Drawn page={page} wide={wide} />}
+            {found.map(
+              ({ sheet, spots }, one) =>
+                sheet === index &&
+                spots.map((spot, part) => (
+                  <div
+                    key={`${one}/${part}`}
+                    style={{
+                      ...styles.spot,
+                      left: `${spot.x * 100}%`,
+                      top: `${spot.y * 100}%`,
+                      width: `${spot.width * 100}%`,
+                      height: `${spot.height * 100}%`,
+                      background: colors.accent,
+                      opacity: one === at ? 0.5 : 0.2,
+                    }}
+                  />
+                )),
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Drawn({ page, wide }: { page: PDFPageProxy; wide: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const stop = new AbortController();
+    const fresh = document.createElement('canvas');
+    // Drawn aside first, so a new size doesn't blink.
+    const timer = setTimeout(() => {
+      drawPage(page, fresh, Math.min(4000, wide * window.devicePixelRatio), stop.signal).then(
+        () => {
+          const shown = canvas.current;
+          if (!shown || stop.signal.aborted) return;
+          shown.width = fresh.width;
+          shown.height = fresh.height;
+          shown.getContext('2d')?.drawImage(fresh, 0, 0);
+        },
+        () => undefined,
+      );
+    }, 60);
+    return () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
+  }, [page, wide]);
+  return <canvas ref={canvas} style={{ width: '100%', height: '100%', display: 'block' }} />;
+}
+
+const styles = {
+  box: { flex: 1, overflow: 'auto', minHeight: 0, outline: 'none' },
+  sheet: { position: 'absolute', background: '#ffffff' },
+  spot: { position: 'absolute', pointerEvents: 'none', mixBlendMode: 'multiply' },
+} as const;

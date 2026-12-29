@@ -32,9 +32,18 @@ YouTube only through its own player, which its terms ask for. The page it sits o
 
 - The file is `Documents/guides/<SHA-256>.pdf` and its link has `pdf:<SHA-256>` as address. Adding the same file again brings a lost one back. The files are not in the journal's backup, and a missing one is a normal state with words of its own.
 - Delete forever takes the file along once nothing points at it, in `src/state/files/erase.ts`. A new place that erases links has to go through it.
-- `modules/pdf-pages` shows all pages under each other with PDFKit, in Swift. Scrolling, two fingers and a double tap are iOS's own. It is missing in Expo Go, which offers another app instead. The browser shows them in its own reader and doesn't know the page.
+- `modules/pdf-pages` shows all pages under each other with PDFKit, in Swift. Scrolling, two fingers and a double tap are iOS's own. It is missing in Expo Go, which offers another app instead.
 - Mitch chose how the page behaves: as in the listening app Mitch is planning. `readingRoomFor` in `src/theme/layout.ts` has the three cases. On a phone the controls are above and below the page. On an open iPhone Duo held wide the page has the left side and every control the right. Held upright the page fills the screen, and the controls go after a moment. A tap anywhere brings them back, and with VoiceOver they stay. If manuals are ever read aloud, a tap on a paragraph should start there instead.
 - iOS opens a PDF from another app through `CFBundleDocumentTypes`, not through the share extension, or Press Pause would be in the share sheet twice. `shared-pdfs.ts` keeps it until the player picks a game.
+
+## On a PC
+
+- `pdf-pages.web.tsx` draws the pages with pdf.js, for the same controls as on the phone, in `pdf-view.tsx`. Only pages near the view are drawn. The reader of Windows wasn't used, because it doesn't say which page is open. `scripts/pdf-reader.mjs` copies the parts of pdf.js that load by themselves into `public/pdf` after each install. None of it is in the iPhone app.
+- The PDFs are in the folder `guides` beside the journal, through `guides.rs`. Only the browser preview keeps them in the browser.
+- A website is a second page of the browser of Windows, which `guides.rs` lays over the spot that `site-view.web.tsx` leaves free. It covers anything of the app, so it goes away while a menu is open, makes room for a message, and only opens on the whole page, never in the box.
+- The website can't call the program: Tauri refuses every page but the app's own, and `may_open` keeps it from going to the app's own address. The app fetches what the scripts say from a list on the page, every half second. `try-app.mjs` checks that it is refused.
+- Save as a PDF prints with the browser of Windows, on its usual paper.
+- Not there: links inside a PDF, marking its words, and keys such as Esc while the website has the mouse.
 
 ## In the case
 
