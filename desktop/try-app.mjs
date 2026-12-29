@@ -32,6 +32,7 @@ async function open() {
     env: {
       ...process.env,
       RUST_BACKTRACE: '1',
+      // Not read when this runs as administrator. windows.yml sets the same in the registry for that.
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
     },
   });
