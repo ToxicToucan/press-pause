@@ -1,0 +1,55 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
+
+import { Button } from '@/components/button';
+import { Field } from '@/components/field';
+import { FormScreen, Problem } from '@/components/form-screen';
+import { Gone } from '@/components/missing-game';
+import { Panel } from '@/components/panel';
+import { Screen } from '@/components/screen';
+import { backTo } from '@/components/world-links';
+import { webSearch } from '@/domain/link';
+import { wordsToSearch } from '@/domain/note-search';
+import { useEntries, useGame } from '@/state/journal-provider';
+
+/**
+ * Looks something from a note up on the web. What the player wrote leaves the app here, so the words show
+ * first, and only a tap sends them. They come from the note without its hidden parts.
+ */
+export default function WebSearchScreen() {
+  const { id, entry: entryId } = useLocalSearchParams<{ id: string; entry: string }>();
+  const game = useGame(id);
+  const entries = useEntries(id);
+  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  if (!game || !entries) return <Screen />;
+  const entry = entries.find((one) => one.id === entryId);
+  const words = entry && wordsToSearch(game.title, entry);
+  return (
+    <FormScreen title={game.title} onCancel={close}>
+      {words ? <SearchForm words={words} /> : <Gone text="This is hidden or no longer here." />}
+    </FormScreen>
+  );
+}
+
+function SearchForm({ words: suggested }: { words: string }) {
+  const [words, setWords] = useState(suggested);
+  const [failed, setFailed] = useState(false);
+  const search = () => {
+    setFailed(false);
+    openBrowserAsync(webSearch(words.trim())).catch(() => setFailed(true));
+  };
+  return (
+    <Panel main label="Search web">
+      <Field
+        label="Words to search for"
+        lines={2}
+        value={words}
+        onChangeText={setWords}
+        note="Change them as you like. Only what is in this box goes to Google, when you tap the button."
+      />
+      <Problem text={failed ? 'The browser didn’t open. Try again.' : null} />
+      <Button label="Search Google" disabled={!words.trim()} onPress={search} />
+    </Panel>
+  );
+}
