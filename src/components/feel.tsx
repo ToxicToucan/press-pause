@@ -432,6 +432,12 @@ export function MakesRoom({ isOn, by, follows, style, children }: RoomProps) {
   const { x, y } = by ?? { x: 0, y: 0 };
   // Before the screen is drawn, or what was dropped would show in the old gap first.
   useLayoutEffect(() => {
+    if (follows) {
+      // The only way to ask where it is by now. It isn't moving by itself yet.
+      follows.stopAnimation((at) => moved.setValue(at));
+      const listener = follows.addListener((to) => moved.setValue(to));
+      return () => follows.removeListener(listener);
+    }
     if (!isOn || isStill()) return moved.setValue({ x: isOn ? x : 0, y: isOn ? y : 0 });
     Animated.spring(moved, {
       toValue: { x, y },
@@ -440,12 +446,10 @@ export function MakesRoom({ isOn, by, follows, style, children }: RoomProps) {
       mass: 1,
       useNativeDriver: true,
     }).start();
-  }, [isOn, x, y, moved]);
+  }, [isOn, x, y, moved, follows]);
   return (
-    // The transform always stays. Once iOS has moved a view, it no longer listens when a style drops it,
-    // and the view would be stuck where it was last.
-    <Animated.View style={[style, { transform: (follows ?? moved).getTranslateTransform() }]}>
-      {children}
-    </Animated.View>
+    // The transform always stays, and is always this one value. Once iOS has moved a view, it no longer
+    // listens when a style drops it or takes another value, and the view would be stuck where it was last.
+    <Animated.View style={[style, { transform: moved.getTranslateTransform() }]}>{children}</Animated.View>
   );
 }
