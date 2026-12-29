@@ -20,3 +20,10 @@ it('has a brief the tracker can read', () => {
   expect(known.size).toBeGreaterThan(60);
   expect(wrong).toEqual([]);
 });
+
+it('has a tracker whose script still has everything after the copy of the brief', () => {
+  const page = readFileSync('tools/tracker.html', 'utf8');
+  const seed = page.split('\n').find((line) => line.startsWith('const seed='));
+  // Replacing the whole line instead of only the text leaves an empty page.
+  expect(seed).toMatch(/", \$=s=>document\.querySelector\(s\), states=\{.+\};$/);
+});
