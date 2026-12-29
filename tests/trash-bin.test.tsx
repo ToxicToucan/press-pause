@@ -16,7 +16,13 @@ jest.mock('@/components/rect', () => ({
 }));
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
-const open = () => openJournal(openNodeDriver(path()), fakeTools());
+const openOff = () => openJournal(openNodeDriver(path()), fakeTools());
+/** With the switch on, because these tests are about the bin. */
+const open = async () => {
+  const journal = await openOff();
+  await journal.settings.set('trashBin', 'on');
+  return journal;
+};
 const press = async (name: string | RegExp) =>
   fireEvent.press((await screen.findAllByRole('button', { name })).at(-1)!);
 const at = (pageX: number, pageY: number) => ({ nativeEvent: { pageX, pageY, touches: [{ pageX, pageY }] } });
@@ -60,6 +66,39 @@ it('takes a game out of Up next, and only when it is let go over the bin', async
   await act(async () => app.unmount());
   const after = await open();
   expect((await after.games.list()).map(({ title }) => title).sort()).toEqual(['Glass Orchard', 'Tidewatch']);
+  await after.close();
+});
+
+it('has no bin until the switch is on, and then nothing is taken away by dragging', async () => {
+  const journal = await openOff();
+  const { id } = await journal.games.add({ title: 'Tidewatch' });
+  await journal.games.add({ title: 'Glass Orchard' });
+  await journal.games.saveQueue([id]);
+  await journal.settings.set('libraryView', 'list');
+  await journal.close();
+  const none = () => expect(bin()).toHaveLength(0);
+  for (const [url, thing] of [
+    ['/', 'Glass Orchard'],
+    ['/up-next', 'Tidewatch'],
+    [`/game/${id}`, 'Photos'],
+  ] as const) {
+    const app = await renderRouter('./src/app', { initialUrl: url });
+    await drag(thing, overBin, none);
+    none();
+    expect(screen.queryByText(/^(Deleted|Took|Photos hidden)/)).toBeNull();
+    await act(async () => app.unmount());
+  }
+  const app = await renderRouter('./src/app', { initialUrl: '/look' });
+  const theSwitch = () => screen.getByRole('switch', { name: /^Trash bin while dragging/ });
+  await screen.findByRole('switch', { name: /^Trash bin while dragging/ });
+  await waitFor(() => expect(theSwitch().props.accessibilityState.checked).toBe(false));
+  await fireEvent.press(theSwitch());
+  await waitFor(() => expect(theSwitch().props.accessibilityState.checked).toBe(true));
+  await act(async () => app.unmount());
+  const after = await openOff();
+  expect((await after.games.list()).find((game) => game.id === id)?.queuePosition).not.toBeNull();
+  expect(await after.games.list()).toHaveLength(2);
+  expect(await after.settings.get('trashBin')).toBe('on');
   await after.close();
 });
 

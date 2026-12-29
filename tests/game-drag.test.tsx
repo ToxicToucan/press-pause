@@ -3,6 +3,7 @@ import type { GestureResponderEvent, ViewInstance } from 'react-native';
 
 import { SteadyScroll } from '@/components/steady-scroll';
 import { GameDragger, type GameDrop, type HeldLooks } from '@/components/game-drag';
+import { turnBin } from '@/components/trash-bin';
 import { cardSpot, placeId } from '@/domain/boxes';
 import type { Game } from '@/domain/game';
 import { sortGames, toLibraryOrder } from '@/domain/library';
@@ -20,6 +21,8 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:cry
 beforeEach(() => mockOpen.mockImplementation(async () => openNodeDriver(path())));
 
 const open = () => openJournal(openNodeDriver(path()), fakeTools());
+
+beforeEach(() => turnBin(true));
 
 it('finds the place between covers in rows, and between lines of a list', () => {
   const covers = ['a', 'b', 'c', 'd'].map((id, index) => ({
