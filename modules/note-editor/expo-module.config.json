@@ -1,6 +1,9 @@
 {
-  "platforms": ["apple"],
+  "platforms": ["apple", "android"],
   "apple": {
     "modules": ["NoteEditorModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.noteeditor.NoteEditorModule"]
   }
 }

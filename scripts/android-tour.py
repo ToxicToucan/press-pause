@@ -121,7 +121,7 @@ def keys_are_up():
 
 
 def type_words(words):
-    shell("input text " + words.replace(" ", "%s"))
+    shell("input text '" + words.replace(" ", "%s") + "'")
     time.sleep(0.8)
 
 
@@ -250,6 +250,89 @@ def notepad():
     screen("18-notepad")
 
 
+def markdown():
+    """The words get their looks while they are typed, and Enter goes on with a list."""
+    open_page("inbox", 4)
+    tap("Note")
+    type_words("# The gate")
+    shell("input keyevent KEYCODE_ENTER")
+    type_words("It is **shut** and ==rusty==")
+    shell("input keyevent KEYCODE_ENTER")
+    type_words("- [ ] Find the key")
+    shell("input keyevent KEYCODE_ENTER")
+    type_words("Oil it")
+    screen("22-markdown")
+    said = " ".join(words for words, *_ in elements())
+    assert "- [ ] Oil it" in said, f"Enter did not go on with the list: {said[:400]}"
+    left, top, *_ = expect("# The gate")
+    print("     box starts at", left, top)
+    shell("input keyevent KEYCODE_ENTER")
+    shell("input keyevent KEYCODE_ENTER")
+    type_words("Done")
+    screen("23-markdown-list-ended")
+
+
+def session():
+    open_page("game/id-1", 4)
+    tap("Start session")
+    time.sleep(2)
+    if find("Allow"):
+        tap("Allow")
+    screen("24-session")
+    shell("cmd statusbar expand-notifications")
+    time.sleep(1.5)
+    screen("25-notification")
+    assert find("Playing"), f"No notification: {[words for words, *_ in elements()][:40]}"
+    shell("cmd statusbar collapse")
+    print("     ", shell("dumpsys notification --noredact | grep -iE 'promoted|flags=' | head -5"))
+
+
+def lock():
+    shell("locksettings set-pin 1234")
+    try:
+        open_page("lock", 4)
+        screen("26-lock-page")
+        tap("Lock with")
+        time.sleep(1)
+        screen("27-lock-asks")
+        enter_pin()
+        shell("input keyevent KEYCODE_HOME")
+        time.sleep(1.5)
+        shell("input keyevent KEYCODE_APP_SWITCH")
+        time.sleep(2)
+        screen("28-lock-recent-apps")
+        shell("input keyevent KEYCODE_HOME")
+        time.sleep(1)
+        open_page("", 3)
+        back()  # Puts the question away, so the page under it shows.
+        screen("29-locked")
+        expect("Unlock")
+        tap("Unlock")
+        enter_pin()
+        assert not find("Unlock"), "the PIN did not open the app"
+        screen("29-unlocked")
+    finally:
+        shell("locksettings clear --old 1234")
+        shell(f"run-as {app} true; rm -f /data/data/{app}/shared_prefs/appLock.xml")
+
+
+def enter_pin():
+    shell("input text 1234")
+    shell("input keyevent KEYCODE_ENTER")
+    time.sleep(2)
+
+
+def sharing_in():
+    open_page("", 4)
+    shell(
+        f"am start -W -a android.intent.action.SEND -t text/plain "
+        f"--es android.intent.extra.TEXT 'https://example.com/guide' "
+        f"--es android.intent.extra.SUBJECT 'A guide to the gate' {app}"
+    )
+    expect("A guide to the gate", 8)
+    screen("40-shared-link")
+
+
 def dragging():
     open_page("", 5)
     x, y = middle(expect("Glass Orchard"))
@@ -312,6 +395,10 @@ check("Game page", game_page)
 check("Writing a note", writing_a_note)
 check("Quick add", quick_add)
 check("Notepad", notepad)
+check("Markdown", markdown)
+check("Session", session)
+check("Lock", lock)
+check("Sharing in", sharing_in)
 check("Dragging", dragging)
 check("Every page", every_page)
 check("Wide", wide)
