@@ -54,6 +54,7 @@ import { ShowsSession } from '@/components/shown-session';
 import { useStatusChange } from '@/components/status-menu';
 import { StatusTag } from '@/components/status-tag';
 import { useSteadyScroll } from '@/components/steady-scroll';
+import { useStripBack } from '@/components/strip-back';
 import { TabGlyph } from '@/components/tab-box';
 import { TourSpot } from '@/components/tour-spot';
 import { useStartTour } from '@/components/tour';
@@ -297,6 +298,16 @@ export default function HomeScreen() {
     onMenu: menu.open,
     onConsole: standsHere ? playIt : undefined,
   });
+  const visit = (next: LibraryFilter) => {
+    left.set(filter, scrolled.current);
+    goTo.current = left.get(next) ?? 0;
+    scrolled.restart();
+    choose(null);
+    setFilter(next);
+  };
+  // Back in the strip leaves another bookcase, and puts a box back first.
+  useStripBack(() => visit('all'), filter !== 'all');
+  useStripBack(upClose.close, upClose.canClose);
   // With a box up close, the tab puts that back, and the shelves stay where they are.
   const isUpClose = upClose.isOpen;
   const closeBox = useEffectEvent(upClose.close);
@@ -341,13 +352,6 @@ export default function HomeScreen() {
     (isWhole || (hasBookcase && shelfStyle.look !== 'simple')) &&
     sort !== 'title' &&
     shown.length > 0;
-  const visit = (next: LibraryFilter) => {
-    left.set(filter, scrolled.current);
-    goTo.current = left.get(next) ?? 0;
-    scrolled.restart();
-    choose(null);
-    setFilter(next);
-  };
   const bookcases = [
     { id: 'all' as LibraryFilter, name: 'All games' },
     ...(filterGames(games, 'favorites').length > 0
@@ -1360,7 +1364,7 @@ export default function HomeScreen() {
       {upClose.boxes}
       {consolePlay.layer}
       {picking.menus}
-      <FullWindow full={full} viewOf={() => nowPlace.current}>
+      <FullWindow full={full} onBack={() => setIsFull(false)} viewOf={() => nowPlace.current}>
         {() => playing.length > 0 && now(true)}
       </FullWindow>
       {menu.menu}

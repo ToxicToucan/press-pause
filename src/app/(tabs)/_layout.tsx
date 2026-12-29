@@ -2,6 +2,7 @@ import { TopTabs } from 'expo-router/js-top-tabs';
 import { View } from 'react-native';
 
 import { AboveTabsBar } from '@/components/session-bar';
+import { TabBackPage, TabBacks } from '@/components/strip-back';
 import { TabBar } from '@/components/tab-bar';
 import { mainTabs } from '@/config/main-tabs';
 import { useTheme } from '@/theme';
@@ -20,17 +21,23 @@ export default function TabsLayout() {
   };
   return (
     <View style={{ flex: 1, overflow: 'hidden', backgroundColor: colors.background }}>
-      <TopTabs
-        style={[{ backgroundColor: colors.background }, beside]}
-        tabBarPosition="bottom"
-        tabBar={(props) => <TabBar {...props} />}
-        screenLayout={({ children }) => <AboveTabsBar>{children}</AboveTabsBar>}
-        screenOptions={{ swipeEnabled: false, sceneStyle: { backgroundColor: colors.background } }}>
-        <TopTabs.Screen name="index" options={{ title: mainTabs.index }} />
-        <TopTabs.Screen name="inbox" options={{ title: mainTabs.inbox }} />
-        <TopTabs.Screen name="player" options={{ title: mainTabs.player }} />
-        <TopTabs.Screen name="more" options={{ title: mainTabs.more }} />
-      </TopTabs>
+      <TabBacks>
+        <TopTabs
+          style={[{ backgroundColor: colors.background }, beside]}
+          tabBarPosition="bottom"
+          tabBar={(props) => <TabBar {...props} />}
+          screenLayout={({ children, route }) => (
+            <TabBackPage tab={route.name}>
+              <AboveTabsBar>{children}</AboveTabsBar>
+            </TabBackPage>
+          )}
+          screenOptions={{ swipeEnabled: false, sceneStyle: { backgroundColor: colors.background } }}>
+          <TopTabs.Screen name="index" options={{ title: mainTabs.index }} />
+          <TopTabs.Screen name="inbox" options={{ title: mainTabs.inbox }} />
+          <TopTabs.Screen name="player" options={{ title: mainTabs.player }} />
+          <TopTabs.Screen name="more" options={{ title: mainTabs.more }} />
+        </TopTabs>
+      </TabBacks>
     </View>
   );
 }

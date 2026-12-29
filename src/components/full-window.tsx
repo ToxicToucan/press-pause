@@ -16,6 +16,7 @@ import { maxContentWidth, useScreenInsets } from '@/theme/layout';
 import { useKeyRoom } from './above-keys';
 import { PageScroll } from './page-scroll';
 import { rectOf, type Rect } from './rect';
+import { useStripBack } from './strip-back';
 import { TrashBin, useBin } from './trash-bin';
 import { usePageBottom } from './undo';
 
@@ -30,6 +31,8 @@ type Props<T extends string> = {
   full: T | null;
   /** The place of that window on the page behind, where it grows from and goes back to. */
   viewOf: (id: T) => ViewInstance | null | undefined;
+  /** Puts it back in its place. The Back button in the strip does it, before it leaves the page. */
+  onBack: () => void;
   /** Shown above the window, such as the buttons of a session. */
   top?: ReactNode;
   children: (id: T) => ReactNode;
@@ -40,7 +43,8 @@ type Props<T extends string> = {
  * scrolled back when the window goes back to its place. Hide the page from VoiceOver meanwhile, with
  * `coveredBy`.
  */
-export function FullWindow<T extends string>({ full, ...props }: Props<T>) {
+export function FullWindow<T extends string>({ full, onBack, ...props }: Props<T>) {
+  useStripBack(onBack, full !== null);
   // It is still there on its way back.
   const [shown, setShown] = useState(full);
   if (full !== null && full !== shown) setShown(full);
@@ -65,7 +69,7 @@ function Growing<T extends string>({
   viewOf,
   top,
   children,
-}: Omit<Props<T>, 'full'> & { id: T; isLeaving: boolean }) {
+}: Omit<Props<T>, 'full' | 'onBack'> & { id: T; isLeaving: boolean }) {
   const { colors } = useTheme();
   const insets = useScreenInsets();
   const bottom = usePageBottom();

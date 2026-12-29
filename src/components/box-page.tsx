@@ -124,7 +124,7 @@ export function BoxPage<T extends string>({
           {bottom}
         </Screen>
       </View>
-      <FullWindow full={full} viewOf={arranger.viewOf}>
+      <FullWindow full={full} onBack={() => setFull(null)} viewOf={arranger.viewOf}>
         {(part) => box(part, true)}
       </FullWindow>
       {arranger.isOn && !arranger.isOnce && <ArrangeBar onDone={arranger.stop} />}
