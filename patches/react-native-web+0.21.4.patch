@@ -1,0 +1,17 @@
+diff --git a/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
+index be76b2b..178a7f8 100644
+--- a/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
++++ b/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
+@@ -329,6 +329,12 @@ export default class PressResponder {
+           if (onLongPress != null && this._isPointerTouch && !event.defaultPrevented) {
+             event.preventDefault();
+             event.stopPropagation();
++          } else if (onLongPress != null && !event.defaultPrevented && !event.target.closest('input, textarea') && !String(window.getSelection())) {
++            // The right button of a mouse does what holding does.
++            event.preventDefault();
++            event.stopPropagation();
++            this._cancelLongPressDelayTimeout();
++            onLongPress(event);
+           }
+         } else {
+           if (isButtonRole(event.currentTarget)) {

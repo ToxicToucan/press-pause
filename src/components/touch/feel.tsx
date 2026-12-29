@@ -28,6 +28,7 @@ import Moving, {
 
 import type { Shift } from '@/domain/basics/boxes';
 import { buzz, isStill } from '@/state/feel';
+import { isRightClick } from '@/state/mouse';
 
 /** One value for as long as the component lives. The browser preview lacks React Native's own hook. */
 export const useMovement = (start: number) => useState(() => new Animated.Value(start))[0];
@@ -55,7 +56,9 @@ export function useHeld(onHold: (() => void) | undefined) {
 /** Until a held box or game is picked up. A little sooner than iOS, because its menu comes later. */
 export const holdMs = 400;
 /** A held box or game has grown by then. Holding on for this long opens its menu. */
-export const stayMs = 420;
+const stayMs = 420;
+/** The right button of a mouse asks for the menu, so nothing has to be waited for. */
+export const stayTime = () => (isRightClick() ? 0 : stayMs);
 /** A box of the bookcase comes off its shelf after this. It grows on the way there, so one sees it coming. */
 export const boxHoldMs = 260;
 /** A tap is over before it starts to grow. */
@@ -110,7 +113,7 @@ export function useGrown(onStay: () => void) {
     timer.current = setTimeout(() => {
       to(1);
       onStay();
-    }, stayMs);
+    }, stayTime());
   };
   return { hold, style: { transform: [{ scale: size }] } };
 }

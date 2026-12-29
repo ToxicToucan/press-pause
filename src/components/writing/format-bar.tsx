@@ -1,5 +1,6 @@
 /** The bar over the keyboard, with bold, lists, links and the speaker. */
 
+import { thisDevice } from '@/config/desktop';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -260,7 +261,7 @@ function ListenBar({ statements, onDone, ...ends }: Ends & { statements: Stateme
             <VoiceOffer />
           ) : state === 'unavailable' ? (
             <AppText accessibilityLiveRegion="polite">
-              This phone can&apos;t read aloud right now. Your words are still here.
+              This {thisDevice} can&apos;t read aloud right now. Your words are still here.
             </AppText>
           ) : (
             <ReadingTrouble reader={reader} />

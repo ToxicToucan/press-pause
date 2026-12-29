@@ -1,23 +1,20 @@
-/** What the browser preview uses in place of backup-files.ts. The bundler picks it because of `.web` in its name. */
+/** What a PC and the browser preview use in place of backup-files.ts. The bundler picks it because of `.web` in its name. */
 
+import { randomUUID } from 'expo-crypto';
 import { getDocumentAsync } from 'expo-document-picker';
 
+import { desktop } from '@/config/desktop';
 import type { SafetyCopies } from '@/storage/backup';
 
-/** The browser preview downloads the file instead of sharing it. */
-export async function shareFile(name: string, kind: 'json', text: string): Promise<void> {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  link.download = `${name}.${kind}`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
+import { saveFile } from './save-file';
+
+/** False when the player closed the window that asks where it should go. */
+export const shareFile = (name: string, kind: 'json', text: string): Promise<boolean> =>
+  saveFile(`${name}.${kind}`, 'application/json', [text]);
 
 export async function sharePicture(name: string, data: string): Promise<void> {
-  const link = document.createElement('a');
-  link.href = `data:image/png;base64,${data}`;
-  link.download = `${name}.png`;
-  link.click();
+  const bytes = Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0));
+  await saveFile(`${name}.png`, 'image/png', [bytes]);
 }
 
 export async function pickBackupFile(): Promise<string | null> {
@@ -26,29 +23,67 @@ export async function pickBackupFile(): Promise<string | null> {
   return (await picked.assets[0].file?.text()) ?? null;
 }
 
-/** The browser preview only remembers it while the page is open. */
-let safetyCopy: string | null = null;
+/** The names on a PC. They are checked in `desktop/app/src/files.rs`, which also reads the copy back. */
+const keptName = 'before-restore.json';
 
-let staged: string | null = null;
+/** Where the copies are. The browser preview only remembers them while the page is open. */
+type Place = {
+  stage: (name: string, text: string) => Promise<void>;
+  list: () => Promise<string[]>;
+  promote: (name: string) => Promise<void>;
+  drop: (name: string) => Promise<void>;
+  read: () => Promise<string>;
+};
+
+const onThisPc = ({ ask, give }: NonNullable<typeof desktop>): Place => ({
+  stage: (name, text) => give('safety_stage', name, new TextEncoder().encode(text)),
+  list: () => ask('safety_list'),
+  promote: (name) => ask('safety_promote', { name }),
+  drop: (name) => ask('safety_drop', { name }),
+  read: async () => new TextDecoder().decode(await ask<ArrayBuffer>('safety_read')),
+});
+
+function inThisPage(): Place {
+  const files = new Map<string, string>();
+  return {
+    stage: async (name, text) => void files.set(name, text),
+    list: async () => [...files.keys()],
+    promote: async (name) => {
+      files.set(keptName, files.get(name) ?? '');
+      files.delete(name);
+    },
+    drop: async (name) => void files.delete(name),
+    read: async () => files.get(keptName) ?? '',
+  };
+}
+
+const place = desktop ? onThisPc(desktop) : inThisPage();
+/** Known once the app has started, because that always asks for what is staged. */
+let isKept = false;
 
 export const safetyCopies: SafetyCopies = {
   stage: async (text) => {
-    staged = text;
-    return 'staged';
+    const name = `before-restore.${randomUUID()}.json`;
+    await place.stage(name, text);
+    return name;
   },
-  staged: () => (staged === null ? [] : ['staged']),
-  promote: async () => {
-    [safetyCopy, staged] = [staged, null];
+  staged: async () => {
+    const names = await place.list();
+    isKept = names.includes(keptName);
+    return names.filter((name) => name !== keptName);
   },
-  drop: () => {
-    staged = null;
+  promote: async (name) => {
+    await place.promote(name);
+    isKept = true;
   },
+  drop: place.drop,
 };
 
-export const readSafetyCopy = async (): Promise<string | null> => safetyCopy;
+export const hasSafetyCopy = () => isKept;
 
-export const hasSafetyCopy = () => safetyCopy !== null;
+export const readSafetyCopy = async (): Promise<string | null> => (isKept ? place.read() : null);
 
-export function dropSafetyCopy(): void {
-  safetyCopy = null;
+export async function dropSafetyCopy(): Promise<void> {
+  await place.drop(keptName);
+  isKept = false;
 }
