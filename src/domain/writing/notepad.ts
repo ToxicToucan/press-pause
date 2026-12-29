@@ -177,9 +177,10 @@ export function targetsOf({ entries, people, places }: Omit<Records, 'maps'>): T
       })),
     ...places
       .filter(({ hidden }) => !hidden.includes('name'))
-      .map(({ id, name }) => {
+      .map(({ id, name, aliases }) => {
         const path = placePath(id, places)!;
-        const others = path === name ? [] : [path, path.replaceAll(pathSeparator, ' > ')];
+        const paths = path === name ? [] : [path, path.replaceAll(pathSeparator, ' > ')];
+        const others = [...paths, ...aliases];
         return { kind: 'place' as const, id, name, about: 'Place', others };
       }),
     // The oldest wins a name, so a link keeps going where it went.
@@ -191,7 +192,7 @@ export function targetsOf({ entries, people, places }: Omit<Records, 'maps'>): T
         id: entry.id,
         name: titleOf(entry.text),
         about: aboutEntry(entry),
-        others: [],
+        others: entry.aliases,
       })),
   ];
 }

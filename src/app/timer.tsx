@@ -14,12 +14,13 @@ import { useTurn } from '@/components/ui/use-turn';
 import { PcTimerPanels } from '@/components/session/pc-timer';
 import { glance } from '@/state/glance';
 import { useJournal } from '@/state/journal-context';
-import { useOutside, useTimed } from '@/state/preferences';
+import { useOutside, useScreenStaysOn, useTimed } from '@/state/preferences';
 
 /** The clock of a session, and what shows of it outside the app. */
 export default function TimerScreen() {
   const timed = useTimed();
   const outside = useOutside();
+  const staysOn = useScreenStaysOn();
   const { playTime } = useJournal();
   const offer = useUndo();
   const turn = useTurn();
@@ -42,6 +43,21 @@ export default function TimerScreen() {
             ? 'Start session and I’m done work without a clock. The time you already have stays.'
             : 'Start session starts a clock, and I’m done stops it.'}
         </AppText>
+        {timed && (
+          <SwitchRow
+            label="Keep the screen on while playing"
+            hint="It uses more battery."
+            on={staysOn}
+            onChange={(on) => turn('screenStaysOn', on)}
+          />
+        )}
+        {timed && (
+          <AppText variant="small">
+            {staysOn
+              ? 'The screen stays on while the timer runs and the app is open. Pausing lets it go dark again. It uses more battery.'
+              : 'For notes and maps beside you while you play. It would use more battery.'}
+          </AppText>
+        )}
       </Panel>
       {timed && <PcTimerPanels />}
       {glance && timed && (

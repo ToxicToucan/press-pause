@@ -44,7 +44,7 @@ const queries: Record<Exclude<NoteSource, 'game'>, string> = {
     FROM people WHERE deleted_at IS NULL AND ${notInDeletedRun('people')}`,
   place: `SELECT id, playthrough_id, name, notes
     FROM places WHERE deleted_at IS NULL AND ${notInDeletedRun('places')}`,
-  session: `SELECT id, playthrough_id, place, doing, next_step, accomplished, notes, played_at
+  session: `SELECT id, playthrough_id, place, doing, next_step, accomplished, notes, save_slot, played_at
     FROM sessions WHERE deleted_at IS NULL AND ${notInDeletedRun('sessions')}`,
   review: `SELECT id, playthrough_id, kind, text, day
     FROM reviews WHERE deleted_at IS NULL AND ${notInDeletedRun('reviews')}`,
@@ -121,8 +121,11 @@ const tellers: Record<
       shows('doing') && { label: 'Doing', text: row.doing ?? '' },
       shows('place') && { label: 'Where', text: row.place ?? '' },
       shows('nextStep') && { label: 'Next', text: row.next_step ?? '' },
+      shows('saveSlot') && { label: 'Which save', text: row.save_slot ?? '' },
     ]);
-    const hides = ['notes', 'accomplished', 'doing', 'place', 'nextStep'].some((part) => !shows(part));
+    const hides = ['notes', 'accomplished', 'doing', 'place', 'nextStep', 'saveSlot'].some(
+      (part) => !shows(part),
+    );
     const isHidden = texts.length === 0 && hides;
     const day = formatDate(today(new Date(row.played_at!)));
     return {

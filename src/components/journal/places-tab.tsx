@@ -37,7 +37,7 @@ export function PlacesTab({ gameId: id }: { gameId: string }) {
   const words = fold(typed.trim());
   // One that is found stands by itself, so it says what it is in.
   const shown = placeTree(places)
-    .filter(({ place }) => fold(place.name).includes(words))
+    .filter(({ place }) => [place.name, ...place.aliases].some((name) => fold(name).includes(words)))
     .map(({ place, depth }) => ({
       place,
       depth: words ? 0 : depth,

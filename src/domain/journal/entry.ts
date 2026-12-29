@@ -4,12 +4,15 @@ import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from '@/domain/basics/errors';
 import { canSolve, isFact } from './finds';
+import { parseAliases } from '@/domain/world/person';
 import { toWords } from '@/domain/writing/markdown';
 import type { EntryKind, DiscoveryType } from './entry-kinds';
 
 /** What a player can change about an entry. Only the text is needed. */
 export type EntryDetails = {
   text: string;
+  /** Other names for an item, such as the one a guide uses. */
+  aliases: string[];
   details: string | null;
   /** As typed when writing, and the full path when reading. */
   place: string | null;
@@ -104,6 +107,7 @@ export function parseEntryText(input: string): string {
  */
 export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   text: parseEntryText(input.text),
+  aliases: parseAliases(input.aliases),
   details: limited(input.details, 'notes', maxDetailsLength) || null,
   place: limited(input.place, 'place', maxPlaceLength) || null,
   placeId: input.placeId,
@@ -129,6 +133,7 @@ export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
 
 export const blankEntry: EntryDetails = {
   text: '',
+  aliases: [],
   details: null,
   place: null,
   placeId: null,

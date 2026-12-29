@@ -37,8 +37,12 @@ export function PlaceField({
   const [typing, setTyping] = useState(false);
   const typed = (typing && !placeId ? (place ?? '') : '').trim().toLowerCase();
   const matches = pickedFirst(
-    placeTree(places).map((item) => ({ id: item.place.id, path: placePath(item.place.id, places) ?? '' })),
-  ).filter(({ path }) => path.toLowerCase().includes(typed));
+    placeTree(places).map((item) => ({
+      id: item.place.id,
+      path: placePath(item.place.id, places) ?? '',
+      aliases: item.place.aliases,
+    })),
+  ).filter(({ path, aliases }) => [path, ...aliases].some((name) => name.toLowerCase().includes(typed)));
   const first = matches.slice(0, mostShown);
   // One that was typed can be further down.
   const beyond = matches.slice(mostShown).filter(({ id }) => id === placeId);

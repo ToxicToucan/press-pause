@@ -18,6 +18,7 @@ jest.mock('react-native-webview', () => {
     },
   };
 });
+
 // React Native reads this curve at the first movement that needs it. When that comes just as a test
 // file ends, the file can't be read anymore and the whole run fails. So it is read here.
 Easing.ease(0.5);

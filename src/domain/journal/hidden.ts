@@ -49,6 +49,7 @@ export const hideableParts = {
     nextStep: 'What’s next',
     accomplished: 'What you got done',
     notes: 'Notes',
+    saveSlot: 'Which save',
   },
   photo: { picture: 'The picture', description: 'What it shows' },
   map: { picture: 'The map and its pins', name: 'Name' },
@@ -130,6 +131,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...(hides('text') && {
       text: nameWhenHidden(entry.kind, label),
       originalText: nameWhenHidden(entry.kind, label),
+      aliases: [],
     }),
     ...(hides('details') && { details: null }),
     ...(hides('needs') && { needs: null }),
@@ -165,7 +167,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
   }),
   place: (place, hides, label) => ({
     ...place,
-    ...(hides('name') && { name: nameWhenHidden('place', label) }),
+    ...(hides('name') && { name: nameWhenHidden('place', label), aliases: [] }),
     ...(hides('notes') && { notes: null }),
   }),
   session: (session, hides) => ({
@@ -175,6 +177,7 @@ const hiders: { [K in HideableKind]: Hide<K> } = {
     ...(hides('nextStep') && { nextStep: null, nextTodoId: null }),
     ...(hides('accomplished') && { accomplished: null }),
     ...(hides('notes') && { notes: null }),
+    ...(hides('saveSlot') && { saveSlot: null }),
   }),
   photo: (photo, hides, label) => ({
     ...photo,
