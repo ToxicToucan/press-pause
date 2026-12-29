@@ -2992,6 +2992,12 @@ def console_boxes():
         shot("29-consoles-stacks")
         tap("Covers on Playing")
         time.sleep(1.5)
+        ui("swipe", "--duration", 0.4, 300, 430, 60, 430)
+        time.sleep(1.5)
+        shot("29-consoles-further")
+        # Only as spines are all of them on the screen at once.
+        tap("Spines on Playing")
+        time.sleep(1.5)
         for title, (system, _) in systems.items():
             name = system.lower().replace(" ", "-")
             look_at_the_back(title)
