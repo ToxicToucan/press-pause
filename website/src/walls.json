@@ -1,0 +1,47 @@
+{
+  "beige": {
+    "wall": "#b9b19e",
+    "rim": "#26221c",
+    "ledge": "#c8965a"
+  },
+  "midnight": {
+    "wall": "#0e0e13",
+    "rim": "#060608",
+    "ledge": "#4c5f78"
+  },
+  "brown": {
+    "wall": "#14110e",
+    "rim": "#090806",
+    "ledge": "#7b5825"
+  },
+  "cereallane": {
+    "wall": "#1f2e29",
+    "rim": "#0e1412",
+    "ledge": "#626651"
+  },
+  "poster": {
+    "wall": "#e8dabc",
+    "rim": "#26221c",
+    "ledge": "#c8965a"
+  },
+  "ninetyeight": {
+    "wall": "#007474",
+    "rim": "#26221c",
+    "ledge": "#c8965a"
+  },
+  "onebit": {
+    "wall": "#c8c8c8",
+    "rim": "#26221c",
+    "ledge": "#c8965a"
+  },
+  "bluedisk": {
+    "wall": "#003a74",
+    "rim": "#001a33",
+    "ledge": "#706b5f"
+  },
+  "phosphor": {
+    "wall": "#050c07",
+    "rim": "#020503",
+    "ledge": "#2d7a40"
+  }
+}
