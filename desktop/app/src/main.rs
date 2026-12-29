@@ -3,12 +3,16 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod files;
+mod journal;
 mod timer;
+mod vault;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_window_state::StateFlags;
 
 const WINDOW: &str = "main";
 
@@ -20,18 +24,58 @@ fn show(app: &AppHandle) {
     }
 }
 
+/// Fills the whole screen, or gives it back.
+#[tauri::command]
+fn window_fill(window: WebviewWindow) -> tauri::Result<()> {
+    window.set_fullscreen(!window.is_fullscreen()?)
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                // Not whether it was hidden, or it would open without a window.
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
+            window_fill,
             timer::play_settings,
             timer::save_play_settings,
             timer::hold,
-            timer::left_over
+            timer::left_over,
+            timer::play_game,
+            timer::pick_game,
+            journal::journal_open,
+            journal::journal_exec,
+            journal::journal_run,
+            journal::journal_all,
+            journal::journal_close,
+            journal::journal_folder,
+            journal::copy_remove,
+            files::safety_stage,
+            files::safety_list,
+            files::safety_promote,
+            files::safety_drop,
+            files::safety_read,
+            files::save_file,
+            files::look_up,
+            vault::vault_pick,
+            vault::vault_open,
+            vault::vault_forget,
+            vault::vault_list,
+            vault::vault_read,
+            vault::vault_size,
+            vault::vault_write,
+            vault::vault_remove
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&folder)?;
+            app.manage(journal::Journals::new(folder.clone()));
+            app.manage(vault::Vault::default());
             app.manage(timer::Shared::open(folder));
 
             let name = app.package_info().name.clone();
@@ -39,8 +83,15 @@ fn main() {
                 .title(&name)
                 .inner_size(1000.0, 780.0)
                 .min_inner_size(380.0, 560.0)
-                // The journal is stored under this address. Another one would start an empty journal.
+                // Ctrl with plus and minus.
+                .zoom_hotkeys_enabled(true)
+                // Some of what a browser can do, such as the microphone, needs a safe address.
                 .use_https_scheme(true)
+                .on_page_load(|window, page| {
+                    if page.event() == PageLoadEvent::Started {
+                        window.state::<journal::Journals>().close_all();
+                    }
+                })
                 // Pages about a game open in the player's own browser.
                 .on_new_window(|url, _| {
                     open_in_browser(url.as_str());
@@ -90,17 +141,31 @@ fn main() {
         .expect("the window could not open");
 }
 
-#[cfg(windows)]
 fn open_in_browser(url: &str) {
+    // Nothing but web pages, or a link could start a program.
+    if url.starts_with("https://") || url.starts_with("http://") {
+        let _ = open_with_windows(url, None);
+    }
+}
+
+/// The same as a double click on it in Explorer. `folder` is where a program finds its own files.
+#[cfg(windows)]
+fn open_with_windows(what: &str, folder: Option<&std::path::Path>) -> Result<(), String> {
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     use windows::core::{HSTRING, w};
 
-    // Nothing but web pages, or a link could start a program.
-    if url.starts_with("https://") || url.starts_with("http://") {
-        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL) };
+    let folder = HSTRING::from(folder.unwrap_or(std::path::Path::new("")).as_os_str());
+    let answer =
+        unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(what), None, &folder, SW_SHOWNORMAL) };
+    // Windows answers with a number, and up to 32 is an error.
+    match answer.0 as usize {
+        0..=32 => Err(format!("Windows said {}", answer.0 as usize)),
+        _ => Ok(()),
     }
 }
 
 #[cfg(not(windows))]
-fn open_in_browser(_url: &str) {}
+fn open_with_windows(_what: &str, _folder: Option<&std::path::Path>) -> Result<(), String> {
+    Ok(())
+}

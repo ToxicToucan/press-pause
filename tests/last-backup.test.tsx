@@ -7,7 +7,7 @@ import { openNodeDriver } from './node-driver';
 
 const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
-const mockShare = jest.fn();
+const mockShare = jest.fn(async (..._file: string[]) => true);
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('@/state/files/backup-files', () => ({
   hasSafetyCopy: () => false,

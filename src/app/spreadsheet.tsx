@@ -1,5 +1,6 @@
 /** Excel: writing a file and bringing one in. */
 
+import { isDesktop } from '@/config/desktop';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -239,7 +240,7 @@ export default function SpreadsheetScreen() {
             You see what would change first.
           </AppText>
           <Button label="Choose a spreadsheet" kind="quiet" disabled={working} onPress={choose} />
-          <AppText variant="small">{otherWay('spreadsheet')}</AppText>
+          {!isDesktop && <AppText variant="small">{otherWay('spreadsheet')}</AppText>}
           <LinkRow
             label="From Steam or Playnite"
             about="How to make a list of your games on a PC"

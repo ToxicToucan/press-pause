@@ -2,30 +2,24 @@
 
 import { appInfo } from '@/config/app-info';
 import type { Game } from '@/domain/games/game';
-import { parseAnswer, pickSame, type FoundGame } from '@/domain/games/lookup';
+import { LookupBusy, parseAnswer, pickSame, type FoundGame } from '@/domain/games/lookup';
 import type { Journal } from '@/storage/journal';
 
 import { downloadPhoto } from '@/state/pictures/photos';
+import { askWeb } from './web-answer';
 
 /** Off until there is a server to ask. */
 export const hasLookup = appInfo.lookupUrl !== '';
 
 const patience = 12_000;
 
-/** The server has had enough questions for this minute, from this iPhone (429) or from everyone (503). */
-class LookupBusy extends Error {}
-
 /** Sends what the player typed and nothing else. Throws for every reason it can fail. */
 export async function findGames(words: string): Promise<FoundGame[]> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), patience);
   try {
-    const answer = await fetch(`${appInfo.lookupUrl}/v1/games?q=${encodeURIComponent(words)}`, {
-      signal: stop.signal,
-    });
-    if (answer.status === 429 || answer.status === 503) throw new LookupBusy('The lookup is busy.');
-    if (!answer.ok) throw new Error(`The lookup answered ${answer.status}.`);
-    return parseAnswer(await answer.json());
+    const address = `${appInfo.lookupUrl}/v1/games?q=${encodeURIComponent(words)}`;
+    return parseAnswer(await askWeb(address, stop.signal));
   } finally {
     clearTimeout(timer);
   }

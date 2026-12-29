@@ -1,5 +1,6 @@
 /** The parts of a page that take part in dragging games: the area, each spot and each place to drop. */
 
+import { useHandling } from '@/components/touch/handling';
 import {
   createContext,
   use,
@@ -146,31 +147,33 @@ export function GameSpot({ game, shelf, among, style, box, selected, onBrief, on
           },
         ]
       : [];
+  const touches = useHandling({
+    onTouchStart: (event) => {
+      if (!isMine()) return;
+      dragger.touch(event);
+      if (selected) dragger.still(shelf, true);
+    },
+    onTouchMove: (event) => {
+      if (!isMine()) return;
+      if (selected && dragger.begins(event)) dragger.lift(game, shelf, box, { among: selected, pops: false });
+      dragger.move(event);
+    },
+    onTouchEnd: () => {
+      if (!isMine()) return;
+      if (selected) dragger.still(shelf, false);
+      dragger.release();
+    },
+    onTouchCancel: () => {
+      if (!isMine()) return;
+      if (selected) dragger.still(shelf, false);
+      dragger.stop();
+    },
+  });
   return (
     <View
       ref={view}
       collapsable={false}
-      onTouchStart={(event) => {
-        if (!isMine()) return;
-        dragger.touch(event);
-        if (selected) dragger.still(shelf, true);
-      }}
-      onTouchMove={(event) => {
-        if (!isMine()) return;
-        if (selected && dragger.begins(event))
-          dragger.lift(game, shelf, box, { among: selected, pops: false });
-        dragger.move(event);
-      }}
-      onTouchEnd={() => {
-        if (!isMine()) return;
-        if (selected) dragger.still(shelf, false);
-        dragger.release();
-      }}
-      onTouchCancel={() => {
-        if (!isMine()) return;
-        if (selected) dragger.still(shelf, false);
-        dragger.stop();
-      }}
+      {...touches}
       style={[style, isHeld && !box && styles.held, (isGone || isAway) && styles.gone]}>
       <MakesRoom isOn={isMoving} by={by}>
         {children(

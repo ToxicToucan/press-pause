@@ -31,6 +31,7 @@ import { boxKinds, highestBox } from '@/domain/shelves/box-kinds';
 import { shortPlatform } from '@/domain/games/platform';
 import type { Pose } from '@/domain/shelves/shelf';
 import { isStill } from '@/state/feel';
+import { isRightClick } from '@/state/mouse';
 import { useConsoleJokes, useShelfGlow } from '@/state/preferences';
 import { usePhoto } from '@/state/pictures/photos';
 import { useTheme } from '@/theme';
@@ -247,7 +248,8 @@ export const ShelvedGame = memo(function ShelvedGame({
             }}
             onPressIn={grow}
             onPressOut={shrink}
-            onLongPress={hold}
+            // A right click opens the menu, as it does everywhere on a PC.
+            onLongPress={() => (isRightClick() && !selecting ? onMenu(game) : hold())}
             delayLongPress={boxHoldMs}
             // The name on the board belongs to it too.
             hitSlop={covered || pose === 'lying' ? undefined : { top: 6, bottom: underBox }}

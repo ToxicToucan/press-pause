@@ -1,6 +1,41 @@
-/** What the browser preview uses in place of auto-copies.ts. The bundler picks it because of `.web` in its name. */
+/** What a PC and the browser preview use in place of auto-copies.ts. The bundler picks it because of `.web` in its name. */
 
-import type { CopyKeeper } from '@/storage/copies';
+import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 
-/** The browser preview keeps no files. */
-export const autoCopies = (): CopyKeeper | null => null;
+import { desktop } from '@/config/desktop';
+import { createCopyKeeper, type CopyKeeper } from '@/storage/copies';
+import { openDesktopFile } from '@/storage/desktop-driver';
+import { journalFile } from '@/storage/expo-driver';
+
+let keeper: Promise<CopyKeeper> | null = null;
+
+async function makeKeeper(): Promise<CopyKeeper> {
+  const { ask } = desktop!;
+  // Windows takes forward slashes too.
+  const folder = (await ask<string>('journal_folder')).replaceAll('\\', '/');
+  return createCopyKeeper(
+    {
+      journal: `${folder}/${journalFile}`,
+      path: (name) => `${folder}/copies/${name}`,
+      open: (name) => openDesktopFile(name, true),
+      remove: (name) => ask('copy_remove', { name }),
+    },
+    { now: () => new Date(), digest: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text) },
+  );
+}
+
+/** The copies the app makes by itself, beside the journal. The browser preview keeps no files. */
+export function autoCopies(): CopyKeeper | null {
+  if (!desktop) return null;
+  const found = (keeper ??= makeKeeper().catch((error) => {
+    keeper = null;
+    throw error;
+  }));
+  return {
+    list: async () => (await found).list(),
+    make: async (reason) => (await found).make(reason),
+    makeIfDue: async () => (await found).makeIfDue(),
+    read: async (copy) => (await found).read(copy),
+    clear: async () => (await found).clear(),
+  };
+}

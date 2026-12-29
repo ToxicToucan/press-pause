@@ -167,3 +167,12 @@ export function fillIn(found: FoundGame, game?: Pick<Game, 'title'>) {
     genre: found.genre,
   };
 }
+
+/** The server has had enough questions for this minute, from this player (429) or from everyone (503). */
+export class LookupBusy extends Error {}
+
+/** What to throw for an answer that isn't a good one. */
+export const refusal = (status: number): Error =>
+  status === 429 || status === 503
+    ? new LookupBusy('The lookup is busy.')
+    : new Error(`The lookup answered ${status}.`);
