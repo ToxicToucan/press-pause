@@ -1641,6 +1641,140 @@ def closing_the_keyboard():
     link("", "Search your journal")
 
 
+def allow_paste(done):
+    """Answers iOS's question before the app may read what was copied. Its buttons are not always listed."""
+    if wait_for(done, 3):
+        return
+    if frame := find("Allow Paste"):
+        ui("tap", *middle(frame))
+    else:
+        for spot in [(191, 400), (265, 365), (191, 365)]:
+            ui("tap", *spot)
+            if wait_for(done, 3):
+                break
+    expect(done)
+
+
+def small_helps():
+    """The handy things of brief task M3-121, which count on the keyboard, the clipboard and sheets of iOS."""
+    moon = journal("SELECT id FROM games WHERE title = 'Copper Moon'")[0]["id"]
+    playthrough = journal("SELECT id FROM playthroughs WHERE game_id = ? AND is_current = 1", moon)[0]["id"]
+    # Enough places for the box that finds one, and enough of them deleted for the other.
+    simctl("terminate", bundle)
+    now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+    with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+        for number in range(1, 21):
+            db.execute(
+                "INSERT INTO places (id, game_id, playthrough_id, name, created_at, updated_at, deleted_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (f"help-{number}", moon, playthrough, f"Crater {number}", now, now, now if number > 10 else None),
+            )
+    launch()
+    try:
+        link("search", "Lately")
+        time.sleep(1)
+        shot("37-lately")
+        link(f"game/{moon}?tab=place", "Find in Places")
+        tap("Find in Places")
+        write("Crater 7")
+        time.sleep(1)
+        shot("37-find-a-place")
+        assert find("Crater 7") and not find("Crater 3"), "the places were not narrowed down"
+        link("deleted", "Find in Deleted")
+        tap("Find in Deleted")
+        write("Crater 15")
+        time.sleep(1)
+        shot("37-find-deleted")
+        assert not find("Crater 13"), "what was deleted was not narrowed down"
+    finally:
+        simctl("terminate", bundle)
+        with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
+            db.execute("DELETE FROM places WHERE id LIKE 'help-%'")
+        launch()
+
+    # A day in words, then Cancel by accident. The form comes back from under a sheet that just closed.
+    yesterday = datetime.fromtimestamp(time.time() - 86_400)
+    said = f"{yesterday:%B} {yesterday.day}, {yesterday.year}"
+    link(f"game/{moon}", "Start session")
+    link(f"game/{moon}/rating", "Finished on")
+    tap("Finished on")
+    write("yesterday")
+    time.sleep(1)
+    shot("37-day-typed")
+    expect(said)
+    hide_keyboard()
+    ui("tap", *middle(expect("Cancel")))
+    expect("Go back to it")
+    shot("37-not-saved")
+    ui("tap", *middle(expect("Go back to it")))
+    expect("Progress and rating")
+    expect(said)
+    shot("37-back-to-it")
+    ui("tap", *middle(expect("Cancel")))
+    time.sleep(2)
+
+    link(f"game/{moon}/time", "+30 min")
+    tap("+30 min")
+    shot("37-play-time")
+    tap("Save")
+    time.sleep(1)
+    minutes = journal("SELECT extra_minutes FROM library_entries WHERE game_id = ?", moon)[0]["extra_minutes"]
+    assert minutes == 30, f"the time became {minutes} minutes"
+
+    simctl("pbcopy", text="- Low bell\n- Middle bell\n3. High bell")
+    link(f"game/{moon}/write?kind=todo", "Add steps")
+    if not find("Back to the page"):
+        tap("To-do text")
+    write("Bring the bells home")
+    hide_keyboard()
+    tap("Add steps")
+    tap("Paste a list")
+    shot("37-paste-question")
+    allow_paste("Added 3 steps")
+    shot("37-pasted-steps")
+    tap("Save")
+    time.sleep(1.5)
+    todo = journal("SELECT id FROM entries WHERE game_id = ? AND kind = 'todo' AND parent_id IS NULL AND deleted_at IS NULL", moon)[-1]["id"]
+    steps = lambda: journal("SELECT text, done_at FROM entries WHERE parent_id = ? AND deleted_at IS NULL ORDER BY position", todo)
+    assert [step["text"] for step in steps()] == ["Low bell", "Middle bell", "High bell"], steps()
+    link(f"game/{moon}?tab=journal", "Start session")
+    tap("Low bell")
+    time.sleep(1)
+    assert steps()[0]["done_at"], "the first step was not ticked"
+    tap("More actions for Bring")
+    shot("37-start-over")
+    ui("tap", *middle(expect("Start over")))
+    time.sleep(1.5)
+    assert not steps()[0]["done_at"], "it did not start over"
+
+    link(f"game/{moon}/read?entry={todo}", "Share")
+    tap("Share")
+    shot("37-share-menu")
+    ui("tap", *middle(expect("Copy the words")))
+    time.sleep(2)
+    shot("37-copied")
+    copied = simctl("pbpaste")
+    assert "Bring the bells home" in copied and "High bell" in copied, f"copied instead: {copied[:200]!r}"
+    link(f"game/{moon}/hide?kind=entry&record={todo}", "All of it")
+    shot("37-hide")
+    link("backup", "Last file made")
+    shot("37-last-file")
+
+
+def unfolding():
+    """How the simulator of an iPhone Duo is opened, which no check has done yet."""
+    print(run("xcrun", "simctl", "help")[-4000:])
+    print(run("xcrun", "simctl", "help", "io")[-2500:])
+    print(run("xcrun", "simctl", "help", "ui")[-2500:])
+    print(simctl("io", "enumerate")[:5000])
+    print(run("idb", "--help")[-2500:], run("idb", "ui", "--help")[-1500:])
+    run("open", "-a", "Simulator")
+    time.sleep(8)
+    for menu in ("Device", "I/O", "Features"):
+        print(menu, run("osascript", "-e", f'tell application "System Events" to tell process "Simulator" to get name of every menu item of menu 1 of menu bar item "{menu}" of menu bar 1', timeout=30))
+    for display in range(4):
+        simctl("io", "screenshot", f"--display={display}", str(out / f"00-display-{display}.png"))
+
+
 def more_about_a_game():
     """The menu closes and a page opens at the same moment, which iOS can refuse."""
     link("game/id-1", "Journal")
@@ -3544,6 +3678,8 @@ check("Filling the page", filling_the_page)
 check("Voice memo", voice_memo)
 check("Reminder", reminder)
 check("Lists", lists)
+check("Small helps", small_helps)
+check("Unfolding", unfolding)
 check("Long press", long_press)
 check("Sounds", sounds)
 check("Dragging a game", dragging_a_game)
