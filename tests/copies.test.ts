@@ -66,6 +66,31 @@ it('makes one copy a day, only when something changed, and keeps the newest five
   await journal.close();
 });
 
+it('also notices what has no time of its own: a collection, another order, a removed link', async () => {
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  const copies = keeper();
+  const first = await journal.games.add({ title: 'Tidewatch' });
+  const second = await journal.games.add({ title: 'Glass Orchard' });
+  const cozy = await journal.collections.save(null, { name: 'Cozy', gameIds: [] });
+  await journal.games.saveQueue([first.id, second.id]);
+  await copies.makeIfDue();
+  const changes = [
+    () => journal.collections.toggle(cozy, first.id, true),
+    // One out and one in, so as many rows as before.
+    async () => {
+      await journal.collections.toggle(cozy, first.id, false);
+      await journal.collections.toggle(cozy, second.id, true);
+    },
+    () => journal.games.saveQueue([second.id, first.id]),
+  ];
+  for (const change of changes) {
+    day++;
+    expect(await copies.makeIfDue()).toBe(false);
+    await change();
+    expect(await copies.makeIfDue()).toBe(true);
+  }
+});
+
 it('brings back everything in a copy, photos too, and stores each photo once', async () => {
   const journal = await openJournal(openNodeDriver(path()), fakeTools());
   const { id } = await journal.games.add({ title: 'Tidewatch' });

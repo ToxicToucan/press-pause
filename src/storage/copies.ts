@@ -10,7 +10,7 @@ const indexFile = 'index.db';
 /** Small enough that other work gets its turn in between. */
 const picturesAtOnce = 10;
 /** What changes here isn't worth a copy of its own. */
-const unwatched = ['drafts', 'settings'];
+const unwatched = ['drafts', 'settings', 'kept_files'];
 
 export type CopyReason = 'day' | 'update' | 'asked';
 export type JournalCopy = { id: number; madeAt: string; reason: CopyReason; games: number; entries: number };
@@ -60,16 +60,25 @@ const partsOf = (sql: Sql) =>
   );
 
 /** Changes when something is added, changed or erased. Reads no words. */
-async function signatureOf(sql: Sql): Promise<string> {
+async function signatureOf(sql: Sql, digest: Tools['digest']): Promise<string> {
   const found: string[] = [];
   for (const { type, name } of await partsOf(sql)) {
     if (type !== 'table' || unwatched.includes(name)) continue;
     const columns = await sql.all<{ name: string }>(`PRAGMA live.table_info(${quoted(name)})`);
-    const newest = columns.some((column) => column.name === 'updated_at') ? 'max(updated_at)' : 'NULL';
-    const row = await sql.first<{ rows: number; newest: string | null }>(
-      `SELECT count(*) AS rows, ${newest} AS newest FROM live.${quoted(name)}`,
+    const has = (column: string) => columns.some((one) => one.name === column);
+    // Another order doesn't count as a change of the thing itself.
+    const order = ['position', 'queue_position'].filter(has);
+    const places = order.map((column) => `total(${column} * rowid)`).join(` || ',' || `) || "''";
+    const newest = has('updated_at') ? 'max(updated_at)' : 'NULL';
+    const row = await sql.first<{ rows: number; newest: string | null; places: string }>(
+      `SELECT count(*) AS rows, ${newest} AS newest, ${places} AS places FROM live.${quoted(name)}`,
     );
-    found.push(`${name}:${row?.rows}:${row?.newest ?? ''}`);
+    let mark = `${row?.newest ?? ''}`;
+    if (!has('updated_at') && name !== 'pictures') {
+      // Mostly what belongs to what, such as a game in a collection. One out and one in is the same number.
+      mark = await digest(JSON.stringify(await sql.all(`SELECT * FROM live.${quoted(name)} ORDER BY rowid`)));
+    }
+    found.push(`${name}:${row?.rows}:${mark}:${row?.places}`);
   }
   return found.sort().join('|');
 }
@@ -135,7 +144,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
   async function prepare(always: boolean) {
     return withIndex(async (sql) => {
       await sql.run('ATTACH DATABASE ? AS live', files.journal);
-      const signature = await signatureOf(sql);
+      const signature = await signatureOf(sql, tools.digest);
       const last = await sql.first<{ id: number; signature: string }>(
         'SELECT id, signature FROM copies ORDER BY id DESC LIMIT 1',
       );

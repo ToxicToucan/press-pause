@@ -74,7 +74,7 @@ export default function NotesScreen() {
       start={toNoteDraft(draft.saved)}
       inSession={inSession}
       onDraft={draft.keep}
-      onSaved={draft.clear}
+      onSave={draft.save}
     />
   );
 }
@@ -86,10 +86,11 @@ type Props = {
   /** The game of the session that is on. */
   inSession: string | null;
   onDraft: (draft: NoteDraft) => void;
-  onSaved: () => Promise<void>;
+  /** Takes the draft away together with what it saves. */
+  onSave: <T>(work: (key: string) => Promise<T>) => Promise<T>;
 };
 
-function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props) {
+function NotePad({ thoughts, games, start, inSession, onDraft, onSave }: Props) {
   const { inbox, entries, ownTabs } = useJournal();
   const offerUndo = useUndo();
   const [page, setPage] = useState(() => openPage(start));
@@ -127,25 +128,25 @@ function NotePad({ thoughts, games, start, inSession, onDraft, onSaved }: Props)
       let where: string;
       if (game) {
         const own = await ownTabs.list(game.id);
-        const { id } = await entries.add({
+        const entry = {
           ...blankEntry,
           ...fileAs(filing.category, own),
           ...(isTodo && readGoal(todo)),
           gameId: game.id,
           text: text || (nameFor(todo) ?? ''),
-        });
+        };
+        const { id } = await onSave((key) => entries.add(entry, key));
         undo = () => entries.remove(id);
         open = () => openRead({ id: game.id, entry: id });
         where = `${game.title}, ${filedIn(filing.category, own)}`;
       } else {
-        const id = await inbox.add(text);
+        const id = await onSave((key) => inbox.add(text, key));
         undo = () => inbox.remove(id);
         open = () => openUnfiled(id);
         where = mainTabs.inbox;
       }
       // The next note is often about the same game.
       setPage({ note: game ? { ...blank, ...filing } : blank, isTouched: false, savedDuring: inSession });
-      await onSaved();
       play('file');
       offerUndo(`Saved to ${where}`, undo, { open });
     });
