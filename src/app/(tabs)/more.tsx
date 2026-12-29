@@ -15,6 +15,7 @@ import { useStartTour } from '@/components/tour';
 import { useUndo } from '@/components/undo';
 import { appInfo } from '@/config/app-info';
 import { mainTabs } from '@/config/main-tabs';
+import { describeDay } from '@/domain/dates';
 import { describeSize } from '@/domain/photo';
 import { useLockIsOn } from '@/state/app-lock';
 import { canDictate } from '@/state/dictation';
@@ -24,6 +25,7 @@ import { canShareIn } from '@/state/share-files';
 import {
   useGames,
   useJournal,
+  useLastBackup,
   usePhotoAlbum,
   usePhotoRoom,
   useSampleGame,
@@ -46,6 +48,7 @@ const boxes = {
 export default function MoreScreen() {
   const games = useGames();
   const deleted = useTrash();
+  const lastBackup = useLastBackup();
   const room = usePhotoRoom();
   const choice = useSavedTheme();
   const timed = useTimed();
@@ -164,7 +167,11 @@ export default function MoreScreen() {
         files: (
           <Panel label={boxes.files}>
             <View>
-              <LinkRow label="Backup and restore" onPress={() => router.push('/backup')} />
+              <LinkRow
+                label="Backup and restore"
+                about={lastBackup ? `Last file made ${describeDay(lastBackup).toLowerCase()}` : undefined}
+                onPress={() => router.push('/backup')}
+              />
               <LinkRow
                 label="Excel"
                 about="Export and import, also from Steam"
