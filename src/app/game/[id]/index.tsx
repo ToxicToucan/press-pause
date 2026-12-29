@@ -22,6 +22,7 @@ import { EntryList } from '@/components/journal/entry-list';
 import { AboutGame } from '@/components/game/about-game';
 import { Fact } from '@/components/ui/fact';
 import { FindsTab } from '@/components/journal/finds-tab';
+import { GuidesBox } from '@/components/guides/guides-box';
 import { GameBackdrop } from '@/components/game/game-backdrop';
 import { BackPlate, GameBanner, MorePlate, PadPlate, useBannerClock } from '@/components/game/game-banner';
 import { LibraryColumn } from '@/components/library/library-column';
@@ -369,6 +370,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     goals: <GoalsBox gameId={id} />,
     journal: <EntryList game={game} />,
     photos: <PhotoList gameId={id} owner={wholeGame} />,
+    guides: <GuidesBox gameId={id} />,
     links: <GameLinks gameId={id} />,
     controls: <ControlsBox gameId={id} />,
     stops: <RecapBox gameId={id} />,

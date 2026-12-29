@@ -33,6 +33,12 @@
               "org.openxmlformats.spreadsheetml.sheet",
               "public.comma-separated-values-text"
             ]
+          },
+          {
+            "CFBundleTypeName": "PDF",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.adobe.pdf"]
           }
         ]
       },

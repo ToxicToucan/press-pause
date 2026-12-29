@@ -28,6 +28,8 @@ type Props<T extends string> = {
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** What `count` counts, for VoiceOver. */
+  counts?: string;
   /** A small mark before a name in the list. */
   markFor?: (id: T) => ReactNode;
 };
@@ -35,7 +37,14 @@ type Props<T extends string> = {
 type Place = { left: number; top: number; width: number; windowWidth: number; windowHeight: number };
 
 /** A button that shows the current choice and opens the others under it. */
-export function Dropdown<T extends string>({ label, options, value, onChange, markFor }: Props<T>) {
+export function Dropdown<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  counts = 'game',
+  markFor,
+}: Props<T>) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
   const window = useWindowDimensions();
@@ -120,7 +129,7 @@ export function Dropdown<T extends string>({ label, options, value, onChange, ma
                       key={id}
                       accessibilityRole="radio"
                       accessibilityLabel={
-                        count === undefined ? name : `${name}, ${count === 1 ? '1 game' : `${count} games`}`
+                        count === undefined ? name : `${name}, ${count} ${counts}${count === 1 ? '' : 's'}`
                       }
                       accessibilityState={{ checked: selected }}
                       aria-checked={selected}

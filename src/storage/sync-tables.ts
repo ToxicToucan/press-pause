@@ -97,7 +97,8 @@ const ownRules: Partial<Record<Table, MergeRules>> = {
       ['session_id', 'sitting_id'],
     ],
   },
-  links: { together: [aboutOne], words: ['url', 'label'] },
+  // A place only means something in the page it was made for, and a manual is a kind of guide.
+  links: { together: [aboutOne, ['url', 'place'], ['kind', 'is_manual']], words: ['url', 'label'] },
 };
 
 const inOneGame = ['game_id', 'playthrough_id'];

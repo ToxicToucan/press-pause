@@ -250,7 +250,7 @@ Build 27 was seen on Mitch's iPhone Duo on 2026-12-23: tabs start below the cloc
 8. In Quick add, write a line and save it without a game, then tap it and move it to a game. On Home, tap Search and find a word from it.
 9. On a character's page, add a photo, open it and tap "Use as their portrait".
 10. At the bottom of a game's page, tap "Arrange this page". Hide Characters and move Status to the top. Go back, then show the hidden part.
-11. Add a game, type its title and tap "Look it up". Pick one. The cover shows in the list and on the game, and its wiki is under Wiki and guides.
+11. Add a game, type its title and tap "Look it up". Pick one. The cover shows in the list and on the game, and its wiki is under Wiki and links.
 12. In the phone's settings, make the text very large. Titles stay whole words on Home and Characters.
 13. Save a backup, then restore it. Everything above is still there.
 
@@ -592,7 +592,7 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 1. Open a game with no session for three weeks and tap Start session. A message says how long it has been, and Catch up opens Welcome back. A game played this week just starts.
 2. Scroll down. Start session stays at the bottom. Type a new goal: the button sits above the keys, with the phone closed and open.
 3. Its boxes shut, fill the page and move as on a game's page. Dragging one down doesn't close the page. Tap Listen there, come back, and tick a to-do. It is still ticked, and is a goal once you start.
-4. On a game's page, tap + Controls under Wiki and guides and write two. A closed Controls box shows at the end of the page. Open it, close the app, and it is still open. Welcome back has it too, last and closed.
+4. On a game's page, tap + Controls under Wiki and links and write two. A closed Controls box shows at the end of the page. Open it, close the app, and it is still open. Welcome back has it too, last and closed.
 5. Search for a word from the controls. The game comes up.
 
 ### What you did, where you're going, and Try it here
@@ -871,6 +871,19 @@ Only with a made-up journal, and once the server is set up with docs/SYNC.md. On
 1. Make a collection or two in Options, Look and feel, Shelves, Collections. On Home their names are in a row above the shelves, after All games and Favorites.
 2. Scroll down and tap another name. That bookcase has only the games of the collection. Tap All games: you are back where you were.
 3. In a collection, drag a game to the bin. The bin says Take out, and the game is still in All games. Undo puts it back.
+
+### Manuals and guides
+
+1. On a game's page, tap + Manual under Guides, then Pick a PDF. If the picker gives nothing, open the PDF in Files, tap Share and pick Press Pause.
+2. Tap Read. Scroll through the pages, make one larger with two fingers, a double tap and the plus button, tap the page number to go to another, and find a word. Then open the Duo. Held wide, the page is on the left and all controls are on the right. Held upright, the page fills the screen and the controls go after a moment. Tap anywhere to bring them back, and again to send them away. The page stays at the same spot each time.
+3. Tap + Guide and add a long guide website. Read far down, close the app from the app switcher, open it and tap Keep reading. It goes back to the same spot. A touch stops it while it looks.
+4. Add a YouTube video as a guide. Watch a minute, leave and come back: it goes on there. One that can't be played in apps offers Open in YouTube.
+5. Tap Full page and go back. The box has the new place.
+6. On Home, tap the box of that game and open it. The manual's first page lies in the lid. Tap it: it grows to the whole page. Back puts it into the case.
+7. Restore a backup in another copy of the app. The manual is still listed and says its PDF isn't on this phone.
+8. Open a guide website on the whole page, tap the three dots and Save as a PDF. It goes down the page, comes back, and the message opens the PDF. Turn on airplane mode and open it from the box.
+9. On the same page, tap Make notes and to-dos. Pick Note for one part and To-do with steps for another, leave out a line, and tap Add. Both are in the journal, and Undo takes them back.
+10. With VoiceOver, go through the box, the page of a PDF and the parts of a website.
 
 ### Home as a list, and text that slides
 
