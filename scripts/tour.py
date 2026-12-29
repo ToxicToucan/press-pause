@@ -389,13 +389,17 @@ def home():
 
 def an_older_journal():
     """The update a player gets: a journal from build 163, where a goal belonged to one session."""
-    # Takes migration 36 back out by hand, so whatever a later one adds has to be taken out here as well.
+    # Takes migrations 36 to 38 back out by hand, so whatever a later one adds has to be taken out here as well.
     counted = "SELECT (SELECT COUNT(*) FROM games) AS games, (SELECT COUNT(*) FROM entries) AS entries, (SELECT COUNT(*) FROM collection_games) AS filed"
     before = journal(counted)
     simctl("terminate", bundle)
     with sqlite3.connect(app_folder() / "Documents/SQLite/journal.db") as db:
         newest = db.execute("PRAGMA user_version").fetchone()[0]
         db.executescript("""
+            DROP TABLE kept_versions;
+            DROP TABLE sync_rows;
+            DROP TABLE sync_state;
+            DROP INDEX picture_colors;
             ALTER TABLE entries DROP COLUMN goal_at;
             PRAGMA user_version = 35;
         """)
@@ -1039,13 +1043,13 @@ def pixel_player():
     """Dresses the player, finishes a game, takes that back, and ends a session to see the wave."""
     link("", "What should I play?")
     tap("Player")
-    expect("Change look")
+    expect("Change name and look")
     shot("21-player")
-    tap("Change look")
+    tap("Change name and look")
     tap("Pirate")  # Open from level 1.
     shot("21-change-look")
     tap("Save")
-    expect("Change look")
+    expect("Change name and look")
     look = journal("SELECT value FROM settings WHERE key = 'playerLook'")
     assert look and json.loads(look[0]["value"])["outfit"] == "pirate", f"the look is {look}"
     # What happens in the sample game never counts.
@@ -2038,6 +2042,66 @@ def obsidian():
     expect("Off. All your notes are in the app", 40)
     shot("33-obsidian-off")
     assert home.exists(), "switching off took the files away"
+
+
+def syncing():
+    """Sends the journal to a server on this Mac, and gets it back into an empty app, as on a second device."""
+    server = subprocess.Popen(["npm", "start", "--prefix", "sync"], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, start_new_session=True)
+    folder = app_folder() / "Documents/SQLite"
+    aside = Path(tempfile.mkdtemp())
+    move = lambda source, target: [shutil.move(file, target / file.name) for file in source.glob("journal.db*")]
+    everything = "SELECT (SELECT group_concat(title) FROM (SELECT title FROM games ORDER BY id)) AS games, (SELECT count(*) FROM entries) AS entries, (SELECT count(*) FROM people) AS people, (SELECT group_concat(id) FROM (SELECT id FROM maps ORDER BY id)) AS maps"
+    try:
+        for _ in range(60):
+            if "ready" in run("curl", "-s", "http://localhost:8787"):
+                break
+            time.sleep(1)
+        simctl("terminate", bundle)
+        move(folder, aside)
+        for file in aside.iterdir():
+            shutil.copy(file, folder / file.name)
+        launch()
+        link("sync", "Invite word")
+        tap("Invite word")
+        write("try", starts_empty=True)
+        hide_keyboard()
+        tap("Start syncing")
+        expect("Up to date", 60)
+        shot("44-sync-on")
+        tap("Show the code")
+        code = next(name for name, _ in elements() if re.fullmatch(r"\w{4}(-\w{4}){6}", name))
+        before = journal(everything)
+        pictures = journal("SELECT count(*) AS n FROM sync_rows WHERE record = 'pictures'")[0]["n"]
+        print("sent", before, "and", pictures, "pictures")
+
+        simctl("terminate", bundle)
+        for file in folder.glob("journal.db*"):
+            file.unlink()
+        launch()
+        link("sync", "Sync code")
+        tap("Sync code")
+        write(code.replace("-", ""), starts_empty=True)
+        hide_keyboard()
+        tap("Use this code")
+        expect("Up to date", 60)
+        for _ in range(30):
+            here = journal("SELECT count(*) AS n FROM pictures")[0]["n"]
+            if here >= pictures:
+                break
+            time.sleep(1)
+        shot("44-sync-joined")
+        assert journal(everything) == before, f"what came back is {journal(everything)}"
+        assert here >= pictures, f"only {here} of {pictures} pictures came"
+        link("", "Search")
+        time.sleep(3)
+        shot("44-sync-home")
+    finally:
+        simctl("terminate", bundle)
+        for file in folder.glob("journal.db*"):
+            file.unlink()
+        move(aside, folder)
+        os.killpg(server.pid, signal.SIGTERM)
+        launch()
 
 
 def report_a_problem():
@@ -3530,7 +3594,7 @@ def large_text_and_light():
     for name, path, label in [
         ("29-large-home", "", "Search your journal"),
         ("30-large-notes", "inbox", "Write it down"),
-        ("30-large-player", "player", "Change look"),
+        ("30-large-player", "player", "Change name and look"),
         ("31-large-game", "game/id-1", "Choose tabs"),
     ]:
         link(path, label)
@@ -3729,6 +3793,7 @@ check("Picture of a year", picture_of_a_year)
 check("Picture for a friend", picture_for_a_friend)
 check("Sharing a note", sharing_a_note)
 check("Obsidian", obsidian)
+check("Sync", syncing)
 check("Report a problem", report_a_problem)
 check("Copies on the phone", copies_on_the_phone)
 check("Restoring from Files", restoring_from_files)

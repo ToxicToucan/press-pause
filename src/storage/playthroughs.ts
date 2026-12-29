@@ -15,7 +15,7 @@ import { noteChange } from './state-changes';
  * What library_entries says about the current playthrough. The others keep theirs
  * on their own row, and switching trades the two.
  */
-const kept = [
+export const runColumns = [
   'play_state',
   'story',
   'overall',
@@ -69,6 +69,20 @@ const toRun = (row: RunRow): Run => ({
   playMinutes: Math.max(0, Math.floor(row.play_minutes)),
 });
 
+/** Half-written pages wait with the playthrough they were for. */
+export async function tradeDrafts(sql: Sql, gameId: string, from: string, to: string): Promise<void> {
+  await sql.run(
+    `UPDATE drafts SET key = ?1 || key WHERE instr(key || '/', ?2) > 0 AND substr(key, 1, 4) <> 'run:'`,
+    `run:${from}:`,
+    `/${gameId}/`,
+  );
+  const prefix = `run:${to}:`;
+  await sql.run(
+    'UPDATE drafts SET key = substr(key, length(?1) + 1) WHERE substr(key, 1, length(?1)) = ?1',
+    prefix,
+  );
+}
+
 /** Everything the app can do with playthroughs. */
 export function createPlaythroughRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
@@ -94,20 +108,6 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
     }
   }
 
-  /** Half-written pages wait with the playthrough they were for. */
-  async function tradeDrafts(sql: Sql, gameId: string, from: string, to: string): Promise<void> {
-    await sql.run(
-      `UPDATE drafts SET key = ?1 || key WHERE instr(key || '/', ?2) > 0 AND substr(key, 1, 4) <> 'run:'`,
-      `run:${from}:`,
-      `/${gameId}/`,
-    );
-    const prefix = `run:${to}:`;
-    await sql.run(
-      'UPDATE drafts SET key = substr(key, length(?1) + 1) WHERE substr(key, 1, length(?1)) = ?1',
-      prefix,
-    );
-  }
-
   /** Switches to another playthrough: the game's state goes to the one before, and this one's comes in. */
   async function makeCurrent(sql: Sql, to: Run): Promise<void> {
     const { gameId } = to;
@@ -118,7 +118,7 @@ export function createPlaythroughRepository(db: Database, tools: RecordTools) {
     if (from?.id === to.id) return;
     await checkNoSession(sql, gameId);
     const at = now().toISOString();
-    const columns = kept.join(', ');
+    const columns = runColumns.join(', ');
     if (from) {
       await sql.run(
         `UPDATE playthroughs SET (${columns}) = (SELECT ${columns} FROM library_entries WHERE game_id = ?1),

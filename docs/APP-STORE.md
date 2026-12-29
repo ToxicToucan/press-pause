@@ -87,11 +87,12 @@ If the repo goes private again, both pages need another home first. Apple checks
 
 - Does the app collect data? **Yes, while "Look it up" is on.** The title typed there goes to our server at Cloudflare, which asks IGDB for the game. The server uses a saved search again for 24 hours and then deletes it, usually within an hour. Cloudflare can restore that storage to any point in the past 30 days. Apple counts data as collected when it is kept for longer than it takes to answer the request, so "Data Not Collected" doesn't fit.
 - Draft answer: **Search History**, used for **App Functionality**, **not linked to the user** and **not used for tracking**. The server saves the title and IGDB's answer, and no account, address or device with them.
+- With sync on, a locked copy of the journal is kept on our server too. We can't read it, but Apple may still count it as collected (Other User Content, for App Functionality, linked to no one). Decide this with Apple's definitions before a version with `syncUrl` filled in is submitted.
 - **Mitch has to check this answer before submitting**, against the server as it runs that day and [Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/). Look in the Cloudflare dashboard that logs are still off, and check what Cloudflare and IGDB keep themselves. With an empty `lookupUrl` the lookup is off, and the answer can be Data Not Collected again.
 - Report a problem opens an email that the player sends. Read what Apple says about support emails before answering, because the report has the phone model in it.
 - The Photos album copies pictures from the app to the iPhone's own Photos, and only when the player turns it on. Nothing goes to us, so it adds nothing to the answers.
 - Tracking: No.
-- Encryption: only what iOS has built in. `usesNonExemptEncryption` is already false in `app.json`.
+- Encryption: only what iOS has built in, also for the sync, which locks the journal with Apple's CryptoKit. `usesNonExemptEncryption` is already false in `app.json`. Two small helpers of the sync, HKDF and HMAC, come from a package. They make keys and names and encrypt nothing. **Mitch has to check this answer against [Apple's questions](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) before a version with sync goes out.**
 
 ## Where the app connects
 
@@ -241,5 +242,5 @@ Use made-up games and covers we drew ourselves. A real game's cover needs permis
 
 - A recap is only as good as the notes. It never fills in what is missing.
 - Everything is in English.
-- A backup is a file the player has to save. There is no sync between devices.
+- A backup is a file the player has to save. There is no sync between devices yet: it is built, and off while `syncUrl` in `app.json` is empty.
 - Without a downloaded voice, how Listen sounds depends on the voices on the iPhone.

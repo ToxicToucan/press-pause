@@ -25,8 +25,17 @@ import { glance } from '@/state/glance';
 import { canUseAlbum } from '@/state/pictures/photo-album';
 import { canShareIn } from '@/state/files/share-files';
 import { useJournal } from '@/state/journal-context';
+import { canSync } from '@/state/sync/sync';
 import { usePhotoAlbum, useSavedTheme, useScripts, useTimed } from '@/state/preferences';
-import { useGames, useLastBackup, usePhotoRoom, useSampleGame, useTrash } from '@/state/records';
+import {
+  useGames,
+  useKeptCount,
+  useLastBackup,
+  useSyncLink,
+  usePhotoRoom,
+  useSampleGame,
+  useTrash,
+} from '@/state/records';
 import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
 
@@ -42,6 +51,8 @@ export default function MoreScreen() {
   const games = useGames();
   const deleted = useTrash();
   const lastBackup = useLastBackup();
+  const syncs = useSyncLink();
+  const kept = useKeptCount();
   const room = usePhotoRoom();
   const choice = useSavedTheme();
   const timed = useTimed();
@@ -165,6 +176,14 @@ export default function MoreScreen() {
                 about={lastBackup ? `Last file made ${describeDay(lastBackup).toLowerCase()}` : undefined}
                 onPress={() => router.push('/backup')}
               />
+              {canSync && (
+                <LinkRow
+                  label="Sync"
+                  about={kept ? 'Something changed on two devices' : 'Your journal on all your devices'}
+                  value={syncs === undefined ? undefined : syncs ? 'On' : 'Off'}
+                  onPress={() => router.push('/sync')}
+                />
+              )}
               <LinkRow
                 label="Excel"
                 about="Export and import, also from Steam"

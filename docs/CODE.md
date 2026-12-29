@@ -27,6 +27,7 @@ Beside `src`:
 | `modules` | Swift code, for what only the iPhone can do. The app has to work without each of them |
 | `plugins` | Changes the Xcode project while the app is built, so it includes the widget, the share sheet and the voices |
 | `server` | The small web service that looks games up |
+| `sync` | The small web service that brings the journal to the player's other devices. [SYNC.md](SYNC.md) explains it |
 | `tests` | Tests. Most have the name of what they test |
 | `scripts` | Made fonts, sounds and lists that are in the app, and checks for a build. Run by hand |
 | `tools` | Things that aren't part of the app, such as the list maker for Steam |
@@ -68,6 +69,7 @@ No page ever tells another one that something changed. A page says what it wants
 | `writing` | Markdown, Notepad mode, scripts, voice memos |
 | `listen` | What is read aloud, and how words sound |
 | `files` | Excel, Obsidian, and what other apps share |
+| `sync` | Putting two versions of a record together, and the code for another device |
 | `app` | The pixel player, the tour, the widget, privacy |
 
 | `src/components` | |
@@ -82,9 +84,9 @@ No page ever tells another one that something changed. A page says what it wants
 | `journal`, `session` | Notes, to-dos and tabs. The timer, goals and recap |
 | `maps`, `people-board`, `pictures` | Maps, the board, covers and photos |
 | `notepad`, `read`, `listen`, `scripts` | Notepad mode, reading one thing, hearing it, scripts |
-| `options`, `player`, `sharing`, `tour` | What the names say |
+| `options`, `player`, `sharing`, `sync`, `tour` | What the names say |
 
-In `src/state`, `records.ts` has a hook for each thing in the journal and `preferences.ts` one for each setting. `files`, `listen` and `pictures` talk to the phone.
+In `src/state`, `records.ts` has a hook for each thing in the journal and `preferences.ts` one for each setting. `files`, `listen` and `pictures` talk to the phone, and `sync` to the server.
 
 In `src/storage` there is one file for each subject, all built the same way. Read `entries.ts` or the shorter `links.ts` first.
 
@@ -103,6 +105,7 @@ In `src/storage` there is one file for each subject, all built the same way. Rea
 3. Read and write it in its file in `src/storage`.
 4. Show it in `src/components`.
 5. If the player may want to hide it, or find it by searching, add it to `hidden.ts` and `search.ts`. A whole new table goes into the backup list too, and the tests will say so.
+6. If the player writes it, name it under `words` in `sync-tables.ts`, so two versions of it are never lost. The tests ask for that too.
 
 **A new page.** A new file in `src/app`. Build it from `Screen`, `Panel` and the other parts in `src/components/page`. If it slides up or opens in another way, add a line in `src/app/_layout.tsx`.
 

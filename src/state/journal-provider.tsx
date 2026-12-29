@@ -1,6 +1,6 @@
 /**
  * Opens the journal when the app starts and keeps it for all screens. It also starts what runs
- * beside them: the daily copy, the widget and Obsidian.
+ * beside them: the daily copy, the widget, Obsidian and the sync.
  */
 
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
@@ -11,6 +11,7 @@ import { autoCopies } from '@/state/files/auto-copies';
 import { safetyCopies } from '@/state/files/backup-files';
 import { followJournal } from './glance';
 import { followVault } from '@/state/files/vault';
+import { followSync } from '@/state/sync/sync';
 import { dropOldVoices } from '@/state/listen/voice-files';
 import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
@@ -103,6 +104,7 @@ export function JournalProvider({ children, open = openOnDevice, renderError, on
   useDailyCopy(journal !== null);
   useEffect(() => (journal ? followJournal(journal) : undefined), [journal]);
   useEffect(() => (journal ? followVault(journal) : undefined), [journal]);
+  useEffect(() => (journal ? followSync(journal) : undefined), [journal]);
 
   if (error) {
     return renderError(error, () => {

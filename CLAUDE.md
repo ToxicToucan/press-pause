@@ -34,6 +34,7 @@ M1, essentials. All of M0 and M1 is built. Mitch checked most of it on the iPhon
 - `src/domain` rules with no React or database in them.
 - `src/storage` SQLite. Every write goes through `Database.transaction`. Add a new migration at the end of the list and never edit one that has shipped.
 - `server` is the small web service that looks games up in IGDB. It has its own packages and `npm run check`. `docs/GAME-LOOKUP.md` has its answer format, limits and setup. The app must work without it.
+- `sync` is another small web service, for the journal on several devices. It keeps locked boxes and can't read them. It is off while `syncUrl` in `app.json` is empty. `docs/SYNC.md` has the design and setup.
 - `src/state` connects screens to the journal and refreshes them after each save. `records.ts` has the hooks for records and `preferences.ts` those for settings.
 
 ## Decisions so far
@@ -52,6 +53,7 @@ Decisions about one part of the app are on a page of their own. **Read the page 
 | [pictures-and-maps.md](docs/code/pictures-and-maps.md) | Changing photos, covers, maps, reading a picture, or the board of who knows who |
 | [listen.md](docs/code/listen.md) | Changing anything that is read aloud |
 | [files.md](docs/code/files.md) | Changing how the journal leaves the app or comes back |
+| [SYNC.md](docs/SYNC.md) | Changing the sync, accounts or profiles, or **adding a table, a column, a setting or a migration** |
 | [iphone.md](docs/code/iphone.md) | Changing the widget, the lock, the share sheet, the lookup server, or what the app says about privacy |
 
 These hold everywhere:

@@ -41,6 +41,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --include=dev --no-audit --no-fund
+      - run: npm ci --include=dev --no-audit --no-fund
+        working-directory: sync
       # The same app is not built twice, so fixing the tour itself is quick.
       - id: built
         uses: actions/cache/restore@v5
@@ -51,6 +53,8 @@ jobs:
         if: steps.built.outputs.cache-hit != 'true'
         env:
           NODE_ENV: production
+          # The check of the sync starts the server on this Mac.
+          EXPO_PUBLIC_SYNC_URL: http://localhost:8787
         run: |
           set -o pipefail
           CI=1 npx expo prebuild --platform ios
