@@ -28,6 +28,7 @@ const parts: Record<string, string> = {
   doing: 'What you were doing',
   next_step: 'What’s next',
   accomplished: 'What you got done',
+  story_date: 'When it was in the story',
 };
 
 /** What the record is, where its part alone would leave you guessing. */
@@ -46,6 +47,7 @@ const records: Record<string, string> = {
   photos: 'Photo',
   maps: 'Map',
   achievements: 'Achievement',
+  events: 'Event',
   reviews: 'Thoughts',
   scripts: 'Script',
   script_parts: 'Part of a script',

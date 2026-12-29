@@ -692,6 +692,9 @@ Leave Remove App Groups off in RyukSign, and don't remove anything under PlugIns
 4. Tap Milestones, then All. You are still at about the same day. Turn the order around with the button at the top, leave and come back: it stayed.
 5. Tap a note, a session and a photo. Each opens to read, and Back returns to the same spot.
 6. On an open iPhone Duo, fold it halfway down the page. The strip still points at the day you see.
+7. Tap The story, then + Event. Write three events with Year 988, Year 1012 and Year 990. The last one should land in the middle.
+8. Hold an event and drag it, then drag one to the bin and tap Undo. Hold one without moving for its menu.
+9. Tap an event to read it, and Edit to move it with After or give it a real day. It should then be in What you did.
 
 ### Sharing notes as files
 
