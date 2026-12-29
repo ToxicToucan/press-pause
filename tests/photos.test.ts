@@ -1,6 +1,6 @@
-import { photosAbout, wholeGame } from '@/domain/photo';
-import { photoCode, photoIdOf } from '@/domain/picture';
-import { blankPerson } from '@/domain/person';
+import { photosAbout, wholeGame } from '@/domain/pictures/photo';
+import { photoCode, photoIdOf } from '@/domain/pictures/picture';
+import { blankPerson } from '@/domain/world/person';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

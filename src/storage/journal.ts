@@ -1,3 +1,9 @@
+/**
+ * Puts the storage together. `openJournal` opens the database, brings it up to date and gives one
+ * object with a part for each subject, such as `journal.games` or `journal.entries`. Screens use
+ * nothing else.
+ */
+
 import { createAchievementRepository, type AchievementRepository } from './achievements';
 import { createBackupRepository, type BackupRepository } from './backup';
 import { createCollectionRepository, type CollectionRepository } from './collections';

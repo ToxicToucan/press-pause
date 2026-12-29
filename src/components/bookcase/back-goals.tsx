@@ -1,18 +1,20 @@
+/** The goals of a game, on the back of its box. */
+
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { goalsOf, withoutHiddenText, type Entry } from '@/domain/entry';
-import { toWords } from '@/domain/markdown';
-import { useJournal } from '@/state/journal-provider';
+import { goalsOf, withoutHiddenText, type Entry } from '@/domain/journal/entry';
+import { toWords } from '@/domain/writing/markdown';
+import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 
-import { AppText } from '../app-text';
-import { Button } from '../button';
-import { Check } from '../check-row';
-import { useEntryActions } from '../entries';
-import { useLingering } from '../feel';
-import { Field } from '../field';
-import { Problem, useSave } from '../form-screen';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Check } from '@/components/ui/check-row';
+import { useEntryActions } from '@/components/journal/entry-actions';
+import { useLingering } from '@/components/touch/feel';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
 
 type Props = {
   gameId: string;
@@ -36,7 +38,10 @@ export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
   const lingering = useLingering(entries);
   const goals = goalsOf(seen, '').filter(({ id, doneAt }) => !doneAt || lingering.includes(id));
   const next = seen
-    .filter(({ id, kind, doneAt, goalAt, parentId }) => kind === 'todo' && !doneAt && !goalAt && !parentId && id !== besides)
+    .filter(
+      ({ id, kind, doneAt, goalAt, parentId }) =>
+        kind === 'todo' && !doneAt && !goalAt && !parentId && id !== besides,
+    )
     .slice(0, Math.max(0, room - goals.length));
   const add = () => {
     const words = typed?.trim();
@@ -64,7 +69,13 @@ export function BackGoals({ gameId, entries, besides, room, ink }: Props) {
       ))}
       {typed === null ? (
         <View style={styles.add}>
-          <Button label="+ Goal" accessibilityLabel="Add a goal" kind="quiet" small onPress={() => setTyped('')} />
+          <Button
+            label="+ Goal"
+            accessibilityLabel="Add a goal"
+            kind="quiet"
+            small
+            onPress={() => setTyped('')}
+          />
         </View>
       ) : (
         <Field

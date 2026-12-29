@@ -1,5 +1,5 @@
-import { formatDate } from '@/domain/dates';
-import { parseFinished, type Game } from '@/domain/game';
+import { formatDate } from '@/domain/basics/dates';
+import { parseFinished, type Game } from '@/domain/games/game';
 import {
   allMonths,
   averageStars,
@@ -14,7 +14,7 @@ import {
   workedOutMonths,
   yearToLookBackOn,
   type PlayedData,
-} from '@/domain/year';
+} from '@/domain/games/year';
 import { openJournal } from '@/storage/journal';
 
 import { digest, useTemporaryJournalPath } from './helpers';

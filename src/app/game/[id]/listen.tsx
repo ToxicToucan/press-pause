@@ -1,27 +1,23 @@
+/** Listen: the recap, read aloud. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Panel } from '@/components/panel';
-import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/read-aloud';
-import { Screen } from '@/components/screen';
-import { VoiceOffer } from '@/components/voice-offer';
-import { openSource } from '@/components/recap';
-import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/narration';
-import {
-  useEntries,
-  useGame,
-  useGoings,
-  useJournal,
-  useListenMode,
-  usePlaces,
-  useSessions,
-} from '@/state/journal-provider';
-import { listenControls } from '@/state/lock-screen';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Panel } from '@/components/page/panel';
+import { PlayButtons, ReadingSpeed, ReadingTrouble, useReadAloud } from '@/components/listen/read-aloud';
+import { Screen } from '@/components/page/screen';
+import { VoiceOffer } from '@/components/listen/voice-offer';
+import { openSource } from '@/components/session/recap';
+import { listenModes, narrate, type ListenMode, type Statement } from '@/domain/listen/narration';
+import { useJournal } from '@/state/journal-context';
+import { useListenMode } from '@/state/preferences';
+import { useEntries, useGame, useGoings, usePlaces, useSessions } from '@/state/records';
+import { listenControls } from '@/state/listen/lock-screen';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 
 const none: Statement[] = [];

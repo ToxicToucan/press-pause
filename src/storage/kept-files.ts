@@ -1,10 +1,12 @@
-import { blankEntry, parseEntryText } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
-import { titleOf } from '@/domain/markdown';
-import type { PageRef } from '@/domain/notepad';
-import { blankPerson } from '@/domain/person';
-import { sameName } from '@/domain/place';
-import { tidy } from '@/domain/vault-page';
+/** For notes kept in Obsidian: marks of what the app and the folder last agreed on. Never the words. */
+
+import { blankEntry, parseEntryText } from '@/domain/journal/entry';
+import { ValidationError } from '@/domain/basics/errors';
+import { titleOf } from '@/domain/writing/markdown';
+import type { PageRef } from '@/domain/writing/notepad';
+import { blankPerson } from '@/domain/world/person';
+import { sameName } from '@/domain/world/place';
+import { tidy } from '@/domain/files/vault-page';
 
 import type { Database, Sql } from './database';
 import type { EntryRepository } from './entries';
@@ -35,7 +37,7 @@ export type KeptFile = {
 export type RawPage = { name: string; text: string; gameId: string | null };
 
 /** What came in from the folder for one page. */
-export type Arrival = {
+type Arrival = {
   ref: WrittenPage;
   /** What the app said when both were compared. Anything newer is left alone until next time. */
   before: RawPage;
@@ -44,7 +46,7 @@ export type Arrival = {
 };
 
 /** Something that has no page in the app yet. */
-export type Newcomer = {
+type Newcomer = {
   kind: 'entry' | 'person' | 'place' | 'thought';
   gameId: string | null;
   name: string;
@@ -73,6 +75,7 @@ export function createKeptFileRepository(
     inbox: InboxRepository;
   },
 ) {
+  /** The words of a page, whichever table they are in. */
   async function readPage(sql: Sql, { kind, id }: PageRef): Promise<RawPage | null> {
     if (!(kind in names)) return null;
     const { table, column, id: key } = columns[kind as WrittenPage['kind']];
@@ -109,6 +112,7 @@ export function createKeptFileRepository(
     return true;
   }
 
+  /** Notes down what both sides agreed on. */
   const save = async (sql: Sql, files: KeptFile[]) => {
     for (const file of files) {
       await sql.run(

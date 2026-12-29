@@ -1,5 +1,5 @@
 // Prints how much faster Apple's own voices really talk at each rate, compared with rate 0.5,
-// the usual one. src/domain/voice.ts uses it, because the rate is not a plain multiple.
+// the usual one. src/domain/listen/voice.ts uses it, because the rate is not a plain multiple.
 //   swift scripts/speech-rates.swift
 import AVFoundation
 

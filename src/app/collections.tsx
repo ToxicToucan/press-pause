@@ -1,25 +1,28 @@
+/** All collections, in their order. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Slot, useArranging } from '@/components/arrange';
-import { BackLink } from '@/components/back-link';
-import { HoldContext } from '@/components/box-context';
-import { Button } from '@/components/button';
-import { CollectionMark } from '@/components/collection-mark';
-import { useKeptPlace } from '@/components/kept-place';
-import { LinkRow } from '@/components/link-row';
-import { Menu } from '@/components/menu';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useBin } from '@/components/trash-bin';
-import { useUndo } from '@/components/undo';
-import { placeId } from '@/domain/boxes';
-import type { Collection } from '@/domain/collection';
-import { moveBy } from '@/domain/library';
+import { AppText } from '@/components/ui/app-text';
+import { Slot, useArranging } from '@/components/touch/arrange';
+import { BackLink } from '@/components/tabs/back-link';
+import { HoldContext } from '@/components/page/box-context';
+import { Button } from '@/components/ui/button';
+import { CollectionMark } from '@/components/library/collection-mark';
+import { useKeptPlace } from '@/components/page/kept-place';
+import { LinkRow } from '@/components/ui/link-row';
+import { Menu } from '@/components/ui/menu';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useBin } from '@/components/touch/trash-bin';
+import { useUndo } from '@/components/ui/undo';
+import { placeId } from '@/domain/basics/boxes';
+import type { Collection } from '@/domain/games/collection';
+import { moveBy } from '@/domain/games/library';
 import { buzz } from '@/state/feel';
-import { useCollections, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useCollections } from '@/state/records';
 import { space, useTheme } from '@/theme';
 
 const open = (id: string) => router.push({ pathname: '/collection', params: { id } });

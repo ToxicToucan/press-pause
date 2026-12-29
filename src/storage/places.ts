@@ -1,4 +1,6 @@
-import { ValidationError } from '@/domain/errors';
+/** Places, which lie inside each other like folders. "Castle > East Hall" finds or makes both. */
+
+import { ValidationError } from '@/domain/basics/errors';
 import {
   findPlaces,
   isInside,
@@ -9,7 +11,7 @@ import {
   sameName,
   type Place,
   type PlaceDetails,
-} from '@/domain/place';
+} from '@/domain/world/place';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
@@ -53,6 +55,7 @@ export async function readPlacesOf(sql: Sql, gameIds: string[]): Promise<Place[]
   return rows.map(toPlace);
 }
 
+/** Adds a place. */
 async function insertPlace(
   sql: Sql,
   { now, newId }: RecordTools,
@@ -129,9 +132,11 @@ export async function resolvePlace(
   return null;
 }
 
+/** Everything the app can do with places. */
 export function createPlaceRepository(db: Database, tools: RecordTools) {
   const { now } = tools;
 
+  /** Refuses a place inside itself, or inside one that is gone. */
   async function check(
     sql: Sql,
     gameId: string,

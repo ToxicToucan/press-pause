@@ -1,39 +1,32 @@
+/** Options. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BoxPage } from '@/components/box-page';
-import { Button } from '@/components/button';
-import { openGame } from '@/components/game-card';
-import { IconButton } from '@/components/icon-button';
-import { LinkRow } from '@/components/link-row';
-import { useLockName } from '@/components/lock-switch';
-import { Panel } from '@/components/panel';
-import { NewSample } from '@/components/sample-row';
-import { useStartTour } from '@/components/tour';
-import { useUndo } from '@/components/undo';
+import { AppText } from '@/components/ui/app-text';
+import { BoxPage } from '@/components/page/box-page';
+import { Button } from '@/components/ui/button';
+import { openGame } from '@/components/library/game-card';
+import { IconButton } from '@/components/ui/icon-button';
+import { LinkRow } from '@/components/ui/link-row';
+import { useLockName } from '@/components/options/lock-switch';
+import { Panel } from '@/components/page/panel';
+import { NewSample } from '@/components/tour/sample-row';
+import { useStartTour } from '@/components/tour/tour';
+import { useUndo } from '@/components/ui/undo';
 import { appInfo } from '@/config/app-info';
 import { mainTabs } from '@/config/main-tabs';
-import { describeDay } from '@/domain/dates';
-import { describeSize } from '@/domain/photo';
+import { describeDay } from '@/domain/basics/dates';
+import { describeSize } from '@/domain/pictures/photo';
 import { useLockIsOn } from '@/state/app-lock';
 import { canDictate } from '@/state/dictation';
 import { glance } from '@/state/glance';
-import { canUseAlbum } from '@/state/photo-album';
-import { canShareIn } from '@/state/share-files';
-import {
-  useGames,
-  useJournal,
-  useLastBackup,
-  usePhotoAlbum,
-  usePhotoRoom,
-  useSampleGame,
-  useSavedTheme,
-  useScripts,
-  useTimed,
-  useTrash,
-} from '@/state/journal-provider';
+import { canUseAlbum } from '@/state/pictures/photo-album';
+import { canShareIn } from '@/state/files/share-files';
+import { useJournal } from '@/state/journal-context';
+import { usePhotoAlbum, useSavedTheme, useScripts, useTimed } from '@/state/preferences';
+import { useGames, useLastBackup, usePhotoRoom, useSampleGame, useTrash } from '@/state/records';
 import { addSampleGame } from '@/storage/sample';
 import { choiceName } from '@/theme';
 

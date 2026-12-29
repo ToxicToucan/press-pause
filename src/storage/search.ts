@@ -1,7 +1,12 @@
-import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
-import { siteOf } from '@/domain/link';
-import { placePath, type Place } from '@/domain/place';
-import type { SearchRecord } from '@/domain/search';
+/**
+ * Gathers everything that can be found by searching. src/domain/journal/search.ts then looks for
+ * the words in it.
+ */
+
+import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
+import { siteOf } from '@/domain/journal/link';
+import { placePath, type Place } from '@/domain/world/place';
+import type { SearchRecord } from '@/domain/journal/search';
 
 import type { Database, Sql } from './database';
 import { inCurrentRun } from './games';
@@ -56,6 +61,7 @@ const partOf: Partial<Record<SearchRecord['kind'], Record<string, string>>> = {
 const mapWords = (what: 'text' | 'needs') =>
   `(SELECT group_concat(json_extract(value, '$.${what}'), ' ') FROM json_each(maps.drawing, '$.shapes')) AS ${what}`;
 
+/** Reads everything that can be found, one kind after another, without its hidden parts. */
 async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   const hider = await readHider(sql);
   const found = await sql.all<Omit<Place, 'hidden'>>(
@@ -78,6 +84,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
   const isQuiet = ({ id, from_id: from, to_id: to }: Texts) =>
     hider.hides('connection', id!, 'all') ||
     [from, to].some((end) => hider.hides('person', end!, 'connections'));
+  /** Adds all rows of a query. Every column with a name of its own is searched. */
   const add = async (kind: SearchRecord['kind'], query: string) => {
     for (const row of await sql.all<Texts>(query)) {
       const id = row.id!;
@@ -199,7 +206,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
 }
 
 export const createSearchRepository = (db: Database) => ({
-  /** Everything that can be found. Matching happens in src/domain/search.ts, on the phone. */
+  /** Everything that can be found. Matching happens in src/domain/journal/search.ts, on the phone. */
   records: (): Promise<SearchRecord[]> => db.read(readRecords),
 });
 

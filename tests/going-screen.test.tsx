@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry, type EntryDetails } from '@/domain/entry';
+import { blankEntry, type EntryDetails } from '@/domain/journal/entry';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

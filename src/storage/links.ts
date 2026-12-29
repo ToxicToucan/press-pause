@@ -1,4 +1,6 @@
-import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/link';
+/** Web links the player keeps with a game, a person or a place. */
+
+import type { Link, LinkDetails, LinkKind, LinkOwner } from '@/domain/journal/link';
 
 import type { Database, Sql } from './database';
 import { currentRunOf, inCurrentRun, type RecordTools } from './games';
@@ -33,6 +35,7 @@ const toLink = (row: LinkRow): Link => ({
   isMain: row.is_main === 1,
 });
 
+/** Everything the app can do with links. */
 export function createLinkRepository(db: Database, { now, newId }: RecordTools) {
   /** One main wiki per playthrough, so the one before steps down. */
   async function setMain(sql: Sql, gameId: string, id: string, isMain: boolean) {

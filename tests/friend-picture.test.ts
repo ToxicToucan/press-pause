@@ -1,14 +1,14 @@
-import { layOut } from '@/components/friend-picture';
-import { blankAchievement, type Achievement } from '@/domain/achievement';
+import { layOut } from '@/components/pictures/friend-picture';
+import { blankAchievement, type Achievement } from '@/domain/journal/achievement';
 import {
   describeFriendPicture,
   friendPicture,
   partsWithSomething,
   toLeftOut,
   wrapText,
-} from '@/domain/friend-picture';
-import { fileName, type Game } from '@/domain/game';
-import type { Run } from '@/domain/playthrough';
+} from '@/domain/pictures/friend-picture';
+import { fileName, type Game } from '@/domain/games/game';
+import type { Run } from '@/domain/games/playthrough';
 import { openJournal } from '@/storage/journal';
 import { easyText, pixelText } from '@/theme';
 

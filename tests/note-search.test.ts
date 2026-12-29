@@ -1,4 +1,4 @@
-import { wordsToSearch } from '@/domain/note-search';
+import { wordsToSearch } from '@/domain/writing/note-search';
 
 const note = (text: string, hidden: string[] = []) => ({ text, hidden });
 

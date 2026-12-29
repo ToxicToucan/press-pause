@@ -1,4 +1,4 @@
-import { NewerJournalError, ValidationError } from '@/domain/errors';
+import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
 import { Database, type SqlDriver } from '@/storage/database';
 import { openJournal } from '@/storage/journal';
 import { latestSchemaVersion, migrate, migrations } from '@/storage/migrations';

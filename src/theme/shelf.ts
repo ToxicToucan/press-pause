@@ -1,7 +1,9 @@
+/** How many covers fit on a shelf, and how large they are. */
+
 import { space, type TextStyles } from './style';
 
 /** Leaves room for the glow around each cover. */
-export const coverGap = 20;
+const coverGap = 20;
 export const rowGap = space.lg;
 
 /** Covers and titles get hard to make out below this. */
@@ -10,7 +12,7 @@ const minCover = 88;
 const minFullCover = 130;
 const heightPerWidth = 75 / 56;
 
-export type Shelf = {
+type Shelf = {
   columns: number;
   coverWidth: number;
   /** One small title line, to leave the height to the covers. */
@@ -48,6 +50,7 @@ export function shelfFor(room: {
     Math.floor(Math.min(cellWidth(columns), ((height + rowGap) / rows - rowGap - caption) / heightPerWidth));
 
   const most = Math.max(room.columns, Math.floor((width + coverGap) / (minCover + coverGap)));
+  /** Tries every number of columns and keeps the one with the largest covers. */
   const best = (compact: boolean): Shelf => {
     let shelf: Shelf = { columns: room.columns, coverWidth: 0, compact, titleLines: 1 };
     for (let columns = room.columns; columns <= most; columns++) {

@@ -1,4 +1,4 @@
-import type { Game } from '@/domain/game';
+import type { Game } from '@/domain/games/game';
 import {
   applyLayout,
   layoutChoices,
@@ -8,9 +8,9 @@ import {
   readOwnLayouts,
   startingLayout,
   writeOwnLayouts,
-} from '@/domain/layouts';
-import { applyView, fromSections, sections, toSections, viewOf } from '@/domain/sections';
-import { countTabs, isTabOn, tabIds, toTabChoices, toTabOrder } from '@/domain/tabs';
+} from '@/domain/games/layouts';
+import { applyView, fromSections, sections, toSections, viewOf } from '@/domain/games/sections';
+import { countTabs, isTabOn, tabIds, toTabChoices, toTabOrder } from '@/domain/games/tabs';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

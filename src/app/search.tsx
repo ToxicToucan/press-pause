@@ -1,24 +1,33 @@
+/** Search. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { describeGame, openGame } from '@/components/game-card';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { openMap, openPart, openPerson, openPlace, openRead, openUnfiled } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { describeGame, openGame } from '@/components/library/game-card';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import {
+  openMap,
+  openPart,
+  openPerson,
+  openPlace,
+  openRead,
+  openUnfiled,
+} from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
-import { describeDay } from '@/domain/dates';
-import { findPages } from '@/domain/app-pages';
-import { pageKey } from '@/domain/notepad';
-import { lately, search, type RecordKind, type SearchHit } from '@/domain/search';
-import { useGames, useSearchRecords } from '@/state/journal-provider';
+import { describeDay } from '@/domain/basics/dates';
+import { findPages } from '@/domain/app/app-pages';
+import { pageKey } from '@/domain/writing/notepad';
+import { lately, search, type RecordKind, type SearchHit } from '@/domain/journal/search';
+import { useGames, useSearchRecords } from '@/state/records';
 
 const sections: [RecordKind, string][] = [
   ['game', 'Games'],

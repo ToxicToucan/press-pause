@@ -1,7 +1,7 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { strToU8 } from 'fflate';
 
-import { readWorkbook } from '@/domain/xlsx';
+import { readWorkbook } from '@/domain/files/xlsx';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -13,7 +13,7 @@ const mockPick = jest.fn();
 const mockShare = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
-jest.mock('@/state/spreadsheet-files', () => ({
+jest.mock('@/state/files/spreadsheet-files', () => ({
   pickSpreadsheet: () => mockPick(),
   shareSpreadsheet: (...args: unknown[]) => mockShare(...args),
 }));

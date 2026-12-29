@@ -1,16 +1,19 @@
+/** The form for a game's controls. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { backTo } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo } from '@/components/journal/world-links';
 import { useDraft } from '@/state/drafts';
-import { useControls, useGame, useJournal } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useControls, useGame } from '@/state/records';
 
 /** What the buttons of a game do, in the player's own words. */
 export default function ControlsScreen() {

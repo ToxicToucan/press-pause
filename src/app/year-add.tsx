@@ -1,19 +1,22 @@
+/** Adds a game to a year. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { LinkRow } from '@/components/link-row';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useMore } from '@/components/use-more';
-import { backTo } from '@/components/world-links';
-import { fold } from '@/domain/person';
-import { describeGameYear } from '@/domain/year';
-import { useGames, useJournal, usePlayedYears } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { LinkRow } from '@/components/ui/link-row';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useMore } from '@/components/ui/use-more';
+import { backTo } from '@/components/journal/world-links';
+import { fold } from '@/domain/world/person';
+import { describeGameYear } from '@/domain/games/year';
+import { useJournal } from '@/state/journal-context';
+import { useGames, usePlayedYears } from '@/state/records';
 
 /** Picks a game that was played in a year. One that isn't in the journal yet needs only a title. */
 export default function YearAddScreen() {

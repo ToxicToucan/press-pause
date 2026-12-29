@@ -1,55 +1,35 @@
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+/** One map on the whole page, with its tools. Pins and tools are in src/components/maps. */
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { CanvasBar } from '@/components/canvas-bar';
-import { Chip } from '@/components/chip';
-import { DoorCard } from '@/components/door-card';
-import { Compass, NorthMenu, TurnButtons } from '@/components/compass';
-import { doneWord, useEntryActions, writeEntry } from '@/components/entries';
-import { FloorRow } from '@/components/floor-row';
-import { Problem, useSave } from '@/components/form-screen';
-import { HiddenNotice } from '@/components/hidden';
-import { LayerChips } from '@/components/layer-chips';
-import { useMapActions } from '@/components/map-menu';
-import { usePinFacts, type ShownPin } from '@/components/map-pin';
-import { useDrawTool, useFogTool, type FogTool } from '@/components/map-tools';
-import { MapView, useGround } from '@/components/map-view';
-import { Menu, type MenuItem } from '@/components/menu';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SlidingText } from '@/components/sliding-text';
-import { stampPaths } from '@/components/stamp-icons';
-import { StillSheet } from '@/components/still-sheet';
-import { TrashBin, useBin } from '@/components/trash-bin';
-import { usePageBottom, useUndo } from '@/components/undo';
-import {
-  backTo,
-  openPerson,
-  openPlace,
-  openPlaces,
-  openRead,
-  writeOnMap,
-  writePerson,
-  writePlace,
-} from '@/components/world-links';
-import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/drawing';
-import { gridOn, writeCanvas } from '@/domain/canvas';
-import { doorAt } from '@/domain/map-words';
-import { canSolve } from '@/domain/finds';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { CanvasBar } from '@/components/maps/canvas-bar';
+import { Chip } from '@/components/ui/chip';
+import { DoorCard } from '@/components/maps/door-card';
+import { Compass, NorthMenu, TurnButtons } from '@/components/maps/compass';
+import { FloorRow } from '@/components/maps/floor-row';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { HiddenNotice } from '@/components/journal/hidden';
+import { LayerChips } from '@/components/maps/layer-chips';
+import { useMapActions } from '@/components/maps/map-menu';
+import { usePinFacts, type ShownPin } from '@/components/maps/map-pin';
+import { useDrawTool, useFogTool } from '@/components/maps/map-tools';
+import { MapView, useGround } from '@/components/maps/map-view';
+import { Menu, type MenuItem } from '@/components/ui/menu';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SlidingText } from '@/components/ui/sliding-text';
+import { StillSheet } from '@/components/page/still-sheet';
+import { TrashBin, useBin } from '@/components/touch/trash-bin';
+import { usePageBottom, useUndo } from '@/components/ui/undo';
+import { backTo, openPlaces, writeOnMap } from '@/components/journal/world-links';
+import { layers, shapeAt, stampReach, type Drawing, type DrawTool, type Shape } from '@/domain/maps/drawing';
+import { gridOn, writeCanvas } from '@/domain/maps/canvas';
+import { doorAt } from '@/domain/maps/map-words';
 import {
   changedFloors,
   floorAt,
@@ -64,8 +44,8 @@ import {
   sayFloor,
   withFloor,
   workFloor,
-} from '@/domain/floors';
-import { covered, rubFog, type Fog } from '@/domain/fog';
+} from '@/domain/maps/floors';
+import { covered, rubFog, type Fog } from '@/domain/maps/fog';
 import {
   doors,
   doorStates,
@@ -77,11 +57,9 @@ import {
   linkFloors,
   linkStairs,
   stairsOn,
-  stampIcons,
   stamps,
   type Stamp,
-  type StampIcon,
-} from '@/domain/stamps';
+} from '@/domain/maps/stamps';
 import {
   quarter,
   readSpot,
@@ -93,12 +71,26 @@ import {
   type GameMap,
   type MapView as Where,
   type Spot,
-} from '@/domain/map';
+} from '@/domain/maps/map';
 import { buzz } from '@/state/feel';
-import { useEntries, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useMaps, useRevealed } from '@/state/records';
 import { keepLastFloor, keepLastMap, lastFloor, takeDropped } from '@/state/last-map';
-import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
+import { space, useStyles, type Theme } from '@/theme';
 import { useLayout, useScreenInsets } from '@/theme/layout';
+import {
+  Tools,
+  useToolSave,
+  StampPicker,
+  drawTools,
+  layerFor,
+  drawAbout,
+  stampAbout,
+  fogTools,
+  fogAbout,
+  nameOf,
+} from '@/components/maps/map-tool-bar';
+import { PinCard } from '@/components/maps/pin-card';
 
 export default function MapScreen() {
   const {
@@ -845,261 +837,12 @@ function MapPage({ map, others, startPin, startsDrawing, asksHere, near }: PageP
   );
 }
 
-type ToolsProps<Kind extends string> = {
-  tools: Record<Kind, string>;
-  kind: Kind;
-  onKind: (kind: Kind) => void;
-  hasFailed: boolean;
-  /** What the finger does now, in a line. */
-  about: string;
-  extra?: ReactNode;
-  action?: { label: string; isOff: boolean; onPress: () => void } | false;
-};
-
-/** What the finger does, under the map while drawing. */
-function Tools<Kind extends string>({
-  tools,
-  kind,
-  onKind,
-  hasFailed,
-  about,
-  extra,
-  action,
-}: ToolsProps<Kind>) {
-  const styles = useStyles(makeStyles);
-  const insets = useScreenInsets();
-  return (
-    <View style={[styles.tools, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
-      <Problem text={hasFailed ? 'That didn’t save. Tap Undo and try again.' : null} />
-      <View style={[styles.row, styles.about]}>
-        <AppText variant="small" style={styles.fill}>
-          {about}
-        </AppText>
-        {action && (
-          <Button label={action.label} kind="quiet" small disabled={action.isOff} onPress={action.onPress} />
-        )}
-      </View>
-      {extra}
-      <View accessibilityRole="radiogroup" style={styles.row}>
-        {(Object.keys(tools) as Kind[]).map((id) => (
-          <View key={id} style={styles.fill}>
-            <Button
-              label={tools[id]}
-              kind={id === kind ? 'primary' : 'quiet'}
-              small
-              accessibilityRole="radio"
-              accessibilityState={{ checked: id === kind }}
-              aria-checked={id === kind}
-              onPress={() => {
-                buzz('pick');
-                onKind(id);
-              }}
-            />
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** Saves what a tool did, and remembers when that failed. */
-function useToolSave<T extends unknown[]>(save: (...change: T) => Promise<unknown>) {
-  const [hasFailed, setHasFailed] = useState(false);
-  return {
-    hasFailed,
-    save: (...change: T) =>
-      save(...change).then(
-        () => setHasFailed(false),
-        () => setHasFailed(true),
-      ),
-  };
-}
-
-/** One tap each. The name of the picked one is said beside them. */
-function StampPicker({
-  picked,
-  onPick,
-}: {
-  picked: StampIcon | 'text';
-  onPick: (icon: StampIcon | 'text') => void;
-}) {
-  const styles = useStyles(makeStyles);
-  const { colors } = useTheme();
-  return (
-    <View accessibilityRole="radiogroup" style={styles.stamps}>
-      {stampIcons.map((icon) => (
-        <Pressable
-          key={icon}
-          accessibilityRole="radio"
-          accessibilityLabel={stamps[icon]}
-          accessibilityState={{ checked: icon === picked }}
-          aria-checked={icon === picked}
-          onPress={() => {
-            buzz('pick');
-            onPick(icon);
-          }}
-          style={[styles.stamp, icon === picked && { backgroundColor: colors.selected }]}>
-          <Svg width={22} height={20} viewBox="0 0 11 10">
-            <Path
-              d={stampPaths[icon]}
-              fillRule="evenodd"
-              fill={icon === picked ? colors.onSelected : colors.text}
-            />
-          </Svg>
-        </Pressable>
-      ))}
-      <Pressable
-        accessibilityRole="radio"
-        accessibilityLabel="Text"
-        accessibilityState={{ checked: picked === 'text' }}
-        aria-checked={picked === 'text'}
-        onPress={() => {
-          buzz('pick');
-          onPick('text');
-        }}
-        style={[styles.stamp, picked === 'text' && { backgroundColor: colors.selected }]}>
-        <AppText style={picked === 'text' && { color: colors.onSelected }}>Aa</AppText>
-      </Pressable>
-    </View>
-  );
-}
-
-const drawTools: Record<DrawTool, string> = { rooms: 'Rooms', pen: 'Pen', stamps: 'Stamps', erase: 'Erase' };
-/** Where each tool's work goes, so nobody has to pick a layer first. */
-const layerFor = { rooms: 'floors', pen: 'lines', stamps: 'stamps' } as const;
-const drawAbout: Record<DrawTool, string> = {
-  rooms: 'Draw around a space for a room, or a line for a hallway. It snaps to the squares.',
-  pen: 'Draw anything. It stays the way you drew it.',
-  stamps: 'Tap the map to put one.',
-  erase: 'Rub over what you want gone.',
-};
-const stampAbout: Partial<Record<StampIcon, string>> = {
-  door: 'Tap to put one. Tap it again for open, locked or can’t get in.',
-  stairs: 'Tap to put them. Once you’re done, tap them to choose where they lead.',
-};
-const shapeNames: Record<Exclude<Shape['kind'], 'stamp'>, string> = {
-  label: 'text',
-  pen: 'line',
-  room: 'room',
-  area: 'room',
-  path: 'hallway',
-};
-const fogTools: Record<FogTool, string> = { open: 'Rub away', covered: 'Cover again' };
-const fogAbout = 'Fog covers the map and its pins. Rub it away where you’ve been.';
-
-const nameOf = (shape: Shape) =>
-  shape.kind === 'stamp' ? stamps[shape.icon].toLowerCase() : shapeNames[shape.kind];
-
-type CardProps = {
-  pin: ShownPin;
-  problem: string | null;
-  onMove: () => void;
-  onRemove: () => void;
-  onClose: () => void;
-};
-
-/** What a pin stands for, and what can be done with it here. */
-function PinCard({ pin: { facts }, problem, onMove, onRemove, onClose }: CardProps) {
-  const styles = useStyles(makeStyles);
-  const { record, label, what, about, done } = facts;
-  const gameId =
-    record.kind === 'place'
-      ? record.place.gameId
-      : record.kind === 'person'
-        ? record.person.gameId
-        : record.entry.gameId;
-  const entries = useEntries(gameId) ?? [];
-  const { toggle, failed } = useEntryActions(entries);
-  const open = () => {
-    if (record.kind === 'place') openPlace(gameId, record.place.id);
-    else if (record.kind === 'person') openPerson(gameId, record.person.id);
-    else openRead({ id: gameId, entry: record.entry.id });
-  };
-  /** Its name and kind are in the journal, so that is what changes. */
-  const edit = () => {
-    if (record.kind === 'place') writePlace(gameId, { place: record.place.id });
-    else if (record.kind === 'person') writePerson(gameId, record.person.id);
-    else writeEntry({ id: gameId, entry: record.entry.id });
-  };
-  /** The shared form for a note, about the same thing as the pin. */
-  const write = () =>
-    writeEntry({
-      id: gameId,
-      ...(record.kind === 'place'
-        ? { place: record.place.id }
-        : record.kind === 'person'
-          ? { person: record.person.id }
-          : { about: record.entry.id }),
-    });
-  const entry =
-    record.kind === 'entry' && (record.entry.kind === 'todo' || canSolve(record.entry)) ? record.entry : null;
-  return (
-    <Panel main label={what} note={done ? 'Finished' : undefined}>
-      <View style={styles.row}>
-        <View style={styles.fill}>
-          <AppText numberOfLines={3}>{label}</AppText>
-          {about !== '' && <AppText variant="small">{about}</AppText>}
-        </View>
-        {entry && (
-          <Button
-            label={done ? 'Open again' : doneWord(entry)}
-            kind="quiet"
-            small
-            onPress={() => void toggle(entry)}
-          />
-        )}
-      </View>
-      <Problem text={failed ? "That didn't save. Try again." : problem} />
-      <View style={styles.row}>
-        <View style={styles.fill}>
-          <Button label="+ Note" small accessibilityLabel={`Write a note about ${label}`} onPress={write} />
-        </View>
-        <View style={styles.fill}>
-          <Button label="Edit" kind="quiet" small accessibilityLabel={`Edit ${label}`} onPress={edit} />
-        </View>
-        <View style={styles.fill}>
-          <Button label="Open" kind="quiet" small accessibilityLabel={`Open ${label}`} onPress={open} />
-        </View>
-      </View>
-      <View style={styles.row}>
-        <View style={styles.fill}>
-          <Button label="Move" kind="quiet" small accessibilityLabel="Move the pin" onPress={onMove} />
-        </View>
-        <View style={styles.fill}>
-          <Button
-            label="Remove"
-            kind="quiet"
-            small
-            accessibilityLabel="Remove the pin"
-            accessibilityHint="Only takes it off the map. It stays in your journal."
-            onPress={onRemove}
-          />
-        </View>
-        <View style={styles.fill}>
-          <Button label="Close" kind="quiet" small onPress={onClose} />
-        </View>
-      </View>
-    </Panel>
-  );
-}
-
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: colors.background },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     fill: { flex: 1 },
     map: { flex: 1 },
-    // As tall with a button in it as without, so the map keeps its place.
-    about: { minHeight: 44 },
-    stamps: { flexDirection: 'row', borderWidth, borderColor: colors.line },
-    stamp: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
-    tools: {
-      paddingHorizontal: space.md,
-      paddingTop: space.md,
-      gap: space.sm,
-      borderTopWidth: borderWidth,
-      borderColor: colors.mainLine,
-    },
     turns: {
       position: 'absolute',
       left: space.sm,

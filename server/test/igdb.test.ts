@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cleanSearch, hasOtherScript, hasTitle, looseTitlesQuery, pickGenre, pickOtherTitle, rankMatches, splitRegion, toFoundGame, toResults } from '../src/igdb.ts';
+import {
+  cleanSearch,
+  hasOtherScript,
+  hasTitle,
+  looseTitlesQuery,
+  pickGenre,
+  pickOtherTitle,
+  rankMatches,
+  splitRegion,
+  toFoundGame,
+  toResults,
+} from '../src/igdb.ts';
 
 test('typed text cannot break out of the query, and joined words are split', () => {
   assert.equal(cleanSearch('  NieR:Automata™ '), 'NieR Automata');
@@ -68,7 +79,13 @@ test('a title from another region is found, and ranks right after the same title
     assert.deepEqual(rankMatches(typed, games), [3, 2, 1]);
   }
   assert.deepEqual(rankMatches('Kings Field 3', games), [3, 1, 2]);
-  assert.deepEqual(rankMatches('Mega Man X', [{ id: 1, name: 'Mega Man 10', total_rating_count: 9 }, { id: 2, name: 'Mega Man X' }]), [2, 1]);
+  assert.deepEqual(
+    rankMatches('Mega Man X', [
+      { id: 1, name: 'Mega Man 10', total_rating_count: 9 },
+      { id: 2, name: 'Mega Man X' },
+    ]),
+    [2, 1],
+  );
 });
 
 test('the other title says where it is from, and whether it was typed', () => {
@@ -76,10 +93,18 @@ test('the other title says where it is from, and whether it was typed', () => {
   assert.deepEqual(pickOtherTitle('Kings Field 2', second), { ...japan, typed: true });
   assert.deepEqual(pickOtherTitle("King's Field", second), { ...japan, typed: false });
   assert.deepEqual(pickOtherTitle('KF2', second), { ...japan, typed: false });
-  assert.deepEqual(pickOtherTitle('Kings Field 2', third), { title: "King's Field III", region: 'Japan', typed: false });
+  assert.deepEqual(pickOtherTitle('Kings Field 2', third), {
+    title: "King's Field III",
+    region: 'Japan',
+    typed: false,
+  });
   assert.equal(pickOtherTitle("King's Field", first), null);
   // A title in another script or from nowhere in particular only shows when it was typed.
-  const other = { id: 4, name: 'Castle', alternative_names: [{ name: '城', comment: 'Japanese title' }, { name: 'Keep' }] };
+  const other = {
+    id: 4,
+    name: 'Castle',
+    alternative_names: [{ name: '城', comment: 'Japanese title' }, { name: 'Keep' }],
+  };
   assert.equal(pickOtherTitle('castle', other), null);
   assert.deepEqual(pickOtherTitle('城', other), { title: '城', region: 'Japan', typed: true });
   assert.deepEqual(pickOtherTitle('keep', other), { title: 'Keep', region: null, typed: true });
@@ -100,7 +125,11 @@ const sold = {
   ...second,
   cover: { image_id: 'us' },
   game_localizations: [{ region: { name: 'Japan' }, cover: { image_id: 'jp' } }],
-  platforms: [{ id: 7, name: 'PlayStation' }, { id: 9, name: 'PlayStation 3' }, { id: 38, name: 'PSP' }],
+  platforms: [
+    { id: 7, name: 'PlayStation' },
+    { id: 9, name: 'PlayStation 3' },
+    { id: 38, name: 'PSP' },
+  ],
   first_release_date: Date.UTC(1995, 6, 21) / 1000,
   release_dates: [
     { platform: 7, y: 1995, release_region: 5 },
@@ -115,7 +144,10 @@ const short = (typed: string, region: string | null, games: Parameters<typeof to
 test("a region's release is a result of its own, with its cover and years", () => {
   const [us, japan, whole, ...rest] = toResults('Kings Field 2', null, [first, sold, third]);
   assert.equal(us!.id, 'igdb:3');
-  assert.deepEqual(rest.map(({ id }) => id), ['igdb:1']);
+  assert.deepEqual(
+    rest.map(({ id }) => id),
+    ['igdb:1'],
+  );
   assert.deepEqual(
     { ...japan, links: null, genre: null },
     {
@@ -124,7 +156,10 @@ test("a region's release is a result of its own, with its cover and years", () =
       alsoCalled: { title: "King's Field", region: null, typed: false },
       region: 'Japan',
       year: 1995,
-      releases: [{ platform: 'PlayStation', year: 1995 }, { platform: 'PSP', year: 2007 }],
+      releases: [
+        { platform: 'PlayStation', year: 1995 },
+        { platform: 'PSP', year: 2007 },
+      ],
       genre: null,
       cover: {
         small: 'https://images.igdb.com/igdb/image/upload/t_cover_big/jp.jpg',
@@ -169,8 +204,15 @@ test('Japanese titles match without the dots, spaces and Roman numerals', () => 
 });
 
 test('part of a title brings up the release too, for a few games at most', () => {
-  const japanese = { ...sold, name: 'The Tale of Kings: Field of Time', alternative_names: [{ name: '王の伝説 時の野', comment: 'Japanese title' }] };
-  assert.equal(short('Tale Field of Time', 'Japan', [japanese])[0], 'igdb:2@japan The Tale of Kings: Field of Time');
+  const japanese = {
+    ...sold,
+    name: 'The Tale of Kings: Field of Time',
+    alternative_names: [{ name: '王の伝説 時の野', comment: 'Japanese title' }],
+  };
+  assert.equal(
+    short('Tale Field of Time', 'Japan', [japanese])[0],
+    'igdb:2@japan The Tale of Kings: Field of Time',
+  );
   assert.equal(short('Tale Field of Time', null, [japanese]).length, 1);
   assert.equal(short('時の野', null, [japanese])[0], 'igdb:2@japan 王の伝説 時の野');
   assert.equal(short('Something Else', 'Japan', [japanese]).length, 1);
@@ -217,7 +259,10 @@ test('a full game is translated', () => {
       alsoCalled: null,
       region: null,
       year: 1986,
-      releases: [{ platform: 'A', year: 1986 }, { platform: 'B', year: null }],
+      releases: [
+        { platform: 'A', year: 1986 },
+        { platform: 'B', year: null },
+      ],
       genre: 'platformer',
       cover: {
         small: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co1abc.jpg',
@@ -243,5 +288,8 @@ test('a game IGDB knows almost nothing about still works', () => {
 });
 
 test('games from before 1970 keep their year', () => {
-  assert.equal(toFoundGame({ id: 9, name: 'Old', first_release_date: Date.UTC(1962, 3, 1) / 1000 }).year, 1962);
+  assert.equal(
+    toFoundGame({ id: 9, name: 'Old', first_release_date: Date.UTC(1962, 3, 1) / 1000 }).year,
+    1962,
+  );
 });

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { mostPasted, stepsFrom } from '@/domain/step-list';
+import { mostPasted, stepsFrom } from '@/domain/journal/step-list';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

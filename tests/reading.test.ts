@@ -1,7 +1,7 @@
-import { blankEntry, type Entry } from '@/domain/entry';
-import { readEntry, readPerson, readSession, readTexts, toLines } from '@/domain/reading';
-import { blankPerson, type Person } from '@/domain/person';
-import type { Session } from '@/domain/session';
+import { blankEntry, type Entry } from '@/domain/journal/entry';
+import { readEntry, readPerson, readSession, readTexts, toLines } from '@/domain/writing/reading';
+import { blankPerson, type Person } from '@/domain/world/person';
+import type { Session } from '@/domain/sessions/session';
 
 const shown = (text: string) => toLines('t', text).map((line) => line.shown);
 const entry = (details: Partial<Entry>) =>

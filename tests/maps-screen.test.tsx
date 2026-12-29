@@ -1,10 +1,10 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry, openRelatives } from '@/domain/entry';
-import { isExplored } from '@/domain/fog';
-import { emptyDrawing } from '@/domain/drawing';
-import { sheet, sheetSize } from '@/domain/map';
-import { stampAt, withStamp } from '@/domain/stamps';
+import { blankEntry, openRelatives } from '@/domain/journal/entry';
+import { isExplored } from '@/domain/maps/fog';
+import { emptyDrawing } from '@/domain/maps/drawing';
+import { sheet, sheetSize } from '@/domain/maps/map';
+import { stampAt, withStamp } from '@/domain/maps/stamps';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -16,8 +16,8 @@ jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }))
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockSearch = jest.fn();
 const mockPaste = jest.fn();
-jest.mock('@/state/photos', () => ({
-  ...jest.requireActual('@/state/photos'),
+jest.mock('@/state/pictures/photos', () => ({
+  ...jest.requireActual('@/state/pictures/photos'),
   searchForPicture: (words: string) => mockSearch(words),
   pastePhoto: (longest: number) => mockPaste(longest),
 }));

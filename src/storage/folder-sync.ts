@@ -1,3 +1,8 @@
+/**
+ * Keeps a folder of files the same as the journal's pages, in both directions. It knows files and
+ * marks, and vault.ts tells it what is in them.
+ */
+
 import type { ObsidianExport } from './obsidian';
 
 /** A folder in the vault. Paths start inside it and use forward slashes. */
@@ -26,7 +31,7 @@ export async function copyName(path: string, disk: Pick<Disk, 'size'>): Promise<
 export const isCopy = (path: string) => /\(my changes(?: \d+)?\)\.md$/.test(path);
 
 /** Fingerprints of what we wrote at each path. Two while an export is under way. */
-export type Written = Map<string, string[]>;
+type Written = Map<string, string[]>;
 
 /** The file sits in the player's vault, so a path that leads out of the folder is ignored. */
 const staysInside = (path: string) =>
@@ -60,7 +65,7 @@ export type SyncTools = {
   findPicture: (id: string) => Promise<string | null>;
 };
 
-export type SyncResult = {
+type SyncResult = {
   written: number;
   /** Changed in the vault and not in the journal, so they stayed as they were. */
   kept: number;

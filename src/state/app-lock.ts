@@ -1,3 +1,5 @@
+/** Connects the app to the Face ID lock. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 import { useEffect, useSyncExternalStore } from 'react';
 

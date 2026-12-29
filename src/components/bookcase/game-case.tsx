@@ -1,22 +1,27 @@
+/** The open case of a game, drawn flat. */
+
 import { useMemo, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ratingOf } from '@/domain/console-names';
-import type { Game } from '@/domain/game';
-import { stateOf } from '@/domain/kinds';
-import { caseBuildOf, dustAfter } from '@/domain/opening-case';
-import { boxKinds, type BoxKind } from '@/domain/box-kinds';
+import { ratingOf } from '@/domain/shelves/console-names';
+import type { Game } from '@/domain/games/game';
+import { stateOf } from '@/domain/games/kinds';
+import { caseBuildOf, dustAfter } from '@/domain/shelves/opening-case';
+import { boxKinds, type BoxKind } from '@/domain/shelves/box-kinds';
 import { borderWidth, space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { InPageColors } from '../page-colors';
+import { AppText } from '@/components/ui/app-text';
+import { InPageColors } from '@/components/game/page-colors';
 import type { BoxLooks } from './box';
 import { ConsoleLogo } from './console-logo';
 import { frontOf } from './fronts';
 import { Inside } from './insides';
 import { OpeningCase, useDaysSince } from './opening-case';
 
-type Props = Omit<ComponentProps<typeof OpeningCase>, 'dust' | 'thing' | 'booklet' | 'background' | 'build' | 'tint'> & {
+type Props = Omit<
+  ComponentProps<typeof OpeningCase>,
+  'dust' | 'thing' | 'booklet' | 'background' | 'build' | 'tint'
+> & {
   game: Game;
   looks: BoxLooks;
 };
@@ -48,7 +53,11 @@ function Case({ game, looks, ...props }: Props) {
       booklet={
         <View style={styles.booklet}>
           <View style={[styles.art, { borderColor: colors.line }]}>{looks.picture}</View>
-          <AppText variant="screenTitle" maxFontSizeMultiplier={1} numberOfLines={2} style={{ color: colors.onBackground }}>
+          <AppText
+            variant="screenTitle"
+            maxFontSizeMultiplier={1}
+            numberOfLines={2}
+            style={{ color: colors.onBackground }}>
             {game.title}
           </AppText>
           <AppText maxFontSizeMultiplier={1} numberOfLines={1} style={{ color: colors.onBackgroundMuted }}>
@@ -67,7 +76,11 @@ function Case({ game, looks, ...props }: Props) {
                   </AppText>
                 </View>
               </View>
-              <AppText variant="small" maxFontSizeMultiplier={1} numberOfLines={2} style={{ color: colors.onBackgroundMuted }}>
+              <AppText
+                variant="small"
+                maxFontSizeMultiplier={1}
+                numberOfLines={2}
+                style={{ color: colors.onBackgroundMuted }}>
                 {joke.slogan}
               </AppText>
             </>
@@ -83,7 +96,13 @@ const cardboard = '#a98256';
 const styles = StyleSheet.create({
   booklet: { flex: 1, padding: space.lg, gap: space.sm },
   maker: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  rated: { alignItems: 'center', paddingHorizontal: 6, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#111111' },
+  rated: {
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#111111',
+  },
   black: { color: '#111111' },
   art: { height: '24%', borderWidth, overflow: 'hidden', justifyContent: 'center' },
 });

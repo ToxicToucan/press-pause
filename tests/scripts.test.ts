@@ -1,6 +1,6 @@
-import { toMarkdownFile } from '@/domain/document';
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
+import { toMarkdownFile } from '@/domain/writing/document';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
 import {
   clockOf,
   hintFor,
@@ -19,7 +19,7 @@ import {
   type NoteSource,
   type ScriptKind,
   type SharePart,
-} from '@/domain/script';
+} from '@/domain/writing/script';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';
 import { readableCopy } from '@/storage/readable';
@@ -102,7 +102,9 @@ it('starts a script, whose parts can be written, named, moved and removed', asyn
   expect(await names(journal, gameId)).toContain('Gameplay');
 
   await journal.scripts.remove(id);
-  expect((await journal.trash.list()).map(({ kind, title }) => [kind, title])).toEqual([['script', 'Review']]);
+  expect((await journal.trash.list()).map(({ kind, title }) => [kind, title])).toEqual([
+    ['script', 'Review'],
+  ]);
   await journal.scripts.start(gameId, 'essay');
   await journal.trash.erase('script', id);
   expect(JSON.stringify(JSON.parse(await journal.backup.create()))).not.toContain('The lights go');
@@ -147,7 +149,9 @@ it('keeps several scripts of one game apart, and opens the last one again', asyn
   const text = await readableCopy(journal);
   expect(text).toContain('## Script: Review');
   expect(text).toContain('## Script: Why the lamps matter');
-  const files = (await obsidianExport(journal, 'Test')).notes.filter(({ path: at }) => at.includes(' - Script'));
+  const files = (await obsidianExport(journal, 'Test')).notes.filter(({ path: at }) =>
+    at.includes(' - Script'),
+  );
   expect(files.map(({ path: at }) => at.split('/').at(-1)!.replace('.md', ''))).toEqual([
     'Tidewatch - Script',
     'Tidewatch - Script Why the lamps matter',

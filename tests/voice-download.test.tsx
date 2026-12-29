@@ -1,9 +1,9 @@
 import * as Speech from 'expo-speech';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { voiceSpeeds } from '@/domain/voice';
-import { voicePacks } from '@/domain/voice-packs';
-import { toWav } from '@/domain/wav';
+import { voiceSpeeds } from '@/domain/listen/voice';
+import { voicePacks } from '@/domain/listen/voice-packs';
+import { toWav } from '@/domain/basics/wav';
 import type { SqlValue } from '@/storage/database';
 import { openJournal } from '@/storage/journal';
 
@@ -95,7 +95,7 @@ jest.mock('expo-file-system', () => {
 });
 
 const mockInstall = jest.fn();
-jest.mock('@/state/phonon', () => ({
+jest.mock('@/state/listen/phonon', () => ({
   phonon: {
     isInstalled: (folder: string) => mockDisk.has(folder),
     install: (...args: unknown[]) => mockInstall(...args),
@@ -103,7 +103,7 @@ jest.mock('@/state/phonon', () => ({
 }));
 
 const mockPrepare = jest.fn();
-jest.mock('@/state/more-voices', () => ({
+jest.mock('@/state/listen/more-voices', () => ({
   moreVoices: {
     // The phone keeps only what it made of Kokoro's models.
     isInstalled: (folder: string) => mockDisk.has(`${folder}/installed.json`),
@@ -117,7 +117,7 @@ jest.mock('@/state/more-voices', () => ({
 }));
 
 const mockMake = jest.fn();
-jest.mock('@/state/voice-engine', () => ({
+jest.mock('@/state/listen/voice-engine', () => ({
   openWords: jest.fn(),
   restVoice: jest.fn(async () => undefined),
   makeSound: (...args: unknown[]) => mockMake(...args),

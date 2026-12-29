@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import { strToU8, unzipSync, strFromU8, zipSync } from 'fflate';
 
-import { blankEntry } from '@/domain/entry';
-import { gamesSheet, originalSheet, wasPlayed } from '@/domain/spreadsheet';
-import { longestCell, readWorkbook, writeWorkbook, type Sheet } from '@/domain/xlsx';
+import { blankEntry } from '@/domain/journal/entry';
+import { gamesSheet, originalSheet, wasPlayed } from '@/domain/files/spreadsheet';
+import { longestCell, readWorkbook, writeWorkbook, type Sheet } from '@/domain/files/xlsx';
 import { openJournal, type Journal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';
 import { createSpreadsheet } from '@/storage/spreadsheet';

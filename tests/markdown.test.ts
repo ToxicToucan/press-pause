@@ -6,7 +6,7 @@ import {
   toggleTask,
   toWords,
   type Style,
-} from '@/domain/markdown';
+} from '@/domain/writing/markdown';
 import {
   applyAction,
   applyEdit,
@@ -18,7 +18,7 @@ import {
   looksOf,
   startsSentence,
   type EditAction,
-} from '@/domain/markdown-edit';
+} from '@/domain/writing/markdown-edit';
 
 /** Each piece of the only line, with what it looks like. */
 const pieces = (text: string) =>

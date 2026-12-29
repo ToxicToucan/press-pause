@@ -1,20 +1,23 @@
+/** Everything deleted. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useMore } from '@/components/use-more';
-import { describeDay } from '@/domain/dates';
-import { toWords } from '@/domain/markdown';
-import { fold } from '@/domain/person';
-import { trashKinds, type TrashItem } from '@/domain/trash';
-import { useJournal, useTrash } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useMore } from '@/components/ui/use-more';
+import { describeDay } from '@/domain/basics/dates';
+import { toWords } from '@/domain/writing/markdown';
+import { fold } from '@/domain/world/person';
+import { trashKinds, type TrashItem } from '@/domain/journal/trash';
+import { useJournal } from '@/state/journal-context';
+import { useTrash } from '@/state/records';
 import { space } from '@/theme';
 
 const shownAtFirst = 20;
@@ -32,7 +35,9 @@ export default function DeletedScreen() {
   const cut = useMore(shownAtFirst);
   const [typed, setTyped] = useState('');
   const found = (deleted ?? []).filter(({ kind, title, gameTitle }) =>
-    fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(fold(typed.trim())),
+    fold([toWords(title), gameTitle, trashKinds[kind]].filter(Boolean).join('\n')).includes(
+      fold(typed.trim()),
+    ),
   );
   const { shown, moreLabel, showMore } = cut(found);
 
@@ -53,7 +58,13 @@ export default function DeletedScreen() {
         <Problem text={problem} />
         {deleted?.length === 0 && <AppText tone="textMuted">Nothing here.</AppText>}
         {(typed !== '' || (deleted && deleted.length >= findFrom)) && (
-          <Field label="Find in Deleted" finds placeholder="A name, a game or a kind" value={typed} onChangeText={setTyped} />
+          <Field
+            label="Find in Deleted"
+            finds
+            placeholder="A name, a game or a kind"
+            value={typed}
+            onChangeText={setTyped}
+          />
         )}
         {deleted && deleted.length > 0 && found.length === 0 && (
           <AppText tone="textMuted">Nothing matches.</AppText>

@@ -1,6 +1,8 @@
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
-import type { ScreenKind } from '@/domain/screen-text';
+/** Saves the names read from a picture of a game's screen, all of them in one go. */
+
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
+import type { ScreenKind } from '@/domain/pictures/screen-text';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
@@ -9,10 +11,10 @@ import type { RecordTools } from './games';
 import type { PersonRepository } from './people';
 import type { PlaceRepository } from './places';
 
-export type NewName = { name: string; amount: number | null; about: string | null };
-export type Amount = { id: string; amount: number | null };
+type NewName = { name: string; amount: number | null; about: string | null };
+type Amount = { id: string; amount: number | null };
 /** What a save did, which is all that undoing it needs. */
-export type SavedNames = { kind: ScreenKind; added: string[]; before: Amount[] };
+type SavedNames = { kind: ScreenKind; added: string[]; before: Amount[] };
 
 type Repositories = {
   entries: Pick<EntryRepository, 'addIn' | 'setAmountIn'>;

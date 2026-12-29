@@ -1,4 +1,5 @@
-import { bare } from '@/domain/person';
+/** Connects the timer that watches games on a PC to the sessions in the journal. Used only by the Windows app. */
+import { bare } from '@/domain/world/person';
 import {
   minutesOf,
   usualRules,
@@ -7,7 +8,7 @@ import {
   type PlayStatus,
   type WatchedGame,
   type WatchSettings,
-} from '@/domain/play-watch';
+} from '@/domain/sessions/play-watch';
 import type { Journal } from '@/storage/journal';
 
 /** What the Windows app around this page offers. */
@@ -65,7 +66,8 @@ export function followPlay(journal: Journal, watch: PlayWatch, say: Say) {
     for (const listener of listeners) listener();
   };
 
-  let open: { key: string; id: string; title: string; timer: 'playing' | 'paused' | 'held' | null } | null = null;
+  let open: { key: string; id: string; title: string; timer: 'playing' | 'paused' | 'held' | null } | null =
+    null;
   /** What was said before the last Press Pause is out of date. */
   let from = 0;
   let confirmedAt = 0;
@@ -103,7 +105,10 @@ export function followPlay(journal: Journal, watch: PlayWatch, say: Say) {
     next(async () => {
       await saveSettings((settings) => {
         const { name = '', rules = usualRules, journalId = null } = settings.games[key] ?? {};
-        return { ...settings, games: { ...settings.games, [key]: { name, rules, journalId, isGame: false } } };
+        return {
+          ...settings,
+          games: { ...settings.games, [key]: { name, rules, journalId, isGame: false } },
+        };
       });
     });
 

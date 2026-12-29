@@ -1,4 +1,4 @@
-import { blankEntry, type EntryDetails } from '@/domain/entry';
+import { blankEntry, type EntryDetails } from '@/domain/journal/entry';
 import {
   breakBetween,
   breaksIn,
@@ -12,7 +12,7 @@ import {
   strip,
   type Moment,
   type TimelineDay,
-} from '@/domain/timeline';
+} from '@/domain/games/timeline';
 import { openJournal } from '@/storage/journal';
 import { timelineOf } from '@/storage/timeline';
 
@@ -97,10 +97,7 @@ it('puts Beaten on the day the player gave, also when that is only a month', asy
   goTo('2026-05-20');
   await games.setStatus(id, { playState: 'beaten' });
   await games.setStatus(id, { finishedOn: '2026-04' });
-  expect(await told()).toEqual([
-    '2026-03-02: Added to your journal | Started playing',
-    '2026-04: Beaten',
-  ]);
+  expect(await told()).toEqual(['2026-03-02: Added to your journal | Started playing', '2026-04: Beaten']);
   expect(breaksIn(await read())).toEqual([]);
   expect(nameDay('2026-04')).toBe('April 2026');
 });

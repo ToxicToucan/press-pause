@@ -1,7 +1,13 @@
-import { parseEntryText } from '@/domain/entry';
-import { titleOf } from '@/domain/markdown';
-import type { Filing } from '@/domain/finds';
-import type { PageKind, PageRef } from '@/domain/notepad';
+/**
+ * The pages of Notepad mode. They aren't stored anywhere of their own: a page is a column of a
+ * note, a character, a place or a game. Each letter is saved, and screens hear of it once the
+ * player stops.
+ */
+
+import { parseEntryText } from '@/domain/journal/entry';
+import { titleOf } from '@/domain/writing/markdown';
+import type { Filing } from '@/domain/journal/finds';
+import type { PageKind, PageRef } from '@/domain/writing/notepad';
 
 import type { Database } from './database';
 import { retireDraft } from './drafts';

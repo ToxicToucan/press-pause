@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { AccessibilityInfo, AppState } from 'react-native';
 
 import { redirectSystemPath } from '@/app/+native-intent';
-import type { Parcel } from '@/domain/shared-in';
+import type { Parcel } from '@/domain/files/shared-in';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -19,7 +19,7 @@ jest.mock('expo-crypto', () => ({
 
 /** The folder that the share extension fills. */
 const mockFolder = new Map<string, { parcel: Parcel; done: boolean }>();
-jest.mock('@/state/share-files', () => ({
+jest.mock('@/state/files/share-files', () => ({
   canShareIn: true,
   readParcels: async () => [...mockFolder.values()].filter(({ done }) => !done).map(({ parcel }) => parcel),
   setParcelDone: (id: string, done: boolean) => {
@@ -28,8 +28,8 @@ jest.mock('@/state/share-files', () => ({
   },
 }));
 const mockRead = jest.fn();
-jest.mock('@/state/photos', () => ({
-  ...jest.requireActual('@/state/photos'),
+jest.mock('@/state/pictures/photos', () => ({
+  ...jest.requireActual('@/state/pictures/photos'),
   readSharedPicture: (...asked: unknown[]) => mockRead(...asked),
 }));
 

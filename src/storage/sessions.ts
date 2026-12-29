@@ -1,4 +1,6 @@
-import { parseSessionDetails, type Session, type SessionDetails } from '@/domain/session';
+/** Stopping points: what the player wrote when they stopped, and what's next. */
+
+import { parseSessionDetails, type Session, type SessionDetails } from '@/domain/sessions/session';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
@@ -24,6 +26,7 @@ type SessionRow = {
   next_todo: string | null;
 };
 
+/** A row as the rest of the app knows it. */
 const toSession = (row: SessionRow): Session => ({
   id: row.id,
   gameId: row.game_id,
@@ -62,6 +65,7 @@ const isSameText = (saved: SessionRow, words: Omit<SessionDetails, 'playedAt' | 
   saved.accomplished === words.accomplished &&
   saved.notes === words.notes;
 
+/** Everything the app can do with stopping points. */
 export function createSessionRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 

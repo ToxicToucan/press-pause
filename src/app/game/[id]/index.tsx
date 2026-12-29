@@ -1,59 +1,64 @@
+/**
+ * The page of a game: its banner, its tabs, and the boxes of the open tab. Each box is a component
+ * of its own, so this file mostly says which ones there are and in what order.
+ */
+
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AchievementsTab } from '@/components/achievements';
+import { AchievementsTab } from '@/components/journal/achievements';
 import { mainTabs } from '@/config/main-tabs';
-import { AppText } from '@/components/app-text';
-import { changePicture } from '@/components/banner-menu';
-import { Box } from '@/components/box';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Choices } from '@/components/choices';
-import { CollectionMark } from '@/components/collection-mark';
-import { ControlsBox } from '@/components/controls-box';
-import { Cover } from '@/components/cover';
-import { EntryList } from '@/components/entry-list';
-import { Fact } from '@/components/fact';
-import { FindsTab } from '@/components/finds-tab';
-import { GameBackdrop } from '@/components/game-backdrop';
-import { BackPlate, GameBanner, MorePlate, PadPlate, useBannerClock } from '@/components/game-banner';
-import { LibraryColumn } from '@/components/library-column';
-import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/arrange';
-import { coveredBy, FullWindow } from '@/components/full-window';
-import { useKeptPlace } from '@/components/kept-place';
-import { LinkRow } from '@/components/link-row';
-import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game-tabs';
-import { GameLinks, WikiButton } from '@/components/links';
-import { JournalMaps } from '@/components/maps-box';
-import { Menu } from '@/components/menu';
+import { AppText } from '@/components/ui/app-text';
+import { changePicture } from '@/components/pictures/banner-menu';
+import { Box } from '@/components/page/box';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Choices } from '@/components/ui/choices';
+import { CollectionMark } from '@/components/library/collection-mark';
+import { ControlsBox } from '@/components/session/controls-box';
+import { Cover } from '@/components/pictures/cover';
+import { EntryList } from '@/components/journal/entry-list';
+import { Fact } from '@/components/ui/fact';
+import { FindsTab } from '@/components/journal/finds-tab';
+import { GameBackdrop } from '@/components/game/game-backdrop';
+import { BackPlate, GameBanner, MorePlate, PadPlate, useBannerClock } from '@/components/game/game-banner';
+import { LibraryColumn } from '@/components/library/library-column';
+import { ArrangeBar, TapAwayView, useArranging, type TapAway } from '@/components/touch/arrange';
+import { coveredBy, FullWindow } from '@/components/page/full-window';
+import { useKeptPlace } from '@/components/page/kept-place';
+import { LinkRow } from '@/components/ui/link-row';
+import { describeTab, TabColumn, TabRow, useGameTabs } from '@/components/game/game-tabs';
+import { GameLinks, WikiButton } from '@/components/journal/links';
+import { JournalMaps } from '@/components/maps/maps-box';
+import { Menu } from '@/components/ui/menu';
 import { openNotepad } from '@/components/notepad/opened';
-import { useNotesTab } from '@/components/notes-page';
-import { OwnTabPage } from '@/components/own-tab';
-import { MissingGame } from '@/components/missing-game';
-import { InPageColors } from '@/components/page-colors';
-import { Panel } from '@/components/panel';
-import { PageEnd } from '@/components/page-end';
-import { liftedPane, Panes } from '@/components/panes';
-import { PeopleTab } from '@/components/people-tab';
-import { PhotoList } from '@/components/photo-list';
-import { PlacesTab } from '@/components/places-tab';
-import { Rating } from '@/components/rating';
-import { RecapBox } from '@/components/recap-box';
-import { RunRow } from '@/components/run-row';
-import { SampleRow } from '@/components/sample-row';
-import { GoalsBox } from '@/components/session-goals';
-import { Screen } from '@/components/screen';
-import { ScriptTab } from '@/components/script-tab';
-import { ShareAs } from '@/components/share-as';
-import { buttonRow, SessionButtons } from '@/components/session-button';
-import { openRecap } from '@/components/session-list';
-import { StatusBadge, StatusChoices } from '@/components/status-menu';
-import { StatusTag } from '@/components/status-tag';
-import { AddTime, TotalTime, useSessionClock } from '@/components/timer';
-import { useTourTab } from '@/components/tour-spot';
-import { TrashBin, useBin } from '@/components/trash-bin';
-import { useUndo } from '@/components/undo';
+import { useNotesTab } from '@/components/journal/notes-page';
+import { OwnTabPage } from '@/components/journal/own-tab';
+import { MissingGame } from '@/components/ui/missing-game';
+import { InPageColors } from '@/components/game/page-colors';
+import { Panel } from '@/components/page/panel';
+import { PageEnd } from '@/components/page/page-end';
+import { liftedPane, Panes } from '@/components/page/panes';
+import { PeopleTab } from '@/components/journal/people-tab';
+import { PhotoList } from '@/components/pictures/photo-list';
+import { PlacesTab } from '@/components/journal/places-tab';
+import { Rating } from '@/components/game/rating';
+import { RecapBox } from '@/components/session/recap-box';
+import { RunRow } from '@/components/game/run-row';
+import { SampleRow } from '@/components/tour/sample-row';
+import { GoalsBox } from '@/components/session/session-goals';
+import { Screen } from '@/components/page/screen';
+import { ScriptTab } from '@/components/scripts/script-tab';
+import { ShareAs } from '@/components/sharing/share-as';
+import { buttonRow, SessionButtons } from '@/components/session/session-button';
+import { openRecap } from '@/components/session/session-list';
+import { StatusBadge, StatusChoices } from '@/components/library/status-menu';
+import { StatusTag } from '@/components/library/status-tag';
+import { AddTime, TotalTime, useSessionClock } from '@/components/session/timer';
+import { useTourTab } from '@/components/tour/tour-spot';
+import { TrashBin, useBin } from '@/components/touch/trash-bin';
+import { useUndo } from '@/components/ui/undo';
 import {
   openLayout,
   openMonths,
@@ -61,36 +66,32 @@ import {
   openTimeline,
   sendToFriend,
   writeRun,
-} from '@/components/world-links';
-import { isFindGroup } from '@/domain/finds';
-import { textDocument } from '@/domain/document';
-import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/game';
+} from '@/components/journal/world-links';
+import { isFindGroup } from '@/domain/journal/finds';
+import { textDocument } from '@/domain/writing/document';
+import { describeCopy, formats, genres, ownerships, priorities } from '@/domain/games/game';
+import { useJournal } from '@/state/journal-context';
+import { useRecapOpen, useGameList, useGamePicture, useGameStart, useSections } from '@/state/preferences';
 import {
-  useRecapOpen,
   useCollections,
   useControls,
   useCopies,
   useEntries,
   useGame,
-  useGameList,
-  useGamePicture,
-  useGameStart,
   useGames,
   useGoings,
-  useJournal,
   useMaps,
   usePlaces,
   useRuns,
-  useSections,
   useSessions,
-} from '@/state/journal-provider';
+} from '@/state/records';
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { isStill } from '@/state/feel';
 import { keepLastTab } from '@/state/last-tab';
-import { wholeGame } from '@/domain/photo';
-import { moveBox, movesFor, placeBox, setShown } from '@/domain/boxes';
-import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/sections';
-import { isTab, tabFor } from '@/domain/tabs';
+import { wholeGame } from '@/domain/pictures/photo';
+import { moveBox, movesFor, placeBox, setShown } from '@/domain/basics/boxes';
+import { fromSections, sections, toSections, type Section, type SectionId } from '@/domain/games/sections';
+import { isTab, tabFor } from '@/domain/games/tabs';
 import { readableCopy } from '@/storage/readable';
 import { space, useTheme } from '@/theme';
 import { BesideList, useBeside, useLayout } from '@/theme/layout';

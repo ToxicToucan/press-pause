@@ -1,21 +1,23 @@
+/** What every page to read has: the bar with Listen and Edit, hidden parts, and Delete. */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, type ReactNode } from 'react';
 
-import { readingDocument, type SharedDocument } from '@/domain/document';
-import type { Game } from '@/domain/game';
-import type { HideableKind, HideableRecords } from '@/domain/hidden';
-import { nothingToRead, type Reading } from '@/domain/reading';
-import { useRevealed } from '@/state/journal-provider';
+import { readingDocument, type SharedDocument } from '@/domain/writing/document';
+import type { Game } from '@/domain/games/game';
+import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';
+import { nothingToRead, type Reading } from '@/domain/writing/reading';
+import { useRevealed } from '@/state/records';
 
-import { Button } from '../button';
-import { Problem, useSave } from '../form-screen';
-import { HiddenNotice } from '../hidden';
-import { Gone } from '../missing-game';
-import { Panel } from '../panel';
-import { Passages, ReadingPage, useReading } from '../reading';
-import { Screen } from '../screen';
-import { useUndo } from '../undo';
-import { backTo } from '../world-links';
+import { Button } from '@/components/ui/button';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { HiddenNotice } from '@/components/journal/hidden';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Passages, ReadingPage, useReading } from './reading';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
 
 /** What every page to read gets: which game, which record, and whether to start talking. */
 export type ReadProps = {

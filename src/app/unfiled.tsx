@@ -1,19 +1,22 @@
+/** Reads a note that has no game yet. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { Button } from '@/components/button';
-import { Gone } from '@/components/missing-game';
-import { MoveMenu } from '@/components/move-menu';
-import { Panel } from '@/components/panel';
+import { Button } from '@/components/ui/button';
+import { Gone } from '@/components/ui/missing-game';
+import { MoveMenu } from '@/components/journal/move-menu';
+import { Panel } from '@/components/page/panel';
 import { DeleteButton, useLeaveWhenGone } from '@/components/read/record';
-import { Passages, ReadingPage, useReading } from '@/components/reading';
-import { Screen } from '@/components/screen';
-import { backTo } from '@/components/world-links';
+import { Passages, ReadingPage, useReading } from '@/components/read/reading';
+import { Screen } from '@/components/page/screen';
+import { backTo } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
-import { describeDay } from '@/domain/dates';
-import { textDocument } from '@/domain/document';
-import { nothingToRead, readTexts } from '@/domain/reading';
-import { useInbox, useJournal } from '@/state/journal-provider';
+import { describeDay } from '@/domain/basics/dates';
+import { textDocument } from '@/domain/writing/document';
+import { nothingToRead, readTexts } from '@/domain/writing/reading';
+import { useJournal } from '@/state/journal-context';
+import { useInbox } from '@/state/records';
 
 /** A note that has no game yet: read it, hear it, change it, or give it a game. */
 export default function UnfiledScreen() {

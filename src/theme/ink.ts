@@ -1,3 +1,5 @@
+/** Picks a color for letters that can be read on a background. */
+
 import { contrast } from './cover-colors';
 
 /** What small letters need to be read easily. */

@@ -1,7 +1,9 @@
-import { ValidationError } from '@/domain/errors';
-import { nameWhenHidden } from '@/domain/hidden';
-import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/photo';
-import type { Photo } from '@/domain/picture';
+/** The pictures in the journal, what they are about, and clearing out those nothing uses. */
+
+import { ValidationError } from '@/domain/basics/errors';
+import { nameWhenHidden } from '@/domain/journal/hidden';
+import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/pictures/photo';
+import type { Photo } from '@/domain/pictures/picture';
 
 import type { Database, Sql } from './database';
 import { currentRunOf, inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
@@ -13,6 +15,12 @@ const selectPhotos = `
   SELECT id, game_id AS gameId, person_id AS personId, place_id AS placeId, entry_id AS entryId,
     picture_id AS pictureId, description, created_at AS createdAt
   FROM photos WHERE deleted_at IS NULL AND ${inCurrentRun('photos')}`;
+
+/**
+ * How large a picture is. `octet_length` knows it from the start of the row, where `length` would read
+ * the whole photo to count its letters. They are the same here, because base64 has only plain letters.
+ */
+const bytesOf = 'octet_length(pictures.data) + coalesce(octet_length(pictures.small), 0)';
 
 type UseRow = {
   id: string;
@@ -37,12 +45,16 @@ const usesAs = (
   columns: string,
   table?: 'people' | 'maps' | 'photos',
 ) => `
-  SELECT pictures.id, length(pictures.data) + coalesce(length(pictures.small), 0) AS bytes,
+  SELECT pictures.id, ${bytesOf} AS bytes,
     games.id AS game_id, games.title AS game_title, ${columns}, '${use}' AS use,
     ${table ? `NOT ${inCurrentRun(table)}` : '0'} AS other_run
   FROM pictures ${from} WHERE games.deleted_at IS NULL AND ${on}
     ${table ? `AND (${table}.playthrough_id IS NULL OR ${notInDeletedRun(table)})` : ''}`;
 
+/**
+ * Every picture in the journal and each thing that uses it. A new use has to be added here, or its
+ * pictures are thought to be left over.
+ */
 async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> {
   const none = 'NULL AS photo_id, NULL AS person_id, NULL AS map_id, NULL AS words, NULL AS kind';
   const rows = await sql.all<UseRow>(
@@ -140,7 +152,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
     });
   }
   const all = await sql.first<{ bytes: number }>(
-    `SELECT coalesce(sum(length(data) + coalesce(length(small), 0)), 0) AS bytes FROM pictures WHERE NOT (${unusedPicture})`,
+    `SELECT coalesce(sum(${bytesOf}), 0) AS bytes FROM pictures WHERE NOT (${unusedPicture})`,
   );
   const list = [...pictures.values()].sort((a, b) => b.bytes - a.bytes || a.id.localeCompare(b.id));
   return {
@@ -149,6 +161,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
   };
 }
 
+/** Everything the app can do with photos. */
 export function createPhotoRepository(db: Database, { now, newId }: RecordTools) {
   const setAllDeleted = (ids: string[], deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
@@ -254,7 +267,7 @@ export function createPhotoRepository(db: Database, { now, newId }: RecordTools)
     room: (): Promise<{ count: number; bytes: number }> =>
       db.read(async (sql) => {
         const row = await sql.first<{ count: number; letters: number }>(
-          'SELECT count(*) AS count, coalesce(sum(length(data) + coalesce(length(small), 0)), 0) AS letters FROM pictures',
+          `SELECT count(*) AS count, coalesce(sum(${bytesOf}), 0) AS letters FROM pictures`,
         );
         return { count: row?.count ?? 0, bytes: row?.letters ?? 0 };
       }),

@@ -1,4 +1,4 @@
-import { describeFound, describeOtherTitle, fillIn, parseAnswer } from '@/domain/lookup';
+import { describeFound, describeOtherTitle, fillIn, parseAnswer } from '@/domain/games/lookup';
 
 const answer = {
   results: [
@@ -60,7 +60,8 @@ it('leaves the platform to the player when there are several, and keeps a nickna
 });
 
 it('shows a title from another region, and keeps it when the player typed it', () => {
-  const parse = (alsoCalled: unknown) => parseAnswer({ results: [{ id: 'igdb:3', title: 'Harbor Nine', alsoCalled }] })[0];
+  const parse = (alsoCalled: unknown) =>
+    parseAnswer({ results: [{ id: 'igdb:3', title: 'Harbor Nine', alsoCalled }] })[0];
   const typed = parse({ title: 'Port Nine II', region: 'Japan', typed: true });
   expect(describeOtherTitle(typed)).toBe('Port Nine II in Japan');
   expect(fillIn(typed)).toMatchObject({ title: 'Port Nine II', officialTitle: 'Harbor Nine' });
@@ -70,7 +71,9 @@ it('shows a title from another region, and keeps it when the player typed it', (
   expect(describeOtherTitle(shown)).toBe('Also called Port Nine II');
   expect(fillIn(shown)).toMatchObject({ title: 'Harbor Nine', officialTitle: '' });
 
-  const release = parseAnswer({ results: [{ id: 'igdb:3@japan', title: 'Port Nine II', region: 'Japan', year: 1995 }] })[0];
+  const release = parseAnswer({
+    results: [{ id: 'igdb:3@japan', title: 'Port Nine II', region: 'Japan', year: 1995 }],
+  })[0];
   expect(describeFound(release)).toBe('Japan · 1995');
 
   // The server from before this didn't send one.

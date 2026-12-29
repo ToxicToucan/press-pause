@@ -1,6 +1,11 @@
-import { ValidationError } from '@/domain/errors';
-import { parseGoing, type GoingDetails, type SavedGoing } from '@/domain/going';
-import type { NotHere, TrySpot } from '@/domain/try-here';
+/**
+ * Where the player was going next in a game, when it was said without ending a session. Also what
+ * they said an item is not for.
+ */
+
+import { ValidationError } from '@/domain/basics/errors';
+import { parseGoing, type GoingDetails, type SavedGoing } from '@/domain/sessions/going';
+import type { NotHere, TrySpot } from '@/domain/journal/try-here';
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';

@@ -1,13 +1,15 @@
+/** Finds the main colors of a cover, for pages that take them on. */
+
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { useEffect } from 'react';
 
-import type { Game } from '@/domain/game';
-import { photoIdOf } from '@/domain/picture';
+import type { Game } from '@/domain/games/game';
+import { photoIdOf } from '@/domain/pictures/picture';
 import type { Journal } from '@/storage/journal';
 import { readCover, type CoverColors } from '@/theme/cover-colors';
 
-import { useJournal } from './journal-provider';
+import { useJournal } from './journal-context';
 
 /** Reads the colors of a saved photo from a tiny copy of it. Nothing leaves the phone. */
 async function readPhotoColors(data: string): Promise<CoverColors> {

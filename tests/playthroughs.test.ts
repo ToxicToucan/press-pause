@@ -1,10 +1,10 @@
-import { blankEntry, goalsOf } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
-import { wholeGame } from '@/domain/photo';
-import { photoCode } from '@/domain/picture';
-import { runTitle } from '@/domain/playthrough';
-import { search } from '@/domain/search';
-import type { SessionDetails } from '@/domain/session';
+import { blankEntry, goalsOf } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
+import { wholeGame } from '@/domain/pictures/photo';
+import { photoCode } from '@/domain/pictures/picture';
+import { runTitle } from '@/domain/games/playthrough';
+import { search } from '@/domain/journal/search';
+import type { SessionDetails } from '@/domain/sessions/session';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';
 import { readableCopy } from '@/storage/readable';

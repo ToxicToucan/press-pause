@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { toMarkdownFile, type SharedDocument } from '@/domain/document';
-import { shareDocument } from '@/state/share-document';
+import { toMarkdownFile, type SharedDocument } from '@/domain/writing/document';
+import { shareDocument } from '@/state/files/share-document';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -16,7 +16,7 @@ jest.mock('@/storage/expo-driver', () => ({
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
 }));
-jest.mock('@/state/share-document', () => ({
+jest.mock('@/state/files/share-document', () => ({
   shareDocument: jest.fn(async () => undefined),
 }));
 

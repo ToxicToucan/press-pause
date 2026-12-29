@@ -1,19 +1,21 @@
+/** Picks the voice for Listen. */
+
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Dropdown } from '@/components/dropdown';
-import { Field } from '@/components/field';
-import { Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SpeedPicker } from '@/components/speed-picker';
-import { useUndo } from '@/components/undo';
-import { VoicePacks } from '@/components/voice-packs';
-import { VoiceRow } from '@/components/voice-row';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Dropdown } from '@/components/ui/dropdown';
+import { Field } from '@/components/writing/field';
+import { Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SpeedPicker } from '@/components/listen/speed-picker';
+import { useUndo } from '@/components/ui/undo';
+import { VoicePacks } from '@/components/listen/voice-packs';
+import { VoiceRow } from '@/components/listen/voice-row';
 import {
   accentsOf,
   addSayAs,
@@ -22,12 +24,13 @@ import {
   withoutSayAs,
   type SayAs,
   type VoiceChoice,
-} from '@/domain/voice';
-import { downloadedVoice } from '@/domain/voice-packs';
-import { useJournal, useVoiceChoice } from '@/state/journal-provider';
-import { sayOnce, stopTalking, usePhoneVoices } from '@/state/narrator';
-import { stopSample } from '@/state/voice-samples';
-import { canDownloadVoices, useReadyPacks } from '@/state/voice-files';
+} from '@/domain/listen/voice';
+import { downloadedVoice } from '@/domain/listen/voice-packs';
+import { useJournal } from '@/state/journal-context';
+import { useVoiceChoice } from '@/state/preferences';
+import { sayOnce, stopTalking, usePhoneVoices } from '@/state/listen/narrator';
+import { stopSample } from '@/state/listen/voice-samples';
+import { canDownloadVoices, useReadyPacks } from '@/state/listen/voice-files';
 import { space } from '@/theme';
 
 /** Made up, so trying a voice never says anything from the journal. */

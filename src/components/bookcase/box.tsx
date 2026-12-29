@@ -1,3 +1,5 @@
+/** A box as it stands on a shelf: its front, side and top, each a flat view that is turned into place. */
+
 import { memo, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -11,13 +13,13 @@ import {
   type BoxSize,
   type Matrix,
   type Side,
-} from '@/domain/bookcase';
-import { boxKinds, type BoxKind, type BoxKindName } from '@/domain/box-kinds';
-import type { ConsoleJoke } from '@/domain/console-names';
-import type { Pose } from '@/domain/shelf';
+} from '@/domain/shelves/bookcase';
+import { boxKinds, type BoxKind, type BoxKindName } from '@/domain/shelves/box-kinds';
+import type { ConsoleJoke } from '@/domain/shelves/console-names';
+import type { Pose } from '@/domain/shelves/shelf';
 import { inkOn } from '@/theme/ink';
 
-import { AppText } from '../app-text';
+import { AppText } from '@/components/ui/app-text';
 import { Art, DressedFront } from './front';
 import { frontOf, spineInks } from './fronts';
 import { useBoxZoom, useLetters } from './zoom';
@@ -113,21 +115,42 @@ export function SideArt({
       style={[
         styles.side,
         { borderWidth: 2 * zoom, borderColor: looks.isLit ? selectedRim : rim, backgroundColor: back },
-        isPlastic && side === 'front' && { borderTopRightRadius: 4 * zoom, borderBottomRightRadius: 4 * zoom },
+        isPlastic &&
+          side === 'front' && { borderTopRightRadius: 4 * zoom, borderBottomRightRadius: 4 * zoom },
         glows && { boxShadow: looks.isLit ? selectedGlow : `0 0 13px 1px ${looks.glow}` },
       ]}>
       {side === 'front' && !isPlain && front && <DressedFront looks={looks} size={size} front={front} />}
       {side === 'front' && !isPlain && !front && (
         <>
-          <PlainFront looks={looks} width={width - 4 * zoom} height={height - (4 + factsHeight) * zoom} isWide={kind.isWide} />
-          <View style={[styles.facts, { height: factsHeight * zoom, paddingLeft: 6 * zoom, paddingRight: 4 * zoom, backgroundColor: colors[3] }]}>
+          <PlainFront
+            looks={looks}
+            width={width - 4 * zoom}
+            height={height - (4 + factsHeight) * zoom}
+            isWide={kind.isWide}
+          />
+          <View
+            style={[
+              styles.facts,
+              {
+                height: factsHeight * zoom,
+                paddingLeft: 6 * zoom,
+                paddingRight: 4 * zoom,
+                backgroundColor: colors[3],
+              },
+            ]}>
             {facts.map((fact, at) => (
-              <AppText key={at} {...still} numberOfLines={1} style={[styles.fact, letters(factsHeight), { color: colors[2] }]}>
+              <AppText
+                key={at}
+                {...still}
+                numberOfLines={1}
+                style={[styles.fact, letters(factsHeight), { color: colors[2] }]}>
                 {fact}
               </AppText>
             ))}
           </View>
-          {isPlastic && <View style={[styles.hinge, { left: 3 * zoom, width: 2 * zoom, backgroundColor: colors[2] }]} />}
+          {isPlastic && (
+            <View style={[styles.hinge, { left: 3 * zoom, width: 2 * zoom, backgroundColor: colors[2] }]} />
+          )}
           {looks.foot}
         </>
       )}
@@ -165,7 +188,17 @@ export const RestingBox = memo(function RestingBox({
 });
 
 /** Without a design of its own. On a wide box the cover stands at the left, with the title beside it. */
-function PlainFront({ looks, width, height, isWide }: { looks: BoxLooks; width: number; height: number; isWide?: boolean }) {
+function PlainFront({
+  looks,
+  width,
+  height,
+  isWide,
+}: {
+  looks: BoxLooks;
+  width: number;
+  height: number;
+  isWide?: boolean;
+}) {
   const { colors, picture, title } = looks;
   const zoom = useBoxZoom();
   const letters = useLetters();
@@ -176,8 +209,15 @@ function PlainFront({ looks, width, height, isWide }: { looks: BoxLooks; width: 
         {picture}
       </Art>
       {isWide && (
-        <View style={[styles.beside, { padding: 4 * zoom, borderLeftWidth: 2 * zoom, left: across, borderColor: colors[1] }]}>
-          <AppText {...still} numberOfLines={3} style={[letters(15), { color: inkOn(colors[0], colors[2], colors[3]) }]}>
+        <View
+          style={[
+            styles.beside,
+            { padding: 4 * zoom, borderLeftWidth: 2 * zoom, left: across, borderColor: colors[1] },
+          ]}>
+          <AppText
+            {...still}
+            numberOfLines={3}
+            style={[letters(15), { color: inkOn(colors[0], colors[2], colors[3]) }]}>
             {title}
           </AppText>
         </View>
@@ -209,7 +249,10 @@ function Spine({ looks, size }: { looks: BoxLooks; size: BoxSize }) {
   const name = lines === 2 && title.length * titleLetter > long ? inTwo(title) : title;
   const widest = Math.max(...name.split('\n').map(({ length }) => length));
   // As large as fits, and never too small to read. What is still too long ends in dots.
-  const letters = Math.max(11, Math.min(16, Math.floor((16 * long) / (widest * titleLetter)), Math.floor(across / lines)));
+  const letters = Math.max(
+    11,
+    Math.min(16, Math.floor((16 * long) / (widest * titleLetter)), Math.floor(across / lines)),
+  );
   const laid = (from: number, length: number) => ({
     width: length * zoom,
     height: across * zoom,
@@ -222,13 +265,19 @@ function Spine({ looks, size }: { looks: BoxLooks; size: BoxSize }) {
       <View style={[styles.band, styles.lower, { height: 9 * zoom, backgroundColor: accent }]} />
       {words && (
         <View style={[styles.name, laid(5, top), { alignItems: 'center', backgroundColor: ink }]}>
-          <AppText {...still} numberOfLines={1} style={{ fontSize: 12 * zoom, lineHeight: 14 * zoom, color: front ? paper : looks.colors[3] }}>
+          <AppText
+            {...still}
+            numberOfLines={1}
+            style={{ fontSize: 12 * zoom, lineHeight: 14 * zoom, color: front ? paper : looks.colors[3] }}>
             {words}
           </AppText>
         </View>
       )}
       <View style={[styles.name, laid(7 + top, long)]}>
-        <AppText {...still} numberOfLines={lines} style={{ color: ink, fontSize: letters * zoom, lineHeight: letters * zoom }}>
+        <AppText
+          {...still}
+          numberOfLines={lines}
+          style={{ color: ink, fontSize: letters * zoom, lineHeight: letters * zoom }}>
           {name}
         </AppText>
       </View>
@@ -244,9 +293,13 @@ export const isLongOn = (title: string, tag: BoxLooks['tag']) => (height: number
 /** Over two lines that are as even as its words allow. */
 function inTwo(title: string): string {
   const words = title.split(' ');
-  const ways = words.slice(1).map((_, at) => [words.slice(0, at + 1).join(' '), words.slice(at + 1).join(' ')]);
+  const ways = words
+    .slice(1)
+    .map((_, at) => [words.slice(0, at + 1).join(' '), words.slice(at + 1).join(' ')]);
   const longest = (way: string[]) => Math.max(...way.map(({ length }) => length));
-  return ways.reduce((best, way) => (longest(way) < longest(best) ? way : best), ways[0] ?? [title]).join('\n');
+  return ways
+    .reduce((best, way) => (longest(way) < longest(best) ? way : best), ways[0] ?? [title])
+    .join('\n');
 }
 
 /** The strips at both ends of a spine, with a little room. */

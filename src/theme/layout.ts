@@ -1,3 +1,8 @@
+/**
+ * How much room there is and what fits in it: columns, tabs at the side, a library beside a game.
+ * It measures space and never asks which phone this is.
+ */
+
 import { useVerticalBarEdgeIOS } from 'expo-status-bar';
 import { createContext, use } from 'react';
 import { useWindowDimensions } from 'react-native';

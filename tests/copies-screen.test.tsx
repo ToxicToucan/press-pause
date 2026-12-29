@@ -13,7 +13,7 @@ const path = useTemporaryJournalPath();
 const mockOpen = jest.fn();
 const mockKeeper = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
-jest.mock('@/state/auto-copies', () => ({ autoCopies: () => mockKeeper() }));
+jest.mock('@/state/files/auto-copies', () => ({ autoCopies: () => mockKeeper() }));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },

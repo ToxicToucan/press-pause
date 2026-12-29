@@ -1,6 +1,6 @@
-import type { Counter } from '@/domain/counter';
-import { noCounter } from '@/domain/counter';
-import { narrate, toListenMode, type ListenMode } from '@/domain/narration';
+import type { Counter } from '@/domain/journal/counter';
+import { noCounter } from '@/domain/journal/counter';
+import { narrate, toListenMode, type ListenMode } from '@/domain/listen/narration';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

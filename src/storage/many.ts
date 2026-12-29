@@ -1,4 +1,6 @@
-import type { Game, PlayState } from '@/domain/game';
+/** Changes many games at once, in one save with one Undo. */
+
+import type { Game, PlayState } from '@/domain/games/game';
 
 import type { Database, Sql } from './database';
 import { gameWriter, readGames, type RecordTools } from './games';

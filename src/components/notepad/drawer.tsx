@@ -1,3 +1,5 @@
+/** The folders that slide in over the page where they don't fit beside it. */
+
 import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 
@@ -5,7 +7,7 @@ import { buzz, isStill } from '@/state/feel';
 import { play } from '@/state/sounds';
 import { borderWidth, useStyles, type Theme } from '@/theme';
 
-import { useMovement } from '../feel';
+import { useMovement } from '@/components/touch/feel';
 import type { TreeDragger } from './tree-drag';
 
 /** Far enough, or fast enough, to be meant. */

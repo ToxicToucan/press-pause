@@ -1,17 +1,20 @@
+/** The settings for the timer and the widget. */
+
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { PcTimerPanels } from '@/components/pc-timer';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { openTime } from '@/components/timer';
-import { useUndo } from '@/components/undo';
-import { useTurn } from '@/components/use-turn';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { openTime } from '@/components/session/timer';
+import { useUndo } from '@/components/ui/undo';
+import { useTurn } from '@/components/ui/use-turn';
+import { PcTimerPanels } from '@/components/session/pc-timer';
 import { glance } from '@/state/glance';
-import { useJournal, useOutside, useTimed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useOutside, useTimed } from '@/state/preferences';
 
 /** The clock of a session, and what shows of it outside the app. */
 export default function TimerScreen() {

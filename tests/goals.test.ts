@@ -1,8 +1,15 @@
-import { describeReached } from '@/components/entries';
-import { crossed, noCounter } from '@/domain/counter';
-import { canStartOver, checklistOf, describeChecklist, openRelatives, placeIdsOf, sortEntries } from '@/domain/entry';
-import { buildRecap } from '@/domain/recap';
-import { ValidationError } from '@/domain/errors';
+import { describeReached } from '@/components/journal/entry-actions';
+import { crossed, noCounter } from '@/domain/journal/counter';
+import {
+  canStartOver,
+  checklistOf,
+  describeChecklist,
+  openRelatives,
+  placeIdsOf,
+  sortEntries,
+} from '@/domain/journal/entry';
+import { buildRecap } from '@/domain/sessions/recap';
+import { ValidationError } from '@/domain/basics/errors';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -31,9 +38,7 @@ describe('reminders at a count', () => {
       reminders: [back],
       place: 'Village',
     });
-    expect(buildRecap([], [goal]).sections[0].lines[0].count).toBe(
-      '17 gold spiders, 3 more to reach 20',
-    );
+    expect(buildRecap([], [goal]).sections[0].lines[0].count).toBe('17 gold spiders, 3 more to reach 20');
 
     const after = await entries.edit(goal.id, { ...goal, counter: { ...spiders, count: 21, target: 100 } });
     expect(describeReached(goal, after)).toBe(

@@ -1,9 +1,9 @@
 import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
-import type { Part } from '@/domain/screen-part';
-import type { ScreenLine } from '@/domain/screen-text';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
+import type { Part } from '@/domain/pictures/screen-part';
+import type { ScreenLine } from '@/domain/pictures/screen-text';
 import { openJournal, type Journal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -14,13 +14,13 @@ const mockOpen = jest.fn();
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 const mockRead = jest.fn();
-jest.mock('@/state/read-screen', () => ({
+jest.mock('@/state/pictures/read-screen', () => ({
   canReadScreens: true,
   readScreen: (...asked: unknown[]) => mockRead(...asked),
 }));
 const mockPick = jest.fn();
-jest.mock('@/state/photos', () => ({
-  ...jest.requireActual('@/state/photos'),
+jest.mock('@/state/pictures/photos', () => ({
+  ...jest.requireActual('@/state/pictures/photos'),
   pickToRead: () => mockPick(),
   dropRead: () => undefined,
 }));

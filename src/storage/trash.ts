@@ -1,10 +1,15 @@
-import { toKind, wordsOf } from '@/domain/connection';
-import { ValidationError } from '@/domain/errors';
-import { nameWhenHidden, type HideableKind } from '@/domain/hidden';
-import { siteOf } from '@/domain/link';
-import { runKinds, type RunKind } from '@/domain/playthrough';
-import { noteSources } from '@/domain/script';
-import { trashKinds, type TrashItem, type TrashKind } from '@/domain/trash';
+/**
+ * Everything deleted. Deleting only sets a date, so it can be undone. Rows go for good when the
+ * player says so, here.
+ */
+
+import { toKind, wordsOf } from '@/domain/world/connection';
+import { ValidationError } from '@/domain/basics/errors';
+import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
+import { siteOf } from '@/domain/journal/link';
+import { runKinds, type RunKind } from '@/domain/games/playthrough';
+import { noteSources } from '@/domain/writing/script';
+import { trashKinds, type TrashItem, type TrashKind } from '@/domain/journal/trash';
 
 import type { Database, Sql } from './database';
 import { inCurrentRun, notInDeletedRun, unusedPicture, type RecordTools } from './games';
@@ -97,7 +102,9 @@ const titlePart: Partial<Record<TrashKind, string>> = {
   achievement: 'title',
 };
 
+/** What is in Deleted, bringing it back, and erasing it for good. */
 export function createTrashRepository(db: Database, { now }: RecordTools) {
+  /** What a deleted thing is called, without telling a name that is hidden. */
   async function titleOf(
     sql: Sql,
     kind: TrashKind,
@@ -346,6 +353,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     await run(`DELETE FROM ${tableOf[kind]} WHERE id = ?`);
   }
 
+  /** Everything deleted. */
   async function list(sql: Sql): Promise<TrashItem[]> {
     const { hides } = await readHider(sql);
     const items: TrashItem[] = [];

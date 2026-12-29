@@ -1,5 +1,7 @@
-import type { Game } from '@/domain/game';
-import type { HandMonth, PlayedData, PlayedMark } from '@/domain/year';
+/** Gathers what Your year needs to know in which months a game was played. */
+
+import type { Game } from '@/domain/games/game';
+import type { HandMonth, PlayedData, PlayedMark } from '@/domain/games/year';
 
 import type { Database, Sql } from './database';
 import { gameWriter, notInDeletedRun, readStateChanges, type RecordTools } from './games';
@@ -7,7 +9,7 @@ import { readFinishes } from './play-time';
 
 /** `at` is only there to put one back as it was. */
 type MonthRow = Pick<HandMonth, 'month' | 'isIn'> & { at?: string };
-export type YearChange = {
+type YearChange = {
   gameId: string;
   year: number;
   months: MonthRow[];
@@ -59,6 +61,7 @@ export function createYearRepository(db: Database, tools: RecordTools) {
       )
     ).map((row) => ({ ...row, isIn: row.isIn === 1 }));
 
+  /** Saves what the player corrected in one year of a game. */
   const writeYear = async (sql: Sql, gameId: string, year: number, months: MonthRow[]) => {
     await sql.run(
       'DELETE FROM played_months WHERE game_id = ? AND substr(month, 1, 4) = ?',

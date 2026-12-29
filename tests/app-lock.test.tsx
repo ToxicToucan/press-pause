@@ -2,7 +2,7 @@ import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { privacy } from '@/domain/privacy';
+import { privacy } from '@/domain/app/privacy';
 import { whenUnlocked } from '@/state/app-lock';
 import { openJournal } from '@/storage/journal';
 

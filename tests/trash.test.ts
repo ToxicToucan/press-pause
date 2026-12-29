@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { blankPerson } from '@/domain/person';
+import { blankPerson } from '@/domain/world/person';
 import type { Journal } from '@/storage/journal';
 import { openJournal } from '@/storage/journal';
 import { addSampleGame } from '@/storage/sample';

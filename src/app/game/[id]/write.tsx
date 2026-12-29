@@ -1,26 +1,32 @@
+/**
+ * Writes a note or a to-do, or changes one. The form itself is entry-form.tsx, and this page says
+ * what Save does.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { EntryForm } from '@/components/journal/entry-form';
 import {
-  EntryForm,
   newDraft,
   shapeDraft,
   toDraft,
   type EntryDraft,
   type FiledAs,
-} from '@/components/entry-form';
-import { HiddenGate } from '@/components/hidden';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { useCancel } from '@/components/use-cancel';
-import { openRead } from '@/components/world-links';
-import { describeReached, shorten, type WriteParams } from '@/components/entries';
-import type { Entry, EntryDetails } from '@/domain/entry';
-import { isFindGroup } from '@/domain/finds';
-import { placePath } from '@/domain/place';
-import { triesFor } from '@/domain/try-here';
+} from '@/components/journal/entry-draft';
+import { HiddenGate } from '@/components/journal/hidden';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { useCancel } from '@/components/page/use-cancel';
+import { openRead } from '@/components/journal/world-links';
+import { describeReached, shorten, type WriteParams } from '@/components/journal/entry-actions';
+import type { Entry, EntryDetails } from '@/domain/journal/entry';
+import { isFindGroup } from '@/domain/journal/finds';
+import { placePath } from '@/domain/world/place';
+import { triesFor } from '@/domain/journal/try-here';
 import { useDraft } from '@/state/drafts';
-import { fileCharacter, filePlace } from '@/state/filing';
-import { useEntry, useGame, useJournal, usePeople, usePlaces, useRevealed } from '@/state/journal-provider';
+import { fileCharacter, filePlace } from '@/components/journal/filing';
+import { useJournal } from '@/state/journal-context';
+import { useEntry, useGame, usePeople, usePlaces, useRevealed } from '@/state/records';
 
 export default function WriteScreen() {
   const params = useLocalSearchParams<WriteParams>();
@@ -183,6 +189,8 @@ export default function WriteScreen() {
           await draft.clear();
         } else {
           const sourceId = (source ?? about)?.id;
+          // Trip of a note, stop 2 of 7: the page hands it to the journal. `draft.save` also takes out the
+          // draft in the same save, so a note can't be there twice.
           const added = await draft.save((key) =>
             entries.add({ ...details, kind: savedKind, gameId: id, sourceId }, key),
           );

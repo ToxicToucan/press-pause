@@ -1,6 +1,8 @@
-import { ValidationError } from '@/domain/errors';
-import { parseTabName, type OwnTab, type OwnTabDetails } from '@/domain/own-tab';
-import { tabs } from '@/domain/tabs';
+/** Tabs the player made for one game. */
+
+import { ValidationError } from '@/domain/basics/errors';
+import { parseTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
+import { tabs } from '@/domain/games/tabs';
 
 import type { Database, Sql } from './database';
 import type { RecordTools } from './games';
@@ -16,7 +18,9 @@ export async function checkOwnTab(sql: Sql, gameId: string, id: string | null): 
   if (!found) throw new ValidationError('The tab picked here is no longer in this game.');
 }
 
+/** Everything the app can do with the player's own tabs. */
 export function createOwnTabRepository(db: Database, { now, newId }: RecordTools) {
+  /** Refuses a name another tab of the game has. */
   async function checkName(sql: Sql, gameId: string, typed: string, id: string | null): Promise<string> {
     const name = parseTabName(typed);
     const others = await sql.all<{ id: string; name: string }>(
@@ -25,7 +29,9 @@ export function createOwnTabRepository(db: Database, { now, newId }: RecordTools
     );
     const taken = [
       // Script is only there for someone who writes them, so its name stays free.
-      ...Object.entries(tabs).flatMap(([tab, label]) => (tab === 'script' ? [] : [{ id: null, name: label }])),
+      ...Object.entries(tabs).flatMap(([tab, label]) =>
+        tab === 'script' ? [] : [{ id: null, name: label }],
+      ),
       ...others.filter((other) => other.id !== id),
     ];
     if (taken.some((other) => other.name.toLowerCase() === name.toLowerCase())) {

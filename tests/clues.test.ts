@@ -1,7 +1,7 @@
-import { toClues, usedFor, whatItNeeds } from '@/domain/clues';
-import { openRelatives } from '@/domain/entry';
-import { narrate } from '@/domain/narration';
-import { buildRecap } from '@/domain/recap';
+import { toClues, usedFor, whatItNeeds } from '@/domain/journal/clues';
+import { openRelatives } from '@/domain/journal/entry';
+import { narrate } from '@/domain/listen/narration';
+import { buildRecap } from '@/domain/sessions/recap';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 

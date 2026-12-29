@@ -1,5 +1,11 @@
+/**
+ * A box that moves: one that turns on its shelf and one that is held. The movement runs beside the
+ * rest of the app, in functions marked `'worklet'`, so it stays smooth while a page is busy. Such a
+ * function needs a place of its own in the file, or iOS closes the app.
+ */
+
 import { useEffect, type PropsWithChildren } from 'react';
-import { StyleSheet, View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
+import { View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
 import Moving, {
   useAnimatedStyle,
   useFrameCallback,
@@ -17,8 +23,8 @@ import {
   type BoxSize,
   type Side,
   type Stance,
-} from '@/domain/bookcase';
-import type { Pose } from '@/domain/shelf';
+} from '@/domain/shelves/bookcase';
+import type { Pose } from '@/domain/shelves/shelf';
 import { isStill } from '@/state/feel';
 
 import { isWeb, SideArt, sideStyle, type BoxLooks } from './box';
@@ -34,6 +40,7 @@ const clamp = (value: number, most: number) => {
   return Math.max(-most, Math.min(most, value));
 };
 
+/** One side of a box that moves. */
 function MovingSide({
   side,
   size,
@@ -317,7 +324,8 @@ export function HeldBox({
       const lean = home ? 0 : clamp(v.x * 0.028, 24) * swing + trail * 2.5;
       v.lean += ((lean - held.lean) * (home ? 220 : 120 * heavy) - (home ? 22 : 8.5) * v.lean) * dt;
       held.lean += v.lean * dt;
-      v.tip += (((home ? 0 : clamp(-v.y * 0.026, 26) * swing) - held.tip) * 150 - (home ? 22 : 11) * v.tip) * dt;
+      v.tip +=
+        (((home ? 0 : clamp(-v.y * 0.026, 26) * swing) - held.tip) * 150 - (home ? 22 : 11) * v.tip) * dt;
       held.tip += v.tip * dt;
       // In the hand it shows more of its front, and turns into the way it goes.
       const yaw = home
@@ -376,7 +384,10 @@ export function HeldBox({
       accessibilityElementsHidden
       aria-hidden
       // With a size and around the same middle. Without one, iOS can leave out what is above or left of it while it moves.
-      style={[{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach }, place]}>
+      style={[
+        { position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach },
+        place,
+      ]}>
       <View style={{ position: 'absolute', left: reach, top: reach }}>
         {/* A layer of its own, or iOS lets the box's depth cut into what is drawn on it. */}
         <View collapsable={false}>

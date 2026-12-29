@@ -1,0 +1,325 @@
+/**
+ * What happens on Home when a game is dropped somewhere: on its shelf, another shelf, the stand, a
+ * bookcase's name or the bin.
+ */
+
+import type { PropsWithChildren } from 'react';
+import type { ViewStyle } from 'react-native';
+
+import { placeId, placeIds, type DropSpot } from '@/domain/basics/boxes';
+import type { Collection } from '@/domain/games/collection';
+import { playStates, type Game } from '@/domain/games/game';
+import {
+  collectionOf,
+  filterGames,
+  sortGames,
+  type LibraryFilter,
+  type LibrarySort,
+  type NowPicked,
+} from '@/domain/games/library';
+import { countGames } from '@/domain/games/year';
+import type { useShelfPoses } from '@/state/shelf-poses';
+import type { Journal } from '@/storage/journal';
+import type { TakeBack } from '@/storage/many';
+import type { Binning } from '@/components/touch/trash-bin';
+import type { useUndo } from '@/components/ui/undo';
+import { GameDragArea } from './drag/drag-area';
+import type { GameDragger, GameDrop, Host, ManyDrop, ShelfId } from './drag/game-dragger';
+import type { useStatusChange } from './status-menu';
+
+/** What Home shows at this moment, and what it lends to the moves. */
+type Home = {
+  journal: Journal['games'];
+  settings: Journal['settings'];
+  lists: Journal['collections'];
+  many: Journal['many'];
+  /** Every game, and those in view in the order they show. */
+  games: Game[];
+  shown: Game[];
+  /** Up next, in its own order. */
+  queue: Game[];
+  sort: LibrarySort;
+  /** The order called Custom, as IDs. */
+  order: string[];
+  filter: LibraryFilter;
+  collections: Collection[];
+  bookcases: { id: LibraryFilter; name: string }[];
+  poses: NonNullable<ReturnType<typeof useShelfPoses>>;
+  /** The game picked with Switch game, and the one on the stand. */
+  picked: NowPicked | null;
+  onStand: Game | null | undefined;
+  isBookcase: boolean;
+  isPicking: boolean;
+  /** Saves something, and offers to try again when that fails. */
+  attempt: (save: () => Promise<unknown>, then?: () => void) => void;
+  offer: ReturnType<typeof useUndo>;
+  changeStatus: ReturnType<typeof useStatusChange>;
+  playIt: (game: Game) => void;
+  clearPicked: () => void;
+  /** Another game may take the stand from now on. */
+  letGoOfStand: () => void;
+  /** Goes to the bookcase with every game. */
+  showAll: () => void;
+  onStay: Host['onStay'];
+  /** How the page scrolls, and where the shelves begin. */
+  page: Pick<Host, 'still' | 'scrollBy' | 'top'>;
+};
+
+/**
+ * What happens when a dragged game is let go on Home. The dragger in `drag/` knows where the finger is and
+ * which shelf is under it, and nothing about what that means. This says what it means: another play state,
+ * another place in the order, Up next, another bookcase or the bin. Each move is saved first, and then
+ * offers the way back, which puts everything back that the move changed.
+ */
+function homeMoves(home: Home): Host {
+  const { journal, settings, lists, many, games, shown, queue, sort, order, filter } = home;
+  const { collections, bookcases, poses, picked, onStand, isBookcase, isPicking } = home;
+  const { attempt, offer, changeStatus, playIt, clearPicked, letGoOfStand, showAll, onStay, page } = home;
+  const isWhole = filter === 'all';
+  const collectionId = collectionOf(filter);
+
+  const reorder = (id: string, spot: DropSpot) => {
+    const before = sortGames(filterGames(games, 'all'), sort, order).map((game) => game.id);
+    const next = placeId(before, id, spot);
+    return { next, isSame: next.join() === before.join() };
+  };
+  // Screens hear only of the last save, or the shelves would show what is halfway in between.
+  const saveOrder = async (ids: string[], next: LibrarySort, isLast: boolean) => {
+    if (next !== sort) await settings.setQuietly('librarySort', next);
+    await settings[isLast ? 'set' : 'setQuietly']('libraryOrder', ids.join());
+  };
+  const undoOrder = async (isLast = true) => {
+    await settings.setQuietly('librarySort', sort);
+    await settings[isLast ? 'set' : 'setQuietly']('libraryOrder', order.join());
+  };
+  /** Lays a game beside a stack, or on it again. Gives how to take that back, or null when it lies so already. */
+  const lay = (shelf: ShelfId, id: string, isApart = false) => {
+    if (!isBookcase || shelf === 'all' || shelf === 'stand' || poses.apartOn(shelf)(id) === isApart)
+      return null;
+    poses.setApart(shelf, id, isApart);
+    return async () => poses.setApart(shelf, id, !isApart);
+  };
+  /** On the stand or on the little console, a game is being played from then on. */
+  const dropOnStand = (game: Game) => {
+    playIt(game);
+    if (game.playState !== 'playing') attempt(async () => void (await changeStatus(game, 'playing')));
+  };
+  /** A game was let go. Where it was and where it is now say what that means. */
+  const drop = ({ game, from, to, spot, apart, pose: turnedTo }: GameDrop) => {
+    const { id, title } = game;
+    if (to === 'stand') {
+      if (!isWhole) {
+        showAll();
+      }
+      return dropOnStand(game);
+    }
+    if (from === 'stand') {
+      // Off the stand, so another one that is being played gets there.
+      letGoOfStand();
+      if (picked?.id === id) attempt(() => settings.set('nowPicked', ''));
+      if (to === game.playState) return;
+    }
+    if (isBookcase && to !== 'all' && from !== 'all' && (to !== from || turnedTo)) {
+      // It stands on the new shelf the way it was carried there.
+      const pose = turnedTo ?? (from === 'stand' ? poses.of(game.playState)(id) : poses.of(from)(id));
+      if (pose !== poses.of(to)(id)) poses.stand(to, [id], pose);
+    }
+    const raise = lay(to, id, apart);
+    const undoLay = async () => void (await raise?.());
+    if (to === 'upNext') {
+      const line = queue.map((one) => one.id);
+      const next = spot ? placeId(line, id, spot) : [...line.filter((one) => one !== id), id];
+      if (next.join() === line.join()) {
+        if (raise) offer(`Moved ${title}`, raise);
+        return;
+      }
+      attempt(
+        () => journal.saveQueue(next),
+        () =>
+          offer(line.includes(id) ? `Moved ${title}` : `Added ${title} to Up next`, async () => {
+            await undoLay();
+            await journal.saveQueue(line);
+          }),
+      );
+      return;
+    }
+    const move = spot && reorder(id, spot);
+    if (to === from) {
+      if (!move || move.isSame) {
+        if (raise) offer(`Moved ${title}`, raise);
+        return;
+      }
+      attempt(
+        () => saveOrder(move.next, 'custom', true),
+        () =>
+          offer(sort === 'custom' ? `Moved ${title}` : `Moved ${title}. Sort is Custom now`, async () => {
+            await undoLay();
+            await undoOrder();
+          }),
+      );
+      return;
+    }
+    if (to === 'all') return;
+    attempt(async () => {
+      if (move) await saveOrder(move.next, 'custom', false);
+      // It stays where it was put, so the games aren't sorted by themselves any more.
+      const words = sort === 'custom' ? undefined : 'Sort is Custom now';
+      await changeStatus(game, to, move ? { words, undo: () => undoOrder(false) } : undefined);
+    });
+  };
+  /** The selected games that were dragged together. They stand side by side, and one Undo takes all of it back. */
+  const dropMany = ({ games: some, to, spot }: ManyDrop) => {
+    const ids = some.map(({ id }) => id);
+    const count = countGames(some.length);
+    if (to === 'all' || to === 'stand') return;
+    for (const { id, playState, queuePosition } of some) {
+      // They stand on the new shelf the way they did on the old one.
+      const pose = poses.of(
+        to !== 'upNext' && queuePosition !== null && playState === to ? 'upNext' : playState,
+      )(id);
+      const isNew = to === 'upNext' ? queuePosition === null : playState !== to;
+      if (isNew && pose !== poses.of(to)(id)) poses.stand(to, [id], pose);
+      lay(to, id);
+    }
+    clearPicked();
+    if (to === 'upNext') {
+      const line = queue.map(({ id }) => id);
+      const next = spot ? placeIds(line, ids, spot) : [...line.filter((id) => !ids.includes(id)), ...ids];
+      const isIn = ids.every((id) => line.includes(id));
+      attempt(
+        () => journal.saveQueue(next),
+        () => offer(isIn ? `Moved ${count}` : `Added ${count} to Up next`, () => journal.saveQueue(line)),
+      );
+      return;
+    }
+    const before = sortGames(filterGames(games, 'all'), sort, order).map(({ id }) => id);
+    const next = spot && placeIds(before, ids, spot);
+    const changes = some.some(({ playState }) => playState !== to);
+    attempt(async () => {
+      if (next) await saveOrder(next, 'custom', !changes);
+      const takeBack = changes ? await many.change(ids, { playState: to }) : null;
+      const words = changes ? `${count}: ${playStates[to]}` : `Moved ${count}`;
+      offer(next && sort !== 'custom' ? `${words}. Sort is Custom now` : words, async () => {
+        if (next) await undoOrder(!takeBack);
+        await takeBack?.();
+      });
+    });
+  };
+  const takeOut = ({ id, title }: Game) => {
+    const line = queue.map((one) => one.id);
+    attempt(
+      () => journal.setQueued(id, false),
+      () => offer(`Took ${title} out of Up next`, () => journal.saveQueue(line)),
+    );
+  };
+  /** In a bookcase of some games the bin only takes one out of it, never out of the journal. */
+  const leaveBookcase = ({ id, title }: Game) => {
+    const put = (isIn: boolean) =>
+      collectionId ? lists.toggle(collectionId, id, isIn) : journal.setStatus(id, { favorite: isIn });
+    const name = collections.find((one) => one.id === collectionId)?.name;
+    attempt(
+      () => put(false),
+      () => offer(`Took ${title} out of ${name ?? 'Favorites'}`, () => put(true)),
+    );
+  };
+  const remove = ({ id, title }: Game) =>
+    attempt(
+      () => journal.remove(id),
+      () => offer(`Deleted ${title}`, () => journal.restore(id)),
+    );
+  /** The same for the selected ones. */
+  const manyToBin = (some: Game[], from: ShelfId) => {
+    const ids = some.map(({ id }) => id);
+    const count = countGames(some.length);
+    const throwIn = (work: () => Promise<TakeBack>, words: string) => () => {
+      clearPicked();
+      attempt(async () => offer(words, await work()));
+    };
+    if (from === 'upNext')
+      return {
+        label: 'Take out',
+        onDrop: throwIn(() => many.change(ids, { queued: false }), `Took ${count} out of Up next`),
+      };
+    if (isWhole)
+      return {
+        label: 'Delete',
+        onDrop: throwIn(() => many.change(ids, { deleted: true }), `Deleted ${count}`),
+      };
+    const name = collections.find((one) => one.id === collectionId)?.name ?? 'Favorites';
+    return {
+      label: 'Take out',
+      onDrop: throwIn(
+        () =>
+          collectionId
+            ? many.collect(ids, new Map([[collectionId, false]]))
+            : many.change(ids, { favorite: false }),
+        `Took ${count} out of ${name}`,
+      ),
+    };
+  };
+  return {
+    onDrop: drop,
+    onDropMany: dropMany,
+    onMissed: (missed: GameDrop) => {
+      const { to } = missed;
+      if (to === 'all') return;
+      const where =
+        to === 'stand' ? 'to play it' : `to move it to ${to === 'upNext' ? 'Up next' : playStates[to]}`;
+      offer(
+        `Back in its place. Hold it a moment ${where}`,
+        async () => drop(missed),
+        to === 'stand' ? 'Play' : 'Move it',
+      );
+    },
+    manyToBin,
+    nameFor: (some: Game[], id: string) => {
+      const name = bookcases.find((one) => one.id === id)?.name;
+      if (id === 'all' || id === filter || !name) return null;
+      const inside = new Set(filterGames(games, id as LibraryFilter).map((game) => game.id));
+      return { label: name, isIn: some.every((game) => inside.has(game.id)) };
+    },
+    onNamed: (some: Game[], id: string) => {
+      const name = bookcases.find((one) => one.id === id)?.name ?? '';
+      const list = collectionOf(id as LibraryFilter);
+      const ids = some.map((game) => game.id);
+      const words = some.length === 1 ? some[0].title : countGames(some.length);
+      if (isPicking) clearPicked();
+      attempt(async () =>
+        offer(
+          `Added ${words} to ${name}`,
+          await (list ? many.collect(ids, new Map([[list, true]])) : many.change(ids, { favorite: true })),
+        ),
+      );
+    },
+    ...page,
+    onStay,
+    canPlace: (from: ShelfId, to: ShelfId) =>
+      to === 'upNext' || to === from || (to !== 'all' && sort === 'custom'),
+    isThere: ({ id }: Game, shelf: ShelfId) =>
+      shelf === 'stand'
+        ? onStand?.id === id
+        : shelf === 'upNext'
+          ? queue.some((game) => game.id === id)
+          : shown.some((game) => game.id === id && game.playState === shelf),
+    // In Up next it only leaves the line, as with the X on that page.
+    toBin: (game: Game, from: ShelfId): Binning =>
+      from === 'upNext'
+        ? { label: 'Take out', onDrop: () => takeOut(game) }
+        : from !== 'all' && !isWhole
+          ? { label: 'Take out', onDrop: () => leaveBookcase(game) }
+          : { label: 'Delete', onDrop: () => remove(game) },
+  };
+}
+
+type AreaProps = PropsWithChildren<{
+  dragger: GameDragger;
+  home: Home;
+  /** Changes when a game has another place. */
+  order: string;
+  style: ViewStyle;
+}>;
+
+/** Everything on Home that can be dragged or dropped on goes inside. */
+export const HomeDragArea = ({ home, ...area }: AreaProps) => (
+  <GameDragArea host={homeMoves(home)} {...area} />
+);

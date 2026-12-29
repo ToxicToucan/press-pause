@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
 import {
   flat,
   followLink,
@@ -13,7 +13,7 @@ import {
   withoutTitle,
   withTitle,
   writeFile,
-} from '@/domain/vault-page';
+} from '@/domain/files/vault-page';
 import { syncFolder } from '@/storage/folder-sync';
 import { openJournal, type Journal } from '@/storage/journal';
 import { obsidianExport } from '@/storage/obsidian';

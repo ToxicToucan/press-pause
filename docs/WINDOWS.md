@@ -9,7 +9,7 @@ The PC version is the same journal as on the iPhone, in a window of its own, wit
 | `desktop/watch` | The watch, in Rust. It knows nothing about the journal. `rules.rs` decides, `picture.rs` tells a cutscene from a menu, `games.rs` tells a game from another program, `pads.rs` reads controllers, and `windows/` asks Windows. |
 | `desktop/app` | The window, the icon beside the clock, and a loop that asks the watch once a second. Made with Tauri, which uses the browser that comes with Windows, so the app stays small. |
 | `src/state/play-watch.ts` | The journal's side. It presses the same buttons a player would: start, pause and correct the time. |
-| `src/components/pc-timer.tsx` | What the Timer page shows on a PC. |
+| `src/components/session/pc-timer.tsx` | What the Timer page shows on a PC. |
 
 ## When the timer runs
 

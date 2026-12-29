@@ -1,6 +1,6 @@
-import { floorCells, type Shape } from '@/domain/drawing';
-import { isFloorAt, layGrid, readMap, survey, type Pixels, type ReadMap } from '@/domain/map-reader';
-import { allSteps } from '@/domain/steps';
+import { floorCells, type Shape } from '@/domain/maps/drawing';
+import { isFloorAt, layGrid, readMap, survey, type Pixels, type ReadMap } from '@/domain/maps/map-reader';
+import { allSteps } from '@/domain/basics/steps';
 
 type Rgb = [number, number, number];
 const [width, height] = [600, 420];

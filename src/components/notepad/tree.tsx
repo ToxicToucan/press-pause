@@ -1,12 +1,14 @@
+/** The folders: a game, its tabs, and the notes in them. */
+
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FlatList, StyleSheet, View, type FlatListInstance } from 'react-native';
 
-import { personDocument, placeDocument } from '@/domain/document';
-import type { Entry } from '@/domain/entry';
-import type { Filing } from '@/domain/finds';
-import type { Game } from '@/domain/game';
-import type { GameMap } from '@/domain/map';
+import { personDocument, placeDocument } from '@/domain/writing/document';
+import type { Entry } from '@/domain/journal/entry';
+import type { Filing } from '@/domain/journal/finds';
+import type { Game } from '@/domain/games/game';
+import type { GameMap } from '@/domain/maps/map';
 import {
   folderLabel,
   folderOf,
@@ -21,32 +23,32 @@ import {
   type Folder,
   type PageRef,
   type Records,
-} from '@/domain/notepad';
-import { personKinds } from '@/domain/person';
-import type { Place } from '@/domain/place';
-import type { Script } from '@/domain/script';
-import {
-  useEntries,
-  useJournal,
-  useMaps,
-  usePageCounts,
-  usePeople,
-  usePlaces,
-  useScript,
-} from '@/state/journal-provider';
+} from '@/domain/writing/notepad';
+import { personKinds } from '@/domain/world/person';
+import type { Place } from '@/domain/world/place';
+import type { Script } from '@/domain/writing/script';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useMaps, usePageCounts, usePeople, usePlaces, useScript } from '@/state/records';
 import type { TakeBack } from '@/storage/many';
 import { space, useTheme } from '@/theme';
 
-import { AppText } from '../app-text';
-import { shorten, useEntryActions } from '../entries';
-import { useGameMenu } from '../game-menu';
-import { useGameTabs, type GameTabs } from '../game-tabs';
-import { MapMenu } from '../map-menu';
-import type { MenuItem } from '../menu';
-import { usePartMoves } from '../script-tab';
-import type { Binning } from '../trash-bin';
-import { useCovered, useUndo } from '../undo';
-import { namePart, openMap, openTab, writeMap, writePerson, writePlace } from '../world-links';
+import { AppText } from '@/components/ui/app-text';
+import { shorten, useEntryActions } from '@/components/journal/entry-actions';
+import { useGameMenu } from '@/components/library/game-menu';
+import { useGameTabs, type GameTabs } from '@/components/game/game-tabs';
+import { MapMenu } from '@/components/maps/map-menu';
+import type { MenuItem } from '@/components/ui/menu';
+import { usePartMoves } from '@/components/scripts/script-tab';
+import type { Binning } from '@/components/touch/trash-bin';
+import { useCovered, useUndo } from '@/components/ui/undo';
+import {
+  namePart,
+  openMap,
+  openTab,
+  writeMap,
+  writePerson,
+  writePlace,
+} from '@/components/journal/world-links';
 import { archived, type TreeControls } from './opened';
 import { useHeldMenu, useNamedActions } from './page-menus';
 import { useTreeDragger, useTreeSource } from './tree-drag';
@@ -122,6 +124,7 @@ export function Tree({ games, ...shared }: Props) {
   );
 }
 
+/** The folder of one game. */
 function GameFolder({
   game,
   depth,
@@ -167,7 +170,16 @@ function Folders({ game, ...shared }: TreeControls & { game: Game; depth: number
   const page = useScript(gameId);
   if (!entries || !people || !places || !maps || !tabs) return null;
   const records = { entries, people, places, maps };
-  return <GameFolders {...shared} game={game} records={records} tabs={tabs} script={page?.script ?? null} scripts={page?.scripts ?? []} />;
+  return (
+    <GameFolders
+      {...shared}
+      game={game}
+      records={records}
+      tabs={tabs}
+      script={page?.script ?? null}
+      scripts={page?.scripts ?? []}
+    />
+  );
 }
 
 type GameFoldersProps = TreeControls & {
@@ -248,6 +260,7 @@ function GameFolders({ game, records, tabs, script, scripts, ...shared }: GameFo
     stepsOf(folderOf(entry, own), { kind: 'entry', id: entry.id }),
   );
 
+  /** Opens the menu that fits the kind of page. */
   const openMenu = (folder: string, page: PageRef) => {
     const { kind } = page;
     if (kind === 'entry') return actions.hold(find(entries, page) ?? null);
@@ -327,6 +340,7 @@ function GameFolders({ game, records, tabs, script, scripts, ...shared }: GameFo
     folders.map(({ id, pages }) => `${id}:${pages.map((page) => pageKey(page)).join()}`).join(' '),
   );
 
+  /** A menu for folders the player made. The others have none. */
   const holdFolder = ({ id, label }: Folder) => {
     const tab = own.find((one) => one.id === id);
     if (!tab) return undefined;

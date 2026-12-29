@@ -1,12 +1,15 @@
+/** Picks goals. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { FormScreen } from '@/components/form-screen';
-import { GoalsForm, type GoalPlan } from '@/components/goals-form';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { goingOf } from '@/domain/going';
+import { FormScreen } from '@/components/page/form-screen';
+import { GoalsForm, type GoalPlan } from '@/components/session/goals-form';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { goingOf } from '@/domain/sessions/going';
 import { useDraft } from '@/state/drafts';
-import { useEntries, useGame, useGoings, useJournal, useSessions } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useEntries, useGame, useGoings, useSessions } from '@/state/records';
 
 /** What the player wants to do next in a game: picked from its to-dos, or written here. */
 export default function GoalsScreen() {
@@ -35,9 +38,7 @@ export default function GoalsScreen() {
         close();
       }}>
       {(goals, button) => (
-        <FormScreen
-          title={game.title}
-          onCancel={cancel}>
+        <FormScreen title={game.title} onCancel={cancel}>
           {goals}
           {button}
         </FormScreen>

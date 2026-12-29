@@ -1,24 +1,26 @@
+/** Voice memo. */
+
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { useGameTabs } from '@/components/game-tabs';
-import { Panel } from '@/components/panel';
-import { PixelEmoji } from '@/components/pixel-emoji';
-import { Screen } from '@/components/screen';
-import { buttonRow } from '@/components/session-button';
-import { tabIcons } from '@/components/tab-icons';
-import { useUndo } from '@/components/undo';
-import { noGameYet, useGameChoices, WhichGame } from '@/components/which-game';
-import { openRead, openUnfiled } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { useGameTabs } from '@/components/game/game-tabs';
+import { Panel } from '@/components/page/panel';
+import { PixelEmoji } from '@/components/ui/pixel-emoji';
+import { Screen } from '@/components/page/screen';
+import { buttonRow } from '@/components/session/session-button';
+import { tabIcons } from '@/components/tabs/tab-icons';
+import { useUndo } from '@/components/ui/undo';
+import { noGameYet, useGameChoices, WhichGame } from '@/components/journal/which-game';
+import { openRead, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
-import { blankEntry } from '@/domain/entry';
-import type { Game } from '@/domain/game';
+import { blankEntry } from '@/domain/journal/entry';
+import type { Game } from '@/domain/games/game';
 import {
   allWords,
   fileAs,
@@ -32,14 +34,14 @@ import {
   noWords,
   type MemoKind,
   type Words,
-} from '@/domain/memo';
-import type { OwnTab } from '@/domain/own-tab';
+} from '@/domain/writing/memo';
+import type { OwnTab } from '@/domain/games/own-tab';
 import { finishTalking } from '@/state/dictation';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
-import { fileCharacter, filePlace, type Filed } from '@/state/filing';
-import { useJournal } from '@/state/journal-provider';
+import { fileCharacter, filePlace, type Filed } from '@/components/journal/filing';
+import { useJournal } from '@/state/journal-context';
 import { space } from '@/theme';
 
 type MemoParams = { game?: string; kind?: string };
@@ -198,7 +200,8 @@ function Memo({ asked, draft }: { asked: MemoParams; draft: Draft }) {
                     own={own}
                     disabled={!words.text.trim()}
                     onPick={(id) => {
-                      if (!isNamed(id)) return save((to, said, key) => fileMemo(to, game, id, own, said, key));
+                      if (!isNamed(id))
+                        return save((to, said, key) => fileMemo(to, game, id, own, said, key));
                       void finishTalking().then(() => {
                         change(nameFrom(latest.current));
                         setKind(id);

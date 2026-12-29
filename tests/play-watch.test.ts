@@ -1,5 +1,11 @@
-import { describeWatch, usualRules, type PlayPhase, type PlayStatus, type WatchSettings } from '@/domain/play-watch';
-import { sittingLength, toMinutes } from '@/domain/play-time';
+import {
+  describeWatch,
+  usualRules,
+  type PlayPhase,
+  type PlayStatus,
+  type WatchSettings,
+} from '@/domain/sessions/play-watch';
+import { sittingLength, toMinutes } from '@/domain/sessions/play-time';
 import { followPlay, type PlayWatch } from '@/state/play-watch';
 import { openJournal, type Journal } from '@/storage/journal';
 
@@ -103,7 +109,10 @@ it('times a game that is in the journal and leaves out the time nobody played', 
   // It says so a minute later, and that minute doesn't count.
   await hear(13, { is: 'paused', since: minuteOf(12), why: 'still' });
   expect(await played(id)).toBe(12);
-  expect(said.at(-1)).toMatchObject({ message: 'Paused Lantern: Hollow: nothing moved', label: 'I was playing' });
+  expect(said.at(-1)).toMatchObject({
+    message: 'Paused Lantern: Hollow: nothing moved',
+    label: 'I was playing',
+  });
   await hear(20, { is: 'playing', since: minuteOf(20) });
   await hear(25, { is: 'playing', since: minuteOf(20) });
   expect(await played(id)).toBe(17);
@@ -172,7 +181,8 @@ it('stops a timer that was on when the app was closed', async () => {
 
 it('never asks whether someone still plays while it can see that', async () => {
   const { hear, minuteOf } = begin();
-  for (let minute = 0; minute <= 8 * 60; minute += 20) await hear(minute, { is: 'playing', since: minuteOf(0) });
+  for (let minute = 0; minute <= 8 * 60; minute += 20)
+    await hear(minute, { is: 'playing', since: minuteOf(0) });
   const time = await journal.playTime.find((await only()).id);
   expect(time.plays[0].confirmedAt).not.toBeNull();
   expect(await journal.playTime.sittingMinutes((await only()).id)).toBe(8 * 60);

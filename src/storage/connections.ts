@@ -1,3 +1,5 @@
+/** What two characters or groups are to each other, and where their cards are on the board. */
+
 import {
   freeSpot,
   parseBoardSpot,
@@ -5,7 +7,7 @@ import {
   type Board,
   type BoardSpot,
   type BoardView,
-} from '@/domain/board';
+} from '@/domain/world/board';
 import {
   parseConnection,
   toCertainty,
@@ -14,8 +16,8 @@ import {
   touches,
   type Connection,
   type ConnectionDetails,
-} from '@/domain/connection';
-import { ValidationError } from '@/domain/errors';
+} from '@/domain/world/connection';
+import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 import { ensurePlaythrough, type RecordTools } from './games';
@@ -48,6 +50,7 @@ const selectConnections = `
   JOIN people AS b ON b.id = connections.to_id AND b.deleted_at IS NULL
   WHERE connections.deleted_at IS NULL`;
 
+/** A row as the rest of the app knows it, with the notes that prove it. */
 async function toConnection(sql: Sql, row: ConnectionRow): Promise<Connection> {
   const entries = await sql.all<{ entry_id: string }>(
     `SELECT entry_id FROM connection_entries JOIN entries ON entries.id = entry_id AND entries.deleted_at IS NULL
@@ -76,6 +79,7 @@ async function toConnection(sql: Sql, row: ConnectionRow): Promise<Connection> {
 /** An entry whose people are hidden would say who it is about by being here. */
 const keepsQuiet = (hider: Hider, entryId: string) => hider.hides('entry', entryId, 'people');
 
+/** Everything the app can do with connections and the board. */
 export function createConnectionRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
@@ -103,6 +107,7 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
     details.notes,
   ];
 
+  /** Keeps which notes prove a connection. */
   async function saveEntries(sql: Sql, id: string, playthroughId: string, wanted: string[]) {
     // What was deleted keeps its link, so restoring it brings that back too.
     await sql.run(
@@ -117,7 +122,11 @@ export function createConnectionRepository(db: Database, tools: RecordTools) {
         playthroughId,
       );
       if (!entry) throw new ValidationError('A note picked here is no longer in this game.');
-      await sql.run('INSERT OR IGNORE INTO connection_entries (connection_id, entry_id) VALUES (?, ?)', id, entryId);
+      await sql.run(
+        'INSERT OR IGNORE INTO connection_entries (connection_id, entry_id) VALUES (?, ?)',
+        id,
+        entryId,
+      );
     }
   }
 

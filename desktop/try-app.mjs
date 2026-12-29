@@ -28,8 +28,15 @@ writeFileSync(join(data, 'games-on-this-pc.json'), JSON.stringify({ isOn: true, 
 
 async function open() {
   const child = spawn(app, {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      RUST_BACKTRACE: '1',
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222',
+    },
   });
+  child.once('exit', (code) => console.log('The app closed with', code));
+  let trouble;
   for (let attempt = 0; attempt < 40; attempt++) {
     await wait(500);
     try {
@@ -37,11 +44,14 @@ async function open() {
       const page = browser.contexts()[0].pages()[0];
       if (page) return { child, browser, page };
       await browser.close();
-    } catch {
+    } catch (error) {
       // It is still starting.
+      trouble = error;
     }
   }
-  throw new Error('The app did not open.');
+  screenshot('failed-desktop.png');
+  console.log(execFileSync('tasklist', ['/fi', 'imagename eq msedgewebview2.exe']).toString());
+  throw new Error('The app did not open.', { cause: trouble });
 }
 
 /** The whole screen, as the player sees it. */

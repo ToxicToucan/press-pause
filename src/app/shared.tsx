@@ -1,31 +1,33 @@
+/** Something from another app: which game is it for? */
+
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Choices } from '@/components/choices';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { noGameYet, useGameChoices, WhichGame } from '@/components/which-game';
-import { openMap, openRead, openTab, openUnfiled } from '@/components/world-links';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Choices } from '@/components/ui/choices';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { noGameYet, useGameChoices, WhichGame } from '@/components/journal/which-game';
+import { openMap, openRead, openTab, openUnfiled } from '@/components/journal/world-links';
 import { mainTabs } from '@/config/main-tabs';
-import { blankEntry } from '@/domain/entry';
-import { ValidationError } from '@/domain/errors';
-import type { Game } from '@/domain/game';
-import { linkKinds, parseLink, type LinkKind } from '@/domain/link';
-import { wholeGame } from '@/domain/photo';
-import { describeSharedIn, kindOfLink, type SharedIn } from '@/domain/shared-in';
+import { blankEntry } from '@/domain/journal/entry';
+import { ValidationError } from '@/domain/basics/errors';
+import type { Game } from '@/domain/games/game';
+import { linkKinds, parseLink, type LinkKind } from '@/domain/journal/link';
+import { wholeGame } from '@/domain/pictures/photo';
+import { describeSharedIn, kindOfLink, type SharedIn } from '@/domain/files/shared-in';
 import { useDraft } from '@/state/drafts';
 import { buzz } from '@/state/feel';
-import type { Filed } from '@/state/filing';
-import { useJournal } from '@/state/journal-provider';
-import { alsoInAlbum } from '@/state/photo-album';
-import { mapSide, readSharedPicture } from '@/state/photos';
-import { dropShared, putBack, useSharedIn } from '@/state/share-box';
+import type { Filed } from '@/components/journal/filing';
+import { useJournal } from '@/state/journal-context';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { mapSide, readSharedPicture } from '@/state/pictures/photos';
+import { dropShared, putBack, useSharedIn } from '@/state/files/share-box';
 import type { Journal } from '@/storage/journal';
 import { borderWidth, space, useStyles, type Theme } from '@/theme';
 

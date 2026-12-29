@@ -1,5 +1,10 @@
-import { NewerJournalError, ValidationError } from '@/domain/errors';
-import { toParts } from '@/domain/hidden';
+/**
+ * Writes the whole journal as one JSON file and puts such a file back. A restore replaces
+ * everything, so it is checked first and the old journal is kept in a safety copy.
+ */
+
+import { NewerJournalError, ValidationError } from '@/domain/basics/errors';
+import { toParts } from '@/domain/journal/hidden';
 
 import {
   firstSchema,
@@ -30,7 +35,7 @@ const formatVersion = 2;
 
 type BackupTools = Pick<RecordTools, 'now' | 'digest'>;
 
-export type Backup = {
+type Backup = {
   format: typeof formatName;
   formatVersion: number;
   /** The journal format the rows came from. */
@@ -315,6 +320,7 @@ function hiddenIn(hidden: Row[], playthroughs: Row[]): Map<string, { row: Row; p
   );
 }
 
+/** What a restore would do, in words, before anyone agrees to it. */
 async function compare(sql: Sql, backup: Backup): Promise<BackupPreview> {
   await checkColumns(sql, backup);
   const sides = {} as Record<Table, Both>;
@@ -452,6 +458,7 @@ async function readAll(sql: Sql, { now, digest }: BackupTools, withDrafts = fals
   };
 }
 
+/** Empties every table and fills it from the backup. */
 async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   await checkColumns(sql, backup);
   // To-dos can point at discoveries that come later in the file.
@@ -499,6 +506,7 @@ export type SafetyCopies = {
   drop: (name: string) => void;
 };
 
+/** Making a backup, checking one, restoring it and undoing that. */
 export function createBackupRepository(db: Database, tools: BackupTools) {
   /**
    * Finishes what a restore began with its copy. Until the restored journal is saved, the earlier copy

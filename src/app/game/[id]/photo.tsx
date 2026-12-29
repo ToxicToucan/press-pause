@@ -1,22 +1,25 @@
+/** One photo. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { HiddenGate, HideButton } from '@/components/hidden';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { picturesOf } from '@/domain/game';
-import type { GamePhoto } from '@/domain/photo';
-import { photoCode } from '@/domain/picture';
-import { useGame, useJournal, usePeople, usePhotos, useRevealed } from '@/state/journal-provider';
-import { usePhoto } from '@/state/photos';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { picturesOf } from '@/domain/games/game';
+import type { GamePhoto } from '@/domain/pictures/photo';
+import { photoCode } from '@/domain/pictures/picture';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePeople, usePhotos, useRevealed } from '@/state/records';
+import { usePhoto } from '@/state/pictures/photos';
 
 export default function PhotoScreen() {
   const { id, photo: photoId } = useLocalSearchParams<{ id: string; photo: string }>();

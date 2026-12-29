@@ -1,16 +1,18 @@
+/** How to start a voice memo from outside the app. */
+
 import { setStringAsync } from 'expo-clipboard';
 import { openURL } from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
 import { appInfo } from '@/config/app-info';
-import { memoKindIds, memoKinds, memoLink, type MemoKind } from '@/domain/memo';
+import { memoKindIds, memoKinds, memoLink, type MemoKind } from '@/domain/writing/memo';
 
 /** Apple's link to a new, empty shortcut. */
 const newShortcut = 'shortcuts://create-shortcut';

@@ -1,9 +1,12 @@
+/** How the games on Home's shelves stand. */
+
 import { useState } from 'react';
 
-import type { LibraryFilter } from '@/domain/library';
-import { onShelf, type Pose } from '@/domain/shelf';
+import type { LibraryFilter } from '@/domain/games/library';
+import { onShelf, type Pose } from '@/domain/shelves/shelf';
 
-import { useJournal, usePlacements } from './journal-provider';
+import { useJournal } from './journal-context';
+import { usePlacements } from './records';
 import { buzz } from './feel';
 import { play } from './sounds';
 
@@ -60,5 +63,3 @@ export function useShelfPoses(onFailed: (again: () => void) => void) {
       change(shelf, [id], { apart }, () => shelves.setApart(shelf, id, apart)),
   };
 }
-
-export type ShelfPoses = NonNullable<ReturnType<typeof useShelfPoses>>;

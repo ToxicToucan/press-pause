@@ -1,20 +1,23 @@
+/** The form for words on a map. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { HiddenGate } from '@/components/hidden';
-import { useGround } from '@/components/map-view';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { backTo, openMap } from '@/components/world-links';
-import { gridOn } from '@/domain/canvas';
-import { readSpot, type GameMap, type Spot } from '@/domain/map';
-import { doorAt, labelAt, longestLabel, withLabel, withNeeds } from '@/domain/map-words';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { HiddenGate } from '@/components/journal/hidden';
+import { useGround } from '@/components/maps/map-view';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { backTo, openMap } from '@/components/journal/world-links';
+import { gridOn } from '@/domain/maps/canvas';
+import { readSpot, type GameMap, type Spot } from '@/domain/maps/map';
+import { doorAt, labelAt, longestLabel, withLabel, withNeeds } from '@/domain/maps/map-words';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useMaps, useRevealed } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useMaps, useRevealed } from '@/state/records';
 
 type Params = { id: string; map: string; at?: string; door?: string };
 

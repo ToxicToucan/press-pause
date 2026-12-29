@@ -1,16 +1,18 @@
+/** Corrects the play time. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { ValidationError } from '@/domain/errors';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { ValidationError } from '@/domain/basics/errors';
 import {
   isForgotten,
   runningPlay,
@@ -18,11 +20,12 @@ import {
   sittingPlays,
   toMinutes,
   totalLength,
-} from '@/domain/play-time';
-import type { PlayTime } from '@/domain/play-time';
-import { describePlayTime, parsePlayTime, toTimeFields } from '@/domain/session';
+  type PlayTime,
+} from '@/domain/sessions/play-time';
+import { describePlayTime, parsePlayTime, toTimeFields } from '@/domain/sessions/session';
 import { buzz } from '@/state/feel';
-import { useGame, useJournal, usePlayTime } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, usePlayTime } from '@/state/records';
 import { space } from '@/theme';
 
 export default function TimeScreen() {

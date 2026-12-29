@@ -1,5 +1,5 @@
-import { openRelatives, sortEntries } from '@/domain/entry';
-import { filterGames } from '@/domain/library';
+import { openRelatives, sortEntries } from '@/domain/journal/entry';
+import { filterGames } from '@/domain/games/library';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

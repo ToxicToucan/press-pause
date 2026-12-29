@@ -25,8 +25,7 @@ function setUp() {
         clock.set++;
       },
     });
-  const keys = () =>
-    sql.exec<{ key: string }>('SELECT key FROM saved ORDER BY key').map(({ key }) => key);
+  const keys = () => sql.exec<{ key: string }>('SELECT key FROM saved ORDER BY key').map(({ key }) => key);
   /** Nobody asks anything until then. */
   const quietUntil = async (saved: ReturnType<typeof open>, until: number) => {
     while (clock.alarm !== null && clock.alarm <= until) {

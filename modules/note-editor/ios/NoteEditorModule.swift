@@ -28,7 +28,7 @@ struct NoteLook: Record {
   @Field var isDark: Bool = false
 }
 
-/// What `looksOf` in src/domain/markdown-edit.ts says about the text of that version.
+/// What `looksOf` in src/domain/writing/markdown-edit.ts says about the text of that version.
 struct NoteMarks: Record {
   @Field var version: Int = 0
   @Field var runs: [Int] = []

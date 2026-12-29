@@ -1,5 +1,5 @@
-import { widgetArtSize } from '@/components/widget-art';
-import { glanceColors } from '@/domain/glance';
+import { widgetArtSize } from '@/components/pictures/widget-art';
+import { glanceColors } from '@/domain/app/glance';
 import { followJournal, readGlance, type Sent } from '@/state/glance';
 import { openJournal, type Journal } from '@/storage/journal';
 

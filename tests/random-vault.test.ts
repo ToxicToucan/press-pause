@@ -1,4 +1,4 @@
-import { readFile } from '@/domain/vault-page';
+import { readFile } from '@/domain/files/vault-page';
 import { openJournal } from '@/storage/journal';
 
 import { digest, useTemporaryJournalPath } from './helpers';

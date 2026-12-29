@@ -1,23 +1,30 @@
+/** Names a script or a part of it. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Gone } from '@/components/missing-game';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useCancel } from '@/components/use-cancel';
-import { backTo, openTab } from '@/components/world-links';
-import { partIdeas, type Script, type ScriptPart } from '@/domain/script';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Gone } from '@/components/ui/missing-game';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useCancel } from '@/components/page/use-cancel';
+import { backTo, openTab } from '@/components/journal/world-links';
+import { partIdeas, type Script, type ScriptPart } from '@/domain/writing/script';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useScript } from '@/state/journal-provider';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useScript } from '@/state/records';
 
 /** The name of a part of a script, or of the script with `script`. Without either it adds a part. */
 export default function ScriptPartScreen() {
-  const { id, part: which, script: named } = useLocalSearchParams<{
+  const {
+    id,
+    part: which,
+    script: named,
+  } = useLocalSearchParams<{
     id: string;
     part?: string;
     script?: string;
@@ -82,10 +89,7 @@ function PartForm({ gameId, heading, part, script, ideas, start, draft, onClose 
     });
   const disabled = saving || !title.trim();
   return (
-    <FormScreen
-      title={heading}
-      onCancel={cancel}
-      save={{ problem, disabled, onPress: save }}>
+    <FormScreen title={heading} onCancel={cancel} save={{ problem, disabled, onPress: save }}>
       <Panel main label={script ? 'Rename script' : part ? 'Rename part' : 'New part'}>
         <Field
           label={script ? 'What is this script called?' : 'What is this part called?'}

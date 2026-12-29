@@ -185,7 +185,8 @@ React Native and Expo SDK 58 with TypeScript, storing everything on the phone in
 |---|---|
 | `npm ci` | Installs everything |
 | `npm start` | Serves the app to Expo Go |
-| `npm run check` | Type check, linter and tests |
+| `npm run format` | Gives all code the same shape |
+| `npm run check` | Format, type check, linter and tests |
 | `npm run web` | Quick browser preview |
 
 ## Project files
@@ -194,6 +195,7 @@ React Native and Expo SDK 58 with TypeScript, storing everything on the phone in
 |---|---|
 | [docs/PLAN.md](docs/PLAN.md) | Build order, launch scope and known risks |
 | [docs/BRIEF.md](docs/BRIEF.md) | The full product brief and the status of every task |
+| [docs/CODE.md](docs/CODE.md) | A map of the code, for reading it or changing it |
 | [docs/TESTING.md](docs/TESTING.md) | What to check on the iPhone, and what offline means in Expo Go |
 | [docs/research](docs/research) | What similar apps do, and the research leads behind it |
 | [tools/tracker.html](tools/tracker.html) | Progress tracker. Download it and open it in a browser |

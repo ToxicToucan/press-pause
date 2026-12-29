@@ -1,8 +1,8 @@
 import { existsSync, statSync } from 'node:fs';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry } from '@/domain/entry';
-import { soundCounts, soundPicker, type SoundKind } from '@/domain/sounds';
+import { blankEntry } from '@/domain/journal/entry';
+import { soundCounts, soundPicker, type SoundKind } from '@/domain/app/sounds';
 import { loadSounds, playSound } from '@/state/sound-player';
 import { soundFiles } from '@/state/sound-files';
 import { hushSounds, play } from '@/state/sounds';
@@ -24,7 +24,7 @@ const played = jest.mocked(playSound);
 jest.mock('@/storage/expo-driver', () => ({ openExpoDriver: () => mockOpen() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }));
 // Nothing has a size in tests, so everything that is asked for is at the bottom, as the trash bin is.
-jest.mock('@/components/rect', () => ({
+jest.mock('@/components/ui/rect', () => ({
   rectOf: (view: unknown) => (view ? { x: 200, y: 700, width: 84, height: 72 } : null),
 }));
 beforeEach(() => {

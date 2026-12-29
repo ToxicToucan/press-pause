@@ -1,15 +1,18 @@
+/** The settings for scripts. */
+
 import { router } from 'expo-router';
 
-import { AppText } from '@/components/app-text';
-import { BackLink } from '@/components/back-link';
-import { Chip, Chips } from '@/components/chip';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { SwitchRow } from '@/components/switch-row';
-import { useUndo } from '@/components/undo';
-import { useTurn } from '@/components/use-turn';
-import { scriptLengths, talkSpeeds, type TalkSpeed } from '@/domain/script';
-import { useJournal, useScriptChoices, useScripts } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { BackLink } from '@/components/tabs/back-link';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { SwitchRow } from '@/components/ui/switch-row';
+import { useUndo } from '@/components/ui/undo';
+import { useTurn } from '@/components/ui/use-turn';
+import { scriptLengths, talkSpeeds, type TalkSpeed } from '@/domain/writing/script';
+import { useJournal } from '@/state/journal-context';
+import { useScriptChoices, useScripts } from '@/state/preferences';
 
 /** The Script tab on or off, and what its times go by. */
 export default function ScriptsScreen() {

@@ -1,19 +1,22 @@
+/** The form for the player's own tab. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { EmojiField } from '@/components/emoji-field';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { Panel } from '@/components/panel';
-import { PixelEmoji } from '@/components/pixel-emoji';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo } from '@/components/world-links';
-import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/own-tab';
-import { useGame, useJournal, useOwnTabs, useTabIdeas } from '@/state/journal-provider';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { EmojiField } from '@/components/writing/emoji-field';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { Panel } from '@/components/page/panel';
+import { PixelEmoji } from '@/components/ui/pixel-emoji';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo } from '@/components/journal/world-links';
+import { longestTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useOwnTabs, useTabIdeas } from '@/state/records';
 import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 const suggestions = Array.from('🗝⚔🛡💀🏆🗺💎🔥⭐❤👾🧙🐉🎵🌙💣🔮🧭🧪👻💰🔨🏹📖🎣🍄🕷👑🎯📷🐟🍳');

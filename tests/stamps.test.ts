@@ -1,9 +1,9 @@
-import { search as find } from '@/domain/search';
-import { emptyDrawing, roomBetween, rubOut, shapeAt } from '@/domain/drawing';
-import { sheet, sheetSize } from '@/domain/map';
-import { fullFog } from '@/domain/fog';
-import { shutDoors, withLabel, withNeeds } from '@/domain/map-words';
-import { linkStairs, setDoor, stairsOn, stampAt, stateOf, withStamp, type Stamp } from '@/domain/stamps';
+import { search as find } from '@/domain/journal/search';
+import { emptyDrawing, roomBetween, rubOut, shapeAt } from '@/domain/maps/drawing';
+import { sheet, sheetSize } from '@/domain/maps/map';
+import { fullFog } from '@/domain/maps/fog';
+import { shutDoors, withLabel, withNeeds } from '@/domain/maps/map-words';
+import { linkStairs, setDoor, stairsOn, stampAt, stateOf, withStamp, type Stamp } from '@/domain/maps/stamps';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

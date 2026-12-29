@@ -1,3 +1,8 @@
+/**
+ * The one door to SQLite. Nothing else in the app runs SQL without going through `Database`. `read`
+ * answers questions. `transaction` is for every write: either all of it is saved or none of it.
+ */
+
 export type SqlValue = string | number | null;
 
 /** The few SQLite calls we need. The phone and the tests each provide one. */
@@ -40,6 +45,7 @@ export class Database {
     this.sql = sqlFor(driver);
   }
 
+  /** For questions. It waits for its turn behind what was asked before. */
   read<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
     return this.enqueue(() => work(this.sql));
   }
@@ -50,12 +56,15 @@ export class Database {
   }
 
   /**
+   * Trip of a note, stop 5 of 7: the save.
+   *
    * Every write goes through here. All of `work` is saved, or none of it.
    * Use only the `sql` passed in: calling the database again from inside
    * `work` would wait for itself forever.
    */
   async transaction<T>(work: (sql: Sql) => Promise<T>): Promise<T> {
     const result = await this.quietTransaction(work);
+    // Every open page listens and reads again what it shows. See src/state/journal-query.ts.
     this.listeners.forEach((listener) => listener());
     return result;
   }

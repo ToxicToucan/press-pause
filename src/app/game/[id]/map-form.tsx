@@ -1,29 +1,32 @@
+/** The form for a map: its name and its picture. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { Chip, Chips } from '@/components/chip';
-import { Field } from '@/components/field';
-import { FormScreen, Problem, useSave } from '@/components/form-screen';
-import { HiddenGate, HideButton } from '@/components/hidden';
-import { usePinFacts } from '@/components/map-pin';
-import { MapPeek } from '@/components/map-view';
-import { useCancel } from '@/components/use-cancel';
-import { WayButton } from '@/components/way-button';
-import { Panel } from '@/components/panel';
-import { Screen } from '@/components/screen';
-import { useUndo } from '@/components/undo';
-import { backTo, drawMap, openMap, openPlaces } from '@/components/world-links';
-import type { Game } from '@/domain/game';
-import { isSmallMap, mapSearch, sheet, type GameMap } from '@/domain/map';
-import { centered, type Photo } from '@/domain/picture';
-import { foldName, placeTree } from '@/domain/place';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { Chip, Chips } from '@/components/ui/chip';
+import { Field } from '@/components/writing/field';
+import { FormScreen, Problem, useSave } from '@/components/page/form-screen';
+import { HiddenGate, HideButton } from '@/components/journal/hidden';
+import { usePinFacts } from '@/components/maps/map-pin';
+import { MapPeek } from '@/components/maps/map-view';
+import { useCancel } from '@/components/page/use-cancel';
+import { WayButton } from '@/components/ui/way-button';
+import { Panel } from '@/components/page/panel';
+import { Screen } from '@/components/page/screen';
+import { useUndo } from '@/components/ui/undo';
+import { backTo, drawMap, openMap, openPlaces } from '@/components/journal/world-links';
+import type { Game } from '@/domain/games/game';
+import { isSmallMap, mapSearch, sheet, type GameMap } from '@/domain/maps/map';
+import { centered, type Photo } from '@/domain/pictures/picture';
+import { foldName, placeTree } from '@/domain/world/place';
 import { useDraft } from '@/state/drafts';
-import { useGame, useJournal, useMaps, usePlaces, useRevealed } from '@/state/journal-provider';
-import { alsoInAlbum } from '@/state/photo-album';
-import { mapSide, pastePhoto, pickPhoto, searchForPicture, type ShownPhoto } from '@/state/photos';
+import { useJournal } from '@/state/journal-context';
+import { useGame, useMaps, usePlaces, useRevealed } from '@/state/records';
+import { alsoInAlbum } from '@/state/pictures/photo-album';
+import { mapSide, pastePhoto, pickPhoto, searchForPicture, type ShownPhoto } from '@/state/pictures/photos';
 import { space } from '@/theme';
 
 /** A photo that isn't saved yet. */
@@ -50,9 +53,7 @@ export default function MapFormScreen() {
     return <HiddenGate title={game.title} kind="map" record={saved} revealed={revealed} onCancel={close} />;
   }
   return (
-    <FormScreen
-      title={game.title}
-      onCancel={cancel}>
+    <FormScreen title={game.title} onCancel={cancel}>
       {mapId && !map ? (
         <AppText variant="screenTitle">This map isn&apos;t in your journal</AppText>
       ) : (

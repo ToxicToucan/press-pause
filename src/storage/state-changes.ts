@@ -1,5 +1,7 @@
-import { today } from '@/domain/dates';
-import type { PlayState } from '@/domain/game';
+/** Notes down each change of play state, and each time a game was finished. */
+
+import { today } from '@/domain/basics/dates';
+import type { PlayState } from '@/domain/games/game';
 
 import type { Sql } from './database';
 import type { RecordTools } from './games';

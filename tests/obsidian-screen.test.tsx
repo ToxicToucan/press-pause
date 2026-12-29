@@ -1,10 +1,10 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
 
-import { blankEntry } from '@/domain/entry';
-import { sayVault } from '@/domain/vault-words';
-import { shareAsZip } from '@/state/obsidian-files';
-import { vaultFolder } from '@/state/vault-folder';
+import { blankEntry } from '@/domain/journal/entry';
+import { sayVault } from '@/domain/files/vault-words';
+import { shareAsZip } from '@/state/files/obsidian-files';
+import { vaultFolder } from '@/state/files/vault-folder';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';
@@ -20,8 +20,8 @@ jest.mock('expo-crypto', () => ({
   digestStringAsync: async (_: unknown, text: string) =>
     jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex'),
 }));
-jest.mock('@/state/obsidian-files', () => ({ shareAsZip: jest.fn() }));
-jest.mock('@/state/vault-folder', () => ({ vaultFolder: {} }));
+jest.mock('@/state/files/obsidian-files', () => ({ shareAsZip: jest.fn() }));
+jest.mock('@/state/files/vault-folder', () => ({ vaultFolder: {} }));
 
 const { vault, disk } = makeVault(() => {
   throw new Error('The app has the journal.');

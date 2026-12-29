@@ -7,9 +7,9 @@ import {
   rubOut,
   type Drawing,
   type Shape,
-} from '@/domain/drawing';
-import { sheetSize } from '@/domain/map';
-import { tidy, tidyAll } from '@/domain/tidy';
+} from '@/domain/maps/drawing';
+import { sheetSize } from '@/domain/maps/map';
+import { tidy, tidyAll } from '@/domain/maps/tidy';
 
 const grid = gridOf(sheetSize);
 const empty = emptyDrawing(sheetSize);

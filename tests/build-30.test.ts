@@ -2,10 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { blankAchievement } from '@/domain/achievement';
-import { blankEntry } from '@/domain/entry';
-import { blankPerson } from '@/domain/person';
-import { search } from '@/domain/search';
+import { blankAchievement } from '@/domain/journal/achievement';
+import { blankEntry } from '@/domain/journal/entry';
+import { blankPerson } from '@/domain/world/person';
+import { search } from '@/domain/journal/search';
 import type { SqlValue } from '@/storage/database';
 import { openJournal, type Journal } from '@/storage/journal';
 import { migrations } from '@/storage/migrations';

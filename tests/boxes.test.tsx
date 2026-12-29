@@ -2,7 +2,7 @@ import { impactAsync } from 'expo-haptics';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { blankEntry } from '@/domain/entry';
+import { blankEntry } from '@/domain/journal/entry';
 import {
   dropSpot,
   fromParts,
@@ -14,7 +14,7 @@ import {
   setShown,
   toParts,
   scrollToSee,
-} from '@/domain/boxes';
+} from '@/domain/basics/boxes';
 import { openJournal } from '@/storage/journal';
 
 import { fakeTools, useTemporaryJournalPath } from './helpers';

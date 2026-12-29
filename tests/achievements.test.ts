@@ -1,6 +1,6 @@
-import { blankAchievement, progressOf, sortAchievements } from '@/domain/achievement';
-import { blankEntry } from '@/domain/entry';
-import { noCounter } from '@/domain/counter';
+import { blankAchievement, progressOf, sortAchievements } from '@/domain/journal/achievement';
+import { blankEntry } from '@/domain/journal/entry';
+import { noCounter } from '@/domain/journal/counter';
 import { openJournal } from '@/storage/journal';
 import { readableCopy } from '@/storage/readable';
 

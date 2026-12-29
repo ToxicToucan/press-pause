@@ -1,0 +1,16 @@
+# Only code is formatted. Texts keep the lines they were written with.
+*.md
+*.html
+*.json
+*.yml
+node_modules
+dist
+coverage
+.expo
+patches
+# Drawn in rows of dots, or made by a script.
+src/storage/sample-map.ts
+*.jsonc
+*.css
+scripts/console-logos
+docs
