@@ -2093,7 +2093,7 @@ def live_activity():
     if find("Continue"):
         tap("Continue")
     shot("28-clock-app")
-    if find("Let's play!"):
+    if find("Choose tabs"):
         print("NOT CHECKED: the simulator has no Clock app to open, so no other app has a live activity")
         return
     tap("Timers")
