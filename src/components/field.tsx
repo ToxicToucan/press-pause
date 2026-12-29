@@ -35,6 +35,8 @@ type Props = Omit<ComponentProps<typeof TextInput>, 'style'> & {
   talk?: boolean;
   /** The game it is about, on pages that aren't a game's own. */
   gameId?: string;
+  /** A line under a small box that answers what is typed, so it stays above the keys together with the box. */
+  note?: string;
 } & Pick<PageProps, 'writes' | 'page' | 'savesItself' | 'row'>;
 
 /** Large boxes slide up and cover the page while they are written in. Small ones are typed in where they are. */
@@ -151,7 +153,7 @@ const useHeightOf = () => {
   return (count: number) => count * type.body.lineHeight + space.md;
 };
 
-function Box({ label, hideLabel, large, lines, mic, below, ...rest }: BoxProps) {
+function Box({ label, hideLabel, large, lines, mic, below, note, ...rest }: BoxProps) {
   const styles = useStyles(makeStyles);
   const input = useInput({ label, lines });
   const heightOf = useHeightOf();
@@ -189,6 +191,7 @@ function Box({ label, hideLabel, large, lines, mic, below, ...rest }: BoxProps) 
           </RiseWithKeys>
         )}
       </View>
+      {note && <AppText variant="small">{note}</AppText>}
       {below}
     </View>
   );

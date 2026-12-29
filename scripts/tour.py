@@ -1716,13 +1716,14 @@ def small_helps():
     write("yesterday")
     time.sleep(1)
     shot("37-day-typed")
-    expect(said)
+    below = middle(expect(said))[1]
+    keys = expect("q")["y"]
+    assert below < keys, f"the day it means is at {below}, under the keys at {keys}"
     hide_keyboard()
     ui("tap", *middle(expect("Cancel")))
-    expect("Go back to it")
-    shot("37-not-saved")
+    # The message goes away after six seconds, so nothing comes between.
     ui("tap", *middle(expect("Go back to it")))
-    expect("Progress and rating")
+    shot("37-not-saved")
     expect(said)
     shot("37-back-to-it")
     ui("tap", *middle(expect("Cancel")))
