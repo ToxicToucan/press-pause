@@ -73,10 +73,11 @@ LOOKS LIKE AN OLD COMPUTER
 
 | What | Where |
 |---|---|
-| Privacy policy | `docs/PRIVACY.md` on GitHub, as long as the repo is public |
-| Support | presspausejournal@gmail.com, the same as `reportEmail` in `app.json` |
+| Privacy policy | https://toxictoucan.github.io/press-pause/privacy.html, made from `docs/PRIVACY.md` |
+| Support | https://toxictoucan.github.io/press-pause/support.html, with presspausejournal@gmail.com, the same as `reportEmail` in `app.json` |
+| Website | https://toxictoucan.github.io/press-pause/ |
 
-If the repo goes private again, both pages need another home first. Apple checks that they open.
+GitHub hosts the pages for free as long as the repo is public. If it goes private again, they need another home first. Apple checks that they open.
 
 ## Categories and rating
 
@@ -177,7 +178,7 @@ presspausejournal@gmail.com
 Privacy policy:
 
 ```
-https://github.com/ToxicToucan/press-pause/blob/main/docs/PRIVACY.md
+https://toxictoucan.github.io/press-pause/privacy.html
 ```
 
 Beta app description:
