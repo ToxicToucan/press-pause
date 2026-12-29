@@ -62,7 +62,7 @@ export default function StopScreen() {
   const { record: session } = revealed;
   const sitting = useSittingMinutes(id);
   const timed = useTimed();
-  const goals = usePlayTime(id)?.sitting?.goalIds;
+  const started = usePlayTime(id)?.sitting?.startedAt;
   const entries = useEntries(id);
   const all = useSessions(id);
   const goings = useGoings(id);
@@ -138,7 +138,7 @@ export default function StopScreen() {
       goals={
         ended ? (
           <>
-            {goals?.length ? <SessionGoals entries={entries} ids={goals} /> : null}
+            <SessionGoals entries={entries} started={started} />
             <MarkSpot gameId={id} />
           </>
         ) : undefined

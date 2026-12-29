@@ -19,6 +19,7 @@ import {
   latestSchemaVersion,
   photosAndLinksToRuns,
   placesFromText,
+  goalsFromSittings,
   sittingsFromPlays,
 } from './migrations';
 
@@ -265,7 +266,7 @@ export type BackupPreview = BackupSummary & {
 
 /** Written by the app when it restores an older format, so a difference there isn't the player's. */
 const filledIn: Partial<Record<Table, string[]>> = {
-  entries: ['place_id'],
+  entries: ['place_id', 'goal_at'],
   plays: ['sitting_id'],
   photos: ['playthrough_id'],
   links: ['playthrough_id'],
@@ -477,6 +478,7 @@ async function replaceAll(sql: Sql, backup: Backup): Promise<void> {
   await sql.exec(photosAndLinksToRuns);
   if (backup.schema < 25) await sql.exec(changesFromStates);
   if (backup.schema < 29) await sql.exec(finishesFromStates);
+  if (backup.schema < 36) await sql.exec(goalsFromSittings);
   if ((await sql.all('PRAGMA foreign_key_check')).length > 0) throw damaged();
   // Only a copy of this phone's own journal has any. What was half written in the replaced one stays out.
   for (const { key, body, updated_at: at } of backup.drafts ?? []) {

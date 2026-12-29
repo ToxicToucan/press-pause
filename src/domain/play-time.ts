@@ -12,8 +12,7 @@ export type Play = {
 /** A session that has been started and not ended. Pausing the timer leaves it open. */
 export type Sitting = {
   id: string;
-  /** To-dos picked as goals for it. */
-  goalIds: string[];
+  startedAt: string;
 };
 
 export type PlayTime = {

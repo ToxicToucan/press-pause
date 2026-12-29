@@ -13,10 +13,10 @@ Press Pause is a personal game journal and backlog tracker for iPhone. Put a gam
 ## The app
 
 <p align="center">
-  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home is a bookcase: games stand on wooden boards as little boxes with pixel art covers, one shelf shows only their spines, and small cards name the shelves Playing, On hold and Tried it. A row on top has All games, Favorites and a collection named Rainy days. Quick add is a big box to type in, with rows to pick a game and what kind of note it is. A game page has a banner, a row of tabs with pixel icons, a Recap box and a map. Player shows a small pixel person in a pirate hat, a level bar and badges.">
+  <img src="docs/images/app.png" alt="Four screens from the app in blue-black and pale blue. Home is a bookcase. The current game stands on a small wooden stand beside a made-up old computer and a monitor, with where you left off and Start session under it. A row on top has All games, Favorites and a collection named Rainy days. Quick add is a big box to type in, with rows to pick a game and what kind of note it is. A game page has a banner, a row of tabs with pixel icons, and boxes for goals and the recap. Player shows a small pixel person in a pirate hat, a level bar and badges.">
 </p>
 
-Tap **Let's play!** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were. **Home** is a bookcase you can touch: tap a game to look at the back of its box, tap it twice to go in, or pick it up and put it on another shelf. **Quick add** takes anything else, and you can pick the game later. **Player** is a small pixel person you dress up, who gains levels as you finish games. You can turn it off.
+Tap **Start session** when you start and **I'm done** when you stop. Write a line or two, or nothing. Next time, **Recap** tells you where you were. **Home** is a bookcase you can touch: tap a game to hold its box and turn it around, or pick it up and put it on another shelf. The game you're playing stands on top, and goes into its console when you play it. **Quick add** takes anything else, and you can pick the game later. **Player** is a small pixel person you dress up, who gains levels as you finish games. You can turn it off.
 
 <p align="center">
   <img src="docs/images/app-more.png" alt="Four more screens. Maps shows a map with pins. A board joins five cards with labeled strings such as Wants revenge, Leads and Old friends. Achievements has one to earn and one earned. Notepad mode lists the same journal as folders for each game.">
@@ -37,7 +37,7 @@ One retro layout, nineteen themes. Press Pause is Beige by day and Midnight by n
 ## iPhone Duo
 
 <p align="center">
-  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home is a bookcase in one column with the menu down the right side. Open, the list of games is on the left, the chosen game is in the middle and its tabs run down the right side.">
+  <img src="docs/images/iphone-duo.png" alt="Press Pause at iPhone Duo sizes, in Midnight and in Beige. Closed, Home is one column with the current game on its shelf, beside a made-up old computer and a monitor, and the menu down the right side. Open, the list of games is on the left, the chosen game is in the middle and its tabs run down the right side.">
 </p>
 
 Closed, you get one column, with the menu in the strip beside the camera and a button back to your last game. Open, your games sit next to the one you picked. These are real screens too, captured in a browser at the Duo's sizes.

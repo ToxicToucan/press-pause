@@ -84,13 +84,13 @@ export function useGameTabs(game: Game | null | undefined): GameTabs | null {
   const writesScripts = useScripts();
   const page = useScript(writesScripts ? id : '');
   if (!game || !entries || !places || !maps || !people || !own || !achievements) return null;
-  if (writesScripts === undefined || !page) return null;
+  if (writesScripts === undefined || (writesScripts && !page)) return null;
   const counts = countTabs(
     entries,
     places.length + maps.length,
     people.length,
     achievements.length,
-    page.script?.parts.length,
+    page?.script?.parts.length,
   );
   const choices = toTabChoices(game.tabs);
   const ids = tabIds.filter((tab) =>

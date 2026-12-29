@@ -2,6 +2,7 @@ import { fromParts, toParts, type Part } from './boxes';
 
 /** The parts of a game's Journal tab a player can hide or move. Hiding one never touches what is in it. */
 export const sections = {
+  goals: 'Goals',
   // Called stops because that is what it holds, and saved arrangements use the name.
   stops: 'Recap',
   // Shut until the game has a map or a place.
@@ -22,12 +23,12 @@ export type Section = Part<SectionId>;
 const everySection = Object.keys(sections) as SectionId[];
 
 /**
- * Notes, stopping points and status are enough to keep a journal. Details has Edit and Delete, and
+ * Goals, notes, stopping points and status are enough to keep a journal. Details has Edit and Delete, and
  * Controls is only there once the player wrote some.
  */
-const simple: readonly SectionId[] = ['journal', 'stops', 'maps', 'controls', 'status', 'details'];
+const simple: readonly SectionId[] = ['goals', 'journal', 'stops', 'maps', 'controls', 'status', 'details'];
 /** Arrangements from before these could move, or were there, don't have them. */
-const newer: readonly SectionId[] = ['maps', 'controls', 'details'];
+const newer: readonly SectionId[] = ['goals', 'maps', 'controls', 'details'];
 
 export const pageViews = {
   simple: { label: 'Simple', shows: (id: SectionId) => simple.includes(id) },

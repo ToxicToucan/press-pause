@@ -1,0 +1,49 @@
+import { router, useLocalSearchParams } from 'expo-router';
+
+import { FormScreen } from '@/components/form-screen';
+import { GoalsForm, type GoalPlan } from '@/components/goals-form';
+import { Screen } from '@/components/screen';
+import { goingOf } from '@/domain/going';
+import { useDraft } from '@/state/drafts';
+import { useEntries, useGame, useGoings, useJournal, useSessions } from '@/state/journal-provider';
+
+/** What the player wants to do next in a game: picked from its to-dos, or written here. */
+export default function GoalsScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { entries: journal } = useJournal();
+  const game = useGame(id);
+  const entries = useEntries(id);
+  const sessions = useSessions(id);
+  const goings = useGoings(id);
+  const draft = useDraft<GoalPlan>(`goals/${id}`);
+  const close = () =>
+    router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  if (!game || !entries || !sessions || !goings || draft.saved === undefined) return <Screen />;
+  return (
+    <GoalsForm
+      label="Goals"
+      about="Every goal is a to-do. It stays a goal until you finish it or untick it here."
+      entries={entries}
+      goingTo={goingOf(sessions, goings, entries)?.todoId ?? null}
+      saved={draft.saved}
+      onDraft={draft.keep}
+      button="Save goals"
+      onSave={async (goals) => {
+        await journal.setGoals(id, goals);
+        await draft.clear();
+        close();
+      }}>
+      {(goals, button) => (
+        <FormScreen
+          title={game.title}
+          onCancel={() => {
+            void draft.clear();
+            close();
+          }}>
+          {goals}
+          {button}
+        </FormScreen>
+      )}
+    </GoalsForm>
+  );
+}

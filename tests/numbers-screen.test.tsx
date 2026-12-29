@@ -140,11 +140,11 @@ it('looks back on Home as the year turns, until it is put away', async () => {
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('You played 1 game and beat it.')).toBeTruthy();
-  // It never stands above Now playing.
+  // It never stands above the current game.
   const inOrder = screen
-    .getAllByText(/^(Tidewatch|Your 2025 in games|Beaten)$/)
+    .getAllByText(/^(Current game|Your 2025 in games|Beaten)$/)
     .map((each) => String(each.props.children));
-  expect(inOrder.indexOf('Your 2025 in games')).toBeGreaterThan(inOrder.indexOf('Tidewatch'));
+  expect(inOrder.indexOf('Your 2025 in games')).toBeGreaterThan(inOrder.indexOf('Current game'));
   expect(inOrder.indexOf('Your 2025 in games')).toBeLessThan(inOrder.lastIndexOf('Beaten'));
   await press(`Put your ${year} away`);
   await waitFor(() => expect(screen.queryByText('You played 1 game and beat it.')).toBeNull());
@@ -161,7 +161,7 @@ it('leads from Home to What should I play? only when there is something to pick'
   await journal.games.setStatus(id, { playState: 'playing' });
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Continue playing')).toBeOnTheScreen();
+  expect(await screen.findByText('Current game')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'What should I play?' })).toBeNull();
   await app.unmount();
 
@@ -170,7 +170,8 @@ it('leads from Home to What should I play? only when there is something to pick'
   await later.playTime.start(id);
   await later.close();
   const again = await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Now playing')).toBeOnTheScreen();
+  // On the stand and on its shelf.
+  await waitFor(() => expect(screen.getAllByText('Playing')).toHaveLength(2));
   await fireEvent.press(await screen.findByRole('button', { name: 'What should I play?' }));
   expect(again.getPathname()).toBe('/pick');
 });

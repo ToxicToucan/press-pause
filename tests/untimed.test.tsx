@@ -27,10 +27,8 @@ it('plays a session without a clock when the player turned it off', async () => 
   await waitFor(() => expect(time).not.toBeChecked());
   await screen.unmount();
 
-  // The recap and the goals still come first.
   await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   await fireEvent.press(await button(/Start a session of Lantern Hollow/));
-  await fireEvent.press((await screen.findAllByRole('button', { name: "Let's play!" })).at(-1)!);
 
   const done = await button(/End the session of Lantern Hollow/);
   expect(timer()).toBeNull();

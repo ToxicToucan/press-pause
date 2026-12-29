@@ -176,6 +176,8 @@ it('switches the game in Continue playing without starting its timer', async () 
   const { id: first } = await journal.games.add({ title: 'Tidewatch' });
   const { id: second } = await journal.games.add({ title: 'Glass Orchard' });
   await journal.games.setStatus(first, { playState: 'playing' });
+  // The bookcase has the stand instead.
+  await journal.settings.set('libraryView', 'list');
   await journal.close();
   const alone = await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByRole('button', { name: 'Open Tidewatch' })).toBeTruthy();
@@ -202,6 +204,8 @@ it('opens the menu of the game in Continue playing by holding its cover', async 
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.games.setStatus(id, { playState: 'playing' });
+  // The bookcase has the stand instead.
+  await journal.settings.set('libraryView', 'list');
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   await fireEvent(await screen.findByRole('button', { name: 'Open Tidewatch' }), 'longPress');
@@ -432,6 +436,8 @@ it('gives Now playing the buttons of every other window', async () => {
   await journal.games.add({ title: 'Glass Orchard' });
   await journal.games.setStatus(id, { playState: 'playing' });
   await journal.playTime.start(id);
+  // The bookcase has the stand instead.
+  await journal.settings.set('libraryView', 'list');
   await journal.close();
   const app = await renderRouter('./src/app', { initialUrl: '/' });
   const isOpen = () => screen.queryAllByRole('button', { name: 'Write a note for Tidewatch' }).length;

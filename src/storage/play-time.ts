@@ -13,9 +13,8 @@ import {
 
 import type { Database, Sql } from './database';
 import { retireDraft } from './drafts';
-import type { EntryRepository } from './entries';
+import type { EntryRepository, Goals } from './entries';
 import {
-  currentRunOf,
   ensurePlaythrough,
   notInDeletedRun,
   otherExtraMinutes,
@@ -28,30 +27,15 @@ export type RunningGame = { gameId: string; title: string };
 /** The stopping point a session became. Without minutes, its time stays where it was. */
 type Kept = { id: string; minutes: number | null };
 
-/** What the player wants to get done: to-dos they already have, and new ones. */
-export type Goals = { picked: string[]; added: string[] };
-
 type StartResult =
   /** Another game's timer was left on for hours, so the player has to say how long they played it. */
   { started: false; forgotten: RunningGame } | { started: true; paused: RunningGame | null };
 
-/** Goals the player can see. One that was deleted keeps its place in case it comes back. */
-const readGoals = async (sql: Sql, sittingId: string): Promise<string[]> =>
-  (
-    await sql.all<{ id: string }>(
-      `SELECT entries.id FROM sitting_goals
-       JOIN entries ON entries.id = sitting_goals.entry_id AND entries.deleted_at IS NULL
-       WHERE sitting_goals.sitting_id = ? ORDER BY sitting_goals.rowid`,
-      sittingId,
-    )
-  ).map(({ id }) => id);
-
 async function openSitting(sql: Sql, gameId: string): Promise<Sitting | null> {
-  const row = await sql.first<{ id: string }>(
-    'SELECT id FROM sittings WHERE game_id = ? AND ended_at IS NULL',
+  return sql.first<Sitting>(
+    'SELECT id, started_at AS startedAt FROM sittings WHERE game_id = ? AND ended_at IS NULL',
     gameId,
   );
-  return row && { id: row.id, goalIds: await readGoals(sql, row.id) };
 }
 
 export async function readPlayTime(sql: Sql, gameId: string): Promise<PlayTime> {
@@ -102,6 +86,17 @@ export async function endSitting(sql: Sql, gameId: string, now: Date, kept?: Kep
       id,
     );
   }
+  // What its goals were, for its recap: what is still open, and what was finished while it lasted.
+  await sql.run(
+    `INSERT INTO sitting_goals (sitting_id, entry_id)
+     SELECT sittings.id, entries.id FROM sittings
+     JOIN entries ON entries.playthrough_id = sittings.playthrough_id AND entries.game_id = sittings.game_id
+     WHERE sittings.game_id = ? AND sittings.ended_at IS NULL AND entries.goal_at IS NOT NULL
+       AND entries.deleted_at IS NULL AND (entries.done_at IS NULL OR entries.done_at >= sittings.started_at)
+     ORDER BY entries.goal_at, entries.created_at
+     ON CONFLICT DO NOTHING`,
+    gameId,
+  );
   await sql.run(
     `UPDATE sittings SET ended_at = ?, session_id = ?, updated_at = ?, version = version + 1
      WHERE game_id = ? AND ended_at IS NULL`,
@@ -152,8 +147,8 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
   const isTimed = async (sql: Sql) =>
     (await sql.first<{ value: string }>("SELECT value FROM settings WHERE key = 'timer'"))?.value !== 'off';
 
-  /** Opens a session unless one is open, and adds goals to it. Returns its id. */
-  const open = async (sql: Sql, gameId: string, goals: Goals): Promise<string> => {
+  /** Opens a session unless one is open. `goals` replace the ones there were. Returns its id. */
+  const open = async (sql: Sql, gameId: string, goals?: Goals): Promise<string> => {
     const playthrough = await ensurePlaythrough(sql, gameId, tools);
     let id = (await openSitting(sql, gameId))?.id;
     if (!id) {
@@ -170,20 +165,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
         at,
       );
     }
-    const added: string[] = [];
-    for (const text of goals.added) {
-      added.push((await entries.addIn(sql, { gameId, kind: 'todo', text })).id);
-    }
-    for (const goal of [...goals.picked, ...added]) {
-      await sql.run(
-        `INSERT INTO sitting_goals (sitting_id, entry_id)
-         SELECT ?, id FROM entries WHERE id = ? AND game_id = ? AND deleted_at IS NULL
-         ON CONFLICT DO NOTHING`,
-        id,
-        goal,
-        gameId,
-      );
-    }
+    if (goals) await entries.setGoalsIn(sql, gameId, goals);
     return id;
   };
 
@@ -202,19 +184,6 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
           )
         ).map(({ id }) => id),
       ),
-
-    /** The goals of the last session that ended in this playthrough, to offer what is left of them again. */
-    lastGoals: (gameId: string): Promise<string[]> =>
-      db.read(async (sql) => {
-        const last = await sql.first<{ id: string }>(
-          `SELECT id FROM sittings WHERE game_id = ?1 AND ended_at IS NOT NULL
-             AND playthrough_id = ${currentRunOf('?1')}
-             AND EXISTS (SELECT 1 FROM sitting_goals WHERE sitting_id = sittings.id)
-           ORDER BY ended_at DESC LIMIT 1`,
-          gameId,
-        );
-        return last ? readGoals(sql, last.id) : [];
-      }),
 
     /** All time with a day, over every playthrough. A timer that is on counts once it is paused. */
     listSpent: (): Promise<TimeSpent[]> =>
@@ -259,7 +228,7 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
      * at a time, so this pauses the other and leaves its session open. A player
      * who turned the timer off only gets the session.
      */
-    start: (gameId: string, goals: Goals = { picked: [], added: [] }): Promise<StartResult> =>
+    start: (gameId: string, goals?: Goals): Promise<StartResult> =>
       db.transaction(async (sql) => {
         const at = now();
         const other = await runningGame(sql);
@@ -288,12 +257,6 @@ export function createPlayTimeRepository(db: Database, tools: RecordTools, entri
           await noteChange(sql, tools, { gameId, was: 'notStarted', state: 'playing', source: 'session' });
         }
         return { started: true, paused: other && { gameId: otherId, title } };
-      }),
-
-    /** Goals for the session that is open. The timer stays as it is. */
-    addGoals: (gameId: string, goals: Goals): Promise<void> =>
-      db.transaction(async (sql) => {
-        if (await openSitting(sql, gameId)) await open(sql, gameId, goals);
       }),
 
     pause: (gameId: string): Promise<void> =>

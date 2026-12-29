@@ -3,6 +3,28 @@ import { NewerJournalError } from '@/domain/errors';
 import type { Database, Sql } from './database';
 
 /**
+ * Goals used to belong to one session. Those of an open one stay, and what is left of the last one that
+ * had any, which the app offered again. All of them were to-dos already, so nothing goes missing.
+ */
+export const goalsFromSittings = `
+  UPDATE entries SET goal_at = (
+    SELECT max(sittings.started_at) FROM sitting_goals JOIN sittings ON sittings.id = sitting_goals.sitting_id
+    WHERE sitting_goals.entry_id = entries.id
+  )
+  WHERE kind = 'todo' AND EXISTS (
+    SELECT 1 FROM sitting_goals JOIN sittings ON sittings.id = sitting_goals.sitting_id
+    WHERE sitting_goals.entry_id = entries.id
+      AND (sittings.ended_at IS NULL OR entries.done_at IS NULL)
+      AND NOT EXISTS (
+        SELECT 1 FROM sittings AS later WHERE later.playthrough_id = sittings.playthrough_id
+          AND sittings.ended_at IS NOT NULL
+          AND (later.ended_at IS NULL OR later.ended_at > sittings.ended_at)
+          AND EXISTS (SELECT 1 FROM sitting_goals AS other WHERE other.sitting_id = later.id)
+      )
+  );
+`;
+
+/**
  * Before format 9 the timer had no sessions around it. One that is on, or was
  * paused in the last four hours, becomes an open session with its short breaks.
  */
@@ -1015,6 +1037,13 @@ export const migrations: readonly string[] = [
     size INTEGER,
     modified REAL
   ) STRICT;
+  `,
+
+  `
+  -- Since when the player calls a to-do a goal. It stays one from session to session until it is done.
+  -- What was a goal in each session stays in sitting_goals, which is written when that session ends.
+  ALTER TABLE entries ADD COLUMN goal_at TEXT;
+  ${goalsFromSittings}
   `,
 ];
 

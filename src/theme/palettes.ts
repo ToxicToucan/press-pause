@@ -836,6 +836,7 @@ export const themes = {
   },
   ninetyeight: {
     name: 'Ninety-Eight',
+    plainShelves: true,
     dark: false,
     statusBar: 'light',
     titleBar: 'solid',
@@ -890,6 +891,7 @@ export const themes = {
   },
   onebit: {
     name: 'One-Bit',
+    plainShelves: true,
     inks: 'two',
     dark: false,
     statusBar: 'dark',
@@ -946,6 +948,7 @@ export const themes = {
   },
   bluedisk: {
     name: 'Blue Disk',
+    plainShelves: true,
     inks: 'few',
     dark: true,
     statusBar: 'light',
@@ -1003,6 +1006,7 @@ export const themes = {
   },
   phosphor: {
     name: 'Phosphor',
+    plainShelves: true,
     inks: 'few',
     dark: true,
     statusBar: 'light',
