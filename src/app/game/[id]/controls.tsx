@@ -7,6 +7,7 @@ import { Field } from '@/components/field';
 import { FormScreen, Problem, useSave } from '@/components/form-screen';
 import { Panel } from '@/components/panel';
 import { Screen } from '@/components/screen';
+import { useCancel } from '@/components/use-cancel';
 import { backTo } from '@/components/world-links';
 import { useDraft } from '@/state/drafts';
 import { useControls, useGame, useJournal } from '@/state/journal-provider';
@@ -18,18 +19,17 @@ export default function ControlsScreen() {
   const game = useGame(id);
   const controls = useControls(id);
   const draft = useDraft<string>(`controls/${id}`);
-  const close = () => {
-    void draft.clear();
-    backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
-  };
+  const close = () => backTo(() => router.replace({ pathname: '/game/[id]', params: { id } }));
+  const cancel = useCancel(draft, close);
   if (!game || controls === undefined || draft.saved === undefined) return <Screen />;
   return (
-    <FormScreen title={game.title} onCancel={close}>
+    <FormScreen title={game.title} onCancel={cancel}>
       <ControlsForm
         start={draft.saved ?? controls}
         onDraft={draft.keep}
         onSave={async (text) => {
           await games.setControls(id, text);
+          await draft.clear();
           close();
         }}
       />

@@ -107,6 +107,7 @@ async function readRecords(sql: Sql): Promise<SearchRecord[]> {
             ? elsewhere.filter((link) => link.entry_id === id).map((link) => placePath(link.place_id, places))
             : []),
         ],
+        ...(row.list && { isStep: true }),
       });
     }
   };

@@ -23,7 +23,7 @@ import {
 } from '@/state/backup-files';
 import { nothingPicked, otherWay, readOpened, useOpenedFile } from '@/state/opened-files';
 import { useDraftKeeper } from '@/state/drafts';
-import { useHiddenCount, useJournal } from '@/state/journal-provider';
+import { useHiddenCount, useJournal, useLastBackup } from '@/state/journal-provider';
 import type { BackupPreview, SafetyCopies } from '@/storage/backup';
 import { readableCopy } from '@/storage/readable';
 
@@ -83,9 +83,10 @@ const things = (count: number) => (count === 1 ? '1 thing' : `${count} things`);
 
 export default function BackupScreen() {
   const journal = useJournal();
-  const { backup } = journal;
+  const { backup, settings } = journal;
   const drafts = useDraftKeeper();
   const hidden = useHiddenCount();
+  const lastBackup = useLastBackup();
   const offerUndo = useUndo();
   const [message, setMessage] = useState<Message | null>(null);
   const [place, setPlace] = useState<Place>('save');
@@ -118,7 +119,14 @@ export default function BackupScreen() {
     run(
       'save',
       async () => {
-        await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+        const before = await settings.get('lastBackup');
+        try {
+          await settings.set('lastBackup', new Date().toISOString());
+          await shareFile(`journal-backup-${today()}`, 'json', await backup.create());
+        } catch (error) {
+          await settings.set('lastBackup', before ?? '');
+          throw error;
+        }
         return null;
       },
       "The backup file wasn't made. Your journal is fine. Try again.",
@@ -261,6 +269,10 @@ export default function BackupScreen() {
           iCloud Drive or your PC.
         </AppText>
         <Button label="Save backup file" disabled={working} onPress={save} />
+        {/* iOS doesn't say whether it was kept somewhere, so neither does this. */}
+        {lastBackup !== undefined && (
+          <Row label="Last file made" value={lastBackup ? describeDay(lastBackup) : 'None yet'} />
+        )}
         <AppText variant="small">
           {`This one is for you. It has everything in it, ${hidden ? 'hidden spoilers' : 'anything hidden'} and deleted things too, and anyone who has the file can read it. It isn't sent anywhere unless you choose where.`}
         </AppText>

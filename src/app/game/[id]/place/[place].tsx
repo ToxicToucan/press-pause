@@ -100,7 +100,12 @@ export default function PlaceScreen() {
               note={here.length > 0 ? String(here.length) : undefined}>
               <WriteButtons id={id} place={place.id} />
               {here.length === 0 && <AppText tone="textMuted">Nothing written about this place yet.</AppText>}
-              <Entries entries={here} all={entries} people={people} />
+              <Entries
+                entries={here}
+                all={entries}
+                people={people}
+                said={placePath(place.id, places) ?? undefined}
+              />
             </Panel>
           </>
         }

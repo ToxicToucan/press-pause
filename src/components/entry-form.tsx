@@ -1,3 +1,4 @@
+import { getStringAsync } from 'expo-clipboard';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
 
@@ -26,6 +27,7 @@ import { moveBy } from '@/domain/library';
 import { titleOf } from '@/domain/markdown';
 import { placePath, placeTree } from '@/domain/place';
 import type { OwnTab } from '@/domain/own-tab';
+import { stepsFrom } from '@/domain/step-list';
 import { useEntries, useOwnTabs, usePeople, usePlaces } from '@/state/journal-provider';
 import { buzz } from '@/state/feel';
 import { play } from '@/state/sounds';
@@ -785,14 +787,27 @@ function StepFields({ draft, change }: GoalProps) {
   const stepOf = (key: string) => steps[keys.indexOf(key)];
   const arrange = (next: string[]) => {
     if (next.join() === keys.join()) return false;
+    setPasted(null);
     setKeys(next);
     change({ steps: next.map(stepOf) });
     return true;
   };
   /** The last one taken out, until something else happens to it. The messages with Undo are under this page. */
   const [gone, setGone] = useState<{ key: string; index: number; step: (typeof steps)[number] } | null>(null);
+  /** What came from the clipboard last, and how it was before, because taking out many by hand is slow. */
+  const [pasted, setPasted] = useState<{ count: number; keys: string[]; steps: typeof steps } | null>(null);
+  const paste = async () => {
+    const found = stepsFrom(await getStringAsync().catch(() => ''));
+    setGone(null);
+    setPasted({ count: found.length, keys, steps });
+    if (found.length === 0) return;
+    const written = keys.filter((_, index) => steps[index].text.trim());
+    setKeys([...written, ...found.map(() => `${added.current++}`)]);
+    change({ steps: [...steps.filter(({ text }) => text.trim()), ...found] });
+  };
   const takeOut = (key: string) => {
     const index = keys.indexOf(key);
+    setPasted(null);
     // An empty line is nothing to miss.
     setGone(steps[index].text.trim() ? { key, index, step: steps[index] } : null);
     setKeys(keys.filter((other) => other !== key));
@@ -809,11 +824,15 @@ function StepFields({ draft, change }: GoalProps) {
     (key) => ({ label: 'Delete', onDrop: () => takeOut(key) }),
   );
   const add = () => {
+    setPasted(null);
     setKeys([...keys, `${added.current++}`]);
     change({ steps: [...steps, blankStep] });
   };
-  const edit = (key: string, step: (typeof steps)[number]) =>
+  const edit = (key: string, step: (typeof steps)[number]) => {
+    // Undo would take this change back with it.
+    setPasted(null);
     change({ steps: replaceAt(steps, keys.indexOf(key), step) });
+  };
   const held = menuFor === null ? undefined : stepOf(menuFor);
   return (
     <>
@@ -874,7 +893,42 @@ function StepFields({ draft, change }: GoalProps) {
           />
         </View>
       )}
-      <Button label="+ Step" kind="quiet" small onPress={add} />
+      {pasted && (
+        <View style={styles.gone}>
+          <AppText variant="small" accessibilityLiveRegion="polite" style={styles.number}>
+            {pasted.count === 0
+              ? 'Nothing to paste. Copy a list first, with each step on a line of its own.'
+              : `Added ${pasted.count} ${pasted.count === 1 ? 'step' : 'steps'}`}
+          </AppText>
+          {pasted.count > 0 && (
+            <Button
+              label="Undo"
+              kind="quiet"
+              small
+              accessibilityLabel="Undo pasting the list"
+              onPress={() => {
+                setKeys(pasted.keys);
+                change({ steps: pasted.steps });
+                setPasted(null);
+              }}
+            />
+          )}
+        </View>
+      )}
+      <View style={buttonRow}>
+        <View style={styles.number}>
+          <Button label="+ Step" kind="quiet" small onPress={add} />
+        </View>
+        <View style={styles.number}>
+          <Button
+            label="Paste a list"
+            accessibilityHint="Makes a step of each line you copied"
+            kind="quiet"
+            small
+            onPress={() => void paste()}
+          />
+        </View>
+      </View>
       {steps.length > 1 && <AppText variant="small">Hold a step and drag it to move it.</AppText>}
       {showMore ? (
         <Chips>

@@ -11,6 +11,7 @@ import {
 import { HiddenGate } from '@/components/hidden';
 import { Screen } from '@/components/screen';
 import { useUndo } from '@/components/undo';
+import { useCancel } from '@/components/use-cancel';
 import { openRead } from '@/components/world-links';
 import { describeReached, shorten, type WriteParams } from '@/components/entries';
 import type { Entry, EntryDetails } from '@/domain/entry';
@@ -67,6 +68,7 @@ export default function WriteScreen() {
   );
   const close = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/game/[id]', params: { id } });
+  const cancel = useCancel(draft, close);
 
   if (
     !game ||
@@ -89,10 +91,7 @@ export default function WriteScreen() {
     gameId: id,
     gameTitle: game.title,
     onDraft: draft.keep,
-    onCancel: () => {
-      void draft.clear();
-      close();
-    },
+    onCancel: cancel,
   };
 
   if (entry) {
