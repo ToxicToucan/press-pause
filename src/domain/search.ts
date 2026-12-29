@@ -75,8 +75,8 @@ export function search(records: SearchRecord[], typed: string): SearchHit[] {
   return hits.sort((a, b) => a.rank - b.rank || b.hit.at.localeCompare(a.hit.at)).map(({ hit }) => hit);
 }
 
-/** What a player goes back to. A game is a tap away on Home, and the rest is hardly ever looked for by day. */
-const comeBackTo = new Set<RecordKind>(['entry', 'person', 'place', 'map', 'review', 'script', 'session', 'thought']);
+/** What a player goes back to. The recap has the stopping points, and the parts of a script would fill the list. */
+const comeBackTo = new Set<RecordKind>(['entry', 'person', 'place', 'map', 'review', 'thought']);
 
 /** What was written or changed last, newest first, for before anything is typed. */
 export const lately = (records: SearchRecord[], most: number): SearchHit[] =>

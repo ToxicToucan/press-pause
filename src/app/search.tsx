@@ -47,8 +47,6 @@ const names: Partial<Record<RecordKind, string>> = {
   place: 'Place',
   map: 'Map',
   review: 'Thoughts',
-  script: 'Script',
-  session: 'Stopping point',
 };
 
 /** What has a page in Notepad mode opens there when the search began there. */
