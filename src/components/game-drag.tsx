@@ -542,7 +542,7 @@ export class GameDragger {
       if (place) to[id] = place;
     }
     // On a shut shelf there is no place to land on, so it fades there.
-    if (!held || !to[held.game.id] || isStill()) {
+    if (!held || !to[held.game.id] || (isStill() && !waits)) {
       if (!waits) return this.stop();
       buzz('tick');
       play('drop');
