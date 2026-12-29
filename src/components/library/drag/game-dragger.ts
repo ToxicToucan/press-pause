@@ -1,3 +1,8 @@
+/**
+ * Dragging games on Home. This is the part that decides: it knows what is held, what is under the
+ * finger, when the page has to scroll and where a game would land. It draws nothing.
+ */
+
 import { Animated, Dimensions, type GestureResponderEvent, type ViewInstance } from 'react-native';
 
 import { edgePull, landingForce, turned, type BoxSize, type Plan, type Seat } from '@/domain/shelves/bookcase';
@@ -381,6 +386,7 @@ export class GameDragger {
     this.finger = where(event);
     return Math.hypot(this.finger.x - this.down.x, this.finger.y - this.down.y) > dragsAt;
   };
+  /** The finger moved. A few points don't count yet, and from then on the game is being dragged. */
   move = (event: GestureResponderEvent) => {
     const was = this.finger;
     this.finger = where(event);
@@ -431,6 +437,7 @@ export class GameDragger {
     const now = kept && this.rowStart(kept.shelf);
     if (kept && now !== null && Math.abs(now - kept.y) > 1) this.host?.scrollBy(now - kept.y);
   }
+  /** The finger let go. Depending on what came before, that was a tap, a hold or a drop. */
   release = () => {
     const { waiting } = this;
     this.isTouched = false;
@@ -468,6 +475,7 @@ export class GameDragger {
     play('drop');
     this.drop({ game: held.game, from: held.from, to: over.shelf, spot: over.spot });
   };
+  /** Decides where a dropped game goes and tells the page, which saves it. */
   private letGo(held: Held, over: State['over']) {
     const { all, game, from } = held;
     const { waits, named } = this.state;
@@ -575,6 +583,7 @@ export class GameDragger {
     }
     this.before = { places, time: Date.now() };
   };
+  /** After Undo: finds the boxes that are on another shelf now, and sends them there. */
   private travel() {
     const { before } = this;
     if (!before) return;
@@ -697,6 +706,7 @@ export class GameDragger {
     play('slide');
   }
 
+  /** Runs many times a second while something is dragged, to scroll the page and the shelf under it. */
   private tick() {
     const now = Date.now();
     const ms = Math.min(50, now - this.ticked);

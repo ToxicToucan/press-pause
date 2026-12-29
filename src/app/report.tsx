@@ -1,3 +1,5 @@
+/** Report a problem. */
+
 import { setStringAsync } from 'expo-clipboard';
 import { modelId, modelName, osName, osVersion } from 'expo-device';
 import { openURL } from 'expo-linking';

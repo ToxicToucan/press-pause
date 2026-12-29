@@ -1,3 +1,5 @@
+/** A line that only tells something. */
+
 import { View } from 'react-native';
 
 import { Row } from './row';

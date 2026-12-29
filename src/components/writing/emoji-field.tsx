@@ -1,3 +1,5 @@
+/** A box for one emoji. */
+
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

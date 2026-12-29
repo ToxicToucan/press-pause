@@ -1,3 +1,5 @@
+/** One tab, as both the main tabs and those of a game draw it. */
+
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

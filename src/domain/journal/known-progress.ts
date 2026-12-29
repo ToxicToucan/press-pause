@@ -1,3 +1,5 @@
+/** How far along a game's to-dos are, taken together. */
+
 import { fraction } from './counter';
 import { checklistOf, type Entry } from './entry';
 

@@ -1,3 +1,5 @@
+/** Which game? on a page that is not about one. */
+
 import type { Game } from '@/domain/games/game';
 import { filterGames, sortGames } from '@/domain/games/library';
 import { useTimed } from '@/state/preferences';

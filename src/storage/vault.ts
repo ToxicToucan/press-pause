@@ -1,3 +1,8 @@
+/**
+ * "Keep notes in Obsidian": first takes in what changed in the folder, then writes what changed in
+ * the app.
+ */
+
 import { gameNotes, toPageRef, type PageRef } from '@/domain/writing/notepad';
 import {
   aliasesOf,

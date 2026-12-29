@@ -1,3 +1,5 @@
+/** Which boxes, shelves and windows are shut. The screen changes at once and the save follows. */
+
 import { useCallback, useSyncExternalStore } from 'react';
 
 import type { Journal } from '@/storage/journal';

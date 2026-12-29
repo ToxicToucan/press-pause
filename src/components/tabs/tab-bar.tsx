@@ -1,3 +1,5 @@
+/** The four main tabs. */
+
 import { router } from "expo-router";
 import { TopTabs } from "expo-router/js-top-tabs";
 import { Fragment, type ComponentProps } from "react";

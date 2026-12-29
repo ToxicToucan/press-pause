@@ -1,3 +1,5 @@
+/** Reads a game's page before it is shown, so it opens filled in. */
+
 import { useClosedBoxes } from '@/state/closed-boxes';
 import { useGameList, useGamePicture, useGameStart, useRecapOpen, useSections } from '@/state/preferences';
 import { useCollections, useControls, useCopies, useGame, useGoings, useRuns, useSessions } from '@/state/records';

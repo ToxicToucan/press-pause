@@ -1,3 +1,5 @@
+/** The form for a link. */
+
 import { getStringAsync } from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';

@@ -1,3 +1,5 @@
+/** The card of the pin that was tapped. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';

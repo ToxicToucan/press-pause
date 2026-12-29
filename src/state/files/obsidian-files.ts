@@ -1,3 +1,5 @@
+/** Shares the ZIP for Obsidian. */
+
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';

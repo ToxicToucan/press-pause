@@ -1,3 +1,5 @@
+/** A picture that can be shared, with its button. */
+
 import { Path, Rect, Text } from 'react-native-svg';
 
 import { appInfo } from '@/config/app-info';

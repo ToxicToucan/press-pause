@@ -1,3 +1,8 @@
+/**
+ * The five copies of the journal the app keeps on the phone by itself. Photos never change once
+ * saved, so they are stored once for all copies.
+ */
+
 import { createBackupRepository } from './backup';
 import { Database, type Sql, type SqlDriver } from './database';
 import type { RecordTools } from './games';
@@ -172,6 +177,7 @@ export function createCopyKeeper(files: CopyFiles, tools: Tools) {
     });
   }
 
+  /** Makes a copy, if anything changed since the last one. */
   async function make(reason: CopyReason): Promise<boolean> {
     const next = await prepare(reason !== 'day');
     if (!next) return false;

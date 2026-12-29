@@ -1,3 +1,5 @@
+/** A page made of boxes that can be shut, moved and grown. Give it a list of boxes and it does the rest. */
+
 import { useScrollToTop } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';

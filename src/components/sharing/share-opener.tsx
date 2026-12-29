@@ -1,3 +1,5 @@
+/** Opens the page for what other apps shared. */
+
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';

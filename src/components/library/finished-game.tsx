@@ -1,3 +1,5 @@
+/** What is said when a game is finished, with the level it brought. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { describeNext, levelFor, unlockedAt, type Look } from '@/domain/app/player';

@@ -1,3 +1,5 @@
+/** The goals of a game, on the back of its box. */
+
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** Several floors on one map. */
+
 import { floorCells, type Drawing, type Shape } from './drawing';
 import { bitsOn, isExplored, type Fog } from './fog';
 import type { GameMap, Spot } from './map';

@@ -1,3 +1,5 @@
+/** Connects to the voices Kokoro and Pocket. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 /** Voices that run on Core ML, each through a library of its own. */

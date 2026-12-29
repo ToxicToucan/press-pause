@@ -1,3 +1,5 @@
+/** The places of a game, under its maps. */
+
 import { useState } from 'react';
 import { View } from 'react-native';
 

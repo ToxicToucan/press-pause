@@ -1,3 +1,5 @@
+/** Shows the part of a photo the player chose. */
+
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 

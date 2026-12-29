@@ -1,3 +1,5 @@
+/** A small picture of a game's page, in Options. */
+
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

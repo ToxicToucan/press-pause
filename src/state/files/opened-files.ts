@@ -1,3 +1,5 @@
+/** Backups and Excel files that were opened with the app from the Files app. */
+
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, type RefObject } from 'react';

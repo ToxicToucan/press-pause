@@ -1,3 +1,5 @@
+/** Picks goals. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { FormScreen } from '@/components/page/form-screen';

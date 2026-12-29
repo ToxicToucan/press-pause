@@ -1,3 +1,5 @@
+/** What is known about one door on a map. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { doors, doorStates, stateOf, type DoorState, type Stamp } from '@/domain/maps/stamps';

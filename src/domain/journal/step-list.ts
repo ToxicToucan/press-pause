@@ -1,3 +1,5 @@
+/** Turns a pasted list into steps. */
+
 import type { StepDetails } from './entry';
 
 /** What lists put in front of a line: "- ", "• ", "3. ", "[ ] " and the like. */

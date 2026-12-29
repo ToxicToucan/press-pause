@@ -1,3 +1,5 @@
+/** Puts the picked choice first in a row. */
+
 import { useState } from 'react';
 
 /**

@@ -1,3 +1,5 @@
+/** The pictures in the journal, what they are about, and clearing out those nothing uses. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import { nameWhenHidden } from '@/domain/journal/hidden';
 import type { GamePhoto, PhotoOwner, StoredPicture } from '@/domain/pictures/photo';
@@ -49,6 +51,10 @@ const usesAs = (
   FROM pictures ${from} WHERE games.deleted_at IS NULL AND ${on}
     ${table ? `AND (${table}.playthrough_id IS NULL OR ${notInDeletedRun(table)})` : ''}`;
 
+/**
+ * Every picture in the journal and each thing that uses it. A new use has to be added here, or its
+ * pictures are thought to be left over.
+ */
 async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; deletedBytes: number }> {
   const none = 'NULL AS photo_id, NULL AS person_id, NULL AS map_id, NULL AS words, NULL AS kind';
   const rows = await sql.all<UseRow>(
@@ -155,6 +161,7 @@ async function readStored(sql: Sql): Promise<{ pictures: StoredPicture[]; delete
   };
 }
 
+/** Everything the app can do with photos. */
 export function createPhotoRepository(db: Database, { now, newId }: RecordTools) {
   const setAllDeleted = (ids: string[], deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {

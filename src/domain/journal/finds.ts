@@ -1,3 +1,5 @@
+/** The categories of notes, such as Codes and Mysteries. A new one is an entry in the list. */
+
 import { discoveryTypes, entryKinds, type DiscoveryType } from './entry-kinds';
 import type { Entry } from './entry';
 import type { OwnTab } from '@/domain/games/own-tab';

@@ -1,3 +1,5 @@
+/** A large text box, open over its page. */
+
 import { useFocusEffect } from 'expo-router';
 import {
   useCallback,

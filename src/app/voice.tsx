@@ -1,3 +1,5 @@
+/** Picks the voice for Listen. */
+
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

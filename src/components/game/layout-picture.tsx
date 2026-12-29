@@ -1,3 +1,5 @@
+/** A small picture of a layout. */
+
 import Svg, { Rect } from 'react-native-svg';
 
 import type { Layout } from '@/domain/games/layouts';

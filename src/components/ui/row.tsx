@@ -1,3 +1,5 @@
+/** A name and its value on one line. */
+
 import { View } from 'react-native';
 
 import { space } from '@/theme';

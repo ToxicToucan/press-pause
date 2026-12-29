@@ -1,3 +1,5 @@
+/** What `[[links]]` can lead to in a game. */
+
 import { useMemo } from 'react';
 
 import { targetsOf, type Target } from '@/domain/writing/notepad';

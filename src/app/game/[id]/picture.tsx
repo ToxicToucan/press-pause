@@ -1,3 +1,5 @@
+/** Picks a cover or a banner. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 

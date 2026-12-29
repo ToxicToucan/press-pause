@@ -1,3 +1,5 @@
+/** The small mark on the timer that says playing or paused. */
+
 import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '@/theme';

@@ -1,3 +1,5 @@
+/** The rules for collections. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** A list of games the player named, and a shelf they fill. A game can be in any number of them. */

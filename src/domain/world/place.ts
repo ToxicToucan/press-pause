@@ -1,3 +1,5 @@
+/** What a place is, and how places lie inside each other. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** An area, floor or room. A place inside another one has a parent. */

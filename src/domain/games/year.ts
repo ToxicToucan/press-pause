@@ -1,3 +1,5 @@
+/** Works out in which months a game was played. */
+
 import { today } from '@/domain/basics/dates';
 import type { Game, PlayState } from './game';
 import { stateOf } from './kinds';
@@ -112,6 +114,7 @@ function monthsOf(found: Found, byHand: HandMonth[] = []): Set<string> {
 /** Every year with games in it, newest first, and the games of each. */
 export type PlayedYears = Map<number, GameYear[]>;
 
+/** Which games were played in which months, year by year. */
 export function toYears(games: Game[], data: PlayedData): PlayedYears {
   const marks = groupByGame(data.marks);
   const changes = groupByGame(data.changes);

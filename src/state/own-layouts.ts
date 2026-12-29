@@ -1,3 +1,5 @@
+/** Saves and deletes page layouts the player made. */
+
 import { writeOwnLayouts, type Layout } from '@/domain/games/layouts';
 import type { Journal } from '@/storage/journal';
 

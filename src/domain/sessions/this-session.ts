@@ -1,3 +1,5 @@
+/** What was finished and written while playing, to add to the note at the end. */
+
 import type { Entry } from '@/domain/journal/entry';
 import { titleOf } from '@/domain/writing/markdown';
 

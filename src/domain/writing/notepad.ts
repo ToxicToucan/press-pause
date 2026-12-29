@@ -1,3 +1,5 @@
+/** The journal as folders and pages, for Notepad mode. */
+
 import { placeId, type DropSpot } from '@/domain/basics/boxes';
 import type { Entry } from '@/domain/journal/entry';
 import { filingsFor, findGroupIds, findGroups, groupOf, type Filing } from '@/domain/journal/finds';

@@ -1,3 +1,5 @@
+/** Says what each color in a map's picture means. */
+
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

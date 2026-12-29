@@ -1,3 +1,5 @@
+/** A box held up in front of the shelves, which a finger can turn and open. */
+
 import { useEffect, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Moving, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';

@@ -1,3 +1,5 @@
+/** The fields for a copy the player owns. */
+
 import { formats, ownerships, type CopyDetails } from '@/domain/games/game';
 
 import { Choices } from '@/components/ui/choices';

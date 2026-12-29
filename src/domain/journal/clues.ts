@@ -1,3 +1,5 @@
+/** What a note about a mystery can say: how far along it is, what it needs, clues and a theory. */
+
 import type { Entry } from './entry';
 import { titleOf, toWords } from '@/domain/writing/markdown';
 

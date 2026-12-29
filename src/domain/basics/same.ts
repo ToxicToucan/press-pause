@@ -1,3 +1,5 @@
+/** Compares two answers from the journal, so a screen isn't drawn again for nothing. */
+
 const isPlain = (value: object) => {
   const kind: unknown = Object.getPrototypeOf(value);
   return kind === Object.prototype || kind === Array.prototype || kind === null;

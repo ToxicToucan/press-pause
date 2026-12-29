@@ -1,3 +1,5 @@
+/** What is on the picture of a year. */
+
 import type { Game } from '@/domain/games/game';
 import { busiestMonth, countBeaten, countGames, monthName, type GameYear } from '@/domain/games/year';
 

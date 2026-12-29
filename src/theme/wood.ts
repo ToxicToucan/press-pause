@@ -1,3 +1,5 @@
+/** The wood of the bookcase. */
+
 import type { PlayState } from '@/domain/games/game';
 
 import type { Theme } from './theme';

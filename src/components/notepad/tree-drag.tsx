@@ -1,3 +1,5 @@
+/** Dragging lines in the folders. */
+
 import {
   createContext,
   use,
@@ -145,6 +147,7 @@ export class TreeDragger {
   touch = (event: GestureResponderEvent) => {
     this.finger = where(event);
   };
+  /** The finger moved. A few points don't count yet. */
   move = (event: GestureResponderEvent) => {
     this.finger = where(event);
     const { held } = this.state;
@@ -193,6 +196,10 @@ export class TreeDragger {
     if (this.state.isLanding) this.stop();
   }
 
+  /**
+   * Runs many times a second while a line is dragged, to scroll the folders and open the one under
+   * the finger.
+   */
   private tick() {
     const area = rectOf(this.area);
     if (area && !this.bin.get().isOver && this.isOnList(area)) {

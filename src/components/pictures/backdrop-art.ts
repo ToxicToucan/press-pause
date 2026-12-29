@@ -1,3 +1,5 @@
+/** Works out the squares of a backdrop. */
+
 import { coverHeight, coverWidth, scenes, type SceneName, type Shade } from './cover-scenes';
 
 /** Points per cell. Coarser than a cover, so the backdrop stays behind everything. */

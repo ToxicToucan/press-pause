@@ -1,3 +1,5 @@
+/** Notes for Obsidian. */
+
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 

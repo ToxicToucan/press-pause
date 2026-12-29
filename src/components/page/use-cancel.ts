@@ -1,3 +1,5 @@
+/** Cancel on a form, with a way back to what was written. */
+
 import { router, useRoute, type Href } from 'expo-router';
 
 import type { useDraft } from '@/state/drafts';

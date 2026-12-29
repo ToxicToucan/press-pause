@@ -1,3 +1,5 @@
+/** Turns one line of text into sound with a downloaded voice. */
+
 import { Asset } from 'expo-asset';
 import { File } from 'expo-file-system';
 
@@ -32,6 +34,8 @@ async function openAsset(asset: number): Promise<File> {
 }
 
 let dictionary: Promise<Dictionary> | null = null;
+
+/** Loads the word list once, and keeps it. */
 const loadDictionary = () =>
   (dictionary ??= (async () => {
     const [words, letters] = await Promise.all([

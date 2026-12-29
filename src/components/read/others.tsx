@@ -1,3 +1,5 @@
+/** The other things that open to read, such as a session, a review or an achievement. */
+
 import { useMemo } from 'react';
 import { View } from 'react-native';
 

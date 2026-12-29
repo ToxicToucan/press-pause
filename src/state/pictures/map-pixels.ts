@@ -1,3 +1,5 @@
+/** Reads the pixels of a map's picture, for turning it into rooms. */
+
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 

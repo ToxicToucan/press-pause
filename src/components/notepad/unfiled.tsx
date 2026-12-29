@@ -1,3 +1,5 @@
+/** The folder with notes that have no game yet. */
+
 import { useState } from 'react';
 
 import { textDocument } from '@/domain/writing/document';

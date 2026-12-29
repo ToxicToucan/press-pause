@@ -1,3 +1,5 @@
+/** A play state with its icon and color. */
+
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

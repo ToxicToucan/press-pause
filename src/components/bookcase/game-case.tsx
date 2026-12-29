@@ -1,3 +1,5 @@
+/** The open case of a game, drawn flat. */
+
 import { useMemo, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 

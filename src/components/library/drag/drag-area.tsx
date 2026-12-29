@@ -1,3 +1,5 @@
+/** The parts of a page that take part in dragging games: the area, each spot and each place to drop. */
+
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native';
 

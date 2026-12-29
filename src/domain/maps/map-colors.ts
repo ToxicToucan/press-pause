@@ -1,3 +1,5 @@
+/** Finds the few main colors in the picture of a map. */
+
 import type { Steps } from '@/domain/basics/steps';
 
 /** Lightness and two color axes, spaced so that equal steps look about equal. */

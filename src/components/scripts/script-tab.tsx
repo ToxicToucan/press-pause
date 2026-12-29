@@ -1,3 +1,5 @@
+/** The Script tab of a game. */
+
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 

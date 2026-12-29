@@ -1,3 +1,5 @@
+/** The colors of a game's box in the bookcase, taken from its cover. */
+
 import { contrast, coverShades, toCoverColors } from './cover-colors';
 import { inkOn } from './ink';
 import type { Palette, Theme } from './theme';

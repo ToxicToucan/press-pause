@@ -1,3 +1,5 @@
+/** What you did and where you're going. Did is only ever added to. Going is one thing, and it changes. */
+
 import type { Entry } from '@/domain/journal/entry';
 import { ValidationError } from '@/domain/basics/errors';
 import { toWords } from '@/domain/writing/markdown';

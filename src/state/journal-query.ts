@@ -1,3 +1,9 @@
+/**
+ * How screens read the journal and stay up to date. `useJournalQuery` runs a question, gives its
+ * answer to the screen, and runs it again after every save. That one rule is why no screen ever has
+ * to be told that something changed.
+ */
+
 import { useEffect, useState } from 'react';
 
 import { isSame } from '@/domain/basics/same';
@@ -78,6 +84,10 @@ export function useJournalQuery<T>(
   useEffect(() => {
     let latest = 0;
     let stopped = false;
+    /**
+     * Trip of a note, stop 6 of 7: something was saved, so ask again. When two answers overlap, only the
+     * newest one counts.
+     */
     const refresh = () => {
       const request = ++latest;
       const isCurrent = () => !stopped && request === latest;

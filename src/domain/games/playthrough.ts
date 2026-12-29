@@ -1,3 +1,5 @@
+/** The rules for playing a game more than once. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import type { PlayState } from './game';
 

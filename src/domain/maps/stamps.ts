@@ -1,3 +1,5 @@
+/** The stamps for maps, and the states of a door. */
+
 import { gridOf, stampReach, type Drawing, type Shape } from './drawing';
 import { floorOf, withFloor } from './floors';
 import { isExplored } from './fog';

@@ -1,3 +1,5 @@
+/** Draws stars, also partly filled ones. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Rect } from 'react-native-svg';
 

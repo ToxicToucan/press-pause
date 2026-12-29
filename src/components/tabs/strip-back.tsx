@@ -1,3 +1,8 @@
+/**
+ * The Back button at the end of that strip. What opens over a page says so with `useStripBack`, and
+ * Back closes it first.
+ */
+
 import {
   createContext,
   use,

@@ -1,3 +1,5 @@
+/** Turns a drawing on the page into a picture file. */
+
 import { useRef } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import type Svg from 'react-native-svg';

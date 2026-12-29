@@ -1,3 +1,5 @@
+/** The box about the year, on Home from late December to the end of January. */
+
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -21,6 +23,7 @@ export function YearOnHome() {
   return year === null ? null : <YearBox year={year} />;
 }
 
+/** The box itself, when there is a year to show. */
 function YearBox({ year }: { year: number }) {
   const { settings } = useJournal();
   const played = usePlayedYears();

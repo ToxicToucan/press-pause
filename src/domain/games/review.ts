@@ -1,3 +1,5 @@
+/** The rules for reviews, thoughts and ratings for parts. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import { rate, readRating, type Rating } from './score';
 

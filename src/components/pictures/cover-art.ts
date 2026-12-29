@@ -1,3 +1,5 @@
+/** The built-in covers: which drawing and which colors a game gets. */
+
 import type { Genre } from '@/domain/games/game';
 
 import {

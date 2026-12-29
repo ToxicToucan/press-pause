@@ -85,6 +85,7 @@ export function consoleArtOf(platform: string | null, hasJokes: boolean): Consol
 
 type ConsoleLook = { isOn: boolean; isLidUp?: boolean };
 
+/** The dots of a console, with its lid up or its lights on. */
 function dotsOf(art: ConsoleArt, { isOn, isLidUp }: ConsoleLook): Dots {
   const dots: Dots = ((isLidUp && art.open) || art.picture).map((row) => [...row].map((dot) => art.colors[dot] ?? null));
   if (!isOn) return dots;

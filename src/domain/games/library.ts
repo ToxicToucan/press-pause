@@ -1,3 +1,5 @@
+/** The rules of Home: which games a filter shows, how they are sorted, and which game is Now playing. */
+
 import type { Collection } from './collection';
 import { playStates, type Game, type PlayState } from './game';
 import { bare } from '@/domain/world/person';

@@ -1,3 +1,8 @@
+/**
+ * Home: the game being played, and the library as a bookcase, shelves or a list. What a drop does
+ * is in home-moves.tsx, and the top of the page in home-header.tsx.
+ */
+
 import { router, useNavigation, useScrollToTop } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {

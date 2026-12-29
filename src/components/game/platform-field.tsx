@@ -1,3 +1,5 @@
+/** Picks what a game is played on. */
+
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -46,6 +48,7 @@ const mostOwn = 5;
 
 type ListProps = { picked: string; onClose: () => void; onPick: (platform: string | null) => void };
 
+/** The list that opens, with the systems of the player's own games on top. */
 function PlatformList({ picked, onClose, onPick }: ListProps) {
   const games = useGames() ?? [];
   const [typed, setTyped] = useState('');

@@ -1,3 +1,5 @@
+/** The form for a map: its name and its picture. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';

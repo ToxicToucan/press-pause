@@ -1,3 +1,5 @@
+/** The tools for drawing on a map and for the fog, as buttons. */
+
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

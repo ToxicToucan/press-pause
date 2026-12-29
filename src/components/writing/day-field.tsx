@@ -1,3 +1,5 @@
+/** A box for a day, typed any way. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { formatDate, today } from '@/domain/basics/dates';

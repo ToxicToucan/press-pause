@@ -1,3 +1,8 @@
+/**
+ * Spoilers. `readHider` gives what takes hidden parts out of a record. Every other file here uses
+ * it before a record leaves this folder, so a screen can't show them by mistake.
+ */
+
 import {
   hide,
   parseHidden,
@@ -78,6 +83,7 @@ export const saveHidden = (
     at,
   );
 
+/** Hiding parts and showing them again. `reveal` is the one way to the whole record. */
 export function createHiddenRepository(db: Database, tools: RecordTools) {
   const { now } = tools;
   return {

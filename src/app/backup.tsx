@@ -1,3 +1,5 @@
+/** Making a backup, and restoring one. */
+
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

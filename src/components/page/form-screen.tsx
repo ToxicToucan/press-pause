@@ -1,3 +1,5 @@
+/** A page with a form, with Cancel and Save at the top. */
+
 import { useRef, useState, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

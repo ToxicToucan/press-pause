@@ -1,3 +1,5 @@
+/** Picks the part of a photo that shows. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';

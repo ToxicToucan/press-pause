@@ -1,3 +1,5 @@
+/** How the pages of all games look. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

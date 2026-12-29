@@ -1,3 +1,5 @@
+/** Home before there is a game in it. */
+
 import { router } from 'expo-router';
 import { View } from 'react-native';
 

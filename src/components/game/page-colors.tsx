@@ -1,3 +1,5 @@
+/** Gives a game's pages the colors of its cover. */
+
 import { useNavigation } from 'expo-router';
 import { useEffect, useMemo, type PropsWithChildren } from 'react';
 

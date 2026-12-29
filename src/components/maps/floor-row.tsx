@@ -1,3 +1,5 @@
+/** Switches between the floors of a map. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { nameFloor, sayFloor } from '@/domain/maps/floors';

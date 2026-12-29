@@ -1,3 +1,5 @@
+/** To-dos of several games on one page. */
+
 import { useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 
@@ -37,6 +39,7 @@ function aboutOf({ goalAt, pinned, place, steps, hidden }: Entry): string {
     .join(" · ");
 }
 
+/** One to-do in the list. */
 function TodoRow({
   todo,
   isFirst,

@@ -1,3 +1,5 @@
+/** Adds a game. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { GameForm } from '@/components/game/game-form';

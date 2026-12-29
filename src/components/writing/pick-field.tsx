@@ -1,3 +1,5 @@
+/** Picks any number of things that are in the journal already. */
+
 import { useState } from 'react';
 import { View } from 'react-native';
 

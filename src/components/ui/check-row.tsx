@@ -1,3 +1,5 @@
+/** A box to tick, alone or in front of words. */
+
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

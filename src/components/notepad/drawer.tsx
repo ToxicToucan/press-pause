@@ -1,3 +1,5 @@
+/** The folders that slide in over the page where they don't fit beside it. */
+
 import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** Also puts pictures in an album in Photos, when the player turned that on. */
+
 import { File, Paths } from 'expo-file-system';
 import {
   Album,
@@ -88,6 +90,7 @@ async function toAsset(photo: Photo): Promise<Asset> {
   return found ?? addCopy(uri);
 }
 
+/** Puts pictures in the album, which is made when it isn't there. */
 async function add(photos: Photo[]): Promise<void> {
   // An album made with pictures in it says nothing when iOS can't find them. Adding them after does.
   const album = (await Album.get(appInfo.name)) ?? (await Album.create(appInfo.name, []));

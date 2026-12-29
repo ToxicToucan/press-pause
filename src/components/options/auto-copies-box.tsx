@@ -1,3 +1,5 @@
+/** The copies the app keeps by itself, to go back to. */
+
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 

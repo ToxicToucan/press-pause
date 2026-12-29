@@ -1,3 +1,5 @@
+/** The row with the names of the bookcases, and the button that turns selected games. */
+
 import { useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 

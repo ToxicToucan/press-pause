@@ -1,3 +1,5 @@
+/** To-dos of all games. */
+
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 

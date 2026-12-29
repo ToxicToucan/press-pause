@@ -1,3 +1,5 @@
+/** Moves and zooms a photo in its frame. */
+
 import { useRef, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type ViewProps } from 'react-native';
 

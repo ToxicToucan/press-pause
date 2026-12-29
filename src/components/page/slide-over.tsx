@@ -1,3 +1,5 @@
+/** Pulls a title bar aside to show what can be done with its box. */
+
 import { useEffect, useMemo, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, PanResponder, StyleSheet, View } from 'react-native';
 

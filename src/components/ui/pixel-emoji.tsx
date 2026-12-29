@@ -1,3 +1,5 @@
+/** Draws an emoji as pixels, in one color of the theme. */
+
 import { PixelRatio } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

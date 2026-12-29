@@ -1,3 +1,5 @@
+/** Says days in words, such as "yesterday" or "3 weeks ago". */
+
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 /** So long that a player may not remember where they were. */

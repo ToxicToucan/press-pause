@@ -1,3 +1,5 @@
+/** Quick add: a large box to write in, and what has no game yet. */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';

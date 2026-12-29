@@ -1,3 +1,5 @@
+/** Which parts of a thing can be hidden, and what shows in their place. */
+
 import { blankAchievement, type Achievement } from './achievement';
 import type { Connection } from '@/domain/world/connection';
 import type { Entry } from './entry';

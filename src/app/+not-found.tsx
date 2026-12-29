@@ -1,3 +1,5 @@
+/** The page for a link that leads nowhere. */
+
 import { router } from 'expo-router';
 
 import { AppText } from '@/components/ui/app-text';

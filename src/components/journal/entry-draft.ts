@@ -1,3 +1,5 @@
+/** What is typed on the form of a note, and turning it into what is saved. */
+
 import { noCounter, parseCount, parseReminder, parseStep, parseTarget, type Counter, type TypedReminder } from '@/domain/journal/counter';
 import { blankEntry, type Entry, type EntryDetails } from '@/domain/journal/entry';
 import type { EntryKind } from '@/domain/journal/entry-kinds';
@@ -53,6 +55,7 @@ export function shapeDraft(draft: EntryDraft, shape: WriteParams['shape']): Entr
   return { ...draft, counts: false, hasSteps: true, steps };
 }
 
+/** A saved entry as the form shows it. Numbers become text, because that is what a text box holds. */
 export function toDraft(entry: Entry): EntryDraft {
   const {
     text,
@@ -110,6 +113,7 @@ export function toDraft(entry: Entry): EntryDraft {
   };
 }
 
+/** The count on the form, as numbers. */
 function readCounter(draft: EntryDraft): Counter {
   // Only an item asks how many, and one that is filed somewhere else keeps its number.
   if (draft.kind !== 'todo') {

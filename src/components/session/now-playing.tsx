@@ -1,3 +1,5 @@
+/** The Now playing window on Home, and switching to another game. */
+
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 

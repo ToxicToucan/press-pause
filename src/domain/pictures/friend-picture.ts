@@ -1,3 +1,8 @@
+/**
+ * What is on the picture for a friend. Never words from the journal, because they could give the
+ * story away.
+ */
+
 import type { Achievement } from '@/domain/journal/achievement';
 import type { Game, PlayState } from '@/domain/games/game';
 import { runKinds, type Run } from '@/domain/games/playthrough';

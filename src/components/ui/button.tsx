@@ -1,3 +1,5 @@
+/** The button used everywhere. */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, Pressable, View, type PressableProps } from 'react-native';
 

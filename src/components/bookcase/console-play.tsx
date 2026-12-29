@@ -1,3 +1,8 @@
+/**
+ * Playing a game from the bookcase: the game goes into the console, the console goes on, and the
+ * game's page grows out of the monitor.
+ */
+
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';

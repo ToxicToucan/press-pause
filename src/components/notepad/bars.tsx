@@ -1,3 +1,5 @@
+/** The buttons of Notepad mode, where the main tabs are in the app. */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

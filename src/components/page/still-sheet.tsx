@@ -1,3 +1,5 @@
+/** Keeps iOS from pulling a page down while something on it is dragged. */
+
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import type { ViewProps } from 'react-native';
 

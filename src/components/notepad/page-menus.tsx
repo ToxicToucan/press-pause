@@ -1,3 +1,5 @@
+/** The menus of a page in Notepad mode. */
+
 import { useState } from 'react';
 
 import type { SharedDocument } from '@/domain/writing/document';

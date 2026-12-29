@@ -1,3 +1,5 @@
+/** Which way a game stands in the bookcase, and what is on top of what. */
+
 import type { LibraryFilter } from '@/domain/games/library';
 import { toPose, type Placement, type Pose } from '@/domain/shelves/shelf';
 

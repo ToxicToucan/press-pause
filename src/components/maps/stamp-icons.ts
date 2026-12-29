@@ -1,3 +1,5 @@
+/** The drawings of stamps and doors. */
+
 import type { DoorState, StampIcon } from '@/domain/maps/stamps';
 
 /** On the same 11 by 10 grid as the icons of the tabs. */

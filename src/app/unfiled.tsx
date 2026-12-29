@@ -1,3 +1,5 @@
+/** Reads a note that has no game yet. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 

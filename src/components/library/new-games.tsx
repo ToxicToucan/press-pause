@@ -1,3 +1,5 @@
+/** Picks which games of a list come into the journal. */
+
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 

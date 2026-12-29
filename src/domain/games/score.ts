@@ -1,3 +1,5 @@
+/** Reads a rating typed as 8.7, 87% or 4 stars. All of them are kept as one number. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** What a rating can be given in. Saved values. Labels can change, these can't. */

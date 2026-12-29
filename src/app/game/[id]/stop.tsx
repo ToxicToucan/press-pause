@@ -1,3 +1,5 @@
+/** The end of a session, or changing an earlier one. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 

@@ -1,3 +1,5 @@
+/** The names of consoles and other systems, long and short. */
+
 import { bare } from '@/domain/world/person';
 
 /** Names as the game lookup writes them, and as players do. Compared in small letters. */

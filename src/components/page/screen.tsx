@@ -1,3 +1,5 @@
+/** What nearly every page is built in. It takes care of the clock, the edges, scrolling and the width. */
+
 import { useMemo, useRef, useState, type PropsWithChildren, type ReactNode, type RefObject } from 'react';
 import {
   ScrollView,

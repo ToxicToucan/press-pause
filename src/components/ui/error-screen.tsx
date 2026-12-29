@@ -1,3 +1,5 @@
+/** The whole screen when something can't go on, with a button to try again. */
+
 import { View } from 'react-native';
 
 import { space, useTheme } from '@/theme';

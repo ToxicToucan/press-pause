@@ -1,3 +1,5 @@
+/** The rules for web links. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 export const linkKinds = { wiki: 'Wiki', guide: 'Guide', video: 'Video' } as const;
@@ -68,6 +70,7 @@ export function describeStart(seconds: number): string {
   return hours > 0 ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
 }
 
+/** Checks what was typed on the form of a link. */
 export function parseLink(input: {
   kind: LinkKind;
   url: string;

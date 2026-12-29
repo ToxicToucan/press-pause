@@ -1,3 +1,5 @@
+/** What the browser preview uses in place of obsidian-files.ts. The bundler picks it because of `.web` in its name. */
+
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 
 import type { Journal } from '@/storage/journal';

@@ -1,3 +1,5 @@
+/** The button that starts a voice memo. */
+
 import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 

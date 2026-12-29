@@ -1,3 +1,5 @@
+/** The bar over the keyboard, with bold, lists, links and the speaker. */
+
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 

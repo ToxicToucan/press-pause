@@ -1,3 +1,5 @@
+/** The clock of a session, the total time, and adding time by hand. */
+
 import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

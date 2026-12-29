@@ -1,3 +1,8 @@
+/**
+ * Moves the case that opens from a box. The movement is worked out in src/domain/shelves/opening-
+ * case.ts.
+ */
+
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Moving, {
@@ -88,7 +93,7 @@ type Props = {
   onShut: () => void;
 };
 
-/** The case of a box that is opened from its back, drawn behind that back. See `domain/opening-case.ts`. */
+/** The case of a box that is opened from its back, drawn behind that back. See `src/domain/shelves/opening-case.ts`. */
 export function OpeningCase({ near, page, shift, goal, back, dust, thing, booklet, background, build, tint, onOpened, onShut }: Props) {
   const [nearWide, nearHigh, wide, high, x, y] = [near.width, near.height, page.width, page.height, shift.x, shift.y];
   const shape = useMemo(
@@ -200,6 +205,7 @@ type PieceProps = {
   children?: ReactNode;
 };
 
+/** One flat piece of the case, which hides while its back faces the player. */
 function CasePiece({ piece, shape, state, placed, color, isOver, children }: PieceProps) {
   const { part, look, place, facing, way, width, height } = piece;
   const { edge, round, deep } = shape;

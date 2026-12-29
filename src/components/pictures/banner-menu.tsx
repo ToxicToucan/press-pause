@@ -1,3 +1,5 @@
+/** The menu of the picture at the top of a game's page. */
+
 import { router } from 'expo-router';
 
 import type { Game } from '@/domain/games/game';

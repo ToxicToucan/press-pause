@@ -1,3 +1,5 @@
+/** The settings for the timer and the widget. */
+
 import { router } from 'expo-router';
 import { View } from 'react-native';
 

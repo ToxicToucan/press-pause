@@ -1,3 +1,5 @@
+/** Where a view is on the screen. */
+
 import type { ViewInstance } from 'react-native';
 
 export type Rect = { x: number; y: number; width: number; height: number };

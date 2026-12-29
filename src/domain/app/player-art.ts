@@ -1,3 +1,5 @@
+/** The shapes the pixel player is made of. */
+
 import {
   bodyColors,
   clothColors,
@@ -133,6 +135,8 @@ const cape =
   (c: string, hem?: string): Shape =>
   (x, y) =>
     y >= 29 && y <= 40 && side(x) <= 6 + (y - 29) * 0.45 && (hem && y >= 38 ? hem : c);
+
+/** Bent over at the top, with a yellow band and two stars. */
 const wizardHat = (c: string): Shape[] => [
   (x, y) => {
     const middle = 15 + Math.max(0, -3 - y) ** 1.5 * 0.22;
@@ -419,6 +423,10 @@ const heldArt: Record<HeldId, Shape[]> = {
 /** Hats that leave all of the hair in sight. */
 const open: readonly HatId[] = ['none', 'headset', 'leaf', 'crown'];
 
+/**
+ * Draws one shape over another into a grid, from the back to the front, and gives each its dark
+ * outline.
+ */
 export function paint(look: Look, pose: Pose = 'stand'): Cells {
   const grid: Cells = Array.from({ length: down }, () => Array<string | null>(across).fill(null));
   const set = (x: number, y: number, c: string) => {

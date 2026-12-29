@@ -1,3 +1,8 @@
+/**
+ * Hooks for the player's settings: `useSavedTheme`, `useBuzz` and the like. Each one stays up to
+ * date by itself. Hooks for games, notes and other records are in records.ts.
+ */
+
 import { useCallback } from 'react';
 
 import { hasConsoleJokes } from '@/config/console-names';
@@ -103,6 +108,7 @@ const savedSections = async (journal: Journal) => toSections(await journal.setti
 /** The parts of a game's page, for every game that has no arrangement of its own. */
 export const useSections = () => useKept(savedSections);
 
+/** All layouts to choose from, with the player's own, and the one new games get. */
 const savedLayouts = async (journal: Journal) => {
   const [arrangement, own, starting] = await Promise.all([
     journal.settings.get('gameSections'),

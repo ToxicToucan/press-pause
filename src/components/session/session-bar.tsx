@@ -1,3 +1,5 @@
+/** The bar that says a session is running, on pages that don't show it themselves. */
+
 import { router, usePathname } from 'expo-router';
 import { use, useMemo, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

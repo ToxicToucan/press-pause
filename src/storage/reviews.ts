@@ -1,3 +1,5 @@
+/** What the player thought of a game at different times. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import { parseThought, thoughtKinds, type GameThought, type ThoughtDetails } from '@/domain/games/review';
 

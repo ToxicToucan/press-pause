@@ -1,3 +1,5 @@
+/** Characters and groups, and who belongs to which. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import { parsePersonDetails, type Person, type PersonDetails } from '@/domain/world/person';
 
@@ -88,9 +90,11 @@ export async function checkPeople(sql: Sql, gameId: string, ids: string[]): Prom
 /** `place` is what was typed, when `placeId` isn't set. */
 type PersonInput = PersonDetails & { place?: string | null };
 
+/** Everything the app can do with characters and groups. */
 export function createPersonRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
+  /** Makes the groups of someone the ones on the form. */
   async function saveGroups(sql: Sql, gameId: string, id: string, wanted: string[]) {
     const groups = new Set(
       (await readPeople(sql, gameId)).filter(({ kind }) => kind === 'group').map((group) => group.id),
@@ -146,6 +150,7 @@ export function createPersonRepository(db: Database, tools: RecordTools) {
       );
     });
 
+  /** Adds someone, and their place when it is new. */
   async function insert(sql: Sql, gameId: string, input: PersonInput): Promise<string> {
     const details = parsePersonDetails(input);
     const playthrough = await ensurePlaythrough(sql, gameId, tools);

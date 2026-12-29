@@ -1,3 +1,10 @@
+/**
+ * Turns the picture of a map into rooms and hallways. It goes in steps: `survey` reads the picture
+ * once, `layGrid` finds how large a square is, and `readMap` decides for each square whether it is
+ * floor and what it joins. It is long because it has to cope with real pictures, which are blurry,
+ * slanted and full of signs. It works on plain numbers, so the tests can run it without a phone.
+ */
+
 import type { Cell, Drawing, Shape } from './drawing';
 import type { Spot } from './map';
 import {
@@ -72,6 +79,10 @@ const curve = Float32Array.from({ length: 256 }, (_, i) => {
   return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
 });
 
+/**
+ * Changes every pixel from red, green and blue to lightness and two color axes (Oklab), where equal
+ * steps look about equal.
+ */
 function* toTones({ width, height, data }: Pixels): Steps<Tones> {
   const planes: Tones['planes'] = [
     new Float32Array(width * height),
@@ -229,6 +240,10 @@ function beat(edges: Float32Array, side: number): { score: number; start: number
   return { score: all ? Math.hypot(re, im) / all : 0, start };
 }
 
+/**
+ * Tries many sizes for a square and scores how well lines that far apart match the edges in the
+ * picture.
+ */
 function* measure(
   edges: Float32Array[],
   low: number,
@@ -616,6 +631,10 @@ function voidColor({ colors }: Squares, outside: boolean[]): Color | null {
   return isLarge ? middle(dark) : null;
 }
 
+/**
+ * Decides for every square whether it is floor or outside. It starts at the rim of the picture,
+ * which is nearly always outside, and spreads from there until it meets a wall or another color.
+ */
 function planOf(
   tones: Tones,
   { colors: palette, labels }: Palette,
@@ -650,6 +669,7 @@ function planOf(
 
   // What can be reached from the rim without crossing a line or a change of color is outside.
   const outside = new Array<boolean>(across * down).fill(false);
+  /** Spreads from these squares to all that can be reached without crossing a wall or a change of color. */
   const reach = (from: Cell[]) => {
     const queue = from.filter(([x, y]) => !outside[at(x, y)]);
     const reached = [...queue];
@@ -1016,6 +1036,7 @@ function toShapes(squares: Squares, { floor, walls }: Plan): Shape[] {
   const joined = new Set<string>();
   const used = new Set<number>();
   const shapes: Shape[] = [];
+  /** One room or hallway: these squares and every open one that joins on. */
   const grow = (seeds: Cell[]) => {
     const cells = [...seeds];
     const inside = new Set(cells.map(([x, y]) => at(x, y)));

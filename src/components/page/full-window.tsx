@@ -1,3 +1,5 @@
+/** Grows a box over the whole page and back. */
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, {

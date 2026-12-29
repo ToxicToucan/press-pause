@@ -1,3 +1,5 @@
+/** Knows where a page is scrolled while it scrolls by itself, because iOS says so only later. */
+
 import { useState } from 'react';
 import type { NativeScrollEvent } from 'react-native';
 

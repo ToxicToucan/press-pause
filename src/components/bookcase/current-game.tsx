@@ -1,3 +1,5 @@
+/** The Current game shelf at the top of Home, with the game that is being played on a stand. */
+
 import { router } from 'expo-router';
 import { useMemo, useState, type Ref } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
@@ -126,6 +128,7 @@ type OnStandProps = Pick<Props, 'ref' | 'console' | 'onMenu'> & {
   onPlay: () => void;
 };
 
+/** The box on the stand, with its console and monitor. */
 function OnStand({ ref, game, layout, width, console, onPlay, onMenu }: OnStandProps) {
   const jokes = useConsoleJokes();
   const looks = useLooks(game);

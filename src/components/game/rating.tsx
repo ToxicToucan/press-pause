@@ -1,3 +1,5 @@
+/** Progress and rating, on a game's page. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { formatDate } from '@/domain/basics/dates';

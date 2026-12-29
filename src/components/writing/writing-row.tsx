@@ -1,3 +1,5 @@
+/** The row on top of a large text box: the game, the kind and Save. */
+
 import { createContext, use, useDeferredValue, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

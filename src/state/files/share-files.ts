@@ -1,3 +1,5 @@
+/** Reads what the share extension left for the app. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 

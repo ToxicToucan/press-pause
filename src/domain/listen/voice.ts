@@ -1,3 +1,5 @@
+/** The choices for Listen: voice, speed and how to say names. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** A voice that is installed on this phone. */

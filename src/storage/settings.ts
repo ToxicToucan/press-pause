@@ -1,3 +1,8 @@
+/**
+ * The player's settings, one row for each. Each part turns what was saved into a value the app can
+ * use, and falls back to the default when it can't.
+ */
+
 import type { Database, Sql } from './database';
 
 type SettingKey =
@@ -61,6 +66,7 @@ type SettingKey =
   | 'sampleGame'
   | 'sampleVersion';
 
+/** Reads and saves settings, by name. */
 export function createSettingsRepository(db: Database, { now }: { now: () => Date }) {
   const save = (key: SettingKey, value: string) => (sql: Sql) =>
     sql.run(

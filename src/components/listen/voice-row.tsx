@@ -1,3 +1,5 @@
+/** One voice in a list. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { space } from '@/theme';
@@ -6,6 +8,7 @@ import { AppText } from '@/components/ui/app-text';
 
 type RowProps = { name: string; about?: string; selected: boolean; onPress: () => void };
 
+/** A voice that can be picked. */
 export function VoiceRow({ name, about, selected, onPress }: RowProps) {
   return (
     <Pressable

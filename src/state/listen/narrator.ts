@@ -1,3 +1,8 @@
+/**
+ * Reads a list of lines aloud, with a downloaded voice or the phone's own. It keeps track of the
+ * line it is on, and of pausing and jumping.
+ */
+
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -236,6 +241,7 @@ export function useNarrator(
       void end();
     };
     const fail = () => finish('unavailable');
+    /** Says one line and then the next, until none is left. */
     const say = (at: number, speech: Speaker, skipped = 0) => {
       if (!isCurrent()) return;
       if (at >= statements.length) {

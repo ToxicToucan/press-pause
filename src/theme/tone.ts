@@ -1,3 +1,5 @@
+/** Picks the color of words, by where they stand. */
+
 import type { Theme } from './theme';
 
 type Colors = Theme['colors'];

@@ -1,3 +1,5 @@
+/** Clears away files that were made to share. */
+
 import type { File } from 'expo-file-system';
 
 /**

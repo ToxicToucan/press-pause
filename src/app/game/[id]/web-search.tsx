@@ -1,3 +1,5 @@
+/** Shows the words before they go to a search engine. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';

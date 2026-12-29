@@ -1,3 +1,5 @@
+/** How far along something is, in blocks. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { borderWidth, useStyles, type Theme } from '@/theme';

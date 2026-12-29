@@ -1,3 +1,8 @@
+/**
+ * Runs the microphone for talking instead of typing. The phone turns speech into text by itself,
+ * and no sound leaves it.
+ */
+
 import * as Speech from 'expo-speech';
 import { AppState } from 'react-native';
 
@@ -119,6 +124,7 @@ export function dictate(names: () => Promise<string[]>, { onStart, onWords, onEn
     if (next === 'background') mine.stop();
   });
 
+  /** Everything before the first word: asking for the microphone, and the names it should know. */
   async function begin() {
     if (!microphone) throw new Error('This build has no microphone.');
     await before;

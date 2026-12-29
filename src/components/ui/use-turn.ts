@@ -1,3 +1,5 @@
+/** Saves a switch in Options. */
+
 import { useJournal } from '@/state/journal-context';
 
 import { useUndo } from './undo';

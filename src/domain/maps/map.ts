@@ -1,3 +1,5 @@
+/** What a map and a pin are, and the math from a finger on the screen to a spot on the map. */
+
 import type { Canvas } from './canvas';
 import type { Drawing, Layer } from './drawing';
 import { ValidationError } from '@/domain/basics/errors';

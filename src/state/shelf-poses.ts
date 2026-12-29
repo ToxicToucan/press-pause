@@ -1,3 +1,5 @@
+/** How the games on Home's shelves stand. */
+
 import { useState } from 'react';
 
 import type { LibraryFilter } from '@/domain/games/library';

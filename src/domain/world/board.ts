@@ -1,3 +1,5 @@
+/** The math of the board: where cards and strings go, and zooming. */
+
 import type { Size } from '@/domain/pictures/picture';
 
 /** On the board, in points at zoom 1. A card's point is its middle. */
@@ -116,6 +118,7 @@ export type StringShape = {
   middle: BoardSpot;
 };
 
+/** A string between two cards. `away` bends it, so two between the same cards don't lie on each other. */
 function shapeString(from: BoardSpot, to: BoardSpot, away = 0): StringShape {
   const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   const bend = {

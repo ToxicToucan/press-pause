@@ -1,3 +1,5 @@
+/** The goals of a game, as a box and in a list. */
+
 import { View } from 'react-native';
 
 import { describeCount } from '@/domain/journal/counter';

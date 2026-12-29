@@ -1,3 +1,5 @@
+/** Hearing a page read, with its buttons. */
+
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';

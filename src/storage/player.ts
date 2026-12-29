@@ -1,3 +1,5 @@
+/** What the pixel player's level and badges are counted from. */
+
 import { badges, toLook, type BadgeFacts, type Finished, type PlayerRecord } from '@/domain/app/player';
 
 import type { Database, Sql } from './database';
@@ -18,6 +20,7 @@ const readEarned = async (sql: Sql) =>
 const mine = `(SELECT id FROM games WHERE deleted_at IS NULL
   AND id NOT IN (SELECT value FROM settings WHERE key = 'sampleGame'))`;
 
+/** Counts what the badges ask for, in one query. */
 const readFacts = async (sql: Sql): Promise<BadgeFacts> => {
   const facts = await sql.first<BadgeFacts>(
     `SELECT
@@ -49,6 +52,7 @@ const readFacts = async (sql: Sql): Promise<BadgeFacts> => {
   return facts;
 };
 
+/** The player's level, badges and looks. */
 export function createPlayerRepository(db: Database, { now }: Pick<RecordTools, 'now'>) {
   const findNew = async (sql: Sql) => {
     const earned = new Set(await readEarned(sql));

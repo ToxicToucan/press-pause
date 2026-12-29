@@ -1,3 +1,5 @@
+/** Makes the words for a web search from a note. */
+
 import { staysInApp } from '@/domain/journal/hidden';
 import { titleOf } from './markdown';
 

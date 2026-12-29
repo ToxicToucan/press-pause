@@ -1,3 +1,9 @@
+/**
+ * Hooks for what is in the journal: `useGames`, `useEntries` and the like. Each is one line around
+ * `useJournalQuery`, so a page reads what it needs in plain words. Hooks for settings are in
+ * preferences.ts.
+ */
+
 import { useCallback, useMemo, useState } from 'react';
 
 import type { HideableKind, HideableRecords } from '@/domain/journal/hidden';

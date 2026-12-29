@@ -1,3 +1,5 @@
+/** Picks a game and a category for something written on the Notes page. */
+
 import { useState } from 'react';
 
 import type { Game } from '@/domain/games/game';

@@ -1,3 +1,5 @@
+/** What lies in a case: a disc or a cartridge. */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** Tabs the player made for one game. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import { parseTabName, type OwnTab, type OwnTabDetails } from '@/domain/games/own-tab';
 import { tabs } from '@/domain/games/tabs';
@@ -16,7 +18,9 @@ export async function checkOwnTab(sql: Sql, gameId: string, id: string | null): 
   if (!found) throw new ValidationError('The tab picked here is no longer in this game.');
 }
 
+/** Everything the app can do with the player's own tabs. */
 export function createOwnTabRepository(db: Database, { now, newId }: RecordTools) {
+  /** Refuses a name another tab of the game has. */
   async function checkName(sql: Sql, gameId: string, typed: string, id: string | null): Promise<string> {
     const name = parseTabName(typed);
     const others = await sql.all<{ id: string; name: string }>(

@@ -1,3 +1,5 @@
+/** How fast Listen talks. */
+
 import { voiceSpeeds, type VoiceSpeed } from '@/domain/listen/voice';
 
 import { Chip, Chips } from '@/components/ui/chip';

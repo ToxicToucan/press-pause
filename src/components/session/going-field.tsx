@@ -1,3 +1,5 @@
+/** Where are you going? Typed, or picked from the to-dos. */
+
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

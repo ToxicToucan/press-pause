@@ -1,3 +1,9 @@
+/**
+ * A box that moves: one that turns on its shelf and one that is held. The movement runs beside the
+ * rest of the app, in functions marked `'worklet'`, so it stays smooth while a page is busy. Such a
+ * function needs a place of its own in the file, or iOS closes the app.
+ */
+
 import { useEffect, type PropsWithChildren } from 'react';
 import { View, type Animated as RNAnimated, type ViewStyle } from 'react-native';
 import Moving, {
@@ -34,6 +40,7 @@ const clamp = (value: number, most: number) => {
   return Math.max(-most, Math.min(most, value));
 };
 
+/** One side of a box that moves. */
 function MovingSide({
   side,
   size,

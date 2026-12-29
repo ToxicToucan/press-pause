@@ -1,3 +1,5 @@
+/** The pixel player, with level and badges. */
+
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';

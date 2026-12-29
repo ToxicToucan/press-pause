@@ -1,3 +1,5 @@
+/** Picks what to do next in a game. */
+
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 

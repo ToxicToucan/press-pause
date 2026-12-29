@@ -1,3 +1,5 @@
+/** Draws the pixel player, their room and their level. */
+
 import { useMemo, useState, type PropsWithChildren } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';

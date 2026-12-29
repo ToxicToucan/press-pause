@@ -1,3 +1,5 @@
+/** The cover of a game, drawn or a photo. */
+
 import { View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 

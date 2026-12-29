@@ -1,3 +1,5 @@
+/** When a character, place or note gets a new name, the `[[links]]` to it in the player's text follow. */
+
 import { canLinkTo, renameLinks, sameName, titleOf } from '@/domain/writing/markdown';
 
 import type { Sql } from './database';

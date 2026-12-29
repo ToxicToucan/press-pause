@@ -1,3 +1,5 @@
+/** The ways a game's page can be set up, such as Simple and Full. A new one is an entry in the list. */
+
 import type { Game, Genre } from './game';
 import { fromSections, pageViews, sections, toSections, type Section, type SectionId } from './sections';
 import {

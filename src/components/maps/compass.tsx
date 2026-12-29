@@ -1,3 +1,5 @@
+/** Turns a map, and says where north is. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 

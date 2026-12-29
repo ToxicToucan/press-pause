@@ -1,3 +1,5 @@
+/** What stands on the shelves. Only games so far. */
+
 import { playStates, type Game, type PlayState } from './game';
 
 /**

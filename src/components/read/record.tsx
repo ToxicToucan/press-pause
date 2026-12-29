@@ -1,3 +1,5 @@
+/** What every page to read has: the bar with Listen and Edit, hidden parts, and Delete. */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, type ReactNode } from 'react';
 

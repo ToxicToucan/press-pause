@@ -1,3 +1,5 @@
+/** The back of a box, up close: the story so far, Play, a quick note, stars and the small print. */
+
 import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';

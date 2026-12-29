@@ -1,3 +1,5 @@
+/** The buttons for Listen on the lock screen. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 export type ListenCommand = 'play' | 'pause' | 'toggle' | 'forward' | 'back';

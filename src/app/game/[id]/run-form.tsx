@@ -1,3 +1,5 @@
+/** The form for a playthrough. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';

@@ -1,3 +1,5 @@
+/** Finds words in the journal and puts the best matches first. */
+
 import { titleOf, toWords } from '@/domain/writing/markdown';
 import { bare, fold } from '@/domain/world/person';
 

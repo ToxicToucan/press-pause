@@ -1,3 +1,5 @@
+/** The box with a game's controls. */
+
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 

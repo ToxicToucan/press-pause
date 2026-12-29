@@ -1,3 +1,5 @@
+/** Switches layers of a map on and off. */
+
 import { View } from 'react-native';
 
 import { layerOf } from '@/domain/maps/drawing';

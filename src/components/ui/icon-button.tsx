@@ -1,3 +1,5 @@
+/** A square button with a drawing in place of words. */
+
 import { Pressable, StyleSheet } from 'react-native';
 
 import { borderWidth, keyDepth, keyDown, keyUp, space, useStyles, useTheme, type Theme } from '@/theme';

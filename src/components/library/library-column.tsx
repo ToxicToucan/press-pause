@@ -1,3 +1,5 @@
+/** The library beside a game, on a wide screen. */
+
 import { useMemo, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 

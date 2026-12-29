@@ -1,3 +1,5 @@
+/** Turns a loose note into a character or a place. */
+
 import { openPerson, openPlace } from './world-links';
 import { ValidationError } from '@/domain/basics/errors';
 import { blankPerson, findPerson } from '@/domain/world/person';

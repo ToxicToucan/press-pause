@@ -1,3 +1,5 @@
+/** Pick one of a few, as a row of chips. */
+
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 

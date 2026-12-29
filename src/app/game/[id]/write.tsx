@@ -1,3 +1,8 @@
+/**
+ * Writes a note or a to-do, or changes one. The form itself is entry-form.tsx, and this page says
+ * what Save does.
+ */
+
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { EntryForm } from '@/components/journal/entry-form';
@@ -178,6 +183,8 @@ export default function WriteScreen() {
           await draft.clear();
         } else {
           const sourceId = (source ?? about)?.id;
+          // Trip of a note, stop 2 of 7: the page hands it to the journal. `draft.save` also takes out the
+          // draft in the same save, so a note can't be there twice.
           const added = await draft.save((key) =>
             entries.add({ ...details, kind: savedKind, gameId: id, sourceId }, key),
           );

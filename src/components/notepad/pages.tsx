@@ -1,3 +1,5 @@
+/** The page that is open: a note, a character, a place, the free page of a game or a part of a script. */
+
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -80,6 +82,7 @@ type InGame = PageProps & {
   tabs: OwnTab[];
 };
 
+/** A page of a game. It waits until everything it needs has been read. */
 function GamePage({ gameId, page, ...props }: PageProps & { gameId: string; page: PageRef }) {
   const game = useGame(gameId);
   const entries = useEntries(gameId);
@@ -138,6 +141,7 @@ function EntryPage(props: OneProps<Entry>) {
   return saved ? <OneEntry key={saved.id} {...props} saved={saved} /> : <GonePage {...props} />;
 }
 
+/** A note or a to-do. */
 function OneEntry({ saved, records, tabs, gameTitle, ...props }: OneProps<Entry> & { saved: Entry }) {
   const { entries: all } = records;
   const actions = useEntryActions(all, true);
@@ -270,6 +274,7 @@ function NotesPage({ gameTitle, tabs, ...props }: InGame) {
   return <OneNotesPage {...props} gameTitle={gameTitle} tabs={tabs} notes={notes} />;
 }
 
+/** The free page of a game. */
 function OneNotesPage({ notes, gameTitle, tabs, records: _, ...props }: InGame & { notes: string }) {
   const store = useRowStore({ kind: 'notes', id: props.gameId });
   return (
@@ -305,6 +310,7 @@ function PartPage({ id, ...props }: InGame & { id: string }) {
 
 type PartProps = InGame & { part: ScriptPart; page: ScriptPage; speed: TalkSpeed };
 
+/** A part of a script. */
 function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props }: PartProps) {
   const { id, title, text } = part;
   const { gameId } = props;
@@ -337,6 +343,7 @@ function OnePart({ part, page, speed, gameTitle, records: _, tabs: __, ...props 
   );
 }
 
+/** A note without a game. */
 function ThoughtPage({ id, ...props }: PageProps & { id: string }) {
   const { inbox } = useJournal();
   const offerUndo = useUndo();
@@ -444,6 +451,7 @@ type OneNewProps = NewProps & {
   first: string;
 };
 
+/** A page that isn't saved before something is written on it. */
 function OneNewPage({ folder, start: _, tabs, draft, first, ...props }: OneNewProps) {
   const { pages } = useJournal();
   const { gameId, onBecome } = props;

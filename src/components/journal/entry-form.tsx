@@ -1,3 +1,8 @@
+/**
+ * The form for a note or a to-do. The Save button at the top of it is where a note starts its way
+ * into the database.
+ */
+
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
 
@@ -75,6 +80,12 @@ export function EntryForm(props: Props) {
     onDraft(next);
   }
 
+  /**
+   * Trip of a note, stop 1 of 7 (docs/CODE.md follows all of it): Save was tapped.
+   *
+   * Turns what is on the form into an entry and hands it to the page. `another` keeps the form open
+   * for one more.
+   */
   const save = (another: boolean) =>
     run(async () => {
       const {
@@ -406,6 +417,7 @@ function OwnTabChips({
   });
 }
 
+/** More places than one, once the first is set. */
 function OtherPlaces({ gameId, draft, change }: LinkProps) {
   const places = usePlaces(gameId) ?? [];
   if (!draft.place && draft.otherPlaceIds.length === 0) return null;
@@ -425,6 +437,7 @@ function OtherPlaces({ gameId, draft, change }: LinkProps) {
   );
 }
 
+/** Links to other notes. */
 function NotesField({ gameId, sourceId, draft, change }: LinkProps & { sourceId: string | null }) {
   const entries = useEntries(gameId) ?? [];
   return (

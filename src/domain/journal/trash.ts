@@ -1,3 +1,5 @@
+/** What can be in Deleted. */
+
 export const trashKinds = {
   game: 'Game',
   run: 'Playthrough',

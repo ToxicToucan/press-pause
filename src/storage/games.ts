@@ -1,3 +1,5 @@
+/** Games: adding, changing, listing and reading them, with their play state, progress and rating. */
+
 import { today } from '@/domain/basics/dates';
 import {
   formats,
@@ -108,6 +110,10 @@ const toCopy = (row: CopyRow): CopyDetails => ({
   store: row.store,
 });
 
+/**
+ * A row as the rest of the app knows it. A saved word it doesn't know, such as from a newer
+ * version, becomes the default.
+ */
 const toGame = (row: GameRow): Game => ({
   id: row.id,
   kind: toKind(row.kind),
@@ -293,6 +299,7 @@ export function gameWriter(tools: RecordTools) {
     return game;
   };
 
+  /** Adds a copy the player owns. */
   async function insertCopy(sql: Sql, gameId: string, copy: CopyDetails): Promise<string> {
     const id = newId();
     const at = now().toISOString();
@@ -387,6 +394,7 @@ export function gameWriter(tools: RecordTools) {
     return mustRead(sql, id);
   }
 
+  /** Changes a game's details and its first copy. */
   async function edit(sql: Sql, id: string, input: Partial<GameDetails> & { title: string }): Promise<Game> {
     const details = parseGameDetails(input);
     const at = now().toISOString();
@@ -420,6 +428,7 @@ export function gameWriter(tools: RecordTools) {
     return was === 'beaten' && (await filledToday(sql, tools, id, finishedOn)) ? null : finishedOn;
   }
 
+  /** Changes the play state and what hangs on it: the day it was finished and the list of changes. */
   async function setStatus(
     sql: Sql,
     id: string,
@@ -507,11 +516,13 @@ export const readCopies = async (sql: Sql): Promise<(Copy & { gameId: string })[
   return rows.map((row) => ({ id: row.id, gameId: row.game_id, ...toCopy(row) }));
 };
 
+/** Everything the app can do with games. */
 export function createGameRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
   const { read, mustRead, insertCopy, updateCopy, add, edit, setLook, setStatus, undoState } =
     gameWriter(tools);
 
+  /** Changes the cover, the banner or the spine. */
   async function setPictures(sql: Sql, id: string, change: Partial<GamePictures>) {
     const game = await mustRead(sql, id);
     const { cover, banner, spine } = { ...game, ...change };

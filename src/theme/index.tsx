@@ -1,3 +1,8 @@
+/**
+ * The door to this folder. `useTheme()` gives a component the colors, fonts and sizes, and
+ * `useStyles` makes styles from them.
+ */
+
 import { createContext, use, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 

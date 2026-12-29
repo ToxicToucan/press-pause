@@ -1,3 +1,5 @@
+/** Things in an order that can be moved, hidden and saved, such as the boxes of a page or its tabs. */
+
 export type Part<T extends string = string> = { id: T; shown: boolean };
 
 /**

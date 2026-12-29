@@ -1,3 +1,5 @@
+/** What a page shows when its game, or what it is about, is gone. */
+
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 

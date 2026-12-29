@@ -1,3 +1,5 @@
+/** Which made-up console belongs to a game. */
+
 import { consoleArtOf, type ConsoleArt } from '@/domain/shelves/console-art';
 import type { Game } from '@/domain/games/game';
 

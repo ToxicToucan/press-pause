@@ -1,3 +1,5 @@
+/** Earlier sessions, and the ways to the pages about one. */
+
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 

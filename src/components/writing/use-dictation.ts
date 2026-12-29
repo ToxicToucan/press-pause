@@ -1,3 +1,5 @@
+/** Puts what is said into a text box. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 

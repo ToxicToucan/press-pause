@@ -1,3 +1,5 @@
+/** Start session, Press Pause, Unpause and I'm done. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';

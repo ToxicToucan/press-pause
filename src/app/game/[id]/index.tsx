@@ -1,3 +1,8 @@
+/**
+ * The page of a game: its banner, its tabs, and the boxes of the open tab. Each box is a component
+ * of its own, so this file mostly says which ones there are and in what order.
+ */
+
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

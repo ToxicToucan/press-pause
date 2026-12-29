@@ -1,3 +1,5 @@
+/** Look it up: finds a game's details on the internet. */
+
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 

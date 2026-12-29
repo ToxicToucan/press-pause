@@ -1,3 +1,5 @@
+/** The photos album. */
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState, Linking } from 'react-native';

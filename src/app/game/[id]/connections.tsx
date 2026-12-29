@@ -1,3 +1,5 @@
+/** All connections, as a list. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 

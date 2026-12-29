@@ -1,3 +1,5 @@
+/** The lines of a page that is read, and hearing them aloud. */
+
 import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

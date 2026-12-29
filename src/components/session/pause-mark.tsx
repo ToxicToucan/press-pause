@@ -1,3 +1,5 @@
+/** The pause sign made of two bookmarks, and the play sign. */
+
 import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '@/theme';

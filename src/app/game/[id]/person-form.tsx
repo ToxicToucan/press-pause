@@ -1,3 +1,5 @@
+/** The form for a character or a group. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

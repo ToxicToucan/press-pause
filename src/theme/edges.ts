@@ -1,3 +1,5 @@
+/** How the edges of buttons and windows are drawn, raised or set in. */
+
 import { heavyBorder } from './style';
 import type { Theme } from './theme';
 

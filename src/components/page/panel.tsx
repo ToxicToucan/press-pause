@@ -1,3 +1,5 @@
+/** A plain window with a title bar. */
+
 import { use, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import {
   Animated,

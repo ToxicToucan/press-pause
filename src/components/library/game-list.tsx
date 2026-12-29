@@ -1,3 +1,5 @@
+/** A list to pick one game from, with a box to find it. */
+
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
 

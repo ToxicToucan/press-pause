@@ -1,3 +1,5 @@
+/** Notes down each change of play state, and each time a game was finished. */
+
 import { today } from '@/domain/basics/dates';
 import type { PlayState } from '@/domain/games/game';
 

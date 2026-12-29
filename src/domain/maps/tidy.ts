@@ -1,3 +1,5 @@
+/** Turns the wobbly line of a finger into a straight room or hallway. */
+
 import { eachFloor } from './floors';
 import { cellAt, floorCells, roomBetween, type Cell, type Drawing, type Grid, type Shape } from './drawing';
 
@@ -126,6 +128,7 @@ function roundRoom(x: Side, y: Side, { across, down }: Grid): Shape {
   return { kind: 'area', cells };
 }
 
+/** A room from a loop: a rectangle or a round one, or the squares it covers when it is neither. */
 function roomFrom(loop: Point[], { across, down }: Grid): Shape {
   const sides = ([0, 1] as const).map((axis) => {
     const all = loop.map((at) => at[axis]);
@@ -186,6 +189,7 @@ function reachRoom(cells: Cell[], floors: Set<string>): Cell[] {
   return cells;
 }
 
+/** A hallway from a line: straight pieces from square to square. */
 function hallFrom(line: Point[], drawing: Drawing): Shape | null {
   const { across, down, shapes } = drawing;
   const corners = straighten(cornersOf(line, 1), false, (value) => value);
@@ -233,6 +237,7 @@ export function tidy(points: number[], drawing: Drawing): Shape | null {
 /** Ends of lines this close, in squares, belong together: a room is often drawn one wall at a time. */
 const joins = 1.5;
 
+/** Joins lines whose ends are close, for a room that was drawn in several strokes. */
 function joinLines(lines: number[][], grid: Grid): number[][] {
   const left = lines.map((line) => [...line]);
   const turned = (line: number[]) => inSquares(line, { across: 1, down: 1 }).reverse().flat();

@@ -1,3 +1,5 @@
+/** The words on a map, always upright. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { isExplored } from '@/domain/maps/fog';

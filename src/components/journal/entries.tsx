@@ -1,3 +1,8 @@
+/**
+ * A list of notes and to-dos, as every page shows them. What can be done with one is in entry-
+ * actions.tsx.
+ */
+
 import { setStringAsync } from 'expo-clipboard';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
@@ -51,6 +56,7 @@ export function Entries({ entries, all, people, finished: doneName, byHand, said
   );
   const { todos, finished } = sorted;
 
+  /** A heading with its entries, or nothing when there are none. */
   const section = (label: string, list: Entry[]) =>
     list.length > 0 && (
       <Section
@@ -104,6 +110,7 @@ type SectionProps = Omit<EntriesProps, 'finished' | 'byHand'> & {
   onHold: (entry: Entry) => void;
 };
 
+/** Entries of one kind under their heading. */
 function Section({
   label,
   entries,
@@ -171,6 +178,11 @@ type RowProps = {
   onHold: () => void;
 };
 
+/**
+ * One note or to-do: its words, a line of facts, and its tools.
+ *
+ * Trip of a note, stop 7 of 7: `useEntries` had a new answer, so there is one more of these.
+ */
 export function EntryRow({ entry, first, all, sources = [], gameTitle, said, names, onHold, ...on }: RowProps) {
   const { onToggle, onCount, onStep, onOrder, onRemoveStep } = on;
   const styles = useStyles(makeStyles);
@@ -318,6 +330,7 @@ export function EntryTools({ entry, inRow, onToggle, onCount, onStep, onOrder, o
   );
 }
 
+/** Copies a code. */
 function CopyButton({ text }: { text: string }) {
   const [state, setState] = useState<'copied' | 'failed' | null>(null);
   const copy = () =>

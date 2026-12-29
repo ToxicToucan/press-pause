@@ -1,3 +1,5 @@
+/** A small name with its value under it. */
+
 import { View } from 'react-native';
 
 import { AppText } from './app-text';

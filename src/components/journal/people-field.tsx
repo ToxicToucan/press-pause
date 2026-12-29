@@ -1,3 +1,5 @@
+/** Picks the people a note is about. */
+
 import { useState } from 'react';
 import { View } from 'react-native';
 

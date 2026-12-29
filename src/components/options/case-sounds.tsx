@@ -1,3 +1,5 @@
+/** Picks the sound of a case. */
+
 import { useEffect, useRef } from 'react';
 
 import { caseSounds, type CaseSound } from '@/domain/app/sounds';

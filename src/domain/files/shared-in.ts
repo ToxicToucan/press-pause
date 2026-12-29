@@ -1,3 +1,5 @@
+/** Decides what something from another app is: pictures, a link or a note. */
+
 import { parseUrl, siteOf, type LinkKind } from '@/domain/journal/link';
 
 /** What the share extension writes down, in modules/share-in. All of it was made by another app. */

@@ -1,3 +1,8 @@
+/**
+ * Text on one line that may be too long. It slides by once when it comes into sight, so nothing
+ * stays cut off.
+ */
+
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {

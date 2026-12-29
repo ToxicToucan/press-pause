@@ -1,3 +1,5 @@
+/** The strip along the timeline that a finger slides on. */
+
 import { useRef, useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

@@ -1,3 +1,8 @@
+/**
+ * Moves a game from its box into the console. The clock and the path are in
+ * src/domain/shelves/into-console.ts.
+ */
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Moving, { useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';

@@ -1,3 +1,8 @@
+/**
+ * How a screen gets hold of the journal: `useJournal()` gives it, from anywhere below
+ * `JournalProvider`.
+ */
+
 import { createContext, use } from 'react';
 
 import type { Journal } from '@/storage/journal';

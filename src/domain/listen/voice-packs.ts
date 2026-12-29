@@ -1,3 +1,5 @@
+/** The voices that can be downloaded. Their files are listed in voice-packs.json. */
+
 import type { SoundStyle } from './voice-sounds';
 import saved from './voice-packs.json';
 

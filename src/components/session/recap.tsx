@@ -1,3 +1,5 @@
+/** The lines of a recap: what you did, and where you were going. */
+
 import { router } from 'expo-router';
 import { Fragment, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

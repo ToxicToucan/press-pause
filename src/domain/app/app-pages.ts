@@ -1,3 +1,5 @@
+/** The pages of Options that Search can find. */
+
 import { fold } from '@/domain/world/person';
 
 /** Pages that search finds too, with the words someone might look for them with. */

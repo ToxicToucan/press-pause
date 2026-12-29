@@ -1,3 +1,8 @@
+/**
+ * Writes the journal as a folder of Markdown notes. The ZIP and the folder that is kept up to date
+ * both come from here.
+ */
+
 import { describeClue, stages } from '@/domain/journal/clues';
 import { describeConnection, otherEnd, touches } from '@/domain/world/connection';
 import { describeCount } from '@/domain/journal/counter';
@@ -139,6 +144,7 @@ const linksFrom = (path: string, text: string) =>
 /** Nothing of it leaves the app. */
 const hiddenWords: KeptPage['words'] = { raw: null, file: '' };
 
+/** One file of the folder. For a folder that is kept up to date it also says which page it belongs to. */
 function toNote(
   path: string,
   page_: Omit<KeptPage, 'properties' | 'block'>,
@@ -347,6 +353,7 @@ async function writeGame(
   const about = (part: Partial<LinkOwner>): LinkOwner => ({ ...wholeGame, ...part });
 
   const tabOf = ({ tabId }: Entry) => ownTabs.find((tab) => tab.id === tabId)?.name;
+  /** One note as a line in a list, with what it is linked to. */
   const line = (entry: Entry): string => {
     const facts = [
       tabOf(entry),

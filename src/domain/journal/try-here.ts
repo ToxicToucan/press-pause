@@ -1,3 +1,5 @@
+/** Guesses which doors and notes an item could be for, by the words they share. */
+
 import { usedFor } from './clues';
 import type { Entry } from './entry';
 import { floorOf } from '@/domain/maps/floors';

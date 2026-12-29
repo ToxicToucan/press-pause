@@ -1,3 +1,5 @@
+/** Which box a game comes in, by the console it is played on. */
+
 import type { BoxSize } from '@/domain/shelves/bookcase';
 import { boxKindOf, boxSizeOf } from '@/domain/shelves/box-kinds';
 import { consoleJoke } from '@/domain/shelves/console-names';

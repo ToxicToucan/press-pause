@@ -1,3 +1,5 @@
+/** The way into the tour, on the sample game's page. */
+
 import { useRef } from 'react';
 import { View } from 'react-native';
 

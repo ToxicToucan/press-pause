@@ -41,6 +41,7 @@ export type CaseShape = {
   round: number;
 };
 
+/** How large the case is, and how it lies: side by side on a wide page, on its side on a narrow one. */
 export function caseShape(near: Size, page: Size, shift: CaseShape['shift'], { shape, depth }: CaseBuild = everydayCase): CaseShape {
   const isTwo = page.width >= twoPages;
   const height = isTwo
@@ -239,6 +240,7 @@ function scale(x: number, y: number, z: number): Matrix {
   return [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1];
 }
 
+/** Where the case and its halves are at one moment of the movement. */
 export function placeCase(
   { near, page, shift, isTwo, lies, width, height, deep }: CaseShape,
   { turn, lid, grown, hop, knock }: CaseState,
@@ -333,6 +335,7 @@ export type Piece = Size & {
 
 /** Everything the case is made of, from the back to the front. */
 export function piecesOf({ width: w, height: h, deep, edge: e, round: r, lies }: CaseShape): Piece[] {
+  /** The pieces one half of the case is made of. */
   const half = (part: 'booklet' | 'lid'): Piece[] => {
     // The booklet's half opens on its left, and the lid on its right.
     const opens = part === 'lid' ? 1 : -1;

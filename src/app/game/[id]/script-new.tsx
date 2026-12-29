@@ -1,3 +1,5 @@
+/** Starts another script. */
+
 import { useLocalSearchParams } from 'expo-router';
 
 import { AppText } from '@/components/ui/app-text';

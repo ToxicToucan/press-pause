@@ -1,3 +1,5 @@
+/** The Notes tab of a game, with its page of free writing. */
+
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type RefObject } from 'react';
 import type { ScrollViewInstance } from 'react-native';

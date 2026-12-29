@@ -1,3 +1,5 @@
+/** A note or a to-do, open to read. */
+
 import { router } from 'expo-router';
 import { View } from 'react-native';
 

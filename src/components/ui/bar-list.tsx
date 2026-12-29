@@ -1,3 +1,5 @@
+/** A simple bar chart, with words beside each bar. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Bar } from '@/domain/games/numbers';

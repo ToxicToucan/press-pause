@@ -1,3 +1,5 @@
+/** Who is what to whom, as a list. */
+
 import { Pressable } from 'react-native';
 
 import { describeConnection, touches, type Connection } from '@/domain/world/connection';

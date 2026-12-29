@@ -1,3 +1,5 @@
+/** The picture of something that follows the finger. */
+
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 

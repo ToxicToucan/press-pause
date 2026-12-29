@@ -1,3 +1,5 @@
+/** All pictures, and how much room they take. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

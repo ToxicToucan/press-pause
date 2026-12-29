@@ -1,3 +1,5 @@
+/** The Characters tab. */
+
 import { useState } from 'react';
 
 import { AppText } from '@/components/ui/app-text';

@@ -1,3 +1,5 @@
+/** The colors of every theme. Changing one here changes it everywhere. */
+
 import type { Palette } from './theme';
 
 /**

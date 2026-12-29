@@ -1,3 +1,5 @@
+/** One line in the folders. */
+
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -49,6 +51,7 @@ export function Row(props: RowProps) {
   );
 }
 
+/** What a line looks like. */
 function RowFace({
   depth,
   label,

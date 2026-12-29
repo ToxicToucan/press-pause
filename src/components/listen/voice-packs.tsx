@@ -1,3 +1,5 @@
+/** The voices to download. */
+
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -38,6 +40,7 @@ export function VoicePacks(props: Props) {
 const topSpeed = (perSecond: number) =>
   Object.values(voiceSpeeds).findLast(({ times }) => perSecond * times < 0.8);
 
+/** Times a voice on this phone, when asked. */
 function SpeedTest({ id }: { id: PackId }) {
   const [result, setResult] = useState<VoiceSpeedResult | 'running' | { problem: string }>();
   const fits = result && result !== 'running' && 'first' in result ? topSpeed(result.perSecond) : undefined;
@@ -117,6 +120,7 @@ function Samples({ id }: { id: PackId }) {
   );
 }
 
+/** One voice to download, with its speakers once it is there. */
 function Pack({ id, isSuggested, voiceId, onPick }: Props & { id: PackId; isSuggested: boolean }) {
   const { settings } = useJournal();
   const { label, about, bytes, voices } = voicePacks[id];

@@ -1,3 +1,5 @@
+/** All text in the app is an `AppText`, so its font, size and color come from one place. */
+
 import { createContext, use } from 'react';
 import { Text, type TextProps } from 'react-native';
 

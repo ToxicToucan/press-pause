@@ -1,3 +1,5 @@
+/** Picks a theme. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';

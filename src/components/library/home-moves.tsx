@@ -1,3 +1,8 @@
+/**
+ * What happens on Home when a game is dropped somewhere: on its shelf, another shelf, the stand, a
+ * bookcase's name or the bin.
+ */
+
 import type { PropsWithChildren } from 'react';
 import type { ViewStyle } from 'react-native';
 
@@ -98,6 +103,7 @@ function homeMoves(home: Home): Host {
     playIt(game);
     if (game.playState !== 'playing') attempt(async () => void (await changeStatus(game, 'playing')));
   };
+  /** A game was let go. Where it was and where it is now say what that means. */
   const drop = ({ game, from, to, spot, apart, pose: turnedTo }: GameDrop) => {
     const { id, title } = game;
     if (to === 'stand') {

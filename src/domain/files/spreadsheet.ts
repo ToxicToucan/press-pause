@@ -1,3 +1,8 @@
+/**
+ * The columns of the Excel file, and what bringing one in would change. A new detail of a game gets
+ * a line in `columns`.
+ */
+
 import { parseCollectionName } from '@/domain/games/collection';
 import { ValidationError } from '@/domain/basics/errors';
 import {
@@ -333,6 +338,7 @@ const fold = (text: string) =>
 /** Lists made by a program often write play_time for "Play time". */
 const foldHeading = (text: string) => fold(text.replace(/_/g, ' '));
 
+/** Finds the row with the headings, which may be under a title or two, and which column holds what. */
 function findTable(sheet: ReadSheet): Table | null {
   const at = sheet.rows
     .slice(0, 20)
@@ -426,6 +432,7 @@ const steamCopy = {
 
 const unreadable = () => new ValidationError('');
 
+/** A day from a cell. Excel keeps days as numbers, and other lists write them as words. */
 function readDay({ text, number }: ReadCell, { dayFirst }: Habits): string | null {
   // Only the year, not a day in 1905.
   if (number !== null && number >= 1950 && number <= 2100) return String(number);
@@ -558,6 +565,10 @@ const withoutMarks = (title: string) => title.replace(/[™®©]/g, '').replace(
 const emptyOf = (field: GameField): Value =>
   isSwitch(field) ? false : field === 'collections' ? [] : field === 'playState' ? 'notStarted' : null;
 
+/**
+ * Reads every row into the values of a game. What can't be read goes on a list of problems and
+ * stops nothing else.
+ */
 function readRows(table: Table, dayFirst: boolean): Reading {
   const habits = habitsOf(table, dayFirst);
   const reading: Reading = { rows: [], problems: [], notes: [] };

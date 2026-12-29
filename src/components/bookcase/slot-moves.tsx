@@ -1,3 +1,5 @@
+/** Small movements on a shelf: boxes that make room, lean over and land. */
+
 import { useLayoutEffect, useRef, type PropsWithChildren } from 'react';
 import { Animated, Easing } from 'react-native';
 

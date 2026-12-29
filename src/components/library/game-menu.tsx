@@ -1,3 +1,5 @@
+/** The menu of a game. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -60,6 +62,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
     }
   }
 
+  /** What the menu has for this game. */
   function itemsFor(shown: Game) {
     const { id, title, archivedAt } = shown;
     const archived = Boolean(archivedAt);
@@ -98,6 +101,7 @@ export function useGameMenu({ year, onSelect }: { year?: number; onSelect?: (id:
     ];
   }
 
+  /** The play states and marks on top of the menu. */
   function choicesFor(shown: Game) {
     const { id, title, favorite, playState, queuePosition } = shown;
     const close = () => setGame(null);

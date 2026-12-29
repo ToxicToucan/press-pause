@@ -1,3 +1,5 @@
+/** The rules for achievements the player makes up. */
+
 import { describeCount, fraction } from './counter';
 import { checklistOf, describeChecklist, type Entry } from './entry';
 import { ValidationError } from '@/domain/basics/errors';

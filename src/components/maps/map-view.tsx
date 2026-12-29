@@ -1,3 +1,8 @@
+/**
+ * A map that can be pinched, dragged and tapped. The picture keeps its size and only its transform
+ * changes, because the phone would have to decode it again otherwise.
+ */
+
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
   Image,
@@ -308,6 +313,7 @@ export function MapView(props: Props) {
     return { x: keep(x), y: keep(y) };
   };
 
+  /** A finger went down, or one more did. */
   function begin(event: GestureResponderEvent) {
     clearTimeout(timer.current);
     clearTimeout(sliding.current);
@@ -330,6 +336,7 @@ export function MapView(props: Props) {
     }, holdFor);
   }
 
+  /** One finger drags the map or uses the tool, and two zoom. */
   function move(event: GestureResponderEvent) {
     if (!size || !box || !now || event.nativeEvent.touches.length === 0) return;
     const fingers = read(event);

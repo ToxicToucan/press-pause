@@ -1,3 +1,5 @@
+/** Words on a map, and what a shut door needs. */
+
 import type { Drawing, Shape } from './drawing';
 import { floorOf } from './floors';
 import { isExplored } from './fog';

@@ -1,3 +1,5 @@
+/** What other apps shared with this one. */
+
 import { useSyncExternalStore } from 'react';
 
 import { toParcel, toSharedIn, type Parcel, type SharedIn } from '@/domain/files/shared-in';

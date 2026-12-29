@@ -1,3 +1,5 @@
+/** Reads and writes Excel files. It knows nothing about games. */
+
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
 import { ValidationError } from '@/domain/basics/errors';
@@ -95,6 +97,7 @@ const styles = xml(`<styleSheet ${main}>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`);
 
+/** One sheet as the XML that Excel reads. */
 function sheetXml({ columns, rows }: Sheet, isFirst: boolean, textId: (text: string) => number): string {
   const cell = (value: SheetValue, row: number, column: number, style: number, kind: ColumnKind) => {
     const at = `r="${columnName(column)}${row}" s="${style}"`;
@@ -226,6 +229,10 @@ function walk(source: string, onTag: (tag: Tag) => void, onText: (text: string) 
 const unescapeExcel = (text: string) =>
   text.replace(/_x([0-9A-Fa-f]{4})_/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 
+/**
+ * Excel keeps all words of a file in one list, and a cell only says which one it has. This reads
+ * the list.
+ */
 function readTexts(source: string): string[] {
   const texts: string[] = [];
   let [text, inText, inReading] = ['', false, false];
@@ -265,12 +272,14 @@ function columnIndex(reference: string): number {
 
 const plain = (text: string): ReadCell => ({ text, number: null, isPercent: false });
 
+/** Reads the cells of one sheet, row by row. */
 function readSheet(source: string, texts: string[], percents: boolean[], dayShift: number): ReadRow[] {
   const rows: ReadRow[] = [];
   let row: ReadRow = { number: 0, cells: [] };
   let cell = { column: -1, type: 'n', style: 0 };
   let [value, inValue, inReading] = ['', false, false];
 
+  /** A cell is complete. Its type says what the value in it means. */
   const finish = () => {
     if (value === '' || cell.column < 0 || cell.column >= mostColumns) return;
     const { type } = cell;
@@ -328,6 +337,7 @@ function shiftDay(cell: ReadCell | undefined, by: number) {
   if (cell?.number && cell.number > 16_000 && cell.number < 60_000) cell.number += by;
 }
 
+/** Unpacks an Excel file and reads the sheets in it. */
 function readZip(bytes: Uint8Array): ReadSheet[] {
   let files: Record<string, Uint8Array>;
   let total = 0;
@@ -393,6 +403,7 @@ function isUtf8(bytes: Uint8Array): boolean {
   return more === 0;
 }
 
+/** Text from bytes. Older programs on Windows don't write UTF-8. */
 function decodeText(bytes: Uint8Array): string {
   if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
     const [low, high] = bytes[0] === 0xff ? [0, 1] : [1, 0];
@@ -409,6 +420,7 @@ function decodeText(bytes: Uint8Array): string {
   );
 }
 
+/** Reads a CSV file. What stands between the values is found from the first line. */
 function readCsv(bytes: Uint8Array): ReadSheet[] {
   const text = decodeText(bytes);
   // A picture or some other file has zeros in it. Text never does.

@@ -1,3 +1,5 @@
+/** Search. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useDeferredValue, useState } from 'react';

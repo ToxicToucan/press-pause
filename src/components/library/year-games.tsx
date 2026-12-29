@@ -1,3 +1,5 @@
+/** The games of one year. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Game } from '@/domain/games/game';

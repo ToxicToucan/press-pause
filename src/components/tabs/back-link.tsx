@@ -1,3 +1,5 @@
+/** Back, at the top of a page. */
+
 import { Pressable } from 'react-native';
 
 import type { Theme } from '@/theme';

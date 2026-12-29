@@ -1,3 +1,8 @@
+/**
+ * What happens to text and cursor when a button over the keys is tapped, or Return is pressed in a
+ * list.
+ */
+
 import { canLinkTo, readMarkdown } from './markdown';
 
 /** What the buttons over the keys do. */
@@ -58,6 +63,7 @@ function setList(line: string, sign: string, isOne: RegExp): string {
 const isTask = /^[ \t]*[-*+][ \t]+\[[ xX]\](?:[ \t]|$)/;
 const isBullet = /^[ \t]*[-*+][ \t]+(?!\[[ xX]\](?:[ \t]|$))/;
 
+/** Puts signs such as ** around what is selected, or takes them off again. */
 function around(text: string, { start, end }: Selection, open: string, close: string): Edit {
   const picked = text.slice(start, end);
   // The same button again, after typing the words, goes on behind them.

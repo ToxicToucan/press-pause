@@ -1,3 +1,5 @@
+/** Holding a game up in front of the shelves: the box, its back and its case, one after another. */
+
 import { useFocusEffect } from 'expo-router';
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
@@ -221,6 +223,7 @@ type OneProps = Omit<Props, 'games' | 'onConsole'> & {
   onGone: () => void;
 };
 
+/** One box while it is up close, from coming off its shelf to going back. */
 function UpClose({ dragger, game, out, width, poseOn, rowOn, onMenu, onGoIn, onBeside, onView, onClose, onOpen, onStraight, onOpened, onShut, onGone }: OneProps) {
   const { id } = game;
   const looks = useLooks(game);

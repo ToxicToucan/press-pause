@@ -1,3 +1,5 @@
+/** Which page and which folders are open in Notepad mode. */
+
 import { router } from 'expo-router';
 
 import type { PageRef } from '@/domain/writing/notepad';

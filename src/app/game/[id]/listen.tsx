@@ -1,3 +1,5 @@
+/** Listen: the recap, read aloud. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

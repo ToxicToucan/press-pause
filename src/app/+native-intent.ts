@@ -1,3 +1,5 @@
+/** iOS hands every link and opened file to this first. It says which page opens. */
+
 import { pageForFile } from '@/state/files/opened-files';
 import { takeShareLink } from '@/state/files/share-box';
 

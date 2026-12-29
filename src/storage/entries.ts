@@ -1,3 +1,9 @@
+/**
+ * Notes and to-dos, which are all rows of one table, `entries`. This is where a note is saved,
+ * changed, ticked off, filed somewhere else and read back with everything it is linked to. A good
+ * file to read first in this folder.
+ */
+
 import { afterCount, checkCounter, crossed, type Reminder, type ReminderDetails } from '@/domain/journal/counter';
 import { blankEntry, checklistOf, parseEntryDetails, type Entry, type EntryDetails, type Progress } from '@/domain/journal/entry';
 import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';
@@ -66,6 +72,10 @@ const toReminder = (row: ReminderRow): Reminder => ({
   reachedAt: row.reached_at,
 });
 
+/**
+ * A row as the rest of the app knows it. The empty lists come from other tables and are filled in
+ * after.
+ */
 const toEntry = (row: EntryRow): Entry => ({
   id: row.id,
   gameId: row.game_id,
@@ -234,6 +244,11 @@ async function withLinks(sql: Sql, rows: EntryRow[]): Promise<Entry[]> {
   });
 }
 
+/**
+ * Everything the app can do with notes and to-dos. All files in this folder follow this shape:
+ * private helpers first, which take the `sql` of an open transaction, and then the object with what
+ * screens may call.
+ */
 export function createEntryRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
@@ -299,6 +314,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     }
   }
 
+  /** Saves a count and whether the entry is done. */
   const saveProgress = (sql: Sql, id: string, { counter, doneAt, finishedItself }: Progress) =>
     sql.run(
       `UPDATE entries SET count = ?, target = ?, step = ?, unit = ?, auto_finish = ?, done_at = ?,
@@ -393,6 +409,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
     }
   }
 
+  /** Makes the reminders of an entry the ones on the form: those that are gone, changed and new. */
   async function saveReminders(
     sql: Sql,
     entryId: string,
@@ -527,6 +544,7 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       id,
     );
 
+  /** Deletes an entry or brings it back. The row itself stays. */
   const setDeleted = (id: string, deleted: boolean): Promise<void> =>
     db.transaction(async (sql) => {
       const at = now().toISOString();
@@ -543,7 +561,12 @@ export function createEntryRepository(db: Database, tools: RecordTools) {
       await followSteps(sql, row?.parent_id ?? null);
     });
 
-  /** The first entry of a game also starts its playthrough. Both save together. */
+  /**
+   * Trip of a note, stop 3 of 7: it becomes a row in the table `entries`. `sql` belongs to a transaction
+   * that is open already, so everything in here is saved together.
+   *
+   * The first entry of a game also starts its playthrough.
+   */
   async function insert(sql: Sql, input: NewEntry): Promise<Entry> {
     const { gameId, kind } = input;
     const details = parseEntryDetails({ ...blankEntry, ...input });

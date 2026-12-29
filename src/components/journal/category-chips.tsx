@@ -1,3 +1,5 @@
+/** Pick what kind of note it is. */
+
 import { general } from '@/domain/journal/finds';
 import { isNamed, memoKinds } from '@/domain/writing/memo';
 import type { OwnTab } from '@/domain/games/own-tab';

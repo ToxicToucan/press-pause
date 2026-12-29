@@ -1,3 +1,5 @@
+/** The switch for the Face ID lock. */
+
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState, View } from 'react-native';

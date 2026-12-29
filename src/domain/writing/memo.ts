@@ -1,3 +1,5 @@
+/** What a voice memo can become. */
+
 import type { DiscoveryType, EntryKind } from '@/domain/journal/entry-kinds';
 import { general, groupOfType } from '@/domain/journal/finds';
 import type { OwnTab } from '@/domain/games/own-tab';

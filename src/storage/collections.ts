@@ -1,9 +1,12 @@
+/** Collections: lists of games the player named. */
+
 import { parseCollectionName, type Collection } from '@/domain/games/collection';
 import { ValidationError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
 import type { RecordTools } from './games';
 
+/** Everything the app can do with collections. */
 export function createCollectionRepository(db: Database, { now, newId }: RecordTools) {
   async function checkName(sql: Sql, typed: string, id: string | null): Promise<string> {
     const name = parseCollectionName(typed);

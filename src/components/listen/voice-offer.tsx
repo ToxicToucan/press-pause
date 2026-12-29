@@ -1,3 +1,5 @@
+/** Offers a better voice, the first time. */
+
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 

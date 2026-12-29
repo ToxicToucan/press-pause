@@ -1,3 +1,5 @@
+/** About the app. */
+
 import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { View } from 'react-native';

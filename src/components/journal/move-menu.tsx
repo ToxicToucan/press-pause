@@ -1,3 +1,5 @@
+/** Move to...: another category, or another game. */
+
 import { useState } from 'react';
 
 import type { Game } from '@/domain/games/game';

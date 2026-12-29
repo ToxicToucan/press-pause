@@ -1,3 +1,5 @@
+/** One collection: its name, its emoji and its games. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';

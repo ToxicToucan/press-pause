@@ -1,3 +1,5 @@
+/** The picture behind a game's page. */
+
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -57,6 +59,7 @@ type PixelProps = {
 /** The last few drawings, so going back to a game shows its backdrop at once. */
 const drawn = new Map<string, BackdropArt>();
 
+/** The drawing of the cover, large and faint. */
 function PixelBackdrop({ game: { id, genre }, code, size: { width, height }, fadeIn }: PixelProps) {
   const { colors } = useTheme();
   const { scene, mirrored } = coverFor({ id, genre, cover: code });
@@ -91,6 +94,7 @@ function PixelBackdrop({ game: { id, genre }, code, size: { width, height }, fad
   );
 }
 
+/** A photo, blurred and in one color. */
 function PhotoBackdrop({ uri, width, fadeIn }: { uri: string; width: number; fadeIn: boolean }) {
   const { colors } = useTheme();
   const shade = backdropShades(colors.background, colors.accent)[3];

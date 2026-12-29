@@ -1,3 +1,5 @@
+/** The boxes on a game's Journal tab, their order, and which are hidden. */
+
 import { fromParts, toParts, type Part } from '@/domain/basics/boxes';
 
 /** The parts of a game's Journal tab a player can hide or move. Hiding one never touches what is in it. */

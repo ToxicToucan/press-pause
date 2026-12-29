@@ -1,3 +1,5 @@
+/** Changes a game's play state, and its marks such as Favorite. */
+
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,6 +19,7 @@ import { useUndo } from '@/components/ui/undo';
 /** `value` is null for games that differ. */
 type ChoicesProps = { value: PlayState | null; onChange: (state: PlayState) => void };
 
+/** All play states, to pick one. */
 export function StatusChoices({ value, onChange }: ChoicesProps) {
   return (
     <Chips accessibilityRole="radiogroup">

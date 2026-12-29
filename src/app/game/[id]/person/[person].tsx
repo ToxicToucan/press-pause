@@ -1,3 +1,5 @@
+/** The page of a character or a group. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

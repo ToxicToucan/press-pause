@@ -1,3 +1,5 @@
+/** Keeps a text box in sight above the keyboard. */
+
 import { createContext, use, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import {
   Keyboard,

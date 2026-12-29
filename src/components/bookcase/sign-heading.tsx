@@ -1,3 +1,5 @@
+/** The sign of a shelf, with its name and how many games are on it. */
+
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** The drawings of the microphone and the arrows. */
+
 import Svg, { Path } from 'react-native-svg';
 
 /** A microphone, or a square to stop it. Sharpest at 20 by 22. */

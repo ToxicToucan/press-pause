@@ -1,3 +1,5 @@
+/** Small buttons to choose from, in a row that wraps or slides. */
+
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 

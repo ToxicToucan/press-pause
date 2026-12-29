@@ -1,3 +1,5 @@
+/** The app's name and version. */
+
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 
 /**

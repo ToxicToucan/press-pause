@@ -1,3 +1,5 @@
+/** The front of a box in the style of its console, with the cover in it. */
+
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

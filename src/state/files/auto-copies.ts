@@ -1,3 +1,5 @@
+/** Where the phone keeps the copies the app makes by itself. */
+
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { defaultDatabaseDirectory } from 'expo-sqlite';

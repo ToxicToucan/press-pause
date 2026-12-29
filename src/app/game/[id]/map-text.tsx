@@ -1,3 +1,5 @@
+/** The form for words on a map. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

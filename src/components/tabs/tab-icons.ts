@@ -1,3 +1,5 @@
+/** The drawings on tabs, as rows of dots. */
+
 import type { TabId } from '@/domain/games/tabs';
 
 /** `manage` is a plus: the button that turns tabs on and off, and everything that adds something. */

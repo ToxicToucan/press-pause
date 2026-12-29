@@ -1,3 +1,8 @@
+/**
+ * Everything deleted. Deleting only sets a date, so it can be undone. Rows go for good when the
+ * player says so, here.
+ */
+
 import { toKind, wordsOf } from '@/domain/world/connection';
 import { ValidationError } from '@/domain/basics/errors';
 import { nameWhenHidden, type HideableKind } from '@/domain/journal/hidden';
@@ -97,7 +102,9 @@ const titlePart: Partial<Record<TrashKind, string>> = {
   achievement: 'title',
 };
 
+/** What is in Deleted, bringing it back, and erasing it for good. */
 export function createTrashRepository(db: Database, { now }: RecordTools) {
+  /** What a deleted thing is called, without telling a name that is hidden. */
   async function titleOf(
     sql: Sql,
     kind: TrashKind,
@@ -346,6 +353,7 @@ export function createTrashRepository(db: Database, { now }: RecordTools) {
     await run(`DELETE FROM ${tableOf[kind]} WHERE id = ?`);
   }
 
+  /** Everything deleted. */
   async function list(sql: Sql): Promise<TrashItem[]> {
     const { hides } = await readHider(sql);
     const items: TrashItem[] = [];

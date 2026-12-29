@@ -1,3 +1,8 @@
+/**
+ * Says when the Obsidian folder is looked at, and how that went. What happens then is in
+ * src/storage/vault.ts.
+ */
+
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -83,6 +88,7 @@ const diskOf = (native: NonNullable<typeof vaultFolder>): VaultDisk => ({
   remove: (path) => native.remove(path),
 });
 
+/** Looks into the folder once, and says how that went. */
 async function look(journal: Journal, startsOver: boolean): Promise<void> {
   if (!vaultFolder) return;
   if ((await journal.settings.get('keepsInVault')) !== 'on') return show({ is: 'off' });

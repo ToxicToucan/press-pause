@@ -366,6 +366,7 @@ const mostLines = 3;
 /** Puts names and sentences that take more than one line back together. */
 function joinWrapped(names: Name[], amounts: Line[]): Name[] {
   const height = median(names.map((name) => name.height));
+  /** Puts lines together that belong to one name. `goes` says whether the next line still belongs. */
   const chain = (goes: (last: Name, next: Name, gap: number, text: string) => boolean) => {
     const taken = new Set<Name>();
     return [...names]

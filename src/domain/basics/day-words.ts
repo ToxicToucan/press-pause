@@ -1,3 +1,5 @@
+/** Reads a day that was typed any way, such as "last friday" or "3/12". */
+
 import { today, writesDayFirst } from './dates';
 import { ValidationError } from './errors';
 
@@ -59,6 +61,10 @@ function lastOne(month: number, day: number, now: Date): string | null {
   return null;
 }
 
+/**
+ * Tries one way to write a day after another: words, days ago, weekdays, numbers, and then names of
+ * months.
+ */
 function read(text: string, { coarse, now = new Date(), dayFirst = writesDayFirst() }: Options): string | null {
   if (text === 'today') return daysAgo(now, 0);
   if (text === 'yesterday') return daysAgo(now, 1);

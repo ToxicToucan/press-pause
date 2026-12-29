@@ -1,3 +1,8 @@
+/**
+ * What the player wrote, as a document that can become Markdown, plain text or the page a PDF is
+ * made from.
+ */
+
 import { describeCount } from '@/domain/journal/counter';
 import { formatDate, today } from '@/domain/basics/dates';
 import { withoutHiddenText, type Entry } from '@/domain/journal/entry';

@@ -1,3 +1,5 @@
+/** Asks the phone for the words in a picture. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 import type { Part } from '@/domain/pictures/screen-part';

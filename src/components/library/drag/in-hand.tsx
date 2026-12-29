@@ -1,3 +1,5 @@
+/** What is seen while dragging: the games under the finger, and those on their way back. */
+
 import { useEffect, useState, useSyncExternalStore, type PropsWithChildren } from 'react';
 import { Animated, Dimensions, Easing, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 

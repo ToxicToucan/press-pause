@@ -1,3 +1,5 @@
+/** Scripts for a review or a video, their parts, and which notes are kept for them. */
+
 import { clueKinds, toClues } from '@/domain/journal/clues';
 import { formatDate, today } from '@/domain/basics/dates';
 import { discoveryTypes, type DiscoveryType, type EntryKind } from '@/domain/journal/entry-kinds';

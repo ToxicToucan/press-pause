@@ -1,3 +1,9 @@
+/**
+ * How the database came to be what it is. Each entry changes it by one step, and a phone runs those
+ * it hasn't had yet, in order. A step that has shipped never changes again, because phones have run
+ * it already. To change the tables, add a new step at the end.
+ */
+
 import { NewerJournalError } from '@/domain/basics/errors';
 
 import type { Database, Sql } from './database';
@@ -1060,16 +1066,16 @@ async function schemaVersion(sql: Sql): Promise<number> {
   return row?.user_version ?? 0;
 }
 
-/**
- * Brings the journal up to date. Each step and its version number are saved
- * together, so an interrupted upgrade resumes from the last finished step.
- */
 /** Has something in it, in an older format. */
 export async function isBehind(db: Database): Promise<boolean> {
   const found = await db.read(schemaVersion);
   return found > 0 && found < latestSchemaVersion;
 }
 
+/**
+ * Brings the journal up to date. Each step and its version number are saved
+ * together, so an interrupted upgrade resumes from the last finished step.
+ */
 export async function migrate(db: Database, steps: readonly string[] = migrations): Promise<void> {
   const found = await db.read(schemaVersion);
   if (found > steps.length) {

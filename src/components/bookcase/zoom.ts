@@ -1,3 +1,5 @@
+/** Keeps a box sharp when it is held up close. */
+
 import { createContext, use } from 'react';
 
 import { useTheme } from '@/theme';

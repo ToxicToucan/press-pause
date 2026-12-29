@@ -1,3 +1,8 @@
+/**
+ * Opens the journal when the app starts and keeps it for all screens. It also starts what runs
+ * beside them: the daily copy, the widget and Obsidian.
+ */
+
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import { AppState } from 'react-native';
 import { useEffect, useState, type PropsWithChildren, type ReactNode } from 'react';
@@ -11,6 +16,7 @@ import { openExpoDriver } from '@/storage/expo-driver';
 import { openJournal, type Journal } from '@/storage/journal';
 import { JournalContext } from './journal-context';
 
+/** What happens once, each time the app starts. */
 const openOnDevice = async () => {
   const journal = await openJournal(
     await openExpoDriver(),
@@ -65,6 +71,10 @@ type Props = PropsWithChildren<{
   onSettled?: () => void;
 }>;
 
+/**
+ * Shows nothing until the journal is open, and an error with a button to try again when it won't
+ * open. `open` is there so tests can give a journal of their own.
+ */
 export function JournalProvider({ children, open = openOnDevice, renderError, onSettled }: Props) {
   const [attempt, setAttempt] = useState(0);
   const [journal, setJournal] = useState<Journal | null>(null);

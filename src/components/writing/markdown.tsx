@@ -1,3 +1,5 @@
+/** Shows what the player wrote with its headings, lists and links. */
+
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

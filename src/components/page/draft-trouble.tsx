@@ -1,3 +1,5 @@
+/** A warning when what is being written can't be saved. */
+
 import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 

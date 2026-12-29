@@ -1,3 +1,5 @@
+/** A box as it stands on a shelf: its front, side and top, each a flat view that is turned into place. */
+
 import { memo, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 

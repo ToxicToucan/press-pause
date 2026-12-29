@@ -1,3 +1,5 @@
+/** Builds the recap from the player's own words. It never makes anything up. */
+
 import { lastTheory, stages, whatItNeeds } from '@/domain/journal/clues';
 import { describeCount, nextReminder } from '@/domain/journal/counter';
 import { checklistOf, describeChecklist, sortEntries, type Entry } from '@/domain/journal/entry';
@@ -80,6 +82,7 @@ export const latestSession = (sessions: Session[]): Session | null =>
 export const didIn = ({ place, doing, accomplished, notes }: Session): string =>
   toWords(notes || accomplished || [place, doing].filter(Boolean).join(': '));
 
+/** A few words on how far along something is. */
 function howFar(entry: Entry, all: Entry[]): string | undefined {
   const { kind, stage, counter, steps, reminders } = entry;
   if (kind === 'discovery') {
@@ -100,6 +103,7 @@ function howFar(entry: Entry, all: Entry[]): string | undefined {
   return checklist ? describeChecklist(checklist) : undefined;
 }
 
+/** Builds the recap, section by section. One without lines is left out. */
 export function buildRecap(
   sessions: Session[],
   entries: Entry[],
@@ -123,6 +127,7 @@ export function buildRecap(
       more: Math.max(0, lines.length - mostLines),
     });
   };
+  /** A section with one text of a session. */
   const fromSession = (id: RecapSection['id'], label: string, text: string | null, from = session) =>
     add(
       id,

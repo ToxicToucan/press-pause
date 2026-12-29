@@ -1,3 +1,5 @@
+/** Notes written before saying which game they belong to. They wait on the Notes page. */
+
 import { parseEntryText, type EntryDetails } from '@/domain/journal/entry';
 import type { EntryKind } from '@/domain/journal/entry-kinds';
 
@@ -11,6 +13,7 @@ export type Thought = { id: string; text: string; createdAt: string };
 
 const waiting = 'deleted_at IS NULL AND entry_id IS NULL';
 
+/** Everything the app can do with notes that have no game yet. */
 export function createInboxRepository(db: Database, { now, newId }: RecordTools, entries: EntryRepository) {
   const change = (sql: Sql, id: string, column: 'deleted_at' | 'entry_id' | 'text', value: string | null) =>
     sql.run(

@@ -32,6 +32,10 @@ export function unpackNumbers(
 
 type Step = { input: Float32Array; memory: Float32Array; addInput: Float32Array; addMemory: Float32Array };
 
+/**
+ * One step of a small neural network (a GRU): what it remembered so far, and one more letter, make
+ * a new memory.
+ */
 function remember(from: Float32Array, before: Float32Array, step: Step): Float32Array {
   const row = (weights: Float32Array, at: number, values: Float32Array) => {
     let sum = 0;
@@ -53,6 +57,10 @@ function remember(from: Float32Array, before: Float32Array, step: Step): Float32
   });
 }
 
+/**
+ * Reads the numbers of the network, and gives back a function that guesses the sounds of a word:
+ * first it reads all letters, then it says one sound after another.
+ */
 export function letterSounds(bytes: Uint8Array): (word: string) => string[] {
   const gru = [size * 3 * size, size * 3 * size, size * 3, size * 3];
   const [letters, eIn, eMem, eAddIn, eAddMem, answers, dIn, dMem, dAddIn, dAddMem, choose, chooseAdd] =

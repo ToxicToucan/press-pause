@@ -1,3 +1,5 @@
+/** Downloads a voice from start to end. */
+
 import { toVoiceId, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import type { SettingsRepository } from '@/storage/settings';
 

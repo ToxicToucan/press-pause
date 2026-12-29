@@ -1,3 +1,5 @@
+/** Reads names from a picture of a game's screen and adds the ones the player picks. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ComponentProps, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

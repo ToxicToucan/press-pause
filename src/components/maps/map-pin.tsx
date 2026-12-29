@@ -1,3 +1,5 @@
+/** A pin, and what it stands for. */
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { Animated, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -63,6 +65,7 @@ function noteCount({ kind, id }: PinTarget, entries: Entry[]) {
   return count > 0 && `${count} ${count === 1 ? 'note' : 'notes'}`;
 }
 
+/** The name of what a pin stands for, and how much is known about it. Null when that is gone. */
 export function describePin(target: PinTarget, { places, people, entries }: World): PinFacts | null {
   const { kind, id } = target;
   const notes = noteCount(target, entries);

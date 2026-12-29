@@ -1,3 +1,5 @@
+/** The wood of the bookcase: its boards, signs and dividers. */
+
 import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

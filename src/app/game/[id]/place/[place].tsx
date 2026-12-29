@@ -1,3 +1,5 @@
+/** The page of a place. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';

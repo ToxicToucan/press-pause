@@ -1,3 +1,5 @@
+/** `play('tick')` and the like, for things that are handled. Quiet when the player turned sounds off. */
+
 import { useEffect } from 'react';
 
 import { soundPicker, type SoundKind } from '@/domain/app/sounds';

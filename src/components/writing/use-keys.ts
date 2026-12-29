@@ -1,3 +1,5 @@
+/** How high the keyboard stands. */
+
 import { useEffect, useState } from 'react';
 import { Keyboard, LayoutAnimation, useWindowDimensions, type KeyboardEvent } from 'react-native';
 

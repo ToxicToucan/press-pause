@@ -1,3 +1,5 @@
+/** A switch with its words. */
+
 import { Pressable, StyleSheet } from 'react-native';
 
 import { buzz } from '@/state/feel';

@@ -1,3 +1,5 @@
+/** The tabs on a game's page: their order, and which ones a game starts with. */
+
 import { toParts, type Part } from '@/domain/basics/boxes';
 import type { Entry } from '@/domain/journal/entry';
 import { findGroupIds, groupOf } from '@/domain/journal/finds';
@@ -101,6 +103,7 @@ export function startsWith(genre: Genre | null, saved: string | null): TabId[] {
 
 export type TabCounts = Record<TabId | 'misc', number>;
 
+/** How many things are in each tab. */
 export function countTabs(
   entries: Entry[],
   mapsAndPlaces: number,

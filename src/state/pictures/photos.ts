@@ -1,3 +1,5 @@
+/** Picking photos, making them smaller, and showing the saved ones. */
+
 import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import { getImageAsync } from 'expo-clipboard';

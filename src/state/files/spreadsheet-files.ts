@@ -1,3 +1,5 @@
+/** Excel files on the phone: sharing one and picking one. */
+
 import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { shareAsync } from 'expo-sharing';

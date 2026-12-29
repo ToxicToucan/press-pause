@@ -1,3 +1,5 @@
+/** How to start a voice memo from outside the app. */
+
 import { setStringAsync } from 'expo-clipboard';
 import { openURL } from 'expo-linking';
 import { router } from 'expo-router';

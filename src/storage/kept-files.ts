@@ -1,3 +1,5 @@
+/** For notes kept in Obsidian: marks of what the app and the folder last agreed on. Never the words. */
+
 import { blankEntry, parseEntryText } from '@/domain/journal/entry';
 import { ValidationError } from '@/domain/basics/errors';
 import { titleOf } from '@/domain/writing/markdown';
@@ -73,6 +75,7 @@ export function createKeptFileRepository(
     inbox: InboxRepository;
   },
 ) {
+  /** The words of a page, whichever table they are in. */
   async function readPage(sql: Sql, { kind, id }: PageRef): Promise<RawPage | null> {
     if (!(kind in names)) return null;
     const { table, column, id: key } = columns[kind as WrittenPage['kind']];
@@ -109,6 +112,7 @@ export function createKeptFileRepository(
     return true;
   }
 
+  /** Notes down what both sides agreed on. */
   const save = async (sql: Sql, files: KeptFile[]) => {
     for (const file of files) {
       await sql.run(

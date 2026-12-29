@@ -1,3 +1,5 @@
+/** Pinned notes and to-dos of all games, on Home. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Entry } from '@/domain/journal/entry';

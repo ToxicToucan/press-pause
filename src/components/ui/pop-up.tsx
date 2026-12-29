@@ -1,3 +1,5 @@
+/** A question that has to be answered before something large happens. */
+
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 

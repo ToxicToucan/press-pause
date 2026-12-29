@@ -1,3 +1,5 @@
+/** Works out the squares of a banner. */
+
 import type { CoverArt } from './cover-art';
 import { coverHeight, paintWide, type SceneName, type Shade } from './cover-scenes';
 

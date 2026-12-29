@@ -1,3 +1,9 @@
+/**
+ * The pages of Notepad mode. They aren't stored anywhere of their own: a page is a column of a
+ * note, a character, a place or a game. Each letter is saved, and screens hear of it once the
+ * player stops.
+ */
+
 import { parseEntryText } from '@/domain/journal/entry';
 import { titleOf } from '@/domain/writing/markdown';
 import type { Filing } from '@/domain/journal/finds';

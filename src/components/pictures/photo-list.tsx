@@ -1,3 +1,5 @@
+/** Photos in a row, to tap. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

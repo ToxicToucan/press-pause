@@ -1,3 +1,5 @@
+/** What a drawing on a map is made of: rooms, hallways, lines, stamps and words on a grid. */
+
 import type { Spot } from './map';
 import type { Size } from '@/domain/pictures/picture';
 import type { DoorState, StampIcon } from './stamps';

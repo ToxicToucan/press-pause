@@ -1,3 +1,5 @@
+/** Picks how a game's page is set up. */
+
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -59,6 +61,7 @@ export function LayoutChoices({ choices, picked, onPick, onRemove, ...rest }: Pr
   );
 }
 
+/** One layout, with its small picture. */
 function Choice({
   layout,
   shared,

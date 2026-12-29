@@ -1,3 +1,5 @@
+/** Two groups, under each other or side by side. */
+
 import { use, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 

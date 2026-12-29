@@ -1,3 +1,5 @@
+/** The recap of a game. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 

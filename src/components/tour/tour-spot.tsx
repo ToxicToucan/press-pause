@@ -1,3 +1,5 @@
+/** Which step the tour is at, and the spot on the page it talks about. */
+
 import {
   createContext,
   use,

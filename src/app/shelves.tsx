@@ -1,3 +1,5 @@
+/** The settings for the bookcase. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 

@@ -1,3 +1,5 @@
+/** The small buttons on a title bar: minimize, maximize and close. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

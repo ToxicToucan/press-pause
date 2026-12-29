@@ -1,3 +1,5 @@
+/** What every page in Notepad mode has around it. */
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 

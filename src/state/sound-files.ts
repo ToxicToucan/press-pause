@@ -1,3 +1,5 @@
+/** The list of sound files that ship with the app. */
+
 import type { SoundKind } from '@/domain/app/sounds';
 
 const opens = [

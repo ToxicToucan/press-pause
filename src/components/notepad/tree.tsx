@@ -1,3 +1,5 @@
+/** The folders: a game, its tabs, and the notes in them. */
+
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FlatList, StyleSheet, View, type FlatListInstance } from 'react-native';
@@ -115,6 +117,7 @@ export function Tree({ games, ...shared }: Props) {
   );
 }
 
+/** The folder of one game. */
 function GameFolder({
   game,
   depth,
@@ -241,6 +244,7 @@ function GameFolders({ game, records, tabs, script, scripts, ...shared }: GameFo
     stepsOf(folderOf(entry, own), { kind: 'entry', id: entry.id }),
   );
 
+  /** Opens the menu that fits the kind of page. */
   const openMenu = (folder: string, page: PageRef) => {
     const { kind } = page;
     if (kind === 'entry') return actions.hold(find(entries, page) ?? null);
@@ -320,6 +324,7 @@ function GameFolders({ game, records, tabs, script, scripts, ...shared }: GameFo
     folders.map(({ id, pages }) => `${id}:${pages.map((page) => pageKey(page)).join()}`).join(' '),
   );
 
+  /** A menu for folders the player made. The others have none. */
   const holdFolder = ({ id, label }: Folder) => {
     const tab = own.find((one) => one.id === id);
     if (!tab) return undefined;

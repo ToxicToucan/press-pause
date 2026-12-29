@@ -1,3 +1,5 @@
+/** One box on such a page, with its title bar and its buttons. */
+
 import { useCallback, useRef, type PropsWithChildren } from 'react';
 import type { ViewInstance } from 'react-native';
 

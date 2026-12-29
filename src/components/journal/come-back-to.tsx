@@ -1,3 +1,5 @@
+/** Come back to: doors that didn't open and notes that aren't solved. */
+
 import { View } from 'react-native';
 
 import type { Entry } from '@/domain/journal/entry';
@@ -48,6 +50,7 @@ type GroupProps = Pick<Props, 'gameId' | 'all' | 'people'> & {
   notes: Entry[];
 };
 
+/** What waits in one place. */
 function Group({ gameId, all, people, label, doors: shut, notes }: GroupProps) {
   if (shut.length + notes.length === 0) return null;
   return (

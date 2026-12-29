@@ -1,3 +1,5 @@
+/** The board of who knows who. */
+
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Pressable, StyleSheet, View } from 'react-native';

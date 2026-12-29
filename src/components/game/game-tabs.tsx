@@ -1,3 +1,5 @@
+/** The tabs on a game's page, and moving them. */
+
 import { router } from 'expo-router';
 import { Fragment, useEffect, useRef, type ComponentProps, type RefObject } from 'react';
 import {
@@ -351,6 +353,7 @@ export function TabRow({ onBack, ...props }: Props & { onBack?: () => void }) {
 
 const tabSteps: Record<string, TourStep> = { notes: 'write', person: 'people', place: 'places' };
 
+/** One tab, which can be held and dragged. */
 function Tab({
   tab,
   gameId,

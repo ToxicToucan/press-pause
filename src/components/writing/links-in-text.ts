@@ -1,3 +1,5 @@
+/** What happens when a link in the player's text is tapped. */
+
 import { openURL } from 'expo-linking';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useMemo } from 'react';

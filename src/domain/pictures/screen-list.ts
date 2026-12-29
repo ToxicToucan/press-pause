@@ -1,3 +1,5 @@
+/** Sorts names read from a picture into new ones and ones that are there already. */
+
 import { findKnown, isSameName, type Known, type ScreenName } from './screen-text';
 
 /** What the journal has already. `amount` is how many, for an item. */

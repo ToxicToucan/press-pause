@@ -1,3 +1,5 @@
+/** The maps of a game, on its Maps and Journal tabs. */
+
 import { useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 
@@ -84,6 +86,7 @@ type PanelProps = {
   children: (showOptions: () => void) => ReactNode;
 };
 
+/** The window with the map in view. */
 function MapsPanel({ map, others, onPick, children }: PanelProps) {
   const { gameId } = map;
   const find = usePinFacts(gameId);

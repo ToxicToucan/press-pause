@@ -1,3 +1,5 @@
+/** A button to choose what to add, with a drawing and a few words on what it is for. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

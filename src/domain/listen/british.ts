@@ -1,3 +1,5 @@
+/** Turns American sounds into British ones, by rules. */
+
 import type { Dictionary } from './read-aloud';
 
 /**
@@ -109,6 +111,10 @@ const lighterEnd = (word: string, phones: string[]) =>
     ? phones.map((phone, at) => (/^(?:EH|AO)[02]$/.test(phone) && phones[at + 1] === 'R' ? 'AH0' : phone))
     : phones;
 
+/**
+ * The sounds of one word, from American to British. Most of it is about the r, which is only said
+ * before a vowel.
+ */
 function toBritish(word: string, american: string[]): string[] {
   const phones = lighterEnd(word, american);
   const said: string[] = [];

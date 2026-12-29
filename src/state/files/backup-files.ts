@@ -1,3 +1,5 @@
+/** Backup files on the phone: sharing one, picking one, and the safety copy from before a restore. */
+
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import { getDocumentAsync } from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';

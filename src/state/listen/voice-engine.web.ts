@@ -1,3 +1,5 @@
+/** What the browser preview uses in place of voice-engine.ts. The bundler picks it because of `.web` in its name. */
+
 import type { Line } from './voice-engine';
 
 /** The browser preview has no downloaded voices. */

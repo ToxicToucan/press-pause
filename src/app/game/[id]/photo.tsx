@@ -1,3 +1,5 @@
+/** One photo. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image } from 'react-native';

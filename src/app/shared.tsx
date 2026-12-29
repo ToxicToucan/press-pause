@@ -1,3 +1,5 @@
+/** Something from another app: which game is it for? */
+
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';

@@ -1,3 +1,5 @@
+/** One shelf of the bookcase, with its games in it. How a box looks is in src/components/bookcase. */
+
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,

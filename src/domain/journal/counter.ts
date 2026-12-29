@@ -1,3 +1,5 @@
+/** The rules for counting, and for a reminder at a number. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** A missing count means it isn't a counter. A missing target means the total is unknown. */

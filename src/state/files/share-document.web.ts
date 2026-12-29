@@ -1,3 +1,5 @@
+/** What the browser preview uses in place of share-document.ts. The bundler picks it because of `.web` in its name. */
+
 import {
   toHtml,
   toMarkdownFile,

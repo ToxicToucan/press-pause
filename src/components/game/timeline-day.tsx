@@ -1,3 +1,5 @@
+/** One day of the timeline. */
+
 import { router } from 'expo-router';
 import { memo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -21,6 +23,7 @@ import { useMore } from '@/components/ui/use-more';
 import { openMap, openPerson, openPlace, openPlaces, openRating, openRead } from '@/components/journal/world-links';
 import { Glyph } from '@/components/journal/write-choice';
 
+/** Opens the page of what a line is about. */
 function openMoment(id: string, link: TimelineLink) {
   switch (link.kind) {
     case 'places':
@@ -101,6 +104,7 @@ export const Day = memo(function Day({ gameId, day, gap, isCurrent, isFirst, onP
   );
 });
 
+/** One thing that happened. Each kind looks a little different. */
 function MomentRow({ gameId, moment }: { gameId: string; moment: Moment }) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();
@@ -172,6 +176,7 @@ function Row({ gameId, moment, color, children }: RowProps) {
   );
 }
 
+/** Something large, such as beating the game. */
 function Milestone({ gameId, moment }: { gameId: string; moment: Extract<Moment, { kind: 'milestone' }> }) {
   const styles = useStyles(makeStyles);
   const { fill, ink } = useMarkColors(moment.mark);
@@ -200,6 +205,7 @@ function Milestone({ gameId, moment }: { gameId: string; moment: Extract<Moment,
 
 const fewPhotos = 6;
 
+/** The photos of a day. */
 function PhotoRow({ gameId, photos }: { gameId: string; photos: Extract<Moment, { kind: 'photos' }>['photos'] }) {
   const styles = useStyles(makeStyles);
   const { shown, moreLabel, showMore } = useMore(fewPhotos)(photos);

@@ -1,3 +1,5 @@
+/** Changes many games at once, in one save with one Undo. */
+
 import type { Game, PlayState } from '@/domain/games/game';
 
 import type { Database, Sql } from './database';

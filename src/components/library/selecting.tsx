@@ -1,3 +1,5 @@
+/** Selecting many games on Home. */
+
 import { router, usePathname } from 'expo-router';
 import { createContext, use, useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';

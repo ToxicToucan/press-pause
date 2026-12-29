@@ -1,3 +1,5 @@
+/** The form for a place. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

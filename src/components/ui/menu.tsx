@@ -1,3 +1,5 @@
+/** The menu that slides up with what can be done to something. */
+
 import { use, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

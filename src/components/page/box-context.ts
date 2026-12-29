@@ -1,3 +1,5 @@
+/** What a box tells the things inside it, such as whether something there is held. */
+
 import { createContext, use } from 'react';
 
 import type { MenuItem } from '@/components/ui/menu';

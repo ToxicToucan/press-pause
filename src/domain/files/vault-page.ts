@@ -1,3 +1,5 @@
+/** One note as a file in Obsidian, which may be changed on both sides. */
+
 import { canLinkTo, sameName } from '@/domain/writing/markdown';
 
 /**
@@ -33,6 +35,7 @@ export const tidy = (text: string) =>
 
 const joined = (parts: string[], gap: string) => parts.filter(Boolean).join(gap);
 
+/** Takes a file apart: the properties on top, the player's words, and the app's own part in between. */
 export function readFile(file: string): FileParts {
   const text = file.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const front = /^---[ \t]*\n(?:[\s\S]*?\n)?---[ \t]*(?:\n|$)/.exec(text)?.[0] ?? '';

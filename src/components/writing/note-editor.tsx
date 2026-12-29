@@ -1,3 +1,8 @@
+/**
+ * The text box that shows bold and headings while typing. It is Swift code in modules/note-editor,
+ * and a plain box where that is missing.
+ */
+
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import {
   useEffect,

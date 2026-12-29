@@ -1,3 +1,5 @@
+/** Makes a PDF, text or Markdown file from what the player wrote, and opens the share sheet. */
+
 import { File, Paths } from 'expo-file-system';
 import { printToFileAsync } from 'expo-print';
 import { shareAsync } from 'expo-sharing';
@@ -21,6 +23,7 @@ const types = {
 /** In points, 72 to an inch. The page is US Letter. */
 const margin = 54;
 
+/** Writes the file that is shared. */
 async function writeFile(document: SharedDocument, kind: DocumentKind): Promise<File> {
   const file = new File(Paths.cache, `${document.name}.${kind}`);
   if (file.exists) file.delete();

@@ -1,3 +1,5 @@
+/** The links of a game, a person or a place. */
+
 import { router } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useState } from 'react';
@@ -47,6 +49,7 @@ function useBrowser() {
   };
 }
 
+/** One link. A tap opens it and a hold changes it. */
 function LinkLine({ link, onOpen }: { link: Link; onOpen: (address: string) => void }) {
   const name = nameOfLink(link);
   const edit = () => writeLink({ id: link.gameId, link: link.id });

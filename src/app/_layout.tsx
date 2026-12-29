@@ -1,3 +1,9 @@
+/**
+ * The app starts here. It loads the fonts, opens the journal, puts on the theme, and lists every
+ * page with how it opens. A file in this folder is a page, and its name is the page's address:
+ * game/[id]/recap.tsx is /game/<some id>/recap.
+ */
+
 import { IBMPlexMono_400Regular } from '@expo-google-fonts/ibm-plex-mono/400Regular';
 import { IBMPlexMono_400Regular_Italic } from '@expo-google-fonts/ibm-plex-mono/400Regular_Italic';
 import { IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono/600SemiBold';

@@ -1,3 +1,5 @@
+/** The message at the bottom that says what happened and offers Undo. `useUndo` shows one from anywhere. */
+
 import {
   createContext,
   use,

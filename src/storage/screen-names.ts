@@ -1,3 +1,5 @@
+/** Saves the names read from a picture of a game's screen, all of them in one go. */
+
 import { blankEntry } from '@/domain/journal/entry';
 import { blankPerson } from '@/domain/world/person';
 import type { ScreenKind } from '@/domain/pictures/screen-text';

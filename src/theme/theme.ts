@@ -1,3 +1,5 @@
+/** What a theme is made of. palettes.ts fills it in. */
+
 import type { CoverPalette } from '@/components/pictures/cover-art';
 import type { PlayState } from '@/domain/games/game';
 

@@ -1,3 +1,5 @@
+/** Shows a long list a piece at a time. */
+
 import { useState } from 'react';
 
 const step = 100;

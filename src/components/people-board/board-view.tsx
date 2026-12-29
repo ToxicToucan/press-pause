@@ -1,3 +1,5 @@
+/** The board: cards of characters, and strings between them. */
+
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

@@ -1,3 +1,5 @@
+/** A note written on the back of a box. */
+
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

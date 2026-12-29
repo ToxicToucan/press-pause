@@ -1,3 +1,5 @@
+/** Try it here: what an item might be good for. It only suggests. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { whatItNeeds } from '@/domain/journal/clues';

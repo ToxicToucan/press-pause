@@ -1,3 +1,5 @@
+/** Asks the lookup server about a game, and only when the player taps for it. */
+
 import { appInfo } from '@/config/app-info';
 import { parseAnswer, type FoundGame } from '@/domain/games/lookup';
 import type { Journal } from '@/storage/journal';

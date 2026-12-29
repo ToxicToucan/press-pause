@@ -1,3 +1,5 @@
+/** The form for a game's controls. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

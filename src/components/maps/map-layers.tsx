@@ -1,3 +1,5 @@
+/** Draws what is on a map: rooms, hallways, stamps, fog and the marker. */
+
 import { memo, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';

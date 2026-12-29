@@ -1,3 +1,5 @@
+/** The pixel art of a game, for the widget. */
+
 import type { Game } from '@/domain/games/game';
 
 import { coverFor } from './cover-art';

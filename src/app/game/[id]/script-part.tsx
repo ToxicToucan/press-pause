@@ -1,3 +1,5 @@
+/** Names a script or a part of it. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

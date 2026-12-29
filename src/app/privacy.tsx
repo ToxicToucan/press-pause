@@ -1,3 +1,5 @@
+/** What the app does with what is written in it. */
+
 import { router } from 'expo-router';
 
 import { AppText } from '@/components/ui/app-text';

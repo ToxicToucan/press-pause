@@ -1,3 +1,5 @@
+/** Draws the picture for Send to a friend. */
+
 import type { Ref } from 'react';
 import Svg, { ClipPath, Defs, G, Image, Rect, Text } from 'react-native-svg';
 

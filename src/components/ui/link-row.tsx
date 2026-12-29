@@ -1,3 +1,5 @@
+/** A line that opens another page. */
+
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

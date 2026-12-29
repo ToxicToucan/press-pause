@@ -1,3 +1,5 @@
+/** Picks the boxes on a game's page. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';

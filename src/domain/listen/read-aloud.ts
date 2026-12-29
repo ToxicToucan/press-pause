@@ -174,6 +174,10 @@ function withS(phones: string[]): string[] {
   return [...phones, /^(P|T|K|F|TH)$/.test(last) ? 'S' : 'Z'];
 }
 
+/**
+ * The sounds of one word: from the word list, as initials, as an ending on a known word, or else
+ * guessed.
+ */
 function sayWord(word: string, { find, guess }: Dictionary): string[][] {
   const again = (part: string) => sayWord(part, { find, guess });
   const letters = (part: string) =>
@@ -216,6 +220,7 @@ function sayWord(word: string, { find, guess }: Dictionary): string[][] {
 
 const vowel = /\d$/;
 
+/** Turns a text into sounds and pauses. */
 export function readAloud(text: string, dictionary: Dictionary): Sound[] {
   const words = sayNumbers(
     plainLetters(text.replace(/[‘’ʼ`]/g, "'"))

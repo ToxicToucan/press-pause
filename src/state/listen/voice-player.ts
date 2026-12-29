@@ -1,3 +1,5 @@
+/** Plays what a downloaded voice says, and makes the next line while the last one plays. */
+
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 
@@ -123,6 +125,7 @@ export function downloadedSpeaker(voiceId: string | null): DownloadedSpeaker | n
   const { packId, speaker } = voice;
   const keyOf = (text: string) => `${voiceId} ${text}`;
 
+  /** The sound of a text: one that is kept, one being made, or a new one. */
   const make = (text: string): Promise<Sound | null> => {
     const key = keyOf(text);
     const old = kept.get(key);

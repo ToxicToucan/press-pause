@@ -1,3 +1,5 @@
+/** What two characters can be to each other, in words. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** What two characters or groups are to each other. The keys are saved, so never rename one. */

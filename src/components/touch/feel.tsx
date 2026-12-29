@@ -1,3 +1,5 @@
+/** How things feel under a finger: growing when held, popping, sliding open and springing in. */
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { Animated, Easing as Ease, Keyboard, PanResponder, View, type StyleProp, type ViewStyle } from 'react-native';
 import Moving, {

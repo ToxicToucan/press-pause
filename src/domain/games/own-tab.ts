@@ -1,3 +1,5 @@
+/** The rules for tabs the player makes. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** A tab the player made for one game. Notes, to-dos and discoveries can be filed in it. */

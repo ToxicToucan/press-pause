@@ -1,3 +1,5 @@
+/** + Note and + To-do with the list under them, for one person, place or tab. */
+
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** Draws the picture of a year. */
+
 import type { Ref } from 'react';
 import Svg, { ClipPath, Defs, G, Image, Rect, Text } from 'react-native-svg';
 

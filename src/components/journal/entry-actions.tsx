@@ -1,3 +1,5 @@
+/** What can be done with a note or a to-do: open, tick, pin, move, share and delete. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 

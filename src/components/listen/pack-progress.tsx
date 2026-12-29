@@ -1,3 +1,5 @@
+/** How far the download of a voice is. */
+
 import { megabytes, voicePacks, type PackId } from '@/domain/listen/voice-packs';
 import { usePackState, type PackState } from '@/state/listen/voice-files';
 

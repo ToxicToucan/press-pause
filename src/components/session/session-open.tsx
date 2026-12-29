@@ -1,3 +1,5 @@
+/** A notice that a session is still open. */
+
 import { useOpenSessions } from '@/state/records';
 
 import { AppText } from '@/components/ui/app-text';

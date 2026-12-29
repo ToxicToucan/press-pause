@@ -1,3 +1,5 @@
+/** Which playthrough is open. */
+
 import { runTitle } from '@/domain/games/playthrough';
 import { useRuns } from '@/state/records';
 

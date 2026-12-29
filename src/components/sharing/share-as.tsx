@@ -1,3 +1,5 @@
+/** The one menu for sharing words: copied, or as PDF, Text or Markdown. */
+
 import { setStringAsync } from 'expo-clipboard';
 
 import { documentKinds, toTextFile, type DocumentKind, type SharedDocument } from '@/domain/writing/document';

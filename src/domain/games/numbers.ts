@@ -1,3 +1,5 @@
+/** Adds up play time and finished games, for Your numbers. */
+
 import type { Game } from './game';
 
 /** A piece of play time with a day. Null minutes means nobody said how long it was. */

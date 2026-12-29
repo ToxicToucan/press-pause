@@ -1,3 +1,5 @@
+/** A game, or all of them, as plain text to read. It only has what a screen may show. */
+
 import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
 import { describeConnection } from '@/domain/world/connection';
@@ -120,6 +122,7 @@ async function readableGame(journal: Journal, game: Game): Promise<string> {
     linesOf(controls).map((control) => `- ${line(control)}`),
   );
 
+  /** One note or to-do as a line of the text, with what belongs to it. */
   const written = (entry: Entry) => {
     const about = [
       ownTabs.find((tab) => tab.id === entry.tabId)?.name,

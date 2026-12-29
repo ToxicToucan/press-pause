@@ -1,3 +1,5 @@
+/** The extra questions at the end of a session. */
+
 import type { SessionDetails } from './session';
 
 /** What the page about a session can ask besides what happened and what's next. */

@@ -1,3 +1,5 @@
+/** Looks up how words sound, and turns those sounds into the numbers a voice takes. */
+
 import type { Sound } from './read-aloud';
 
 /** Kokoro writes the sounds of its American and British speakers down in slightly different ways. */

@@ -1,3 +1,5 @@
+/** Fills the sample game, Lantern Hollow, with one small example of everything the app can keep. */
+
 import { gridOf, type Cell } from '@/domain/maps/drawing';
 import { fullFog, rubFog } from '@/domain/maps/fog';
 import { sheet, sheetSize } from '@/domain/maps/map';

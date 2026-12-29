@@ -1,3 +1,5 @@
+/** Reads the answer of the lookup server. Anything odd in it is left out. */
+
 import { genres, type Game, type Genre } from './game';
 
 /** One game from the lookup server. `docs/GAME-LOOKUP.md` on the server's side has the format. */
@@ -35,6 +37,10 @@ function toOtherTitle(value: unknown): FoundGame['alsoCalled'] {
 const toWebAddress = (value: unknown) =>
   typeof value === 'string' && /^https:\/\/[^\s]+$/.test(value) ? value : null;
 
+/**
+ * One game from the answer. Null without an id or a title, and anything else that is wrong is left
+ * empty.
+ */
 function toFoundGame(value: unknown): FoundGame | null {
   if (!isRecord(value)) return null;
   const id = toText(value.id, 100);

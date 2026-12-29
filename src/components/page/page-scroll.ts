@@ -1,3 +1,5 @@
+/** Lets lists inside a page be reordered while that page holds still. */
+
 import { createContext, use, useEffect, type RefObject } from 'react';
 import type { ScrollViewInstance, ViewInstance } from 'react-native';
 

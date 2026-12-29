@@ -1,3 +1,5 @@
+/** The form for the player's own tab. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';

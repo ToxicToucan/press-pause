@@ -1,3 +1,5 @@
+/** Puts games in collections. */
+
 import { useState } from 'react';
 import { View } from 'react-native';
 

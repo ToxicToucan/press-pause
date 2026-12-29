@@ -1,3 +1,5 @@
+/** Draws the made-up logo of a console. */
+
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

@@ -1,3 +1,5 @@
+/** I'm done. */
+
 import { router } from 'expo-router';
 
 import { isForgotten, runningPlay } from '@/domain/sessions/play-time';

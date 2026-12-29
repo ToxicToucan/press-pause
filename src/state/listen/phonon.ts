@@ -1,3 +1,5 @@
+/** Connects to the voice Phonon. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 declare class Phonon extends NativeModule {

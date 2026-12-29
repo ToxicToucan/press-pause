@@ -1,3 +1,5 @@
+/** The ways to pages about a game. Pages call these, so an address is written down once. */
+
 import { router } from 'expo-router';
 
 import { writeSpot, type Spot } from '@/domain/maps/map';

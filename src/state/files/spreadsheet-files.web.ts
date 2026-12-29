@@ -1,3 +1,5 @@
+/** What the browser preview uses in place of spreadsheet-files.ts. The bundler picks it because of `.web` in its name. */
+
 import { getDocumentAsync } from 'expo-document-picker';
 
 /** The browser preview downloads the file instead of sharing it. */

@@ -1,3 +1,5 @@
+/** The form for adding a game or changing its details. */
+
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -88,6 +90,7 @@ export function GameForm({ heading, game, onCancel, onSave }: Props) {
     setProblem(null);
   }
 
+  /** Hands the form over once, however often Save is tapped. */
   async function save() {
     if (busy.current) return;
     busy.current = true;

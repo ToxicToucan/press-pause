@@ -1,3 +1,5 @@
+/** The form for a copy the player owns. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

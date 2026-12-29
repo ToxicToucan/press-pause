@@ -1,3 +1,5 @@
+/** Steps and counting, for a to-do. */
+
 import { getStringAsync } from 'expo-clipboard';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -323,6 +325,7 @@ function AtNumberFields({ draft, change, entry }: GoalProps) {
   );
 }
 
+/** What to count, how many there are, and a reminder on the way. */
 function CounterFields({ draft, change, entry }: GoalProps) {
   const [count, target] = [draft.count, draft.target].map((text) => Number(text.trim() || 0));
   const isPast = target > 0 && count > target;

@@ -1,3 +1,5 @@
+/** The older, simple shelf, which slides sideways. */
+
 import { useRef, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 

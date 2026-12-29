@@ -1,3 +1,5 @@
+/** The tab of one category of notes, such as Codes. */
+
 import { useState } from 'react';
 
 import { findGroups, general, groupOf, type FindGroup } from '@/domain/journal/finds';

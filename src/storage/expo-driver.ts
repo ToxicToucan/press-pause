@@ -1,3 +1,8 @@
+/**
+ * Connects `Database` to the SQLite of the phone. The tests connect it to the one in Node instead,
+ * so they run the same SQL.
+ */
+
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import type { SqlDriver } from './database';

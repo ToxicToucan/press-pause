@@ -1,3 +1,5 @@
+/** Turns everything that has a day into the days of a timeline, and says what counts as a milestone. */
+
 import type { Achievement } from '@/domain/journal/achievement';
 import { describeBreak, today } from '@/domain/basics/dates';
 import { placeIdsOf, type Entry } from '@/domain/journal/entry';
@@ -135,6 +137,7 @@ function isMilestone({ was, state, at, source, filledDay }: TimelineChange, game
   return !unplayed(was) || dayOf(at) !== dayOf(game.createdAt);
 }
 
+/** When the game was added, started and beaten, and the achievements earned. */
 function milestonesOf({ game, runs, changes, achievements }: TimelineRecords): Moment[] {
   const list: Moment[] = [];
   const run = runs.find(({ isCurrent }) => isCurrent);
@@ -211,6 +214,7 @@ function filedAs(entry: Entry, tabs: OwnTab[]): { icon: NoteIcon; name: string }
   return { icon, name: own ?? (group ? findGroups[group].label : general) };
 }
 
+/** Notes and to-dos: once on the day they were written, and once on the day they were done. */
 function writtenOf({ entries, ownTabs }: TimelineRecords): Moment[] {
   const list: Moment[] = [];
   for (const entry of entries) {
@@ -257,6 +261,7 @@ const byDay = <T extends { createdAt: string }>(list: T[]) =>
     ({ createdAt }) => createdAt,
   );
 
+/** What else was added on a day: people, places, maps, photos and thoughts. */
 function addedOf({ entries, people, places, maps, photos, thoughts }: TimelineRecords): Moment[] {
   const list: Moment[] = [];
   for (const { id, kind, name, description, createdAt } of people) {
@@ -322,6 +327,7 @@ function addedOf({ entries, people, places, maps, photos, thoughts }: TimelineRe
 
 const nothingSaid = 'Played, no note';
 
+/** Sessions, and time that was played without one. */
 function playedOf({ sessions, entries, loose }: TimelineRecords): Moment[] {
   const noted = sessions.map((session): Moment => {
     const next = nextOf(session, entries);

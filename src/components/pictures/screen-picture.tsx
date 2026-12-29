@@ -1,3 +1,5 @@
+/** The picture whose words were read. */
+
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 

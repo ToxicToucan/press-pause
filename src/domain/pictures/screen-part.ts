@@ -1,3 +1,5 @@
+/** The math of boxes drawn on a picture. */
+
 import type { Size } from './picture';
 
 /** A part of a picture, in its own pixels. */

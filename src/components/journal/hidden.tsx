@@ -1,3 +1,5 @@
+/** Showing and hiding spoilers. `HiddenGate` keeps a form shut until the player agrees to see them. */
+
 import { router } from 'expo-router';
 
 import { partNames, type HideableKind, type HideableRecords } from '@/domain/journal/hidden';

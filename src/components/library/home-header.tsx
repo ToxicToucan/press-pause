@@ -1,3 +1,5 @@
+/** The top of Home: search, filters, sorting and adding. */
+
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';

@@ -1,3 +1,5 @@
+/** The bar over a map or the board. */
+
 import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

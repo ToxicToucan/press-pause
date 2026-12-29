@@ -1,3 +1,5 @@
+/** Update: what you did and where you're going, without a session. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

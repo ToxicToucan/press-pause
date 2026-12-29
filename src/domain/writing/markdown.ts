@@ -235,6 +235,7 @@ export function readMarkdown(text: string): MarkdownLine[] {
   for (const raw of text.split('\n')) {
     const line = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
     const to = from + line.length;
+    /** Adds one line, cut into runs that look the same. */
     const add = (kind: LineKind, words = from, more: Partial<MarkdownLine> = {}) => {
       const runs: Run[] = [];
       // A number says something, so it stays. A row of dashes has no words at all.

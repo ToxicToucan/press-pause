@@ -1,3 +1,5 @@
+/** Makes a map larger while it is drawn on, without moving what is there. */
+
 import { gridOf, type Drawing, type Grid, type Shape } from './drawing';
 import { bitsOn, type Fog } from './fog';
 import type { MapView, Spot } from './map';

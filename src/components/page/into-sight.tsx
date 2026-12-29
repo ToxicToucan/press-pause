@@ -1,3 +1,5 @@
+/** Scrolls a page to something on it. */
+
 import { useEffect, useRef, type RefObject } from 'react';
 import type { ScrollViewInstance, ViewInstance } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** Brings a page back to where it was scrolled. */
+
 import { useCallback, useRef } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 

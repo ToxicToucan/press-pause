@@ -1,3 +1,5 @@
+/** Gives a rating, with stars or as a number. */
+
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 

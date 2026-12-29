@@ -1,3 +1,5 @@
+/** The picture along the top of a game's page. */
+
 import { useMemo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { G, Path, Rect } from 'react-native-svg';

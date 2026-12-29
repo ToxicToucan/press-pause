@@ -1,3 +1,5 @@
+/** Draws a console from its dots. */
+
 import { useEffect, useState } from 'react';
 import { PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

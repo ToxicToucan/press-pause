@@ -1,3 +1,8 @@
+/**
+ * The text box used everywhere, with its name above and a microphone inside. A large one opens over
+ * the page.
+ */
+
 import { useLocalSearchParams } from 'expo-router';
 import { use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, TextInput, View, type ViewInstance } from 'react-native';

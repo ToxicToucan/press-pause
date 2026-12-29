@@ -1,3 +1,5 @@
+/** The Achievements tab of a game. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
@@ -139,6 +141,7 @@ type RowProps = {
   onHold: () => void;
 };
 
+/** One achievement, with a box to tick when it is earned. */
 function AchievementRow({ achievement, entry, first, onEarn, onHold }: RowProps) {
   const styles = useStyles(makeStyles);
   const { colors } = useTheme();

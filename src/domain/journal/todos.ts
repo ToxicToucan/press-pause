@@ -1,3 +1,5 @@
+/** Which to-dos of which games show on the page To-dos. */
+
 import { sortEntries, type Entry } from "./entry";
 import type { Game } from "@/domain/games/game";
 import { filterGames, sortGames } from "@/domain/games/library";

@@ -1,3 +1,5 @@
+/** Lock and privacy. */
+
 import { router } from 'expo-router';
 import { View } from 'react-native';
 

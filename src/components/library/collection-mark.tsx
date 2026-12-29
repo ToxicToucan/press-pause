@@ -1,3 +1,5 @@
+/** The emoji of a collection. */
+
 import { View } from 'react-native';
 
 import { collectionOf, type LibraryFilter } from '@/domain/games/library';

@@ -1,3 +1,8 @@
+/**
+ * The wooden stand with the console, wires and monitor. Where each part goes is in
+ * src/domain/shelves/stand.ts.
+ */
+
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Moving, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -135,6 +140,7 @@ export function Stand({ ref, layout, art, title, picture, isIn, isOn, isLidUp = 
   );
 }
 
+/** The stand itself. */
 function Wood({ width, dot, plate }: { width: number; dot: number; plate: string }) {
   const wood = useWood();
   return (

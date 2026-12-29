@@ -1,3 +1,5 @@
+/** Times how fast a voice talks on this phone. */
+
 import { voicePacks, type PackId } from '@/domain/listen/voice-packs';
 
 import { stopTalking } from './narrator';

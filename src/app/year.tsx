@@ -1,3 +1,5 @@
+/** A year to look back on, with a picture to share. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 

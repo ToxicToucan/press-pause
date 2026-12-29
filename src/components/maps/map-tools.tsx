@@ -1,3 +1,5 @@
+/** What each of those tools does with a finger. */
+
 import { useRef, useState } from 'react';
 
 import {
@@ -268,6 +270,7 @@ export function useDrawTool(
 
 export type FogTool = 'open' | 'covered';
 
+/** Rubbing fog away with a finger, or putting it back. */
 export function useFogTool(start: Fog, floor: number, save: (fog: Fog) => Promise<unknown>) {
   const [kind, setKind] = useState<FogTool>('open');
   const steps = useSteps(start, save);

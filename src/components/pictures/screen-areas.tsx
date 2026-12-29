@@ -1,3 +1,5 @@
+/** Draws boxes on a picture, to say which part to read. */
+
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

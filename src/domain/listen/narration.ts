@@ -1,3 +1,5 @@
+/** What Listen says, line by line. */
+
 import { lastTheory, whatItNeeds } from '@/domain/journal/clues';
 import { nextReminder } from '@/domain/journal/counter';
 import { didLabel, goingLabel, type SavedGoing } from '@/domain/sessions/going';
@@ -68,6 +70,7 @@ function sayTodo(entry: Entry): string {
   return parts.join(' ');
 }
 
+/** A note, with what it needs and the last theory. */
 function sayDiscovery(entry: Entry, all: Entry[]): string {
   const { text, place, needsReturn } = entry;
   const needs = whatItNeeds(entry, all);
@@ -113,6 +116,7 @@ export function narrate(
       text: say(entry),
       source: { kind: 'entry', id: entry.id },
     });
+  /** A heading and what is under it, up to as many as anyone wants to hear. */
   const list = (label: string, all: Entry[], say: (entry: Entry) => string): Statement[] =>
     all.length === 0
       ? []

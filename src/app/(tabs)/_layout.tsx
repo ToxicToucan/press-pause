@@ -1,3 +1,5 @@
+/** The four main tabs. */
+
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { View } from 'react-native';
 

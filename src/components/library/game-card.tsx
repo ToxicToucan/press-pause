@@ -1,3 +1,5 @@
+/** A game in a list: as a cover (`GameCard`) or as a line (`GameRow`). */
+
 import { router } from "expo-router";
 import {
   Pressable,
@@ -190,6 +192,7 @@ function SystemAndYear({
   );
 }
 
+/** A game as its cover, with a line under it. */
 export function GameCard({
   game,
   titleLines,

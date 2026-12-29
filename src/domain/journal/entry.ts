@@ -1,3 +1,5 @@
+/** What a note or a to-do is, and the rules for what can be saved. */
+
 import type { Clue, Stage } from './clues';
 import { noCounter, type Counter, type Reminder, type ReminderDetails } from './counter';
 import { ValidationError } from '@/domain/basics/errors';
@@ -96,6 +98,10 @@ export function parseEntryText(input: string): string {
   return text;
 }
 
+/**
+ * Trip of a note, stop 4 of 7: the rules. Checks everything before it is saved. Spaces at the ends go, and
+ * empty texts become null. What is wrong is thrown as a `ValidationError`, and the form shows its words.
+ */
 export const parseEntryDetails = (input: EntryDetails): EntryDetails => ({
   text: parseEntryText(input.text),
   details: limited(input.details, 'notes', maxDetailsLength) || null,

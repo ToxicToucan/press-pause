@@ -1,3 +1,5 @@
+/** The bin that peeks out while something is dragged. Off unless the player turns it on. */
+
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, StyleSheet, View, type ViewInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

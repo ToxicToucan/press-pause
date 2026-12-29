@@ -1,3 +1,5 @@
+/** Decides what the widget, the Island and the Lock Screen may show. */
+
 import { contrast } from '@/theme/cover-colors';
 import type { Palette } from '@/theme/theme';
 

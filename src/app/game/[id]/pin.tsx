@@ -1,3 +1,5 @@
+/** Says what a new pin stands for. */
+
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';

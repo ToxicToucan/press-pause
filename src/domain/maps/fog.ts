@@ -1,3 +1,5 @@
+/** The fog over what isn't explored yet. */
+
 import { gridOf, type Grid } from './drawing';
 import type { Spot } from './map';
 import type { Size } from '@/domain/pictures/picture';

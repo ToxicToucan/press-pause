@@ -1,3 +1,8 @@
+/**
+ * Reordering things by holding and dragging them: boxes on a page and tabs. Nothing trades places
+ * until the finger lets go. Until then the others only slide aside.
+ */
+
 import { useFocusEffect } from 'expo-router';
 import {
   useCallback,

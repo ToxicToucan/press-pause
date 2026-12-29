@@ -1,3 +1,5 @@
+/** The form at the end of a session. */
+
 import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 

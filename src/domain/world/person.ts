@@ -1,3 +1,5 @@
+/** What a character or a group is, and the rules for what can be saved. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import { sameName } from './place';
 
@@ -51,6 +53,7 @@ export const blankPerson: PersonDetails = {
   groupIds: [],
 };
 
+/** Checks a character or a group before it is saved. */
 export function parsePersonDetails(input: PersonDetails): PersonDetails {
   const short = (text: string | null, what: string, limit = 200) => {
     const trimmed = text?.trim() || null;

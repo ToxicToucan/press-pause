@@ -1,3 +1,5 @@
+/** Opens anything the player wrote, to read. What it shows is in src/components/read. */
+
 import { useLocalSearchParams } from 'expo-router';
 
 import { ReadEntry } from '@/components/read/entry';

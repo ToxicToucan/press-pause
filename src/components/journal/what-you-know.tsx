@@ -1,3 +1,5 @@
+/** What the player knows about a mystery: what it needs, clues, a theory and the answer. */
+
 import { StyleSheet, View } from 'react-native';
 
 import { clueKinds, stages, type ClueKind } from '@/domain/journal/clues';

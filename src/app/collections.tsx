@@ -1,3 +1,5 @@
+/** All collections, in their order. */
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';

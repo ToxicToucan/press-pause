@@ -1,3 +1,5 @@
+/** Knows whether Home shows the running game, so nothing says it twice. */
+
 import { usePathname } from 'expo-router';
 import { createContext, use, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 

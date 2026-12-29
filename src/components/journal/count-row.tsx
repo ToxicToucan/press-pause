@@ -1,3 +1,5 @@
+/** A counter with its plus and minus. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { describeCount, fraction, nextReminder } from '@/domain/journal/counter';
@@ -8,6 +10,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 
+/** The count, with buttons for one more and one less. */
 export function CountRow({
   entry,
   onOpen,

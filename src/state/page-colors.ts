@@ -1,3 +1,5 @@
+/** Finds the main colors of a cover, for pages that take them on. */
+
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { useEffect } from 'react';

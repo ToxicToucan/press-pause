@@ -1,3 +1,5 @@
+/** What a stopping point is, and the rules for what can be saved. */
+
 import { ValidationError } from '@/domain/basics/errors';
 
 /** What the player writes when they stop. Any one of the texts is enough, and so is the time. */
@@ -47,6 +49,7 @@ export const nothingNew = 'Played a bit, nothing noteworthy.';
 export const isUneventful = (session: Session) =>
   session.notes === nothingNew && session.hidden.length === 0 && isBlankSession({ ...session, notes: null });
 
+/** Checks a stopping point before it is saved. */
 export function parseSessionDetails(input: SessionDetails): SessionDetails {
   if (isBlankSession(input) && !input.minutes)
     throw new ValidationError('Fill in at least one of these first.');

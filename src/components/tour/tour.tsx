@@ -1,3 +1,5 @@
+/** The card with the words of the tour. */
+
 import { router, usePathname } from 'expo-router';
 import { use, useCallback, useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';

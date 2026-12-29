@@ -1,3 +1,5 @@
+/** Keeps what is being written safe while it is typed. A form uses `useDraft` in place of `useState`. */
+
 import { use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { DraftRepository } from '@/storage/drafts';
@@ -57,6 +59,10 @@ export function createDraftKeeper(drafts: DraftRepository) {
     if (going) return going;
     // Without this the work below would be over before it is noted down, and nothing could follow it.
     if (!waiting.has(key) || held.has(key)) return Promise.resolve();
+    /**
+     * Writes what waits for this key, and again if more was typed meanwhile. After a failure it
+     * tries again later.
+     */
     const work = async () => {
       try {
         for (let next = waiting.get(key); next && !held.has(key); next = waiting.get(key)) {

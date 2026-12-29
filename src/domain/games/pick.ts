@@ -1,3 +1,5 @@
+/** What should I play? Which games can come up, and why this one did. */
+
 import { describeDay } from '@/domain/basics/dates';
 import type { Game, Genre } from './game';
 import { filterGames } from './library';

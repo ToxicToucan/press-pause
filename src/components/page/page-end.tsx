@@ -1,3 +1,5 @@
+/** Gives the room left at the end of a page to the one box that has a use for it. */
+
 import {
   createContext,
   use,

@@ -1,3 +1,5 @@
+/** A large button with a line under it that says what it does, for a choice between a few ways. */
+
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

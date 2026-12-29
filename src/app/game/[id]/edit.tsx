@@ -1,3 +1,5 @@
+/** The form for a game's details. */
+
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { GameForm } from '@/components/game/game-form';

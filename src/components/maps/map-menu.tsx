@@ -1,3 +1,5 @@
+/** The menu of a map. */
+
 import { tidyAll } from '@/domain/maps/tidy';
 import { readSheet, sheetFor, type GameMap } from '@/domain/maps/map';
 import { useJournal } from '@/state/journal-context';

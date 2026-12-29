@@ -1,3 +1,5 @@
+/** Plays a short recording of a voice, before it is downloaded. */
+
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
 import type { SpeakerId } from '@/domain/listen/voice-packs';

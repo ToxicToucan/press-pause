@@ -1,3 +1,5 @@
+/** The words of the open page, saved with every letter. */
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 

@@ -1,3 +1,5 @@
+/** Picks the layout for new games. */
+
 import { router } from 'expo-router';
 
 import { AppText } from '@/components/ui/app-text';

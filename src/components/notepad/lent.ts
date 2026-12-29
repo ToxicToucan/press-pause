@@ -1,3 +1,5 @@
+/** Lends a text box of the app to Notepad mode and gives it back. */
+
 import type { PageRef } from '@/domain/writing/notepad';
 import type { Selection } from '@/domain/writing/markdown-edit';
 

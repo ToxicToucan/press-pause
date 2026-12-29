@@ -1,3 +1,5 @@
+/** What a game is: its fields, its play states, and the rules for what can be saved. */
+
 import { ValidationError } from '@/domain/basics/errors';
 import type { Kind } from './kinds';
 import type { PartRating } from './review';

@@ -1,3 +1,5 @@
+/** The Obsidian folder on the phone. */
+
 import { requireOptionalNativeModule, type NativeModule } from 'expo';
 
 import type { VaultFile } from '@/storage/vault';

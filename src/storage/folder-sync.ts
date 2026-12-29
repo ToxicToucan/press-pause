@@ -1,3 +1,8 @@
+/**
+ * Keeps a folder of files the same as the journal's pages, in both directions. It knows files and
+ * marks, and vault.ts tells it what is in them.
+ */
+
 import type { ObsidianExport } from './obsidian';
 
 /** A folder in the vault. Paths start inside it and use forward slashes. */

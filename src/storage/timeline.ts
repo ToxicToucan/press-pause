@@ -1,3 +1,5 @@
+/** Gathers everything in a game that has a day, for its timeline. */
+
 import { toTimeline, type LooseTime, type TimelineChange, type TimelineDay } from '@/domain/games/timeline';
 import { today } from '@/domain/basics/dates';
 

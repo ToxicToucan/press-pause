@@ -1,3 +1,5 @@
+/** The button From a picture. */
+
 import { router } from 'expo-router';
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';

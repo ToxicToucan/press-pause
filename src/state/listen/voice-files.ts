@@ -1,3 +1,5 @@
+/** The files of downloaded voices: fetching, checking and removing them. */
+
 import { Directory, File, Paths } from 'expo-file-system';
 import { useSyncExternalStore } from 'react';
 

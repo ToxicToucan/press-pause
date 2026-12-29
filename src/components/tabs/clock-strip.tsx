@@ -1,3 +1,5 @@
+/** On iPhone Duo the clock sits in a strip at the side. This says how much of it is free for buttons. */
+
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import { useState, type PropsWithChildren } from 'react';
 import { StyleSheet, type NativeSyntheticEvent, type ViewProps } from 'react-native';

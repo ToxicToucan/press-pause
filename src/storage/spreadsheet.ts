@@ -1,3 +1,5 @@
+/** The journal as an Excel file, and bringing such a file back in. */
+
 import { describeClue, stages, whatItNeeds } from '@/domain/journal/clues';
 import { linesOf } from '@/domain/journal/controls';
 import { today } from '@/domain/basics/dates';
@@ -207,6 +209,7 @@ async function addGame(journal: Journal, { id, title: game }: Game, rows: Rows):
   }
 }
 
+/** Every game with its copies and collections, as a spreadsheet shows them. */
 async function readLibrary(sql: Sql): Promise<LibraryGame[]> {
   const games = await readGames(sql);
   const copies = new Map<string, LibraryGame['copies']>();
@@ -287,10 +290,12 @@ const addMinutes = (sql: Sql, gameId: string, minutes: number, at: string) =>
     gameId,
   );
 
+/** Writing the Excel file, and bringing one in as a single change with one Undo. */
 export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
   const writer = gameWriter(tools);
 
+  /** Puts a game in the collections named in the list, and makes the ones that are new. */
   async function setCollections(sql: Sql, gameId: string, wanted: string[], undo: Undo) {
     const known = await sql.all<{ id: string; name: string }>(
       'SELECT id, name FROM collections WHERE deleted_at IS NULL',
@@ -359,6 +364,7 @@ export function createSpreadsheetRepository(db: Database, tools: RecordTools) {
     undo.games.push(id);
   }
 
+  /** Changes one game, and notes how it was. */
   async function change(
     sql: Sql,
     { id, set, copies, title }: GameChange,

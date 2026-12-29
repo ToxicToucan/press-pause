@@ -1,3 +1,5 @@
+/** A drawn map that stands there until there is a real one. */
+
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 

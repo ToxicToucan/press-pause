@@ -1,3 +1,5 @@
+/** What is under a box that is held up: Play, Summary and the other buttons. */
+
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';

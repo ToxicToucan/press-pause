@@ -1,3 +1,5 @@
+/** The kinds of notes and to-dos. In a file of its own because many files need only this. */
+
 
 
 /** Saved values. Labels can change, these can't. */

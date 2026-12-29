@@ -1,3 +1,8 @@
+/**
+ * Cuts what the player wrote into lines, for reading and for hearing it. Both come from one list,
+ * so they never differ.
+ */
+
 import { clueKinds, whatItNeeds } from '@/domain/journal/clues';
 import { describeCount } from '@/domain/journal/counter';
 import type { Entry } from '@/domain/journal/entry';

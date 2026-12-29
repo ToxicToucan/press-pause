@@ -1,3 +1,5 @@
+/** Achievements the player makes up: listing, saving, earning and deleting them. */
+
 import { parseAchievement, type Achievement, type AchievementDetails } from '@/domain/journal/achievement';
 import { ValidationError } from '@/domain/basics/errors';
 
@@ -39,6 +41,7 @@ const toAchievement = (row: AchievementRow): Achievement => ({
   updatedAt: row.updated_at,
 });
 
+/** Everything the app can do with achievements. */
 export function createAchievementRepository(db: Database, tools: RecordTools) {
   const { now, newId } = tools;
 
