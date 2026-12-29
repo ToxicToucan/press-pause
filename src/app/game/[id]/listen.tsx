@@ -1,5 +1,6 @@
 /** Listen: the recap, read aloud. */
 
+import { thisDevice } from '@/config/desktop';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -116,8 +117,8 @@ export default function ListenScreen() {
         })}
       </Panel>
       <AppText variant="small">
-        Your phone reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts are left
-        out.{' '}
+        Your {thisDevice} reads it by itself, so it works offline and nothing is sent anywhere. Hidden parts
+        are left out.{' '}
         {listenControls
           ? 'It goes on while the phone is locked, where the controls only say “Recap”. A call or taking off headphones pauses it.'
           : 'It pauses when you leave the app.'}

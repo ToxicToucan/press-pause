@@ -34,13 +34,15 @@ pub struct Settings {
     pub is_on: bool,
     /// Whether the timer starts together with a game.
     pub starts: bool,
+    /// The page of the game comes up in the journal when it starts.
+    pub opens: bool,
     /// By the path of the program, in small letters.
     pub games: BTreeMap<String, Choice>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { is_on: true, starts: true, games: BTreeMap::new() }
+        Settings { is_on: true, starts: true, opens: true, games: BTreeMap::new() }
     }
 }
 

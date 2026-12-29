@@ -1,9 +1,11 @@
 /** A page with a form, with Cancel and Save at the top. */
 
+import { useIsFocused } from 'expo-router';
 import { useRef, useState, type PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ValidationError } from '@/domain/basics/errors';
+import { useShortcut } from '@/state/shortcuts';
 import { space, useTheme } from '@/theme';
 import { maxReadingWidth } from '@/theme/layout';
 
@@ -21,6 +23,7 @@ type TopProps = {
 
 /** The way out of a page for writing, and which game it is about. */
 export function FormTop({ title, cancel = 'Cancel', onCancel, children }: PropsWithChildren<TopProps>) {
+  useShortcut('back', useIsFocused() ? onCancel : null);
   return (
     <View style={styles.top}>
       <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={12}>
@@ -47,6 +50,8 @@ export function FormScreen({
   save,
   children,
 }: PropsWithChildren<TopProps & { save?: SaveProps }>) {
+  const isFocused = useIsFocused();
+  useShortcut('save', isFocused && save && !save.disabled ? save.onPress : null);
   const { colors } = useTheme();
   return (
     <AboveKeys style={{ backgroundColor: colors.background }}>

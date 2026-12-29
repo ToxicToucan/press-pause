@@ -1,5 +1,6 @@
 /** Everything deleted. */
 
+import { thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -137,8 +138,8 @@ export default function DeletedScreen() {
       )}
       <AppText variant="small">
         Things stay here until you delete them forever. Restoring a game brings everything about it back.
-        Older backups still have what you delete. The copies on this phone can be deleted under Backup and
-        restore.
+        Older backups still have what you delete. The copies on this {thisDevice} can be deleted under Backup
+        and restore.
       </AppText>
     </Screen>
   );

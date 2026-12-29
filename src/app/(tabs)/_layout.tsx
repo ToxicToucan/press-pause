@@ -27,6 +27,8 @@ export default function TabsLayout() {
         <TopTabs
           style={[{ backgroundColor: colors.background }, beside]}
           tabBarPosition="bottom"
+          // The same as usual on an iPhone. On a PC the usual one takes the cursor out of a box that just opened.
+          keyboardDismissMode="on-drag"
           tabBar={(props) => <TabBar {...props} />}
           screenLayout={({ children, route }) => (
             <TabBackPage tab={route.name}>

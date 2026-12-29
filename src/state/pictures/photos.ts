@@ -21,6 +21,7 @@ import {
 import type { Journal } from '@/storage/journal';
 
 import { useJournal } from '@/state/journal-context';
+import { reachPicture } from '@/state/web-answer';
 import { setOrigin } from './photo-album';
 
 /** Wide enough for the banner on an open phone, small enough for a library full of them. */
@@ -203,8 +204,8 @@ export async function turnPhoto({ uri }: ShownPhoto): Promise<Photo> {
 }
 
 /** A cover from the lookup, saved so that it shows without a connection. */
-export const downloadPhoto = (address: string): Promise<Photo> =>
-  shrink({ uri: address, width: 0, height: 0 });
+export const downloadPhoto = async (address: string): Promise<Photo> =>
+  shrink({ uri: await reachPicture(address), width: 0, height: 0 });
 
 /** A picture another app shared. It is still in its first size. `name` is what it was called there. */
 export async function readSharedPicture(address: string, longest?: number, name?: string): Promise<Photo> {

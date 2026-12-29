@@ -1,4 +1,7 @@
 /** What came of the last look into the folder. */
+
+import { isDesktop } from '@/config/desktop';
+
 type News = {
   received: number;
   welcomed: number;
@@ -66,6 +69,10 @@ export function sayVault(state: State): { text: string; isProblem?: boolean; but
       news.waiting > 0 &&
         `iCloud is still bringing ${news.waiting === 1 ? '1 file' : `${news.waiting} files`}.`,
       !isVault &&
+        isDesktop &&
+        `Obsidian hasn't used "${vault}" as a vault yet. Open that folder as a vault there.`,
+      !isVault &&
+        !isDesktop &&
         `Obsidian hasn't used "${vault}" as a vault yet. An iPhone only opens those under Obsidian, in On My iPhone or iCloud Drive.`,
     ]
       .filter(Boolean)

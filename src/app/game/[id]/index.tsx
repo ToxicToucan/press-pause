@@ -54,11 +54,13 @@ import { GoalsBox } from '@/components/session/session-goals';
 import { Screen } from '@/components/page/screen';
 import { ScriptTab } from '@/components/scripts/script-tab';
 import { ShareAs } from '@/components/sharing/share-as';
+import { ProgramRow } from '@/components/session/program-row';
 import { buttonRow, SessionButtons } from '@/components/session/session-button';
 import { StatusBadge, StatusChoices } from '@/components/library/status-menu';
 import { StatusTag } from '@/components/library/status-tag';
 import { AddTime, TotalTime, useSessionClock } from '@/components/session/timer';
 import { useTourTab } from '@/components/tour/tour-spot';
+import { BackKey } from '@/components/tabs/strip-back';
 import { TrashBin, useBin } from '@/components/touch/trash-bin';
 import { useUndo } from '@/components/ui/undo';
 import { openLayout, openMonths, openRuns, sendToFriend, writeRun } from '@/components/journal/world-links';
@@ -514,6 +516,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
               <Fact key={label} label={label} value={value} />
             ))}
             <AddTime gameId={id} />
+            <ProgramRow gameId={id} title={game.title} />
           </View>
         </View>
         <AboutGame game={game} />
@@ -797,9 +800,16 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     />
   );
   const away = tabsAway ?? boxes.away;
+  const back = isFilled
+    ? () => {
+        setFull(null);
+        notes.setFull(null);
+      }
+    : goBack;
   if (!inClockStrip) {
     return (
       <TapAwayView away={away} style={styles.fill}>
+        <BackKey onPress={back} />
         {page}
         {arrangeBar}
         <TrashBin bin={bin} />
@@ -810,17 +820,7 @@ function GamePage({ id, tab: linked, onShowList }: Params & { onShowList?: () =>
     <TapAwayView away={away} style={styles.fill}>
       {page}
       {arrangeBar}
-      <TabColumn
-        {...tabProps}
-        onBack={
-          isFilled
-            ? () => {
-                setFull(null);
-                notes.setFull(null);
-              }
-            : goBack
-        }
-      />
+      <TabColumn {...tabProps} onBack={back} />
       <TrashBin bin={bin} />
     </TapAwayView>
   );

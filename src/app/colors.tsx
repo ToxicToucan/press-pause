@@ -1,5 +1,6 @@
 /** Picks a theme. */
 
+import { thisDevice } from '@/config/desktop';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
@@ -76,7 +77,7 @@ export default function ColorsScreen() {
             );
           })}
         </View>
-        <AppText variant="small">Match phone uses Beige in light mode and Midnight in dark mode.</AppText>
+        <AppText variant="small">{`Match ${thisDevice} uses Beige in light mode and Midnight in dark mode.`}</AppText>
       </Panel>
       <Panel label="Credits">
         <AppText variant="small">

@@ -13,13 +13,17 @@ const kinds = {
   json: { mimeType: 'application/json', UTI: 'public.json' },
 };
 
-/** Opens the share sheet. The player picks where the file goes, and nothing is sent before that. */
-export async function shareFile(name: string, kind: keyof typeof kinds, text: string): Promise<void> {
+/**
+ * Opens the share sheet. The player picks where the file goes, and nothing is sent before that. False when
+ * no file was made after all. The share sheet doesn't say that, but the window for it on a PC does.
+ */
+export async function shareFile(name: string, kind: keyof typeof kinds, text: string): Promise<boolean> {
   const file = new File(Paths.cache, `${name}.${kind}`);
   if (file.exists) file.delete();
   await file.write(text);
   try {
     await shareAsync(file.uri, kinds[kind]);
+    return true;
   } finally {
     dropSoon(file);
   }
@@ -90,7 +94,7 @@ export const readSafetyCopy = async (): Promise<string | null> => {
 
 export const hasSafetyCopy = () => safetyCopy().exists;
 
-export function dropSafetyCopy(): void {
+export async function dropSafetyCopy(): Promise<void> {
   const file = safetyCopy();
   if (file.exists) file.delete();
 }

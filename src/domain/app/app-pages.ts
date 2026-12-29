@@ -1,5 +1,6 @@
 /** The pages of Options that Search can find. */
 
+import { isDesktop } from '@/config/desktop';
 import { fold } from '@/domain/world/person';
 
 /** Pages that search finds too, with the words someone might look for them with. */
@@ -58,6 +59,7 @@ const appPages = [
     words: 'cloud devices computer pc windows account login link code profile share between',
   },
   { path: '/deleted', label: 'Deleted', words: 'trash bin restore undo bring back' },
+  { path: '/keys', label: 'Mouse and keyboard', words: 'shortcuts keys hotkeys controls', isForPc: true },
   { path: '/report', label: 'Report a problem', words: 'bug help contact feedback' },
   { path: '/about', label: 'About', words: 'version credits license' },
 ] as const;
@@ -69,6 +71,7 @@ export function findPages(typed: string) {
   const words = fold(typed).split(/\s+/).filter(Boolean);
   if (words.join('').length < leastLetters) return [];
   return appPages.filter((page) => {
+    if ('isForPc' in page && !isDesktop) return false;
     const all = fold(`${page.label} ${page.words}`).split(/\s+/);
     return words.every((word) => all.some((one) => one.startsWith(word)));
   });
