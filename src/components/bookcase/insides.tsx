@@ -51,7 +51,7 @@ export function Inside({ holds, picture, disc = 1 }: Props) {
 }
 
 /** A disc: its print, a clear ring in the middle and the hub that holds it. Quarters of it can be missing. */
-function Disc({ left, children }: { left: number; children: ReactNode }) {
+export function Disc({ left, children }: { left: number; children: ReactNode }) {
   const gone = Math.round((1 - left) * 4);
   return (
     <View style={[styles.round, styles.well]}>
@@ -67,6 +67,28 @@ function Disc({ left, children }: { left: number; children: ReactNode }) {
           </AppText>
         </View>
       )}
+    </View>
+  );
+}
+
+/** A cartridge of any size, as it goes into a console. Small ones have no room for more than a label. */
+export function Cartridge({ width, height, color, children }: { width: number; height: number; color?: string; children: ReactNode }) {
+  const edge = Math.max(1, Math.round(width / 24));
+  const around = Math.max(2, Math.round(width / 11));
+  return (
+    <View style={{ width, height, borderWidth: edge, borderColor: '#8a8693', backgroundColor: color ?? '#5d5a66' }}>
+      <View
+        style={{
+          position: 'absolute',
+          overflow: 'hidden',
+          left: around - edge,
+          right: around - edge,
+          top: around - edge,
+          bottom: Math.round(height * 0.24),
+        }}>
+        {children}
+      </View>
+      <View style={[styles.contacts, { left: around, right: around, height: Math.round(height * 0.13) }]} />
     </View>
   );
 }
@@ -96,5 +118,6 @@ const styles = StyleSheet.create({
   label: { flex: 1, overflow: 'hidden', justifyContent: 'center', borderWidth: 3, borderColor: dark },
   grip: { height: '12%', flexDirection: 'row', justifyContent: 'space-between' },
   groove: { width: '6%', backgroundColor: 'rgba(0, 0, 0, 0.35)' },
+  contacts: { position: 'absolute', bottom: 0, backgroundColor: '#3f3d47' },
   shutter: { alignSelf: 'center', width: '46%', height: '24%', backgroundColor: '#a5a29c' },
 });

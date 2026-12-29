@@ -2,6 +2,7 @@ import { useMemo, useState, type PropsWithChildren } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { pathsOf } from '@/domain/pixels';
 import { levelFor, type Look } from '@/domain/player';
 import { across, down, inInks, paint, withRim, type Pose } from '@/domain/player-art';
 import { usePlayerOn, usePlayerRecord } from '@/state/journal-provider';
@@ -9,22 +10,6 @@ import { borderWidth, space, useStyles, useTheme, type Theme } from '@/theme';
 
 /** Whole pixels for each dot keep the edges sharp. */
 const sharp = (dot: number) => Math.max(1, Math.round(dot * PixelRatio.get())) / PixelRatio.get();
-
-/** Dots of one color side by side become one bar. */
-function pathsOf(cells: (string | null)[][]): [color: string, path: string][] {
-  const paths = new Map<string, string>();
-  cells.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      const color = row[x];
-      if (!color) continue;
-      const from = x;
-      while (row[x + 1] === color) x++;
-      const width = x + 1 - from;
-      paths.set(color, `${paths.get(color) ?? ''}M${from} ${y}h${width}v1h-${width}z`);
-    }
-  });
-  return [...paths];
-}
 
 type PictureProps = {
   /** The player's own when left out. */
