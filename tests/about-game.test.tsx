@@ -75,11 +75,11 @@ it('asks which game it is instead of guessing', async () => {
   const journal = await open();
   const { id } = await journal.games.add({ title: 'Tidewatch' });
   await journal.close();
+  answer.mockReturnValue([known, { ...known, id: 'igdb:8' }]);
   const app = await renderRouter('./src/app', { initialUrl: `/game/${id}` });
   await fireEvent.press(await screen.findByRole('button', { name: 'Look up a description' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Pick the game' }));
   await waitFor(() => expect(app.getPathname()).toBe(`/game/${id}/edit`));
-  expect(answer).not.toHaveBeenCalled();
   await act(async () => app.unmount());
 });
 

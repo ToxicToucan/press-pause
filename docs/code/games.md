@@ -58,7 +58,9 @@ No streaks, reminders, deadlines or comparing. The switch (`player` in settings)
 
 ## What a game is about
 
-`games` keeps a description, developer, publisher and players, from the lookup or written by the player. Lists of games don't carry the description, because it is long: read it with `useDescription`. `edit` leaves it alone when it isn't given. The lookup only fills in what is empty (`fillAbout`), and `getDescription` never guesses which game it is: without a match for `lookup_id` the player picks.
+`games` keeps a description, developer, publisher and players, from the lookup or written by the player. Lists of games don't carry the description, because it is long: read it with `useDescription`. `edit` leaves it alone when it isn't given. The lookup only fills in what is empty (`fillAbout`), and `getDescription` never guesses which game it is: without a match for `lookup_id` the player picks. `pickSame` decides that. A game that was never looked up counts only when a single answer has its whole title and fits its platform and year.
+
+`/descriptions` does the same for the whole library with `getDescriptions`, one game every 2.5 seconds, because the server takes 30 questions a minute from one address. It runs only while the page is open, and saves each game at once.
 
 On the back of the box it comes first for a game that wasn't started. Later the player's own story does. A wide back has it under the pictures. Who made the game is in the small print there, and under the description on a narrow one, where the small print would take too much room.
 
