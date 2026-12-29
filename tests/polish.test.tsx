@@ -176,3 +176,23 @@ it('finds a room in a long list of places, and says what it is in', async () => 
   screen.getByRole('button', { name: 'East Hall' });
   await act(async () => app.unmount());
 });
+
+it('finds a game to line up by its name, and says what to do in an empty journal', async () => {
+  const empty = await renderRouter('./src/app', { initialUrl: '/up-next' });
+  await screen.findByRole('button', { name: 'Add a game' });
+  await act(async () => empty.unmount());
+
+  const journal = await openJournal(openNodeDriver(path()), fakeTools());
+  for (let number = 1; number <= 40; number += 1) await journal.games.add({ title: `Tidewatch ${number}` });
+  const { id } = await journal.games.add({ title: 'Lantern Hollow' });
+  await journal.close();
+  const app = await renderRouter('./src/app', { initialUrl: '/up-next' });
+  await fireEvent.changeText(await screen.findByLabelText('Find a game'), 'lantern');
+  await waitFor(() => expect(screen.queryByText(/^Tidewatch/)).toBeNull());
+  await fireEvent.press(screen.getByRole('button', { name: 'Add Lantern Hollow to Up next' }));
+  expect((await screen.findAllByRole('button', { name: /^Add Tidewatch/ })).length).toBeGreaterThan(5);
+  await act(async () => app.unmount());
+  const after = await openJournal(openNodeDriver(path()), fakeTools());
+  expect((await after.games.find(id))?.queuePosition).not.toBeNull();
+  await after.close();
+});
