@@ -41,7 +41,12 @@ function makeDay(year: number, month: number, day: number): string | null {
   return isThere ? `${year}-${pad(month)}-${pad(day)}` : null;
 }
 
-const wholeYear = (typed: string) => (typed.length === 2 ? 2000 + Number(typed) : Number(typed));
+/** 98 is 1998, because 2098 is still to come. */
+function wholeYear(typed: string, now: Date) {
+  if (typed.length !== 2) return Number(typed);
+  const year = 2000 + Number(typed);
+  return year > now.getFullYear() ? year - 100 : year;
+}
 
 /** Without a year it is the last time that day came by, because all of this is about the past. */
 function lastOne(month: number, day: number, now: Date): string | null {
@@ -75,7 +80,7 @@ function read(text: string, { coarse, now = new Date(), dayFirst = writesDayFirs
     // 24/12 can only be meant one way.
     const isDayFirst = Number(first) > 12 || (dayFirst && Number(second) <= 12);
     const [month, day] = (isDayFirst ? [second, first] : [first, second]).map(Number);
-    return third ? makeDay(wholeYear(third), month, day) : lastOne(month, day, now);
+    return third ? makeDay(wholeYear(third, now), month, day) : lastOne(month, day, now);
   }
 
   const words = text.split(' ');
