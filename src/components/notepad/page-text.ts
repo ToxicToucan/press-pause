@@ -11,6 +11,11 @@ export type Store = {
   write: (text: string) => Promise<unknown>;
   /** After a while without a letter, and at the end. Only then `before` is what the page said until now. */
   settle: (text: string, before: string | null) => Promise<unknown>;
+  /**
+   * For a page that can't be empty: the app is left while it is, maybe only for a moment. Keeps the words
+   * from `before` safe, and the page stays open to be written on.
+   */
+  waitEmpty?: (before: string) => Promise<unknown>;
 };
 
 /** How long the player pauses before the rest of the app hears of it. */
@@ -94,7 +99,11 @@ export function usePageText(saved: string, store: Store, startsWriting: boolean)
   useEffect(() => {
     // The widget and the backup read the journal while the app is away.
     const away = AppState.addEventListener('change', (next) => {
-      if (next === 'background') void finish();
+      if (next !== 'background') return;
+      const { store: to, text: last } = latest.current;
+      if (!work.current || !to.waitEmpty || last.trim()) return void finish();
+      clearTimeout(work.current.timer);
+      to.waitEmpty(work.current.before).catch(() => undefined);
     });
     return () => {
       away.remove();

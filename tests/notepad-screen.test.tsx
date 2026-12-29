@@ -1,6 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 
 import * as Speech from 'expo-speech';
+import { AppState, type AppStateStatus } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { blankPerson } from '@/domain/person';
@@ -129,6 +130,32 @@ it('ticks a box where it stands, and an emptied note comes back whole with Undo'
   await screen.findByText(/^Deleted/);
   await press(/^Undo/);
   expect(await now()).toBe('- [ ] Lamp\n- [x] Oil');
+});
+
+it('keeps an emptied note when the app is left, and lets the player write on', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  listen.mockClear();
+  const turn = (state: AppStateStatus) =>
+    act(async () => listen.mock.calls.forEach(([, listener]) => (listener as (to: AppStateStatus) => void)(state)));
+  let entry = '';
+  await start(
+    async (journal, gameId) => {
+      entry = (await journal.entries.add({ gameId, kind: 'note', text: 'The lamp is out' })).id;
+      await journal.settings.set('notepadPage', `${gameId} entry/${entry}`);
+    },
+    () => '/notepad',
+  );
+  const now = () => kept(async (journal) => (await journal.entries.find(entry))?.text);
+  await press('Write more');
+  await fireEvent.changeText(await box(), 'T');
+  await fireEvent.changeText(await box(), '');
+  await turn('background');
+  expect(await now()).toBe('The lamp is out');
+  expect(screen.queryByText(/^Deleted/)).toBeNull();
+  await turn('active');
+  await fireEvent.changeText(await box(), 'The lamp is lit');
+  await fireEvent(await box(), 'blur');
+  expect(await now()).toBe('The lamp is lit');
 });
 
 it('keeps hidden words out of the folders and the page until they are shown once', async () => {
