@@ -15,6 +15,7 @@ import {
   toDescription,
   toFoundGame,
   toResults,
+  type IgdbGame,
 } from '../src/igdb.ts';
 
 const nothingAbout = { description: null, developers: [], publishers: [], players: null };
@@ -340,4 +341,20 @@ test('a long description ends after a whole sentence, and the plot is never aske
   const endless = toDescription('lamp '.repeat(500))!;
   assert.ok(endless.length <= 1201 && endless.endsWith('lamp…'));
   assert.ok(!detailsQuery([1]).includes('storyline'));
+});
+
+test('the first publisher comes before those of later releases', () => {
+  const at = (year: number) => Date.UTC(year, 5, 1) / 1000;
+  const from = (involved_companies: IgdbGame['involved_companies'], summary?: string) =>
+    toFoundGame({ id: 1, name: 'X', first_release_date: at(1982), summary, involved_companies }).publishers;
+  const late = { company: { name: 'Phone Games', start_date: at(2000) }, publisher: true };
+  const plain = { company: { name: 'Paper Moon', start_date: at(1970) }, publisher: true };
+  const maker = { company: { name: 'Made-up Works' }, developer: true, publisher: true };
+  const named = { company: { name: 'Port House' }, publisher: true };
+
+  assert.deepEqual(from([late, plain, maker]), ['Made-up Works', 'Paper Moon']);
+  assert.deepEqual(from([plain, named], 'Released by Port House in 1982.'), ['Port House', 'Paper Moon']);
+  // Without a sign, IGDB's order stays, and one that came later is better than none.
+  assert.deepEqual(from([plain, named]), ['Paper Moon', 'Port House']);
+  assert.deepEqual(from([late]), ['Phone Games']);
 });
