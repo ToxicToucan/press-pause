@@ -965,7 +965,7 @@ The owner moved these three tasks out of the first public release on 22 December
   - **Needs** — M3-125
   - **Build** — The whole journal on every device of the owner, linked with a code, locked before it leaves, on a small server at Cloudflare. Works offline, puts changes from two devices together by record and part, and keeps both versions of words that were written twice. A name for the pixel player as a small profile. Made so that an email login, a password, a subscription, Android and Windows fit in later. docs/SYNC.md has the design.
   - **Verify** — Follow "Sync" in docs/TESTING.md with a made-up journal, on the iPhone and the PC. Turn it on for the real journal only after that.
-  - **Evidence** — 2026-12-29 · Jest and Node · Two made-up devices in random order, offline, conflicts, restored backups, joining and the pages. tests/random-sync.test.ts, tests/sync.test.ts, tests/sync-screen.test.tsx, sync/test/sync.test.ts · A sample game went from one browser to another through the server running on this computer · Left: the server at Cloudflare, a real iPhone, a real PC
+  - **Evidence** — 2026-12-29 · Jest and Node · Two made-up devices in random order, offline, conflicts, restored backups, joining and the pages. tests/random-sync.test.ts, tests/sync.test.ts, tests/sync-screen.test.tsx, sync/test/sync.test.ts · A sample game went from one browser to another through the server running on this computer · 2026-12-29 · iPhone Duo simulator · An older journal opens in the new format, and a made-up journal with its pictures went to a server on the same Mac and back into an empty app · Left: the server at Cloudflare, a real iPhone, a real PC
 
 - [ ] **M5-55 · Optional cloud sync and backup**
   - **Needs** — M1-24, M3-34, M2-33, M5-127
